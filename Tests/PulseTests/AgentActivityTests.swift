@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 import Testing
 @testable import Pulse
@@ -489,7 +490,7 @@ struct AgentActivityTests {
         #expect(discovery.walks == 1)
     }
 
-    @Test("Written paths are read without a walk: a resumed session, a new folder, a deletion")
+    @Test("Written paths are read without a walk: a resumed session, a new folder, an older file deleted")
     func writtenPathsWithoutWalk() throws {
         let home = try EditorTestSupport.temporary("activity-events")
         defer { try? FileManager.default.removeItem(at: home) }
@@ -513,6 +514,8 @@ struct AgentActivityTests {
         try Self.codex("function_call", at: Self.now.addingTimeInterval(30), to: fresh)
         #expect(state(30, written: [fresh])?.isWorking == true, "A session in a folder that did not exist at the walk")
 
+        try FileManager.default.removeItem(at: old)
+        #expect(state(30.5, written: [old])?.isWorking == true, "An older file going away")
         #expect(discovery.walks == 1)
 
         // The newest file going away is the one case that walks: the next
@@ -570,5 +573,194 @@ struct AgentActivityTests {
         #expect(AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(5), home: home,
                                      cache: &cache, discovery: &discovery)[.codex]?.isWorking == false)
         #expect(discovery.walks == 1)
+    }
+
+    /// The state a fresh walk gives, to compare a watched discovery against.
+    private static func walked(_ provider: Provider, at elapsed: TimeInterval, home: URL) -> AgentActivity.State? {
+        AgentActivity.states(for: [provider], now: now.addingTimeInterval(elapsed), home: home)[provider]
+    }
+
+    @Test("The newest file going back in time walks, so lastWrite matches a fresh walk")
+    func newestMovingBack() throws {
+        let home = try EditorTestSupport.temporary("activity-backwards")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let a = home.appending(path: ".codex/sessions/a.jsonl")
+        let b = home.appending(path: ".codex/sessions/b.jsonl")
+        try Self.codex("task_complete", at: Self.now.addingTimeInterval(-60), to: b)
+        try Self.codex("task_complete", at: Self.now, to: a)
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        _ = AgentActivity.states(for: [.codex], now: Self.now, home: home, cache: &cache, discovery: &discovery)
+
+        // Restored with an older date: B is now the newest.
+        try FileManager.default.setAttributes([.modificationDate: Self.now.addingTimeInterval(-600)],
+                                              ofItemAtPath: a.path)
+        discovery.receive(.init(paths: [a.path]))
+        let state = AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(2), home: home,
+                                         cache: &cache, discovery: &discovery)[.codex]
+        #expect(state?.lastWrite == Self.walked(.codex, at: 2, home: home)?.lastWrite)
+        #expect(state?.lastWrite == Self.now.addingTimeInterval(-60))
+        #expect(discovery.walks == 2)
+    }
+
+    @Test("Events for files the walk skips change nothing: a package's contents, the hidden flag")
+    func eventsFollowTheWalksRules() throws {
+        let home = try EditorTestSupport.temporary("activity-skipped")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let sessions = home.appending(path: ".codex/sessions")
+        try Self.codex("task_complete", at: Self.now.addingTimeInterval(-86_400), to: sessions.appending(path: "old.jsonl"))
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        _ = AgentActivity.states(for: [.codex], now: Self.now, home: home, cache: &cache, discovery: &discovery)
+
+        let packaged = sessions.appending(path: "Tool.app/Contents/p.jsonl")
+        try Self.codex("function_call", at: Self.now.addingTimeInterval(2), to: packaged)
+        var flagged = sessions.appending(path: "flagged.jsonl")
+        try Self.codex("function_call", at: Self.now.addingTimeInterval(2), to: flagged)
+        var hidden = URLResourceValues()
+        hidden.isHidden = true
+        try flagged.setResourceValues(hidden)
+        #expect(Self.walked(.codex, at: 2, home: home)?.isWorking == false)
+
+        discovery.receive(.init(paths: [packaged.path, flagged.path]))
+        let state = AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(2), home: home,
+                                         cache: &cache, discovery: &discovery)[.codex]
+        #expect(state?.isWorking == false)
+        #expect(state?.lastWrite == Self.walked(.codex, at: 2, home: home)?.lastWrite)
+        #expect(discovery.walks == 1)
+    }
+
+    @Test("A root that is itself a symbolic link is ignored by events, as by the walk")
+    func linkedRoot() throws {
+        let home = try EditorTestSupport.temporary("activity-linked")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let elsewhere = home.appending(path: "elsewhere")
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: home.appending(path: ".codex"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: home.appending(path: ".codex/sessions"),
+                                                   withDestinationURL: elsewhere)
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        _ = AgentActivity.states(for: [.codex], now: Self.now, home: home, cache: &cache, discovery: &discovery)
+
+        let file = elsewhere.appending(path: "one.jsonl")
+        try Self.codex("function_call", at: Self.now.addingTimeInterval(2), to: file)
+        discovery.receive(.init(paths: [file.resolvingSymlinksInPath().path, "/private" + file.resolvingSymlinksInPath().path]))
+        let state = AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(2), home: home,
+                                         cache: &cache, discovery: &discovery)[.codex]
+        #expect(state?.isWorking == Self.walked(.codex, at: 2, home: home)?.isWorking)
+        #expect(state?.isWorking == false)
+    }
+
+    @Test("Switching ZCode's storefront moves its log to the other provider on the next sample")
+    func zcodeStorefrontSwitch() throws {
+        let home = try EditorTestSupport.temporary("activity-zcode-switch")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let config = home.appending(path: ".zcode/cli/config.json")
+        let log = home.appending(path: ".zcode/cli/log/zcode-2026-09-22.jsonl")
+        try FileManager.default.createDirectory(at: config.deletingLastPathComponent(), withIntermediateDirectories: true)
+        func storefront(_ base: String) throws {
+            try Data(#"{"model":{"main":"p/GLM-5.3"},"provider":{"p":{"options":{"baseURL":"\#(base)"}}}}"#.utf8)
+                .write(to: config)
+        }
+        try storefront("https://open.bigmodel.cn/api/anthropic")
+        try EditorTestSupport.jsonLines([
+            ["event": "turn.started", "timestamp": ISO8601DateFormatter().string(from: Self.now), "turnId": "turn-a"],
+        ], to: log)
+        try FileManager.default.setAttributes([.modificationDate: Self.now], ofItemAtPath: log.path)
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        var states = AgentActivity.states(for: [.glmCoding, .zai], now: Self.now, home: home,
+                                          cache: &cache, discovery: &discovery)
+        #expect(states[.glmCoding]?.isWorking == true)
+        #expect(states[.zai]?.isWorking == false)
+
+        // No log written and no event: only the roots changed hands.
+        try storefront("https://api.z.ai/api/anthropic")
+        states = AgentActivity.states(for: [.glmCoding, .zai], now: Self.now.addingTimeInterval(2), home: home,
+                                      cache: &cache, discovery: &discovery)
+        #expect(states[.zai]?.isWorking == true)
+        #expect(states[.glmCoding]?.isWorking == false)
+    }
+
+    @Test("FSEvents flags: lost events and a folder moved in ask for a walk, the rest are paths")
+    func eventFlags() {
+        let lost = [kFSEventStreamEventFlagMustScanSubDirs, kFSEventStreamEventFlagUserDropped,
+                    kFSEventStreamEventFlagKernelDropped, kFSEventStreamEventFlagRootChanged]
+        for flag in lost {
+            #expect(TranscriptEvents.batch(paths: ["/a"], flags: [FSEventStreamEventFlags(flag)])
+                == .init(needsWalk: true))
+        }
+        let folder = FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsDir | kFSEventStreamEventFlagItemRenamed)
+        #expect(TranscriptEvents.batch(paths: ["/d"], flags: [folder]) == .init(needsWalk: true))
+        let file = FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsFile | kFSEventStreamEventFlagItemRenamed)
+        let modified = FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsFile | kFSEventStreamEventFlagItemModified)
+        let created = FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsDir | kFSEventStreamEventFlagItemCreated)
+        #expect(TranscriptEvents.batch(paths: ["/f", "/g", "/h"], flags: [file, modified, created])
+            == .init(paths: ["/f", "/g", "/h"]))
+    }
+
+    @Test("A stream that fails to start is released once and leaves no stream behind")
+    func streamStartFailure() throws {
+        let root = try EditorTestSupport.temporary("activity-start")
+        defer { try? FileManager.default.removeItem(at: root) }
+        // A second release of the same stream crashes; repeat to make that certain.
+        for _ in 0..<50 {
+            #expect(TranscriptEvents(roots: [root.path], start: { _ in false }) == nil)
+        }
+        #expect(TranscriptEvents(roots: [root.path]) != nil)
+    }
+
+    @Test("A read the monitor already stopped opens no stream; a stop older than the next read keeps it")
+    func readerOrdersStopsAndReads() async throws {
+        let home = try EditorTestSupport.temporary("activity-reader")
+        defer { try? FileManager.default.removeItem(at: home) }
+        try FileManager.default.createDirectory(at: home.appending(path: ".codex/sessions"),
+                                                withIntermediateDirectories: true)
+
+        // Hiding: the stop for generation 0 reaches the reader before that
+        // generation's cancelled read.
+        let hidden = AgentActivity.Reader(home: home)
+        await hidden.stop(generation: 0)
+        _ = await hidden.states(for: [.codex], generation: 0)
+        #expect(await hidden.isWatching == false)
+
+        // Showing again: generation 1's read arrives before generation 0's stop.
+        let shown = AgentActivity.Reader(home: home)
+        _ = await shown.states(for: [.codex], generation: 1)
+        await shown.stop(generation: 0)
+        #expect(await shown.isWatching == true)
+
+        // A plain hide still stops it.
+        await shown.stop(generation: 1)
+        #expect(await shown.isWatching == false)
+    }
+
+    @Test("Through the monitor, hiding stops the watcher and showing again starts it")
+    @MainActor
+    func monitorDrivesTheWatcher() async throws {
+        let home = try EditorTestSupport.temporary("activity-monitor-watch")
+        defer { try? FileManager.default.removeItem(at: home) }
+        try FileManager.default.createDirectory(at: home.appending(path: ".codex/sessions"),
+                                                withIntermediateDirectories: true)
+        let reader = AgentActivity.Reader(home: home)
+        let monitor = AgentActivityMonitor(reader: reader)
+        // The stop is a task of its own; give it time to land in either order.
+        func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
+
+        monitor.start(providers: [.codex])
+        await monitor.sample()?.value
+        try await settle()
+        #expect(await reader.isWatching)
+
+        monitor.stop()
+        try await settle()
+        #expect(await reader.isWatching == false)
+
+        monitor.start(providers: [.codex])
+        await monitor.sample()?.value
+        try await settle()
+        #expect(await reader.isWatching)
+        monitor.stop()
     }
 }

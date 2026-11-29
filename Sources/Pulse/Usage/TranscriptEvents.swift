@@ -6,8 +6,8 @@ import os
 /// samples. It only says *where* to look: `AgentActivity.Discovery` still reads
 /// each file itself, and walks the roots whenever this cannot be trusted.
 ///
-/// Nil when the stream cannot be created (a home on a network volume, for
-/// one); the discovery then walks on every sample, exactly as before.
+/// Nil when the stream cannot be created or started; the discovery then walks
+/// on every sample, exactly as before.
 final class TranscriptEvents: @unchecked Sendable {
     struct Batch: Sendable, Equatable {
         var paths: Set<String> = []
@@ -19,11 +19,12 @@ final class TranscriptEvents: @unchecked Sendable {
 
     let roots: [String]
     private let inbox: Inbox
-    private let queue = DispatchQueue(label: "Pulse.TranscriptEvents")
+    private let queue: DispatchQueue
     // `@unchecked Sendable` is for this pointer, touched only in init and deinit.
     private let stream: FSEventStreamRef
 
-    init?(roots: [String]) {
+    /// `start` is replaceable so a test can make the start fail.
+    init?(roots: [String], start: (FSEventStreamRef) -> Bool = { FSEventStreamStart($0) }) {
         guard !roots.isEmpty else { return nil }
         let inbox = Inbox()
         var context = FSEventStreamContext(
@@ -40,15 +41,19 @@ final class TranscriptEvents: @unchecked Sendable {
             nil, Self.received, &context, roots as CFArray,
             FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.5, flags
         ) else { return nil }
-        self.roots = roots
-        self.inbox = inbox
-        self.stream = stream
+        let queue = DispatchQueue(label: "Pulse.TranscriptEvents")
         FSEventStreamSetDispatchQueue(stream, queue)
-        guard FSEventStreamStart(stream) else {
+        // Started before any stored property is set: a failure returned after
+        // that would run `deinit`, which releases the stream a second time.
+        guard start(stream) else {
             FSEventStreamInvalidate(stream)
             FSEventStreamRelease(stream)
             return nil
         }
+        self.roots = roots
+        self.inbox = inbox
+        self.queue = queue
+        self.stream = stream
     }
 
     deinit {
@@ -66,19 +71,24 @@ final class TranscriptEvents: @unchecked Sendable {
         guard let info else { return }
         let inbox = Unmanaged<Inbox>.fromOpaque(info).takeUnretainedValue()
         let reported = unsafeBitCast(paths, to: NSArray.self) as? [String] ?? []
+        let count = min(count, reported.count)
+        inbox.add(batch(paths: reported, flags: (0..<count).map { flags[$0] }))
+    }
+
+    /// Internal so the tests can feed it flags without a live stream.
+    static func batch(paths: [String], flags: [FSEventStreamEventFlags]) -> Batch {
         let lost = kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagUserDropped
             | kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagRootChanged
         let movedFolder = kFSEventStreamEventFlagItemIsDir | kFSEventStreamEventFlagItemRenamed
         var batch = Batch()
-        for index in 0..<min(count, reported.count) {
-            let flag = Int(flags[index])
+        for (path, flag) in zip(paths, flags.map(Int.init)) {
             if flag & lost != 0 || flag & movedFolder == movedFolder {
                 batch.needsWalk = true
             } else {
-                batch.paths.insert(reported[index])
+                batch.paths.insert(path)
             }
         }
-        inbox.add(batch)
+        return batch
     }
 
     private final class Inbox: Sendable {
