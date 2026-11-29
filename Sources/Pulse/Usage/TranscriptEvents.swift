@@ -1,0 +1,101 @@
+import CoreServices
+import Foundation
+import os
+
+/// The paths FSEvents reports under the activity roots, collected between two
+/// samples. It only says *where* to look: `AgentActivity.Discovery` still reads
+/// each file itself, and walks the roots whenever this cannot be trusted.
+///
+/// Nil when the stream cannot be created (a home on a network volume, for
+/// one); the discovery then walks on every sample, exactly as before.
+final class TranscriptEvents: @unchecked Sendable {
+    struct Batch: Sendable, Equatable {
+        var paths: Set<String> = []
+        /// FSEvents dropped or merged events, a root moved, or a folder was
+        /// moved in whole (its files raise no events of their own): the paths
+        /// alone no longer say what changed.
+        var needsWalk = false
+    }
+
+    let roots: [String]
+    private let inbox: Inbox
+    private let queue = DispatchQueue(label: "Pulse.TranscriptEvents")
+    // `@unchecked Sendable` is for this pointer, touched only in init and deinit.
+    private let stream: FSEventStreamRef
+
+    init?(roots: [String]) {
+        guard !roots.isEmpty else { return nil }
+        let inbox = Inbox()
+        var context = FSEventStreamContext(
+            version: 0, info: Unmanaged.passUnretained(inbox).toOpaque(),
+            retain: nil, release: nil, copyDescription: nil
+        )
+        let flags = FSEventStreamCreateFlags(
+            kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagWatchRoot
+                // The first write after a quiet spell arrives at once; later ones are
+                // gathered for the latency, which keeps a busy session cheap.
+                | kFSEventStreamCreateFlagNoDefer
+        )
+        guard let stream = FSEventStreamCreate(
+            nil, Self.received, &context, roots as CFArray,
+            FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.5, flags
+        ) else { return nil }
+        self.roots = roots
+        self.inbox = inbox
+        self.stream = stream
+        FSEventStreamSetDispatchQueue(stream, queue)
+        guard FSEventStreamStart(stream) else {
+            FSEventStreamInvalidate(stream)
+            FSEventStreamRelease(stream)
+            return nil
+        }
+    }
+
+    deinit {
+        FSEventStreamStop(stream)
+        FSEventStreamInvalidate(stream)
+        // A callback already running still holds the inbox unretained.
+        queue.sync {}
+        FSEventStreamRelease(stream)
+    }
+
+    /// Everything reported since the last call.
+    func take() -> Batch { inbox.take() }
+
+    private static let received: FSEventStreamCallback = { _, info, count, paths, flags, _ in
+        guard let info else { return }
+        let inbox = Unmanaged<Inbox>.fromOpaque(info).takeUnretainedValue()
+        let reported = unsafeBitCast(paths, to: NSArray.self) as? [String] ?? []
+        let lost = kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagUserDropped
+            | kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagRootChanged
+        let movedFolder = kFSEventStreamEventFlagItemIsDir | kFSEventStreamEventFlagItemRenamed
+        var batch = Batch()
+        for index in 0..<min(count, reported.count) {
+            let flag = Int(flags[index])
+            if flag & lost != 0 || flag & movedFolder == movedFolder {
+                batch.needsWalk = true
+            } else {
+                batch.paths.insert(reported[index])
+            }
+        }
+        inbox.add(batch)
+    }
+
+    private final class Inbox: Sendable {
+        private let pending = OSAllocatedUnfairLock(initialState: Batch())
+
+        func add(_ batch: Batch) {
+            pending.withLock {
+                $0.paths.formUnion(batch.paths)
+                $0.needsWalk = $0.needsWalk || batch.needsWalk
+            }
+        }
+
+        func take() -> Batch {
+            pending.withLock { pending in
+                defer { pending = Batch() }
+                return pending
+            }
+        }
+    }
+}

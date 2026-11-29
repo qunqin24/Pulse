@@ -461,4 +461,114 @@ struct AgentActivityTests {
         #expect(monitor.lastWrite == nil)
         #expect(monitor.finishedAt.isEmpty)
     }
+
+    // MARK: - Discovery between walks
+
+    /// One Codex record at `at`, with the file's modification date set to match.
+    private static func codex(_ type: String, at: Date, to file: URL, appending: Bool = false) throws {
+        let line = ["timestamp": ISO8601DateFormatter().string(from: at), "payload": ["type": type]] as [String: Any]
+        let previous = appending ? (try? String(contentsOf: file, encoding: .utf8)) ?? "" : ""
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try JSONSerialization.data(withJSONObject: line)
+        try Data((previous + String(decoding: data, as: UTF8.self) + "\n").utf8).write(to: file)
+        try FileManager.default.setAttributes([.modificationDate: at], ofItemAtPath: file.path)
+    }
+
+    @Test("A watched discovery walks once while nothing is written")
+    func quietDiscoveryWalksOnce() throws {
+        let home = try EditorTestSupport.temporary("activity-quiet")
+        defer { try? FileManager.default.removeItem(at: home) }
+        try Self.codex("task_complete", at: Self.now.addingTimeInterval(-3 * 86_400),
+                       to: home.appending(path: ".codex/sessions/old.jsonl"))
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        for sample in 0..<10 {
+            _ = AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(Double(sample) * 2),
+                                     home: home, cache: &cache, discovery: &discovery)
+        }
+        #expect(discovery.walks == 1)
+    }
+
+    @Test("Written paths are read without a walk: a resumed session, a new folder, a deletion")
+    func writtenPathsWithoutWalk() throws {
+        let home = try EditorTestSupport.temporary("activity-events")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let old = home.appending(path: ".codex/sessions/old.jsonl")
+        try Self.codex("task_complete", at: Self.now.addingTimeInterval(-3 * 86_400), to: old)
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        func state(_ elapsed: TimeInterval, written: [URL] = []) -> AgentActivity.State? {
+            discovery.receive(.init(paths: Set(written.map(\.path))))
+            return AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(elapsed),
+                                        home: home, cache: &cache, discovery: &discovery)[.codex]
+        }
+        #expect(state(0)?.isWorking == false)
+
+        try Self.codex("task_started", at: Self.now.addingTimeInterval(10), to: old, appending: true)
+        #expect(state(10, written: [old])?.isWorking == true, "A days-old session resumed in place")
+        try Self.codex("task_complete", at: Self.now.addingTimeInterval(20), to: old, appending: true)
+        #expect(state(20, written: [old])?.isWorking == false)
+
+        let fresh = home.appending(path: ".codex/sessions/2026/11/28/fresh.jsonl")
+        try Self.codex("function_call", at: Self.now.addingTimeInterval(30), to: fresh)
+        #expect(state(30, written: [fresh])?.isWorking == true, "A session in a folder that did not exist at the walk")
+
+        #expect(discovery.walks == 1)
+
+        // The newest file going away is the one case that walks: the next
+        // newest may be a file no event mentions.
+        try FileManager.default.removeItem(at: fresh)
+        #expect(state(31, written: [fresh])?.isWorking == false)
+        #expect(discovery.walks == 2)
+    }
+
+    @Test("Dropped events and the periodic resync fall back to a walk")
+    func fallbackWalks() throws {
+        let home = try EditorTestSupport.temporary("activity-resync")
+        defer { try? FileManager.default.removeItem(at: home) }
+        try Self.codex("task_complete", at: Self.now.addingTimeInterval(-3 * 86_400),
+                       to: home.appending(path: ".codex/sessions/old.jsonl"))
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        func state(_ elapsed: TimeInterval) -> AgentActivity.State? {
+            AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(elapsed),
+                                 home: home, cache: &cache, discovery: &discovery)[.codex]
+        }
+        _ = state(0)
+        discovery.receive(.init(needsWalk: true))
+        _ = state(2)
+        #expect(discovery.walks == 2)
+
+        // Written with no event at all: only the resync can find it.
+        let unseen = home.appending(path: ".codex/sessions/unseen.jsonl")
+        try Self.codex("function_call", at: Self.now.addingTimeInterval(4), to: unseen)
+        #expect(state(4)?.isWorking == false)
+        try Self.codex("function_call", at: Self.now.addingTimeInterval(2 + AgentActivity.Discovery.resyncAfter),
+                       to: unseen)
+        #expect(state(2 + AgentActivity.Discovery.resyncAfter)?.isWorking == true)
+        #expect(discovery.walks == 3)
+    }
+
+    @Test("An event path spelled through the real path replaces the walked file, not a second copy")
+    func eventPathSpelling() throws {
+        // The temporary directory is `/var/…`; FSEvents reports `/private/var/…`.
+        let home = try EditorTestSupport.temporary("activity-spelling")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = home.appending(path: ".codex/sessions/one.jsonl")
+        try Self.codex("task_started", at: Self.now, to: file)
+        var cache = AgentActivity.Cache()
+        var discovery = AgentActivity.Discovery(watching: true)
+        #expect(AgentActivity.states(for: [.codex], now: Self.now, home: home,
+                                     cache: &cache, discovery: &discovery)[.codex]?.isWorking == true)
+
+        try Self.codex("task_complete", at: Self.now.addingTimeInterval(5), to: file, appending: true)
+        let real = file.resolvingSymlinksInPath().path.hasPrefix("/private")
+            ? file.resolvingSymlinksInPath().path
+            : "/private" + file.resolvingSymlinksInPath().path
+        #expect(real != file.path)
+        discovery.receive(.init(paths: [real]))
+        #expect(AgentActivity.states(for: [.codex], now: Self.now.addingTimeInterval(5), home: home,
+                                     cache: &cache, discovery: &discovery)[.codex]?.isWorking == false)
+        #expect(discovery.walks == 1)
+    }
 }

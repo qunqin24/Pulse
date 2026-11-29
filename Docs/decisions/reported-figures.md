@@ -14,6 +14,12 @@ A short “recently written” window stops the spinner mid-tool; a long one spi
 
 Historical: 3,110 turns / 2,783 tool calls — waiting for the model median 7s, 99% inside 70s (grace 90s); waiting for a tool median 2s, writes nothing for as long as a build, 15 min extreme (grace 5 min). File mtime stays fresh from bookkeeping; grace runs from the record timestamp.
 
+## Discovery is not a walk per sample
+
+The first release walked every root on every two-second sample: only metadata is read, measured then at about 2 ms across both trees on a machine holding a few hundred megabytes of transcripts, which made the timer "slow enough to be free".
+
+Historical, one machine (M2 Max, 2026-11-28): `~/.claude/projects` at 13,071 files in 4,122 folders and `~/.codex/sessions` at 1,184 files made one walk cost 0.2–0.3 s of CPU. Pulse 1.12.8 sat at 20–26% CPU while the panel was shown and 0.0–0.2% with it hidden, and `sample` put the time under `AgentActivity.transcripts` (`NSURLDirectoryEnumerator`: `open`, `getattrlistbulk`). A standalone copy of the walk, run for 180 s against those folders, used 11.7% of a core; the same discovery driven by FSEvents with a full walk every 60 s used 0.44%, and 1.1% while three files took ten writes a second each. Pulse's own reader, debug build, polled every 2 s for about two minutes from a test probe with both versions running at once: walking every sample used 9.7% of a core, this discovery 0.28%, and both saw the same four changes to Claude Code's `lastWrite`. In the standalone copy the two found the same files, and with events deliberately dropped the periodic walk found the missed file at the next pass. The walk stays as the source of truth; FSEvents only says which files to look at in between.
+
 ## Ledger and burn rate
 
 Codex per-turn `last_token_usage` summed ~6% high on one long session vs differencing the running total. Independent arithmetic check (historical): $235.52 / 413,932,186 tokens, agreed to the cent.
