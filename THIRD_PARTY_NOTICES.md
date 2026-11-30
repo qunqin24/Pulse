@@ -4,7 +4,8 @@
 
 Pulse bundles provider marks taken from [Lobe Icons](https://github.com/lobehub/lobe-icons)
 (each draws the same shape as the file of the same name in `@lobehub/icons-static-svg`
-1.95.1; path data is re-spaced so macOS's SVG renderer reads its arcs):
+1.95.1, or the version noted beside it; path data is re-spaced so macOS's SVG
+renderer reads its arcs):
 
 - `Sources/Pulse/Resources/alibabacloud.svg`
 - `Sources/Pulse/Resources/amp.svg`
@@ -61,6 +62,7 @@ Pulse bundles provider marks taken from [Lobe Icons](https://github.com/lobehub/
 - `Sources/Pulse/Resources/vercel.svg`
 - `Sources/Pulse/Resources/volcengine.svg`
 - `Sources/Pulse/Resources/windsurf.svg`
+- `Sources/Pulse/Resources/workbuddy.svg` (1.106.0)
 - `Sources/Pulse/Resources/xai.svg`
 - `Sources/Pulse/Resources/xiaomimimo.svg`
 - `Sources/Pulse/Resources/zai.svg`
@@ -94,9 +96,13 @@ SOFTWARE.
 
 ## Other marks
 
-`commandcode.svg`, `newapi.svg`, `sub2api.svg`, `v2ex.svg`, `opendesign.svg` and
-`extension.svg` in `Sources/Pulse/Resources` are not taken from Lobe Icons.
-`extension.svg` is Pulse's own. `opendesign.svg` is the mark from Open Design's
+`commandcode.svg`, `newapi.svg`, `sub2api.svg`, `v2ex.svg`, `opendesign.svg`,
+`dimagent.svg`, `helmcode.svg` and `extension.svg` in `Sources/Pulse/Resources`
+are not taken from Lobe Icons. `extension.svg` is Pulse's own. `dimagent.svg` is
+the mark from DimAgent's own favicon (`dimagent.cn/dimagent-favicon.svg`), without
+its tile. `helmcode.svg` is Helmcode's mark, with the path data CodexBar ships in
+`Sources/CodexBar/Resources/ProviderIcon-helmcode.svg`
+([steipete/CodexBar](https://github.com/steipete/CodexBar), MIT License). `opendesign.svg` is the mark from Open Design's
 own `apps/web/public/agent-icons/amr.svg` ([nexu-io/open-design](https://github.com/nexu-io/open-design),
 Apache License 2.0), drawn in one colour without its dark tile.
 

@@ -108,6 +108,30 @@ cp Integrations/pulse-status.sh Integrations/pulse-sketchybar.sh "$APP/Contents/
 cp Integrations/raycast/package.json Integrations/raycast/package-lock.json Integrations/raycast/tsconfig.json "$APP/Contents/Resources/Integrations/raycast/"
 cp -R Integrations/raycast/src Integrations/raycast/assets Integrations/raycast/tests "$APP/Contents/Resources/Integrations/raycast/"
 
+# The notices of what the binary carries go with it. zstd's BSD licence asks
+# for its notice "in the documentation and/or other materials provided with
+# the distribution", and Sparkle's and Lobe Icons' MIT ones for theirs in every
+# copy; the .app (and the ZIP and DMG made from it) is that copy, and the
+# repository is not shipped with it. Checked before it is copied, so a notices
+# file that has lost a section stops the build instead of shipping without it.
+# Keep the headings in step with what is bundled; see Docs/releasing.md.
+NOTICES="THIRD_PARTY_NOTICES.md"
+if [ ! -f "$NOTICES" ]; then
+    echo "$NOTICES is missing; the bundle would ship without its third-party licences." >&2
+    exit 1
+fi
+for section in "## Lobe Icons" "## Sparkle" "## Zstandard"; do
+    if ! grep -qxF "$section" "$NOTICES" 2>/dev/null; then
+        echo "$NOTICES has no '$section' section; the bundle would ship without that licence." >&2
+        exit 1
+    fi
+done
+if ! grep -qF "For Zstandard software" "$NOTICES"; then
+    echo "$NOTICES no longer carries zstd's BSD licence text." >&2
+    exit 1
+fi
+cp "$NOTICES" "$APP/Contents/Resources/$NOTICES"
+
 # Sparkle has to travel inside the app. SwiftPM links the executable against
 # the framework but has no app to put it in, which is why a `swift run` build
 # cannot update itself and `AppUpdate` doesn't start the updater there.
@@ -202,6 +226,13 @@ PLIST
 # its own updater app).
 codesign --force --deep --sign - "$APP/Contents/Frameworks/Sparkle.framework" 2>/dev/null || true
 codesign --force --deep --sign - "$APP" 2>/dev/null || echo "  (ad-hoc signing skipped)"
+
+# Read back from the finished bundle, after signing, as the SDK stamp is: what
+# is zipped and put on the DMG is this folder.
+if ! cmp -s "$NOTICES" "$APP/Contents/Resources/$NOTICES"; then
+    echo "$APP has no current $NOTICES in Contents/Resources." >&2
+    exit 1
+fi
 
 echo "→ $APP"
 
