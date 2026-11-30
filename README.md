@@ -91,7 +91,7 @@
 
 ### Stays out of the way
 - **Any edge** — left, right, top, beside the Dock, or anywhere at all; it folds to a sliver when idle.
-- **Notifications you choose** — a limit crossing a line, spent, reset, failing checks, a low balance, a provider outage.
+- **Notifications you choose** — a limit crossing a line, spent, reset, a weekly limit about to reset unused, a reset credit about to expire, failing checks, a low balance, a provider outage.
 - **Six languages** — English, Simplified and Traditional Chinese, Japanese, Korean and Russian.
 - **Optional extras** — global shortcuts, following the active display, hiding from screenshots.
 
