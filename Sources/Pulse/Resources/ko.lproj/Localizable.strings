@@ -29,6 +29,8 @@
 "Setup help" = "설정 도움말";
 "Connection diagnostics" = "연결 진단";
 "Latest check" = "마지막 확인";
+"Expanded" = "펼쳐짐";
+"Collapsed" = "접힘";
 "No completed check since launch." = "실행한 뒤로 완료된 확인이 없습니다.";
 "Checked at" = "확인 시각";
 "Last successful reading" = "마지막으로 성공한 읽기";

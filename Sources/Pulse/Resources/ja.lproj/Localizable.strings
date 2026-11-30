@@ -29,6 +29,8 @@
 "Setup help" = "設定ヘルプ";
 "Connection diagnostics" = "接続診断";
 "Latest check" = "最後の確認";
+"Expanded" = "展開済み";
+"Collapsed" = "折りたたみ済み";
 "No completed check since launch." = "起動後まだ確認が完了していません。";
 "Checked at" = "確認時刻";
 "Last successful reading" = "最後に成功した取得";

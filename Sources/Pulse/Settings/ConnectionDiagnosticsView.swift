@@ -30,28 +30,53 @@ struct ConnectionDiagnosticsView: View {
 
     var body: some View {
         SettingsGroup(String.localized("Connection diagnostics")) {
-            // The whole row opens it, as Card contents does; Retry stays a
-            // button of its own, so a failing read can be tried again closed.
-            SettingsRow(
-                String.localized("Latest check"),
-                subtitle: diagnostic.map { ConnectionDiagnostic.message($0.state) }
-                    ?? String.localized("No completed check since launch.")
-            ) {
-                HStack(spacing: 10) {
-                    Button(String.localized("Retry")) { store.refresh(account) }
-                        .disabled(store.isRefreshing || !settings.isEnabled(account))
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(expanded ? 90 : 0))
+            // **The row is a button, as Card contents' is.** It used to open
+            // from a tap gesture, which no key reaches: with Retry the row's
+            // only button, the replies, Copy diagnostics and Setup help were
+            // out of reach of the keyboard and VoiceOver. Retry stays a
+            // button of its own, laid over the row rather than inside its
+            // label, so it is a separate stop that never toggles; the row
+            // keeps an invisible copy of it, so the chevron sits where it did.
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+            } label: {
+                SettingsRow(
+                    String.localized("Latest check"),
+                    subtitle: diagnostic.map { ConnectionDiagnostic.message($0.state) }
+                        ?? String.localized("No completed check since launch.")
+                ) {
+                    HStack(spacing: 10) {
+                        retry.focusable(false).hidden().accessibilityHidden(true)
+                        chevron
+                    }
                 }
+                .contentShape(.rect)
             }
-            .contentShape(.rect)
-            .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? String.localized("Expanded") : String.localized("Collapsed"))
+            .overlay(alignment: .trailing) {
+                HStack(spacing: 10) {
+                    retry
+                    chevron.hidden().accessibilityHidden(true)
+                }
+                .padding(.horizontal, 14)
+            }
 
             if expanded { details }
             nextStep
         }
+    }
+
+    private var retry: some View {
+        Button(String.localized("Retry")) { store.refresh(account) }
+            .disabled(store.isRefreshing || !settings.isEnabled(account))
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.tertiary)
+            .rotationEffect(.degrees(expanded ? 90 : 0))
     }
 
     @ViewBuilder private var details: some View {

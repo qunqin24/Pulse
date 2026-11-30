@@ -29,6 +29,8 @@
 "Setup help" = "Справка по настройке";
 "Connection diagnostics" = "Диагностика подключения";
 "Latest check" = "Последняя проверка";
+"Expanded" = "Развёрнуто";
+"Collapsed" = "Свёрнуто";
 "No completed check since launch." = "С момента запуска ни одна проверка не завершилась.";
 "Checked at" = "Время проверки";
 "Last successful reading" = "Последнее успешное получение данных";

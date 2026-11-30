@@ -29,6 +29,8 @@
 "Setup help" = "設定說明";
 "Connection diagnostics" = "連線診斷";
 "Latest check" = "最近一次檢查";
+"Expanded" = "已展開";
+"Collapsed" = "已收合";
 "No completed check since launch." = "本次啟動後尚未完成檢查。";
 "Checked at" = "檢查時間";
 "Last successful reading" = "最近一次成功讀取";

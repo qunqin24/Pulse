@@ -29,6 +29,8 @@
 "Setup help" = "Setup help";
 "Connection diagnostics" = "Connection diagnostics";
 "Latest check" = "Latest check";
+"Expanded" = "Expanded";
+"Collapsed" = "Collapsed";
 "No completed check since launch." = "No completed check since launch.";
 "Checked at" = "Checked at";
 "Last successful reading" = "Last successful reading";

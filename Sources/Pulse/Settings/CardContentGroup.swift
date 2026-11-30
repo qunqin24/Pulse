@@ -36,6 +36,7 @@ struct CardContentGroup: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityValue(expanded ? String.localized("Expanded") : String.localized("Collapsed"))
 
             if expanded {
                 ForEach(parts, id: \.self) { part in

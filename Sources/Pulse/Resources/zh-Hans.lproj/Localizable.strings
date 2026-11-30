@@ -29,6 +29,8 @@
 "Setup help" = "配置帮助";
 "Connection diagnostics" = "连接诊断";
 "Latest check" = "最近一次检查";
+"Expanded" = "已展开";
+"Collapsed" = "已折叠";
 "No completed check since launch." = "本次启动后尚未完成检查。";
 "Checked at" = "检查时间";
 "Last successful reading" = "最近一次成功读取";
