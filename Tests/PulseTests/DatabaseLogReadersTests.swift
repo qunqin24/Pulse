@@ -358,7 +358,7 @@ struct DatabaseLogReadersTests {
         #expect(z2.tally == TokenTally(input: 5, output: 6))
     }
 
-    @Test("Zed reads a zstd thread through the system decoder, or reports the limitation")
+    @Test("Zed reads a zstd thread through the bundled decoder")
     func zedZstd() throws {
         let home = try Self.temporary("zed-zstd")
         defer { try? FileManager.default.removeItem(at: home) }
@@ -387,19 +387,12 @@ struct DatabaseLogReadersTests {
         let records = DatabaseLogReaders.records(client: "zed", roots: roots)
         let json = try #require(records.first { $0.sessionID == "zjson" })
 
-        if let limitation = DSHZstdDecoder.limitation {
-            // No decoder on this Mac: the compressed thread yields nothing and
-            // the limitation is reported rather than read as a zero.
-            #expect(!records.contains { $0.sessionID == "zzstd" })
-            #expect(DatabaseLogReaders.notes(client: "zed", roots: roots) == [limitation])
-        } else {
-            let zstd = try #require(records.first { $0.sessionID == "zzstd" })
-            #expect(zstd.tally == json.tally)
-            #expect(zstd.timestamp == json.timestamp)
-            #expect(zstd.project == json.project)
-            #expect(zstd.deduplicationID == "zed:zzstd")
-            #expect(DatabaseLogReaders.notes(client: "zed", roots: roots).isEmpty)
-        }
+        let zstd = try #require(records.first { $0.sessionID == "zzstd" })
+        #expect(zstd.tally == json.tally)
+        #expect(zstd.timestamp == json.timestamp)
+        #expect(zstd.project == json.project)
+        #expect(zstd.deduplicationID == "zed:zzstd")
+        #expect(DatabaseLogReaders.notes(client: "zed", roots: roots).isEmpty)
     }
 
     @Test("Zed notes name an unreadable compressed thread and stay quiet for plain JSON")
@@ -427,7 +420,7 @@ struct DatabaseLogReadersTests {
 
         // A compressed row recognized by magic but corrupt: the readable JSON
         // thread still yields its record, the frame yields nothing, and the
-        // failure is named. This holds whether or not the system library loads.
+        // failure is named.
         let badHome = try Self.temporary("zed-bad-zstd")
         defer { try? FileManager.default.removeItem(at: badHome) }
         let badDB = badHome.appending(path: "Library/Application Support/Zed/threads/threads.db")
@@ -447,7 +440,7 @@ struct DatabaseLogReadersTests {
 
         // The size ceiling is the same failure class; the limit is injected so
         // the test need not build a 32 MiB buffer. `tooLarge` is thrown before
-        // the library is consulted, so this holds on any Mac.
+        // any decoding.
         let oversized = Data(DSHZstdDecoder.magic) + Data(repeating: 0, count: 8)
         let overLimit: Bool
         if case .unreadableZstd = ZedReader.payload(

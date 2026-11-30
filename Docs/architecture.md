@@ -1,6 +1,6 @@
 # Architecture
 
-Single executable target `Pulse` at `Sources/Pulse`. No internal modules. The floating monitor is **not** a SwiftUI `WindowGroup` scene.
+Single executable target `Pulse` at `Sources/Pulse`, plus one vendored C target, `CZstd` at `Sources/CZstd` (zstd's decoder, [token-spend-sources.md](token-spend-sources.md#compression)). No other internal modules. The floating monitor is **not** a SwiftUI `WindowGroup` scene.
 
 Provider routes, credentials, cookies, and extra-account OAuth belong in [providers/README.md](providers/README.md). This file is the AppKit shell and the settings/state that every provider shares.
 

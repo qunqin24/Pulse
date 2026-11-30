@@ -2,7 +2,7 @@
 
 Pulse is a Swift package (`Package.swift`), macOS 14+, Swift tools 6.0. No linter; `swift test` covers rules and parsing ([testing.md](testing.md)). Open the package in Xcode or use the CLI.
 
-User-facing clone-and-run stays in the README. **This file is the toolchain contract.** Shipping a tagged build, Sparkle, and the DMG: [releasing.md](releasing.md).
+Nothing has to be installed besides Xcode: the one C dependency, zstd's decoder, is vendored as the `CZstd` target ([../Sources/CZstd/README.md](../Sources/CZstd/README.md)) and built with the rest. User-facing clone-and-run stays in the README. **This file is the toolchain contract.** Shipping a tagged build, Sparkle, and the DMG: [releasing.md](releasing.md).
 
 ```bash
 swift run Pulse              # build and run (no app bundle, no Sparkle, no SMAppService)

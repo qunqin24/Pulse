@@ -6,9 +6,7 @@ import Testing
 /// deletes the plain `.jsonl`; that work must stay in Token spend, once.
 ///
 /// The archives are built here from raw and RLE blocks (`ZstdFixture`), so the
-/// tests need no compressor. Decoding them still needs a local `libzstd`; on a
-/// Mac without one, the tests that decode check that the archive is reported
-/// and counted nowhere instead.
+/// tests need no compressor; `BundledZstdTests` decodes one the zstd CLI made.
 @Suite("Codex archived rollouts")
 struct CodexArchivedRolloutTests {
     private let prices = [
@@ -47,13 +45,10 @@ struct CodexArchivedRolloutTests {
         ]
     }
 
-    private var decodes: Bool { DSHZstdDecoder.limitation == nil }
-
     // MARK: - The decoder
 
     @Test("Several frames, one larger than an output chunk, decode whole")
     func decoderFlushesEveryFrame() throws {
-        guard decodes else { return }
         // 300,000 bytes in raw blocks against a 256 KiB output chunk, then a
         // frame that states its size.
         let first = Data((0..<300_000).map { UInt8(truncatingIfNeeded: $0 % 251) })
@@ -64,7 +59,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("The stream says whether its last frame was whole, and pulls its input piece by piece")
     func streamEndings() throws {
-        guard decodes else { return }
         let payload = Data(String(repeating: "line of text\n", count: 20_000).utf8)
         let whole = ZstdFixture.frame(payload)
         for (input, ending) in [(whole, DSHZstdDecoder.Stream.Ending.complete), (whole.prefix(whole.count - 10), .torn)] {
@@ -84,7 +78,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("A compressed file reads as the same lines as the plain one; a torn or foreign one stops and says why")
     func compressedLines() throws {
-        guard decodes else { return }
         let home = try temporary()
         defer { try? FileManager.default.removeItem(at: home) }
         let lines = (0..<5_000).map { #"{"n":\#($0),"pad":"\#(String(repeating: "x", count: $0 % 97))"}"# }
@@ -126,11 +119,6 @@ struct CodexArchivedRolloutTests {
         try write(ZstdFixture.frame(text(other)), to: home.appending(path: ".codex/archived_sessions/rollout-other.jsonl.zst"))
         let reader = UsageLedgerReader(home: home, cacheDirectory: home.appending(path: "cache"))
         let ledger = await reader.ledger(for: .codex, refresh: true, prices: prices)
-        guard decodes else {
-            #expect(ledger.allTime.tokens == 0)
-            #expect(await reader.notes(for: .codex).count == 2)
-            return
-        }
         #expect(ledger.allTime.tokens == 4_400)
         #expect(await reader.notes(for: .codex).isEmpty)
         let session = try #require(ledger.sessions.first { $0.id.hasSuffix(".zst") && $0.id.contains("/sessions/") })
@@ -143,7 +131,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("A rollout kept both plain and compressed counts once, and nothing is lost when Codex deletes the plain one")
     func plainAndArchive() async throws {
-        guard decodes else { return }
         let home = try temporary()
         defer { try? FileManager.default.removeItem(at: home) }
         let cache = home.appending(path: "cache")
@@ -178,7 +165,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("An archive is decoded once and then read from the cache by its own size and date")
     func archiveCached() async throws {
-        guard decodes else { return }
         let home = try temporary()
         defer { try? FileManager.default.removeItem(at: home) }
         let cache = home.appending(path: "cache")
@@ -237,7 +223,6 @@ struct CodexArchivedRolloutTests {
         try write(whole, to: archive)
         let repaired = await reader.ledger(for: .codex, refresh: true, prices: prices)
         #expect(repaired.allTime.tokens == 4_400)
-        guard decodes else { return }
         #expect(repaired.days == before.days)
         #expect(await reader.notes(for: .codex).isEmpty)
         #expect(TranscriptArchive.load(for: .codex, directory: cache)?.files.isEmpty == true)
@@ -245,7 +230,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("A rollout kept as deleted history before archives were read is counted from its archive instead, once")
     func keptHistoryPutBack() async throws {
-        guard decodes else { return }
         let home = try temporary()
         defer { try? FileManager.default.removeItem(at: home) }
         let cache = home.appending(path: "cache")
@@ -266,7 +250,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("A fork whose parent survives only as an archive still drops the parent's replayed readings")
     func forkOfArchivedParent() async throws {
-        guard decodes else { return }
         let home = try temporary()
         defer { try? FileManager.default.removeItem(at: home) }
         try write(ZstdFixture.frame(text(rollout("parent"))),
@@ -287,7 +270,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("An archive larger than the old 64 MiB ceiling is read line by line")
     func largeArchive() async throws {
-        guard decodes else { return }
         let home = try temporary()
         defer { try? FileManager.default.removeItem(at: home) }
         // 520 lines of 128 KiB of padding between the readings, about 65 MiB
@@ -309,7 +291,6 @@ struct CodexArchivedRolloutTests {
 
     @Test("A decoded line past the line ceiling stops the archive instead of growing without bound")
     func endlessLine() async throws {
-        guard decodes else { return }
         let home = try temporary()
         defer { try? FileManager.default.removeItem(at: home) }
         let blocks = [ZstdFixture.Block.raw(text(rollout()))]

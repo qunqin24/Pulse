@@ -5,8 +5,8 @@ import Foundation
 /// directory.
 ///
 /// Each row's `data` blob is a thread as JSON, or a zstd frame that decodes to
-/// the same JSON. A compressed row is decoded through the shared
-/// system-library decoder (`DSHZstdDecoder`) and then parsed exactly as the
+/// the same JSON. A compressed row is decoded through the shared bundled
+/// decoder (`DSHZstdDecoder`) and then parsed exactly as the
 /// plain form is; a payload larger than 32 MiB is refused either way. A row is
 /// treated as compressed when its `data_type` says `zstd` **or** its raw bytes
 /// carry the zstd magic, so a mislabelled frame is still read.

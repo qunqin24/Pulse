@@ -137,9 +137,8 @@ enum DSHUsageReader {
 
     /// Every compressed transcript that actually failed to decode.
     ///
-    /// **Not just a missing library.** A file whose bytes are zstd (the frame
-    /// magic) that cannot be decoded — no library, a corrupt frame, or one
-    /// past the size ceiling — is surfaced here, so a store that would
+    /// A file whose bytes are zstd (the frame magic) that cannot be decoded —
+    /// a corrupt frame, or one past the size ceiling — is surfaced here, so a store that would
     /// otherwise be read as a smaller figure is called out instead of looking
     /// complete. The check is a fresh read, not a cached result, so a file that
     /// later becomes readable is reported correctly. A plain JSONL transcript

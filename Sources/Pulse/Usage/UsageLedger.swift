@@ -1522,10 +1522,9 @@ actor UsageLedgerReader {
     /// the whole transcript in memory (`LogLines(zstdAt:outcome:)`).
     ///
     /// **All or nothing.** An archive that is not zstd, is torn, reports a
-    /// zstd error, cannot be decoded on this Mac (no local `libzstd`) or
-    /// passes a ceiling is a failure, and what was parsed before the break is
-    /// thrown away: Codex writes the archive whole, so a short one is not a
-    /// rollout's account. Cancellation is no failure; the caller checks it.
+    /// zstd error or passes a ceiling is a failure, and what was parsed before
+    /// the break is thrown away: Codex writes the archive whole, so a short one
+    /// is not a rollout's account. Cancellation is no failure; the caller checks it.
     func parseCompressed(_ file: URL, provider: Provider) -> Result<Scanned, DSHZstdDecoder.Failure> {
         guard provider == .codex else { return .success(Scanned()) }
         let outcome = LogLines.Outcome()

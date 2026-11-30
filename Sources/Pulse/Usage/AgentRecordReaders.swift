@@ -124,7 +124,7 @@ enum AgentRecordReaders {
     ///
     /// **A short, non-fatal status, never an error.** The database and
     /// structured families can meet a store they can only partly decode — a
-    /// zstd frame this Mac cannot open, a transcript whose compression is
+    /// zstd frame that does not decode, a transcript whose compression is
     /// unknown — and return fewer records than the store holds. A caller that
     /// showed those records alone would present an incomplete history as the
     /// whole. A family may also state a store's own permanent limit, as

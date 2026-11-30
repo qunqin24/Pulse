@@ -68,7 +68,7 @@ Pi-shaped JSONL: a session header, assistant `message` records, and a `usage` ob
 |---|---|---|---|
 | `hermes` | `$HERMES_HOME` else `~/.hermes`, `state.db` and `profiles/*/state.db` | real session aggregate; with a cache, input is unclassified and the cache is not added; a positive cache or reasoning is partial | spec |
 | `goose` | `~/Library/Application Support/goose/sessions/sessions.db` (and the `Block/goose` legacy roots) | input/output real; the `total − input − output` remainder is **unclassified**, not reasoning; no cache columns; aggregate | spec |
-| `zed` | `~/Library/Application Support/Zed/threads/threads.db` | real aggregate; no reasoning field; `zstd` threads decoded through the shared system-library decoder | spec |
+| `zed` | `~/Library/Application Support/Zed/threads/threads.db` | real aggregate; no reasoning field; `zstd` threads decoded through the bundled decoder ([below](#compression)) | spec |
 | `kiro` | `~/.kiro/sessions/cli/*.json` + sibling `*.jsonl` | only explicit `input_token_count`/`output_token_count` are real; estimate-only variants are not read | spec |
 | `crush` | `projects.json` registry (XDG/`CRUSH_GLOBAL_DATA`) + each projected `crush.db` | **cost only** — no token records, by design | spec |
 | `unsloth` | `$UNSLOTH_STUDIO_HOME` else `~/.unsloth/studio/studio.db` | real | spec |
@@ -163,9 +163,9 @@ Codex's `input_tokens` includes cached input, so fresh input subtracts that over
 
 **`devin-cli` is shown as Devin, not "Devin CLI".** Its `~/.local/share/devin/cli/sessions.db` path is Devin's directory layout, not a product marker: Desktop embeds the same core and starts it as a CLI (`init_cli`, `binary=devin`, `backend_type=windsurf` on every session), so the database is written with only Desktop installed (historical, one Mac with no `devin` on `PATH`). The database cannot say which client drove it, so the name claims neither. `devin-desktop` stays separate because its evidence, the `acp-events` capture tree, belongs to Desktop alone. Rows are **not** split by `backend_type`: one machine's sessions all carrying `windsurf` is not an established mapping.
 
-## Compression is a local library, not an OS guarantee
+## Compression
 
-DSH transcripts, Zed's `zstd` threads and Codex's archived rollouts (`rollout-*.jsonl.zst`, [token-spend.md](token-spend.md#codexs-archived-rollouts)) need a zstd decoder. Pulse vendors none: it resolves the system library by explicit path, in order `/usr/lib/libzstd.1.dylib`, `/opt/homebrew/lib/libzstd.1.dylib`, `/usr/local/lib/libzstd.1.dylib`, never by bare name. A Homebrew `libzstd` works; another machine may have none. When no library loads, a frame is corrupt, or a raw/decoded bound is exceeded, the reader reports a `note` rather than treating the transcript as empty, and the read is not written to the disk cache, so a later build with a decoder can still recover it (for Codex, the archive is left out of the per-file cache and the rest of the scan is kept). OpenClaw's `.zst` archives stay unread even with a decoder, because its own reader does not decode them.
+DSH transcripts, Zed's `zstd` threads and Codex's archived rollouts (`rollout-*.jsonl.zst`, [token-spend.md](token-spend.md#codexs-archived-rollouts)) are decoded by `DSHZstdDecoder`, which calls zstd 1.5.7's decoder-only single-file build compiled into Pulse (`Sources/CZstd`; its version, source and checksum are in the README there). No system or Homebrew `libzstd` is loaded, so every Mac reads them the same way ([decisions/bundled-zstd-decoder.md](decisions/bundled-zstd-decoder.md)). When a frame is corrupt or a raw/decoded bound is exceeded, the reader reports a `note` rather than treating the transcript as empty, and the read is not written to the disk cache, so a later build can still recover it (for Codex, the archive is left out of the per-file cache and the rest of the scan is kept). OpenClaw's `.zst` archives stay unread, because its own reader does not decode them.
 
 ## Cross-source routing and dedup
 
@@ -183,6 +183,6 @@ Each item is detailed in its group above; this is the index.
 
 - **Unread:** `openclaw`'s mirrored Codex app-server rollouts and `.zst` archives; Kiro's IDE/globalStorage/SQLite variants.
 - **Deliberately not reported:** estimated-only stores (`freebuff`, Kiro's estimate variants, legacy `commandcode`/`zcode` lines without a `usage` block) and cost-only stores (`crush`, `warp`).
-- **Conditional:** `zed` and `dsh` compressed history needs a local `libzstd`, otherwise a `note`; Group E needs an export, capture or `UsageImports/<client>` file.
+- **Conditional:** Group E needs an export, capture or `UsageImports/<client>` file. Compressed `zed` and `dsh` history that does not decode (a corrupt frame, a bound exceeded) is a `note`.
 - **Partial or unclassified rather than guessed:** see each group's Counter status column and notes.
 - **Evidence:** no client beyond the seven legacy readers carries `hasCapturedValidation`, and a reader that reports `notes` is validated no further than its synthetic stores. The suites assert the declared contract; they do not state that any added client passed on a real machine.

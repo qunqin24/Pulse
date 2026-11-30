@@ -54,8 +54,8 @@ struct LogLines: Sequence {
     }
 
     /// A zstd file's decoded lines. The file must begin with a zstd frame;
-    /// one that does not, is torn, reports a zstd error, has no local library
-    /// to decode it, or passes either ceiling ends early with `outcome` set.
+    /// one that does not, is torn, reports a zstd error or passes either
+    /// ceiling ends early with `outcome` set.
     init(zstdAt file: URL, outcome: Outcome, chunkSize: Int = 64 * 1024) {
         self.file = file
         self.data = nil

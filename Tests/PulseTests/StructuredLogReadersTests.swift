@@ -1025,14 +1025,7 @@ struct StructuredLogReadersTests {
             to: directory.appending(path: "session.jsonl.zstd")
         )
 
-        if let limitation = DSHZstdDecoder.limitation {
-            // The Mac cannot decode zstd: report it, do not read zero.
-            #expect(!limitation.isEmpty)
-            #expect(!StructuredLogReaders.notes(client: "dsh", roots: roots).isEmpty)
-            return
-        }
-
-        // Raw frame round-trips through the system decoder.
+        // Raw frame round-trips through the bundled decoder.
         let decodedPayload = try DSHZstdDecoder.decode(zstdFrame(Data("{\"a\":1}\n".utf8)))
         #expect(decodedPayload == Data("{\"a\":1}\n".utf8))
 
@@ -1048,9 +1041,7 @@ struct StructuredLogReadersTests {
     func dshCorruptZstd() {
         // A valid raw block whose frame checksum is deliberately wrong. The
         // decoder produces the block, then reports an explicit zstd error;
-        // that must throw rather than be accepted as a good prefix. On a host
-        // with no local library it throws `unavailable`, which is also a
-        // failure and never a silent zero.
+        // that must throw rather than be accepted as a good prefix.
         var frame = Data([0x28, 0xB5, 0x2F, 0xFD, 0x24, 5])
         let header = UInt32(1) | (UInt32(5) << 3)
         frame.append(contentsOf: [
@@ -1066,8 +1057,6 @@ struct StructuredLogReadersTests {
 
     @Test("A torn trailing frame keeps the complete frames before it")
     func dshTornTrailingFrame() throws {
-        if DSHZstdDecoder.limitation != nil { return }
-
         let first = Data("{\"a\":1}\n".utf8)
         let second = Data("{\"b\":2}\n".utf8)
         // The second frame is cut in its header: the stream simply ends
@@ -1093,8 +1082,7 @@ struct StructuredLogReadersTests {
         )
         let directory = roots[0].appending(path: "enc/bad")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        // A zstd-magic file whose checksum is wrong. With a working library it
-        // fails to decode; without one the library is missing. Either way the
+        // A zstd-magic file whose checksum is wrong fails to decode, and the
         // store must be called out rather than read as a smaller figure.
         try checksumMismatchFrame(Data("{\"a\":1}\n".utf8)).write(
             to: directory.appending(path: "session.jsonl.zstd")
@@ -1132,12 +1120,8 @@ struct StructuredLogReadersTests {
             Issue.record("expected a size-limit failure, got \(String(describing: other))")
         }
 
-        // With room to decode and a library present, the same frame is not a
-        // failure. Without a library every frame is `unavailable`, so that host
-        // cannot make this claim.
-        if DSHZstdDecoder.limitation == nil {
-            #expect(DSHUsageReader.compressedFailure(frame, rawLimit: 1 << 20) == nil)
-        }
+        // With room to decode, the same frame is not a failure.
+        #expect(DSHUsageReader.compressedFailure(frame, rawLimit: 1 << 20) == nil)
 
         // A plain, uncompressed payload is never reported as compression loss.
         #expect(DSHUsageReader.compressedFailure(Data("not json\n".utf8)) == nil)
