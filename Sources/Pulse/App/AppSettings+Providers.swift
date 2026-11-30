@@ -100,10 +100,13 @@ extension AppSettings {
     }
 
     /// Where a provider's key is kept beside its own entry, for a provider
-    /// whose key depends on a setting: MiniMax's, one per site. Nil for every
-    /// other provider, which keeps one key.
+    /// whose key depends on a setting: MiniMax's, one per site, and a
+    /// profiled provider's with `sites`, one session per site
+    /// (`ProviderProfile.Site.keySlot`). Nil for every other provider, which
+    /// keeps one key.
     func keySlot(for provider: Provider) -> String? {
-        provider == .minimax ? minimaxSite.keySlot : nil
+        if provider == .minimax { return minimaxSite.keySlot }
+        return profileSite(for: provider)?.keySlot
     }
 
     func stepFunSiteChanged(from old: StepFunSite) {
@@ -112,6 +115,8 @@ extension AppSettings {
         onChange?()
     }
 
+    /// Through `onChange`, like MiniMax's: the store reloads its keys there,
+    /// and the chosen site's session is kept apart (`keySlot(for:)`).
     func profileSitesChanged(from old: [String: String]) {
         guard profileSites != old else { return }
         defaults.set(profileSites, forKey: Key.profileSites)

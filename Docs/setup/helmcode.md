@@ -17,7 +17,7 @@ An inference API key does not work here: the dashboard's figures need the dashbo
 
 1. Sign in to your dashboard in your browser.
 2. In Pulse: **Settings → Helmcode**. Turn on **Show in panel**.
-3. Under **Site**, choose Helmcode Cloud or NaN Builders. Changing it later clears the saved session.
+3. Under **Site**, choose Helmcode Cloud or NaN Builders. Each site keeps its own session, so after changing it, read the session for the new site.
 4. Under **Read from browser**, pick the browser you signed in with (or leave it on Default browser) and click **Read**.
    - Chrome, Edge, Brave, Arc, Vivaldi and ego lite: macOS asks once for keychain permission.
    - Safari: give Pulse Full Disk Access first, in System Settings → Privacy & Security.

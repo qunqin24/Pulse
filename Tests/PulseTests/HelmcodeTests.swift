@@ -246,4 +246,40 @@ struct ProfileSiteTests {
         settings.setProfileSite(ProviderProfile.helmcodeSites[1], for: .helmcode)
         #expect(ProviderCredentialModel.sessionHost(for: .helmcode, settings: settings) == "nan.builders")
     }
+
+    /// Both tenants used to share one entry, so a switch had to delete the
+    /// old session before the refresh it triggered — and a store that could
+    /// be read but not written kept the old cookie, which the next refresh
+    /// paired with the new site. Each site now keeps its own: the switch
+    /// writes nothing, so a failed write cannot matter.
+    @Test("Each site keeps its own session; a switch never hands one to the other, even when the store can't be written")
+    func perSiteSession() throws {
+        let (defaults, cleanup) = TestDefaults.make("profileSites")
+        defer { cleanup() }
+        let settings = AppSettings(defaults: defaults)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PulseTests.keys.\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        func kept() -> String? {
+            APIKeyStore.key(for: .helmcode, slot: settings.keySlot(for: .helmcode), in: folder)
+        }
+
+        #expect(APIKeyStore.setKey("__Host-session=cloud", for: .helmcode,
+                                   slot: settings.keySlot(for: .helmcode), in: folder))
+        #expect(kept() == "__Host-session=cloud")
+
+        // Readable, not writable: the case that kept the old session.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        #expect(!APIKeyStore.setKey(nil, for: .helmcode, slot: settings.keySlot(for: .helmcode), in: folder))
+
+        settings.setProfileSite(ProviderProfile.helmcodeSites[1], for: .helmcode)
+        #expect(kept() == nil)
+        #expect(settings.keySlot(for: AccountKey(.helmcode)) == settings.keySlot(for: .helmcode))
+
+        settings.setProfileSite(ProviderProfile.helmcodeSites[0], for: .helmcode)
+        #expect(kept() == "__Host-session=cloud")
+    }
 }

@@ -112,8 +112,12 @@ struct StepFunSiteRow: View {
 }
 
 /// Which site a profiled provider with `ProviderProfile.sites` is on —
-/// Helmcode's Cloud or NaN Builders. The same rule as `QoderSiteRow`:
-/// changing it discards the saved session, which belongs to the other host.
+/// Helmcode's Cloud or NaN Builders.
+///
+/// **Unlike Qoder's, changing it deletes nothing.** Each site keeps its own
+/// session (`ProviderProfile.Site.keySlot`), so the switch has no write that
+/// can fail and leave the old site's cookie for the new site's refresh; the
+/// field shows the chosen site's.
 struct ProfileSiteRow: View {
     let account: AccountKey
     let sites: [ProviderProfile.Site]
@@ -123,7 +127,7 @@ struct ProfileSiteRow: View {
     var body: some View {
         SettingsRow(
             String.localized("Site"),
-            subtitle: String.localized("Where you signed in. Changing it clears the session."),
+            subtitle: String.localized("Where you signed in. Each site keeps its own session."),
             symbol: "globe.asia.australia"
         ) {
             Picker("", selection: Binding(
@@ -132,7 +136,7 @@ struct ProfileSiteRow: View {
                     guard let site = sites.first(where: { $0.id == id }),
                           site != settings.profileSite(for: account.provider) else { return }
                     settings.setProfileSite(site, for: account.provider)
-                    credentials.forgetSession(of: account.provider, for: account)
+                    credentials.siteChanged(for: account)
                 }
             )) {
                 ForEach(sites) { site in

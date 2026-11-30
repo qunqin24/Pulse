@@ -719,6 +719,7 @@
 "Site" = "網站";
 "Where you signed in. Changing it clears the session." = "你登入的網站。更改後清除已儲存的登入資訊。";
 "Where your key is from. Each site has its own." = "金鑰所屬的網站，各網站的金鑰分開保存。";
+"Where you signed in. Each site keeps its own session." = "你登入的網站，各網站的登入資訊分開保存。";
 "Sign in to StepFun's platform in a browser to see usage." = "在瀏覽器裡登入階躍星辰開放平台後才能看到用量。";
 "StepFun's saved session expired. Sign in again in your browser." = "階躍星辰的登入資訊已過期，請在瀏覽器裡重新登入。";
 "No Step Plan on this StepFun account." = "這個階躍星辰帳號沒有訂閱 Step Plan。";

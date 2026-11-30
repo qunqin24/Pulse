@@ -59,6 +59,9 @@ final class ProviderCredentialModel {
 
     /// Changing a site discards the saved session, which belongs to the other
     /// host; this is what follows the discard.
+    ///
+    /// Qoder's and StepFun's, which keep one session for both sites. A
+    /// profiled provider's sites keep one each (`siteChanged(for:)`).
     func forgetSession(of provider: Provider, for account: AccountKey) {
         sessionReadID = nil
         guard APIKeyStore.setKey(nil, for: provider) else { return }
@@ -67,6 +70,16 @@ final class ProviderCredentialModel {
         sessionMessage = nil
         store.loadAPIKeys()
         store.refresh(account)
+    }
+
+    /// A profiled provider's site changed. Each site keeps its own session,
+    /// so nothing is deleted: the field shows the new site's, and a browser
+    /// read still out is dropped, since what it finds is the other site's.
+    /// The store reloads its keys and refreshes through `onChange`.
+    func siteChanged(for account: AccountKey) {
+        sessionReadID = nil
+        sessionMessage = nil
+        seed(for: account)
     }
 
     /// Finds this provider's session in whichever browser signed in.
@@ -153,6 +166,9 @@ final class ProviderCredentialModel {
                 keep = { ProviderProfile.keep($0, cookies: kept) }
             }
 
+            // The chosen site's entry as the read starts, so what it finds is
+            // kept where that site's session goes and nowhere else.
+            let slot = settings.keySlot(for: account)
             let readID = UUID()
             sessionReadID = readID
             let found = await Task.detached(priority: .userInitiated) {
@@ -171,7 +187,7 @@ final class ProviderCredentialModel {
             sessionReadID = nil
 
             if let found {
-                guard APIKeyStore.setKey(found.header, for: account.provider) else { return }
+                guard APIKeyStore.setKey(found.header, for: account.provider, slot: slot) else { return }
                 store.loadAPIKeys()
                 store.refresh(account)
                 // The keychain dialog may outlive the pane that opened it.
@@ -241,7 +257,7 @@ final class ProviderCredentialModel {
                     )
                 }.value
                 guard let found, let credential = ProviderProfile.storageCredential(from: found.values, keys: keys),
-                      APIKeyStore.setKey(credential, for: account.provider)
+                      APIKeyStore.setKey(credential, for: account.provider, slot: settings.keySlot(for: account))
                 else {
                     if navigation.pane == .account(account) {
                         let host = URL(string: origin)?.host() ?? origin

@@ -50,7 +50,7 @@ struct ProviderProfile: Sendable {
     /// One of the places a provider's account can live, for a provider that
     /// runs the same service on more than one host — each its own sign-in,
     /// read from its own host and sent only there. Chosen in Settings; the
-    /// first is the default. Changing it discards the saved session.
+    /// first is the default. Each keeps its own session (`keySlot`).
     struct Site: Sendable, Equatable, Identifiable {
         /// What Settings stores. Never shown.
         let id: String
@@ -62,6 +62,15 @@ struct ProviderProfile: Sendable {
         let signIn: String
         /// As in `sessionCookie`: the cookies kept, or `wholeSession`.
         let cookies: [String]
+
+        /// Where this site's session is kept beside the provider's entry
+        /// (`APIKeyStore`). **Every site has its own, the first included.**
+        /// With one entry for all of them, a switch had to delete the old
+        /// session before the refresh it set off, and a store that could be
+        /// read but not written kept it, so the next refresh sent one
+        /// tenant's cookie to the other. A switch now writes nothing. The
+        /// provider's own entry is never read for a provider with sites.
+        var keySlot: String { id }
     }
 
     /// The product's name, left untranslated.

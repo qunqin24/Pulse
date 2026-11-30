@@ -719,6 +719,7 @@
 "Site" = "サイト";
 "Where you signed in. Changing it clears the session." = "サインインしたサイトです。変更するとセッションは消去されます。";
 "Where your key is from. Each site has its own." = "キーを発行したサイトです。キーはサイトごとに保存されます。";
+"Where you signed in. Each site keeps its own session." = "サインインしたサイトです。セッションはサイトごとに保存されます。";
 "Sign in to StepFun's platform in a browser to see usage." = "ブラウザで StepFun のプラットフォームにサインインすると使用量が表示されます。";
 "StepFun's saved session expired. Sign in again in your browser." = "StepFun の保存済みセッションが期限切れです。ブラウザでサインインし直してください。";
 "No Step Plan on this StepFun account." = "この StepFun アカウントには Step Plan がありません。";

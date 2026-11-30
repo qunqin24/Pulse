@@ -2,7 +2,7 @@
 
 Profiled provider: [`Sources/Pulse/Providers/Profiled/HelmcodeUsageService.swift`](../../Sources/Pulse/Providers/Profiled/HelmcodeUsageService.swift). User setup: [../setup/helmcode.md](../setup/helmcode.md).
 
-Helmcode runs one dashboard for two tenants, each its own sign-in on its own host. The profile lists both as `sites`, chosen in Settings (**Site**); changing it clears the session, and a session is only ever sent to its own tenant.
+Helmcode runs one dashboard for two tenants, each its own sign-in on its own host. The profile lists both as `sites`, chosen in Settings (**Site**). Each site keeps its own session (`APIKeyStore` entry `helmcode#<id>`, `ProviderProfile.Site.keySlot`), so a switch deletes nothing and writes nothing: the refresh after it reads the new site's session or none, and a session is only ever sent to its own tenant. (The two used to share one entry, and a switch whose delete failed left the old cookie for the new tenant.)
 
 | Site (`id`) | Dashboard | API | Session read from | Cookies kept |
 |---|---|---|---|---|
