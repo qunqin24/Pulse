@@ -884,6 +884,8 @@
 
 /* SiliconFlow */
 "From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "국제판 콘솔 cloud.siliconflow.com에서 발급받습니다. 이 Mac에 암호화되어 저장됩니다.";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "브라우저에서 복사한 값입니다. 직접 붙여 넣으려면 cloud.siliconflow.cn으로 보낸 요청의 Cookie 헤더를 복사하세요. 이 Mac에 암호화되어 저장됩니다.";
 
 /* Tripo */
 "From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Tripo 콘솔의 API Keys 페이지에서 발급받습니다. 이 Mac에 암호화되어 저장됩니다.";

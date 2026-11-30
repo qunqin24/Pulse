@@ -884,6 +884,8 @@
 
 /* SiliconFlow */
 "From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "国際版コンソール cloud.siliconflow.com で取得します。この Mac に暗号化して保存されます。";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "ブラウザからコピーしたものです。手動で貼り付ける場合は、cloud.siliconflow.cn へのリクエストの Cookie ヘッダーをコピーしてください。この Mac に暗号化して保存されます。";
 
 /* Tripo */
 "From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Tripo コンソールの API Keys ページで取得します。この Mac に暗号化して保存されます。";

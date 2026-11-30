@@ -210,6 +210,12 @@ enum ProfileHTTP {
     struct Reply: Sendable {
         let data: Data
         let status: Int
+        /// The reply's header fields, names lowercased. For the provider
+        /// whose answer is a header (SiliconFlow China's `x-subject-id`).
+        var headers: [String: String] = [:]
+
+        /// One header field's value, its name in any case.
+        func header(_ name: String) -> String? { headers[name.lowercased()] }
     }
 
     /// Sends `request` and returns the body of a 2xx reply, or the reason there
@@ -255,7 +261,11 @@ enum ProfileHTTP {
                 .recordedData(for: request, delegate: NoRedirects()),
               let http = response as? HTTPURLResponse
         else { return .failure(.unreachable) }
-        return .success(Reply(data: data, status: http.statusCode))
+        var headers: [String: String] = [:]
+        for case let (name as String, value as String) in http.allHeaderFields {
+            headers[name.lowercased()] = value
+        }
+        return .success(Reply(data: data, status: http.statusCode, headers: headers))
     }
 
     /// A GET with a bearer token, which is most of them.

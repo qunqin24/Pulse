@@ -62,6 +62,7 @@ One page per provider: where its key or login comes from, and where it goes in P
 - [Replicate](replicate.md)
 - [Sakana AI](sakana.md)
 - [SiliconFlow](siliconflow.md)
+- [SiliconFlow (China)](siliconflow-china.md)
 - [StepFun](stepfun.md)
 - [sub2api](sub2api.md)
 - [Synthetic](synthetic.md)

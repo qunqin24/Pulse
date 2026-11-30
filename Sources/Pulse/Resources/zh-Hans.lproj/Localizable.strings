@@ -884,6 +884,8 @@
 
 /* SiliconFlow */
 "From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "在国际站控制台 cloud.siliconflow.com 获取。加密保存在本机。";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "从浏览器复制。如要手动粘贴，请复制发往 cloud.siliconflow.cn 的某个请求的 Cookie 请求头。加密保存在本机。";
 
 /* Tripo */
 "From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "在 Tripo 控制台的 API Keys 页面获取。加密保存在本机。";

@@ -81,7 +81,8 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Raycast AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | AI credits and renewal date |
 | <img src="icons/replicate.svg" width="24" height="24" alt=""> | **Replicate** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Prepaid credit balance |
 | <img src="icons/sakana.svg" width="24" height="24" alt=""> | **Sakana AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 5-hour and weekly limits |
-| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow** | Pasted API key | Prepaid balance in USD, international platform (siliconflow.com) only; the China platform's balance API was retired |
+| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow** | Pasted API key | Prepaid balance in USD, international platform (siliconflow.com) |
+| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow (China)** (硅基流动) | Your signed-in console session at cloud.siliconflow.cn (Read), or a pasted `Cookie:` header | Prepaid balance in CNY, China platform (siliconflow.cn) |
 | | **Synthetic** | Pasted API key | 5-hour, weekly and search allowances |
 | | **T3 Chat** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 4-hour window and monthly figure |
 | <img src="icons/tripo.svg" width="24" height="24" alt=""> | **Tripo** | Pasted API key | API credits left, and credits held for running tasks |

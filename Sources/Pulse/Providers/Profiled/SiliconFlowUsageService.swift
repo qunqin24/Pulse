@@ -14,7 +14,8 @@ import Foundation
 /// route on `api.siliconflow.cn` on 2026-08-14 and has announced no
 /// replacement yet (its release notes), so a China key has nothing to read
 /// the balance from. The China console's own wallet route answers only to a
-/// browser session; reading it would be a provider of its own.
+/// browser session, which is read by a provider of its own,
+/// `SiliconFlowChinaUsageService`.
 ///
 /// The shape is the one SiliconFlow's API reference documents, cross-checked
 /// with CodexBar's plugin; no live account has been read.

@@ -4,7 +4,7 @@ Pulse shows the balance of your SiliconFlow account on the international platfor
 
 ## China accounts (siliconflow.cn)
 
-Pulse can't read the balance of an account on the China platform (硅基流动, siliconflow.cn) yet. SiliconFlow stopped the API that reported it on 14 August 2026 and has not yet published a replacement ([release notes](https://docs.siliconflow.cn/docs/release-notes/overview)). A key from cloud.siliconflow.cn will be refused. Check the balance in the SiliconFlow console instead.
+This provider reads the international platform only. For an account on the China platform (硅基流动, siliconflow.cn), use **SiliconFlow (China)** instead: SiliconFlow stopped the API that reported the China balance on 14 August 2026 ([release notes](https://docs.siliconflow.cn/docs/release-notes/overview)), so that provider reads it from your signed-in console session. See [Set up SiliconFlow (China)](siliconflow-china.md). A key from cloud.siliconflow.cn will be refused here.
 
 ## What you need
 
@@ -21,7 +21,7 @@ A SiliconFlow account on the international platform and an API key from it.
 | Pulse says | What to do |
 |---|---|
 | Add an API key in Settings. | Paste a key from cloud.siliconflow.com. |
-| That key was refused. Check it in Settings. | The key is wrong, or it is from the China platform, which Pulse can't read yet. Create a fresh key on cloud.siliconflow.com and paste it again. |
+| That key was refused. Check it in Settings. | The key is wrong, or it is from the China platform, which this provider does not read. Create a fresh key on cloud.siliconflow.com and paste it again, or use SiliconFlow (China) for a China account. |
 | The service didn't respond. / Checking too often — easing off. / The service returned an error. | A temporary network or server problem. Wait a moment and try again. |
 | Couldn't read the reply. | SiliconFlow sent something Pulse doesn't recognize. |
 

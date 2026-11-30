@@ -66,6 +66,7 @@ extension Provider {
         case .tripo: .tripo
         case .workBuddy: .workBuddy
         case .helmcode: .helmcode
+        case .siliconFlowChina: .siliconFlowChina
         default: nil
         }
     }

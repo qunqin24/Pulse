@@ -884,6 +884,8 @@
 
 /* SiliconFlow */
 "From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "Можно получить в международной консоли cloud.siliconflow.com. Хранится в зашифрованном виде на этом Mac.";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "Скопировано из браузера. Чтобы вставить вручную, скопируйте заголовок Cookie запроса к cloud.siliconflow.cn. Хранится в зашифрованном виде на этом Mac.";
 
 /* Tripo */
 "From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Можно получить на странице API Keys в консоли Tripo. Хранится в зашифрованном виде на этом Mac.";
