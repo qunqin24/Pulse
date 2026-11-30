@@ -61,6 +61,8 @@ struct ZoomMateTests {
         )
         #expect(usage.windows.first?.usedFraction == 1.2)
         #expect(usage.windows.first?.isExhausted == exhausted)
+        // The ring follows ZoomMate's flag, not the figure past 100%.
+        #expect(usage.windows.first.map(UsageTint.isSpent) == exhausted)
     }
 
     @Test("Unlimited, a cap of nothing, or a figure that isn't one draws nothing", arguments: [

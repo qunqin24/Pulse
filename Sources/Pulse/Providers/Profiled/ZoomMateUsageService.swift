@@ -199,7 +199,10 @@ enum ZoomMateUsageService {
             resetsAt: end,
             reportsLength: stated != nil,
             // Past the cap is only the end if overage isn't allowed.
-            isExhausted: status.isQuotaAvailable == false || (fraction >= 1 && status.allowOverage != true)
+            isExhausted: status.isQuotaAvailable == false || (fraction >= 1 && status.allowOverage != true),
+            // Either flag stated makes that ZoomMate's verdict: past the cap
+            // with overage allowed is full, not spent.
+            reportsExhaustion: status.isQuotaAvailable != nil || status.allowOverage != nil
         )
         return context.reading([window], at: now)
     }

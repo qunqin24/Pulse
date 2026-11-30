@@ -129,6 +129,9 @@ struct CopilotParsingTests {
         #expect(windows.map(\.id) == ["copilot.chat"])
         #expect(windows[0].usedFraction == 1)
         #expect(windows[0].isExhausted == false)
+        // The ring and the notifications follow that verdict, not the 100%.
+        #expect(windows[0].reportsExhaustion)
+        #expect(!UsageTint.isSpent(windows[0]))
     }
 
     /// Older replies carry no `has_quota` flag at all. A lane the plan
@@ -143,6 +146,7 @@ struct CopilotParsingTests {
         #expect(windows.map(\.id) == ["copilot.completions"])
         #expect(windows[0].usedFraction == 1)
         #expect(windows[0].isExhausted)
+        #expect(UsageTint.isSpent(windows[0]))
         #expect(windows[0].resetsAt == Self.resetDate, "the bare yyyy-MM-dd reset date still parses")
     }
 

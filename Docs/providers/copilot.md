@@ -36,7 +36,7 @@ Missing or invalid counts leave the existing percentage alone.
 
 Unlimited lanes are dropped: no share to show.
 
-**Spent is not the same as over the allowance.** A lane with overage permitted keeps working past its included share and is billed for it. Copilot’s own client treats exhausted as `used >= quota && !overageEnabled && !unlimited`. `overage_count` above zero means the opposite of blocked. Reading it as spent painted a red ring for someone who had deliberately paid to carry on. Current rule: exhausted when remaining is 0 **and** `overage_permitted` is not true.
+**Spent is not the same as over the allowance.** A lane with overage permitted keeps working past its included share and is billed for it. Copilot’s own client treats exhausted as `used >= quota && !overageEnabled && !unlimited`. `overage_count` above zero means the opposite of blocked. Reading it as spent painted a red ring for someone who had deliberately paid to carry on. Current rule: exhausted when remaining is 0 **and** `overage_permitted` is not true. A lane whose reply states `overage_permitted` sets `reportsExhaustion`, so at 100% with overage allowed the ring draws the warning red and no "spent" notification is sent; an older reply without the flag still reads 100% as spent ([refresh-and-data.md](../refresh-and-data.md#spent-is-the-providers-word)).
 
 ## Reset
 

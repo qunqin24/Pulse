@@ -149,6 +149,10 @@ struct CopilotUsageService: Sendable {
             // been spent that way. Reading it as spent painted a red ring for
             // someone who had deliberately paid to carry on.
             isExhausted: remaining <= 0 && !(snapshot["overage_permitted"] as? Bool ?? false),
+            // With the flag stated, that is Copilot's verdict both ways: a
+            // lane at 100% that may run over is full, not spent. Without it
+            // (older replies) 100% still reads as spent.
+            reportsExhaustion: snapshot["overage_permitted"] is Bool,
             amounts: quotaAmounts(snapshot)
         )
     }
