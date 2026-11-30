@@ -34,5 +34,6 @@ extension Provider {
         .typeSafe: "https://console.typesafe.ai/settings/billing",
         .mistral: "https://admin.mistral.ai/organization/usage",
         .xaiAPI: "https://console.x.ai",
+        .workBuddy: "https://www.workbuddy.cn/profile/plans-usage",
     ]
 }

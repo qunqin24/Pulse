@@ -109,6 +109,7 @@ struct AppSettingsLayoutTests {
             ("refreshInterval", { $0.refreshInterval = .fiveMinutes }),
             ("qoderSite", { $0.qoderSite = .china }),
             ("stepFunSite", { $0.stepFunSite = .international }),
+            ("profileSites", { $0.profileSites = ["helmcode": "nanBuilders"] }),
             ("deepSeekBasis", { $0.deepSeekBasis = .budget }),
             ("serverAddresses", { $0.setServerAddress("https://example.test", for: AccountKey(.sub2api)) }),
             ("balanceBases", { $0.setBalanceBasis(.budget, for: AccountKey(.newAPI)) }),

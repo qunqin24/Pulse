@@ -44,7 +44,7 @@ extension UsageWindow {
             previous.map { new.timeIntervalSince($0) > 60 } ?? false
         } ?? false
         switch kind {
-        case .credits, .sharedCredits, .planCredits, .dedicatedCredits: return movedOn
+        case .credits, .sharedCredits, .planCredits, .dedicatedCredits, .rewardCredits: return movedOn
         default: break
         }
         return movedOn || fraction - usedFraction >= 0.4
@@ -109,6 +109,13 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         /// with on the card.
         case planCredits
         case dedicatedCredits
+        /// The part of a credit allowance a platform gave away rather than
+        /// sold — WorkBuddy's 平台奖励积分 — reported beside the total it is
+        /// already inside. Granted piecemeal and **lapsing grant by grant**
+        /// rather than resetting, so it carries an expiry (`nextExpiry`) and
+        /// no reset. Its own kind so the card never reads it as a second
+        /// allowance to add to the first.
+        case rewardCredits
         case other(seconds: Int)
     }
 
@@ -404,6 +411,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         case .sharedCredits: .localized("Team credits")
         case .planCredits: .localized("Plan credits")
         case .dedicatedCredits: .localized("Dedicated credits")
+        case .rewardCredits: .localized("Reward credits")
         // Days only when it is a whole number of them: rounded, 36 hours read
         // as a two-day limit. Never below an hour, which is the finest unit
         // anything here states.

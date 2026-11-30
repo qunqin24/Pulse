@@ -1,6 +1,6 @@
 # Providers
 
-Pulse tracks **eighty-one** built-in quota providers: twenty-four written case by case and fifty-seven described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
+Pulse tracks **eighty-three** built-in quota providers: twenty-four written case by case and fifty-nine described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
 
 This directory owns routes, credentials, cookies, extra logins and their failure lessons. Service code is authoritative; historical measurements are labelled; live-account checks are claimed only where the provider page explicitly records them. Not here: extensions (one more case, `.pulseExtension`, left out of `Provider.builtIn` — [`../extensions.md`](../extensions.md)); token spend readers ([`../token-spend.md`](../token-spend.md), [`../token-spend-sources.md`](../token-spend-sources.md)) — do not add one to this directory; Ollama's setup and page parser ([`../ollama-cloud.md`](../ollama-cloud.md)).
 
@@ -37,7 +37,7 @@ Accounts the stored rail does not mention are appended **in name order** (`AppSe
 | `.qoder` | [Qoder](qoder.md) | `qoder` | Browser session for the chosen site (`qoder.com` / `qoder.com.cn`), or a pasted `Cookie:` header | no | one, the account page's own | no | `Application Support/Qoder` or `QoderCN`, or `Qoder.app` |
 | `.stepFun` | [StepFun](stepfun.md) | `stepfun` | Browser session for the chosen site (`platform.stepfun.com` / `platform.stepfun.ai`), or a pasted `Cookie:` header | no | one, the console's own | no | `~/.stepcode` (Step Code CLI) |
 
-- **Browser-session providers.** Ollama Cloud, Xiaomi Coding Plan, Qoder and StepFun are the four hand-written providers read from a browser session (profiled ones: [their table](#profiled-providers)). They share [`BrowserCookies.swift`](../../Sources/Pulse/Auth/BrowserCookies.swift) and nothing else: what counts as a session differs per site, and a shared filter would forward whichever cookie any one of them adds next. Qoder's filter is the only deny list, because its session cookie has no published name ([qoder.md](qoder.md)).
+- **Browser-session providers.** Ollama Cloud, Xiaomi Coding Plan, Qoder and StepFun are the four hand-written providers read from a browser session (profiled ones: [their table](#profiled-providers)). They share [`BrowserCookies.swift`](../../Sources/Pulse/Auth/BrowserCookies.swift) and nothing else: what counts as a session differs per site, and a shared filter would forward whichever cookie any one of them adds next. Qoder's filter is a deny list, because its session cookie has no published name ([qoder.md](qoder.md)); profiled providers in the same position use it through `ProviderProfile.wholeSession` (WorkBuddy, NaN Builders on Helmcode).
 - **Shared services, separate providers.** Z.ai and GLM Coding Plan share [`ZaiUsageService.swift`](../../Sources/Pulse/Providers/ZaiUsageService.swift); the pair is two rings, two accounts, two keys. MiniMax's two sites are one provider with a site setting, each keeping its own key ([minimax.md](minimax.md)).
 
 ## Subscriptions and API accounts
@@ -114,6 +114,8 @@ Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page he
 | `.trustedRouter` | [TrustedRouter](trustedrouter.md) | pasted key | |
 | `.siliconFlow` | [SiliconFlow](siliconflow.md) | pasted key (international platform only) | yes |
 | `.tripo` | [Tripo](tripo.md) | pasted key | |
+| `.workBuddy` | [WorkBuddy](workbuddy.md) | browser session, sent with that browser's User-Agent | |
+| `.helmcode` | [Helmcode](helmcode.md) | browser session for the chosen site (Helmcode Cloud / NaN Builders) | |
 
 Left out, and why:
 
@@ -122,7 +124,7 @@ Left out, and why:
 - Report counts or health, not an allowance or a balance: Deepgram, CodeRabbit, Wayfinder, llmman.
 - Would be cost estimates from local logs: Pi, Vertex AI.
 - Report only spend, which Pulse has no place for yet: Fireworks, Groq, ai&.
-- Helmcode needs a session cookie nobody has named, and a site picker.
+- Google Developer Program (the monthly Gen AI & Cloud credit of Google AI Pro and Ultra): CodexBar reads `me.developers.google.com/benefits` by replaying the browser's Google cookies with nothing added — no `SAPISIDHASH`, no special User-Agent — and that is the route Google turned away with a redirect to `ServiceLogin` when Pulse tried it for the Gemini app on 2026-11-27, with more cookies and headers than CodexBar sends.
 
 ## Shared contracts
 
@@ -274,7 +276,9 @@ A provider with a status page Pulse can read gets a **Service status** group in 
 
 **New providers are profiled.** Write a `ProviderProfile` in its own file, `Sources/Pulse/Providers/Profiled/<Name>UsageService.swift`, carrying name, icon, credential kind, access sentence, key subtitle, route, balance and pacing flags, colour, setup slug, discovery hints and fetch. Add the case to `Provider` and one line to `Provider.profile` in `Profiled/ProfiledProviders.swift` — nothing else. Every case-by-case switch switches over `Provider.HandWrittenProvider` via `provider.handWritten` (nil for a profiled provider, whose answer then comes from the switch's `guard`/`else`), so a profiled case has no arm to add. `UsageStore` asks every primary account, profiled or not, side by side in one task group. Reference: [`Profiled/ClinePassUsageService.swift`](../../Sources/Pulse/Providers/Profiled/ClinePassUsageService.swift).
 
-- **Credential kinds** are those the app already draws and guards: `.apiKey(optional:)`, `.sessionCookie(host:cookies:)` (read on request, kept to the named cookies), `.browserStorage(origin:keys:)` (a Chromium `localStorage` sign-in, kept to the named keys), `.keyAndAddress` (self-hosted; the key goes only to that address), `.localLogin` (a login the provider's own tool saved, read-only). Another kind is a shared change, not a profile field.
+- **Credential kinds** are those the app already draws and guards: `.apiKey(optional:)`, `.sessionCookie(host:cookies:)` (read on request, kept to the named cookies, or with `ProviderProfile.wholeSession` to every cookie but the analytics ones, for a session cookie nobody has named), `.browserStorage(origin:keys:)` (a Chromium `localStorage` sign-in, kept to the named keys), `.keyAndAddress` (self-hosted; the key goes only to that address), `.localLogin` (a login the provider's own tool saved, read-only). Another kind is a shared change, not a profile field.
+- **Sites.** A service that runs the same dashboard on more than one host, each its own sign-in, lists them in `sites` (`ProviderProfile.Site`: id, name, the host cookies are read from, where to sign in, the cookies kept). Settings draws a **Site** picker (`ProfileSiteRow`) when there are two or more, keeps the choice in `AppSettings.profileSites` by provider, clears the session on a change and drops the kept reading (`UsageStore.sites`); the fetch gets the chosen one as `ProfileContext.site` and sends the session only there. Helmcode is the first.
+- **Browser User-Agent.** For a service that refuses a session under any User-Agent but its browser's, `sendsBrowserUserAgent` hands the fetch `ProfileContext.sessionBrowser` (the account's chosen browser, else the default), and `BrowserUserAgent` rebuilds that browser's User-Agent from the installed version. WorkBuddy is the first.
 - **Failures** come from `ProfileHTTP`, so 401/403, 429 and 5xx mean the same for every provider. Use the provider-neutral reasons `sessionMissing`, `sessionExpired`, `localLoginMissing`, `localLoginExpired`, `localAppMissing`, `localQuotaUnsaved` (the app's file is there but holds no figures, as opposed to `noLimitsReported`, a quota without a size) and `noPlan`, alongside the key, network and reply reasons.
 - **Usage page.** If the provider has a page where a person views their own usage or billing, add one line to the table in `Providers/UsagePages.swift`; the menu bar's account tab links to it. A page only — not an API endpoint or a `Referer` — and none rather than a guess.
 - **Lengths** a reply states go through `UsageWindow.length(_:unitSeconds:)`, never a bare multiplication: a count near `Int.max` decodes fine and an unchecked `*` traps, ending the app (Kimi, Z.ai, LiteLLM and JetBrains did; `DurationOverflowTests`). An unstated length — a month, a weekly limit with only a reset — is `reportsLength: false`.

@@ -693,6 +693,7 @@
 "Team credits" = "팀 공유 크레딧";
 "Plan credits" = "요금제 크레딧";
 "Dedicated credits" = "전용 크레딧";
+"Reward credits" = "보상 크레딧";
 "Show each part of the credits" = "크레딧을 항목별로 표시";
 "Show credit amounts" = "크레딧 수량 표시";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "카드의 각 줄에 크레딧 수량도 표시합니다(예: 5,843 / 6,000). 레일에는 계속 비율을 표시합니다.";
@@ -862,6 +863,8 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "저장된 로그인으로 Bailian CLI(bl)를 실행합니다. Pulse는 그 자격 증명을 읽거나 저장하지 않습니다.";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI가 이미 저장해 둔 로그인을 씁니다.";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "브라우저에서 복사한 값입니다. 직접 붙여 넣으려면 www.workbuddy.cn으로 보낸 요청의 Cookie 헤더를 복사하고, 그 뒤에 같은 요청의 User-Agent 헤더를 이어 붙이세요. 이 Mac에 암호화되어 저장됩니다.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "읽기를 누르면 브라우저에서 open-design.ai 로그인을 읽고, 없으면 Open Design 앱이 ~/.amr에 저장한 로그인을 읽습니다. 어느 쪽이든 open-design.ai에만 보냅니다.";
 /* Nous Portal */

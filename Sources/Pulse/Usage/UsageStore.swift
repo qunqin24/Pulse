@@ -412,11 +412,15 @@ final class UsageStore {
 
     /// The site each provider with a site setting is on.
     private static func sites(in settings: AppSettings) -> [Provider: String] {
-        [
+        var sites: [Provider: String] = [
             .minimax: settings.minimaxSite.rawValue,
             .qoder: settings.qoderSite.rawValue,
             .stepFun: settings.stepFunSite.rawValue,
         ]
+        for provider in Provider.builtIn {
+            if let site = settings.profileSite(for: provider) { sites[provider] = site.id }
+        }
+        return sites
     }
 
     /// Nothing shows the spinner while the panel is off screen or the display

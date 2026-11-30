@@ -186,11 +186,19 @@ final class LiveUsageServices: UsageServiceFactory {
     /// for it and the address it is to be sent to, read here on the main
     /// actor so the fetch itself touches no settings.
     private func profileContext(for provider: Provider, key: String?) -> ProfileContext {
-        ProfileContext(
+        let account = AccountKey(provider)
+        var context = ProfileContext(
             provider: provider,
             credential: key,
-            serverAddress: provider.usesServerAddress ? settings.serverAddress(for: AccountKey(provider)) : nil
+            serverAddress: provider.usesServerAddress ? settings.serverAddress(for: account) : nil
         )
+        context.site = settings.profileSite(for: provider)
+        // Asked only of the provider that needs it: finding the default
+        // browser goes through LaunchServices.
+        if provider.profile?.sendsBrowserUserAgent == true {
+            context.sessionBrowser = settings.sessionBrowser(for: account) ?? BrowserCookies.preferred()
+        }
+        return context
     }
 
     /// Why a renewal failed, as the reading says it.

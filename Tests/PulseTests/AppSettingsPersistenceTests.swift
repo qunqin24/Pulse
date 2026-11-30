@@ -241,6 +241,7 @@ struct AppSettingsPersistenceTests {
         first.deepSeekCurrency = "CNY"
         first.qoderSite = .china
         first.stepFunSite = .international
+        first.profileSites = ["helmcode": "nanBuilders"]
         first.serverAddresses = ["sub2api": "https://example.test"]
         first.lowBalanceAlerts = ["deepSeek": 5]
         first.enabledAccounts = ["codex", "claudeCode"]
@@ -315,6 +316,7 @@ struct AppSettingsPersistenceTests {
         #expect(back.deepSeekCurrency == "CNY")
         #expect(back.qoderSite == .china)
         #expect(back.stepFunSite == .international)
+        #expect(back.profileSites == ["helmcode": "nanBuilders"])
         #expect(back.serverAddresses == ["sub2api": "https://example.test"])
         #expect(back.lowBalanceAlerts == ["deepSeek": 5])
         #expect(back.enabledAccounts == first.enabledAccounts.union([extra.id]))

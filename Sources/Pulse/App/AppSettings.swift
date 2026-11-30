@@ -739,6 +739,15 @@ final class AppSettings {
         didSet { stepFunSiteChanged(from: oldValue) }
     }
 
+    /// Which site each profiled provider with `ProviderProfile.sites` is on,
+    /// keyed by provider, by the site's `id`. The same rules as `qoderSite`:
+    /// it decides where cookies are read from and where the request goes, and
+    /// changing it discards the saved session. A missing or unknown entry is
+    /// the profile's first site.
+    var profileSites: [String: String] {
+        didSet { profileSitesChanged(from: oldValue) }
+    }
+
     /// Which MiniMax site the key is from: `minimax.io` or `minimaxi.com`,
     /// one company's two storefronts and two accounts. It decides where the
     /// request goes and which key is used — each site keeps its own
@@ -1019,6 +1028,7 @@ final class AppSettings {
         copilotShowsAmounts: Bool = false,
         stepFunSite: StepFunSite = Default.stepFunSite,
         minimaxSite: MiniMaxSite = Default.minimaxSite,
+        profileSites: [String: String] = [:],
         serverAddresses: [String: String] = [:],
         lowBalanceAlerts: [String: Double] = [:],
         enabledAccounts: Set<String> = Set(Provider.builtIn.map(\.rawValue)),
@@ -1083,6 +1093,7 @@ final class AppSettings {
         self.copilotShowsAmounts = copilotShowsAmounts
         self.stepFunSite = stepFunSite
         self.minimaxSite = minimaxSite
+        self.profileSites = profileSites
         self.serverAddresses = serverAddresses
         self.lowBalanceAlerts = lowBalanceAlerts
         self.enabledAccounts = enabledAccounts
@@ -1195,6 +1206,7 @@ final class AppSettings {
             copilotShowsAmounts: defaults.bool(forKey: Key.copilotShowsAmounts),
             stepFunSite: defaults.settingsChoice(Key.stepFunSite) ?? Default.stepFunSite,
             minimaxSite: defaults.settingsChoice(Key.minimaxSite) ?? Default.minimaxSite,
+            profileSites: defaults.dictionary(forKey: Key.profileSites) as? [String: String] ?? [:],
             serverAddresses: defaults.dictionary(forKey: Key.serverAddresses) as? [String: String] ?? [:],
             lowBalanceAlerts: defaults.dictionary(forKey: Key.lowBalanceAlerts) as? [String: Double] ?? [:],
             enabledAccounts: selection.enabledAccounts,

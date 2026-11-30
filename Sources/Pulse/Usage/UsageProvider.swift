@@ -90,6 +90,8 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     case trustedRouter
     case siliconFlow
     case tripo
+    case workBuddy
+    case helmcode
     /// **Not one provider: every program in the extensions folder.** Each
     /// extension is an account of this one — `AccountKey(.pulseExtension,
     /// slot: <the extension's id>)` — so the rail, the cache, the settings

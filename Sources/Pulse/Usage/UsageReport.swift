@@ -237,6 +237,7 @@ enum UsageReport {
             case .sharedCredits: "sharedCredits"
             case .planCredits: "planCredits"
             case .dedicatedCredits: "dedicatedCredits"
+            case .rewardCredits: "rewardCredits"
             case .other(let seconds): "other:\(seconds)"
             }
         }

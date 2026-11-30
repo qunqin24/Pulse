@@ -17,6 +17,7 @@ extension AppSettings.Key {
     static let copilotShowsAmounts = "settings.copilotShowsAmounts"
     static let stepFunSite = "settings.stepFunSite"
     static let minimaxSite = "settings.minimaxSite"
+    static let profileSites = "settings.profileSites"
     static let serverAddresses = "settings.serverAddresses"
     static let showsCodexResetCredits = "settings.showsCodexResetCredits"
     static let balanceBases = "settings.balanceBases"
@@ -109,6 +110,25 @@ extension AppSettings {
         guard stepFunSite != old else { return }
         defaults.set(stepFunSite.rawValue, forKey: Key.stepFunSite)
         onChange?()
+    }
+
+    func profileSitesChanged(from old: [String: String]) {
+        guard profileSites != old else { return }
+        defaults.set(profileSites, forKey: Key.profileSites)
+        onChange?()
+    }
+
+    /// The site a profiled provider is on: the one chosen, else its first.
+    /// Nil for a provider with no sites.
+    func profileSite(for provider: Provider) -> ProviderProfile.Site? {
+        guard let sites = provider.profile?.sites, let first = sites.first else { return nil }
+        return sites.first { $0.id == profileSites[provider.rawValue] } ?? first
+    }
+
+    func setProfileSite(_ site: ProviderProfile.Site, for provider: Provider) {
+        var updated = profileSites
+        updated[provider.rawValue] = site.id
+        profileSites = updated
     }
 
     func serverAddressesChanged(from old: [String: String]) {

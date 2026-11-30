@@ -143,11 +143,14 @@ final class ProviderCredentialModel {
                     return
                 }
             } else {
-                // The profile names the host and the cookies worth keeping.
+                // The profile names the host and the cookies worth keeping —
+                // the chosen site's, for a provider with more than one.
                 guard case .sessionCookie(let profileHost, let cookies) = account.provider.profile?.credential
                 else { return }
-                host = profileHost
-                keep = { ProviderProfile.keep($0, cookies: cookies) }
+                let site = settings.profileSite(for: account.provider)
+                host = site?.host ?? profileHost
+                let kept = site?.cookies ?? cookies
+                keep = { ProviderProfile.keep($0, cookies: kept) }
             }
 
             let readID = UUID()
@@ -191,6 +194,7 @@ final class ProviderCredentialModel {
             }
 
             if navigation.pane == .account(account) {
+                let signIn = settings.profileSite(for: account.provider)?.signIn ?? host
                 // Named per provider for the same reason the switch above is
                 // exhaustive: a shared sentence would send somebody to the
                 // wrong site.
@@ -202,7 +206,7 @@ final class ProviderCredentialModel {
                 case .stepFun:
                     String.localized("No StepFun session found. Sign in at \(settings.stepFunSite.host) first.")
                 case _ where account.provider.profile != nil:
-                    String.localized("No session found. Sign in at \(host) first.")
+                    String.localized("No session found. Sign in at \(signIn) first.")
                 default:
                     String.localized("No Ollama session found. Sign in at ollama.com first.")
                 }
@@ -280,7 +284,7 @@ final class ProviderCredentialModel {
         switch provider {
         case .qoder: settings.qoderSite.host
         case .stepFun: settings.stepFunSite.host
-        default: nil
+        default: settings.profileSite(for: provider)?.host
         }
     }
 

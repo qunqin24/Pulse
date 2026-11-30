@@ -64,6 +64,8 @@ extension Provider {
         case .trustedRouter: .trustedRouter
         case .siliconFlow: .siliconFlow
         case .tripo: .tripo
+        case .workBuddy: .workBuddy
+        case .helmcode: .helmcode
         default: nil
         }
     }

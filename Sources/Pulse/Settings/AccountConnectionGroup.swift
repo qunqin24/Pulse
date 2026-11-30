@@ -161,6 +161,10 @@ struct AccountConnectionGroup: View {
                 StepFunSiteRow(account: account, settings: settings, credentials: credentials)
                 SettingsRowDivider()
             }
+            if let sites = account.provider.profile?.sites, sites.count > 1 {
+                ProfileSiteRow(account: account, sites: sites, settings: settings, credentials: credentials)
+                SettingsRowDivider()
+            }
             // Above the key: which site decides which key the field holds.
             if account.provider == .minimax {
                 MiniMaxSiteRow(account: account, settings: settings, credentials: credentials)

@@ -693,6 +693,7 @@
 "Team credits" = "チーム共有クレジット";
 "Plan credits" = "プランのクレジット";
 "Dedicated credits" = "専用クレジット";
+"Reward credits" = "特典クレジット";
 "Show each part of the credits" = "クレジットを内訳ごとに表示";
 "Show credit amounts" = "クレジット数を表示";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "カードの各行にクレジット数も表示します（例：5,843 / 6,000）。レールには引き続き割合を表示します。";
@@ -862,6 +863,8 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "保存済みのログインで Bailian CLI（bl）を実行します。Pulse はその認証情報を読み取りも保存もしません。";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI が既に保存しているログインを使います。";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "ブラウザからコピーしたものです。手動で貼り付ける場合は、www.workbuddy.cn へのリクエストの Cookie ヘッダーをコピーし、その後ろに同じリクエストの User-Agent ヘッダーを続けてください。この Mac に暗号化して保存されます。";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "「読み取る」を押すとブラウザから open-design.ai のサインインを読み取り、なければ Open Design アプリが ~/.amr に保存したログインを使います。どちらも open-design.ai にだけ送ります。";
 /* Nous Portal */

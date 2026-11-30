@@ -693,6 +693,7 @@
 "Team credits" = "團隊共享點數";
 "Plan credits" = "方案點數";
 "Dedicated credits" = "專屬點數";
+"Reward credits" = "獎勵點數";
 "Show each part of the credits" = "分項顯示點數";
 "Show credit amounts" = "顯示點數數值";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "卡片上的每一列同時顯示點數，例如 5,843 / 6,000。膠囊上仍顯示百分比。";
@@ -862,6 +863,8 @@
 "Bailian CLI" = "百鍊 CLI";
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "執行百鍊 CLI（bl），沿用它已儲存的登入。Pulse 不會讀取或儲存其中的憑證。";
 "Uses the login the Bailian CLI already saved." = "使用百鍊 CLI 儲存的登入資訊。";
+/* WorkBuddy */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "從瀏覽器複製而來。如要手動貼上，先複製傳往 www.workbuddy.cn 的某個請求的 Cookie 標頭，再在後面接上同一請求的 User-Agent 標頭。加密儲存在本機。";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "按下「讀取」時從瀏覽器讀取你在 open-design.ai 的登入資訊，否則讀取 Open Design 應用程式儲存在 ~/.amr 中的登入資訊。兩者都只傳送給 open-design.ai。";
 /* Nous Portal */

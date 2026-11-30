@@ -111,6 +111,41 @@ struct StepFunSiteRow: View {
     }
 }
 
+/// Which site a profiled provider with `ProviderProfile.sites` is on —
+/// Helmcode's Cloud or NaN Builders. The same rule as `QoderSiteRow`:
+/// changing it discards the saved session, which belongs to the other host.
+struct ProfileSiteRow: View {
+    let account: AccountKey
+    let sites: [ProviderProfile.Site]
+    let settings: AppSettings
+    let credentials: ProviderCredentialModel
+
+    var body: some View {
+        SettingsRow(
+            String.localized("Site"),
+            subtitle: String.localized("Where you signed in. Changing it clears the session."),
+            symbol: "globe.asia.australia"
+        ) {
+            Picker("", selection: Binding(
+                get: { settings.profileSite(for: account.provider)?.id ?? "" },
+                set: { id in
+                    guard let site = sites.first(where: { $0.id == id }),
+                          site != settings.profileSite(for: account.provider) else { return }
+                    settings.setProfileSite(site, for: account.provider)
+                    credentials.forgetSession(of: account.provider, for: account)
+                }
+            )) {
+                ForEach(sites) { site in
+                    Text(verbatim: site.name).tag(site.id)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(width: SettingsLayout.controlWidth, alignment: .trailing)
+        }
+    }
+}
+
 /// Where a self-hosted gateway lives.
 ///
 /// The only addresses in the app a reader types, so the only ones that can
