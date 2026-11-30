@@ -160,6 +160,7 @@ Failure class this feature keeps rediscovering: **a wrong lookup reads as an emp
 
 - Safari host match must not be a suffix (`notollama.com`).
 - Duplicate cookie names are normal (host-only + domain); throwing discarded the whole browser.
+- **The host match returns every subdomain's rows.** Joined into one header, a cookie `console.workbuddy.cn` set went to `www.workbuddy.cn`. A whole session (`wholeSession`) is therefore saved with each cookie's scope and sent per request by RFC 6265 ([README](README.md#browser-sessions-and-cookie-scope)).
 - Edge’s keychain service is `Microsoft Edge Safe Storage`, not a name derived from the display string “Edge”.
 - **Default browser** (the menu's first entry, named with the browser when Pulse can read it) opens this Mac's default browser and no other, even if it prompts (`BrowserCookies.defaultOnly`). A cheap browser with a months-stale session is worse than a prompt; trying the rest after it stacked one keychain prompt per Chromium browser (changed 2026-11-11, at the user's request). A default browser Pulse cannot read says so and asks for a choice from the list.
 - Naming a browser in Settings means *only* that one is opened.

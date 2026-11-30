@@ -28,7 +28,10 @@ import Foundation
 /// **The session cookie.** Helmcode Cloud's is `__Host-session` on the API
 /// host, as a CodexBar user found it in Chrome and Safari. NaN Builders'
 /// has no name anyone has written down, so its session is every cookie for
-/// `nan.builders` but the analytics ones (`wholeSession`).
+/// `nan.builders` but the analytics ones (`wholeSession`). That import is
+/// saved with each cookie's scope (`ImportedSession`), and each request
+/// carries only what the browser would send to the API host — never a cookie
+/// the dashboard or another subdomain set for itself.
 ///
 /// The shapes are second-hand — taken from CodexBar's Helmcode plugin and its
 /// fixtures (MIT), not from a captured reply — and the tests say so.
@@ -70,10 +73,15 @@ enum HelmcodeUsageService {
 
     static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = Date()) async -> ProviderUsage {
         let site = context.site ?? ProviderProfile.helmcodeSites[0]
-        guard let cookie = context.trimmedCredential.flatMap({ cookieHeader($0, site: site) }) else {
+        let domain = domain(of: site)
+        guard let saved = context.trimmedCredential,
+              cookieHeader(saved, site: site, for: url("/api/usage/credits", domain: domain)) != nil
+        else {
             return context.unavailable(.sessionMissing)
         }
-        let domain = domain(of: site)
+        // Built for each request's own URL: an imported session's cookies
+        // go only where the browser would send them.
+        let cookie = { (url: URL) in cookieHeader(saved, site: site, for: url) }
 
         switch await ProfileHTTP.reply(for: request("/api/usage/credits", domain: domain, cookie: cookie),
                                        session: session) {
@@ -111,10 +119,12 @@ enum HelmcodeUsageService {
         return reading(quota: quota, premium: premium, context: context, now: now)
     }
 
-    /// The pasted or imported value as a header: `Cookie:` taken off, and
-    /// kept to the site's own cookies.
-    static func cookieHeader(_ saved: String, site: ProviderProfile.Site) -> String? {
-        var header = saved.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The pasted or imported value as the header for a request to `url`:
+    /// an imported session's cookies that the browser would send there, or
+    /// a pasted header with `Cookie:` taken off; either kept to the site's
+    /// own cookies.
+    static func cookieHeader(_ saved: String, site: ProviderProfile.Site, for url: URL) -> String? {
+        guard var header = ImportedSession.header(from: saved, for: url) else { return nil }
         // One plain line: it goes into a header.
         guard header.unicodeScalars.allSatisfy({ (32...126).contains($0.value) }) else { return nil }
         if header.lowercased().hasPrefix("cookie:") {
@@ -123,9 +133,16 @@ enum HelmcodeUsageService {
         return ProviderProfile.keep(header, cookies: site.cookies)
     }
 
-    private static func request(_ path: String, domain: String, cookie: String) -> URLRequest {
-        var request = URLRequest(url: URL(string: "https://cloud-api.\(domain)\(path)")!)
-        request.setValue(cookie, forHTTPHeaderField: "Cookie")
+    private static func url(_ path: String, domain: String) -> URL {
+        URL(string: "https://cloud-api.\(domain)\(path)")!
+    }
+
+    private static func request(_ path: String, domain: String, cookie: (URL) -> String?) -> URLRequest {
+        let url = url(path, domain: domain)
+        var request = URLRequest(url: url)
+        // Nothing the browser would send to this path goes as no cookie,
+        // which the API refuses like an expired session.
+        if let cookie = cookie(url) { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("https://cloud.\(domain)", forHTTPHeaderField: "Origin")
         request.setValue("https://cloud.\(domain)/dashboard", forHTTPHeaderField: "Referer")

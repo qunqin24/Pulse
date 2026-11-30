@@ -53,7 +53,10 @@ final class ProviderCredentialModel {
             savedKey = ""
             return
         }
-        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: account)) ?? ""
+        // An imported whole session is saved with each cookie's scope; the
+        // field shows its cookies as a header, which is what a reader can
+        // check or copy. Saving the field as it is changes nothing.
+        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: account)).map(ImportedSession.shown) ?? ""
         savedKey = apiKey
     }
 
@@ -130,6 +133,9 @@ final class ProviderCredentialModel {
             // where Grok's pane described Antigravity's language server.
             let host: String
             let keep: @Sendable (String) -> String?
+            // Whether the session is saved with each cookie's scope and its
+            // browser (`ImportedSession`) rather than as one header.
+            var scoped = false
             if let written = account.provider.handWritten {
                 switch written {
                 case .ollamaCloud:
@@ -164,6 +170,10 @@ final class ProviderCredentialModel {
                 host = site?.host ?? profileHost
                 let kept = site?.cookies ?? cookies
                 keep = { ProviderProfile.keep($0, cookies: kept) }
+                // A whole session is every cookie for the host and its
+                // subdomains, so each one keeps where it may be sent. Named
+                // cookies are kept by name, as before.
+                scoped = kept == ProviderProfile.wholeSession
             }
 
             // The chosen site's entry as the read starts, so what it finds is
@@ -187,13 +197,16 @@ final class ProviderCredentialModel {
             sessionReadID = nil
 
             if let found {
-                guard APIKeyStore.setKey(found.header, for: account.provider, slot: slot) else { return }
+                let saved = scoped && !found.cookies.isEmpty
+                    ? ImportedSession(browser: found.browser, cookies: found.cookies).encoded() ?? found.header
+                    : found.header
+                guard APIKeyStore.setKey(saved, for: account.provider, slot: slot) else { return }
                 store.loadAPIKeys()
                 store.refresh(account)
                 // The keychain dialog may outlive the pane that opened it.
                 if navigation.pane == .account(account) {
-                    apiKey = found.header
-                    savedKey = found.header
+                    apiKey = ImportedSession.shown(saved)
+                    savedKey = apiKey
                     sessionMessage = String.localized("Read from \(found.browser.name).")
                 }
                 return

@@ -8,7 +8,43 @@ import Testing
 /// its browser.
 private final class WorkBuddyStub: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var agents: [String?] = []
+    /// The pages asked of the free listing, in order.
+    nonisolated(unsafe) static var freePages: [Int] = []
+    /// Every request's `Cookie` header, in order.
+    nonisolated(unsafe) static var cookies: [String] = []
     private static let lock = NSLock()
+
+    /// What a request carried as its body: URLSession hands a protocol the
+    /// body as a stream.
+    private static func body(of request: URLRequest) -> [String: Any] {
+        var data = request.httpBody ?? Data()
+        if data.isEmpty, let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4_096)
+            while stream.hasBytesAvailable {
+                let read = stream.read(&buffer, maxLength: buffer.count)
+                guard read > 0 else { break }
+                data.append(buffer, count: read)
+            }
+            stream.close()
+        }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
+    /// A free listing of `total` grants served 100 a page: the filler is
+    /// spent reward grants, and the last grant of all is a reward grant that
+    /// still holds 7 credits and lapses on 2 December — so only a reader that
+    /// reached the last page knows of it.
+    private static func pagedFree(page: Int, total: Int, served: Int? = nil) -> String {
+        let all = served ?? total
+        let first = (page - 1) * 100
+        let accounts = (first..<max(first, min(first + 100, all))).map { index in
+            index == all - 1
+                ? #"{"PackageCode":"TCACA_code_007_nzdH5h4Nl0","CapacityUnit":"credits","CycleEndTime":"2026-12-02 10:00:00","CycleCapacityRemain":"7"}"#
+                : #"{"PackageCode":"TCACA_code_007_nzdH5h4Nl0","CapacityUnit":"credits","CycleEndTime":"2026-12-28 10:00:00","CycleCapacityRemain":"0"}"#
+        }
+        return #"{"code":0,"data":{"TotalCount":\#(total),"Accounts":[\#(accounts.joined(separator: ","))]}}"#
+    }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -27,6 +63,15 @@ private final class WorkBuddyStub: URLProtocol, @unchecked Sendable {
             Self.lock.unlock()
         }
         let path = request.url?.path ?? ""
+        let page = (Self.body(of: request)["PageNumber"] as? Int) ?? 0
+        Self.lock.lock()
+        Self.cookies.append(cookie)
+        Self.lock.unlock()
+        if path == WorkBuddyUsageService.freePath {
+            Self.lock.lock()
+            Self.freePages.append(page)
+            Self.lock.unlock()
+        }
         let accepted = scenario == "anyAgent" || agent == WorkBuddyTests.acceptedAgent
         let (status, body): (Int, String) = switch (scenario, path) {
         case ("expired", _): (401, "{}")
@@ -36,6 +81,16 @@ private final class WorkBuddyStub: URLProtocol, @unchecked Sendable {
         case ("rateLimited", _): (429, "")
         case ("noListings", WorkBuddyUsageService.summaryPath): (200, WorkBuddyTests.text("workbuddy-summary"))
         case ("noListings", _): (500, "")
+        case ("nullData", _): (200, #"{"code":0,"data":null}"#)
+        case ("stringData", _): (200, #"{"code":0,"data":"fixture"}"#)
+        case ("listData", _): (200, #"{"code":0,"data":[1,2]}"#)
+        case ("paidNull", WorkBuddyUsageService.paidPath): (200, #"{"code":0,"data":null}"#)
+        case ("paidFails", WorkBuddyUsageService.paidPath): (500, "")
+        case ("noPaid", WorkBuddyUsageService.paidPath): (200, #"{"code":0,"data":{"TotalCount":0,"Accounts":[]}}"#)
+        case ("paged", WorkBuddyUsageService.freePath): (200, Self.pagedFree(page: page, total: 150))
+        case ("endless", WorkBuddyUsageService.freePath): (200, Self.pagedFree(page: page, total: 5_000))
+        // Says 150, serves 120: the second page stops short and the third is empty.
+        case ("shortTotal", WorkBuddyUsageService.freePath): (200, Self.pagedFree(page: page, total: 150, served: 120))
         case (_, WorkBuddyUsageService.summaryPath): (200, WorkBuddyTests.text("workbuddy-summary"))
         case (_, WorkBuddyUsageService.paidPath): (200, WorkBuddyTests.text("workbuddy-paid-packages"))
         case (_, WorkBuddyUsageService.freePath): (200, WorkBuddyTests.text("workbuddy-free-packages"))
@@ -135,6 +190,53 @@ struct WorkBuddyTests {
         #expect(usage.windows.allSatisfy { $0.resetsAt == nil && $0.nextExpiry == nil })
     }
 
+    @Test("A success whose data is not an object is unreadable, and never reaches the serializer",
+          arguments: ["nullData", "stringData", "listData"])
+    func dataNotAnObject(scenario: String) async {
+        #expect(await fetch(scenario).state == .unavailable(.unreadableReply))
+    }
+
+    @Test("A paid listing that fails, or whose data is null, gives no reset — not the trial's end")
+    func paidListingFails() async throws {
+        for scenario in ["paidFails", "paidNull"] {
+            let usage = await fetch(scenario)
+            #expect(usage.state == .live)
+            #expect(usage.windows.first?.resetsAt == nil)
+            #expect(usage.windows.first?.amounts == .init(used: 1_799.5, remaining: 4_200.5, limit: 6_000))
+            // The free listing still answers for the rewards.
+            #expect(try #require(usage.windows.last?.nextExpiry).at == Self.cst(2026, 12, 9, 17, 11, 10))
+        }
+    }
+
+    @Test("A paid listing that answers with no paid cycle lets the trial grant's end be the reset")
+    func noPaidCycle() async {
+        let usage = await fetch("noPaid")
+        #expect(usage.windows.first?.resetsAt == Self.cst(2026, 11, 30, 23, 59, 59))
+    }
+
+    @Test("A listing longer than a page is read to its last page")
+    func pages() async throws {
+        WorkBuddyStub.freePages = []
+        let usage = await fetch("paged")
+        #expect(WorkBuddyStub.freePages == [1, 2])
+        let expiry = try #require(usage.windows.last?.nextExpiry)
+        #expect(expiry.at == Self.cst(2026, 12, 2, 10, 0, 0))
+        #expect(expiry.amount == 7)
+    }
+
+    @Test("A listing cut short — past ten pages, or ending before its stated total — is no listing", arguments: [
+        ("endless", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), ("shortTotal", [1, 2, 3]),
+    ])
+    func incompleteListing(scenario: String, pages: [Int]) async {
+        WorkBuddyStub.freePages = []
+        let usage = await fetch(scenario)
+        #expect(WorkBuddyStub.freePages == pages)
+        #expect(usage.state == .live)
+        #expect(usage.windows.last?.nextExpiry == nil)
+        // The paid cycle still stands: it came from its own listing.
+        #expect(usage.windows.first?.resetsAt == Self.cst(2026, 12, 24, 12, 44, 13))
+    }
+
     @Test("With no paid cycle ahead, a free grant that is not a reward gives the reset")
     func freeReset() {
         let free = WorkBuddyUsageService.Grant.read(Data(#"""
@@ -165,6 +267,41 @@ struct WorkBuddyTests {
     func pastedAgent(pasted: String) async {
         WorkBuddyStub.agents = []
         let usage = await fetch("ok", browser: .safari, pasted: pasted, agents: ["Safari"])
+        #expect(usage.state == .live)
+        #expect(WorkBuddyStub.agents == [Self.acceptedAgent])
+    }
+
+    @Test("An imported session sends each request only the cookies the browser would send to www.workbuddy.cn")
+    func importedSession() async throws {
+        let saved = try #require(ImportedSession(browser: .chrome, cookies: [
+            // Another subdomain's, shared below it: never www's.
+            .init(name: "scenario", value: "expired", host: ".console.workbuddy.cn", path: "/", secure: true),
+            .init(name: "scenario", value: "ok", host: ".workbuddy.cn", path: "/", secure: true),
+            .init(name: "sid", value: "abc", host: "www.workbuddy.cn", path: "/billing", secure: true),
+            .init(name: "leak", value: "1", host: "api.workbuddy.cn", path: "/", secure: true),
+            .init(name: "page", value: "1", host: "www.workbuddy.cn", path: "/profile", secure: true),
+            .init(name: "_ga", value: "1", host: ".workbuddy.cn", path: "/", secure: false),
+        ]).encoded())
+        WorkBuddyStub.cookies = []
+        let usage = await fetch("ok", pasted: saved)
+        #expect(usage.state == .live)
+        #expect(usage.windows.first?.resetsAt == Self.cst(2026, 12, 24, 12, 44, 13))
+        #expect(!WorkBuddyStub.cookies.isEmpty)
+        #expect(WorkBuddyStub.cookies.allSatisfy { $0 == "sid=abc; scenario=ok" })
+    }
+
+    @Test("An imported session goes with its own browser's User-Agent after the default browser changes")
+    func importedBrowser() async throws {
+        let saved = try #require(ImportedSession(browser: .chrome, cookies: [
+            .init(name: "scenario", value: "ok", host: ".workbuddy.cn", path: "/", secure: true),
+        ]).encoded())
+        // Imported from Chrome; Safari is the default now.
+        var context = ProfileContext(provider: .workBuddy, credential: saved, serverAddress: nil)
+        context.sessionBrowser = ProfileContext.sessionBrowser(saved: saved, chosen: nil, fallback: { .safari })
+        WorkBuddyStub.agents = []
+        let usage = await WorkBuddyUsageService.fetch(context, session: session(), userAgents: { browser in
+            browser == .chrome ? [Self.acceptedAgent] : ["Safari"]
+        }, now: Self.now)
         #expect(usage.state == .live)
         #expect(WorkBuddyStub.agents == [Self.acceptedAgent])
     }

@@ -18,7 +18,7 @@ A WorkBuddy account, signed in to a browser at [www.workbuddy.cn](https://www.wo
    - Firefox: nothing extra.
 4. Within a few seconds the ring appears, and the pane lists the credit allowance and the reward credits.
 
-WorkBuddy accepts a session only from the browser it was signed in with. Pulse sends that browser's identification (its User-Agent) with each request, built from the version installed on this Mac. If you update the browser, restart it and sign in again if Pulse later says the session expired.
+WorkBuddy accepts a session only from the browser it was signed in with. Pulse remembers which browser the session was read from and sends that browser's identification (its User-Agent) with each request, built from the version installed on this Mac, even if you later change your default browser. If you update the browser, restart it and sign in again if Pulse later says the session expired.
 
 ### Brave, Vivaldi, Arc or ego lite
 
@@ -40,4 +40,4 @@ Pulse can't tell which version these browsers identify as, so paste the session 
 
 ## What Pulse reads
 
-Every cookie the browser holds for workbuddy.cn except analytics cookies, because WorkBuddy's session cookie has no published name. They are stored encrypted on this Mac and sent only to www.workbuddy.cn when Pulse checks your credits. The WorkBuddy desktop app's own login in `~/.workbuddy` is never read.
+Every cookie the browser holds for workbuddy.cn except analytics cookies, because WorkBuddy's session cookie has no published name, together with the name of the browser they were read from. They are stored encrypted on this Mac. When Pulse checks your credits, it sends www.workbuddy.cn only the cookies your browser would send there, never those of another workbuddy.cn site. The WorkBuddy desktop app's own login in `~/.workbuddy` is never read.

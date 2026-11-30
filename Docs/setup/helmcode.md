@@ -38,4 +38,4 @@ To paste the session instead, copy the `Cookie` request header of a request from
 
 ## What Pulse reads
 
-For Helmcode Cloud, only the `__Host-session` cookie. For NaN Builders, whose session cookie has no published name, every cookie the browser holds for nan.builders except analytics cookies. Either is stored encrypted on this Mac and sent only to the chosen site's API when Pulse checks your usage.
+For Helmcode Cloud, only the `__Host-session` cookie. For NaN Builders, whose session cookie has no published name, every cookie the browser holds for nan.builders except analytics cookies. Either is stored encrypted on this Mac and sent only to the chosen site's API when Pulse checks your usage; for NaN Builders, only the cookies your browser would send to that API.

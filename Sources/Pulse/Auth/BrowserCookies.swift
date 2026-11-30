@@ -87,9 +87,84 @@ enum BrowserCookies {
         }
     }
 
+    /// One cookie as the browser stores it: the pair, and where it may be
+    /// sent. A store row for `host` and every subdomain of it comes back, so
+    /// without its scope a cookie one subdomain set would be sent to
+    /// another (`ImportedSession`).
+    struct Cookie: Sendable, Equatable, Codable {
+        let name: String
+        let value: String
+        /// The domain, lowercased and without its leading dot.
+        let domain: String
+        /// Set without a `Domain` attribute, so sent to `domain` itself and
+        /// never to its subdomains. Every store writes such a row's host
+        /// without the leading dot a `Domain` cookie's has.
+        let hostOnly: Bool
+        let path: String
+        /// Sent only over HTTPS.
+        let secure: Bool
+
+        init(name: String, value: String, domain: String, hostOnly: Bool, path: String, secure: Bool) {
+            self.name = name
+            self.value = value
+            self.domain = domain
+            self.hostOnly = hostOnly
+            self.path = path
+            self.secure = secure
+        }
+
+        /// A row as a store has it: `host` with a leading dot for a cookie
+        /// its subdomains share, without one for a host-only cookie.
+        init(name: String, value: String, host: String, path: String, secure: Bool) {
+            let lowered = host.lowercased()
+            self.init(
+                name: name,
+                value: value,
+                domain: lowered.hasPrefix(".") ? String(lowered.dropFirst()) : lowered,
+                hostOnly: !lowered.hasPrefix("."),
+                path: path.isEmpty ? "/" : path,
+                secure: secure
+            )
+        }
+
+        /// Whether a browser would send this cookie with a request to `url`,
+        /// by RFC 6265 §5.4: the host domain-matches (exactly, for a
+        /// host-only cookie), the path path-matches, and a secure cookie
+        /// goes only over HTTPS.
+        func isSent(to url: URL) -> Bool {
+            guard let host = url.host(percentEncoded: false)?.lowercased(), !host.isEmpty else { return false }
+            if secure, url.scheme?.lowercased() != "https" { return false }
+            return Self.domainMatches(host, domain, hostOnly: hostOnly)
+                && Self.pathMatches(url.path(percentEncoded: true), path)
+        }
+
+        /// §5.1.3, with §5.4's host-only rule. An IP address matches only
+        /// itself.
+        static func domainMatches(_ host: String, _ domain: String, hostOnly: Bool) -> Bool {
+            guard !domain.isEmpty else { return false }
+            if host == domain { return true }
+            guard !hostOnly, host.hasSuffix("." + domain) else { return false }
+            let isAddress = host.contains(":") || host.split(separator: ".").allSatisfy { $0.allSatisfy(\.isNumber) }
+            return !isAddress
+        }
+
+        /// §5.1.4: the cookie's path is the request's, or a prefix of it
+        /// that ends at a `/`.
+        static func pathMatches(_ requestPath: String, _ cookiePath: String) -> Bool {
+            let request = requestPath.isEmpty ? "/" : requestPath
+            if request == cookiePath { return true }
+            guard request.hasPrefix(cookiePath) else { return false }
+            return cookiePath.hasSuffix("/") || request.dropFirst(cookiePath.count).first == "/"
+        }
+    }
+
     struct Found: Sendable {
         let browser: Browser
+        /// What `keep` made of every cookie found, as one header.
         let header: String
+        /// The same cookies with their scope: every row read whose name
+        /// `keep` kept.
+        var cookies: [Cookie] = []
     }
 
     /// Every cookie found for `host`, browser by browser, quietest first.
@@ -103,16 +178,21 @@ enum BrowserCookies {
         keep: (String) -> String?
     ) -> Found? {
         for browser in browsers {
-            let pairs: [(String, String)]
+            let rows: [Cookie]
             switch browser {
-            case .firefox: pairs = firefox(host: host)
-            case .safari: pairs = safari(host: host)
-            default: pairs = chromium(browser, host: host)
+            case .firefox: rows = firefox(host: host)
+            case .safari: rows = safari(host: host)
+            default: rows = chromium(browser, host: host)
             }
 
-            guard !pairs.isEmpty else { continue }
-            let header = pairs.map { "\($0.0)=\($0.1)" }.joined(separator: "; ")
-            if let kept = keep(header) { return Found(browser: browser, header: kept) }
+            guard !rows.isEmpty else { continue }
+            let header = rows.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+            if let kept = keep(header) {
+                let names = Set(kept.split(separator: ";").compactMap { pair in
+                    pair.split(separator: "=", maxSplits: 1).first.map { $0.trimmingCharacters(in: .whitespaces) }
+                })
+                return Found(browser: browser, header: kept, cookies: rows.filter { names.contains($0.name) })
+            }
         }
 
         return nil
@@ -269,18 +349,25 @@ enum BrowserCookies {
 
     // MARK: - Firefox: plain SQLite, no permission at all
 
-    private static func firefox(host: String) -> [(String, String)] {
+    private static func firefox(host: String) -> [Cookie] {
         for store in firefoxStores() {
             let rows = query(
                 store,
-                "SELECT name, value FROM moz_cookies WHERE host = ? OR host = ? OR host LIKE ?",
+                "SELECT name, value, host, path, isSecure FROM moz_cookies WHERE host = ? OR host = ? OR host LIKE ?",
                 [host, ".\(host)", "%.\(host)"]
-            ) { statement -> (String, String)? in
+            ) { statement -> Cookie? in
                 guard
                     let name = sqlite3_column_text(statement, 0),
-                    let value = sqlite3_column_text(statement, 1)
+                    let value = sqlite3_column_text(statement, 1),
+                    let rowHost = sqlite3_column_text(statement, 2)
                 else { return nil }
-                return (String(cString: name), String(cString: value))
+                return Cookie(
+                    name: String(cString: name),
+                    value: String(cString: value),
+                    host: String(cString: rowHost),
+                    path: sqlite3_column_text(statement, 3).map { String(cString: $0) } ?? "/",
+                    secure: sqlite3_column_int(statement, 4) != 0
+                )
             }
             if !rows.isEmpty { return rows }
         }
@@ -290,14 +377,14 @@ enum BrowserCookies {
 
     // MARK: - Chromium: SQLite, values encrypted with a key from the keychain
 
-    private static func chromium(_ browser: Browser, host: String) -> [(String, String)] {
+    private static func chromium(_ browser: Browser, host: String) -> [Cookie] {
         guard
             let service = browser.keychainService,
             let key = safeStorageKey(service: service)
         else { return [] }
 
         for store in chromiumStores(browser) {
-            let rows = chromiumCookies(at: store, host: host, key: key)
+            let rows = chromiumCookieRows(at: store, host: host, key: key)
             if !rows.isEmpty { return rows }
         }
 
@@ -316,20 +403,33 @@ enum BrowserCookies {
     /// suffix — asking for `claude.ai` must not return `notclaude.ai`, whose
     /// value would then be joined into the header sent to the real one.
     static func chromiumCookies(at store: URL, host: String, key: Data) -> [(String, String)] {
+        chromiumCookieRows(at: store, host: host, key: key).map { ($0.name, $0.value) }
+    }
+
+    /// The same rows with each cookie's scope.
+    static func chromiumCookieRows(at store: URL, host: String, key: Data) -> [Cookie] {
         query(
             store,
-            "SELECT name, encrypted_value FROM cookies WHERE host_key = ? OR host_key = ? OR host_key LIKE ?",
+            "SELECT name, encrypted_value, host_key, path, is_secure FROM cookies "
+                + "WHERE host_key = ? OR host_key = ? OR host_key LIKE ?",
             [host, ".\(host)", "%.\(host)"]
-        ) { statement -> (String, String)? in
+        ) { statement -> Cookie? in
             guard
                 let name = sqlite3_column_text(statement, 0),
-                let blob = sqlite3_column_blob(statement, 1)
+                let blob = sqlite3_column_blob(statement, 1),
+                let rowHost = sqlite3_column_text(statement, 2)
             else { return nil }
 
             let count = Int(sqlite3_column_bytes(statement, 1))
             let encrypted = Data(bytes: blob, count: count)
             guard let value = decrypt(encrypted, with: key) else { return nil }
-            return (String(cString: name), value)
+            return Cookie(
+                name: String(cString: name),
+                value: value,
+                host: String(cString: rowHost),
+                path: sqlite3_column_text(statement, 3).map { String(cString: $0) } ?? "/",
+                secure: sqlite3_column_int(statement, 4) != 0
+            )
         }
     }
 
@@ -427,7 +527,7 @@ enum BrowserCookies {
 
     /// Apple's `binarycookies` format: a header, then pages, then cookies with
     /// their strings at offsets from each record's own start.
-    private static func safari(host: String) -> [(String, String)] {
+    private static func safari(host: String) -> [Cookie] {
         for store in safariStores() {
             guard let data = try? Data(contentsOf: store) else { continue }
             let found = binaryCookies(data, host: host)
@@ -441,10 +541,10 @@ enum BrowserCookies {
     /// built on purpose — a binary parser is exactly the kind of thing that
     /// looks right and reads the wrong four bytes, and nobody's real cookies
     /// need to be opened to find that out.
-    static func binaryCookies(_ data: Data, host: String) -> [(String, String)] {
+    static func binaryCookies(_ data: Data, host: String) -> [Cookie] {
         guard data.count > 8, data.prefix(4) == Data("cook".utf8) else { return [] }
 
-        var found: [(String, String)] = []
+        var found: [Cookie] = []
         do {
             // The page table is big-endian; everything inside a page is little.
             // Reading either one the other way gives sizes in the millions and
@@ -481,8 +581,13 @@ enum BrowserCookies {
                     else { continue }
 
                     let name = string(data, at: record + Int(le32(data, at: record + 20)))
+                    let path = string(data, at: record + Int(le32(data, at: record + 24)))
                     let value = string(data, at: record + Int(le32(data, at: record + 28)))
-                    if !name.isEmpty, !value.isEmpty { found.append((name, value)) }
+                    // Bit 0 of the record's flags is Secure.
+                    let secure = le32(data, at: record + 8) & 1 != 0
+                    if !name.isEmpty, !value.isEmpty {
+                        found.append(Cookie(name: name, value: value, host: url, path: path, secure: secure))
+                    }
                 }
             }
 

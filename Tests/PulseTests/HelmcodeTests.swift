@@ -18,7 +18,9 @@ private final class HelmcodeStub: URLProtocol, @unchecked Sendable {
         Self.requests.append(request)
         Self.lock.unlock()
         let cookie = request.value(forHTTPHeaderField: "Cookie") ?? ""
-        let scenario = cookie.split(separator: "=", maxSplits: 1).last.map(String.init) ?? ""
+        // The last cookie's value.
+        let last = cookie.split(separator: ";").last.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        let scenario = last.split(separator: "=", maxSplits: 1).last.map(String.init) ?? ""
         let path = request.url?.path ?? ""
         let (status, body): (Int, String) = switch (scenario, path) {
         case ("signedOut", _): (302, "")
@@ -57,6 +59,10 @@ struct HelmcodeTests {
               let text = try? String(contentsOf: url, encoding: .utf8)
         else { return "" }
         return text
+    }
+
+    static func creditsURL(_ site: ProviderProfile.Site) -> URL {
+        URL(string: "https://cloud-api.\(HelmcodeUsageService.domain(of: site))/api/usage/credits")!
     }
 
     private func session() -> URLSession {
@@ -164,9 +170,10 @@ struct HelmcodeTests {
 
     @Test("Cloud keeps its named session cookie; NaN Builders the whole session but analytics")
     func cookies() {
-        #expect(HelmcodeUsageService.cookieHeader("Cookie: _ga=1; __Host-session=abc; theme=dark", site: Self.cloud)
-            == "__Host-session=abc")
-        #expect(HelmcodeUsageService.cookieHeader("_ga=1; sid=abc; theme=dark", site: Self.nan) == "sid=abc; theme=dark")
+        #expect(HelmcodeUsageService.cookieHeader("Cookie: _ga=1; __Host-session=abc; theme=dark", site: Self.cloud,
+                                                  for: Self.creditsURL(Self.cloud)) == "__Host-session=abc")
+        #expect(HelmcodeUsageService.cookieHeader("_ga=1; sid=abc; theme=dark", site: Self.nan,
+                                                  for: Self.creditsURL(Self.nan)) == "sid=abc; theme=dark")
         guard case .sessionCookie(let host, let names) = ProviderProfile.helmcode.credential else {
             Issue.record("Helmcode reads a browser session")
             return
@@ -174,6 +181,28 @@ struct HelmcodeTests {
         // The profile's own credential is its first site's.
         #expect(host == Self.cloud.host)
         #expect(names == Self.cloud.cookies)
+    }
+
+    @Test("An imported NaN Builders session sends the API host only the cookies the browser would send it")
+    func scopedSession() async throws {
+        let session = ImportedSession(browser: .chrome, cookies: [
+            .init(name: "session", value: "credits", host: ".nan.builders", path: "/", secure: true),
+            // The dashboard's own, host-only: never the API's.
+            .init(name: "dash", value: "1", host: "cloud.nan.builders", path: "/", secure: true),
+            .init(name: "api", value: "2", host: "cloud-api.nan.builders", path: "/api/usage", secure: true),
+            .init(name: "_ga", value: "3", host: ".nan.builders", path: "/", secure: false),
+        ])
+        let saved = try #require(session.encoded())
+        HelmcodeStub.requests = []
+        var context = ProfileContext(provider: .helmcode, credential: saved, serverAddress: nil)
+        context.site = Self.nan
+        let usage = await HelmcodeUsageService.fetch(context, session: self.session())
+        #expect(usage.state == .live)
+        #expect(HelmcodeStub.requests.map { $0.value(forHTTPHeaderField: "Cookie") } == ["api=2; session=credits"])
+        // Not a path under the API cookie's.
+        #expect(HelmcodeUsageService.cookieHeader(saved, site: Self.nan,
+                                                  for: URL(string: "https://cloud-api.nan.builders/api/billing")!)
+            == "session=credits")
     }
 
     @Test("Figures Helmcode did not state draw nothing", arguments: [

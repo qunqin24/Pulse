@@ -17,6 +17,10 @@ import Foundation
 ///   the subscription cycle, which is what refills the allowance; the free
 ///   listing holds the trial grant and the reward grants. Both are optional:
 ///   a listing that fails costs the reset or the expiry, never the figures.
+///   Each is read to its last page (at most `maxPages`); one cut short counts
+///   as failed. A paid listing that failed gives no reset at all — the trial
+///   grant's end stands in only when the paid listing said there is no paid
+///   cycle.
 ///   They refuse a request without the package codes (HTTP 400, code 10001),
 ///   so these are the WorkBuddy 5.6.2 client's, as CodexBar sends them.
 ///
@@ -28,7 +32,10 @@ import Foundation
 /// installed and not yet restarted into.
 ///
 /// **No cookie of WorkBuddy's has a published name**, so the session is
-/// every cookie for the site but the analytics ones (`wholeSession`).
+/// every cookie for the site but the analytics ones (`wholeSession`). An
+/// imported one is saved with each cookie's scope (`ImportedSession`), and
+/// each request carries only the cookies the browser would send to its URL —
+/// never one another `workbuddy.cn` subdomain set.
 ///
 /// The shapes are second-hand — taken from CodexBar's WorkBuddy plugin and
 /// its tests (MIT), not from a captured reply — and the tests say so.
@@ -80,17 +87,36 @@ enum WorkBuddyUsageService {
     /// What Pulse holds for the account: the cookies, and the User-Agent when
     /// one was pasted beneath them.
     struct Credential: Equatable {
+        /// The header for the summary's URL; for a pasted session, for every
+        /// request.
         let cookie: String
         let userAgent: String?
+        /// An imported session, whose header is built for each request.
+        var session: ImportedSession? = nil
+
+        /// The cookies to send with a request to `path`: the ones the
+        /// browser would send there, but the analytics ones.
+        func cookie(for path: String) -> String? {
+            guard let session else { return cookie }
+            return URL(string: origin + path).flatMap(session.header(for:)).flatMap {
+                ProviderProfile.keep($0, cookies: ProviderProfile.wholeSession)
+            }
+        }
     }
 
-    /// The saved value read back. An imported session is the cookies
-    /// alone; a pasted one may start with `Cookie:` and be followed by
-    /// `User-Agent:` and the browser's — on the next line or on the same one,
-    /// since the field holds one line. Every cookie but the analytics ones is
-    /// kept, and a User-Agent that is not plain printable text is dropped:
-    /// both go into headers.
+    /// The saved value read back. An imported session is the cookies with
+    /// their scope (`ImportedSession`); a pasted one may start with `Cookie:`
+    /// and be followed by `User-Agent:` and the browser's — on the next line
+    /// or on the same one, since the field holds one line. Every cookie but
+    /// the analytics ones is kept, and a User-Agent that is not plain
+    /// printable text is dropped: both go into headers.
     static func credential(from saved: String) -> Credential? {
+        if ImportedSession.isStructured(saved) {
+            guard let session = ImportedSession.decode(saved),
+                  let cookie = Credential(cookie: "", userAgent: nil, session: session).cookie(for: summaryPath)
+            else { return nil }
+            return Credential(cookie: cookie, userAgent: nil, session: session)
+        }
         var cookiePart = Substring(saved)
         var userAgent: String?
         if let marker = saved.range(of: "user-agent:", options: .caseInsensitive) {
@@ -125,7 +151,7 @@ enum WorkBuddyUsageService {
         var summary: Data?
         var agent: String?
         for candidate in agents {
-            switch await post(summaryPath, body: [:], cookie: credential.cookie, userAgent: candidate, session: session) {
+            switch await post(summaryPath, body: [:], credential: credential, userAgent: candidate, session: session) {
             case .success(let data):
                 summary = data
                 agent = candidate
@@ -140,18 +166,46 @@ enum WorkBuddyUsageService {
         guard let figures = Summary.read(summary) else { return context.unavailable(.unreadableReply) }
 
         // The free listing is worth asking only for what it can still tell:
-        // the reset when the paid one gave none, or the rewards' expiry.
-        let paid = await listing(paidPath, codes: paidPackageCodes, cookie: credential.cookie, userAgent: agent,
+        // the reset when the paid one said there is no paid cycle, or the
+        // rewards' expiry.
+        let paid = await listing(paidPath, codes: paidPackageCodes, credential: credential, userAgent: agent,
                                  session: session)
-        let paidReset = paid.flatMap { reset(in: $0, now: now) }
+        let paidCycle = PaidCycle(paid, now: now)
         var free: [Grant]?
-        if paidReset == nil || figures.rewards != nil {
-            free = await listing(freePath, codes: freePackageCodes, cookie: credential.cookie, userAgent: agent,
+        if paidCycle == .none || figures.rewards != nil {
+            free = await listing(freePath, codes: freePackageCodes, credential: credential, userAgent: agent,
                                  session: session)
         }
-        let freeReset = free.flatMap { reset(in: $0.filter { $0.packageCode != rewardPackageCode }, now: now) }
+        let reset: Date? = switch paidCycle {
+        case .resets(let at): at
+        // Only a paid listing that answered, and answered with no paid cycle,
+        // lets the trial grant's end stand for the allowance's reset.
+        case .none: free.flatMap { reset(in: $0.filter { $0.packageCode != rewardPackageCode }, now: now) }
+        // A paid listing that failed may hide the subscription's cycle; the
+        // trial's end is not the plan's reset, so the allowance has none.
+        case .unknown: nil
+        }
 
-        return reading(figures, reset: paidReset ?? freeReset, rewardGrants: free ?? [], context: context, now: now)
+        return reading(figures, reset: reset, rewardGrants: free ?? [], context: context, now: now)
+    }
+
+    /// What the paid listing says of the subscription's cycle.
+    enum PaidCycle: Equatable {
+        /// The listing failed, was cut short, or holds a cycle whose end
+        /// cannot be read.
+        case unknown
+        /// It answered whole, and no paid cycle is still running.
+        case none
+        /// The soonest paid cycle end still ahead.
+        case resets(Date)
+
+        init(_ grants: [Grant]?, now: Date) {
+            guard let grants, !grants.contains(where: { $0.endsAt == nil }) else {
+                self = .unknown
+                return
+            }
+            self = WorkBuddyUsageService.reset(in: grants, now: now).map(PaidCycle.resets) ?? .none
+        }
     }
 
     // MARK: - Requests
@@ -161,10 +215,13 @@ enum WorkBuddyUsageService {
     private static func post(
         _ path: String,
         body: [String: Any],
-        cookie: String,
+        credential: Credential,
         userAgent: String?,
         session: URLSession?
     ) async -> Result<Data, ProviderUsage.Unavailability> {
+        // An imported session with nothing the browser would send here has
+        // nothing to send.
+        guard let cookie = credential.cookie(for: path) else { return .failure(.sessionMissing) }
         guard let url = URL(string: origin + path),
               let encoded = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
         else { return .failure(.unreadableReply) }
@@ -192,26 +249,55 @@ enum WorkBuddyUsageService {
             else {
                 return .failure(.serverError)
             }
-            guard let inner = root["data"], let payload = try? JSONSerialization.data(withJSONObject: inner) else {
+            // Every route answers with an object. Anything else (`null`, a
+            // string, a list) is no reply, and is never handed to the
+            // serializer: a top-level `NSNull` or string there raises an
+            // Objective-C exception that `try?` does not catch.
+            guard let inner = root["data"] as? [String: Any], JSONSerialization.isValidJSONObject(inner),
+                  let payload = try? JSONSerialization.data(withJSONObject: inner)
+            else {
                 return .failure(.unreadableReply)
             }
             return .success(payload)
         }
     }
 
-    /// One package listing's grants, or nil when it could not be had.
+    /// Grants asked for a page, and the most pages one listing may take.
+    static let pageSize = 100
+    static let maxPages = 10
+
+    /// One package listing's grants, every page of it, or nil when it could
+    /// not be had whole: a page that fails, a listing that stops before its
+    /// stated `TotalCount`, or one still going after `maxPages`. The soonest
+    /// cycle end and the reward grants' expiry are read across the whole
+    /// list, so a part of it could give a later date than the real one.
     private static func listing(
         _ path: String,
         codes: [String],
-        cookie: String,
+        credential: Credential,
         userAgent: String?,
         session: URLSession?
     ) async -> [Grant]? {
-        let body: [String: Any] = ["PageNumber": 1, "PageSize": 100, "PackageCodes": codes, "Status": [0, 3]]
-        guard case .success(let data) = await post(path, body: body, cookie: cookie, userAgent: userAgent,
-                                                   session: session)
-        else { return nil }
-        return Grant.read(data)
+        var grants: [Grant] = []
+        var listed = 0
+        for page in 1...maxPages {
+            let body: [String: Any] = ["PageNumber": page, "PageSize": pageSize, "PackageCodes": codes,
+                                       "Status": [0, 3]]
+            guard case .success(let data) = await post(path, body: body, credential: credential, userAgent: userAgent,
+                                                       session: session),
+                  let reply = Grant.page(data)
+            else { return nil }
+            grants += reply.grants
+            listed += reply.listed
+            if let total = reply.total {
+                if listed >= total { return grants }
+                // Short of the stated total, with nothing more coming.
+                if reply.listed == 0 { return nil }
+            } else if reply.listed < pageSize {
+                return grants
+            }
+        }
+        return nil
     }
 
     // MARK: - Reading the replies
@@ -273,11 +359,15 @@ enum WorkBuddyUsageService {
         /// What the grant still holds, where the listing says.
         let remaining: Double?
 
-        static func read(_ data: Data) -> [Grant]? {
+        static func read(_ data: Data) -> [Grant]? { page(data)?.grants }
+
+        /// One page of a listing: its credit grants, how many entries it
+        /// listed in any unit, and the listing's `TotalCount` when stated.
+        static func page(_ data: Data) -> (grants: [Grant], listed: Int, total: Int?)? {
             guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let accounts = object["Accounts"] as? [Any]
             else { return nil }
-            return accounts.compactMap { item in
+            let grants = accounts.compactMap { item -> Grant? in
                 guard let account = item as? [String: Any], account["CapacityUnit"] as? String == "credits"
                 else { return nil }
                 return Grant(
@@ -286,6 +376,12 @@ enum WorkBuddyUsageService {
                     remaining: amount(account["CycleCapacityRemain"])
                 )
             }
+            var total: Int?
+            if let count = object["TotalCount"] as? NSNumber, CFGetTypeID(count) != CFBooleanGetTypeID(),
+               count.doubleValue >= 0, count.doubleValue == count.doubleValue.rounded() {
+                total = count.intValue
+            }
+            return (grants, accounts.count, total)
         }
     }
 

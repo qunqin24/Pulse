@@ -196,7 +196,8 @@ final class LiveUsageServices: UsageServiceFactory {
         // Asked only of the provider that needs it: finding the default
         // browser goes through LaunchServices.
         if provider.profile?.sendsBrowserUserAgent == true {
-            context.sessionBrowser = settings.sessionBrowser(for: account) ?? BrowserCookies.preferred()
+            context.sessionBrowser = ProfileContext.sessionBrowser(
+                saved: key, chosen: settings.sessionBrowser(for: account), fallback: BrowserCookies.preferred)
         }
         return context
     }

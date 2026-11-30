@@ -130,11 +130,25 @@ struct ProfileContext: Sendable {
     let serverAddress: String?
     /// For a provider with `sites`, the one chosen in Settings.
     var site: ProviderProfile.Site? = nil
-    /// For a provider that `sendsBrowserUserAgent`: the browser a session
-    /// read would use — the one chosen for the account, else the default.
+    /// For a provider that `sendsBrowserUserAgent`: the browser the saved
+    /// session came from (`sessionBrowser(saved:chosen:fallback:)`).
     var sessionBrowser: BrowserCookies.Browser? = nil
 
     var account: AccountKey { AccountKey(provider) }
+
+    /// The browser whose User-Agent goes with the saved session: the one an
+    /// imported session was read from, so changing the default browser
+    /// later does not send Chrome's cookies as Safari. A pasted session, or
+    /// one saved before the browser was kept, has none, and gets the
+    /// browser a read would use now — the one chosen for the account, else
+    /// the default (`fallback`, asked only then).
+    static func sessionBrowser(
+        saved: String?,
+        chosen: BrowserCookies.Browser?,
+        fallback: () -> BrowserCookies.Browser?
+    ) -> BrowserCookies.Browser? {
+        ImportedSession.decode(saved)?.source ?? chosen ?? fallback()
+    }
 
     /// The one way a profiled fetch says it has nothing. Keeps the account and
     /// the reason together so no provider can file a failure under another.
