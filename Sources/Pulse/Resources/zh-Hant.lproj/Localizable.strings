@@ -876,6 +876,17 @@
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "在 Kimi 開放平台主控台（國際站或中國站）取得。加密儲存在本機。";
 
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "在 trustedrouter.com 建立的推論 API 金鑰。加密儲存在本機。";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "在國際站主控台 cloud.siliconflow.com 取得。加密儲存在本機。";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "在 Tripo 主控台的 API Keys 頁面取得。加密儲存在本機。";
+"%@ credits" = "%@ 點數";
+"%@ credits, %@ reserved" = "%1$@ 點數（凍結 %2$@）";
+
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取 codebuff CLI 儲存在 ~/.config/manicode 中的登入資訊。不會出現鑰匙圈提示。";
 "From codebuff.com. Optional — Pulse can use the login the codebuff CLI saved. Stored encrypted on this Mac." = "在 codebuff.com 取得。可不填——Pulse 也可以使用 codebuff CLI 儲存的登入。加密儲存在本機。";

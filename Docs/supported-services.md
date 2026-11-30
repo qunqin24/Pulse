@@ -80,8 +80,11 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Raycast AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | AI credits and renewal date |
 | <img src="icons/replicate.svg" width="24" height="24" alt=""> | **Replicate** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Prepaid credit balance |
 | <img src="icons/sakana.svg" width="24" height="24" alt=""> | **Sakana AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 5-hour and weekly limits |
+| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow** | Pasted API key | Prepaid balance in USD, international platform (siliconflow.com) only; the China platform's balance API was retired |
 | | **Synthetic** | Pasted API key | 5-hour, weekly and search allowances |
 | | **T3 Chat** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 4-hour window and monthly figure |
+| <img src="icons/tripo.svg" width="24" height="24" alt=""> | **Tripo** | Pasted API key | API credits left, and credits held for running tasks |
+| | **TrustedRouter** | Pasted API key | The key's spending limits (overall, daily, weekly, monthly) and what is left of each |
 | | **TypeSafe** | A pasted `Cookie:` header | Credit balance and plan |
 | <img src="icons/v0.svg" width="24" height="24" alt=""> | **v0** | Pasted API key | Billing allowance |
 | <img src="icons/venice.svg" width="24" height="24" alt=""> | **Venice** | Pasted API key | Balance, USD or DIEM |

@@ -876,6 +876,17 @@
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "Можно получить в консоли Kimi Open Platform — международной или китайской. Хранится в зашифрованном виде на этом Mac.";
 
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "API-ключ для запросов к моделям с trustedrouter.com. Хранится в зашифрованном виде на этом Mac.";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "Можно получить в международной консоли cloud.siliconflow.com. Хранится в зашифрованном виде на этом Mac.";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Можно получить на странице API Keys в консоли Tripo. Хранится в зашифрованном виде на этом Mac.";
+"%@ credits" = "Кредитов: %@";
+"%@ credits, %@ reserved" = "Кредитов: %1$@, в резерве: %2$@";
+
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "Использует ключ, введённый в настройках, или читает данные входа, которые codebuff CLI сохранил в ~/.config/manicode. Доступ к связке ключей не запрашивается.";
 "From codebuff.com. Optional — Pulse can use the login the codebuff CLI saved. Stored encrypted on this Mac." = "Можно получить на codebuff.com. Необязательно — Pulse может использовать вход, сохранённый codebuff CLI. Хранится в зашифрованном виде на этом Mac.";

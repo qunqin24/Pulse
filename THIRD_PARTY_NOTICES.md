@@ -50,9 +50,11 @@ Pulse bundles provider marks taken from [Lobe Icons](https://github.com/lobehub/
 - `Sources/Pulse/Resources/replicate.svg`
 - `Sources/Pulse/Resources/roocode.svg`
 - `Sources/Pulse/Resources/sakana.svg`
+- `Sources/Pulse/Resources/siliconcloud.svg`
 - `Sources/Pulse/Resources/stepfun.svg`
 - `Sources/Pulse/Resources/tencent.svg`
 - `Sources/Pulse/Resources/trae.svg`
+- `Sources/Pulse/Resources/tripo.svg`
 - `Sources/Pulse/Resources/unsloth.svg`
 - `Sources/Pulse/Resources/v0.svg`
 - `Sources/Pulse/Resources/venice.svg`

@@ -1,0 +1,19 @@
+# TrustedRouter
+
+Profiled provider: [`Sources/Pulse/Providers/Profiled/TrustedRouterUsageService.swift`](../../Sources/Pulse/Providers/Profiled/TrustedRouterUsageService.swift). User setup: [../setup/trustedrouter.md](../setup/trustedrouter.md).
+
+TrustedRouter is an OpenAI-compatible gateway. Pulse reads the spending limits set on one API key.
+
+- **Credential:** an inference API key the user pastes (`sk-tr-v1-…`, from the console's API keys page). Nothing is read from this Mac. A management key is not needed and is not asked for.
+- **Route:** `GET https://api.trustedrouter.com/v1/key`, bearer token — TrustedRouter's own "inspect the current key" route, listed on [trustedrouter.com/docs](https://trustedrouter.com/docs) beside the inference routes. 401/403 → `.apiKeyRefused`, 429 → `.rateLimited`, 5xx → `.serverError` (`ProfileHTTP`). A refusal's body (`{"error":{"code":"unauthorized",…}}`) is not read.
+- **Reply:** `{ data: { … } }`, OpenRouter's `/key` shape with an integer microdollar copy of every money field (1 USD = 1,000,000). Only the microdollar fields are read:
+  - `limit_microdollars`, `limit_remaining_microdollars` — the key's overall limit. Both null when there is none; one without the other is unreadable.
+  - `limit_daily_microdollars`, `limit_weekly_microdollars`, `limit_monthly_microdollars`, each with `…_remaining_microdollars` and `…_resets_at` — limits per UTC day, ISO week (from Monday 00:00 UTC) and calendar month. Absent or null when the key has none. The remainder is null when TrustedRouter's live counters are off; that window is then left off rather than guessed.
+  - `budget_alert_only` — true when the limits only send an email.
+  A fraction, a string or a negative amount where microdollars belong makes the reply unreadable.
+- **Windows:** one per limit with a size above zero and a stated remainder: `trustedRouter.limit` (`.spend`, no reset, length only a sort key), `trustedRouter.daily` (`.daily`, 24 h, reset `limit_daily_resets_at`), `trustedRouter.weekly` (`.weekly`, 7 days) and `trustedRouter.monthly` (`.monthly`, reset stated, length a sort key since a month runs 28–31 days). Used is the limit less the remainder TrustedRouter states, which already leaves out spend held for calls still running; it is not worked out again from the usage fields. Each row carries its dollar amounts (`UsageWindow.amounts`, USD).
+- **Spent:** a remainder of zero on an enforced limit. With `budget_alert_only` the ring can fill, but the row is never marked spent: the key keeps working.
+- **No limit at all:** `.noLimitsReported`. Such a key reports spend only, which Pulse has no place for.
+- **Left out:** `usage_daily` / `usage_weekly` / `usage_monthly` / `usage` (spend; a limited window's spend is already its used amount), the BYOK breakdown, `limit_reset` (the overall limit's remainder is computed against lifetime usage in TrustedRouter's serializer, so no reset is claimed), and the account's credit balance, which needs a management key on `https://trustedrouter.com/v1/credits`.
+- **Icon:** none in Lobe Icons; `extension`, and the services table leaves the cell empty.
+- **Evidence:** second-hand. The route is from TrustedRouter's docs (read 2026-11-30); the reply's fields from its open-source serializer, `key_shape` and `self_key_shape` in [Lore-Hex/quill-router](https://github.com/Lore-Hex/quill-router) (`src/trusted_router/serialization.py`, `routes/keys.py`, `spend_windows.py`, read 2026-11-30); cross-checked with CodexBar's TrustedRouter plugin (MIT, PR #5119), which reads only the overall limit. **No live account has been read**: the success fixtures are synthetic, in that shape. The 401 body is what `api.trustedrouter.com` sent to a request with no key (curl, 2026-11-30). Fixtures: `Tests/PulseTests/Fixtures/trustedrouter-*.json`.
