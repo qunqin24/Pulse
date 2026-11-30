@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.17.0</title>
+            <pubDate>Mon, 30 Nov 2026 06:06:14 -0000</pubDate>
+            <sparkle:version>1.17.0</sparkle:version>
+            <sparkle:shortVersionString>1.17.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.17.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.17.0</h2><p><strong>新功能</strong></p><ul><li><strong>新增 6 个服务商。</strong> TrustedRouter、SiliconFlow 和 Tripo 通过粘贴 API key 读取，SiliconFlow (China)、WorkBuddy 和 Helmcode 通过浏览器登录读取，在设置的「服务商」中开启。</li><li><strong>Codex 每周限额重置前提醒。</strong> 限额还没用完时，在重置前 1 天和 1 小时各通知一次，在设置的「通知」中打开「每周限额重置前」，默认关闭。</li><li><strong>额度重置券到期前提醒。</strong> Codex 的每张额度重置券在到期前 1 天和 1 小时各通知一次，在设置的「通知」中打开「额度重置券到期前」，默认关闭。</li></ul><p><strong>改进与修复</strong></p><ul><li><strong>Token 消耗计入 Codex 压缩归档的会话。</strong> Codex 把旧会话压缩成 <code>.jsonl.zst</code> 后，这部分用量不再丢失；Pulse 内置了解压程序，不需要另外安装。</li><li><strong>面板显示时 CPU 占用更低。</strong> 对话记录很多时，活动标记不再每 2 秒遍历一次全部记录。感谢 <a href="https://github.com/qunqin24/Pulse/issues/132">@madebyjun</a> 报告并贡献修复。<a href="https://github.com/qunqin24/Pulse/pull/133">#133</a></li><li><strong>允许超额的额度不再显示为用完。</strong> Copilot、ZoomMate 等服务商允许超额时，额度到 100% 显示为已满，不再显示为用完，也不发送「已用完」通知。</li><li><strong>卡片上的用量数值不再被标题挤掉。</strong> 开启「额度数值」后，限额名称较长时截短名称，用量数值完整显示。感谢 <a href="https://github.com/lexleizou">@lexleizou</a> 贡献。<a href="https://github.com/qunqin24/Pulse/pull/123">#123</a></li><li><strong>连接诊断默认收起。</strong> 账号设置中的「连接诊断」只显示「最近一次检查」一行，点击后展开；需要处理的「下一步」仍会显示。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.17.0">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.17.0/Pulse-1.17.0.zip"
+                       length="17549725"
+                       type="application/octet-stream"
+                       sparkle:edSignature="AeTUk+fgmubzGJ5anFzJmG5GyiVftCwbkP73X/T1JaU3SO/HXQSYl8xe84CJxR3S+xMBSHwApbok3AXLRsOiAQ==" />
+        </item>
+        <item>
             <title>1.16.2</title>
             <pubDate>Fri, 27 Nov 2026 05:11:58 -0000</pubDate>
             <sparkle:version>1.16.2</sparkle:version>

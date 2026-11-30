@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.17.0</title>
+            <pubDate>Mon, 30 Nov 2026 06:06:14 -0000</pubDate>
+            <sparkle:version>1.17.0</sparkle:version>
+            <sparkle:shortVersionString>1.17.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.17.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.17.0</h2><p><strong>New</strong></p><ul><li><strong>Six new providers.</strong> TrustedRouter, SiliconFlow and Tripo read a pasted API key; SiliconFlow (China), WorkBuddy and Helmcode read your browser sign-in. Turn them on under Providers in Settings.</li><li><strong>A reminder before Codex&#x27;s weekly limit resets.</strong> While some of it is left, you are notified 1 day and 1 hour before the reset; turn on Before a weekly limit resets under Notifications in Settings. It is off by default.</li><li><strong>A reminder before a limit reset credit expires.</strong> Each of Codex&#x27;s limit reset credits is announced 1 day and 1 hour before it expires; turn on Before a limit reset credit expires under Notifications in Settings. It is off by default.</li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Token spend counts Codex&#x27;s compressed archives.</strong> Usage is no longer lost once Codex compresses old sessions to <code>.jsonl.zst</code>; Pulse now includes the decoder, so nothing else needs installing.</li><li><strong>Lower CPU use while the panel is shown.</strong> With many transcripts, the activity mark no longer walks all of them every 2 seconds. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/132">@madebyjun</a> for reporting and fixing it. <a href="https://github.com/qunqin24/Pulse/pull/133">#133</a></li><li><strong>Limits that allow overage are no longer shown as spent.</strong> When Copilot, ZoomMate and others allow overage, a limit at 100% is shown as full, not spent, and no spent notification is sent.</li><li><strong>Amounts on the card are no longer pushed out by long names.</strong> With Quota amounts on, a long limit name is shortened and the amount stays in full. Thanks to <a href="https://github.com/lexleizou">@lexleizou</a> for contributing it. <a href="https://github.com/qunqin24/Pulse/pull/123">#123</a></li><li><strong>Connection diagnostics start closed.</strong> An account&#x27;s Connection diagnostics show only the Latest check row until you click it; a Next step that needs doing is still shown.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.17.0">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.17.0/Pulse-1.17.0.zip"
+                       length="17549725"
+                       type="application/octet-stream"
+                       sparkle:edSignature="AeTUk+fgmubzGJ5anFzJmG5GyiVftCwbkP73X/T1JaU3SO/HXQSYl8xe84CJxR3S+xMBSHwApbok3AXLRsOiAQ==" />
+        </item>
+        <item>
             <title>1.16.2</title>
             <pubDate>Fri, 27 Nov 2026 05:11:58 -0000</pubDate>
             <sparkle:version>1.16.2</sparkle:version>
