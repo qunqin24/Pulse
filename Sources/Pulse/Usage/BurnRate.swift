@@ -65,6 +65,10 @@ enum BurnRate {
         else { return nil }
 
         let used = min(max(window.usedFraction, 0), 1)
+        // At 100% there is nothing left to run out of. The card hides this for
+        // a spent limit; a full one the provider still calls usable
+        // (`UsageWindow.reportsExhaustion`) must not read "Runs out" either.
+        guard used < 1 || window.isSpent else { return nil }
         let untilReset = resetsAt.timeIntervalSince(now)
         guard untilReset > 0 else { return nil }
 

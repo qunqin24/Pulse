@@ -144,8 +144,11 @@ enum TrustedRouterUsageService {
             resetsAt: resetsAt,
             reportsLength: reportsLength,
             // Nothing left of a limit that stops calls is TrustedRouter's own
-            // figure for a spent key. An alert-only limit stops nothing.
+            // figure for a spent key. An alert-only limit stops nothing, so
+            // at 100% it is full, not spent: the verdict is TrustedRouter's
+            // both ways.
             isExhausted: enforced && left == 0,
+            reportsExhaustion: true,
             amounts: .init(
                 used: dollars(used),
                 remaining: dollars(left),

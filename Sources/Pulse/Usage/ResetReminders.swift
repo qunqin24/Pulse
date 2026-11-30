@@ -48,17 +48,50 @@ enum ResetReminderRule {
     ///
     /// **Nothing** when the reading is not live, undated or older than the
     /// cache keeps (`ProviderUsage.current(at:)`); when the reset is unknown or
-    /// past; when the provider marks the window spent (`isExhausted`) or the
-    /// figure has reached 100%.
+    /// past; when the window is spent (`UsageWindow.isSpent`: the provider's
+    /// `isExhausted`, or a figure that has reached 100%).
     static func weeklyDeadline(in reading: ProviderUsage, now: Date) -> ResetDeadline? {
         guard weeklyProviders.contains(reading.account.provider),
               case .live = reading.state, reading.observedAt != nil,
               let current = reading.current(at: now),
               let window = current.windows.first(where: { $0.kind == .weekly && $0.scope == nil }),
               let resetsAt = window.resetsAt, resetsAt > now,
-              !window.isExhausted, window.usedFraction < 1
+              !window.isSpent
         else { return nil }
         return ResetDeadline(account: reading.account, subject: .weeklyReset(window), at: resetsAt)
+    }
+
+    /// The reading to keep for the weekly reminder after `reading` lands.
+    ///
+    /// A live reading replaces it. Only an answer that there is nothing to
+    /// remind about clears it (`dropsHeldWeekly`): signed out, or no plan or
+    /// limit on the account. Everything else keeps it — a failure, and a
+    /// request Pulse did not make: with "System proxy only" on, quitting the
+    /// proxy app skips a request (`systemProxyOff`), and that used to clear a
+    /// weekly reading that was still valid and cancel its reminder. The age
+    /// limit in `weeklyDeadline` still applies to what is kept.
+    ///
+    /// Not `AlertMemory.standing(of:)`: that sorts failures for the outage
+    /// notification, where "neutral" means "not news", not "no longer true".
+    static func heldWeekly(_ held: ProviderUsage?, after reading: ProviderUsage, raw: ProviderUsage) -> ProviderUsage? {
+        switch (raw.state, reading.state) {
+        case (.live, .live):
+            reading
+        case (.unavailable(let reason), _) where dropsHeldWeekly(reason):
+            nil
+        default:
+            held
+        }
+    }
+
+    /// The answers that prove there is no weekly limit to remind about. A
+    /// reason added later keeps the reading until one of these, or the age
+    /// limit, says otherwise.
+    static func dropsHeldWeekly(_ reason: ProviderUsage.Unavailability) -> Bool {
+        switch reason {
+        case .signInRequired, .signedOut, .notSignedIn, .noLimitsReported, .noPlan: true
+        default: false
+        }
     }
 
     /// Every credit's expiry, from an answer no older than the cache keeps.
@@ -71,6 +104,45 @@ enum ResetReminderRule {
         return credits
             .filter { $0.expiresAt > now }
             .map { ResetDeadline(account: account, subject: .creditExpiry(id: $0.id), at: $0.expiresAt) }
+    }
+}
+
+/// Codex's reset credits as last answered, per account, for the expiry
+/// reminder. Memory only.
+///
+/// **An answer from before the switch went on is not judged.** Switched off,
+/// the reminder stops asking (unless the card's row does), so the answer held
+/// can be up to 24 hours old when it is switched on again — and a credit in
+/// it may have been used since, which the card already shows. Judged at once,
+/// that announced a credit that no longer exists. So switching on waits for
+/// the answer it asks for (`UsageStore.refreshCodexResetCredits`, called by
+/// the switch), as launch does.
+struct HeldResetCredits: Sendable {
+    private var answers: [String: (credits: [CodexResetCredit], readAt: Date)] = [:]
+    /// Since when the reminder has been on, or nil while it is off.
+    private(set) var onSince: Date?
+    private var isOn = false
+
+    /// Nil — no answer, or no reset-credit block — keeps the previous answer.
+    mutating func record(_ credits: [CodexResetCredit]?, for account: AccountKey, at readAt: Date) {
+        if let credits { answers[account.id] = (credits, readAt) }
+    }
+
+    /// Called with the switch as it stands whenever anything is recorded or
+    /// judged; notes the moment it goes on.
+    mutating func reminder(isOn on: Bool, at now: Date) {
+        if on, !isOn { onSince = now }
+        if !on { onSince = nil }
+        isOn = on
+    }
+
+    /// Every held credit's expiry for the accounts in `shown`, from answers
+    /// that came while the reminder was on.
+    func deadlines(shown: Set<String>, now: Date) -> [ResetDeadline] {
+        answers.filter { shown.contains($0.key) }.flatMap { id, held -> [ResetDeadline] in
+            guard let account = AccountKey(id: id), let onSince, held.readAt >= onSince else { return [] }
+            return ResetReminderRule.creditDeadlines(held.credits, for: account, readAt: held.readAt, now: now)
+        }
     }
 }
 

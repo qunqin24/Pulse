@@ -116,6 +116,16 @@ The arc rides the **empty ring** between icon and usage stroke, in Core Animatio
 - `UsageWindow.percentText`: nothing used → 0%; anything used → at least 1%. Both ends round, so used + left need not sum to 100.
 - Colour is usage (`UsageTint`), not brand. Per-account `RingTint` is opt-in; spent colour wins; convert through sRGB; no opacity.
 
+### Spent is the provider's word
+
+One rule for the ring, the second ring, the card, the menu, the status item, the forecast, the notifications and the weekly reminder: `UsageWindow.isSpent`. Pinned by `ExhaustionVerdictTests`.
+
+- **`isExhausted`** is the provider's marker (Claude Code's severity, Codex's `limit_reached`, an enforced TrustedRouter key at zero). True is always spent.
+- **100% is spent only where `fullMeansSpent`**, which is false in two cases. A reader that sets **`reportsExhaustion`** gives the provider's verdict both ways, so its false means "still usable": TrustedRouter (every limit; an alert-only budget stops nothing), Helmcode's credits (once `remainingCredits` or a pack is stated; a pack left carries on past the plan) and WorkBuddy (both windows; the reward credits used up is not the account out of credits). And money, `balance` and `topUp`, whose denominator is Pulse's observation, the reader's figure or a pack that moves when one is bought.
+- **Everyone else is unchanged**: most readers only ever set `isExhausted` true, so false means "said nothing", and 100% still reads as spent. A reader joins by setting `reportsExhaustion` only when the provider's reply says which way it is.
+- **The figure is never changed.** A usable limit at 100% shows 100%, drawn in the warning red, not the spent colour, and notifies as the chosen step, not as spent. `UsageTint.color(for:isSpent:warningAt:)` and `UsageRingView` take the verdict and do not work it out again from the fraction. `BurnRate` says nothing about a full window that is not spent: there is nothing left to run out of.
+- `--json`'s `exhausted` is `isExhausted` as before ([json-output.md](json-output.md)).
+
 ## Forecast (`BurnRate`)
 
 Off by default; per account, **Forecast** under Card contents (`CardPart.forecast`; the old global `showsForecast` is its default until the account's list is changed). One line under a limit — lasts the window, or a coarse ETA — worded as a **projection**.

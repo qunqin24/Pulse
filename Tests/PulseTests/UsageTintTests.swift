@@ -15,7 +15,7 @@ import Testing
 @MainActor
 struct UsageTintTests {
     private static func colour(_ used: Double, warningAt: WarningThreshold, spent: Bool = false) -> Color {
-        UsageTint.color(for: used, isExhausted: spent, warningAt: warningAt.fraction)
+        UsageTint.color(for: used, isSpent: spent, warningAt: warningAt.fraction)
     }
 
     @Test("the warning step is where the setting puts it")
@@ -52,7 +52,21 @@ struct UsageTintTests {
     @Test("spent is not a matter of where red begins")
     func spentIgnoresTheSetting() {
         #expect(Self.colour(0.1, warningAt: .ninety, spent: true) == .pulseExhausted)
-        #expect(Self.colour(1, warningAt: .ninety) == .pulseExhausted)
+        #expect(Self.colour(1, warningAt: .ninety, spent: true) == .pulseExhausted)
+    }
+
+    /// The colour takes the window's verdict and does not work it out again
+    /// from the fraction: 100% that the provider calls usable is red, 100%
+    /// from a provider that says nothing is still spent.
+    @Test("a full limit the provider calls usable is red, not spent")
+    func fullButUsable() {
+        var usable = UsageWindow(id: "limit", kind: .spend, scope: nil, usedFraction: 1,
+                                 windowSeconds: 86_400, resetsAt: nil)
+        #expect(usable.tint(warningAt: 0.9) == .pulseExhausted)
+        usable.reportsExhaustion = true
+        #expect(usable.tint(warningAt: 0.9) == .pulseWarning)
+        usable.isExhausted = true
+        #expect(usable.tint(warningAt: 0.9) == .pulseExhausted)
     }
 
     @Test("the shipped default is the figure it always was")

@@ -74,6 +74,44 @@ struct ResetReminderTests {
         #expect(ResetReminderRule.weeklyDeadline(in: Self.reading(window, observedAt: recent), now: Self.now) != nil)
     }
 
+    // MARK: - What is held between readings
+
+    /// The held reading is cleared only by an answer that there is no account
+    /// or no limit to remind about. "System proxy only" holding back when the
+    /// proxy app is quit is neither: one skipped request must not cancel a
+    /// reminder for a weekly reading that is still valid.
+    @Test("A skipped or failed request keeps the held weekly reading; sign-out or no plan drops it")
+    func heldWeeklyReading() throws {
+        let resets = Self.now.addingTimeInterval(5 * Self.hour)
+        let held = Self.reading(Self.weekly(resetsAt: resets))
+        let cached = Self.reading(Self.weekly(resetsAt: resets), state: .stale)
+        let account = AccountKey(.codex)
+
+        let keeps: [ProviderUsage.Unavailability] = [
+            .systemProxyOff, .loading, .awaitingResponse, .codexNotInstalled,
+            .unreachable, .serverError, .rateLimited, .codexServerFailed, .unreadableReply,
+        ]
+        for reason in keeps {
+            let raw = ProviderUsage.unavailable(account, reason: reason)
+            let kept = ResetReminderRule.heldWeekly(held, after: cached, raw: raw)
+            #expect(kept == held, "\(reason)")
+            let reading = try #require(kept)
+            #expect(ResetReminderRule.weeklyDeadline(in: reading, now: Self.now)?.at == resets)
+        }
+
+        let drops: [ProviderUsage.Unavailability] = [
+            .signInRequired, .signedOut, .notSignedIn, .noLimitsReported, .noPlan,
+        ]
+        for reason in drops {
+            let raw = ProviderUsage.unavailable(account, reason: reason)
+            #expect(ResetReminderRule.heldWeekly(held, after: raw, raw: raw) == nil, "\(reason)")
+        }
+
+        // A live reading replaces whatever was held.
+        let newer = Self.reading(Self.weekly(used: 0.8, resetsAt: resets))
+        #expect(ResetReminderRule.heldWeekly(held, after: newer, raw: newer) == newer)
+    }
+
     // MARK: - Stages
 
     @Test("1 day before, then 1 hour before, each once")
@@ -194,6 +232,39 @@ struct ResetReminderTests {
                                                   now: first.expiresAt.addingTimeInterval(1)).isEmpty)
         let stale = Self.now.addingTimeInterval(UsageCache.maximumAge + 1)
         #expect(ResetReminderRule.creditDeadlines([second], for: account, readAt: Self.now, now: stale).isEmpty)
+    }
+
+    /// The credit-expiry reminder switched off, then on again within the old
+    /// answer's 24 hours: the credit in that answer may have been used since
+    /// (the card already shows none), so nothing is judged until an answer
+    /// that came after the switch went on.
+    @Test("Switched back on, an answer from before says nothing; the next one is judged")
+    func heldCreditsWaitForAFreshAnswer() {
+        let account = AccountKey(.codex)
+        let shown: Set<String> = [account.id]
+        let credit = CodexResetCredit(id: "a", expiresAt: Self.now.addingTimeInterval(Self.day - 60))
+        var held = HeldResetCredits()
+
+        held.reminder(isOn: true, at: Self.now)
+        held.record([credit], for: account, at: Self.now)
+        #expect(held.deadlines(shown: shown, now: Self.now).count == 1)
+
+        // Off, and the credit used meanwhile; on again two hours later.
+        held.reminder(isOn: false, at: Self.now.addingTimeInterval(60))
+        let back = Self.now.addingTimeInterval(2 * Self.hour)
+        held.reminder(isOn: true, at: back)
+        #expect(held.deadlines(shown: shown, now: back).isEmpty)
+
+        // The fresh answer lists none, and none is said.
+        held.record([], for: account, at: back.addingTimeInterval(5))
+        #expect(held.deadlines(shown: shown, now: back.addingTimeInterval(5)).isEmpty)
+
+        // A later answer listing one is judged, for a shown account only.
+        let later = CodexResetCredit(id: "b", expiresAt: back.addingTimeInterval(Self.day))
+        held.record([later], for: account, at: back.addingTimeInterval(10))
+        #expect(held.deadlines(shown: shown, now: back.addingTimeInterval(10)).map(\.subject)
+            == [.creditExpiry(id: "b")])
+        #expect(held.deadlines(shown: [], now: back.addingTimeInterval(10)).isEmpty)
     }
 
     // MARK: - Copy

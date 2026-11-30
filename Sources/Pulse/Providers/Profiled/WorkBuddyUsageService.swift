@@ -345,7 +345,10 @@ enum WorkBuddyUsageService {
             windowSeconds: 30 * 86_400,
             resetsAt: resetsAt,
             reportsLength: false,
-            isExhausted: exhausts && remaining <= 0
+            isExhausted: exhausts && remaining <= 0,
+            // WorkBuddy states what is left of both, so the verdict is its own
+            // both ways: the rewards used up is not the account out of credits.
+            reportsExhaustion: true
         )
         window.amounts = .init(used: max(total - remaining, 0), remaining: remaining, limit: total)
         return window

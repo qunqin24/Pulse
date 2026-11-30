@@ -13,7 +13,7 @@ extension UsageWindow {
     /// a default here is how one ring on the panel comes to disagree with the
     /// one beside it — silently, and only for whoever moved the figure.
     func tint(warningAt: Double) -> Color {
-        UsageTint.color(for: usedFraction, isExhausted: isExhausted, warningAt: warningAt)
+        UsageTint.color(for: usedFraction, isSpent: isSpent, warningAt: warningAt)
     }
 }
 
@@ -53,8 +53,12 @@ enum UsageTint {
     /// nearly out call for different reactions, and at ring size a fourth hue
     /// would just read as the third — so this one is darker *and* the figure
     /// beside the ring changes colour too.
-    static func color(for usedFraction: Double, isExhausted: Bool = false, warningAt: Double) -> Color {
-        if isExhausted || usedFraction >= 1 { return .pulseExhausted }
+    ///
+    /// **`isSpent` is the caller's verdict** (`UsageWindow.isSpent`), not
+    /// worked out again here from the fraction: a limit the provider calls
+    /// usable at 100% is drawn red, not spent.
+    static func color(for usedFraction: Double, isSpent: Bool, warningAt: Double) -> Color {
+        if isSpent { return .pulseExhausted }
 
         switch usedFraction {
         case ..<cautionThreshold: return .pulseGood
@@ -64,8 +68,7 @@ enum UsageTint {
     }
 
     static func isSpent(_ window: UsageWindow?) -> Bool {
-        guard let window else { return false }
-        return window.isExhausted || window.usedFraction >= 1
+        window?.isSpent ?? false
     }
 }
 

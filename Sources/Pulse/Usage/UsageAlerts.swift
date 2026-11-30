@@ -359,11 +359,12 @@ struct AlertMemory: Codable, Sendable, Equatable {
         // A top-up pack joins the balance here for the same reason: it is
         // prepaid rather than granted, its fraction moves when a pack is
         // bought, and nothing but the provider's own word may call it spent.
-        let reached = window.isExhausted
-            ? 100
-            : (window.kind == .balance || window.kind == .topUp
-                ? min(99, Int((window.usedFraction * 100).rounded(.down)))
-                : Int((window.usedFraction * 100).rounded(.down)))
+        // And so does a limit whose reader gives the provider's verdict both
+        // ways (`reportsExhaustion`): TrustedRouter's alert-only budget at
+        // 100% stops nothing. `UsageWindow.fullMeansSpent` is the one rule,
+        // and the ring reads the same one.
+        let floor = Int((window.usedFraction * 100).rounded(.down))
+        let reached = window.isExhausted ? 100 : (window.fullMeansSpent ? floor : min(99, floor))
         if reached >= 100 { return 100 }
         if let percent = threshold.percent, reached >= percent { return percent }
         return nil
@@ -525,7 +526,7 @@ final class UsageAlerts {
     /// about, kept in memory only: the first refresh after launch fills it.
     private var weeklyReadings: [String: ProviderUsage] = [:]
     /// The last answer about Codex's reset credits, and when it came.
-    private var heldCredits: [String: (credits: [CodexResetCredit], readAt: Date)] = [:]
+    private var heldCredits = HeldResetCredits()
     private let memoryFile: URL
     private let outageFile: URL
     private let reminderFile: URL
@@ -737,20 +738,13 @@ final class UsageAlerts {
     }
 
     /// Keeps the last live reading of an account whose weekly limit is
-    /// reminded about. A failed fetch keeps the one before (the age limit in
-    /// `ResetReminderRule.weeklyDeadline` still applies); an answer that the
-    /// account is signed out, or has no plan, drops it. True when the account
-    /// is one the reminder is about.
+    /// reminded about (`ResetReminderRule.heldWeekly`): a failed or skipped
+    /// fetch keeps the one before, within the age limit; only an answer that
+    /// the account is signed out, or has no plan, drops it. True when the
+    /// account is one the reminder is about.
     private func holdForReminders(_ reading: ProviderUsage, raw: ProviderUsage, as account: AccountKey) -> Bool {
         guard ResetReminderRule.weeklyProviders.contains(account.provider) else { return false }
-        switch (raw.state, reading.state) {
-        case (.live, .live):
-            weeklyReadings[account.id] = reading
-        case (.unavailable(let reason), _) where AlertMemory.standing(of: reason) != .failure:
-            weeklyReadings[account.id] = nil
-        default:
-            break
-        }
+        weeklyReadings[account.id] = ResetReminderRule.heldWeekly(weeklyReadings[account.id], after: reading, raw: raw)
         return true
     }
 
@@ -758,7 +752,8 @@ final class UsageAlerts {
     /// read them. Nil — no answer, or no reset-credit block — keeps the
     /// previous answer, within the same age limit.
     func observeResetCredits(_ credits: [CodexResetCredit]?, for account: AccountKey, at readAt: Date = Date()) {
-        if let credits { heldCredits[account.id] = (credits, readAt) }
+        heldCredits.reminder(isOn: settings.alertsBeforeCreditExpiry, at: readAt)
+        heldCredits.record(credits, for: account, at: readAt)
         considerReminders()
     }
 
@@ -777,6 +772,7 @@ final class UsageAlerts {
         reminderTimer = nil
         let weekly = settings.alertsBeforeWeeklyReset
         let credits = settings.alertsBeforeCreditExpiry
+        heldCredits.reminder(isOn: credits, at: now)
         guard weekly || credits, authorizationRequest == nil,
               !Self.isSupported || authorization != .notDetermined else { return }
 
@@ -787,12 +783,7 @@ final class UsageAlerts {
                 .filter { shown.contains($0.key) }
                 .compactMap { ResetReminderRule.weeklyDeadline(in: $0.value, now: now) }
         }
-        if credits {
-            for (id, held) in heldCredits where shown.contains(id) {
-                guard let account = AccountKey(id: id) else { continue }
-                deadlines += ResetReminderRule.creditDeadlines(held.credits, for: account, readAt: held.readAt, now: now)
-            }
-        }
+        if credits { deadlines += heldCredits.deadlines(shown: shown, now: now) }
         deadlines.sort { $0.key < $1.key }
 
         let before = reminders

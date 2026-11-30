@@ -194,7 +194,11 @@ enum HelmcodeUsageService {
             windowSeconds: seconds,
             resetsAt: credits.periodEnd,
             reportsLength: stated,
-            isExhausted: spent
+            isExhausted: spent,
+            // Helmcode's verdict both ways once it states what is left or a
+            // pack: the plan used up with a pack left is full, not spent.
+            // With neither, 100% reads as spent, as for any provider.
+            reportsExhaustion: credits.remaining != nil || (credits.packCredits ?? 0) > 0
         )
         window.amounts = .init(used: credits.used, remaining: credits.remaining, limit: credits.allowance)
         return context.reading([window], at: now)
