@@ -1358,12 +1358,17 @@ private struct ProgressMetricRow: View {
                 if let amount {
                     Spacer(minLength: 0)
                     // Dim, as the reset line is: a figure about the row, under
-                    // the one the row is about.
+                    // the one the row is about. **The figure outranks the
+                    // name** (#123): a cut name still says which limit this
+                    // is, a cut "5,843 / 6,…" says a wrong number. Above a
+                    // million it is abbreviated (`creditAmount`), so it stays
+                    // short enough to leave the name its room.
                     Text(verbatim: amount)
                         .foregroundStyle(.primary.opacity(0.45))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .layoutPriority(2)
                 }
             }
             .font(.system(size: DetailCardLayout.rowFontSize, weight: .regular, design: .rounded))
