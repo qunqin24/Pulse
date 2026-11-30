@@ -7,6 +7,38 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.17.0
+
+**中文**
+
+**新功能**
+
+- **新增 6 个服务商。** TrustedRouter、SiliconFlow 和 Tripo 通过粘贴 API key 读取，SiliconFlow (China)、WorkBuddy 和 Helmcode 通过浏览器登录读取，在设置的「服务商」中开启。
+- **Codex 每周限额重置前提醒。** 限额还没用完时，在重置前 1 天和 1 小时各通知一次，在设置的「通知」中打开「每周限额重置前」，默认关闭。
+- **额度重置券到期前提醒。** Codex 的每张额度重置券在到期前 1 天和 1 小时各通知一次，在设置的「通知」中打开「额度重置券到期前」，默认关闭。
+
+**改进与修复**
+
+- **Token 消耗计入 Codex 压缩归档的会话。** Codex 把旧会话压缩成 `.jsonl.zst` 后，这部分用量不再丢失；Pulse 内置了解压程序，不需要另外安装。
+- **面板显示时 CPU 占用更低。** 对话记录很多时，活动标记不再每 2 秒遍历一次全部记录。感谢 [@madebyjun](https://github.com/qunqin24/Pulse/issues/132) 报告并贡献修复。[#133](https://github.com/qunqin24/Pulse/pull/133)
+- **允许超额的额度不再显示为用完。** Copilot、ZoomMate 等服务商允许超额时，额度到 100% 显示为已满，不再显示为用完，也不发送「已用完」通知。
+- **连接诊断默认收起。** 账号设置中的「连接诊断」只显示「最近一次检查」一行，点击后展开；需要处理的「下一步」仍会显示。
+
+**English**
+
+**New**
+
+- **Six new providers.** TrustedRouter, SiliconFlow and Tripo read a pasted API key; SiliconFlow (China), WorkBuddy and Helmcode read your browser sign-in. Turn them on under Providers in Settings.
+- **A reminder before Codex's weekly limit resets.** While some of it is left, you are notified 1 day and 1 hour before the reset; turn on Before a weekly limit resets under Notifications in Settings. It is off by default.
+- **A reminder before a limit reset credit expires.** Each of Codex's limit reset credits is announced 1 day and 1 hour before it expires; turn on Before a limit reset credit expires under Notifications in Settings. It is off by default.
+
+**Changed and fixed**
+
+- **Token spend counts Codex's compressed archives.** Usage is no longer lost once Codex compresses old sessions to `.jsonl.zst`; Pulse now includes the decoder, so nothing else needs installing.
+- **Lower CPU use while the panel is shown.** With many transcripts, the activity mark no longer walks all of them every 2 seconds. Thanks to [@madebyjun](https://github.com/qunqin24/Pulse/issues/132) for reporting and fixing it. [#133](https://github.com/qunqin24/Pulse/pull/133)
+- **Limits that allow overage are no longer shown as spent.** When Copilot, ZoomMate and others allow overage, a limit at 100% is shown as full, not spent, and no spent notification is sent.
+- **Connection diagnostics start closed.** An account's Connection diagnostics show only the Latest check row until you click it; a Next step that needs doing is still shown.
+
 ## 1.16.2
 
 **中文**
