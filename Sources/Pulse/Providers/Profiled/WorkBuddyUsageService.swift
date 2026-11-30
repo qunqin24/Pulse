@@ -176,7 +176,7 @@ enum WorkBuddyUsageService {
             free = await listing(freePath, codes: freePackageCodes, credential: credential, userAgent: agent,
                                  session: session)
         }
-        let reset: Date? = switch paidCycle {
+        let allowanceReset: Date? = switch paidCycle {
         case .resets(let at): at
         // Only a paid listing that answered, and answered with no paid cycle,
         // lets the trial grant's end stand for the allowance's reset.
@@ -186,7 +186,7 @@ enum WorkBuddyUsageService {
         case .unknown: nil
         }
 
-        return reading(figures, reset: reset, rewardGrants: free ?? [], context: context, now: now)
+        return reading(figures, reset: allowanceReset, rewardGrants: free ?? [], context: context, now: now)
     }
 
     /// What the paid listing says of the subscription's cycle.
