@@ -186,7 +186,9 @@ struct WorkBuddyTests {
     func listingsFail() async {
         let usage = await fetch("noListings")
         #expect(usage.state == .live)
-        #expect(usage.windows.map(\.usedFraction) == [1_799.5 / 6_000, 1_299.5 / 2_000])
+        // Typed apart: newer Swift gives up type-checking the literal inside #expect.
+        let expected: [Double] = [1_799.5 / 6_000, 1_299.5 / 2_000]
+        #expect(usage.windows.map(\.usedFraction) == expected)
         #expect(usage.windows.allSatisfy { $0.resetsAt == nil && $0.nextExpiry == nil })
     }
 
