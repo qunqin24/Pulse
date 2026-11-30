@@ -22,6 +22,7 @@ bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 - **Token 消耗计入 Codex 压缩归档的会话。** Codex 把旧会话压缩成 `.jsonl.zst` 后，这部分用量不再丢失；Pulse 内置了解压程序，不需要另外安装。
 - **面板显示时 CPU 占用更低。** 对话记录很多时，活动标记不再每 2 秒遍历一次全部记录。感谢 [@madebyjun](https://github.com/qunqin24/Pulse/issues/132) 报告并贡献修复。[#133](https://github.com/qunqin24/Pulse/pull/133)
 - **允许超额的额度不再显示为用完。** Copilot、ZoomMate 等服务商允许超额时，额度到 100% 显示为已满，不再显示为用完，也不发送「已用完」通知。
+- **卡片上的用量数值不再被标题挤掉。** 开启「额度数值」后，限额名称较长时截短名称，用量数值完整显示。感谢 [@lexleizou](https://github.com/lexleizou) 贡献。[#123](https://github.com/qunqin24/Pulse/pull/123)
 - **连接诊断默认收起。** 账号设置中的「连接诊断」只显示「最近一次检查」一行，点击后展开；需要处理的「下一步」仍会显示。
 
 **English**
@@ -37,6 +38,7 @@ bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 - **Token spend counts Codex's compressed archives.** Usage is no longer lost once Codex compresses old sessions to `.jsonl.zst`; Pulse now includes the decoder, so nothing else needs installing.
 - **Lower CPU use while the panel is shown.** With many transcripts, the activity mark no longer walks all of them every 2 seconds. Thanks to [@madebyjun](https://github.com/qunqin24/Pulse/issues/132) for reporting and fixing it. [#133](https://github.com/qunqin24/Pulse/pull/133)
 - **Limits that allow overage are no longer shown as spent.** When Copilot, ZoomMate and others allow overage, a limit at 100% is shown as full, not spent, and no spent notification is sent.
+- **Amounts on the card are no longer pushed out by long names.** With Quota amounts on, a long limit name is shortened and the amount stays in full. Thanks to [@lexleizou](https://github.com/lexleizou) for contributing it. [#123](https://github.com/qunqin24/Pulse/pull/123)
 - **Connection diagnostics start closed.** An account's Connection diagnostics show only the Latest check row until you click it; a Next step that needs doing is still shown.
 
 ## 1.16.2
