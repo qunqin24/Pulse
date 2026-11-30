@@ -116,6 +116,50 @@ struct BundledZstdTests {
         #expect(await reader.notes(for: .codex).isEmpty)
     }
 
+    @Test("An old plain copy put back beside the archive does not make the rollout count less")
+    func restoredShorterPlainCopy() async throws {
+        let home = URL.temporaryDirectory.appending(path: "PulseBundledZstd-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let cache = home.appending(path: "cache")
+        let archive = home.appending(path: ".codex/archived_sessions/\(Self.rolloutName)")
+        let plain = home.appending(path: ".codex/sessions/2026/03/04/\(String(Self.rolloutName.dropLast(".zst".count)))")
+        for folder in [archive, plain].map({ $0.deletingLastPathComponent() }) + [cache] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        try fixture().write(to: archive)
+        // A backup taken partway through the session: its first 61 lines.
+        let lines = Array(LogLines(data: try DSHZstdDecoder.decode(fixture())))
+        try Data((lines.prefix(61).map { String(decoding: $0, as: UTF8.self) }.joined(separator: "\n") + "\n").utf8)
+            .write(to: plain)
+
+        let prices = ["gpt-5": ModelPrice(input: 1.25, output: 10, cacheRead: 0.125, cacheWrite: nil, name: "GPT-5")]
+        let reader = UsageLedgerReader(home: home, cacheDirectory: cache)
+        let ledger = await reader.ledger(for: .codex, refresh: true, prices: prices)
+        #expect(ledger.allTime.tokens == 66_000)
+        #expect(ledger.sessions.count == 1)
+        #expect(ledger.sessions.first?.id.hasSuffix(".zst") == true)
+
+        // Both copies are cached by their own size and date, so the archive
+        // is not decoded again: unreadable now, it still counts the same.
+        let files = FileCache.load(for: .codex, directory: cache).files
+        #expect(files.first { $0.key.hasSuffix(".zst") }?.value.stamp == FileCache.Stamp(archive))
+        #expect(files.first { $0.key.hasSuffix(".jsonl") }?.value.stamp == FileCache.Stamp(plain))
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: archive.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: archive.path) }
+        let again = await UsageLedgerReader(home: home, cacheDirectory: cache)
+            .ledger(for: .codex, refresh: true, prices: prices)
+        #expect(again == ledger)
+
+        // Both gone at once: the copy kept as deleted history is the whole one.
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: archive.path)
+        try FileManager.default.removeItem(at: archive)
+        try FileManager.default.removeItem(at: plain)
+        let gone = await UsageLedgerReader(home: home, cacheDirectory: cache)
+            .ledger(for: .codex, refresh: true, prices: prices)
+        #expect(gone.allTime.tokens == 66_000)
+        #expect(TranscriptArchive.load(for: .codex, directory: cache)?.files.keys.map { $0.hasSuffix(".zst") } == [true])
+    }
+
     @Test("The decoder is the copy compiled in: zstd 1.5.7, no libzstd loaded, no dlopen in the app")
     func noLoadedLibrary() throws {
         #expect(ZSTD_versionNumber() == 10_507)

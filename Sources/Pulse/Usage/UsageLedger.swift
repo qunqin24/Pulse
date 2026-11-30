@@ -1008,11 +1008,15 @@ actor UsageLedgerReader {
         // **One copy of each Codex rollout.** Codex moves a session it
         // archives, but a copy can be left in both folders (restored from a
         // backup, or copied by hand); a session's own readings are added up,
-        // not claimed, so both copies counted in full. The longer copy is
-        // read: a rollout is only appended to, so it holds the shorter one's
-        // readings and any it went on to. A plain copy goes before a
-        // compressed one, whose size on disk says nothing of its length.
-        if provider == .codex { listed = Self.onePerRollout(listed) { $0.stamp.size } }
+        // not claimed, so both copies counted in full. Of plain copies only
+        // the longest is read: a rollout is only appended to, so it holds the
+        // shorter ones' readings and any it went on to. Archives are all read
+        // (each once, then cached), since a compressed size says nothing of
+        // the length; which copy counts is settled below by what each read.
+        if provider == .codex {
+            let plain = Self.onePerRollout(listed.filter { !Self.isCompressed($0.key) }) { $0.stamp.size }
+            listed = listed.filter { Self.isCompressed($0.key) || plain[$0.key] != nil }
+        }
         for (key, (file, stamp)) in listed {
             guard !Task.isCancelled else { return ([:], [:], [:]) }
 
@@ -1047,6 +1051,12 @@ actor UsageLedgerReader {
             if provider == .codex { names.insert(Self.rolloutName(key)) }
         }
         undecodable[provider] = failed
+        // Of a plain copy and an archive of one rollout, the one that reached
+        // further counts (`Entry.reach`): an old plain copy put back from a
+        // backup holds less than the archive Codex made of the whole session,
+        // and a plain copy still being written holds more. The other stays in
+        // the cache under its own size and date, so it is not decoded again.
+        let counting = provider == .codex ? Self.onePerRollout(fresh) { $0.reach } : fresh
 
         // A transcript back where the archive kept it — at its path, or, for
         // Codex, under its name somewhere else — is read from the file again,
@@ -1075,7 +1085,7 @@ actor UsageLedgerReader {
         // read) are kept as one, and not at all beside a copy already kept.
         if provider == .codex {
             let keptNames = Set((archive?.files.keys).map { $0.map(Self.rolloutName) } ?? [])
-            gone = Self.onePerRollout(gone.filter { !keptNames.contains(Self.rolloutName($0.key)) }) { $0.stamp.size }
+            gone = Self.onePerRollout(gone.filter { !keptNames.contains(Self.rolloutName($0.key)) }) { $0.reach }
         }
 
         // Each reply once, for the file it appeared in first — the original
@@ -1088,7 +1098,7 @@ actor UsageLedgerReader {
         // fork still follows the fork it came from. **Kept files go before all
         // of them**: what they counted was settled while they existed, and
         // their claims hold it.
-        let ordered = fresh.merging(gone) { live, _ in live }.map {
+        let ordered = counting.merging(gone) { live, _ in live }.map {
             (key: $0.key, entry: $0.value, first: $0.value.firstSlot ?? "", fork: $0.value.isFork)
         }.sorted { lhs, rhs in
             if lhs.fork != rhs.fork { return !lhs.fork }
@@ -1103,7 +1113,7 @@ actor UsageLedgerReader {
         // the file.
         var kept = archive?.files ?? [:]
         if provider == .codex {
-            kept = Self.onePerRollout(kept, plainFirst: false) {
+            kept = Self.onePerRollout(kept) {
                 $0.days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.total } }
             }
         }
@@ -1215,24 +1225,24 @@ actor UsageLedgerReader {
         return isCompressed(name) ? String(name.dropLast(".zst".count)) : name
     }
 
-    /// One path per Codex rollout name: the one `size` makes largest, and of
-    /// equals the first path. A rollout's name carries its session id, so
-    /// two files of one name are copies of one session wherever they sit.
+    /// One path per Codex rollout name: the one `measure` makes largest; of
+    /// equals a plain copy, then the first path. A rollout's name carries its
+    /// session id, so two files of one name are copies of one session
+    /// wherever they sit.
     ///
-    /// **A plain copy goes before a compressed one** (`plainFirst`) wherever
-    /// `size` is a size on disk, which for an archive is not the length of
-    /// what it holds. Codex archives a rollout it has finished, so both hold
-    /// the same readings; a plain copy that is still being written is the
-    /// longer one. Where `size` counts what was read, the larger is taken.
-    private static func onePerRollout<Value>(
-        _ entries: [String: Value], plainFirst: Bool = true, size: (Value) -> Int
+    /// **Measure what was read when an archive is among them** (`Entry.reach`,
+    /// or what a kept copy counted): an archive's size on disk is compressed
+    /// and says nothing of its length. A size on disk compares plain copies.
+    private static func onePerRollout<Value, Measure: Comparable>(
+        _ entries: [String: Value], by measure: (Value) -> Measure
     ) -> [String: Value] {
-        var chosen: [String: (path: String, plain: Bool, size: Int)] = [:]
+        var chosen: [String: (path: String, plain: Bool, measure: Measure)] = [:]
         for (path, value) in entries {
-            let name = rolloutName(path), own = size(value), plain = !plainFirst || !isCompressed(path)
+            let name = rolloutName(path), own = measure(value), plain = !isCompressed(path)
             if let held = chosen[name] {
-                if held.plain != plain { if held.plain { continue } }
-                else if held.size > own || (held.size == own && held.path < path) { continue }
+                if held.measure != own { if held.measure > own { continue } }
+                else if held.plain != plain { if held.plain { continue } }
+                else if held.path < path { continue }
             }
             chosen[name] = (path, plain, own)
         }
@@ -2168,6 +2178,24 @@ struct FileCache: Codable, Equatable {
 
         /// A Codex rollout forked from another session (`ScannedReply.fromFork`).
         var isFork: Bool { replies?.values.contains { $0.fromFork == true } ?? false }
+
+        /// How far a Codex rollout got: the readings it counted, then their
+        /// tokens. A rollout is only appended to, so of two copies of one
+        /// session the one that reached further holds the other's readings.
+        var reach: Reach {
+            let own = days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.total } }
+            let forked = replies?.values.reduce(0) { $0 + $1.tally.total } ?? 0
+            return Reach(readings: (runningTotals?.count ?? 0) + (replies?.count ?? 0), tokens: own + forked)
+        }
+
+        struct Reach: Comparable {
+            let readings: Int
+            let tokens: Int
+
+            static func < (lhs: Reach, rhs: Reach) -> Bool {
+                (lhs.readings, lhs.tokens) < (rhs.readings, rhs.tokens)
+            }
+        }
 
         /// The earliest quarter-hour with work in it.
         var firstSlot: String? {
