@@ -187,18 +187,27 @@ final class UsageStore {
     /// Internal so Settings can ask directly when the switch moves, rather
     /// than through `onChange`, which refetches every provider for what is
     /// one row on one card.
+    ///
+    /// **Two reasons to ask**: the card's row (`CardPart.resetCredits`) and
+    /// the expiry reminder (`AppSettings.alertsBeforeCreditExpiry`), each on
+    /// its own. The answer goes to the card only while its row is on, so the
+    /// reminder alone never puts a row on the card or the menu.
     func refreshCodexResetCredits() {
         codexResetCreditsAsk += 1
         let ask = codexResetCreditsAsk
-        guard settings.cardParts(for: AccountKey(.codex)).contains(.resetCredits), settings.isEnabled(AccountKey(.codex)) else {
-            codexResetCredits = nil
-            return
-        }
+        let codex = AccountKey(.codex)
+        let shows = settings.cardParts(for: codex).contains(.resetCredits)
+        if !shows || !settings.isEnabled(codex) { codexResetCredits = nil }
+        guard settings.readsCodexResetCredits else { return }
         Task { [weak self, appServer] in
-            let credits = await CodexAccountUsageService(server: appServer).resetCredits()
-            guard let self, ask == self.codexResetCreditsAsk,
-                  self.settings.cardParts(for: AccountKey(.codex)).contains(.resetCredits) else { return }
-            self.codexResetCredits = credits
+            let reading = await CodexAccountUsageService(server: appServer).resetCredits()
+            guard let self, ask == self.codexResetCreditsAsk else { return }
+            if self.settings.cardParts(for: codex).contains(.resetCredits) {
+                self.codexResetCredits = reading.summary
+            }
+            if self.settings.alertsBeforeCreditExpiry {
+                self.alerts?.observeResetCredits(reading.expiring, for: codex, at: self.clock())
+            }
         }
     }
 

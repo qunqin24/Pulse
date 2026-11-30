@@ -103,6 +103,7 @@ enum SettingsPane: Hashable {
              .localized("Interface language")]
         case .notifications:
             [.localized("Warn at"), .localized("When a limit comes back"), .localized("When a reading stops arriving"),
+             .localized("Before a weekly limit resets"), .localized("Before a limit reset credit expires"),
              .localized("When a service is down"), .localized("When a recap is ready")]
         case .network:
             [.localized("Check every"), .localized("Proxy")]

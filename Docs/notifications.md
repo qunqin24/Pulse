@@ -2,11 +2,11 @@
 
 Owns: when Pulse posts a system notification, what it says, and what it refuses to say. Settings copy and layout: [ui/settings.md](ui/settings.md). Where readings come from: [refresh-and-data.md](refresh-and-data.md).
 
-Source: [`Sources/Pulse/Usage/UsageAlerts.swift`](../Sources/Pulse/Usage/UsageAlerts.swift). Settings: `AppSettings.alertThreshold` / `alertsOnReset` / `alertsOnFailure` / `lowBalanceAlerts` / `alertsOnOutage` / `alertsOnRecap` and the per-provider window starter switch. Every fetch goes through `UsageStore.commit(_:raw:for:)`, which passes both the raw result and the reconciled display reading. An explicit notification-setting change also calls `reconsiderAlerts()` after authorization succeeds. Limit alerts use `ProviderUsage.current(at:)` to omit windows whose reset or whole-bucket expiry has passed; reconsidering such a reading also requests a refresh.
+Source: [`Sources/Pulse/Usage/UsageAlerts.swift`](../Sources/Pulse/Usage/UsageAlerts.swift). Settings: `AppSettings.alertThreshold` / `alertsOnReset` / `alertsOnFailure` / `lowBalanceAlerts` / `alertsBeforeWeeklyReset` / `alertsBeforeCreditExpiry` / `alertsOnOutage` / `alertsOnRecap` and the per-provider window starter switch. Every fetch goes through `UsageStore.commit(_:raw:for:)`, which passes both the raw result and the reconciled display reading. An explicit notification-setting change also calls `reconsiderAlerts()` after authorization succeeds. Limit alerts use `ProviderUsage.current(at:)` to omit windows whose reset or whole-bucket expiry has passed; reconsidering such a reading also requests a refresh.
 
 ## What can be said
 
-Eight things, and nothing else — each something you would want to know *while looking at something else*.
+Ten things, and nothing else — each something you would want to know *while looking at something else*.
 
 | Alert | Fires when | Gated by |
 |---|---|---|
@@ -15,6 +15,8 @@ Eight things, and nothing else — each something you would want to know *while 
 | `reset` | A window that was warned about has unambiguously turned over | `alertsOnReset` + `alertThreshold` |
 | `unreadable(_:)` | Three eligible failures; cached figures remain protected for their first 30 minutes, while a failure with no usable figures counts immediately | `alertsOnFailure` |
 | `lowBalance(remaining:)` | A prepaid balance falls under the figure set for that account | `lowBalanceAlerts[account]` |
+| Before a weekly reset (`ResetReminderRule`) | 1 day and 1 hour before Codex's weekly limit resets, while some of it is left | `alertsBeforeWeeklyReset` |
+| Before a credit expires (`ResetReminderRule`) | 1 day and 1 hour before each available limit reset credit of Codex expires | `alertsBeforeCreditExpiry` |
 | Service outage (`OutageMemory`) | A provider's own status page (44 have one) reports a component its account runs on down, worse, or back | `alertsOnOutage`, and the provider switched on |
 | Recap ready (`RecapNoticeRule`) | In the first three days of a month, last month had records in the scan Pulse already holds, and that month has not been announced | `alertsOnRecap`, and Token spend reading on |
 | Window starter failure | A single attempt to send “hi” returns `toolMissing`, `failed`, or `timedOut` | The provider’s **Start a new window** switch |
@@ -41,6 +43,20 @@ Prepaid providers (DeepSeek first) report **no allowance**, so `alertThreshold` 
 - **Live readings only**, as for limits: the account may have been topped up since the cache banked its figure.
 - **Once.** The memory records the figure warned about, so **moving the line warns again**; climbing back over re-arms it.
 - **Nothing is said when it comes back.** Only the reader refills it.
+
+### Before a deadline
+
+Two reminders about something that is lost if it is not used: what is left of a weekly limit when it resets, and a limit reset credit when it expires. Requested 2026-11-30, after CodexBar 0.83.0 added both. Two switches in the Notifications pane, **Before a weekly limit resets** and **Before a limit reset credit expires**, both off by default. Rules: `ResetReminderRule` and `ResetReminderMemory` (pure, `Usage/ResetReminders.swift`); clock and copy: `UsageAlerts.considerReminders`. Pinned by `ResetReminderTests`.
+
+- **Two stages, 1 day and 1 hour before** (`ResetReminderRule.stages`). The stage said is the shortest one already reached: first seen 30 minutes before a reset, only the 1-hour reminder is said, and the 1-day one is counted as said so it cannot follow. The copy gives the time actually left and the clock time ("35% left. Resets in 1 hour, at 14:05."), so a reminder said late or read later is still true.
+- **Each stage once per deadline, per account**, remembered across restarts. A deadline is one account's weekly limit (by window id) or one credit (by Codex's `id`). A reported time within an hour of the recorded one is the same deadline: reset times come back seconds apart. One that moves further — a new week, or a reset credit spent early — is a new deadline, and its stages are said again. What was said about a deadline that has passed is forgotten.
+- **Weekly: only what Pulse saw.** Live, dated readings no older than the cache's 24-hour maximum (`ProviderUsage.current(at:)`), the account-wide `.weekly` window (`scope == nil`; a per-model weekly limit is not reminded about), with a reset time Codex stated and still ahead. Nothing when Codex marks the window spent (`isExhausted`) or the figure has reached 100%. The figure is what is left, whichever way the panel counts. A failed fetch keeps the last live reading (the age limit still applies); a signed-out or no-plan answer drops it.
+- **Weekly: Codex only for now.** Another provider opts in through `ResetReminderRule.weeklyProviders`, if its weekly window is `.weekly`, account-wide and states its reset. Every Codex account, the added ones included.
+- **Credits: only available, dated ones**, as `account/rateLimits/read` lists them (`CodexAccountUsageService.expiringCredits`); used, redeeming and undated credits say nothing. An answer older than 24 hours says nothing. Credits due at the same check share one notification per account: "One expires in 1 day, at Dec 1, 14:05." Identifiers are `reset-reminder|<account>|<window>` and `credit-expiry|<account>`, so the 1-hour reminder replaces the 1-day one. First Codex account only, as for the card ([providers/codex.md](providers/codex.md#limit-reset-credits)).
+- **The credits are read for this reminder even with the card's row off** (`AppSettings.readsCodexResetCredits`): while the switch is on, every Codex refresh asks the app server, as the row does. The answer reaches the card and the menu only while the row is on.
+- **Its own clock, close to the mark.** Refreshes come every 2 to 30 minutes, so a reminder that waited for one could be up to half an hour late for the 1-hour mark. After every reading, credit answer and switch change, `considerReminders` judges what is in hand and starts one task that sleeps until the next stage's mark (plus a second), then judges again. The sleep is on the continuous clock, so a mark passed during sleep is checked right after waking — and by then the reset may have passed, which says nothing. A scheduled `UNNotificationRequest` was not used: macOS delivers one missed during sleep after waking, past the reset it was written for and with figures read before the Mac slept. Pulse must be running; it starts at login.
+- **Its own file**, `reset-reminders.json`, not a field on `AlertMemory`, for the reason `status-alerts.json` is one. Its decoder reads each field on its own, so a field added later cannot discard what was said.
+- **Not a usage alert.** `wantsUsageAlerts` excludes both (no `alerts.json` entry); `wantsAlerts` includes them. Readings are held in memory whatever is switched on, so switching a reminder on judges the reading in hand without refetching. Nothing is judged while authorization is unknown or being asked for; launch judges once the grant has been read.
 
 ### A service outage is the provider's word about its service
 
@@ -117,7 +133,7 @@ It is updated even when a grant was refused or the build is unbundled, so neithe
 
 `AlertMemory.alerts(for:as:…)` is pure apart from `self`; the clock is passed in as `now`. Every rule here is covered by `AlertMemoryTests` ([testing.md](testing.md)); change one, change that.
 
-`UsageAlerts.observe` returns at once when `AppSettings.wantsUsageAlerts` is false (`wantsAlerts` also includes the outage, recap, and window starter switches for permission), so nothing is tracked or written for a feature nobody switched on.
+`UsageAlerts.observe` returns at once when `AppSettings.wantsUsageAlerts` is false, after holding a Codex reading for the [reminders before a deadline](#before-a-deadline) (`wantsAlerts` also includes those, the outage, recap, and window starter switches for permission), so nothing is tracked or written for a feature nobody switched on.
 
 ## Test notification
 

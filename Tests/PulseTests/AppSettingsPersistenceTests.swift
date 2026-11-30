@@ -67,6 +67,8 @@ struct AppSettingsPersistenceTests {
             ("settings.alertsOnFailure", \.alertsOnFailure, true),
             ("settings.alertsOnOutage", \.alertsOnOutage, true),
             ("settings.alertsOnRecap", \.alertsOnRecap, true),
+            ("settings.alertsBeforeWeeklyReset", \.alertsBeforeWeeklyReset, true),
+            ("settings.alertsBeforeCreditExpiry", \.alertsBeforeCreditExpiry, true),
             ("settings.recapHidesProjects", \.recapHidesProjects, true)
         ]
         for (key, path, value) in flips {

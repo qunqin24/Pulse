@@ -469,6 +469,13 @@
 "%@ left." = "剩餘 %@。";
 "This limit is spent." = "這條額度已經用盡。";
 "This limit has reset." = "這條額度已經重設。";
+"Before a weekly limit resets" = "每週額度重設前";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "額度還沒用完時，在重設前 1 天和 1 小時各提醒一次。目前只支援 Codex。";
+"Before a limit reset credit expires" = "額度重設券到期前";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex 的每張額度重設券在到期前 1 天和 1 小時各提醒一次。開啟後，Pulse 每次重新整理 Codex 時都會讀取重設券。";
+"%@ left. Resets in %@, at %@." = "還剩 %1$@，%2$@後（%3$@）重設。";
+"One expires in %@, at %@." = "有 1 張將在 %1$@後（%2$@）到期。";
+"%@ are about to expire, the first in %@, at %@." = "有 %1$@ 張即將到期，最早一張在 %2$@後（%3$@）。";
 
 /* Settings sidebar search */
 "Search" = "搜尋";

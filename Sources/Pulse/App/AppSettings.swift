@@ -915,6 +915,21 @@ final class AppSettings {
         didSet { alertsOnRecapChanged(from: oldValue) }
     }
 
+    /// Say, 1 day and 1 hour before a weekly limit resets, that some of it is
+    /// still left — for the providers in `ResetReminderRule.weeklyProviders`
+    /// (Codex), per account. Off by default. Rules: `ResetReminderMemory`.
+    var alertsBeforeWeeklyReset = false {
+        didSet { alertsBeforeWeeklyResetChanged(from: oldValue) }
+    }
+
+    /// Say, 1 day and 1 hour before each of Codex's limit reset credits
+    /// expires, that it is about to. Off by default. While on, the credits are
+    /// read on every Codex refresh even with the card's row off
+    /// (`UsageStore.refreshCodexResetCredits`).
+    var alertsBeforeCreditExpiry = false {
+        didSet { alertsBeforeCreditExpiryChanged(from: oldValue) }
+    }
+
     // MARK: - Recap (AppSettings+Recap)
 
     /// The month whose recap was last announced, as `Recap.Period.key`

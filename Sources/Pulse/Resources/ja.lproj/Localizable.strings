@@ -469,6 +469,13 @@
 "%@ left." = "残り %@。";
 "This limit is spent." = "この上限は使い切りました。";
 "This limit has reset." = "この上限はリセットされました。";
+"Before a weekly limit resets" = "週あたりの上限がリセットされる前";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "まだ残っているときに、リセットの 1 日前と 1 時間前に通知します。今のところ Codex のみです。";
+"Before a limit reset credit expires" = "上限リセット券の期限が切れる前";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex の上限リセット券ごとに、期限の 1 日前と 1 時間前に通知します。オンのあいだは、Codex を更新するたびに Pulse がリセット券を読み取ります。";
+"%@ left. Resets in %@, at %@." = "残り %1$@。%2$@後（%3$@）にリセットされます。";
+"One expires in %@, at %@." = "1 枚が %1$@後（%2$@）に期限切れになります。";
+"%@ are about to expire, the first in %@, at %@." = "%1$@ 枚がまもなく期限切れになります。最初の 1 枚は %2$@後（%3$@）です。";
 
 /* Settings sidebar search */
 "Search" = "検索";

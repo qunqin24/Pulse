@@ -469,6 +469,13 @@
 "%@ left." = "%@ left.";
 "This limit is spent." = "This limit is spent.";
 "This limit has reset." = "This limit has reset.";
+"Before a weekly limit resets" = "Before a weekly limit resets";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "1 day and 1 hour before, if some of it is left. Codex only for now.";
+"Before a limit reset credit expires" = "Before a limit reset credit expires";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh.";
+"%@ left. Resets in %@, at %@." = "%@ left. Resets in %@, at %@.";
+"One expires in %@, at %@." = "One expires in %@, at %@.";
+"%@ are about to expire, the first in %@, at %@." = "%@ are about to expire, the first in %@, at %@.";
 
 /* Settings sidebar search */
 "Search" = "Search";

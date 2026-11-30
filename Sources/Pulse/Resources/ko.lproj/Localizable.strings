@@ -469,6 +469,13 @@
 "%@ left." = "%@ 남음.";
 "This limit is spent." = "이 한도를 다 썼습니다.";
 "This limit has reset." = "이 한도가 초기화되었습니다.";
+"Before a weekly limit resets" = "주간 한도가 초기화되기 전";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "한도가 남아 있으면 초기화 1일 전과 1시간 전에 알립니다. 지금은 Codex만 지원합니다.";
+"Before a limit reset credit expires" = "한도 초기화 쿠폰이 만료되기 전";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex의 한도 초기화 쿠폰마다 만료 1일 전과 1시간 전에 알립니다. 켜 두면 Pulse가 Codex를 새로 고칠 때마다 쿠폰을 읽습니다.";
+"%@ left. Resets in %@, at %@." = "%1$@ 남음. %2$@ 후(%3$@)에 초기화됩니다.";
+"One expires in %@, at %@." = "1장이 %1$@ 후(%2$@)에 만료됩니다.";
+"%@ are about to expire, the first in %@, at %@." = "%1$@장이 곧 만료됩니다. 가장 먼저 만료되는 쿠폰은 %2$@ 후(%3$@)입니다.";
 
 /* Settings sidebar search */
 "Search" = "검색";

@@ -469,6 +469,13 @@
 "%@ left." = "Осталось %@.";
 "This limit is spent." = "Лимит исчерпан.";
 "This limit has reset." = "Лимит сброшен.";
+"Before a weekly limit resets" = "Перед сбросом недельного лимита";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "За 1 день и за 1 час до сброса, если от лимита что-то осталось. Пока только для Codex.";
+"Before a limit reset credit expires" = "Перед истечением кредита на сброс лимита";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex: за 1 день и за 1 час до истечения каждого кредита. Пока это включено, Pulse читает кредиты при каждом обновлении Codex.";
+"%@ left. Resets in %@, at %@." = "Осталось %1$@. Сброс через %2$@ (%3$@).";
+"One expires in %@, at %@." = "Один кредит истекает через %1$@ (%2$@).";
+"%@ are about to expire, the first in %@, at %@." = "Скоро истекают кредиты: %1$@. Первый — через %2$@ (%3$@).";
 
 /* Settings sidebar search */
 "Search" = "Поиск";

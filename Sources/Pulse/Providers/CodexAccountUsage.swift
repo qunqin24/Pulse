@@ -59,6 +59,26 @@ enum CodexResetCredits: Equatable, Sendable {
     case codexMissing
 }
 
+/// One available reset credit and when Codex says it lapses: what the expiry
+/// reminder works from (`ResetReminderRule.creditDeadlines`). Only credits
+/// Codex lists as `available` **with** an `expiresAt`; a used, redeeming or
+/// undated one has nothing to remind about.
+struct CodexResetCredit: Equatable, Sendable {
+    /// Codex's own `id`; without one, the title and the expiry, which is
+    /// what tells two credits apart on the page.
+    let id: String
+    let expiresAt: Date
+}
+
+/// One answer from `account/rateLimits/read`, as the card and the reminder
+/// each need it.
+struct CodexResetCreditsReading: Equatable, Sendable {
+    let summary: CodexResetCredits
+    /// Nil when Codex did not answer with a reset-credit block at all, which
+    /// is not the same as an answer listing none.
+    let expiring: [CodexResetCredit]?
+}
+
 /// Reads `account/usage/read` and the reset credits from `codex app-server`.
 ///
 /// Only the app server offers these — the usage endpoint the panel normally
@@ -85,17 +105,32 @@ struct CodexAccountUsageService: Sendable {
     /// Only the reset credits, from `account/rateLimits/read` — what the card
     /// asks for on every Codex refresh while its switch is on. One call, not
     /// the history's two.
-    func resetCredits() async -> CodexResetCredits {
+    func resetCredits() async -> CodexResetCreditsReading {
         let data: Data
         do {
             data = try await server.rateLimits()
         } catch CodexAppServer.Failure.executableNotFound {
-            return .codexMissing
+            return CodexResetCreditsReading(summary: .codexMissing, expiring: nil)
         } catch {
-            return .unreported
+            return CodexResetCreditsReading(summary: .unreported, expiring: nil)
         }
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return .unreported }
-        return Self.resetCredits(in: root)
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return CodexResetCreditsReading(summary: .unreported, expiring: nil)
+        }
+        return CodexResetCreditsReading(summary: Self.resetCredits(in: root), expiring: Self.expiringCredits(in: root))
+    }
+
+    /// Every available credit with a stated expiry, or nil for a reply with no
+    /// reset-credit block. Static so it is testable without a server.
+    static func expiringCredits(in limits: [String: Any]) -> [CodexResetCredit]? {
+        guard limits["rateLimitResetCredits"] is [String: Any] else { return nil }
+        return availableCredits(in: limits).compactMap { credit in
+            guard let seconds = number(credit["expiresAt"]), seconds.isFinite else { return nil }
+            let stated = (credit["id"] as? String) ?? (credit["id"] as? NSNumber)?.stringValue
+            let id = stated.flatMap { $0.isEmpty ? nil : $0 }
+                ?? "\(credit["title"] as? String ?? "")@\(Int(exactly: seconds.rounded()) ?? 0)"
+            return CodexResetCredit(id: id, expiresAt: Date(timeIntervalSince1970: seconds))
+        }
     }
 
     /// Internal and static so the parsing is testable without a server.

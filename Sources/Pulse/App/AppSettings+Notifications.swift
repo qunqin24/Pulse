@@ -19,6 +19,8 @@ extension AppSettings.Key {
     static let alertsOnFailure = "settings.alertsOnFailure"
     static let alertsOnOutage = "settings.alertsOnOutage"
     static let alertsOnRecap = "settings.alertsOnRecap"
+    static let alertsBeforeWeeklyReset = "settings.alertsBeforeWeeklyReset"
+    static let alertsBeforeCreditExpiry = "settings.alertsBeforeCreditExpiry"
 }
 
 extension AppSettings.Default {
@@ -61,6 +63,28 @@ extension AppSettings {
         onRecapAlertChange?()
     }
 
+    func alertsBeforeWeeklyResetChanged(from old: Bool) {
+        guard alertsBeforeWeeklyReset != old else { return }
+        defaults.set(alertsBeforeWeeklyReset, forKey: Key.alertsBeforeWeeklyReset)
+    }
+
+    func alertsBeforeCreditExpiryChanged(from old: Bool) {
+        guard alertsBeforeCreditExpiry != old else { return }
+        defaults.set(alertsBeforeCreditExpiry, forKey: Key.alertsBeforeCreditExpiry)
+    }
+
+    /// Whether either reminder before a deadline is on (`ResetReminderMemory`).
+    /// Not a usage alert: it writes no `alerts.json`.
+    var wantsResetReminders: Bool { alertsBeforeWeeklyReset || alertsBeforeCreditExpiry }
+
+    /// Whether Codex's reset credits are asked for on its refreshes
+    /// (`UsageStore.refreshCodexResetCredits`): for the card's row, for the
+    /// expiry reminder, or both — and never for an account switched off.
+    var readsCodexResetCredits: Bool {
+        let codex = AccountKey(.codex)
+        return isEnabled(codex) && (cardParts(for: codex).contains(.resetCredits) || alertsBeforeCreditExpiry)
+    }
+
     /// The balance this account should be warned below, or nil for no warning.
     func lowBalanceAlert(for account: AccountKey) -> Double? {
         lowBalanceAlerts[account.id]
@@ -84,12 +108,14 @@ extension AppSettings {
     /// Whether anything at all would be posted. What decides if permission is
     /// worth asking for.
     var wantsAlerts: Bool {
-        wantsUsageAlerts || alertsOnOutage || alertsOnRecap || !primedProviders.isEmpty
+        wantsUsageAlerts || wantsResetReminders || alertsOnOutage || alertsOnRecap || !primedProviders.isEmpty
     }
 
     /// The settings `init` has no parameter for.
     func restoreNotifications(from defaults: UserDefaults) {
         alertsOnOutage = defaults.bool(forKey: Key.alertsOnOutage)
         alertsOnRecap = defaults.bool(forKey: Key.alertsOnRecap)
+        alertsBeforeWeeklyReset = defaults.bool(forKey: Key.alertsBeforeWeeklyReset)
+        alertsBeforeCreditExpiry = defaults.bool(forKey: Key.alertsBeforeCreditExpiry)
     }
 }

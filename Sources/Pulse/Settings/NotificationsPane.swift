@@ -89,6 +89,54 @@ struct NotificationsPane: View {
                 SettingsRowDivider()
 
                 SettingsRow(
+                    String.localized("Before a weekly limit resets"),
+                    subtitle: String.localized("1 day and 1 hour before, if some of it is left. Codex only for now."),
+                    symbol: "hourglass"
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.alertsBeforeWeeklyReset },
+                        set: {
+                            settings.alertsBeforeWeeklyReset = $0
+                            // The readings already in hand; nothing is fetched.
+                            Task {
+                                _ = await alerts.requestAuthorizationIfNeeded()
+                                alerts.considerReminders()
+                            }
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!UsageAlerts.isSupported)
+                }
+
+                SettingsRowDivider()
+
+                SettingsRow(
+                    String.localized("Before a limit reset credit expires"),
+                    subtitle: String.localized("Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh."),
+                    symbol: "arrow.counterclockwise.circle"
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.alertsBeforeCreditExpiry },
+                        set: {
+                            settings.alertsBeforeCreditExpiry = $0
+                            // The credits are read for this even with the
+                            // card's row off, so the first read starts here.
+                            Task {
+                                _ = await alerts.requestAuthorizationIfNeeded()
+                                store.refreshCodexResetCredits()
+                                alerts.considerReminders()
+                            }
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!UsageAlerts.isSupported)
+                }
+
+                SettingsRowDivider()
+
+                SettingsRow(
                     String.localized("When a service is down"),
                     subtitle: String.localized("From each provider's own status page, for the providers you have switched on and only about what their accounts run on."),
                     symbol: "exclamationmark.icloud"

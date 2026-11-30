@@ -469,6 +469,13 @@
 "%@ left." = "剩余 %@。";
 "This limit is spent." = "这条限额已经用尽。";
 "This limit has reset." = "这条限额已经重置。";
+"Before a weekly limit resets" = "每周限额重置前";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "限额还没用完时，在重置前 1 天和 1 小时各提醒一次。目前仅支持 Codex。";
+"Before a limit reset credit expires" = "额度重置券到期前";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex 的每张额度重置券在到期前 1 天和 1 小时各提醒一次。开启后，Pulse 每次刷新 Codex 时都会读取重置券。";
+"%@ left. Resets in %@, at %@." = "还剩 %1$@，%2$@后（%3$@）重置。";
+"One expires in %@, at %@." = "有 1 张将在 %1$@后（%2$@）到期。";
+"%@ are about to expire, the first in %@, at %@." = "有 %1$@ 张即将到期，最早一张在 %2$@后（%3$@）。";
 
 /* 设置侧边栏搜索 */
 "Search" = "搜索";
