@@ -102,6 +102,9 @@ actor AgentLedgers {
                 // Revalidate per-file stamps on each visit; unchanged transcripts
                 // are still served by that reader's disk cache.
                 result.ledgers[agent] = await transcriptReader.ledger(for: provider, refresh: true, prices: prices)
+                // Codex's archived rollouts that did not decode.
+                let notes = await transcriptReader.notes(for: provider)
+                if !notes.isEmpty { result.notes[agent] = notes }
             } else {
                 let read = try autoreleasepool {
                     try readCached(agent, prices: prices, refresh: refresh)

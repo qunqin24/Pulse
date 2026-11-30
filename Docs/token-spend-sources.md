@@ -140,7 +140,7 @@ The seven existing clients read these locations:
 | Canonical client | Swift case | Current location |
 |---|---|---|
 | `claude` | `claudeCode` | `~/.claude/projects` |
-| `codex` | `codex` | `~/.codex/sessions` |
+| `codex` | `codex` | `~/.codex/sessions` and `~/.codex/archived_sessions`, `rollout-*.jsonl` and archived `rollout-*.jsonl.zst` |
 | `opencode` | `openCode` | `~/.local/share/opencode/opencode.db` |
 | `kilo` | `kiloCLI` | `~/.local/share/kilo/kilo.db` |
 | `grok` | `grok` | `~/.grok/sessions` |
@@ -165,7 +165,7 @@ Codex's `input_tokens` includes cached input, so fresh input subtracts that over
 
 ## Compression is a local library, not an OS guarantee
 
-DSH transcripts and Zed's `zstd` threads need a zstd decoder. Pulse vendors none: it resolves the system library by explicit path, in order `/usr/lib/libzstd.1.dylib`, `/opt/homebrew/lib/libzstd.1.dylib`, `/usr/local/lib/libzstd.1.dylib`, never by bare name. A Homebrew `libzstd` works; another machine may have none. When no library loads, a frame is corrupt, or a raw/decoded bound is exceeded, the reader reports a `note` rather than treating the transcript as empty, and the read is not written to the disk cache, so a later build with a decoder can still recover it. OpenClaw's `.zst` archives stay unread even with a decoder, because its own reader does not decode them.
+DSH transcripts, Zed's `zstd` threads and Codex's archived rollouts (`rollout-*.jsonl.zst`, [token-spend.md](token-spend.md#codexs-archived-rollouts)) need a zstd decoder. Pulse vendors none: it resolves the system library by explicit path, in order `/usr/lib/libzstd.1.dylib`, `/opt/homebrew/lib/libzstd.1.dylib`, `/usr/local/lib/libzstd.1.dylib`, never by bare name. A Homebrew `libzstd` works; another machine may have none. When no library loads, a frame is corrupt, or a raw/decoded bound is exceeded, the reader reports a `note` rather than treating the transcript as empty, and the read is not written to the disk cache, so a later build with a decoder can still recover it (for Codex, the archive is left out of the per-file cache and the rest of the scan is kept). OpenClaw's `.zst` archives stay unread even with a decoder, because its own reader does not decode them.
 
 ## Cross-source routing and dedup
 

@@ -25,8 +25,13 @@ import Foundation
 /// and the decodable prefix of a **truncated** one are kept; a frame that
 /// reports a real zstd error (bad data, failed checksum) throws instead, so
 /// corrupt bytes are never silently accepted as a complete account. Both the
-/// raw input and the decoded output are bounded, so a high-ratio frame cannot
-/// allocate without limit.
+/// raw input and the decoded output of `decode` are bounded, so a high-ratio
+/// frame cannot allocate without limit.
+///
+/// **`Stream` is the same decoder without holding either side.** It pulls
+/// compressed input as it goes and hands output back a chunk at a time; Codex's
+/// archived rollouts (`rollout-*.jsonl.zst`) are read through it line by line
+/// (`LogLines(zstdAt:)`), so a long transcript is never decoded whole.
 enum DSHZstdDecoder {
     enum Failure: Error, CustomStringConvertible, Sendable {
         /// No candidate library, or one of its symbols, could be loaded.
@@ -83,28 +88,148 @@ enum DSHZstdDecoder {
     ) throws -> Data {
         try Task.checkCancellation()
         guard data.count <= rawLimit else { throw Failure.tooLarge }
-        let api = try library()
-        guard let stream = api.create() else { throw Failure.corrupt("no decoder stream") }
-        defer { _ = api.free(stream) }
-        guard api.isError(api.initialize(stream)) == 0 else {
-            throw Failure.corrupt("decoder would not initialise")
+        var pending: Data? = data
+        let stream = try Stream(decodedLimit: decodedLimit) {
+            defer { pending = nil }
+            return pending
+        }
+        var output = Data()
+        while let bytes = try stream.next() { output.append(bytes) }
+        return output
+    }
+
+    /// Decoded output a chunk at a time, from compressed input pulled only as
+    /// the decoder asks for it, so neither side need be held whole.
+    ///
+    /// **A frame ends only when the decoder says it is flushed.** zstd's
+    /// contract lets it hold output it has not handed over, so an output chunk
+    /// that comes back full means another call, with or without new input,
+    /// before the end of the input is believed. (With libzstd 1.5.7 the input
+    /// is not taken before its output fits, so `decode`'s earlier loop lost
+    /// nothing; this does not rely on that.)
+    ///
+    /// Concatenated frames are decoded in turn. At the end of the input,
+    /// `ending` says whether the last frame was whole (`complete`) or the input
+    /// stopped inside one (`torn`); what a torn frame means is the caller's to
+    /// decide (`decode` keeps its prefix, a Codex archive is skipped).
+    final class Stream {
+        enum Ending: Equatable, Sendable {
+            case complete
+            case torn
         }
 
-        var output = Data()
-        let chunk = 256 * 1024
+        /// How the input ended; nil until `next()` has returned nil.
+        private(set) var ending: Ending?
+        /// Bytes handed out so far.
+        private(set) var decoded = 0
 
-        try data.withUnsafeBytes { raw in
-            guard let base = raw.baseAddress else { return }
-            var input = ZSTD_inBuffer(src: base, size: data.count, pos: 0)
+        private let api: API
+        private let stream: OpaquePointer
+        private let source: () throws -> Data?
+        private let decodedLimit: Int
+        private let chunk: Int
+        private let buffer: UnsafeMutableRawPointer
+        private var input = Data()
+        private var consumed = 0
+        private var inputEnded = false
+        /// The last call filled the output chunk: there may be more to flush.
+        private var mayFlush = false
+        /// The decoder is inside a frame (its last answer was not zero).
+        private var midFrame = false
 
-            try withUnsafeTemporaryAllocation(of: UInt8.self, capacity: chunk) { buffer in
-                while true {
-                    try Task.checkCancellation()
-                    let consumedBefore = input.pos
-                    var out = ZSTD_outBuffer(dst: buffer.baseAddress, size: chunk, pos: 0)
+        /// `source` returns the next piece of compressed input, and nil or
+        /// empty once there is none.
+        init(
+            decodedLimit: Int = .max,
+            chunk: Int = 256 * 1024,
+            source: @escaping () throws -> Data?
+        ) throws {
+            let api = try DSHZstdDecoder.library()
+            guard let stream = api.create() else { throw Failure.corrupt("no decoder stream") }
+            guard api.isError(api.initialize(stream)) == 0 else {
+                _ = api.free(stream)
+                throw Failure.corrupt("decoder would not initialise")
+            }
+            self.api = api
+            self.stream = stream
+            self.source = source
+            self.decodedLimit = decodedLimit
+            self.chunk = Swift.max(1, chunk)
+            buffer = .allocate(byteCount: self.chunk, alignment: 1)
+        }
 
-                    let result = withUnsafeMutablePointer(to: &out) { outPointer in
-                        withUnsafeMutablePointer(to: &input) { inPointer in
+        deinit {
+            _ = api.free(stream)
+            buffer.deallocate()
+        }
+
+        /// The next decoded bytes (never empty), or nil once the input has
+        /// ended; `ending` then says how.
+        ///
+        /// Throws `corrupt` for a zstd error or for a call that moved nothing
+        /// with input left, `tooLarge` past `decodedLimit`, and the source's or
+        /// the task's own errors as they are.
+        func next() throws -> Data? {
+            while ending == nil {
+                try Task.checkCancellation()
+                if consumed >= input.count, !inputEnded {
+                    if let more = try source(), !more.isEmpty {
+                        input = more
+                        consumed = 0
+                    } else {
+                        inputEnded = true
+                    }
+                }
+                let hasInput = consumed < input.count
+                if !hasInput, inputEnded, !mayFlush {
+                    ending = midFrame ? .torn : .complete
+                    return nil
+                }
+
+                let before = consumed
+                let result = call()
+
+                // A real zstd error is thrown even after a prefix decoded: bad
+                // data must not be accepted as a whole transcript.
+                if api.isError(result.answer) != 0 {
+                    let name = api.errorName(result.answer).map { String(cString: $0) } ?? "zstd error"
+                    throw Failure.corrupt(name)
+                }
+
+                if result.produced > 0 {
+                    midFrame = result.answer != 0
+                    mayFlush = result.produced == chunk
+                    decoded += result.produced
+                    if decoded > decodedLimit { throw Failure.tooLarge }
+                    return Data(bytes: buffer, count: result.produced)
+                }
+                if hasInput {
+                    // Input remains and nothing moved: not a clean torn tail.
+                    guard consumed > before else { throw Failure.corrupt("decoder made no progress") }
+                    midFrame = result.answer != 0
+                }
+                // A call only to flush that produced nothing leaves the decoder
+                // where it was: between frames it answers with the size of the
+                // next header, which is no torn frame.
+                mayFlush = false
+            }
+            return nil
+        }
+
+        /// One `ZSTD_decompressStream` into the output chunk: its answer and
+        /// how many bytes it wrote. Advances `consumed`.
+        private func call() -> (answer: Int, produced: Int) {
+            var out = ZSTD_outBuffer(dst: buffer, size: chunk, pos: 0)
+            var placeholder: UInt8 = 0
+            let answer = input.withUnsafeBytes { raw -> Int in
+                withUnsafeMutablePointer(to: &placeholder) { empty in
+                    // An empty buffer has no address; zstd is handed a valid
+                    // one with nothing in it.
+                    var into = ZSTD_inBuffer(
+                        src: raw.baseAddress ?? UnsafeRawPointer(empty), size: raw.count, pos: consumed
+                    )
+                    let answer = withUnsafeMutablePointer(to: &out) { outPointer in
+                        withUnsafeMutablePointer(to: &into) { inPointer in
                             api.decompress(
                                 stream,
                                 UnsafeMutableRawPointer(outPointer),
@@ -112,40 +237,12 @@ enum DSHZstdDecoder {
                             )
                         }
                     }
-
-                    if out.pos > 0, let bytes = buffer.baseAddress {
-                        if output.count + out.pos > decodedLimit { throw Failure.tooLarge }
-                        output.append(bytes, count: out.pos)
-                    }
-
-                    // A real zstd error is thrown even after a prefix decoded:
-                    // bad data must not be accepted as a whole transcript.
-                    if api.isError(result) != 0 {
-                        let name = api.errorName(result).map { String(cString: $0) } ?? "zstd error"
-                        throw Failure.corrupt(name)
-                    }
-
-                    // Frame boundary. More input means another concatenated
-                    // frame follows.
-                    if result == 0 {
-                        if input.pos >= input.size { return }
-                        continue
-                    }
-
-                    // The decoder wants more input. If the input is exhausted
-                    // the trailing frame is torn, and the complete records
-                    // before it stand.
-                    if input.pos >= input.size { return }
-
-                    // Input remains and nothing moved: not a clean torn tail.
-                    if out.pos == 0 && input.pos == consumedBefore {
-                        throw Failure.corrupt("decoder made no progress")
-                    }
+                    consumed = into.pos
+                    return answer
                 }
             }
+            return (answer, out.pos)
         }
-
-        return output
     }
 
     // MARK: - The local library
