@@ -113,6 +113,13 @@ enum AgentActivity {
         return states(for: providers, now: now, home: home, cache: &cache)
     }
 
+    static func states(
+        for providers: Set<Provider>, now: Date, home: URL, cache: inout Cache
+    ) -> [Provider: State] {
+        var discovery = Discovery(watching: false)
+        return states(for: providers, now: now, home: home, cache: &cache, discovery: &discovery)
+    }
+
     /// Only parsed lifecycle facts are cached. Grace is reevaluated on every
     /// sample, even when no bytes changed. No transcript contents are retained.
     struct Cache: Sendable {
@@ -148,23 +155,72 @@ enum AgentActivity {
     }
 
     actor Reader {
+        private let home: URL
         private var cache = Cache()
+        private var discovery = Discovery(watching: false)
+        private var events: TranscriptEvents?
+        /// Roots a stream could not be made for; not retried until they change.
+        private var unwatchable: [String]?
+        /// The monitor's generations: the newest that has read, and the newest
+        /// that has stopped. `stop()` and the next start's first read are
+        /// separate tasks and may arrive in either order.
+        private var readThrough = -1
+        private var stoppedThrough = -1
 
-        func states(for providers: Set<Provider>) -> [Provider: State] {
-            AgentActivity.states(for: providers, now: Date(),
-                                 home: URL(fileURLWithPath: NSHomeDirectory()), cache: &cache)
+        init(home: URL = URL(fileURLWithPath: NSHomeDirectory())) { self.home = home }
+
+        /// Read by the tests.
+        var isWatching: Bool { events != nil }
+
+        func states(for providers: Set<Provider>, generation: Int) -> [Provider: State] {
+            // A read the monitor has already stopped must not open a stream
+            // that nothing would close, nor an older one rebuild it for roots
+            // the newer read has replaced.
+            guard generation > stoppedThrough, generation >= readThrough else { return [:] }
+            readThrough = max(readThrough, generation)
+            // Only roots that exist: FSEvents cannot be trusted to report a
+            // folder created after the stream, and a root appearing changes
+            // this list, which starts a new stream and a walk.
+            let roots = providers.filter(\.supportsLocalActivity)
+                .flatMap { AgentActivity.roots(for: $0, home: home) }
+                .map(\.path)
+                .filter { FileManager.default.fileExists(atPath: $0) }
+                .sorted()
+            if events?.roots != roots, unwatchable != roots {
+                events = TranscriptEvents(roots: roots)
+                unwatchable = events == nil ? roots : nil
+                discovery = Discovery(watching: events != nil)
+            }
+            if let events { discovery.receive(events.take()) }
+            let states = AgentActivity.states(for: providers, now: Date(), home: home,
+                                              cache: &cache, discovery: &discovery)
+            // The batch this pass took may not have reached every provider.
+            if Task.isCancelled { discovery.forget() }
+            return states
+        }
+
+        /// The monitor stopped: nothing shows the mark, so nothing is watched.
+        /// A stop older than a read that already began the next observation
+        /// leaves that observation alone.
+        func stop(generation: Int) {
+            stoppedThrough = max(stoppedThrough, generation)
+            guard readThrough <= generation else { return }
+            events = nil
+            unwatchable = nil
+            discovery = Discovery(watching: false)
         }
     }
 
     static func states(
-        for providers: Set<Provider>, now: Date, home: URL, cache: inout Cache
+        for providers: Set<Provider>, now: Date, home: URL, cache: inout Cache, discovery: inout Discovery
     ) -> [Provider: State] {
         var states: [Provider: State] = [:]
         var retained: Set<URL> = []
+        let written = discovery.take()
 
         for provider in providers where provider.supportsLocalActivity {
             guard !Task.isCancelled else { break }
-            let files = transcripts(for: provider, home: home, now: now)
+            let files = discovery.transcripts(for: provider, home: home, now: now, written: written)
             var lastWrite = files.newest?.modified
             if let newest = files.newest, provider == .zai || provider == .glmCoding {
                 retained.insert(newest.url)
@@ -592,16 +648,44 @@ enum AgentActivity {
         let size: Int
     }
 
-    /// Discover new/resumed sessions every sample, but retain and sort only the
-    /// recent files. Old history contributes only its newest modification date.
-    private static func transcripts(
-        for provider: Provider, home: URL, now: Date
-    ) -> (newest: ActivityFile?, recent: [ActivityFile], lastHour: [ActivityFile]) {
-        var newest: ActivityFile?
-        var recent: [ActivityFile] = []
-        var lastHour: [ActivityFile] = []
+    /// What one walk found for a provider: its newest file however old, and
+    /// every file recent enough for any check here to open. Kept between walks
+    /// and filtered against `now` on each sample, so a kept result still ages.
+    struct Found: Sendable {
+        /// The provider's roots when this was walked. They can change hands
+        /// without the watched paths changing (ZCode's storefront).
+        fileprivate var roots: [String] = []
+        fileprivate var newest: ActivityFile?
+        fileprivate var files: [URL: ActivityFile] = [:]
 
-        for root in roots(for: provider, home: home) {
+        /// False when the newest file went back in time: the next newest may
+        /// be a file no event mentions, so only a walk can say.
+        @discardableResult
+        fileprivate mutating func note(_ file: ActivityFile, now: Date) -> Bool {
+            if let newest, newest.url == file.url, file.modified < newest.modified { return false }
+            if newest == nil || file.modified > newest!.modified { newest = file }
+            files[file.url] = now.timeIntervalSince(file.modified) <= max(Wait.tool.grace, Step.staleAfter)
+                ? file : nil
+            return true
+        }
+
+        fileprivate func transcripts(
+            for provider: Provider, now: Date
+        ) -> (newest: ActivityFile?, recent: [ActivityFile], lastHour: [ActivityFile]) {
+            let recent = files.values.filter { now.timeIntervalSince($0.modified) <= Wait.tool.grace }
+            let lastHour = provider == .codex
+                ? files.values.filter { now.timeIntervalSince($0.modified) <= Step.staleAfter }
+                : []
+            return (newest, recent.sorted { $0.modified > $1.modified }, lastHour)
+        }
+    }
+
+    /// Discover new/resumed sessions by walking, but retain only the recent
+    /// files. Old history contributes only its newest modification date.
+    private static func walk(for provider: Provider, home: URL, now: Date) -> Found {
+        let roots = roots(for: provider, home: home)
+        var found = Found(roots: roots.map(\.path))
+        for root in roots {
             guard let walker = FileManager.default.enumerator(
                 at: root,
                 includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
@@ -610,27 +694,142 @@ enum AgentActivity {
 
             for case let url as URL in walker {
                 guard !Task.isCancelled else { break }
-                guard
-                    isActivityFile(url, provider: provider),
-                    var (modified, size) = Self.written(url),
-                    size > 0
-                else { continue }
-
-                // A database in WAL mode takes its writes in the journal beside
-                // it until a checkpoint, so the pair is one file's history.
-                if provider == .antigravity, let journal = Self.written(URL(fileURLWithPath: url.path + "-wal")) {
-                    modified = max(modified, journal.modified)
-                    size += journal.size
-                }
-
-                let file = ActivityFile(url: url, modified: modified, size: size)
-                if newest == nil || modified > newest!.modified { newest = file }
-                if now.timeIntervalSince(modified) <= Wait.tool.grace { recent.append(file) }
-                if provider == .codex, now.timeIntervalSince(modified) <= Step.staleAfter { lastHour.append(file) }
+                if let file = activityFile(at: url, provider: provider) { found.note(file, now: now) }
             }
         }
+        return found
+    }
 
-        return (newest, recent.sorted { $0.modified > $1.modified }, lastHour)
+    /// The one rule for whether a path is a transcript worth timing, shared by
+    /// the walk and by a path FSEvents reported, so the two cannot disagree.
+    fileprivate static func activityFile(at url: URL, provider: Provider) -> ActivityFile? {
+        guard
+            isActivityFile(url, provider: provider),
+            var (modified, size) = Self.written(url),
+            size > 0
+        else { return nil }
+
+        // A database in WAL mode takes its writes in the journal beside
+        // it until a checkpoint, so the pair is one file's history.
+        if provider == .antigravity, let journal = Self.written(URL(fileURLWithPath: url.path + "-wal")) {
+            modified = max(modified, journal.modified)
+            size += journal.size
+        }
+        return ActivityFile(url: url, modified: modified, size: size)
+    }
+
+    /// Which files a sample looks at. Unwatched (tests, or a home FSEvents
+    /// cannot watch) it walks every root on every sample, as it always did.
+    /// Watched, the walk stays the source of truth and runs at the start,
+    /// whenever events were lost, and every `resyncAfter`; in between, only the
+    /// paths FSEvents reported are read again. Anything it cannot place falls
+    /// back to a walk rather than to a guess.
+    struct Discovery: Sendable {
+        /// Repairs whatever the events missed without anyone noticing, at the
+        /// cost of one walk per five minutes instead of one per sample.
+        static let resyncAfter: TimeInterval = 5 * 60
+
+        let watching: Bool
+        /// Walks so far; read by the tests.
+        private(set) var walks = 0
+        private var found: [Provider: Found] = [:]
+        private var walkedAt: [Provider: Date] = [:]
+        private var pending = TranscriptEvents.Batch()
+        /// Each root's real path. The enumerator hands back URLs under it, not
+        /// under the path it was given (`/var/…` comes back as `/private/var/…`),
+        /// and FSEvents reports the same; a URL built from the given path would
+        /// miss the cache and sit beside the walked one as a second copy.
+        private var realRoots: [String: String?] = [:]
+
+        init(watching: Bool) { self.watching = watching }
+
+        mutating func receive(_ batch: TranscriptEvents.Batch) {
+            pending.paths.formUnion(batch.paths)
+            pending.needsWalk = pending.needsWalk || batch.needsWalk
+        }
+
+        /// A pass that took a batch and was cancelled may not have applied it.
+        mutating func forget() { found = [:] }
+
+        fileprivate mutating func take() -> TranscriptEvents.Batch {
+            defer { pending = TranscriptEvents.Batch() }
+            return pending
+        }
+
+        fileprivate mutating func transcripts(
+            for provider: Provider, home: URL, now: Date, written: TranscriptEvents.Batch
+        ) -> (newest: ActivityFile?, recent: [ActivityFile], lastHour: [ActivityFile]) {
+            let roots = AgentActivity.roots(for: provider, home: home).map(\.path)
+            if watching, !written.needsWalk, var kept = found[provider], kept.roots == roots,
+               let walked = walkedAt[provider], now.timeIntervalSince(walked) < Self.resyncAfter {
+                var placed = true
+                for path in written.paths {
+                    guard let url = location(of: path, under: roots) else { continue }
+                    if let file = AgentActivity.activityFile(at: url, provider: provider) {
+                        if !kept.note(file, now: now) { placed = false }
+                    } else {
+                        kept.files[url] = nil
+                        // The next newest may be one no event mentions.
+                        if kept.newest?.url == url { placed = false }
+                    }
+                }
+                if placed {
+                    found[provider] = kept
+                    return kept.transcripts(for: provider, now: now)
+                }
+            }
+
+            walks += 1
+            let fresh = AgentActivity.walk(for: provider, home: home, now: now)
+            if watching, !Task.isCancelled {
+                found[provider] = fresh
+                walkedAt[provider] = now
+            }
+            return fresh.transcripts(for: provider, now: now)
+        }
+
+        /// The reported path as the walk spells it, or nil when it is not under
+        /// a root or sits somewhere the walk does not go.
+        private mutating func location(of reported: String, under roots: [String]) -> URL? {
+            // A database's journal stands for the database.
+            let path = reported.hasSuffix("-wal") ? String(reported.dropLast(4)) : reported
+            for root in roots {
+                guard let real = realRoot(of: root) else { continue }
+                for prefix in [root, real] where path.hasPrefix(prefix + "/") {
+                    let parts = path.dropFirst(prefix.count + 1).split(separator: "/").map(String.init)
+                    var url = URL(fileURLWithPath: real, isDirectory: true)
+                    // The enumerator's own rules, asked of the same resource
+                    // values: a name check alone misses the hidden flag and
+                    // packages, and a file only events see would turn the
+                    // ring on until the next walk turned it off again.
+                    for (index, part) in parts.enumerated() {
+                        let last = index == parts.count - 1
+                        url = url.appending(path: part, directoryHint: last ? .notDirectory : .isDirectory)
+                        let values = try? url.resourceValues(forKeys: [.isHiddenKey, .isPackageKey])
+                        if part.hasPrefix(".") || values?.isHidden == true { return nil }
+                        if !last, values?.isPackage == true { return nil }
+                    }
+                    return url
+                }
+            }
+            return nil
+        }
+
+        /// The root's real path, or nil when the root itself is a symbolic
+        /// link: the enumerator lists nothing through one, so events under it
+        /// must not either.
+        private mutating func realRoot(of root: String) -> String? {
+            if let known = realRoots[root] { return known }
+            let url = URL(fileURLWithPath: root)
+            let resolved: String? = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
+                ? nil
+                : realpath(root, nil).map { pointer in
+                    defer { free(pointer) }
+                    return String(cString: pointer)
+                } ?? root
+            realRoots[root] = .some(resolved)
+            return resolved
+        }
     }
 
     private static func written(_ url: URL) -> (modified: Date, size: Int)? {
@@ -749,24 +948,43 @@ final class AgentActivityMonitor {
     private(set) var lastStep: [Provider: AgentActivity.Step] = [:]
 
     /// Fast enough that the spinner starts and stops with the turn rather than
-    /// lagging it noticeably, slow enough to be free.
+    /// lagging it noticeably. Free only because a sample reads what FSEvents
+    /// reported instead of walking every root (`AgentActivity.Discovery`).
     private static let interval: TimeInterval = 2
 
     private var timer: Timer?
     private var providers: Set<Provider> = []
     private var scan: Task<Void, Never>?
-    private let readStates: @Sendable (Set<Provider>) async -> [Provider: AgentActivity.State]
+    private let readStates: @Sendable (Set<Provider>, Int) async -> [Provider: AgentActivity.State]
+    private let stopReading: @Sendable (Int) async -> Void
     /// Bumped by `stop()`, so a scan that was already in flight can tell that
     /// it has outlived the monitor. See `sample()`.
     private var generation = 0
 
     /// The reader is injectable so tests can hold an old scan across a change
     /// of providers without reading the user's transcripts.
-    init(
+    convenience init(
         readStates: (@Sendable (Set<Provider>) async -> [Provider: AgentActivity.State])? = nil
     ) {
-        let reader = AgentActivity.Reader()
-        self.readStates = readStates ?? { await reader.states(for: $0) }
+        if let readStates {
+            self.init(read: { providers, _ in await readStates(providers) }, stop: { _ in })
+        } else {
+            self.init(reader: AgentActivity.Reader())
+        }
+    }
+
+    /// For the tests that need the real reader against a home of their own.
+    convenience init(reader: AgentActivity.Reader) {
+        self.init(read: { await reader.states(for: $0, generation: $1) },
+                  stop: { await reader.stop(generation: $0) })
+    }
+
+    private init(
+        read: @escaping @Sendable (Set<Provider>, Int) async -> [Provider: AgentActivity.State],
+        stop: @escaping @Sendable (Int) async -> Void
+    ) {
+        readStates = read
+        stopReading = stop
     }
 
     func start(providers: Set<Provider>) {
@@ -785,12 +1003,15 @@ final class AgentActivityMonitor {
     }
 
     func stop() {
+        let stopped = generation
         generation += 1
         timer?.invalidate()
         timer = nil
         scan?.cancel()
         scan = nil
         providers = []
+        let stopReading = self.stopReading
+        Task { await stopReading(stopped) }
         // Not a finish: the monitor stopping says nothing about the turn. A
         // celebration here would fire every time the panel was hidden.
         running = []
@@ -808,7 +1029,7 @@ final class AgentActivityMonitor {
         let providers = self.providers
         let readStates = self.readStates
         scan = Task.detached(priority: .utility) { [weak self] in
-            let states = await readStates(providers)
+            let states = await readStates(providers, generation)
             await self?.record(states, generation: generation)
         }
         return scan
