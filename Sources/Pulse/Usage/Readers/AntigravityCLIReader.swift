@@ -66,12 +66,111 @@ enum AntigravityCLIReader {
     }
 
     static func records(roots: [URL]) -> [AgentUsageRecord] {
-        AgentLogIO.files(in: roots, extensions: ["db"]).flatMap(read)
+        var titles: [String: String] = [:]
+        for root in roots { titles.merge(self.titles(beside: root)) { first, _ in first } }
+        return AgentLogIO.files(in: roots, extensions: ["db"]).flatMap { read($0, titles: titles) }
+    }
+
+    // MARK: - Titles
+
+    /// The conversations' titles, by conversation id, from beside
+    /// `conversations/`. The conversation databases carry none: without this
+    /// every session was listed under its folder's name.
+    ///
+    /// 1. **`conversation_summaries.db`**, the client's own list
+    ///    (`conversation_summaries.title`): the title it shows.
+    /// 2. **`annotations/<id>.pbtxt`**, a text-format line `title:"…"`, for a
+    ///    conversation the list has no title for.
+    /// 3. **A subagent's conversation** (`parent_conversation_id` set) has no
+    ///    title of its own: it is listed as its parent's title and the agent's
+    ///    name, "Report · white_data_writer", so a dozen subagents of one task
+    ///    read as that task's and not as a dozen untitled rows.
+    ///
+    /// Measured on the IDE's store on 2026-12-02: 30 conversations, 9 titled
+    /// in the list, 12 subagents with an empty title and a titled parent.
+    static func titles(beside conversations: URL) -> [String: String] {
+        let root = conversations.deletingLastPathComponent()
+        struct Summary { var title = ""; var parent = ""; var agent = "" }
+        var summaries: [String: Summary] = [:]
+        _ = AgentSQLite.read(at: root.appending(path: "conversation_summaries.db")) { database in
+            AgentSQLite.each(
+                database,
+                sql: "SELECT conversation_id, title, parent_conversation_id, agent_name FROM conversation_summaries"
+            ) { statement in
+                guard let id = AgentSQLite.text(statement, column: 0), !id.isEmpty else { return }
+                summaries[id] = Summary(
+                    title: AgentSQLite.text(statement, column: 1) ?? "",
+                    parent: AgentSQLite.text(statement, column: 2) ?? "",
+                    agent: AgentSQLite.text(statement, column: 3) ?? ""
+                )
+            }
+        }
+
+        func own(_ id: String) -> String? {
+            if let title = clean(summaries[id]?.title) { return title }
+            let file = root.appending(path: "annotations/\(id).pbtxt")
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+            return clean(annotationTitle(text))
+        }
+
+        var titles: [String: String] = [:]
+        for id in summaries.keys {
+            if let title = own(id) {
+                titles[id] = title
+            } else if let summary = summaries[id], !summary.parent.isEmpty, let parent = own(summary.parent) {
+                titles[id] = clean(summary.agent).map { "\(parent) · \($0)" } ?? parent
+            }
+        }
+        // A conversation only the annotations know.
+        let annotations = root.appending(path: "annotations", directoryHint: .isDirectory)
+        for file in (try? FileManager.default.contentsOfDirectory(at: annotations, includingPropertiesForKeys: nil)) ?? []
+        where file.pathExtension == "pbtxt" {
+            let id = file.deletingPathExtension().lastPathComponent
+            if titles[id] == nil, let title = own(id) { titles[id] = title }
+        }
+        return titles
+    }
+
+    /// `title:"…"` from a text-format annotation, with its escapes undone.
+    /// Protobuf's text format writes non-ASCII as octal bytes (`\344\270\255`
+    /// for 中), so the title is rebuilt as bytes and read as UTF-8.
+    static func annotationTitle(_ text: String) -> String? {
+        guard let start = text.range(of: "title:\"") else { return nil }
+        let bytes = Array(text[start.upperBound...].utf8)
+        var result: [UInt8] = []
+        var index = 0
+        while index < bytes.count {
+            let byte = bytes[index]
+            if byte == UInt8(ascii: "\"") { return String(decoding: result, as: UTF8.self) }
+            guard byte == UInt8(ascii: "\\"), index + 1 < bytes.count else {
+                result.append(byte)
+                index += 1
+                continue
+            }
+            let next = bytes[index + 1]
+            let octal = bytes[(index + 1)...].prefix(3).prefix { (UInt8(ascii: "0")...UInt8(ascii: "7")).contains($0) }
+            if octal.count == 3, let value = UInt8(String(decoding: octal, as: UTF8.self), radix: 8) {
+                result.append(value)
+                index += 4
+                continue
+            }
+            switch next {
+            case UInt8(ascii: "n"), UInt8(ascii: "t"), UInt8(ascii: "r"): result.append(UInt8(ascii: " "))
+            default: result.append(next)
+            }
+            index += 2
+        }
+        return nil
+    }
+
+    private static func clean(_ text: String?) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
     }
 
     // MARK: - One conversation
 
-    private static func read(_ file: URL) -> [AgentUsageRecord] {
+    private static func read(_ file: URL, titles: [String: String]) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database -> [AgentUsageRecord] in
             let session = DatabaseReaderSupport.stem(file)
             let anchor = trajectory(database)
@@ -118,6 +217,7 @@ enum AntigravityCLIReader {
                             output: usage.output + usage.reasoning
                         ),
                         sessionID: session,
+                        title: titles[session],
                         project: anchor.workspace,
                         deduplicationID: usage.responseID.map {
                             "antigravity:\(session):\($0)"
