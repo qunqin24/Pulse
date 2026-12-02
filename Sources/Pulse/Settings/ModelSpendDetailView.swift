@@ -19,6 +19,9 @@ import SwiftUI
 /// empty state here.
 struct ModelSpendDetailView: View {
     let model: ModelSpendSummary
+    /// Reads the ledgers again after the model's price is changed; nil draws
+    /// no price group.
+    var priceChanged: (() -> Void)? = nil
 
     /// Which column the day table is sorted by. Its own state, like the agent
     /// view's, because it is a way of reading the table in front of you rather
@@ -36,6 +39,7 @@ struct ModelSpendDetailView: View {
             hours
             if !model.agents.isEmpty { agents }
             daily
+            if let priceChanged { ModelPriceGroup(model: model, changed: priceChanged) }
             footnote
         }
     }
@@ -336,7 +340,8 @@ struct ModelSpendDetailView: View {
             // The same warning the combined page carries: the money is a
             // translation of records at published rates, not a bill. Generic
             // because an imported export can cover more than this Mac.
-            Text(localized: "Usage records, estimated at models.dev API rates—not an actual bill.")
+            Text(localized: "Usage records, estimated at published API rates—not an actual bill.")
+            if !CustomModelPrices.load().isEmpty { Text(localized: "Some models use prices you set.") }
 
             // The same conditional note the combined page carries, for the same
             // reason: a source that can only attest to part of its counts makes

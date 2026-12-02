@@ -65,6 +65,9 @@ struct ModelSpendSummary: Equatable, Sendable {
     }
 
     var name: String = ""
+    /// The raw model ids behind the name in the span — what a price set on
+    /// the model's page is kept under (`CustomModelPrices`).
+    var rawIDs: Set<String> = []
     var tokens: Int = 0
     /// The classified subset. Together with `unclassifiedTokens` it accounts
     /// for the span; nil where contributing detail was missing or broken.
@@ -212,6 +215,7 @@ struct ModelSpendSummary: Equatable, Sendable {
         var hoursComplete = true
         var pricedAny = false
         var found = false
+        var rawIDs: Set<String> = []
         var aggregate = false
         var partial = false
 
@@ -236,6 +240,7 @@ struct ModelSpendSummary: Equatable, Sendable {
                 for (rawID, tokens) in day.models
                 where tokens > 0 && (ledger.modelNames[rawID] ?? rawID) == name {
                     found = true
+                    rawIDs.insert(rawID)
                     if ledger.hasAggregateTiming { aggregate = true }
                     if ledger.hasPartialCounts { partial = true }
                     dayTokens[day.date, default: 0] += tokens
@@ -336,6 +341,7 @@ struct ModelSpendSummary: Equatable, Sendable {
 
         var summary = ModelSpendSummary()
         summary.name = name
+        summary.rawIDs = rawIDs
         summary.tokens = dayTokens.values.reduce(0, +)
 
         // Every contributing model's split is present and matches its own

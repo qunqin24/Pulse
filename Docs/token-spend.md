@@ -44,6 +44,12 @@ Rules:
 
 **An agent's own recorded cost is not used** (#105). omp writes a `usage.cost` beside each message, at its own rates and promotions included. Money on this page has one basis, an estimate at published API rates. A recorded $0 is a promotion or a free tier, not a price, and a model with no published rate stays counted and marked `*`.
 
+**Prices the user sets** (`CustomModelPrices`, `ModelPriceGroup`; 2026-12-02, the user's call). A model's page has a **Price** group: the rate per million tokens, where it is from (models.dev, the maker's own page, or none), and **Set a price…** / **Change…** to enter input, output and the two cache rates (a cache rate left empty is charged at the input rate). A price is kept under every raw id behind the model's name, in `UserDefaults` (`settings.customModelPrices`).
+- **It wins over every published rate.** `ModelPrices.prices()` lays the user's prices over the published table under their raw ids, so the exact lookup finds them before any alias, vendor or `published` rate; each keeps the name its published rate gives it, so the model stays in the same row. `publishedPrices()` is the table without them, which the price row reads its default and source from.
+- **Restore default** forgets the model's entries; the combined page lists every price set under **Prices you set**, each with its own button and one for all. Nothing in the downloaded table or its cache is changed either way.
+- A change moves the table, so every agent ledger's price stamp no longer matches and is read again (the page rescans at once); the card's ledgers fold the prices into what they were read with (`CardLedgers.inputs`), so the card follows too.
+- The page's footnote says "published API rates" rather than models.dev since prices also come from makers' pages and the user, and adds "Some models use prices you set." while any are set. `CustomModelPriceTests`.
+
 The vendor is passed through the shared pricing pass for **days, slots, model amounts and sessions**, so a priced session cannot coexist with an unpriced headline for the same tokens (`VendorPriceTests`). OpenCode and Kilo CLI share a database reader; each caller supplies its own vendor.
 
 **Bulk pricing** uses a read-local `ModelPriceLookup`: one lazily built case-folded index over an immutable table, memoizing resolved rates **and misses** by model and vendor. Exact first-party IDs go straight to the original dictionary, so a read containing only those needs no index. It shares the single-lookup alias/precedence rules. A replacement price table gets a new lookup, so a stale miss cannot survive a price refresh; there is no process-global resolution cache.
@@ -351,7 +357,7 @@ PULSE_SPEND_BENCHMARK=1 PULSE_SPEND_BENCHMARK_LARGE=1 swift test --filter SpendR
 - **No "other" bucket for sessions without a project.** Codex's own path carries no directory (and a project-less Codex Desktop chat or a DeepSeek Harness default-workspace session has only a scratch folder); such a bucket would outrank every real project. Those sessions are in every total but not on that list, and each project's bar is its share of **all** the work, so the bars add up to less than the whole.
 - **No streak cut to the span, and none broken by the morning.** Current and longest streak are over every day with records, whatever the span; a run that reached yesterday stays current until a whole day passes without work.
 - **No "favourite".** The caption under Pattern is **Most tokens**: models are ranked by tokens, cache reads included, which says nothing about how often one was chosen.
-- **Not a bill.** The pane reads "local records and exports"; the footnote calls the figures usage records estimated at models.dev published API rates, not a bill, and a conditional line counts the models without public pricing (tokens only). Plans are subscriptions, and work on another machine appears only where it was imported.
+- **Not a bill.** The pane reads "local records and exports"; the footnote calls the figures usage records estimated at published API rates, not a bill (with a line when any price is the user's own), and a conditional line counts the models without public pricing (tokens only). Plans are subscriptions, and work on another machine appears only where it was imported.
 
 ## Tests
 

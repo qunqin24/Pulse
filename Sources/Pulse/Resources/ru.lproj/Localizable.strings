@@ -235,7 +235,6 @@
 "%@ available" = "Доступно: %@";
 "%@ tokens" = "Токенов: %@";
 "Tokens per day" = "Токены по дням";
-"From this Mac's %@ logs, priced at models.dev's API rates. You are on a subscription, so this is not a charge." = "По журналам %@ на этом Mac и ценам API с models.dev. У вас подписка, так что это не списанная сумма.";
 "No published price for %@, so those tokens are counted but not costed." = "Для %@ нет опубликованной цены: эти токены учтены, но их стоимость не оценена.";
 "Reading logs" = "Чтение журналов";
 "No history yet" = "Истории пока нет";
@@ -540,7 +539,6 @@
 "Reading %@…" = "Чтение записей %@…";
 "Span" = "Период";
 "Counting" = "Учитывать";
-"Read from local records and exports, priced at models.dev's published rates." = "Данные из локальных записей и экспортированных файлов по опубликованным ценам models.dev.";
 "Rescan" = "Пересканировать";
 "Total" = "Всего";
 "Reading…" = "Чтение…";
@@ -553,7 +551,6 @@
 "Agents" = "Агенты";
 "By agent" = "По агентам";
 "By model" = "По моделям";
-"Usage records, estimated at models.dev API rates—not an actual bill." = "Оценка по записям о расходе и ценам API на models.dev — не реальный счёт.";
 "API estimate" = "Оценка по ценам API";
 "Partial estimate" = "Неполная оценка";
 "Estimate unavailable" = "Оценка недоступна";
@@ -1357,3 +1354,24 @@
 "Reads only the quota the IDE saved." = "Читает только квоту, сохранённую IDE.";
 "Asks JetBrains with the account you signed in to." = "Запрашивает JetBrains с аккаунтом, в который вы вошли.";
 "Asks Cursor with the account you signed in to." = "Запрашивает Cursor с аккаунтом, в который вы вошли.";
+
+/* Model prices you set (2026-12-02) */
+"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "По журналам %@ на этом Mac и опубликованным ценам API. У вас подписка, так что это не списанная сумма.";
+"Read from local records and exports, priced at published API rates." = "Данные из локальных записей и экспортированных файлов по опубликованным ценам API.";
+"Usage records, estimated at published API rates—not an actual bill." = "Оценка по записям о расходе и опубликованным ценам API — не реальный счёт.";
+"Some models use prices you set." = "Для некоторых моделей используются заданные вами цены.";
+"Price" = "Цена";
+"Set a price…" = "Задать цену…";
+"Change…" = "Изменить…";
+"Restore default" = "Вернуть по умолчанию";
+"Cache write" = "Запись в кэш";
+"US dollars per million tokens. A cache rate left empty is charged at the input rate." = "Доллары США за миллион токенов. Если цена кэша не указана, она считается по цене ввода.";
+"Set by you. Every amount for this model uses it." = "Задана вами. Все суммы по этой модели считаются по ней.";
+"The published rate, from models.dev." = "Опубликованная цена с models.dev.";
+"The rate on the maker's own price page." = "Цена со страницы цен самого производителя.";
+"Reading prices…" = "Чтение цен…";
+"No published price, so its tokens are counted without money. Set one to price them." = "Опубликованной цены нет, поэтому токены учитываются без суммы. Задайте цену, чтобы считать сумму.";
+"Optional" = "Необязательно";
+"Prices you set" = "Заданные вами цены";
+"Restore every default" = "Вернуть все цены по умолчанию";
+"Restore all" = "Вернуть все";

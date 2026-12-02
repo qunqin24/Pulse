@@ -199,6 +199,13 @@ final class CardLedgers {
     /// second OpenCode workspace's session in Settings left the card on the
     /// first workspace's history for as long as `lifetime` held it fresh.
     private static func inputs(for provider: Provider) -> String {
+        // **And the prices the user set.** A price changed in Settings is
+        // money on this card too; without it the card kept the old figures
+        // for as long as `lifetime` held them fresh.
+        "\(CustomModelPrices.signature())|\(consoleInputs(for: provider))"
+    }
+
+    private static func consoleInputs(for provider: Provider) -> String {
         switch provider {
         case .deepSeek:
             let token = DeepSeekConsole.keptToken.map { String($0.hashValue) } ?? ""

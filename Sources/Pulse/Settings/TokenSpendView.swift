@@ -91,7 +91,7 @@ struct TokenSpendView: View {
             SettingsGroup(String.localized("Span")) {
                 SettingsRow(
                     String.localized("Counting"),
-                    subtitle: String.localized("Read from local records and exports, priced at models.dev's published rates."),
+                    subtitle: String.localized("Read from local records and exports, priced at published API rates."),
                     symbol: "calendar"
                 ) {
                     HStack(spacing: 8) {
@@ -147,7 +147,7 @@ struct TokenSpendView: View {
                 if modelSummary.isEmpty {
                     nothingForModel(modelFocus)
                 } else {
-                    ModelSpendDetailView(model: modelSummary)
+                    ModelSpendDetailView(model: modelSummary, priceChanged: refresh)
                 }
             } else if let focus {
                 if focused.isEmpty {
@@ -181,6 +181,7 @@ struct TokenSpendView: View {
                 if !summary.models.isEmpty { models(summary).id("models") }
                 if !summary.projects.isEmpty { projects(summary) }
                 if !summary.sessions.isEmpty { sessions(summary) }
+                CustomPricesGroup(changed: refresh)
                 footnote(summary)
             }
 
@@ -959,7 +960,8 @@ struct TokenSpendView: View {
             // wording is generic on purpose — some records come from an export
             // that can cover more than this Mac, so "local logs" would make a
             // promise about the account that Pulse cannot keep.
-            Text(localized: "Usage records, estimated at models.dev API rates—not an actual bill.")
+            Text(localized: "Usage records, estimated at published API rates—not an actual bill.")
+            if !CustomModelPrices.load().isEmpty { Text(localized: "Some models use prices you set.") }
 
             // **Some sources can only attest to part of their counts.** Where
             // one of those fed this span, the totals are the known subset; the

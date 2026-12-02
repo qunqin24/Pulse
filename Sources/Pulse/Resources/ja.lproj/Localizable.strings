@@ -235,7 +235,6 @@
 "%@ available" = "残り %@ 枚";
 "%@ tokens" = "%@ トークン";
 "Tokens per day" = "1 日あたりのトークン";
-"From this Mac's %@ logs, priced at models.dev's API rates. You are on a subscription, so this is not a charge." = "この Mac の %@ のログを models.dev の API 料金で換算しています。サブスクリプションのため、実際の請求額ではありません。";
 "No published price for %@, so those tokens are counted but not costed." = "%@ には公開価格がないため、これらのトークンは数えるだけで金額に含めません。";
 "Reading logs" = "ログを読んでいます";
 "No history yet" = "履歴はまだありません";
@@ -540,7 +539,6 @@
 "Reading %@…" = "%@ を読み取り中…";
 "Span" = "集計期間";
 "Counting" = "集計方法";
-"Read from local records and exports, priced at models.dev's published rates." = "ローカルの記録と書き出しから読み取り、models.dev が公開する価格で換算します。";
 "Rescan" = "再スキャン";
 "Total" = "合計";
 "Reading…" = "読み取り中…";
@@ -553,7 +551,6 @@
 "Agents" = "エージェント数";
 "By agent" = "エージェント別";
 "By model" = "モデル別";
-"Usage records, estimated at models.dev API rates—not an actual bill." = "使用記録を models.dev の API 料金で概算したもので、実際の請求ではありません。";
 "API estimate" = "API 換算の概算";
 "Partial estimate" = "一部のみ概算";
 "Estimate unavailable" = "概算できません";
@@ -1357,3 +1354,24 @@
 "Reads only the quota the IDE saved." = "IDE が保存した利用枠だけを読み取ります。";
 "Asks JetBrains with the account you signed in to." = "サインインしたアカウントで JetBrains に問い合わせます。";
 "Asks Cursor with the account you signed in to." = "サインインしたアカウントで Cursor に問い合わせます。";
+
+/* Model prices you set (2026-12-02) */
+"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "この Mac の %@ のログを公開されている API 料金で換算しています。サブスクリプションのため、実際の請求額ではありません。";
+"Read from local records and exports, priced at published API rates." = "ローカルの記録と書き出しから読み取り、公開されている API 料金で換算します。";
+"Usage records, estimated at published API rates—not an actual bill." = "使用記録を公開されている API 料金で概算したもので、実際の請求ではありません。";
+"Some models use prices you set." = "一部のモデルには自分で設定した価格を使っています。";
+"Price" = "価格";
+"Set a price…" = "価格を設定…";
+"Change…" = "変更…";
+"Restore default" = "デフォルトに戻す";
+"Cache write" = "キャッシュ書き込み";
+"US dollars per million tokens. A cache rate left empty is charged at the input rate." = "100 万トークンあたりの米ドルです。キャッシュの価格を空欄にすると入力の価格で計算します。";
+"Set by you. Every amount for this model uses it." = "自分で設定した価格です。このモデルの金額はすべてこの価格で計算します。";
+"The published rate, from models.dev." = "models.dev に公開されている価格です。";
+"The rate on the maker's own price page." = "提供元の公式サイトに掲載されている価格です。";
+"Reading prices…" = "価格を読み取り中…";
+"No published price, so its tokens are counted without money. Set one to price them." = "公開されている価格がないため、トークン数だけを数え、金額は出しません。価格を設定すると金額を計算します。";
+"Optional" = "任意";
+"Prices you set" = "自分で設定した価格";
+"Restore every default" = "すべてデフォルトに戻す";
+"Restore all" = "すべて戻す";

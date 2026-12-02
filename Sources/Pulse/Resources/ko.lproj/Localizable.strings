@@ -235,7 +235,6 @@
 "%@ available" = "%@장 사용 가능";
 "%@ tokens" = "%@ 토큰";
 "Tokens per day" = "하루 토큰 사용량";
-"From this Mac's %@ logs, priced at models.dev's API rates. You are on a subscription, so this is not a charge." = "이 Mac의 %@ 로그를 models.dev의 API 요금으로 환산했습니다. 구독 요금제이므로 실제 청구액이 아닙니다.";
 "No published price for %@, so those tokens are counted but not costed." = "%@은(는) 공개된 가격이 없어, 해당 토큰은 세기만 하고 금액에는 넣지 않습니다.";
 "Reading logs" = "로그를 읽는 중";
 "No history yet" = "아직 기록이 없습니다";
@@ -540,7 +539,6 @@
 "Reading %@…" = "%@ 읽는 중…";
 "Span" = "집계 기간";
 "Counting" = "집계 방식";
-"Read from local records and exports, priced at models.dev's published rates." = "로컬 기록과 내보낸 파일에서 읽어, models.dev에 공개된 가격으로 환산합니다.";
 "Rescan" = "다시 검사";
 "Total" = "합계";
 "Reading…" = "읽는 중…";
@@ -553,7 +551,6 @@
 "Agents" = "에이전트 수";
 "By agent" = "에이전트별";
 "By model" = "모델별";
-"Usage records, estimated at models.dev API rates—not an actual bill." = "사용 기록을 models.dev의 API 요금으로 추산한 값이며, 실제 청구서가 아닙니다.";
 "API estimate" = "API 기준 추산";
 "Partial estimate" = "일부만 추산";
 "Estimate unavailable" = "추산할 수 없음";
@@ -1357,3 +1354,24 @@
 "Reads only the quota the IDE saved." = "IDE가 저장한 한도만 읽습니다.";
 "Asks JetBrains with the account you signed in to." = "로그인한 계정으로 JetBrains에 묻습니다.";
 "Asks Cursor with the account you signed in to." = "로그인한 계정으로 Cursor에 묻습니다.";
+
+/* Model prices you set (2026-12-02) */
+"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "이 Mac의 %@ 로그를 공개된 API 요금으로 환산했습니다. 구독 요금제이므로 실제 청구액이 아닙니다.";
+"Read from local records and exports, priced at published API rates." = "로컬 기록과 내보낸 파일에서 읽어, 공개된 API 요금으로 환산합니다.";
+"Usage records, estimated at published API rates—not an actual bill." = "사용 기록을 공개된 API 요금으로 추산한 값이며, 실제 청구서가 아닙니다.";
+"Some models use prices you set." = "일부 모델은 직접 설정한 가격을 씁니다.";
+"Price" = "가격";
+"Set a price…" = "가격 설정…";
+"Change…" = "변경…";
+"Restore default" = "기본값으로 복원";
+"Cache write" = "캐시 쓰기";
+"US dollars per million tokens. A cache rate left empty is charged at the input rate." = "100만 토큰당 미국 달러입니다. 캐시 가격을 비워 두면 입력 가격으로 계산합니다.";
+"Set by you. Every amount for this model uses it." = "직접 설정한 가격입니다. 이 모델의 모든 금액을 이 가격으로 계산합니다.";
+"The published rate, from models.dev." = "models.dev에 공개된 가격입니다.";
+"The rate on the maker's own price page." = "제공사 공식 사이트에 게시된 가격입니다.";
+"Reading prices…" = "가격을 읽는 중…";
+"No published price, so its tokens are counted without money. Set one to price them." = "공개된 가격이 없어 토큰만 세고 금액은 계산하지 않습니다. 가격을 설정하면 금액을 계산합니다.";
+"Optional" = "선택 사항";
+"Prices you set" = "직접 설정한 가격";
+"Restore every default" = "모두 기본값으로 복원";
+"Restore all" = "모두 복원";

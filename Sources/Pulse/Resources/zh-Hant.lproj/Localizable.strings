@@ -235,7 +235,6 @@
 "%@ available" = "可用 %@ 張";
 "%@ tokens" = "%@ tokens";
 "Tokens per day" = "每日 token 用量";
-"From this Mac's %@ logs, priced at models.dev's API rates. You are on a subscription, so this is not a charge." = "依本機 %@ 紀錄，按 models.dev 的 API 價格換算。你是訂閱方案，這不是實際扣款。";
 "No published price for %@, so those tokens are counted but not costed." = "%@ 沒有公開價格，這部分 token 只計數、不計價。";
 "Reading logs" = "正在讀取紀錄";
 "No history yet" = "尚無紀錄";
@@ -540,7 +539,6 @@
 "Reading %@…" = "正在讀取 %@…";
 "Span" = "統計區間";
 "Counting" = "統計方式";
-"Read from local records and exports, priced at models.dev's published rates." = "讀取本機的記錄與匯出檔，並以 models.dev 公布的價格計價。";
 "Rescan" = "重新掃描";
 "Total" = "合計";
 "Reading…" = "讀取中…";
@@ -553,7 +551,6 @@
 "Agents" = "Agent 數";
 "By agent" = "依 Agent";
 "By model" = "依模型";
-"Usage records, estimated at models.dev API rates—not an actual bill." = "用量記錄依 models.dev 的 API 價格估算，不是實際帳單。";
 "API estimate" = "API 估算";
 "Partial estimate" = "部分估算";
 "Estimate unavailable" = "無法估算";
@@ -1357,3 +1354,24 @@
 "Reads only the quota the IDE saved." = "只讀取 IDE 儲存的額度。";
 "Asks JetBrains with the account you signed in to." = "用你登入的帳號向 JetBrains 查詢。";
 "Asks Cursor with the account you signed in to." = "用你登入的帳號向 Cursor 查詢。";
+
+/* Model prices you set (2026-12-02) */
+"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "依本機 %@ 紀錄，按公開的 API 價格換算。你是訂閱方案，這不是實際扣款。";
+"Read from local records and exports, priced at published API rates." = "讀取本機的記錄與匯出檔，並以公開的 API 價格計價。";
+"Usage records, estimated at published API rates—not an actual bill." = "用量記錄依公開的 API 價格估算，不是實際帳單。";
+"Some models use prices you set." = "部分模型使用你設定的價格。";
+"Price" = "價格";
+"Set a price…" = "設定價格…";
+"Change…" = "修改…";
+"Restore default" = "恢復預設";
+"Cache write" = "快取寫入";
+"US dollars per million tokens. A cache rate left empty is charged at the input rate." = "單位為美元 / 每百萬 token。快取價格留空時按輸入價格計算。";
+"Set by you. Every amount for this model uses it." = "由你設定。這個模型的所有金額都依它計算。";
+"The published rate, from models.dev." = "公開價格，來自 models.dev。";
+"The rate on the maker's own price page." = "廠商官網公布的價格。";
+"Reading prices…" = "正在讀取價格…";
+"No published price, so its tokens are counted without money. Set one to price them." = "沒有公開價格，所以只統計 token、不計金額。設定價格後即可計算金額。";
+"Optional" = "可選";
+"Prices you set" = "你設定的價格";
+"Restore every default" = "全部恢復預設";
+"Restore all" = "全部恢復";

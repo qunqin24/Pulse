@@ -67,16 +67,19 @@ actor ModelPrices {
     private let cacheDirectory: URL
     private let now: @Sendable () -> Date
     private let downloadPrices: @Sendable () async -> [String: ModelPrice]?
+    private let custom: @Sendable () -> [String: CustomModelPrice]
 
     /// Isolated cache and clock/network boundaries for lifecycle tests.
     init(
         cacheDirectory: URL = PulseStorage.directory,
         now: @escaping @Sendable () -> Date = { Date() },
-        download: @escaping @Sendable () async -> [String: ModelPrice]? = { await ModelPrices.download() }
+        download: @escaping @Sendable () async -> [String: ModelPrice]? = { await ModelPrices.download() },
+        custom: @escaping @Sendable () -> [String: CustomModelPrice] = { CustomModelPrices.load() }
     ) {
         self.cacheDirectory = cacheDirectory
         self.now = now
         self.downloadPrices = download
+        self.custom = custom
     }
 
     /// Providers whose models Pulse can see usage for, **in priority order**.
@@ -133,7 +136,14 @@ actor ModelPrices {
     private static let refreshAfter: TimeInterval = 24 * 3600
     private static let retryAfter: TimeInterval = 5 * 60
 
+    /// The table every reader prices with: the published rates, with the
+    /// user's own prices laid over them (`CustomModelPrices`).
     func prices() async -> [String: ModelPrice] {
+        CustomModelPrices.applying(custom(), to: await publishedPrices())
+    }
+
+    /// The published rates alone — what **Restore default** goes back to.
+    func publishedPrices() async -> [String: ModelPrice] {
         if let inFlight { return await inFlight.value }
 
         let at = now()
@@ -302,11 +312,31 @@ actor ModelPrices {
         })
     }
 
+    /// Where a model's default rate comes from, for the price row on its page.
+    enum DefaultSource: Equatable, Sendable {
+        /// models.dev, first-party or a plan vendor's list.
+        case modelsDev
+        /// The maker's own page (`published`).
+        case makerPage
+    }
+
+    /// A raw id's default rate and where it is from, or nil where nothing
+    /// publishes one. `table` is the published table (`publishedPrices()`).
+    static func defaultPrice(for model: String, in table: [String: ModelPrice], vendor: String? = nil)
+        -> (price: ModelPrice, source: DefaultSource)? {
+        guard let price = price(for: model, in: table, vendor: vendor) else { return nil }
+        let fromTable = resolve(for: model, vendor: vendor, exact: { table[$0] }, folded: { lowered in
+            table.first(where: { $0.key.lowercased() == lowered })?.value
+        }, includesPublished: false)
+        return (price, fromTable == nil ? .makerPage : .modelsDev)
+    }
+
     /// Shared by single lookups and the indexed, scan-local lookup. The order
     /// is significant: every first-party spelling precedes every vendor rate.
     static func resolve(
         for model: String, vendor: String?,
-        exact: (String) -> ModelPrice?, folded: (String) -> ModelPrice?
+        exact: (String) -> ModelPrice?, folded: (String) -> ModelPrice?,
+        includesPublished: Bool = true
     ) -> ModelPrice? {
         if let price = exact(model) ?? folded(model.lowercased()) { return price }
         let candidates = aliases(for: model)
@@ -326,6 +356,7 @@ actor ModelPrices {
         }
 
         // Last of all, a rate published only on its maker's own page.
+        guard includesPublished else { return nil }
         for id in [model] + candidates {
             if let price = published[id.lowercased()] { return price }
         }

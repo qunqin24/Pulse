@@ -235,7 +235,6 @@
 "%@ available" = "%@ available";
 "%@ tokens" = "%@ tokens";
 "Tokens per day" = "Tokens per day";
-"From this Mac's %@ logs, priced at models.dev's API rates. You are on a subscription, so this is not a charge." = "From this Mac's %@ logs, priced at models.dev's API rates. You are on a subscription, so this is not a charge.";
 "No published price for %@, so those tokens are counted but not costed." = "No published price for %@, so those tokens are counted but not costed.";
 "Reading logs" = "Reading logs";
 "No history yet" = "No history yet";
@@ -540,7 +539,6 @@
 "Reading %@…" = "Reading %@…";
 "Span" = "Span";
 "Counting" = "Counting";
-"Read from local records and exports, priced at models.dev's published rates." = "Read from local records and exports, priced at models.dev's published rates.";
 "Rescan" = "Rescan";
 "Total" = "Total";
 "Reading…" = "Reading…";
@@ -553,7 +551,6 @@
 "Agents" = "Agents";
 "By agent" = "By agent";
 "By model" = "By model";
-"Usage records, estimated at models.dev API rates—not an actual bill." = "Usage records, estimated at models.dev API rates—not an actual bill.";
 "API estimate" = "API estimate";
 "Partial estimate" = "Partial estimate";
 "Estimate unavailable" = "Estimate unavailable";
@@ -1357,3 +1354,24 @@
 "Reads only the quota the IDE saved." = "Reads only the quota the IDE saved.";
 "Asks JetBrains with the account you signed in to." = "Asks JetBrains with the account you signed in to.";
 "Asks Cursor with the account you signed in to." = "Asks Cursor with the account you signed in to.";
+
+/* Model prices you set (2026-12-02) */
+"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge.";
+"Read from local records and exports, priced at published API rates." = "Read from local records and exports, priced at published API rates.";
+"Usage records, estimated at published API rates—not an actual bill." = "Usage records, estimated at published API rates—not an actual bill.";
+"Some models use prices you set." = "Some models use prices you set.";
+"Price" = "Price";
+"Set a price…" = "Set a price…";
+"Change…" = "Change…";
+"Restore default" = "Restore default";
+"Cache write" = "Cache write";
+"US dollars per million tokens. A cache rate left empty is charged at the input rate." = "US dollars per million tokens. A cache rate left empty is charged at the input rate.";
+"Set by you. Every amount for this model uses it." = "Set by you. Every amount for this model uses it.";
+"The published rate, from models.dev." = "The published rate, from models.dev.";
+"The rate on the maker's own price page." = "The rate on the maker's own price page.";
+"Reading prices…" = "Reading prices…";
+"No published price, so its tokens are counted without money. Set one to price them." = "No published price, so its tokens are counted without money. Set one to price them.";
+"Optional" = "Optional";
+"Prices you set" = "Prices you set";
+"Restore every default" = "Restore every default";
+"Restore all" = "Restore all";
