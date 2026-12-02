@@ -332,6 +332,10 @@ struct UsageLedger: Sendable, Equatable {
         /// not per day, because a speed is only worth reading while it is
         /// recent (`outputSpeedsByModel(since:)`).
         var timings: [String: ReplyTiming] = [:]
+        /// The quarter-hour's money by **raw model id**, for the models that
+        /// have a price. What prices a limit scoped to some of the models
+        /// (`cost(from:to:models:)`): the slot's `cost` is all of them.
+        var modelCosts: [String: Double] = [:]
     }
 
     /// Ascending by date, gaps closed so the chart reads as a calendar.
@@ -500,6 +504,23 @@ struct UsageLedger: Sendable, Equatable {
     /// approximation; leaving it out or counting it whole is a worse one.
     func cost(from start: Date, to end: Date) -> Double {
         share(from: start, to: end) { $0.cost }
+    }
+
+    /// The money in the same span spent on the models `includes` accepts,
+    /// for a limit only those models draw on. Nil when a slot in the span
+    /// with work in it kept no per-model detail: its share of the money
+    /// cannot be told, and counting it as none would set the figure low.
+    func cost(from start: Date, to end: Date, models includes: (String) -> Bool) -> Double? {
+        let quarter: TimeInterval = 15 * 60
+        var total = 0.0
+        for slot in slots {
+            let overlap = min(slot.start.addingTimeInterval(quarter), end).timeIntervalSince(max(slot.start, start))
+            guard overlap > 0 else { continue }
+            if slot.tokens > slot.unpricedTokens, slot.models.isEmpty || slot.modelCosts.isEmpty { return nil }
+            let money = slot.modelCosts.reduce(0.0) { includes($1.key) ? $0 + $1.value : $0 }
+            total += money * min(overlap / quarter, 1)
+        }
+        return total
     }
 
     /// The tokens in the same span, the same way — priced or not, which is
@@ -899,6 +920,7 @@ actor UsageLedgerReader {
             var tokens = 0
             var cost = 0.0
             var unpricedTokens = 0
+            var modelCosts: [String: Double] = [:]
 
             for (model, tally) in models {
                 tokens += tally.total
@@ -912,6 +934,7 @@ actor UsageLedgerReader {
                 if let price = lookup.price(for: model, vendor: vendor) {
                     let money = tally.costBreakdown(at: price)
                     cost += money.total
+                    modelCosts[model, default: 0] += money.total
                     dayModelCosts[day, default: [:]][model, default: TokenCost()] =
                         (dayModelCosts[day]?[model] ?? TokenCost()) + money
                     if let name = price.name { names[model] = name }
@@ -923,7 +946,7 @@ actor UsageLedgerReader {
 
             slots.append(UsageLedger.Slot(
                 start: start, tokens: tokens, cost: cost, unpricedTokens: unpricedTokens,
-                models: models, timings: timings[key] ?? [:]
+                models: models, timings: timings[key] ?? [:], modelCosts: modelCosts
             ))
 
             dayTokens[day, default: 0] += tokens

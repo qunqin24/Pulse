@@ -229,7 +229,7 @@ struct AgentCacheTests {
             start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 200),
             tokens: 15, cost: 1.5, unpricedTokens: 0,
             slots: [AgentCache.StoredSlot(
-                start: Date(timeIntervalSince1970: 100), tokens: 15, cost: 1.5, unpricedTokens: 0, models: [:]
+                start: Date(timeIntervalSince1970: 100), tokens: 15, cost: 1.5, unpricedTokens: 0, models: [:], modelCosts: [:]
             )], days: []
         )
         let back = try JSONDecoder().decode(
@@ -254,7 +254,7 @@ struct AgentCacheTests {
         )
         AgentCache.save(ledger, stamp: .init(source: "s", prices: "p"), for: .cursor, at: file)
         let saved = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        for version: Int? in [nil, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15] {
+        for version: Int? in [nil, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16] {
             var changed = saved
             changed["version"] = version
             try JSONSerialization.data(withJSONObject: changed).write(to: file)

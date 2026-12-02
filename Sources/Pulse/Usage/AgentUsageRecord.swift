@@ -268,7 +268,8 @@ enum AgentUsageLedger {
             let extra = models.values.reduce(0, +)
             let slot = slotByStart[start] ?? UsageLedger.Slot(start: start, tokens: 0, cost: 0)
             slotByStart[start] = UsageLedger.Slot(
-                start: slot.start, tokens: slot.tokens + extra, cost: slot.cost, unpricedTokens: slot.unpricedTokens + extra, models: slot.models
+                start: slot.start, tokens: slot.tokens + extra, cost: slot.cost, unpricedTokens: slot.unpricedTokens + extra, models: slot.models,
+                modelCosts: slot.modelCosts
             )
         }
         ledger.slots = slotByStart.values.sorted { $0.start < $1.start }

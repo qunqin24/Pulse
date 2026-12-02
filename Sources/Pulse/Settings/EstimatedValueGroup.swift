@@ -17,9 +17,11 @@ struct EstimatedValueGroup: View {
         let usage = store.usage(for: account)
         // A window seen spent off this Mac keeps its row, saying why there is
         // no figure — a value that quietly vanished would read as a bug.
+        let filters = BudgetEstimator.modelFilters(for: usage)
         let entries: [(UsageWindow, BudgetEstimate?)] = usage.windows.compactMap { window in
             if store.usedElsewhere(window, account: account) { return (window, nil) }
-            return BudgetEstimator.estimate(for: window, ledger: ledger, observedAt: usage.observedAt).map { (window, $0) }
+            return BudgetEstimator.estimate(for: window, ledger: ledger, observedAt: usage.observedAt,
+                                            models: filters[window.id]).map { (window, $0) }
         }
 
         if !entries.isEmpty {

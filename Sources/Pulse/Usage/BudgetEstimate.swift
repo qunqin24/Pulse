@@ -29,7 +29,60 @@ struct BudgetEstimate: Sendable, Equatable {
     let spent: Double
 }
 
+/// The models a limit scoped to some of them draws on, matched by raw model
+/// id (lowercased). Plain data rather than a closure, so a card can be handed
+/// one and still compare equal.
+struct ModelFilter: Equatable, Sendable {
+    /// Accepted when the id starts with one of these; empty accepts any.
+    var prefixes: [String] = []
+    /// Rejected when the id starts with one of these.
+    var excludedPrefixes: [String] = []
+    /// Rejected when the id contains one of these.
+    var excludedWords: [String] = []
+    /// When set, accepted only if the id contains it.
+    var word: String? = nil
+
+    func accepts(_ model: String) -> Bool {
+        let id = model.lowercased()
+        if !prefixes.isEmpty, !prefixes.contains(where: id.hasPrefix) { return false }
+        if excludedPrefixes.contains(where: id.hasPrefix) { return false }
+        if excludedWords.contains(where: id.contains) { return false }
+        if let word, !id.contains(word) { return false }
+        return true
+    }
+}
+
 enum BudgetEstimator {
+    /// Which models a scoped limit draws on, or nil where that is not known —
+    /// and a scoped limit with no filter is not estimated.
+    ///
+    /// **Antigravity only**, by its bucket ids (measured with `agy`, see
+    /// [Docs/providers/antigravity.md](../../Docs/providers/antigravity.md)):
+    /// `gemini-…` is the Gemini group, `3p-…` the Claude and GPT one, and
+    /// `gemini-argon-…` the weekly Gemini 4 Argon allowance some plans have
+    /// apart from the Gemini one. Where that Argon allowance is there, Argon's
+    /// models (`gemini-4-argon-trial`) are its and not the Gemini group's;
+    /// where it is not, the plan folds Argon into the Gemini group.
+    /// - Parameter siblings: every limit of the reading, not one group's.
+    static func modelFilter(for window: UsageWindow, provider: Provider, siblings: [UsageWindow]) -> ModelFilter? {
+        guard provider == .antigravity, window.scope != nil else { return nil }
+        let id = window.id.lowercased()
+        if id.contains("argon") { return ModelFilter(word: "argon") }
+        if id.hasPrefix("gemini") {
+            let separateArgon = siblings.contains { $0.id.lowercased().contains("argon") }
+            return ModelFilter(prefixes: ["gemini"], excludedWords: separateArgon ? ["argon"] : [])
+        }
+        if id.hasPrefix("3p") { return ModelFilter(excludedPrefixes: ["gemini"]) }
+        return nil
+    }
+
+    /// The filter for each of a reading's scoped limits, by window id.
+    static func modelFilters(for usage: ProviderUsage) -> [String: ModelFilter] {
+        usage.windows.reduce(into: [:]) { filters, window in
+            filters[window.id] = modelFilter(for: window, provider: usage.provider, siblings: usage.windows)
+        }
+    }
+
     /// Below this the percentage is too coarse to divide by. The providers
     /// report whole numbers, so at p% used the true figure is anywhere in a
     /// point around p and the answer moves by up to 1/p — and it moves as a
@@ -62,6 +115,7 @@ enum BudgetEstimator {
         for window: UsageWindow,
         ledger: UsageLedger,
         observedAt: Date?,
+        models: ModelFilter? = nil,
         now: Date = Date()
     ) -> BudgetEstimate? {
         guard
@@ -72,12 +126,13 @@ enum BudgetEstimator {
             // estimate would divide the logs over a span nobody reported.
             window.reportsLength,
             let resets = window.resetsAt,
-            // Account-wide windows only. A limit scoped to one model is spent
-            // by that model alone, but the logs' spending for the period is
-            // everything together — dividing one by the other priced Claude
-            // Code's 2%-used Fable window at ten thousand dollars, because
-            // almost all of the money in it had gone through Opus.
-            window.scope == nil,
+            // Account-wide windows, or a scoped one whose models are known
+            // (`modelFilter`). A limit scoped to one model is spent by that
+            // model alone, but the logs' spending for the period is everything
+            // together — dividing one by the other priced Claude Code's
+            // 2%-used Fable window at ten thousand dollars, because almost all
+            // of the money in it had gone through Opus.
+            window.scope == nil || models != nil,
             window.usedFraction >= minimumUsed
         else { return nil }
 
@@ -90,8 +145,12 @@ enum BudgetEstimator {
         // spending, and the shortfall lands straight in the answer.
         guard let firstLogged = ledger.slots.first?.start, firstLogged <= opened else { return nil }
 
-        let spent = ledger.cost(from: opened, to: read)
-        guard spent >= minimumSpend else { return nil }
+        let counted: Double? = if let models {
+            ledger.cost(from: opened, to: read, models: models.accepts)
+        } else {
+            ledger.cost(from: opened, to: read)
+        }
+        guard let spent = counted, spent >= minimumSpend else { return nil }
 
         let full = spent / window.usedFraction
         return BudgetEstimate(full: full, remaining: max(full - spent, 0), spent: spent)

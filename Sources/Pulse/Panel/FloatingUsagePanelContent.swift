@@ -122,6 +122,7 @@ struct FloatingUsagePanelContent: View {
                             usedElsewhere: Set(selected.windows.filter {
                                 store.usedElsewhere($0, account: selected.account)
                             }.map(\.id)),
+                            valueModels: BudgetEstimator.modelFilters(for: store.usage(for: selected.account)),
                             pointerCenter: pointerCentre(for: index),
                             maxHeight: placement.cardRoom
                         )

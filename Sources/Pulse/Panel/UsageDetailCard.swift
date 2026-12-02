@@ -190,6 +190,9 @@ struct UsageDetailCard: View {
     /// Windows whose current cycle was seen spent off this Mac
     /// (`ElsewhereWatch`), which take no value estimate.
     var usedElsewhere: Set<String> = []
+    /// The models each scoped limit draws on, worked out from the whole
+    /// reading before a group's ring cut it down (`BudgetEstimator.modelFilters`).
+    var valueModels: [String: ModelFilter] = [:]
     /// Where the pointer's tip should sit along the side facing the rail,
     /// measured from the card's own top or leading edge. The card gets pushed
     /// around by the panel's own edges (see
@@ -569,7 +572,8 @@ struct UsageDetailCard: View {
         guard parts.contains(.value), Self.estimatesValue(for: usage.provider),
               case .ledger(let ledger) = spend,
               !usedElsewhere.contains(window.id),
-              let estimate = BudgetEstimator.estimate(for: window, ledger: ledger, observedAt: usage.observedAt)
+              let estimate = BudgetEstimator.estimate(for: window, ledger: ledger, observedAt: usage.observedAt,
+                                                      models: valueModels[window.id])
         else { return nil }
         return .localized("Estimated value \(BudgetEstimator.approximate(estimate.full)) · \(BudgetEstimator.approximate(estimate.spent)) used")
     }

@@ -23,6 +23,8 @@ enum AgentCache {
     /// 12: Antigravity's `gemini-3.8-flash-n` rows were unpriced (#90).
     /// 13: Kimi's ledger also reads Kimi Code's store, and names its models.
     /// 14: Antigravity's `gemini-4-argon-trial` rows were unpriced.
+    /// 15: slots keep their money per model, which a limit scoped to some
+    /// models is priced from (`UsageLedger.cost(from:to:models:)`).
     ///
     /// **A bump also tells `AgentArchive` the readers changed.** Its marks
     /// were taken under the old ones, so after a bump they stand only for
@@ -30,7 +32,7 @@ enum AgentCache {
     /// archive itself: it is a file of its own, and this cache is what the
     /// first marks are taken from — a stable read a store has deleted from
     /// since.
-    static let version = 14
+    static let version = 15
 
     /// Whether the stores' real inputs, and the money behind their cost, are
     /// the same as when the ledger was kept.
@@ -275,6 +277,10 @@ enum AgentCache {
         /// and a slot that silently decoded with none would let a drill-down
         /// mistake "no detail" for "no work".
         let models: [String: TokenTally]
+        /// Required for the same reason: a limit scoped to some models is
+        /// priced from it, and a slot that decoded with none would price that
+        /// limit at nothing (version 15).
+        let modelCosts: [String: Double]
     }
 
     struct StoredSession: Codable, Equatable {
@@ -340,7 +346,8 @@ enum AgentCache {
             unpricedModels: saved.ledger.unpricedModels,
             modelNames: saved.ledger.modelNames,
             slots: saved.ledger.slots.map {
-                .init(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models)
+                .init(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models,
+                      modelCosts: $0.modelCosts)
             }
         )
         ledger.sessions = saved.ledger.sessions.map(\.session)
@@ -375,7 +382,8 @@ enum AgentCache {
             unpricedModels: ledger.unpricedModels,
             modelNames: ledger.modelNames,
             slots: ledger.slots.map {
-                StoredSlot(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models)
+                StoredSlot(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models,
+                           modelCosts: $0.modelCosts)
             }
         )
 
@@ -418,7 +426,8 @@ extension AgentCache.StoredSession {
             start: session.start, end: session.end, tokens: session.tokens, cost: session.cost,
             unpricedTokens: session.unpricedTokens,
             slots: session.slots.map {
-                .init(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models)
+                .init(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models,
+                      modelCosts: $0.modelCosts)
             },
             days: session.days.map {
                 .init(date: $0.date, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens)
@@ -433,7 +442,8 @@ extension AgentCache.StoredSession {
             id: id, name: name, title: title, project: project?.unlessScratch,
             start: start, end: end, tokens: tokens, cost: cost, unpricedTokens: unpricedTokens,
             slots: slots.map {
-                .init(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models)
+                .init(start: $0.start, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens, models: $0.models,
+                      modelCosts: $0.modelCosts)
             },
             days: days.map {
                 .init(date: $0.date, tokens: $0.tokens, cost: $0.cost, unpricedTokens: $0.unpricedTokens)

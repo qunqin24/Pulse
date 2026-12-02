@@ -444,7 +444,8 @@ struct AgentArchive: Codable, Equatable {
             cost: base.cost + added.cost,
             unpricedTokens: base.unpricedTokens + added.unpricedTokens,
             models: base.models.merging(added.models, uniquingKeysWith: +),
-            timings: base.timings
+            timings: base.timings,
+            modelCosts: base.modelCosts.merging(added.modelCosts, uniquingKeysWith: +)
         )
     }
 
