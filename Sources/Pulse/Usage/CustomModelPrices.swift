@@ -50,12 +50,12 @@ enum CustomModelPrices {
     }
 
     /// Sets one price for every raw id behind a model, or forgets them with
-    /// nil — the model's **Restore default**.
+    /// nil — the model's **Restore default**. A price no model can have
+    /// changes nothing: it is not taken as a request to forget.
     static func set(_ price: CustomModelPrice?, for ids: [String], in defaults: UserDefaults = .standard) {
+        if let price, !price.isValid { return }
         var prices = load(defaults)
-        for id in ids where !id.isEmpty {
-            if let price, price.isValid { prices[id] = price } else { prices[id] = nil }
-        }
+        for id in ids where !id.isEmpty { prices[id] = price }
         store(prices, in: defaults)
     }
 

@@ -341,7 +341,7 @@ struct ModelSpendDetailView: View {
             // translation of records at published rates, not a bill. Generic
             // because an imported export can cover more than this Mac.
             Text(localized: "Usage records, estimated at published API rates—not an actual bill.")
-            if !CustomModelPrices.load().isEmpty { Text(localized: "Some models use prices you set.") }
+            if model.usesCustomPrice { Text(localized: "Some models use prices you set.") }
 
             // The same conditional note the combined page carries, for the same
             // reason: a source that can only attest to part of its counts makes

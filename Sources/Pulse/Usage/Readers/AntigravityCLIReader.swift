@@ -60,15 +60,27 @@ enum AntigravityCLIReader {
         default: ["antigravity-cli"]
         }
 
-        return folders.map {
-            root.appending(path: "\($0)/conversations", directoryHint: .isDirectory)
+        // **And where the titles are**, so the cache stamp moves when only a
+        // title or a subagent's parent changes (`conversations(beside:)`).
+        // Read for the stamp only: `records(roots:)` takes conversations
+        // from the `conversations` folders alone. The list is a WAL database,
+        // so its `-wal` is where a new title lands first.
+        return folders.flatMap { folder -> [URL] in
+            let client = root.appending(path: folder, directoryHint: .isDirectory)
+            return [
+                client.appending(path: "conversations", directoryHint: .isDirectory),
+                client.appending(path: "conversation_summaries.db"),
+                client.appending(path: "conversation_summaries.db-wal"),
+                client.appending(path: "annotations", directoryHint: .isDirectory),
+            ]
         }
     }
 
     static func records(roots: [URL]) -> [AgentUsageRecord] {
+        let folders = roots.filter { $0.lastPathComponent == "conversations" }
         var conversations = Conversations()
-        for root in roots { conversations.merge(self.conversations(beside: root)) }
-        return AgentLogIO.files(in: roots, extensions: ["db"]).flatMap { read($0, conversations: conversations) }
+        for root in folders { conversations.merge(self.conversations(beside: root)) }
+        return AgentLogIO.files(in: folders, extensions: ["db"]).flatMap { read($0, conversations: conversations) }
     }
 
     // MARK: - Titles
@@ -163,7 +175,8 @@ enum AntigravityCLIReader {
     /// Protobuf's text format writes non-ASCII as octal bytes (`\344\270\255`
     /// for 中), so the title is rebuilt as bytes and read as UTF-8.
     static func annotationTitle(_ text: String) -> String? {
-        guard let start = text.range(of: "title:\"") else { return nil }
+        // `title:"…"` as measured, or `title: "…"`, which the format allows.
+        guard let start = text.range(of: #"title:\s*""#, options: .regularExpression) else { return nil }
         let bytes = Array(text[start.upperBound...].utf8)
         var result: [UInt8] = []
         var index = 0

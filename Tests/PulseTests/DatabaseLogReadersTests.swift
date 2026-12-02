@@ -1001,7 +1001,14 @@ struct AntigravityRootsTests {
 
     @Test("The CLI reads its own folder and only its own")
     func cli() {
-        #expect(Self.roots("antigravity-cli") == ["/home/.gemini/antigravity-cli/conversations"])
+        // Its conversations, and where their titles are (fingerprinted, not
+        // read as conversations).
+        #expect(Self.roots("antigravity-cli") == [
+            "/home/.gemini/antigravity-cli/conversations",
+            "/home/.gemini/antigravity-cli/conversation_summaries.db",
+            "/home/.gemini/antigravity-cli/conversation_summaries.db-wal",
+            "/home/.gemini/antigravity-cli/annotations",
+        ])
     }
 
     @Test("The IDE reads both of its layouts, and not the CLI's")

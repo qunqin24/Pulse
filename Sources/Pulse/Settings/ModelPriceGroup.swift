@@ -30,9 +30,21 @@ struct ModelPriceGroup: View {
         return prices.count == ids.count ? prices.first : nil
     }
 
+    /// The rate the model is priced at without the user's, as the readers
+    /// find it: first-party, then the plan vendor of an agent that sent work
+    /// to it (OpenCode Go, Kilo, Cline Pass, Command Code), then the maker's
+    /// page.
     private var defaultRate: (price: ModelPrice, source: ModelPrices.DefaultSource)? {
         guard let published else { return nil }
-        return ids.lazy.compactMap { ModelPrices.defaultPrice(for: $0, in: published) }.first
+        // A vendor's lookup tries first-party rates before its own, so
+        // asking with each vendor first, then with none, is the readers' order.
+        let vendors: [String?] = model.agents.compactMap(\.agent.priceVendor) + [nil]
+        for vendor in vendors {
+            for id in ids {
+                if let rate = ModelPrices.defaultPrice(for: id, in: published, vendor: vendor) { return rate }
+            }
+        }
+        return nil
     }
 
     var body: some View {

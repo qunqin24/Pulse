@@ -28,9 +28,10 @@ struct CustomModelPriceTests {
         #expect(CustomModelPrices.load(defaults).isEmpty)
         #expect(defaults.object(forKey: CustomModelPrices.defaultsKey) == nil)
 
-        // A rate no price can have is not kept.
-        CustomModelPrices.set(CustomModelPrice(input: -1, output: 2), for: ["c"], in: defaults)
-        #expect(CustomModelPrices.load(defaults).isEmpty)
+        // A rate no price can have is not kept, and does not erase one.
+        CustomModelPrices.set(price, for: ["c"], in: defaults)
+        CustomModelPrices.set(CustomModelPrice(input: -1, output: 2), for: ["c", "d"], in: defaults)
+        #expect(CustomModelPrices.load(defaults) == ["c": price])
     }
 
     @Test("A price you set wins over models.dev and the maker's page, and keeps the name")

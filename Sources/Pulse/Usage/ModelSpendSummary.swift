@@ -65,9 +65,12 @@ struct ModelSpendSummary: Equatable, Sendable {
     }
 
     var name: String = ""
-    /// The raw model ids behind the name in the span — what a price set on
-    /// the model's page is kept under (`CustomModelPrices`).
+    /// Every raw model id behind the name in the ledgers, the span's and
+    /// outside it — what a price set on the model's page is kept under
+    /// (`CustomModelPrices`).
     var rawIDs: Set<String> = []
+    /// Whether one of those ids is priced at a rate the user set.
+    var usesCustomPrice = false
     var tokens: Int = 0
     /// The classified subset. Together with `unclassifiedTokens` it accounts
     /// for the span; nil where contributing detail was missing or broken.
@@ -236,11 +239,16 @@ struct ModelSpendSummary: Equatable, Sendable {
 
             for day in ledger.days {
                 guard !Task.isCancelled else { return ModelSpendSummary(name: name) }
+                // Every raw id the name has ever had, not only the span's: a
+                // price set on the model's page is for the model, whichever
+                // span it was set from.
+                for (rawID, tokens) in day.models where tokens > 0 && (ledger.modelNames[rawID] ?? rawID) == name {
+                    rawIDs.insert(rawID)
+                }
                 if !inside(day.date) { continue }
                 for (rawID, tokens) in day.models
                 where tokens > 0 && (ledger.modelNames[rawID] ?? rawID) == name {
                     found = true
-                    rawIDs.insert(rawID)
                     if ledger.hasAggregateTiming { aggregate = true }
                     if ledger.hasPartialCounts { partial = true }
                     dayTokens[day.date, default: 0] += tokens
@@ -342,6 +350,7 @@ struct ModelSpendSummary: Equatable, Sendable {
         var summary = ModelSpendSummary()
         summary.name = name
         summary.rawIDs = rawIDs
+        summary.usesCustomPrice = !rawIDs.isDisjoint(with: CustomModelPrices.load().keys)
         summary.tokens = dayTokens.values.reduce(0, +)
 
         // Every contributing model's split is present and matches its own
@@ -504,7 +513,7 @@ struct ModelSpendSummary: Equatable, Sendable {
     /// zero and it must not trap, so it accounts for nothing and the tokens
     /// fall through to `unpricedTokens`. Only a genuine split — every piece
     /// non-negative and the whole fitting an `Int` — is priced.
-    private static func accountsForAll(
+    static func accountsForAll(
         tally: TokenTally?,
         unclassified: Int?,
         tokens: Int

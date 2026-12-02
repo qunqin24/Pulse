@@ -151,6 +151,9 @@ struct SpendSummary: Equatable, Sendable {
     /// total is a floor rather than a whole: the UI says "partial" instead of
     /// quietly under-reporting. It adds no tokens and changes no price.
     var hasPartialCounts = false
+    /// Whether a model in the span is priced at a rate the user set, which
+    /// the footnote then says (`CustomModelPrices`).
+    var usesCustomPrices = false
 
     var isEmpty: Bool { tokens == 0 && cost == 0 }
 
@@ -374,6 +377,7 @@ struct SpendSummary: Equatable, Sendable {
         calendar: Calendar
     ) -> SpendSummary {
         var summary = SpendSummary()
+        let customPriced = Set(CustomModelPrices.load().keys)
 
         func inside(_ date: Date) -> Bool {
             (cutoff.map { date >= $0 } ?? true) && (upper.map { date < $0 } ?? true)
@@ -454,9 +458,15 @@ struct SpendSummary: Equatable, Sendable {
                     let name = ledger.modelNames[model] ?? model
                     modelTokens[name, default: 0] += tokens
                     modelAgents[name, default: []].insert(agent)
+                    if customPriced.contains(model) { summary.usesCustomPrices = true }
                     // The day's own money for the raw id, as priced when the
                     // ledger was read; tokens no kind claims are never priced.
-                    if let money = day.modelCosts[model] {
+                    // The model page's rule, so the list and the page agree:
+                    // only a split that accounts for every token is costed.
+                    let accountsForAll = ModelSpendSummary.accountsForAll(
+                        tally: day.modelTallies[model], unclassified: day.modelUnclassifiedTokens[model], tokens: tokens
+                    )
+                    if accountsForAll, let money = day.modelCosts[model] {
                         modelCost[name, default: 0] += money.total
                         modelUnpriced[name, default: 0] += day.modelUnclassifiedTokens[model] ?? 0
                     } else {

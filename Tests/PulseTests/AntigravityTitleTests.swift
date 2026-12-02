@@ -72,5 +72,25 @@ struct AntigravityTitleTests {
         #expect(AntigravityCLIReader.titles(beside: root.appending(path: "conversations")).isEmpty)
         #expect(AntigravityCLIReader.annotationTitle("seconds:1") == nil)
         #expect(AntigravityCLIReader.annotationTitle(#"title:"unterminated"#) == nil)
+        #expect(AntigravityCLIReader.annotationTitle(#"title: "Spaced"  x:{}"#) == "Spaced")
+    }
+}
+
+@Suite("Antigravity title sources")
+struct AntigravityTitleSourceTests {
+    @Test("A changed title moves the cache stamp; the list is never read as a conversation")
+    func titleMovesStamp() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let client = home.appending(path: ".gemini/antigravity-cli")
+        try FileManager.default.createDirectory(at: client.appending(path: "conversations"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: client.appending(path: "annotations"), withIntermediateDirectories: true)
+        let roots = AntigravityCLIReader.inputs(client: "antigravity-cli", home: home, environment: [:])
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+
+        let before = AgentCache.sourceFingerprint(of: roots)
+        try #"title:"New""#.write(to: client.appending(path: "annotations/x.pbtxt"), atomically: true, encoding: .utf8)
+        #expect(AgentCache.sourceFingerprint(of: roots) != before)
+        #expect(AntigravityCLIReader.records(roots: roots).isEmpty)
     }
 }

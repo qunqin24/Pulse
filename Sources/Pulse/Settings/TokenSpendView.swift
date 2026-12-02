@@ -969,7 +969,7 @@ struct TokenSpendView: View {
             // that can cover more than this Mac, so "local logs" would make a
             // promise about the account that Pulse cannot keep.
             Text(localized: "Usage records, estimated at published API rates—not an actual bill.")
-            if !CustomModelPrices.load().isEmpty { Text(localized: "Some models use prices you set.") }
+            if summary.usesCustomPrices { Text(localized: "Some models use prices you set.") }
 
             // **Some sources can only attest to part of their counts.** Where
             // one of those fed this span, the totals are the known subset; the
