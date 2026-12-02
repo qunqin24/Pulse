@@ -17,6 +17,17 @@ struct PublishedPriceTests {
         #expect(lookup.price(for: "swe-2-high") == Self.swe2)
     }
 
+    @Test("SWE-2.1 has its own list rate, and is never priced as SWE-2")
+    func swe21() {
+        let swe21 = ModelPrice(input: 2, output: 10, cacheRead: 0.2, cacheWrite: nil, name: "SWE-2.1")
+        for id in ["swe-2.1", "swe-2-1", "swe-2-1-low", "swe-2-1-medium", "swe-2-1-high", "swe-2-1-xhigh", "swe-2-1-max"] {
+            #expect(ModelPrices.price(for: id, in: [:]) == swe21, "\(id)")
+        }
+        // Ultrafast is the same model at another rate; its id is unknown.
+        #expect(ModelPrices.price(for: "swe-2-1-ultrafast", in: [:]) == nil)
+        #expect(ModelPrices.price(for: "swe-2-1-ultrafast-high", in: [:]) == nil)
+    }
+
     @Test("Any models.dev rate wins over it, first-party or vendor")
     func modelsDevWins() {
         let listed = ModelPrice(input: 1, output: 2, cacheRead: nil, cacheWrite: nil, name: "SWE-2 (models.dev)")

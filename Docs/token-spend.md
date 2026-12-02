@@ -27,17 +27,18 @@ Once enabled, the first visit checks the disk caches and reads changed sources. 
 
 `SpendAgent.priceVendor` names the models.dev vendor an agent's plan is sold by (`opencode-go`, `kilo`, `cline-pass`, `commandcode`). A vendor that lists models as `maker/model` is also stored under the bare `model`, in its own namespace and only where no first-party provider prices that id: Command Code records `deepseek-v4.1-flash`, which DeepSeek does not list and Command Code sells as `deepseek/deepseek-v4.1-flash`, so it was counted and never costed until 2026-11-05. `ModelPrices.table(from:)` builds the table from models.dev's document, and `CommandCodeVendorPriceTests` pins it. Those rates are stored **namespaced** as `vendor|id`, so only a lookup that asks for that vendor can reach them and they cannot collide with a first-party id. `ModelPrices.price(for:in:vendor:)` tries first-party spellings and aliases first; a first-party price always wins. An agent that calls model vendors directly has no `priceVendor`.
 
-**A rate published only on its maker's page** (`ModelPrices.published`; #105, decided 2026-11-05, added 2026-12-02). For a model whose maker publishes no machine-readable price and that models.dev does not list at all, the maker's own **list** rate is compiled in. Today that is one model:
+**A rate published only on its maker's page** (`ModelPrices.published`; #105, decided 2026-11-05, added 2026-12-02). For a model whose maker publishes no machine-readable price and that models.dev does not list at all, the maker's own **list** rate is compiled in. Today that is two models:
 
 | Model | Ids | Rate per 1M tokens | Source, checked |
 |---|---|---|---|
 | Cognition SWE-2 | `swe-2`, `swe-2-max`, and `-medium` / `-high` through the existing effort aliases | $3.00 input, $15.00 output, $0.30 cache read; no cache-write rate stated | [docs.devin.ai/desktop/models](https://docs.devin.ai/desktop/models), 2026-12-02 |
+| Cognition SWE-2.1 | `swe-2.1`, `swe-2-1-xhigh`, `swe-2-1-max`, and `swe-2-1-low` / `-medium` / `-high` through the existing effort and dash-version aliases | $2.00 input, $10.00 output, $0.20 cache read; no cache-write rate stated | the same page, 2026-12-02 |
 
 Rules:
 - It is **consulted last**, after every models.dev spelling, first-party or vendor, so a models.dev entry replaces it the day one appears.
 - It is applied at lookup and **never stored**: it is not in the cached table and not returned by `prices()`.
 - It is the list rate, shown as the same API-price estimate as everything else. The page's free and introductory SWE-2 pricing, and enterprise discounts, are account facts that a static table cannot know.
-- Ids are written out one by one. No alias rule was added for them, and SWE-2.1 (`swe-2-1-…`), which has a list rate of its own, stays unpriced until it is listed here.
+- Ids are written out one by one; no alias rule was added for them. SWE-2.1 Ultrafast, the same model at $5 / $25 / $0.50, has not been seen in a record, so it stays unpriced rather than taking SWE-2.1's rate.
 
 `PublishedPriceTests`.
 

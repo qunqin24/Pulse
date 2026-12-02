@@ -86,7 +86,6 @@ struct ModelPriceAliasTests {
         // The failure mode of a loose match is a model billed at another
         // model's rate, which is a wrong number that looks right.
         #expect(Self.name("swe-1-6-slow") == nil)
-        #expect(Self.name("swe-2-1-high") == nil, "SWE-2.1 has no rate here, and is not SWE-2's")
         #expect(Self.name("codex-auto-review") == nil)
         #expect(Self.name("") == nil)
     }

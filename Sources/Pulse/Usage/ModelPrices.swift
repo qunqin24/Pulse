@@ -350,9 +350,22 @@ actor ModelPrices {
     ///   $0.30 / 1M cache reads, no cache-write rate stated.
     ///   https://docs.devin.ai/desktop/models, checked 2026-12-02 (the list
     ///   rate after the page's introductory pricing ends on 2026-12-31).
+    /// - `swe-2.1`: SWE-2.1, $2.00 / 1M input, $10.00 / 1M output, $0.20 / 1M
+    ///   cache reads, no cache-write rate stated; same page and date (the list
+    ///   rate after the introductory pricing ends on 2027-01-30). Devin writes
+    ///   a version with dashes (`swe-1-6-slow` is SWE-1.6 Slow), so
+    ///   `swe-2-1-medium` reaches `swe-2.1` through the existing effort and
+    ///   dash-version aliases; `-xhigh` and `-max` are not efforts those
+    ///   strip, so they are listed. **SWE-2.1 Ultrafast is not**: it is the
+    ///   same model at $5 / $25 / $0.50, and its id has not been seen, so it
+    ///   stays unpriced rather than priced at SWE-2.1's rate.
     static let published: [String: ModelPrice] = {
         let swe2 = ModelPrice(input: 3, output: 15, cacheRead: 0.3, cacheWrite: nil, name: "SWE-2")
-        return ["swe-2": swe2, "swe-2-max": swe2]
+        let swe21 = ModelPrice(input: 2, output: 10, cacheRead: 0.2, cacheWrite: nil, name: "SWE-2.1")
+        return [
+            "swe-2": swe2, "swe-2-max": swe2,
+            "swe-2.1": swe21, "swe-2-1-xhigh": swe21, "swe-2-1-max": swe21,
+        ]
     }()
 
     /// Spellings to try for one id, most specific first.
