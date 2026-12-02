@@ -817,11 +817,19 @@ struct TokenSpendView: View {
                             ShareBar(share: model.share)
                                 .frame(width: 64, height: 6)
 
+                            // One line, as a session row's: the count never
+                            // folds under itself ("52.8亿 / tokens").
                             Text(String.localized("\(TokenCount.short(model.tokens)) tokens"))
                                 .font(.system(size: 12))
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()
-                                .frame(width: 76, alignment: .trailing)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minWidth: 76, alignment: .trailing)
+
+                            CostText(cost: model.cost, unpriced: model.unpricedTokens)
+                                .font(.system(size: 12))
+                                .frame(minWidth: 64, alignment: .trailing)
 
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 11, weight: .semibold))

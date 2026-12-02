@@ -48,6 +48,11 @@ struct SpendSummary: Equatable, Sendable {
         var id: String { name }
 
         var share: Double = 0
+        /// The money for the priced part of its tokens, nil where none had a
+        /// price — so an unpriced model reads "—", never $0.
+        var cost: Double? = nil
+        /// Tokens with no price behind them; above zero, `cost` is a floor.
+        var unpricedTokens: Int = 0
     }
 
     /// One day, with every agent's work in it — the chart's bars, and the
@@ -384,6 +389,8 @@ struct SpendSummary: Equatable, Sendable {
         var hourTokens: [Int: Int] = [:]
         var tally = TokenTally()
         var modelTokens: [String: Int] = [:]
+        var modelCost: [String: Double] = [:]
+        var modelUnpriced: [String: Int] = [:]
         var modelAgents: [String: Set<SpendAgent>] = [:]
         var unpriced: Set<String> = []
         var projectTokens: [Project.ID: Int] = [:]
@@ -447,6 +454,14 @@ struct SpendSummary: Equatable, Sendable {
                     let name = ledger.modelNames[model] ?? model
                     modelTokens[name, default: 0] += tokens
                     modelAgents[name, default: []].insert(agent)
+                    // The day's own money for the raw id, as priced when the
+                    // ledger was read; tokens no kind claims are never priced.
+                    if let money = day.modelCosts[model] {
+                        modelCost[name, default: 0] += money.total
+                        modelUnpriced[name, default: 0] += day.modelUnclassifiedTokens[model] ?? 0
+                    } else {
+                        modelUnpriced[name, default: 0] += tokens
+                    }
                 }
             }
 
@@ -523,7 +538,9 @@ struct SpendSummary: Equatable, Sendable {
                     tokens: tokens,
                     // Sorted so a row's agents do not shuffle between reads.
                     agents: (modelAgents[name] ?? []).sorted { $0.displayName < $1.displayName },
-                    share: overall > 0 ? Double(tokens) / Double(overall) : 0
+                    share: overall > 0 ? Double(tokens) / Double(overall) : 0,
+                    cost: modelCost[name],
+                    unpricedTokens: min(modelUnpriced[name] ?? 0, tokens)
                 )
             }
             .sorted { $0.tokens > $1.tokens }
