@@ -7,6 +7,38 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.18.0
+
+**中文**
+
+**新功能**
+
+- **自己设置模型价格。** 在 Token 消耗中打开任一模型，可以设置或修改它每百万 token 的价格，也可以恢复默认；你设置的价格优先于公开价格。
+- **每个服务商都显示「用量来源」。** OpenCode Go、DeepSeek、Open Design、JetBrains AI、GLM Coding、Command Code、Codebuff、Hugging Face、Kilo Code 和 Grok Bot 可以在账号设置的「连接」中选择读取方式，其余服务商写明读取方式。
+- **Antigravity 按模型分组的额度显示额度价值推算。** Gemini、Claude 和 GPT 等额度按该组模型自己的花费推算，在卡片和设置中显示。
+- **「按模型」列表显示金额。** Token 消耗中每个模型的 token 数旁边显示对应金额。
+
+**改进与修复**
+
+- **断网时 Antigravity 不再打开登录页。** 没有网络时不运行 agy，后台读取也不会打开浏览器，网络恢复后自动刷新。感谢 [@qiyu950419-bit](https://github.com/qunqin24/Pulse/issues/134) 报告。[#134](https://github.com/qunqin24/Pulse/issues/134)
+- **Devin 的模型计入金额。** SWE-2、SWE-2.1、SWE-2.1 Ultrafast、SWE-2 Flash、SWE-1.6 和 SWE-1.7 按 Devin 官网标价估算。感谢 [@Edfghdrtxxx](https://github.com/qunqin24/Pulse/issues/105) 提议。[#105](https://github.com/qunqin24/Pulse/issues/105)
+- **Antigravity 会话显示对话标题。** Token 消耗中的 Antigravity 会话显示对话自己的标题，子 agent 的用量计入发起它的对话。
+
+**English**
+
+**New**
+
+- **Set your own model prices.** Open any model in Token spend to set or change its price per million tokens, or restore the default; a price you set wins over published rates.
+- **Every provider shows Read usage from.** OpenCode Go, DeepSeek, Open Design, JetBrains AI, GLM Coding, Command Code, Codebuff, Hugging Face, Kilo Code and Grok Bot let you choose how usage is read under Connection in the account's settings, and every other provider names its route.
+- **Estimated value for Antigravity's model groups.** Its Gemini and Claude and GPT limits are valued from their own models' spending, on the card and in Settings.
+- **Amounts in the model list.** Each model in Token spend shows its amount beside its tokens.
+
+**Changed and fixed**
+
+- **Antigravity no longer opens a sign-in page while offline.** Pulse does not run agy without a network, a background read never opens a browser, and readings refresh when the connection returns. Thanks to [@qiyu950419-bit](https://github.com/qunqin24/Pulse/issues/134) for reporting it. [#134](https://github.com/qunqin24/Pulse/issues/134)
+- **Devin's models are priced.** SWE-2, SWE-2.1, SWE-2.1 Ultrafast, SWE-2 Flash, SWE-1.6 and SWE-1.7 are estimated at Devin's published list rates. Thanks to [@Edfghdrtxxx](https://github.com/qunqin24/Pulse/issues/105) for proposing it. [#105](https://github.com/qunqin24/Pulse/issues/105)
+- **Antigravity sessions show their titles.** Antigravity sessions in Token spend carry the conversation's own title, and a subagent's usage counts in the conversation that started it.
+
 ## 1.17.0
 
 **中文**
