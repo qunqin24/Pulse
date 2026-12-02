@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.18.0</title>
+            <pubDate>Wed, 02 Dec 2026 07:32:01 -0000</pubDate>
+            <sparkle:version>1.18.0</sparkle:version>
+            <sparkle:shortVersionString>1.18.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.18.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.18.0</h2><p><strong>New</strong></p><ul><li><strong>Set your own model prices.</strong> Open any model in Token spend to set or change its price per million tokens, or restore the default; a price you set wins over published rates.</li><li><strong>Every provider shows Read usage from.</strong> OpenCode Go, DeepSeek, Open Design, JetBrains AI, GLM Coding, Command Code, Codebuff, Hugging Face, Kilo Code and Grok Bot let you choose how usage is read under Connection in the account&#x27;s settings, and every other provider names its route.</li><li><strong>Estimated value for Antigravity&#x27;s model groups.</strong> Its Gemini and Claude and GPT limits are valued from their own models&#x27; spending, on the card and in Settings.</li><li><strong>Amounts in the model list.</strong> Each model in Token spend shows its amount beside its tokens.</li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Antigravity no longer opens a sign-in page while offline.</strong> Pulse does not run agy without a network, a background read never opens a browser, and readings refresh when the connection returns. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/134">@qiyu950419-bit</a> for reporting it. <a href="https://github.com/qunqin24/Pulse/issues/134">#134</a></li><li><strong>Devin&#x27;s models are priced.</strong> SWE-2, SWE-2.1, SWE-2.1 Ultrafast, SWE-2 Flash, SWE-1.6 and SWE-1.7 are estimated at Devin&#x27;s published list rates. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/105">@Edfghdrtxxx</a> for proposing it. <a href="https://github.com/qunqin24/Pulse/issues/105">#105</a></li><li><strong>Antigravity sessions show their titles.</strong> Antigravity sessions in Token spend carry the conversation&#x27;s own title, and a subagent&#x27;s usage counts in the conversation that started it.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.18.0">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.18.0/Pulse-1.18.0.zip"
+                       length="17703733"
+                       type="application/octet-stream"
+                       sparkle:edSignature="zP2GHMQDth6M5rdwoVCckbt7LzT3hAcLrCMotpB26fcJyvN4yDH/hVnSYihDj8cZ38pIj1YOhjArdtnznSXiBQ==" />
+        </item>
+        <item>
             <title>1.17.0</title>
             <pubDate>Mon, 30 Nov 2026 06:06:14 -0000</pubDate>
             <sparkle:version>1.17.0</sparkle:version>
