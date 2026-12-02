@@ -25,6 +25,8 @@ enum AgentCache {
     /// 14: Antigravity's `gemini-4-argon-trial` rows were unpriced.
     /// 15: slots keep their money per model, which a limit scoped to some
     /// models is priced from (`UsageLedger.cost(from:to:models:)`).
+    /// 16: Antigravity's subagent conversations are folded into their
+    /// parent's session, under its title.
     ///
     /// **A bump also tells `AgentArchive` the readers changed.** Its marks
     /// were taken under the old ones, so after a bump they stand only for
@@ -32,7 +34,7 @@ enum AgentCache {
     /// archive itself: it is a file of its own, and this cache is what the
     /// first marks are taken from — a stable read a store has deleted from
     /// since.
-    static let version = 15
+    static let version = 16
 
     /// Whether the stores' real inputs, and the money behind their cost, are
     /// the same as when the ledger was kept.

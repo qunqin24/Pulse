@@ -66,9 +66,9 @@ enum AntigravityCLIReader {
     }
 
     static func records(roots: [URL]) -> [AgentUsageRecord] {
-        var titles: [String: String] = [:]
-        for root in roots { titles.merge(self.titles(beside: root)) { first, _ in first } }
-        return AgentLogIO.files(in: roots, extensions: ["db"]).flatMap { read($0, titles: titles) }
+        var conversations = Conversations()
+        for root in roots { conversations.merge(self.conversations(beside: root)) }
+        return AgentLogIO.files(in: roots, extensions: ["db"]).flatMap { read($0, conversations: conversations) }
     }
 
     // MARK: - Titles
@@ -81,14 +81,36 @@ enum AntigravityCLIReader {
     ///    (`conversation_summaries.title`): the title it shows.
     /// 2. **`annotations/<id>.pbtxt`**, a text-format line `title:"…"`, for a
     ///    conversation the list has no title for.
-    /// 3. **A subagent's conversation** (`parent_conversation_id` set) has no
-    ///    title of its own: it is listed as its parent's title and the agent's
-    ///    name, "Report · white_data_writer", so a dozen subagents of one task
-    ///    read as that task's and not as a dozen untitled rows.
+    ///
+    /// **A subagent's conversation is folded into its parent's** (the user's
+    /// call, 2026-12-02), as Claude Code's subagent transcripts are: its
+    /// records carry the top-level conversation's id and title, so the
+    /// session list has one row for the task, its tokens and money summed and
+    /// its span widened, instead of a row per subagent. `parent_conversation_id`
+    /// is followed to the top; a parent the list does not know leaves the
+    /// subagent its own row.
     ///
     /// Measured on the IDE's store on 2026-12-02: 30 conversations, 9 titled
     /// in the list, 12 subagents with an empty title and a titled parent.
+    struct Conversations: Equatable {
+        var titles: [String: String] = [:]
+        /// A subagent's conversation id → its top-level conversation's.
+        var parents: [String: String] = [:]
+
+        mutating func merge(_ other: Conversations) {
+            titles.merge(other.titles) { first, _ in first }
+            parents.merge(other.parents) { first, _ in first }
+        }
+
+        /// The conversation a session's records belong to.
+        func session(of id: String) -> String { parents[id] ?? id }
+    }
+
     static func titles(beside conversations: URL) -> [String: String] {
+        self.conversations(beside: conversations).titles
+    }
+
+    static func conversations(beside conversations: URL) -> Conversations {
         let root = conversations.deletingLastPathComponent()
         struct Summary { var title = ""; var parent = ""; var agent = "" }
         var summaries: [String: Summary] = [:]
@@ -114,12 +136,18 @@ enum AntigravityCLIReader {
         }
 
         var titles: [String: String] = [:]
+        var parents: [String: String] = [:]
         for id in summaries.keys {
-            if let title = own(id) {
-                titles[id] = title
-            } else if let summary = summaries[id], !summary.parent.isEmpty, let parent = own(summary.parent) {
-                titles[id] = clean(summary.agent).map { "\(parent) · \($0)" } ?? parent
+            if let title = own(id) { titles[id] = title }
+            // Up the chain to the conversation nobody opened, stopping at a
+            // parent the list does not have and at a loop.
+            var top = id
+            var visited: Set<String> = [id]
+            while let parent = summaries[top]?.parent, !parent.isEmpty, summaries[parent] != nil,
+                  visited.insert(parent).inserted {
+                top = parent
             }
+            if top != id { parents[id] = top }
         }
         // A conversation only the annotations know.
         let annotations = root.appending(path: "annotations", directoryHint: .isDirectory)
@@ -128,7 +156,7 @@ enum AntigravityCLIReader {
             let id = file.deletingPathExtension().lastPathComponent
             if titles[id] == nil, let title = own(id) { titles[id] = title }
         }
-        return titles
+        return Conversations(titles: titles, parents: parents)
     }
 
     /// `title:"…"` from a text-format annotation, with its escapes undone.
@@ -170,9 +198,10 @@ enum AntigravityCLIReader {
 
     // MARK: - One conversation
 
-    private static func read(_ file: URL, titles: [String: String]) -> [AgentUsageRecord] {
+    private static func read(_ file: URL, conversations: Conversations) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database -> [AgentUsageRecord] in
             let session = DatabaseReaderSupport.stem(file)
+            let conversation = conversations.session(of: session)
             let anchor = trajectory(database)
             let steps = stepTimestamps(database)
             let generations = self.generations(database)
@@ -216,8 +245,8 @@ enum AntigravityCLIReader {
                             cacheRead: usage.cacheRead,
                             output: usage.output + usage.reasoning
                         ),
-                        sessionID: session,
-                        title: titles[session],
+                        sessionID: conversation,
+                        title: conversations.titles[conversation],
                         project: anchor.workspace,
                         deduplicationID: usage.responseID.map {
                             "antigravity:\(session):\($0)"

@@ -31,7 +31,7 @@ struct AntigravityTitleTests {
         }
     }
 
-    @Test("The list's title, then the annotation's, then a subagent's parent and name")
+    @Test("The list's title, then the annotation's; a subagent is folded into its top conversation")
     func titles() throws {
         let root = try Self.folder()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -39,19 +39,31 @@ struct AntigravityTitleTests {
             ("main", "整理白皮书", "", ""),
             ("noted", "", "", ""),
             ("child", "", "main", "white_data_writer"),
+            ("grandchild", "", "child", "helper"),
             ("orphan", "", "gone", "writer"),
+            ("loop-a", "", "loop-b", ""),
+            ("loop-b", "", "loop-a", ""),
         ])
         try #"title:"From \"notes\""  last_user_view_time:{seconds:1}"#
             .write(to: root.appending(path: "annotations/noted.pbtxt"), atomically: true, encoding: .utf8)
         try #"title:"\346\225\264\347\220\206"  last_user_view_time:{seconds:1}"#
             .write(to: root.appending(path: "annotations/only-here.pbtxt"), atomically: true, encoding: .utf8)
 
-        let titles = AntigravityCLIReader.titles(beside: root.appending(path: "conversations"))
+        let conversations = AntigravityCLIReader.conversations(beside: root.appending(path: "conversations"))
+        let titles = conversations.titles
         #expect(titles["main"] == "整理白皮书")
         #expect(titles["noted"] == #"From "notes""#)
-        #expect(titles["child"] == "整理白皮书 · white_data_writer")
-        #expect(titles["orphan"] == nil, "no title is better than a made-up one")
         #expect(titles["only-here"] == "整理", "octal-escaped UTF-8 is decoded")
+
+        // Subagents count in the task they were opened for, under its title.
+        #expect(conversations.session(of: "child") == "main")
+        #expect(conversations.session(of: "grandchild") == "main")
+        #expect(titles[conversations.session(of: "grandchild")] == "整理白皮书")
+        // A parent the list does not know leaves the subagent its own row.
+        #expect(conversations.session(of: "orphan") == "orphan")
+        #expect(titles["orphan"] == nil, "no title is better than a made-up one")
+        // A loop ends rather than spins.
+        #expect(["loop-a", "loop-b"].contains(conversations.session(of: "loop-a")))
     }
 
     @Test("No summaries and no annotations is no titles")
