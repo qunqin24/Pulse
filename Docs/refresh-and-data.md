@@ -48,6 +48,7 @@ A provider billed on its own servers moves no local signal, so it would always s
 - A full pass requested mid-pass is queued once (`queuedFullPass`), not dropped or run alongside.
 - `noteLooked` refreshes when the newest reading is older than twice the cadence — but **never-read is not overdue** (no `observedAt`), and a cooldown stops a sweep across the rail firing one request per ring.
 - Observe both `NSWorkspace.didWakeNotification` **and** `screensDidWake`; they differ.
+- **Refresh when the network comes back** (`NetworkPath`, `NWPathMonitor`; #134). A route returning after none (`.unsatisfied` → anything else) posts `NetworkPath.returned` and asks every reading again. The wake refresh above usually runs before Wi-Fi has rejoined, and the timer's next pass can be half an hour off. Before the first report the network counts as there, so nothing is held back on a guess.
 
 Releasing a stalled pass is not ending it: abandoned work still writes when it answers. Every pass is stamped (`generation` / `currentPass`) and must still be current before writing `usage` or clearing flags.
 

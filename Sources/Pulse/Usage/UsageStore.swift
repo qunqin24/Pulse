@@ -286,6 +286,7 @@ final class UsageStore {
 
     func start() {
         guard !settings.needsProviderSelection, observers.isEmpty else { return }
+        NetworkPath.start()
         observe()
         loadAPIKeys()
         updateActivityMonitor()
@@ -926,6 +927,12 @@ final class UsageStore {
             // other. A timer's fire date passed while asleep is exactly the
             // case that needs asking again.
             observe(NSWorkspace.didWakeNotification, on: workspace) { store in
+                store.refresh()
+            },
+            // A route back after none (#134). The wake above usually comes
+            // before Wi-Fi has rejoined, so its pass reads nothing new, and
+            // the timer's next one can be half an hour off.
+            observe(NetworkPath.returned) { store in
                 store.refresh()
             },
             observe(ProcessInfo.thermalStateDidChangeNotification) { $0.scheduleNext() },

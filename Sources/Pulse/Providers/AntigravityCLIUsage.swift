@@ -82,8 +82,17 @@ extension AntigravityUsageService {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.GeminiMacOS")
     }
 
-    static func askCLI(_ binary: URL) async -> CLIAnswer {
-        let environment = BoundedProcess.environment(leading: binary, over: BoundedProcess.inheritedEnvironment)
+    /// - Parameter offline: whether macOS reports no route out at all.
+    static func askCLI(_ binary: URL, offline: Bool = NetworkPath.isOffline) async -> CLIAnswer {
+        // **Not without a network** (#134). `agy` takes a token renewal that
+        // could not reach Google for a missing login and starts signing in
+        // again: a Mac woken before Wi-Fi rejoined got Google's sign-in page
+        // in the browser on every refresh. The reading comes back when the
+        // route does (`NetworkPath.returned`).
+        guard !offline else { return .failed(.unreachable) }
+
+        let environment = cliEnvironment(
+            binary: binary, inherited: BoundedProcess.inheritedEnvironment, openerFolder: browserlessOpener())
 
         switch await BoundedProcess.run(
             binary, ["--version"],
@@ -114,6 +123,41 @@ extension AntigravityUsageService {
         // A failed run exits 1 with `status: "ERROR"` and a message, which
         // does not say reliably whether the cause is the network or the login.
         case .failure(.exited): return .failed(.unreadableReply)
+        }
+    }
+
+    /// `agy`'s environment: the folder `binary` is in first, as for every
+    /// helper, and before even that a folder whose `open` opens nothing.
+    ///
+    /// **A background read never opens a browser** (#134). Whenever `agy`
+    /// decides it is signed out — no login, or one it could not renew — print
+    /// mode starts Google's sign-in and runs `open` with the address, found on
+    /// `PATH` (measured with `agy` 1.5.20 under a sandbox; `BROWSER` is not
+    /// read). With `open` answered by a program that does nothing, the run
+    /// fails as signed out instead, and nothing appears on screen.
+    static func cliEnvironment(binary: URL, inherited: [String: String], openerFolder: URL?) -> [String: String] {
+        var environment = BoundedProcess.environment(leading: binary, over: inherited)
+        if let folder = openerFolder?.path, let path = environment["PATH"] {
+            environment["PATH"] = folder + ":" + path
+        }
+        return environment
+    }
+
+    /// Writes the `open` that opens nothing, and says where it is; nil if it
+    /// could not be written, and `agy` then runs as it did before. Written
+    /// each time it is needed rather than once: macOS clears old files from
+    /// the temporary directory.
+    static func browserlessOpener(in base: URL = FileManager.default.temporaryDirectory) -> URL? {
+        let folder = base.appendingPathComponent("Pulse-agy-opener", isDirectory: true)
+        let opener = folder.appendingPathComponent("open")
+        let script = Data("#!/bin/sh\n# Pulse runs agy in the background; it opens nothing (#134).\nexit 0\n".utf8)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if (try? Data(contentsOf: opener)) != script { try script.write(to: opener, options: .atomic) }
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: opener.path)
+            return folder
+        } catch {
+            return nil
         }
     }
 
