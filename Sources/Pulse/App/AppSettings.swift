@@ -35,8 +35,6 @@ final class AppSettings {
     /// `UserDefaults.standard`; a test passes a throwaway suite.
     @ObservationIgnored let defaults: UserDefaults
 
-    // MARK: - Callbacks
-
     /// Called after any change the usage loop has to react to — a provider
     /// switched on or off, a route or a site chosen, the panel shown or hidden.
     /// `AppDelegate` re-places the panel and refreshes every provider.
@@ -55,25 +53,18 @@ final class AppSettings {
     /// announceable is announced now.
     var onRecapAlertChange: (() -> Void)?
 
-    // MARK: - Application (AppSettings+Application)
-
-    /// Whether Pulse removes its menu bar icon.
-    ///
-    /// Off by default so existing installs keep the current entry point. This
-    /// setting deliberately does not call `onChange`: the status item reacts
-    /// through its dedicated callback, and changing it must not trigger a
-    /// provider refresh.
+    /// Whether Pulse removes its menu bar icon. Off by default so existing
+    /// installs keep the current entry point. Goes through its own callback,
+    /// not `onChange`, which refetches every provider.
     var hidesMenuBarIcon: Bool {
         didSet { hidesMenuBarIconChanged(from: oldValue) }
     }
 
-    /// Whether Pulse shows a Dock icon for as long as the settings window is
-    /// open.
+    /// Whether Pulse shows a Dock icon while the settings window is open.
     ///
     /// On by default: an `.accessory` app has no Dock icon and no ⌘-Tab entry,
     /// so a settings window that something else has covered cannot be found
-    /// again. The icon is there only while the window is, and goes with it.
-    /// Goes through its own callback, not `onChange`, which refetches.
+    /// again. Goes through its own callback, not `onChange`, which refetches.
     var showsDockIconInSettings: Bool {
         didSet { showsDockIconInSettingsChanged(from: oldValue) }
     }
@@ -81,10 +72,9 @@ final class AppSettings {
     /// Whether the menu bar item also shows the tightest limit: the mark of
     /// the account whose ring is fullest, and its percentage.
     ///
-    /// The menu bar is the one place that is never out of sight — the panel
-    /// steps aside for full-screen apps, and some people hide it. Off by
-    /// default, like every other addition to what Pulse puts on screen. Goes
-    /// through the menu bar's own callback, not `onChange`, which refetches.
+    /// The menu bar is never out of sight: the panel steps aside for
+    /// full-screen apps, and some people hide it. Off by default. Goes through
+    /// the menu bar's own callback, not `onChange`, which refetches.
     var showsUsageInMenuBar = false {
         didSet { showsUsageInMenuBarChanged(from: oldValue) }
     }
@@ -92,9 +82,7 @@ final class AppSettings {
     /// Whether the menu bar item's menu opens on the usage dashboard — an
     /// overview of every account, and a tab per account.
     ///
-    /// Off by default, like every other addition to what Pulse puts on screen:
-    /// the menu is a few plain items until somebody asks for more. Read when
-    /// the menu opens, so it needs no callback.
+    /// Off by default. Read when the menu opens, so it needs no callback.
     var showsMenuDashboard = false {
         didSet { showsMenuDashboardChanged(from: oldValue) }
     }
@@ -114,10 +102,8 @@ final class AppSettings {
 
     /// The key combination that opens settings from anywhere, or nil.
     ///
-    /// Deliberately no `onChange`: that is the usage loop's hook and it
-    /// refetches every provider when it fires. A shortcut is not a reading.
-    /// Whoever sets one tells `GlobalShortcutMonitor` directly, which is the
-    /// only thing that has to hear about it.
+    /// No `onChange`, which refetches every provider; a shortcut is not a
+    /// reading. Whoever sets one tells `GlobalShortcutMonitor` directly.
     var openSettingsShortcut: GlobalShortcut? {
         didSet { openSettingsShortcutChanged(from: oldValue) }
     }
@@ -156,8 +142,6 @@ final class AppSettings {
         didSet { exchangeRatesChanged(from: oldValue) }
     }
 
-    // MARK: - Panel (AppSettings+Panel)
-
     /// Whether the floating panel is on screen.
     var isPanelVisible: Bool {
         didSet { isPanelVisibleChanged(from: oldValue) }
@@ -165,11 +149,10 @@ final class AppSettings {
 
     /// Whether the floating panel stays out of other apps' full-screen Spaces.
     ///
-    /// On by default: a usage glance is useful on the desktop, but sitting over
-    /// a presentation, video, game, or focused full-screen workspace is noise.
-    /// This is implemented with the panel's public AppKit collection behavior,
-    /// so it needs no Accessibility permission and cannot confuse a maximized
-    /// window with a real full-screen Space.
+    /// On by default: sitting over a presentation, video or game is noise. Uses
+    /// the panel's public AppKit collection behavior, so it needs no
+    /// Accessibility permission and cannot confuse a maximized window with a
+    /// real full-screen Space.
     var hidesInFullScreen: Bool {
         didSet { hidesInFullScreenChanged(from: oldValue) }
     }
@@ -178,25 +161,21 @@ final class AppSettings {
     /// recordings (`NSWindow.sharingType = .none`).
     ///
     /// **Off by default, because it hides Pulse from its own pictures too.**
-    /// The panel's window is sized for the tallest card it may show and is
-    /// mostly transparent, so a screenshot tool's automatic window selection
-    /// picks a frame far larger than the rail. Switching this on takes the
-    /// window out of capture altogether — which is also what keeps a README
-    /// image or a bug report's screenshot from showing it.
+    /// The window is sized for the tallest card and mostly transparent, so a
+    /// screenshot tool's automatic window selection picks a frame far larger
+    /// than the rail. On, the window is out of capture altogether.
     var hidesFromScreenCapture: Bool {
         didSet { hidesFromScreenCaptureChanged(from: oldValue) }
     }
 
     /// Whether the panel moves itself onto whichever display the pointer is on.
     ///
-    /// Off by default: with one display it can do nothing, and with two it
-    /// overrides a position the user chose by dragging the panel there. There
-    /// is still exactly **one** panel — this carries it across, it does not put
-    /// a copy on every screen.
+    /// Off by default: with two displays it overrides a position the user chose
+    /// by dragging. There is still exactly **one** panel, carried across, not
+    /// copied to every screen.
     ///
-    /// "Active" means the display holding the pointer, and only that. Reading
-    /// the focused window's display instead would follow other apps around,
-    /// which is the opposite of what this is for.
+    /// "Active" means the display holding the pointer; following the focused
+    /// window's display would chase other apps around.
     var followsActiveDisplay: Bool {
         didSet { followsActiveDisplayChanged(from: oldValue) }
     }
@@ -226,10 +205,9 @@ final class AppSettings {
     /// Whether the rail keeps its percent labels while it lies along the top
     /// of the screen.
     ///
-    /// Off by default. Against a side of the screen the label sits under its
-    /// ring and costs nothing; along the top it is a second line of type
-    /// directly under the menu bar, which turns a compact pill into a banner.
-    /// The number is a hover away on the card either way.
+    /// Off by default. Along the top the label is a second line of type under
+    /// the menu bar, which turns a compact pill into a banner; against a side it
+    /// costs nothing. The number is a hover away on the card either way.
     var topRailShowsPercentages: Bool {
         didSet { topRailShowsPercentagesChanged(from: oldValue) }
     }
@@ -241,25 +219,22 @@ final class AppSettings {
 
     /// Whether the rail keeps its percent labels down a side of the screen.
     ///
-    /// On by default, which is the opposite of the top rail's. Against a side
-    /// the label sits under its ring and costs only the rail's length; across
-    /// the top it is a second line of type directly under the menu bar. Same
-    /// control, opposite defaults, for that reason.
+    /// On by default, the opposite of the top rail's: against a side the label
+    /// costs only the rail's length; across the top it is a second line of type
+    /// under the menu bar.
     var sideRailShowsPercentages: Bool {
         didSet { sideRailShowsPercentagesChanged(from: oldValue) }
     }
 
     /// Whether the percent label sits above its ring rather than below it.
     ///
-    /// Below by default: the ring is what the rail is for and reads first,
-    /// with the figure confirming it underneath. Above suits anyone who reads
-    /// the number first — and against the top of the screen it puts the ring
-    /// nearer the desktop rather than the number.
+    /// Below by default: the ring reads first, the figure confirms it. Above
+    /// suits anyone who reads the number first.
     ///
     /// This moves where a ring's centre sits inside its item, so like the
     /// other rail metrics it is set on `PanelMetrics` before the change is
-    /// announced: whoever reacts is about to measure the panel, and the hit
-    /// testing has to agree with the drawing.
+    /// announced: whoever reacts is about to measure the panel, and hit testing
+    /// has to agree with the drawing.
     var labelAboveRing: Bool {
         didSet { labelAboveRingChanged(from: oldValue) }
     }
@@ -267,12 +242,11 @@ final class AppSettings {
     /// Whether a rail lying free across puts each figure beside its ring
     /// rather than under it.
     ///
-    /// Off by default: under, with the rings drawn closer together than down
-    /// a side, is the free rail's own proportion. Beside makes the rail the
-    /// upright one's thickness and a good deal longer. Docked to the top the
-    /// figures stay under their rings either way. Moves where a ring sits, so
-    /// it goes to `PanelMetrics` before the change is announced, like
-    /// `labelAboveRing`.
+    /// Off by default: under, with the rings closer together than down a side,
+    /// is the free rail's own proportion. Beside makes the rail the upright
+    /// one's thickness and much longer. Docked to the top the figures stay under
+    /// their rings either way. Set on `PanelMetrics` before the change is
+    /// announced, like `labelAboveRing`.
     var freeAcrossFiguresBeside: Bool {
         didSet { freeAcrossFiguresBesideChanged(from: oldValue) }
     }
@@ -280,54 +254,46 @@ final class AppSettings {
     /// Whether the rail's ends are half circles taken from the ring, rather
     /// than softened corners of their own.
     ///
-    /// Off by default, which is the rail as it has always been drawn: 26pt
-    /// superellipse corners and a flatter 24 x 38 flare into the screen edge.
-    /// On, one circle sets every curve on the panel — each end becomes a half
-    /// circle of half the rail, the flare is that same circle turned inside
-    /// out so the two meet as a single S-curve, and the card's tail leaves
-    /// the card along its edge instead of at an angle.
+    /// Off by default, the rail as it has always been drawn: 26pt superellipse
+    /// corners and a flatter 24 x 38 flare into the screen edge. On, one circle
+    /// sets every curve on the panel: each end is a half circle of half the
+    /// rail, the flare is that circle turned inside out so the two meet as one
+    /// S-curve, and the card's tail leaves along its edge.
     ///
-    /// One switch rather than three, because the three are one idea. Split up
-    /// they would let a round end sit on the old end padding, which puts the
-    /// first ring hard against the curve it is supposed to be centred in.
+    /// One switch rather than three: split up, a round end could sit on the old
+    /// end padding, putting the first ring hard against the curve.
     ///
-    /// Set on `PanelMetrics` before the change is announced, like the other
-    /// rail metrics: the two styles sit the end ring differently, so the rail
-    /// is 16pt longer with round ends and whoever reacts is about to measure
-    /// it.
+    /// Set on `PanelMetrics` before the change is announced: the two styles sit
+    /// the end ring differently, so the rail is 16pt longer with round ends.
     var usesRoundEnds: Bool {
         didSet { usesRoundEndsChanged(from: oldValue) }
     }
 
     /// Whether each ring also shows how far through its window the clock is.
     ///
-    /// Off by default. It is a genuinely useful second reading — 80% spent a
-    /// fifth of the way in means running out, 80% spent with minutes left
-    /// means it was budgeted about right — but it is a second thing to read
-    /// on a mark that is 36pt across, and the rail's whole case is that one
-    /// glance is enough. Asked for, so it is offered; not assumed.
+    /// Off by default. A useful second reading (80% spent a fifth of the way in
+    /// means running out) but a second thing to read on a 36pt mark, and the
+    /// rail's case is that one glance is enough.
     ///
-    /// The arc is drawn in the margin the rail already has around a ring, so
-    /// it moves nothing by itself — but **it moves the figures.** The arc is
-    /// drawn 5pt outside the ring's own edge, so a figure at the usual
-    /// distance sat on it (issue #73); with the arc on, figures stand that
-    /// much further off and the rail is longer. So it goes to `PanelMetrics`
-    /// before the change is announced, like `labelAboveRing`.
+    /// The arc is drawn in the rail's existing margin, but **it moves the
+    /// figures**: it sits 5pt outside the ring's edge, so a figure at the usual
+    /// distance sat on it (issue #73). With the arc on, figures stand that much
+    /// further off and the rail is longer, so it goes to `PanelMetrics` before
+    /// the change is announced, like `labelAboveRing`.
     var showsWindowClock: Bool {
         didSet { showsWindowClockChanged(from: oldValue) }
     }
 
     /// Say on the card whether each limit will last its window.
     ///
-    /// Off by default, and that is the same judgement the window clock gets:
-    /// it is the one line on that card the provider did not report, and a
-    /// projection nobody asked for sitting under a reported figure invites
-    /// being read as one. Someone who wants it turns it on knowing what it is.
-    /// **A `PanelMetrics` entry, unlike the other two card settings**: this one
-    /// adds a fourth line under every limit, and the panel's frame is worked
-    /// out from `DetailCardLayout` before SwiftUI lays anything out. The
-    /// metric is set before the change is announced, so whoever re-places the
-    /// panel measures the size it is about to be.
+    /// Off by default, like the window clock: it is the one line on the card the
+    /// provider did not report, and a projection under a reported figure invites
+    /// being read as one.
+    ///
+    /// **A `PanelMetrics` entry, unlike the other two card settings**: it adds a
+    /// fourth line under every limit, and the frame is worked out from
+    /// `DetailCardLayout` before SwiftUI lays anything out. Set before the
+    /// change is announced.
     var showsForecast: Bool {
         didSet { showsForecastChanged(from: oldValue) }
     }
@@ -343,14 +309,12 @@ final class AppSettings {
     /// how far through each window the clock is and, with Token spend on,
     /// what this Mac has put through the account lately.
     ///
-    /// **Per account, not one switch for the panel.** The detailed card is
-    /// worth its height for the one or two accounts somebody watches closely,
-    /// and noise on the rest.
+    /// **Per account, not one switch for the panel**: the detailed card is worth
+    /// its height only for the one or two accounts somebody watches closely.
     ///
-    /// A `PanelMetrics` entry like the forecast, and for the same reason: the
-    /// detailed card is taller, and the frame is worked out before SwiftUI lays
-    /// anything out. Set before the change is announced, so whoever re-places
-    /// the panel measures the new size.
+    /// A `PanelMetrics` entry like the forecast, for the same reason: the card
+    /// is taller and the frame is worked out before SwiftUI lays anything out.
+    /// Set before the change is announced.
     var detailedCards: Set<String> = [] {
         didSet { detailedCardsChanged(from: oldValue) }
     }
@@ -393,46 +357,37 @@ final class AppSettings {
     /// Off by default because a solid surface is legible over anything, and
     /// glass takes on whatever is behind it — see `PanelSurface`.
     ///
-    /// **The drag fault this used to carry a warning about was probably never
-    /// the material's.** With glass on, the panel could be dragged by its rings
-    /// and nowhere else; that was read as macOS 26's material swallowing input
-    /// outside SwiftUI's hit-testing chain
-    /// (developer.apple.com/forums/thread/816366), and `.allowsHitTesting(false)`,
-    /// `.disabled(true)` and opaque ink above and below the material were all
-    /// tried against it. The same symptom then turned up on the plain black
-    /// panel, where no material is involved: the surface had been taken out of
-    /// hit testing, so nothing claimed the gaps between the rings and the
-    /// window was never handed the press. Both are fixed by claiming it again
-    /// and taking the drag in `FloatingPanel.sendEvent`, which runs before any
-    /// view — including anything the material installs — sees the event.
+    /// **The drag fault this once warned about was probably never the
+    /// material's.** With glass on, the panel could be dragged by its rings only;
+    /// that was read as macOS 26's material swallowing input
+    /// (developer.apple.com/forums/thread/816366). The same symptom then showed
+    /// on the plain black panel: the surface had been taken out of hit testing,
+    /// so nothing claimed the gaps between the rings. Both are fixed by claiming
+    /// it again and taking the drag in `FloatingPanel.sendEvent`, which runs
+    /// before any view sees the event.
     ///
-    /// Worth keeping from that hunt: `hitTest` and synthesised `NSEvent`s both
-    /// reported the handle as perfectly reachable throughout. Neither can
-    /// answer whether a real click arrives.
+    /// `hitTest` and synthesised `NSEvent`s reported the handle as reachable
+    /// throughout; neither can answer whether a real click arrives.
     var usesGlass: Bool {
         didSet { usesGlassChanged(from: oldValue) }
     }
 
     /// A light solid surface with dark content, instead of black (#74).
     ///
-    /// Only the solid surface: glass is pinned dark for the reason
-    /// `PanelGlass` gives, so this is ignored while `usesGlass` is on, and
-    /// kept rather than cleared so turning glass off again brings it back.
-    /// At a physical notch too: the reader chose light, so the notch berth
-    /// is light like everywhere else, not a special case they have to learn.
-    /// `FloatingUsagePanelContent.panelScheme` is where the two settings meet.
+    /// Only the solid surface: glass is pinned dark for the reason `PanelGlass`
+    /// gives, so this is ignored while `usesGlass` is on and kept, not cleared.
+    /// Also applies at a physical notch. `FloatingUsagePanelContent.panelScheme`
+    /// is where the two settings meet.
     var usesLightPanel: Bool {
         didSet { usesLightPanelChanged(from: oldValue) }
     }
 
     /// How clear the glass is, 0 to 1: how little of `PanelGlass`'s dimming
-    /// sits under the panel's white content. The reader's to choose because
-    /// the right amount depends on what is usually behind the panel — a
-    /// white page wants more, a dark editor none.
+    /// sits under the panel's white content. A white page behind wants more, a
+    /// dark editor none.
     ///
-    /// Deliberately no `onChange`: that refetches every provider, and a
-    /// slider sets this dozens of times a second. The panel is `@Observable`
-    /// and redraws on its own.
+    /// No `onChange`: that refetches every provider, and a slider sets this
+    /// dozens of times a second.
     ///
     /// **Observer body kept here, not in `AppSettings+Panel`.** Assigning
     /// the clamped value inside its own `didSet` does not run the observer
@@ -448,21 +403,18 @@ final class AppSettings {
 
     /// Whether the rail hides down to a sliver when the pointer is elsewhere.
     ///
-    /// On by default. The panel sits over whatever else is on screen all day,
-    /// and most of that time nobody is reading it — but it stays reachable at
-    /// the edge, and the sliver still changes colour when a limit is nearly
-    /// gone, so hiding it never hides bad news.
+    /// On by default. The sliver still changes colour when a limit is nearly
+    /// gone, so hiding never hides bad news.
     var autoCollapse: Bool {
         didSet { autoCollapseChanged(from: oldValue) }
     }
 
     /// Accounts whose limits are drawn as one ring per model group, as ids.
     ///
-    /// Off for everyone by default. Only a provider that actually reports more
-    /// than one group can be split — `Provider.splitsByModelGroup` — and today
-    /// that is Antigravity alone: its plan carries a Gemini allowance and a
-    /// separate one for Claude and GPT, and a single ring can only ever show
-    /// the worse of the two.
+    /// Off by default. Only a provider that reports more than one group can be
+    /// split (`Provider.splitsByModelGroup`), today Antigravity alone: a Gemini
+    /// allowance and a separate one for Claude and GPT, of which a single ring
+    /// can show only the worse.
     var splitAccounts: Set<String> {
         didSet { splitAccountsChanged(from: oldValue) }
     }
@@ -479,14 +431,11 @@ final class AppSettings {
     /// one allowed to move `PanelMetrics` — and `Money`, by the same rule.
     ///
     /// **Global state, owned by one instance.** The rail's budget is a static
-    /// the AppKit frame reads, and every other `AppSettings` — a preview's, a
-    /// test's — switching an account on would resize a panel it has nothing to
-    /// do with. Under parallel tests that was a race: one suite's toggle
-    /// shrank the window another suite was measuring. Set by `restored()`
-    /// once the metrics have been brought in line with what is stored.
+    /// the AppKit frame reads; any other `AppSettings` (preview, test) switching
+    /// an account on would resize a panel it has nothing to do with, and under
+    /// parallel tests one suite's toggle shrank the window another was
+    /// measuring. Set by `restored()` once the metrics match what is stored.
     @ObservationIgnored var drivesPanelMetrics = false
-
-    // MARK: - Rings (AppSettings+Rings)
 
     /// Which window each provider's ring shows, keyed by provider. A missing
     /// entry means "whichever is closest to its limit".
@@ -510,35 +459,27 @@ final class AppSettings {
 
     /// Show what is **left** rather than what is gone.
     ///
-    /// The same reading either way — 12% used and 88% left are one fact — but
-    /// which of the two a person wants at a glance is genuinely a matter of
-    /// how they think about a budget, so it is offered rather than argued
-    /// about. Spent is the default because that is what the providers
-    /// themselves report and what every limit is expressed in.
+    /// Spent is the default: it is what the providers report and what every
+    /// limit is expressed in.
     ///
     /// **The ring turns over with the figure, and its colour does not.** A
-    /// number reading 88% beside an arc drawn at 12% is the same reading
-    /// disagreeing with itself, so the arc shows what is left too — but colour
-    /// on these rings means how close the limit is, and that does not change
-    /// because the number was flipped. So a nearly empty ring is still red.
+    /// number reading 88% beside an arc at 12% would disagree with itself, but
+    /// colour means how close the limit is, so a nearly empty ring is still red.
     ///
-    /// This changes nothing about the layout: "100%" is the widest either
-    /// way round, so no `PanelMetrics` entry and nothing to re-measure.
+    /// No layout change: "100%" is the widest either way round.
     var showsRemaining: Bool {
         didSet { showsRemainingChanged(from: oldValue) }
     }
 
     /// How full a limit has to be before the panel draws it red.
     ///
-    /// A setting rather than a constant because "getting tight" is a judgement
-    /// about how somebody works, not a fact about the limit: a weekly window
-    /// three-quarters gone on a Monday and on a Friday are the same number and
-    /// not the same news. It moves the **caution** step's upper edge, nothing
-    /// else — green below 50%, yellow up to here, red above it. Spent stays
-    /// what the provider reports, and is never a matter of taste.
+    /// A setting because "getting tight" depends on how somebody works: a
+    /// weekly window three-quarters gone on a Monday and on a Friday are the
+    /// same number and not the same news. It moves the **caution** step's upper
+    /// edge only (green below 50%, yellow up to here, red above); spent stays
+    /// what the provider reports.
     ///
-    /// No `onChange?()`: nothing about the panel's frame depends on it, and
-    /// `@Observable` already redraws whoever read it.
+    /// No `onChange?()`: the frame does not depend on it.
     var warningThreshold: WarningThreshold {
         didSet { warningThresholdChanged(from: oldValue) }
     }
@@ -546,31 +487,24 @@ final class AppSettings {
     /// Whether the collapsed sliver takes on `warningThreshold`'s colour when
     /// a limit is close.
     ///
-    /// On by default. A rail full of accounts that all cross the threshold at
-    /// once turns the sliver into a permanent coloured line against the
-    /// screen edge — off locks it to its normal, alert-free colour, the same
-    /// one it would draw with nothing to report. The rings are unaffected:
-    /// this only touches the sliver `FloatingUsagePanelView.alertTint` feeds
-    /// `UsageDockView`.
+    /// On by default. A rail whose accounts all cross the threshold at once
+    /// turns the sliver into a permanent coloured line; off locks it to its
+    /// normal colour. The rings are unaffected: this only touches the sliver
+    /// `FloatingUsagePanelView.alertTint` feeds `UsageDockView`.
     ///
-    /// No `onChange?()`: nothing about the panel's frame depends on it, the
-    /// same as `warningThreshold`.
+    /// No `onChange?()`, as for `warningThreshold`.
     var dockShowsAlertColor: Bool {
         didSet { dockShowsAlertColorChanged(from: oldValue) }
     }
 
     /// A second, smaller ring inside the first, for the next-fullest limit.
     ///
-    /// Off by default. The ring is the one thing on this panel somebody reads
-    /// without stopping, and two arcs is twice as much to take in — the card
-    /// is a hover away and already lists every limit. Someone who wants both
-    /// at a glance turns it on knowing what it costs.
+    /// Off by default: the ring is read without stopping, two arcs are twice as
+    /// much to take in, and the card already lists every limit.
     ///
-    /// **Not a `PanelMetrics` entry**, unlike the other ring settings. What
-    /// moves inside the ring is decided from the reading itself — the view
-    /// only rearranges when there is a second limit to draw — so a copy of
-    /// this flag in the metrics was written on every change and read by
-    /// nothing.
+    /// **Not a `PanelMetrics` entry**, unlike the other ring settings: what
+    /// moves inside the ring is decided from the reading (a second limit to
+    /// draw), so a copy of this flag in the metrics was written and never read.
     var showsSecondRing: Bool {
         didSet { showsSecondRingChanged(from: oldValue) }
     }
@@ -578,29 +512,23 @@ final class AppSettings {
     /// Whether a ring turns while its CLI is working or Pulse is fetching it a
     /// fresh reading.
     ///
-    /// On by default — it is how those two facts are shown at all, see
-    /// `UsageRingView.isBusy`/`isRefreshing`. Off draws the ring exactly as it
-    /// would sit between events: the usage arc at full opacity, no travelling
-    /// mark, no refresh sweep. The facts themselves are unaffected — a busy
-    /// CLI is still busy — only the moving cue for them is withheld, for
-    /// anyone who finds a rail of turning rings more distracting than useful.
+    /// On by default; it is how those two facts are shown, see
+    /// `UsageRingView.isBusy`/`isRefreshing`. Off draws the ring as it would sit
+    /// between events, with no travelling mark or refresh sweep; the facts
+    /// themselves are unaffected.
     var animatesRingActivity: Bool {
         didSet { animatesRingActivityChanged(from: oldValue) }
     }
 
-    // MARK: - Accounts (AppSettings+Accounts)
-
     /// Which accounts appear in the rail. Empty only until the initial choice
     /// is made; once monitoring starts, the last ring cannot be switched off.
     ///
-    /// Ids rather than providers, and stored under the same key with the same
+    /// Ids rather than providers, stored under the same key with the same
     /// values as when it was providers: a first account's id *is* its
-    /// provider's raw value, so nothing written by an older version stops
-    /// matching.
+    /// provider's raw value.
     ///
     /// **Observer body kept here, not in `AppSettings+Accounts`**, for the
-    /// reason `glassTransparency` gives: it puts the old value back from inside
-    /// its own `didSet`, which does not run the observer a second time.
+    /// reason `glassTransparency` gives.
     var enabledAccounts: Set<String> {
         didSet {
             guard enabledAccounts != oldValue else { return }
@@ -624,12 +552,10 @@ final class AppSettings {
 
     /// The order the rail draws them in, as account ids.
     ///
-    /// Stored rather than derived so it survives a launch, and resolved through
-    /// `orderedAccounts` rather than trusted as-is: an account added later is
-    /// missing from every list stored before it existed, and one removed would
-    /// still be named in lists stored while it did. The stored values are
-    /// unchanged from when this was a list of providers — a provider's first
-    /// account has the provider's own raw value as its id.
+    /// Resolved through `orderedAccounts` rather than trusted as-is: an account
+    /// added later is missing from lists stored before it existed, and a removed
+    /// one is still named in lists stored while it did. Values are unchanged
+    /// from when this was a list of providers.
     var providerOrder: [String] {
         didSet { providerOrderChanged(from: oldValue) }
     }
@@ -638,9 +564,9 @@ final class AppSettings {
     /// the folders it turned away. Nothing here is fetched until its account
     /// is switched on, which is `enabledAccounts`' job as for any provider.
     ///
-    /// **Scanned at launch and when asked, not watched.** A program being
-    /// copied in is a half-written folder for a moment, and a watcher would
-    /// list it broken and then fixed. Settings has a button for "look again".
+    /// **Scanned at launch and when asked, not watched**: a program being copied
+    /// in is a half-written folder for a moment, and a watcher would list it
+    /// broken and then fixed.
     ///
     /// Written only by `AppSettings+Accounts` (`apply(_:)`, `restoreAccounts`).
     var extensions: [PulseExtension] = [] {
@@ -660,15 +586,12 @@ final class AppSettings {
     /// three, which is what tells an observer.
     @ObservationIgnored var orderedCache: [AccountKey]?
 
-    // MARK: - Providers (AppSettings+Providers)
-
     /// Where DeepSeek's ring gets its denominator.
     ///
-    /// DeepSeek reports a prepaid balance and no allowance at all, so unlike
-    /// every other provider there is no percentage to show until something
-    /// supplies one. Three modes, one setting, and the card always names which
-    /// is in force — see `BalanceBasis`. Scalars rather than the per-account
-    /// dictionaries beside them because DeepSeek has no second account.
+    /// DeepSeek reports a prepaid balance and no allowance, so there is no
+    /// percentage until something supplies a denominator. Three modes, and the
+    /// card always names which is in force (`BalanceBasis`). A scalar because
+    /// DeepSeek has no second account.
     var deepSeekBasis: BalanceBasis {
         didSet { deepSeekBasisChanged(from: oldValue) }
     }
@@ -687,63 +610,56 @@ final class AppSettings {
 
     /// Which Qoder site the saved session belongs to.
     ///
-    /// `qoder.com` and `qoder.com.cn` are two sign-ins on two hosts, and a
-    /// session for one is refused by — and must never be sent to — the other.
-    /// So the site decides both where the browser is asked for cookies and
-    /// where the request goes, and changing it discards the session saved for
-    /// the old one (Settings does that). A scalar, like DeepSeek's settings
-    /// beside it, because Qoder has no second account.
+    /// `qoder.com` and `qoder.com.cn` are two sign-ins on two hosts; a session
+    /// for one is refused by, and must never be sent to, the other. The site
+    /// decides where cookies are read from and where the request goes, and
+    /// changing it discards the saved session (Settings does that). A scalar
+    /// because Qoder has no second account.
     var qoderSite: QoderSite {
         didSet { qoderSiteChanged(from: oldValue) }
     }
 
     /// Whether Qoder's credits are drawn part by part as well as in total.
     ///
-    /// `total_quota` adds up the plan's credits, a resource pack bought on
-    /// top and the credits tied to one model family, and each of those is
-    /// spent and lapses on its own: a total at 57% can hold a pack at 95%.
-    /// Off by default, so an account with one part reads as it always has; on,
-    /// each part with an allowance gets its own row after the total, and the
-    /// ring's automatic choice follows whichever is fullest. Changes what the
-    /// service returns, so it goes through `onChange`.
+    /// `total_quota` adds up the plan's credits, a bought resource pack and the
+    /// credits tied to one model family, each spent and lapsing on its own: a
+    /// total at 57% can hold a pack at 95%. Off by default; on, each part with an
+    /// allowance gets its own row after the total, and the ring's automatic
+    /// choice follows the fullest. Changes what the service returns, so it goes
+    /// through `onChange`.
     ///
     /// **Restored through `init`, never by assignment** (#89): turning it on
-    /// unpins a ring pinned to the total, and an assignment at launch, from
-    /// the `false` default to the stored `true`, read as a person turning it
-    /// on and dropped that pin on every launch.
+    /// unpins a ring pinned to the total, and an assignment at launch, from the
+    /// `false` default to the stored `true`, read as a person turning it on and
+    /// dropped that pin on every launch.
     var qoderShowsParts = false {
         didSet { qoderShowsPartsChanged(from: oldValue) }
     }
 
     /// Whether Qoder's rows on the detailed card say how many credits as well
-    /// as what share (issue #88): "5,843 / 6,000" beside the row's name, counted
-    /// the way the percentage is. Off by default. Display only, so it refetches
-    /// nothing; restored through `init` like the rest.
+    /// as what share (issue #88): "5,843 / 6,000". Off by default. Display only;
+    /// restored through `init` like the rest.
     var qoderShowsAmounts = false {
         didSet { qoderShowsAmountsChanged(from: oldValue) }
     }
 
     /// Whether Copilot's rows on the detailed card show the reported amount
-    /// beside the share (#118): "176 / 300", from the quota's own remainder.
-    /// Off by default, as Qoder's is: for some token-billed seats the unit is
-    /// undocumented. Display only, so it refetches nothing.
+    /// beside the share (#118): "176 / 300". Off by default, as Qoder's is: for
+    /// some token-billed seats the unit is undocumented. Display only.
     var copilotShowsAmounts = false {
         didSet { copilotShowsAmountsChanged(from: oldValue) }
     }
 
     /// Which StepFun site the saved session belongs to: `platform.stepfun.com`
-    /// or `platform.stepfun.ai`, two sign-ins on two hosts. The same rules as
-    /// `qoderSite`: it decides where cookies are read from and where the
-    /// request goes, and changing it discards the saved session.
+    /// or `platform.stepfun.ai`, two sign-ins on two hosts. Same rules as
+    /// `qoderSite`.
     var stepFunSite: StepFunSite {
         didSet { stepFunSiteChanged(from: oldValue) }
     }
 
     /// Which site each profiled provider with `ProviderProfile.sites` is on,
-    /// keyed by provider, by the site's `id`. The same rules as `qoderSite`:
-    /// it decides where cookies are read from and where the request goes, and
-    /// changing it discards the saved session. A missing or unknown entry is
-    /// the profile's first site.
+    /// keyed by provider, by the site's `id`. Same rules as `qoderSite`. A
+    /// missing or unknown entry is the profile's first site.
     var profileSites: [String: String] {
         didSet { profileSitesChanged(from: oldValue) }
     }
@@ -758,30 +674,25 @@ final class AppSettings {
 
     /// Where Pulse sends a self-hosted gateway's request, per account.
     ///
-    /// sub2api and New API are somebody's own deployments, so unlike every
-    /// other provider here there is no address to ship: these are typed.
-    /// Stored as the reader wrote it and checked on the way out
-    /// (`GatewayAddress`), so a half-typed address never becomes a request and
-    /// is never quietly rewritten into one. Empty until they say.
+    /// sub2api and New API are somebody's own deployments, so there is no
+    /// address to ship. Stored as typed and checked on the way out
+    /// (`GatewayAddress`), so a half-typed address never becomes a request.
     ///
-    /// **Keyed by account id, like `sources` and `sessionBrowsers`**, rather
-    /// than a scalar per provider. It was a scalar while sub2api was the only
-    /// one; a second gateway turned "the address" into "*whose* address", and
-    /// a shape that cannot hold two is the shape that quietly gives one
-    /// provider the other's host.
+    /// **Keyed by account id, like `sources` and `sessionBrowsers`**, not a
+    /// scalar per provider: with a second gateway, "the address" became
+    /// "*whose* address", and a shape that holds one could give a provider the
+    /// other's host.
     var serverAddresses: [String: String] {
         didSet { serverAddressesChanged(from: oldValue) }
     }
 
     /// Whether Codex's card shows how many limit reset credits are left.
     ///
-    /// **Off by default**, because it is not free: the count is only in
-    /// Codex's app server, so while this is on every Codex refresh starts or
-    /// asks that process — which somebody reading Codex from its usage
-    /// endpoint alone would otherwise never run.
+    /// **Off by default**, because it is not free: the count is only in Codex's
+    /// app server, so every Codex refresh would start or ask that process.
     ///
-    /// No `onChange`: that refetches every provider, and this is one row on
-    /// one card. Settings asks the store for the count itself.
+    /// No `onChange`: that refetches every provider for one row on one card.
+    /// Settings asks the store for the count itself.
     var showsCodexResetCredits = false {
         didSet { showsCodexResetCreditsChanged(from: oldValue) }
     }
@@ -801,9 +712,8 @@ final class AppSettings {
 
     /// Which browser an account's session cookie is read from, keyed by
     /// account. A missing entry means "whichever, starting with the default
-    /// one" — the same shape as `sources`, and for the same reason: naming one
-    /// means a failure is *reported* rather than quietly answered from
-    /// somewhere the user never signed in.
+    /// one"; naming one means a failure is *reported* rather than quietly
+    /// answered from somewhere the user never signed in.
     var sessionBrowsers: [String: String] {
         didSet { sessionBrowsersChanged(from: oldValue) }
     }
@@ -832,15 +742,10 @@ final class AppSettings {
         didSet { networkProxyChanged(from: oldValue) }
     }
 
-    // MARK: - Token spend (AppSettings+TokenSpend)
-
     /// How far back the Token spend pane counts.
     ///
-    /// The last **week** until the reader picks another span, and their pick is
-    /// kept: the pane answers a sit-down question, and making someone re-choose
-    /// the window on every visit is work nobody asked for. No `onChange?()` —
-    /// nothing about the panel's frame depends on it, and `@Observable` already
-    /// redraws whoever read it, the same as `warningThreshold`.
+    /// The last **week** until the reader picks another span; the pick is kept.
+    /// No `onChange?()`: the frame does not depend on it.
     var spendSpan: SpendSpan {
         didSet { spendSpanChanged(from: oldValue) }
     }
@@ -865,46 +770,37 @@ final class AppSettings {
         didSet { readsTokenSpendChanged(from: oldValue) }
     }
 
-    // MARK: - Notifications (AppSettings+Notifications)
-
     /// Warn when a prepaid balance falls below this much, per account.
     ///
-    /// Empty is off, which is how it ships — the same rule every other alert
-    /// follows. Keyed by account id and stored per account rather than as one
-    /// figure because the providers that report a balance do not price in the
-    /// same currency: ¥20 and $20 are not the same line.
+    /// Empty is off. Stored per account because providers that report a balance
+    /// do not price in the same currency: ¥20 and $20 are not the same line.
     var lowBalanceAlerts: [String: Double] {
         didSet { lowBalanceAlertsChanged(from: oldValue) }
     }
 
     /// How full a limit gets before Pulse posts a notification about it.
     ///
-    /// Off by default, like every other setting that makes Pulse do something
-    /// unprompted. Whatever step is chosen, a limit the provider reports as
-    /// **spent** is always the second one — the two are one setting because
-    /// wanting the warning and not wanting to hear that it happened is not a
-    /// combination anybody has.
+    /// Whatever step is chosen, a limit the provider reports as **spent** is
+    /// always the second one: wanting the warning but not the news that it
+    /// happened is not a combination anybody has.
     var alertThreshold: AlertThreshold {
         didSet { alertThresholdChanged(from: oldValue) }
     }
 
     /// Say when a limit that was warned about has come back.
     ///
-    /// Depends on `alertThreshold`, and the settings pane greys it out to say
-    /// so: a reset is only announced for a window Pulse had already mentioned
-    /// on the way up, so with the threshold off there is nothing this can fire
-    /// about. See `AlertMemory` for why it is tied that way.
+    /// Depends on `alertThreshold` (the pane greys it out): a reset is only
+    /// announced for a window Pulse had already mentioned on the way up. See
+    /// `AlertMemory`.
     var alertsOnReset: Bool {
         didSet { alertsOnResetChanged(from: oldValue) }
     }
 
     /// Say when several passes in a row have failed to read an account.
     ///
-    /// The one alert that is about Pulse rather than about usage. A failed
-    /// fetch falls back to the last good reading, which is the right thing to
-    /// show and also the reason the fault is invisible: the panel goes on
-    /// displaying perfectly plausible figures with only a "last read" time to
-    /// give it away.
+    /// The one alert about Pulse rather than usage. A failed fetch falls back to
+    /// the last good reading, which hides the fault: the panel keeps showing
+    /// plausible figures with only a "last read" time to give it away.
     var alertsOnFailure: Bool {
         didSet { alertsOnFailureChanged(from: oldValue) }
     }
@@ -938,8 +834,6 @@ final class AppSettings {
     var alertsBeforeCreditExpiry = false {
         didSet { alertsBeforeCreditExpiryChanged(from: oldValue) }
     }
-
-    // MARK: - Recap (AppSettings+Recap)
 
     /// The month whose recap was last announced, as `Recap.Period.key`
     /// ("2026-09"), so each month is announced once however often Pulse
@@ -975,8 +869,6 @@ final class AppSettings {
         didSet { recapHidesProjectsChanged(from: oldValue) }
     }
 
-    // MARK: - Window starter (AppSettings+WindowStarter)
-
     /// Providers whose usage windows Pulse starts as soon as they reset, by
     /// raw value — see `WindowPrimer`. Empty by default, and switched on only
     /// through Settings' confirmation, which says what it does and what it
@@ -997,17 +889,12 @@ final class AppSettings {
     var primerRunTimes: [String: Double] = [:]
     var primerRunOutcomes: [String: String] = [:]
 
-    // MARK: - Init
-
-    /// Source-compatible with every caller that names only the settings it
-    /// cares about: `AppSettings(readsTokenSpend: true)`. Every default here is
-    /// the shipped one, and is the same constant `restored()` falls back to
-    /// (`Default`), so the two cannot drift.
+    /// Every default here is the shipped one, the same constant `restored()`
+    /// falls back to (`Default`), so the two cannot drift.
     ///
-    /// The list stays flat. Every stored property has to be assigned in a
-    /// designated initializer's own body, so grouping the arguments into
-    /// per-topic values would leave this body as long as it is and put a second
-    /// list of the same names in front of it.
+    /// The list stays flat: every stored property has to be assigned in a
+    /// designated initializer's own body, so per-topic argument groups would
+    /// leave this body as long as it is and add a second list of the names.
     init(
         isPanelVisible: Bool = Default.isPanelVisible,
         hidesMenuBarIcon: Bool = Default.hidesMenuBarIcon,
@@ -1138,11 +1025,8 @@ final class AppSettings {
         self.alertsOnFailure = alertsOnFailure
     }
 
-    // MARK: - Restoring
-
-    /// The settings the running app is drawn from: what is stored, with
-    /// everything that has to follow it put into effect — the language, the
-    /// proxy session, `PanelMetrics`.
+    /// What is stored, with everything that has to follow it put into effect:
+    /// the language, the proxy session, `PanelMetrics`.
     static func restored() -> AppSettings {
         // Before anything is read: MiniMax CN's settings become MiniMax's.
         MiniMaxMerge.migrate(defaults: .standard)
@@ -1154,12 +1038,10 @@ final class AppSettings {
     /// What is stored, read into a new `AppSettings`, with no global touched.
     /// Split from `restored()` so a test can read an isolated suite back.
     ///
-    /// The memberwise call is flat for the reason `init` is. Settings that are
-    /// not parameters of it are read by their topic's own `restore…` function,
-    /// called at the end.
-    ///
-    /// What this Mac has installed and what its extensions folder holds are
-    /// parameters, defaulting to looking, so a test does not read the Mac.
+    /// Settings that are not parameters of the memberwise call are read by their
+    /// topic's own `restore…` function, called at the end. What this Mac has
+    /// installed and what its extensions folder holds are parameters, so a test
+    /// does not read the Mac.
     static func restoredSettings(
         from defaults: UserDefaults,
         detected: Set<Provider> = Provider.installedOnThisMac(),
@@ -1280,8 +1162,6 @@ final class AppSettings {
         drivesPanelMetrics = true
         resizeRail()
     }
-
-    // MARK: - Keys and defaults
 
     /// The `UserDefaults` keys, which are the stored format: renaming one
     /// resets everybody's choice. Each topic file extends this with its own

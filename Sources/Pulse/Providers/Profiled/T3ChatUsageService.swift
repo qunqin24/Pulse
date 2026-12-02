@@ -64,8 +64,6 @@ enum T3ChatUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let text = String(data: data, encoding: .utf8),
               let customer = text.split(whereSeparator: \.isNewline).lazy

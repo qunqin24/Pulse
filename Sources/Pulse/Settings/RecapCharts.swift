@@ -4,8 +4,6 @@ import SwiftUI
 /// Drawing the recap cards share, kept apart from the cards that place it.
 /// Flat fills and strokes only.
 
-// MARK: - Heat
-
 enum RecapHeat {
     /// The calendar colour for a day: the heaviest day is ink, the rest step
     /// through four lights relative to it, and a quiet day is the empty tone.
@@ -21,8 +19,6 @@ enum RecapHeat {
         return min(Int(Double(tokens) / Double(maximum) * 4), 3)
     }
 }
-
-// MARK: - Month grid
 
 /// The days of one month laid out Monday first: where the 1st falls, how many
 /// weeks it takes, and which cell holds which day.
@@ -56,8 +52,6 @@ struct RecapMonthGrid {
         self.rows = cells.count / 7
     }
 }
-
-// MARK: - Sparkline
 
 /// A line over a filled area, the area in lime and the line in ink.
 struct RecapSparkline: View {
@@ -107,8 +101,6 @@ enum RecapLineRuns {
     }
 }
 
-// MARK: - Donut
-
 struct RecapDonut: View {
     struct Part {
         let share: Double
@@ -142,8 +134,6 @@ struct RecapDonut: View {
         }
     }
 }
-
-// MARK: - Clock
 
 /// 24 bars around a ring, one per hour, midnight at the top. The busiest
 /// four hours (`Recap.busiestHours`) are lime; the rest are a muted grey that

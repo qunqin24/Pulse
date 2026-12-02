@@ -4,16 +4,13 @@ import Foundation
 
 /// GitHub Copilot's quotas, from the endpoint its own editor plugins use.
 ///
-/// `GET api.github.com/copilot_internal/user`, with a GitHub OAuth token as
-/// `Authorization: token …` and the editor headers the plugins send. Not public
-/// API — the name says so — and it can change without notice.
+/// `GET api.github.com/copilot_internal/user` with a GitHub OAuth token as
+/// `Authorization: token …` and the plugins' editor headers. Not public API
+/// and can change without notice.
 ///
-/// **The reply reports what is *left*.** `percent_remaining` at 90 means 10%
-/// spent, the same way round as Antigravity and MiniMax, so the inversion
-/// happens here and everything downstream stays in terms of what is gone.
-///
-/// Three quotas come back — `completions`, `chat` and `premium_interactions` —
-/// and which of them an account actually has depends on the plan.
+/// **The reply reports what is *left*** (`percent_remaining` 90 is 10% spent,
+/// as Antigravity and MiniMax); inverted here. Three quotas (`completions`,
+/// `chat`, `premium_interactions`); which exist depends on the plan.
 struct CopilotUsageService: Sendable {
     private static let endpoint = URL(string: "https://api.github.com/copilot_internal/user")!
 
@@ -25,13 +22,11 @@ struct CopilotUsageService: Sendable {
         }
 
         var request = URLRequest(url: Self.endpoint)
-        // "token", not "Bearer": this endpoint takes the OAuth token in
-        // GitHub's older scheme, and refuses the other one.
+        // "token", not "Bearer": the endpoint refuses the newer scheme.
         request.setValue("token \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("2025-04-01", forHTTPHeaderField: "X-Github-Api-Version")
-        // It answers a plugin, so it is asked as one. Dropping these has been
-        // reported to change what comes back.
+        // Asked as a plugin; dropping these has been reported to change the reply.
         request.setValue("vscode/1.96.2", forHTTPHeaderField: "Editor-Version")
         request.setValue("copilot-chat/0.26.7", forHTTPHeaderField: "Editor-Plugin-Version")
         request.timeoutInterval = 15
@@ -64,28 +59,20 @@ struct CopilotUsageService: Sendable {
         )
     }
 
-    // MARK: - Mapping
-
-    /// The three quotas, in the order they are worth reading.
-    ///
-    /// `completions` is included, and is the one a reference implementation
-    /// this was checked against leaves out — on a free plan it is the largest
-    /// allowance of the three (2,000 against chat's 200), so dropping it hides
-    /// most of what the account has.
+    /// `completions` is included though a reference implementation omits it: on
+    /// a free plan it is the largest (2,000 against chat's 200).
     private static let lanes: [(key: String, scope: String)] = [
         ("premium_interactions", "Premium requests"),
         ("chat", "Chat"),
         ("completions", "Completions"),
     ]
 
-    /// Internal so the mapping can be driven against a captured reply: the
-    /// fields are undocumented and the placeholder rule below is the whole
-    /// difference between a useful ring and a wrong one.
+    /// Internal so the mapping can be driven against a captured reply.
     static func windows(from root: [String: Any]) -> [UsageWindow] {
         let snapshots = root["quota_snapshots"] as? [String: Any] ?? [:]
 
-        // One reset for the account, not one per quota: the per-snapshot
-        // `quota_reset_at` comes back as 0. It lands on the first of a month.
+        // One reset for the account: per-snapshot `quota_reset_at` is 0. It
+        // lands on the first of a month.
         let resets = (root["quota_reset_date_utc"] as? String).flatMap(parseDate)
             ?? (root["quota_reset_date"] as? String).flatMap(parseDate)
 
@@ -104,61 +91,52 @@ struct CopilotUsageService: Sendable {
         let entitlement = number(snapshot["entitlement"]) ?? 0
         let unlimited = snapshot["unlimited"] as? Bool ?? false
 
-        // A quota the plan does not include has `has_quota: false` and nothing
-        // issued. Some token-billed Business seats also say false for a quota
-        // they did issue: `credits_used` and `entitlement` both describe a
-        // spent allowance. Keep that one and drop only the no-quota
-        // placeholder, which would otherwise draw a red ring for something the
-        // account never had. Older replies omit the flag, so the checks below
-        // still carry that distinction.
+        // A quota the plan lacks has `has_quota: false` and nothing issued. Some
+        // token-billed Business seats say false for a quota they did issue
+        // (`credits_used` and `entitlement` describe a spent allowance): keep
+        // that, drop only the placeholder, which would draw a red ring for
+        // something never had. Older replies omit the flag; see below.
         let hasQuota = snapshot["has_quota"] as? Bool
         let creditsUsed = number(snapshot["credits_used"]) ?? 0
         if hasQuota == false, entitlement <= 0, creditsUsed <= 0 { return nil }
 
-        // Without that flag, an older reply is told apart by the *percentage*:
-        // a lane the plan excludes reads 100% remaining with nothing issued,
-        // while a lane you have **run out of** also has nothing left — and
-        // dropping that one hides the alarm at the moment it matters. So the
-        // zero counts alone are not enough to call it a placeholder.
+        // Without the flag, older replies are told apart by *percentage*: an
+        // excluded lane reads 100% remaining with nothing issued, but a lane
+        // you have **run out of** also has nothing left, and dropping it hides
+        // the alarm. Zero counts alone do not make a placeholder.
         if hasQuota == nil, !unlimited, entitlement <= 0,
            (number(snapshot["remaining"]) ?? 0) <= 0,
            (number(snapshot["percent_remaining"]) ?? 0) >= 100 { return nil }
 
-        // An unlimited lane has no share to show, so there is no ring to draw
-        // for it — the same rule the other providers' unlimited lanes follow.
+        // An unlimited lane has no share to show.
         guard !unlimited, let remaining = number(snapshot["percent_remaining"]) else { return nil }
 
         return UsageWindow(
             id: "copilot.\(key)",
-            // A calendar month, which is what the reset date describes.
             kind: .monthly,
             scope: scope,
             usedFraction: min(max((100 - remaining) / 100, 0), 1),
-            // Enough to sort by, and **not** a length the service stated: a
-            // calendar month is 28 to 31 days, so the clock arc must not
-            // divide by it.
+            // A sort key, **not** a stated length (28 to 31 days); the clock arc
+            // must not divide by it.
             windowSeconds: 30 * 86_400,
             resetsAt: resets,
             reportsLength: false,
-            // **Spent is not the same as over the allowance.** A lane with
-            // overage permitted keeps working past its included share and is
-            // billed for it — Copilot's own client treats exhausted as
-            // `used >= quota && !overageEnabled && !unlimited` and lets the
-            // request through otherwise. So `overage_count` above zero means
-            // the opposite of blocked: it is the count of what has already
-            // been spent that way. Reading it as spent painted a red ring for
-            // someone who had deliberately paid to carry on.
+            // **Spent is not the same as over the allowance.** With overage
+            // permitted a lane keeps working and is billed; Copilot's client
+            // treats exhausted as `used >= quota && !overageEnabled && !unlimited`.
+            // So `overage_count` above zero is the opposite of blocked, and
+            // reading it as spent painted a red ring for someone who chose to
+            // pay.
             isExhausted: remaining <= 0 && !(snapshot["overage_permitted"] as? Bool ?? false),
-            // With the flag stated, that is Copilot's verdict both ways: a
-            // lane at 100% that may run over is full, not spent. Without it
-            // (older replies) 100% still reads as spent.
+            // With the flag, Copilot's verdict both ways: 100% that may run over
+            // is full, not spent. Without it (older replies) 100% is spent.
             reportsExhaustion: snapshot["overage_permitted"] is Bool,
             amounts: quotaAmounts(snapshot)
         )
     }
 
-    /// The credit-consumption counter need not share a scale with the allowance.
-    /// Use the explicitly reported remainder, never the rounded percentage.
+    /// The credit counter need not share the allowance's scale; use the
+    /// reported remainder, never the rounded percentage.
     private static func quotaAmounts(_ snapshot: [String: Any]) -> UsageWindow.Amounts? {
         func count(_ value: Any?) -> Double? {
             if let boxed = value as? NSNumber, CFGetTypeID(boxed) == CFBooleanGetTypeID() {
@@ -172,8 +150,7 @@ struct CopilotUsageService: Sendable {
         return .init(used: limit - remaining, remaining: remaining, limit: limit)
     }
 
-    /// GitHub's internal plan names, tidied. Anything unfamiliar is passed
-    /// through rather than blanked — an unknown name still beats none.
+    /// Tidied; unfamiliar names pass through.
     static func planName(_ raw: String?) -> String? {
         guard let raw = raw?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
         return switch raw.lowercased() {
@@ -185,7 +162,6 @@ struct CopilotUsageService: Sendable {
         }
     }
 
-    /// `2026-10-01T00:00:00.000Z`, or the bare `2026-10-01` older replies give.
     private static func parseDate(_ text: String) -> Date? {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -200,7 +176,6 @@ struct CopilotUsageService: Sendable {
         return plain.date(from: text)
     }
 
-    /// Figures have arrived as both `200` and `200.0`; take either.
     private static func number(_ value: Any?) -> Double? {
         if let double = value as? Double { return double }
         if let int = value as? Int { return Double(int) }

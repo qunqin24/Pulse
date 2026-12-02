@@ -56,7 +56,6 @@ struct ServiceStatus: Equatable, Sendable {
             }
         }
 
-        /// What the pane and a notification call it.
         var title: String {
             switch self {
             case .operational: String.localized("Operational")
@@ -68,7 +67,6 @@ struct ServiceStatus: Equatable, Sendable {
             }
         }
 
-        /// For picking a day's worst, and telling worse from better.
         var severity: Int {
             switch self {
             case .operational: 0
@@ -81,7 +79,6 @@ struct ServiceStatus: Equatable, Sendable {
         }
     }
 
-    /// One day of a component's history.
     struct Day: Equatable, Sendable {
         /// The calendar day as the page counts it: this Mac's where Pulse
         /// lays the days out, the page's own where it lists them.
@@ -92,22 +89,19 @@ struct ServiceStatus: Equatable, Sendable {
         /// The colour the page drew, where it says: status.claude.com grades a
         /// day by how long it was out, which a state alone can't. 0xRRGGBB.
         var rgb: UInt32?
-        /// Hours, for a page whose bars are shorter than a day — OpenCode's
-        /// are three — with `date` carrying the hour the bar starts; nil for
-        /// a day.
+        /// For pages whose bars are shorter than a day (OpenCode's three hours);
+        /// `date` is then the bar's start hour. Nil for a day.
         var hours: Int?
     }
 
     struct Component: Equatable, Sendable, Identifiable {
         let id: String
-        /// The page's own name — "CLI", "Claude API (api.anthropic.com)" —
-        /// shown as written, like a model name.
+        /// The page's own name, shown as written like a model name.
         let name: String
         let state: State
         /// Oldest first. Empty when the page publishes no days or they
         /// couldn't be read; the current state still stands.
         var days: [Day] = []
-        /// The page's figure for the period, in percent.
         var uptime: Double?
         /// The group the page draws it under, as `ComponentRule.groups`
         /// matches it; nil for a row of its own.
@@ -117,12 +111,8 @@ struct ServiceStatus: Equatable, Sendable {
     let page: StatusPage
     let components: [Component]
 
-    // MARK: - Reading
-
-    /// How often a status page is asked: by the outage check while its switch
-    /// is on, and by a pane while it is open. Status pages are written by
-    /// people, minutes into an incident; asking more often learns nothing
-    /// sooner and only loads someone else's server.
+    /// Status pages are written by people minutes into an incident; asking more
+    /// often learns nothing sooner and only loads someone else's server.
     static let checkInterval: Duration = .seconds(300)
 
     /// The rows the provider's pane shows, with their days. Nil when the
@@ -188,7 +178,6 @@ struct ServiceStatus: Equatable, Sendable {
                 .flatMap { googleCloud(from: $0, product: product, name: name, now: now, days: days) }?
                 .filter(rule.matches)
         case .betterStack, .instatus, .upptime, .gatus, .uptimeRobot, .openCode, .deepInfra, .ibmBob:
-            // One request carries whatever the feed has.
             return await current(feed, now: now)?.filter(rule.matches)
         }
     }
@@ -206,7 +195,6 @@ struct ServiceStatus: Equatable, Sendable {
         return data
     }
 
-    /// The last `count` calendar days, oldest first, today last.
     static func calendarDays(endingAt now: Date, count: Int, calendar: Calendar = .current) -> [DateInterval] {
         let today = calendar.startOfDay(for: now)
         return (0..<count).reversed().compactMap { back in
@@ -218,14 +206,11 @@ struct ServiceStatus: Equatable, Sendable {
         }
     }
 
-    /// "2026-10-04" as the page wrote it, a calendar day without a zone.
     static func dayComponents(_ text: String) -> DateComponents? {
         let parts = text.prefix(10).split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return DateComponents(year: parts[0], month: parts[1], day: parts[2])
     }
-
-    // MARK: - Impacts, the model incident.io, Flashcat and Google Cloud share
 
     /// One stretch of a component not being operational; no end while it
     /// lasts.
@@ -279,7 +264,6 @@ struct ServiceStatus: Equatable, Sendable {
         return fractional.date(from: text) ?? ISO8601DateFormatter().date(from: text)
     }
 
-    /// One list entry, or nil when it doesn't decode.
     struct Lenient<Value: Decodable>: Decodable {
         let value: Value?
 
@@ -290,10 +274,9 @@ struct ServiceStatus: Equatable, Sendable {
 }
 
 extension KeyedDecodingContainer {
-    /// A list read entry by entry: one the page shapes differently — a null
-    /// name on some unrelated component — is skipped rather than taking every
-    /// other component, and so the whole pane and every alert, with it. A
-    /// missing list is empty.
+    /// Read entry by entry: one shaped differently (a null name on an unrelated
+    /// component) is skipped rather than taking the whole pane and every alert
+    /// with it. A missing list is empty.
     func lenient<Element: Decodable>(_ key: Key) throws -> [Element] {
         (try decodeIfPresent([ServiceStatus.Lenient<Element>].self, forKey: key) ?? []).compactMap(\.value)
     }

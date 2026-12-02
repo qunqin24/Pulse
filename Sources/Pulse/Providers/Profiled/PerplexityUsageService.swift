@@ -88,8 +88,6 @@ enum PerplexityUsageService {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    // MARK: - Reading the reply
-
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let grants = field(object, "credit_grants", "creditGrants") as? [[String: Any]]

@@ -12,10 +12,9 @@ import SQLite3
 /// else is dropped before it leaves this file. Nothing is stored here; what
 /// comes back goes straight into the caller's own encrypted store.
 ///
-/// This exists because Ollama has no quota API at all: the figures come from a
-/// signed-in page, so a browser session is the only credential there is. Every
-/// other provider in Pulse borrows a login its own tool stored, which is
-/// cheaper and quieter, and none of them needs this.
+/// This exists because Ollama has no quota API: the figures come from a
+/// signed-in page, so a browser session is the only credential. Every other
+/// provider borrows a login its own tool stored.
 ///
 /// **What it costs is different per browser, and the user has to be told.**
 /// Firefox keeps cookies in plain SQLite and needs no permission at all.
@@ -25,11 +24,10 @@ import SQLite3
 /// login keychain, so reading them raises the "Pulse wants to use your
 /// confidential information" prompt.
 ///
-/// **The default browser is tried first regardless**, which is a decision
-/// taken deliberately over trying the free ones first. The browser the user
-/// opens links with is where they are actually signed in; the others may hold
-/// a session that is months stale, and finding *that* is worse than a prompt.
-/// Each browser is independent: one failing tells the next nothing.
+/// **The default browser is tried first regardless**, deliberately over trying
+/// the free ones first: it is where the user is actually signed in, and the
+/// others may hold a months-stale session, which is worse than a prompt. Each
+/// browser is independent: one failing tells the next nothing.
 enum BrowserCookies {
     enum Browser: String, CaseIterable, Identifiable, Sendable {
         var id: String { rawValue }
@@ -58,12 +56,10 @@ enum BrowserCookies {
 
         /// What the browser calls its key in the login keychain.
         ///
-        /// **Not the display name**, which is the mistake this replaced: Edge
-        /// is shown as "Edge" and stores its key under "Microsoft Edge Safe
-        /// Storage", so building the service name from the display name found
-        /// nothing, failed silently, and fell through to the next browser —
-        /// which then reported having read the cookie from somewhere the user
-        /// never signed in.
+        /// **Not the display name**, which is the mistake this replaced: Edge is
+        /// shown as "Edge" and stores its key under "Microsoft Edge Safe
+        /// Storage", so a name built from the display name found nothing, failed
+        /// silently, and fell through to a browser the user never signed in to.
         var keychainService: String? {
             switch self {
             case .firefox, .safari: nil
@@ -299,8 +295,6 @@ enum BrowserCookies {
         }
     }
 
-    // MARK: - Where each browser keeps them
-
     private static var home: URL { URL(fileURLWithPath: NSHomeDirectory()) }
 
     private static var firefoxRoot: URL { home.appending(path: "Library/Application Support/Firefox/Profiles") }
@@ -347,8 +341,6 @@ enum BrowserCookies {
             .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    // MARK: - Firefox: plain SQLite, no permission at all
-
     private static func firefox(host: String) -> [Cookie] {
         for store in firefoxStores() {
             let rows = query(
@@ -375,8 +367,6 @@ enum BrowserCookies {
         return []
     }
 
-    // MARK: - Chromium: SQLite, values encrypted with a key from the keychain
-
     private static func chromium(_ browser: Browser, host: String) -> [Cookie] {
         guard
             let service = browser.keychainService,
@@ -394,10 +384,9 @@ enum BrowserCookies {
     /// One Chromium-format store, read for a single host.
     ///
     /// Internal because a Chromium cookie file is not the same thing as a
-    /// browser: the Claude desktop app is Electron, so it keeps a store of
-    /// exactly this shape under a `Safe Storage` key of its own, while being
-    /// nothing anybody browses with. `ClaudeDesktopSession` reads it through
-    /// here rather than owning a second copy of the format.
+    /// browser: the Claude desktop app is Electron and keeps a store of this
+    /// shape under its own `Safe Storage` key. `ClaudeDesktopSession` reads it
+    /// through here rather than owning a second copy of the format.
     ///
     /// The host match is the host, its dot-form and its subdomains, never a
     /// suffix — asking for `claude.ai` must not return `notclaude.ai`, whose
@@ -436,13 +425,9 @@ enum BrowserCookies {
     /// The storage key an Electron app keeps in the login keychain — this is
     /// the read that raises the prompt.
     ///
-    /// Named by its service rather than by a browser, because the Claude
-    /// desktop app has one of these too (`Claude Safe Storage`) and is not a
-    /// browser. The service name is always written out by the caller and never
-    /// derived from a display name: Edge is shown as "Edge" and stores its key
-    /// under "Microsoft Edge Safe Storage", and building the name from the
-    /// display name found nothing, failed silently, and fell through to the
-    /// next browser.
+    /// Named by its service rather than by a browser, because the Claude desktop
+    /// app has one too (`Claude Safe Storage`) and is not a browser. The caller
+    /// always writes the service out in full; see `Browser.keychainService`.
     static func safeStorageKey(service: String) -> Data? {
         var request: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -523,8 +508,6 @@ enum BrowserCookies {
         return text
     }
 
-    // MARK: - Safari: a binary file, behind Full Disk Access
-
     /// Apple's `binarycookies` format: a header, then pages, then cookies with
     /// their strings at offsets from each record's own start.
     private static func safari(host: String) -> [Cookie] {
@@ -537,10 +520,8 @@ enum BrowserCookies {
         return []
     }
 
-    /// Internal rather than private so the format can be driven against a file
-    /// built on purpose — a binary parser is exactly the kind of thing that
-    /// looks right and reads the wrong four bytes, and nobody's real cookies
-    /// need to be opened to find that out.
+    /// Internal so the format can be driven against a file built on purpose; a
+    /// binary parser looks right and reads the wrong four bytes.
     static func binaryCookies(_ data: Data, host: String) -> [Cookie] {
         guard data.count > 8, data.prefix(4) == Data("cook".utf8) else { return [] }
 
@@ -571,10 +552,9 @@ enum BrowserCookies {
                     guard record + 48 <= data.count else { continue }
 
                     // Scoped to the host, exactly as the two SQL routes are.
-                    // `hasSuffix` is not that test: asking for `ollama.com`
-                    // also matched `notollama.com` and `evil-ollama.com`,
-                    // which are unrelated registrable domains — and whatever
-                    // it returned would have been joined into the header sent
+                    // `hasSuffix` is not that test: `ollama.com` also matched
+                    // `notollama.com` and `evil-ollama.com`, unrelated domains
+                    // whose cookies would have been joined into the header sent
                     // to the real one.
                     let url = string(data, at: record + Int(le32(data, at: record + 16)))
                     guard url == host || url == "." + host || url.hasSuffix("." + host)
@@ -619,8 +599,6 @@ enum BrowserCookies {
         while end < data.endIndex, data[end] != 0 { end = data.index(after: end) }
         return String(decoding: data[(data.startIndex + offset)..<end], as: UTF8.self)
     }
-
-    // MARK: - SQLite, read-only and in place
 
     /// Opened read-only: the browser may be running, and its journal belongs
     /// to that process — the same reason `CursorAppLogin` does not copy the

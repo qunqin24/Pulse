@@ -47,8 +47,6 @@ struct RecapTimetableView: View {
         }
     }
 
-    // MARK: Start, end and the late hours
-
     private func stats(_ insights: RecapInsights) -> some View {
         VStack(spacing: 0) {
             if let first = insights.firstHour {
@@ -98,8 +96,6 @@ struct RecapTimetableView: View {
         .padding(.vertical, 18)
         .overlay(alignment: .top) { RecapHairline() }
     }
-
-    // MARK: The day in four parts
 
     @ViewBuilder
     private func quarters(_ insights: RecapInsights) -> some View {
@@ -158,8 +154,6 @@ struct RecapTimetableView: View {
         }
     }
 
-    // MARK: Every hour
-
     private func hourBars(_ hours: [Int], peak: Int) -> some View {
         let top = max(hours.max() ?? 1, 1)
         let figure = RecapFormat.tokens(hours.indices.contains(peak) ? hours[peak] : 0)
@@ -189,8 +183,6 @@ struct RecapTimetableView: View {
             }
         }
     }
-
-    // MARK: The week
 
     @ViewBuilder
     private func weekdays(_ insights: RecapInsights) -> some View {
@@ -272,8 +264,6 @@ struct RecapTimetableView: View {
     }
 }
 
-// MARK: - The dial
-
 /// The 24 hours as a clock face: one wedge per hour, as long as the hour's
 /// work, midnight at the top. The peak is ink, an hour with work lime, an hour
 /// with none grey; a hand points to the peak.
@@ -295,7 +285,6 @@ struct RecapDial: View {
                 layer.fill(face, with: .color(RecapColor.white))
                 layer.stroke(face, with: .color(RecapColor.hairline), lineWidth: 1.5)
 
-                // Ninety-six ticks, a longer one at every hour.
                 for index in 0..<96 {
                     let long = index % 4 == 0
                     let angle = Double(index) * 3.75 - 90
@@ -318,7 +307,6 @@ struct RecapDial: View {
                     layer.fill(wedge, with: .color(hour == peak ? RecapColor.ink : (value > 0 ? RecapColor.lime : RecapColor.restBar)))
                 }
 
-                // The hand, to the middle of the peak hour.
                 let angle = (Double(peak) + 0.5) * 15 - 90
                 var hand = Path()
                 hand.move(to: .zero)
@@ -344,8 +332,6 @@ struct RecapDial: View {
         CGPoint(x: radius * cos(degrees * .pi / 180), y: radius * sin(degrees * .pi / 180))
     }
 }
-
-// MARK: - Day glyphs
 
 /// A moon, a sunrise, a sun and a sunset as line drawings on a 24-point grid,
 /// for the four parts of the day.

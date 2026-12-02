@@ -52,8 +52,6 @@ struct SessionTitleTests {
         #expect(UsageLedgerReader.project(of: codex, provider: .codex) == nil)
     }
 
-    // MARK: - The title the user set
-
     /// These drive the real `parseClaudeCode` over a transcript built by hand,
     /// never the user's `~/.claude`, and never the `title(from:)` string helper
     /// alone — the bug this covers lived in the line loop's own gating, which

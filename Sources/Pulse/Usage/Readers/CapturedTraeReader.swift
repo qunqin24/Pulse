@@ -22,7 +22,6 @@ import Foundation
 enum CapturedTraeReader {
     static func records(roots: [URL]) -> [AgentUsageRecord] {
         let files = replayDistinct(AgentLogIO.files(in: roots, extensions: ["json"]))
-        // A non-array root yields an empty list and changes nothing.
         let reconcilable = files.map { Self.records(at: $0) }
         let reconciled = CapturedSupport.reconcile(reconcilable, signature: signature)
         return reconciled.overlapped ? reconciled.records.map(markedPartial) : reconciled.records
@@ -55,7 +54,6 @@ enum CapturedTraeReader {
     }
 
     private static func records(at url: URL) -> [AgentUsageRecord] {
-        // A non-array root is not this format and yields nothing.
         guard let sessions = AgentLogIO.json(at: url) as? [[String: Any]] else { return [] }
 
         var records: [AgentUsageRecord] = []
@@ -76,7 +74,6 @@ enum CapturedTraeReader {
                 cacheRead: AgentLogIO.count(extra["cache_read_token"]) ?? 0,
                 output: AgentLogIO.count(extra["output_token"]) ?? 0
             )
-            // All-zero totals assert no usage.
             guard tally.total > 0 else { continue }
 
             var record = AgentUsageRecord(

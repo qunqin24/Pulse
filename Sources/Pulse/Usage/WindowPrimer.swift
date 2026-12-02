@@ -2,12 +2,9 @@
 import Foundation
 import Observation
 
-/// Hours of the day the window starter may act in, by the Mac's clock.
-///
-/// A window started at 3 a.m. resets at 8 — while somebody is asleep, and
-/// again five hours later. Limiting it to waking hours costs nothing that
-/// matters and keeps the account from looking like a machine that never
-/// sleeps.
+/// Hours of the day the window starter may act in, by the Mac's clock. A
+/// window started at 3 a.m. resets at 8, while the user sleeps; waking hours
+/// also keep the account from looking like a machine that never sleeps.
 struct PrimerHours: Equatable, Sendable {
     /// 0–23. Equal start and end means all day.
     var start: Int
@@ -47,12 +44,10 @@ final class WindowPrimer {
     /// A reading can arrive a little after the reset it stated.
     nonisolated static let grace: TimeInterval = 60
 
-    /// How old the reading behind an idle-only start may be when it fires.
-    /// A start held back — to the allowed hours, or by a long quiet spell —
-    /// acts on whatever the store last read, which can be hours old: a review
-    /// sent "hi" at 7 a.m. on a reading from 0 a.m., after the window had been
-    /// started on another device. Older than this, the account is read again
-    /// first and the start waits for that answer.
+    /// How old the reading behind an idle-only start may be when it fires;
+    /// older, the account is read again first. A start held back to the
+    /// allowed hours once sent "hi" at 7 a.m. on a reading from midnight,
+    /// after the window had been started on another device.
     nonisolated static let idleFreshness: TimeInterval = 5 * 60
     /// How long to wait on a fresh read before asking again.
     nonisolated static let refreshRetry: TimeInterval = 60
@@ -189,8 +184,6 @@ final class WindowPrimer {
         return resets.filter { key, _ in prefixes.contains { key.hasPrefix($0) } }
     }
 
-    // MARK: - Watching
-
     private func observe() {
         generation += 1
         let current = generation
@@ -239,8 +232,6 @@ final class WindowPrimer {
         settings.rememberedPrimerResets = resets
         savedResets = resets
     }
-
-    // MARK: - Acting
 
     private func starts(for provider: Provider, now: Date) -> [String: Date] {
         let last = settings.governingPrimerRun(for: provider)

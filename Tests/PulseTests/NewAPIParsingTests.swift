@@ -19,8 +19,6 @@ struct NewAPIParsingTests {
         try JSONDecoder().decode(Reply.self, from: try fixture(name))
     }
 
-    // MARK: - The two figures
-
     /// `hard_limit_usd` is `remaining + used` and `total_usage` is the amount
     /// times a hundred, so what is left is the subtraction of the two — and
     /// getting either wrong is off by a factor of a hundred.
@@ -64,8 +62,6 @@ struct NewAPIParsingTests {
         #expect(NewAPIUsageService.remaining(subscription: subscription, usage: noUsage) == nil)
     }
 
-    // MARK: - Unlimited
-
     /// New API substitutes a literal hundred million rather than setting a
     /// flag, so it has to be recognised by value — and a key read as having
     /// that much would show a hundred million of something.
@@ -92,8 +88,6 @@ struct NewAPIParsingTests {
         )
         #expect(!NewAPIUsageService.isUnlimited(subscription))
     }
-
-    // MARK: - The unit
 
     /// The `_usd` in the field names is not evidence: New API converts into
     /// the operator's display type and keeps OpenAI's field name, so a CNY
@@ -152,8 +146,6 @@ struct NewAPIParsingTests {
         )
         #expect(NewAPIUsageService.currency(of: bare) == nil)
     }
-
-    // MARK: - The address
 
     /// People paste the base URL out of their client's config, which for an
     /// OpenAI-compatible endpoint ends in `/v1`.

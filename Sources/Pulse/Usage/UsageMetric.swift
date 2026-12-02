@@ -5,12 +5,10 @@ import Foundation
 /// optionally the series it came from. An extension's `metrics[]` — a relay's
 /// time to first token, its output rate, its success rate (issue #80).
 ///
-/// **Everything here is what the program stated.** The label and the unit are
-/// its own words, never translated; the value is drawn as given, rounded for
-/// display and nothing else; the history is its points, in time order, with no
-/// point added between them. Pulse does not convert units, does not average,
-/// and does not judge whether a figure is good — a slow first token and a fast
-/// output rate are drawn in the same colour, because only the program knows
+/// **Everything here is what the program stated.** Label and unit are its own
+/// words, never translated; values are only rounded for display; history gets
+/// no interpolated points. Pulse does not convert units, average, or judge a
+/// figure: every metric is drawn in one colour, because only the program knows
 /// which way is better.
 ///
 /// **Never a ring.** A metric has no ceiling, so it neither drives the ring nor
@@ -32,8 +30,6 @@ struct UsageMetric: Identifiable, Equatable, Codable, Sendable {
         let value: Double
     }
 
-    /// Whether there is a line to draw: two points at least, and not all at
-    /// one moment.
     var hasTrend: Bool {
         guard let first = history.first, let last = history.last else { return false }
         return history.count >= 2 && last.at > first.at
@@ -42,7 +38,6 @@ struct UsageMetric: Identifiable, Equatable, Codable, Sendable {
     /// "320 ms", "87.4 tok/s", "99.2%".
     var valueText: String { text(for: value) }
 
-    /// A figure in this metric's unit, formatted in the reader's language.
     func text(for figure: Double) -> String {
         let number = Self.number(figure)
         guard let unit else { return number }

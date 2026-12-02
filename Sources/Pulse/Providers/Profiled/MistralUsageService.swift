@@ -77,8 +77,6 @@ enum MistralUsageService {
         return reading(allowances, credit: credit, context: context)
     }
 
-    // MARK: - The session
-
     struct Cookies: Equatable {
         /// `ory_session_…=…`, however many there are.
         let session: [String]
@@ -110,8 +108,6 @@ enum MistralUsageService {
         }
         return session.isEmpty ? nil : Cookies(session: session, csrf: csrf)
     }
-
-    // MARK: - Reading the replies
 
     private struct CreditReply: Decodable {
         let walletAmount: Double?
@@ -294,8 +290,6 @@ enum MistralUsageService {
     static func money(_ wallet: ProviderUsage.CreditAmount) -> String {
         wallet.amount.formatted(Money.reportedStyle(wallet.currency))
     }
-
-    // MARK: - Requests
 
     private static func request(_ url: URL, cookies: Cookies, accept: String) -> URLRequest {
         var request = URLRequest(url: url)

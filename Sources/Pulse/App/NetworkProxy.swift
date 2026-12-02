@@ -41,10 +41,9 @@ enum NetworkProxyMode: String, CaseIterable, Codable, Identifiable, Sendable {
 
 /// Whether macOS has a proxy switched on, read from its current settings.
 enum SystemProxy {
-    /// Any of the HTTP, HTTPS or SOCKS proxies, or automatic configuration —
-    /// a PAC file or discovery. A PAC file may still send a host directly;
-    /// that is its own rule, the proxy app's, and not a direct connection
-    /// Pulse chose.
+    /// Any of the HTTP, HTTPS or SOCKS proxies, or automatic configuration (a
+    /// PAC file or discovery). A PAC file may still send a host directly; that
+    /// is the proxy app's rule, not a direct connection Pulse chose.
     static func isOn(in settings: [String: Any]) -> Bool {
         let switches = [
             kCFNetworkProxiesHTTPEnable as String,
@@ -113,8 +112,7 @@ struct NetworkProxySettings: Codable, Equatable, Sendable {
     /// means for a child.
     ///
     /// **No proxy clears the shell's too.** A helper launched from a terminal
-    /// inherits whatever proxy that shell exported, and "no proxy" that still
-    /// sent a helper through one would be the setting not doing what it says.
+    /// inherits that shell's exported proxy, which "no proxy" must not honour.
     func processEnvironment(over base: [String: String]) -> [String: String]? {
         var environment = base
         switch mode {

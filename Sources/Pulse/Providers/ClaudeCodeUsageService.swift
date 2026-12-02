@@ -1,27 +1,20 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-/// Reads Claude Code's usage.
+/// The main route is the account's usage endpoint, reached with the OAuth
+/// credentials Claude Code stored in the login keychain. It answers with every
+/// limit at once (5-hour, weekly, per-model weekly) whenever asked.
 ///
-/// The main route is the account's own usage endpoint, reached with the OAuth
-/// credentials Claude Code already stored in the login keychain. It answers
-/// with every limit at once — the 5-hour session window, the weekly window,
-/// and any per-model weekly limits — and it answers whenever asked, rather
-/// than only while a session happens to be running.
+/// Without a usable token it falls back to what `StatusLineHook` last
+/// captured. That route is documented and needs no credentials, but it is a
+/// push: figures arrive only after a response, so between sessions the reading
+/// ages, hence `.stale`.
 ///
-/// When there is no usable token, it falls back to whatever `StatusLineHook`
-/// last captured. That route is officially documented and needs no
-/// credentials, but it is a push: Claude Code only hands over figures after a
-/// response, so between sessions the reading ages. Hence `.stale`, rather than
-/// passing an old number off as current.
-///
-/// The endpoint isn't public API — it is what Claude Code itself calls — so it
-/// can change without notice, which is the other reason the status line route
-/// is kept rather than deleted.
+/// The endpoint is what Claude Code itself calls, not public API, so it can
+/// change without notice; that is the other reason the status line route stays.
 struct ClaudeCodeUsageService: Sendable {
     var keychainService = "Claude Code-credentials"
 
-    /// Where the CLI keeps credentials when it isn't using the keychain.
     var credentialsFile: URL = URL(fileURLWithPath: NSHomeDirectory())
         .appending(path: ".claude/.credentials.json")
 
@@ -29,15 +22,12 @@ struct ClaudeCodeUsageService: Sendable {
 
     var cacheFile: URL = StatusLineHook.cacheFile
 
-    /// Past this, a status line reading is labelled as old rather than live. A
-    /// session refreshes it after every response, so anything beyond a few
-    /// minutes means the session has gone quiet.
+    /// Past this, a status line reading is labelled old: a session refreshes it
+    /// after every response.
     var freshFor: TimeInterval = 10 * 60
 
-    /// An account Pulse signed in to itself, read with the token it holds for
-    /// it. There is no route to choose here: the status-line fallback and the
-    /// stored CLI login both belong to whichever account the CLI is signed in
-    /// to, which is not this one.
+    /// An account Pulse signed in to itself. No route to choose: the status
+    /// line and stored CLI login belong to the CLI's account, not this one.
     func fetch(account: AccountKey, token: String) async -> ProviderUsage {
         await endpointUsage(account: account, token: token).recording(.endpoint)
     }
@@ -53,19 +43,16 @@ struct ClaudeCodeUsageService: Sendable {
     func fetch(source: UsageSource = .automatic) async -> ProviderUsage {
         switch source {
         case .tooling:
-            // Pinned to the status line, so a missing reading is reported as
-            // such rather than quietly answered from somewhere else.
-            // Pinned here, the endpoint is never tried — so a stored token
-            // says nothing about whether it still works, and calling it
-            // expired would be a guess about something this route never asked.
+            // Pinned: a missing reading is reported, not answered from elsewhere.
+            // The endpoint is never tried, so calling a stored token expired
+            // would be a guess.
             return (readCapturedUsage()
                 ?? .unavailable(.claudeCode, reason: StatusLineHook.isInstalled ? .awaitingResponse : .notConnected))
                 .recording(.statusLine)
 
         case .desktopApp:
-            // Pinned here for the same reason as the other two: a failure is
-            // reported rather than quietly answered from somewhere else. It is
-            // reached explicitly here, so a keychain prompt is allowed.
+            // Pinned: a failure is reported. Reached explicitly, so a keychain
+            // prompt is allowed.
             return await ClaudeDesktopSession.usage(for: AccountKey(.claudeCode)).recording(.desktopSession)
 
         case .endpoint:
@@ -75,10 +62,8 @@ struct ClaudeCodeUsageService: Sendable {
             return await endpointUsage(account: AccountKey(.claudeCode), token: token).recording(.endpoint)
 
         case .automatic, .apiKey, .browserSession, .savedLogin, .pulseSignIn:
-            // Read once. Both answers come out of the same blob: an expired
-            // token is still evidence of a login, and asking twice means
-            // spawning `security` twice a pass — which is the thing the read
-            // was pulled out of the loop to stop.
+            // Read once: both answers come from one blob (an expired token is
+            // still evidence of a login) and each read spawns `security`.
             let credentials = await storedCredentials()
             let hadCredentials = credentials != nil
             var attempts: [ConnectionDiagnostic.Attempt] = []
@@ -90,9 +75,7 @@ struct ClaudeCodeUsageService: Sendable {
                     attempts.append(.init(route: .endpoint, state: .unavailable(.claudeLoginExpired)))
                     break // fall through to the desktop session, then the status line
                 case .failed(let reason):
-                    // A network stumble shouldn't hide a perfectly good
-                    // captured reading, so prefer that and keep the error in
-                    // reserve.
+                    // A network stumble should not hide a good captured reading.
                     var failure = ProviderUsage.unavailable(.claudeCode, reason: reason).recording(.endpoint)
                     if let capture = readCapturedUsage() {
                         return capture.recording(.statusLine, after: failure.attempts)
@@ -108,14 +91,11 @@ struct ClaudeCodeUsageService: Sendable {
                 )))
             }
 
-            // **Before the status line, not after it.** That route is a push:
-            // it only moves while a session runs, and a Mac driven through the
-            // desktop app never renders a status line at all — so what it
-            // holds can be a day old and still pass, which is exactly how a
-            // panel came to sit on yesterday's figures with a refresh button
-            // that appeared to do nothing. A live reading outranks a captured
-            // one; the capture keeps its turn when there is no live reading to
-            // be had. Silent only — see `attemptIfAlreadyPermitted`.
+            // **Before the status line.** That route is a push that only moves
+            // while a session runs, and a Mac driven through the desktop app
+            // never renders a status line, so the panel sat on yesterday's
+            // figures with a refresh button that did nothing. Live outranks
+            // captured. Silent only; see `attemptIfAlreadyPermitted`.
             if let desktop = await ClaudeDesktopSession.attemptIfAlreadyPermitted(for: AccountKey(.claudeCode)) {
                 if desktop.compatible, case .live = desktop.usage.state {
                     return desktop.usage.recording(.desktopSession, after: attempts)
@@ -132,8 +112,6 @@ struct ClaudeCodeUsageService: Sendable {
             return failure
         }
     }
-
-    // MARK: - The usage endpoint
 
     private enum HTTPOutcome {
         case success(ProviderUsage)
@@ -159,13 +137,10 @@ struct ClaudeCodeUsageService: Sendable {
                     guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                         return .failed(.unreadableReply)
                     }
-                    // **Whatever is already known, and no waiting.** Awaiting
-                    // the profile call held the usage reading for as long as
-                    // that request took — measured at 3.2s against a slow
-                    // reply, on every launch and once per account every six
-                    // hours. The figures had already arrived and parsed. So
-                    // the plan is taken from the cache, and a miss is filled
-                    // in for the next pass rather than paid for on this one.
+                    // **No waiting for the plan.** Awaiting the profile call held
+                    // the already-parsed usage reading for 3.2s against a slow
+                    // reply, at every launch and every six hours per account.
+                    // The plan comes from the cache; a miss fills in next pass.
                     let plan = await ClaudePlan.shared.cached(for: account)
                     await ClaudePlan.shared.refreshIfStale(for: account, token: token)
                     return .success(Self.parse(root, for: account, plan: plan))
@@ -189,8 +164,8 @@ struct ClaudeCodeUsageService: Sendable {
 
     private static let retryLimit = 2
 
-    /// A proxy or VPN dropping a connection shows up as `-1005`, which
-    /// retrying usually clears. Same point as in `CodexUsageService`.
+    /// A proxy or VPN dropping a connection shows up as `-1005`, which retrying
+    /// usually clears (as in `CodexUsageService`).
     private static func isWorthRetrying(_ error: Error) -> Bool {
         guard let urlError = error as? URLError else { return false }
         return [
@@ -199,33 +174,23 @@ struct ClaudeCodeUsageService: Sendable {
         ].contains(urlError.code)
     }
 
-    // MARK: - Credentials
-
     private func loadAccessToken() async -> String? {
         await storedCredentials().flatMap(Self.unexpiredAccessToken)
     }
 
-    /// The blob as stored, expired or not.
-    ///
-    /// Kept apart from `loadAccessToken` because the two answer different
-    /// questions: "is there a usable token" and "is this person signed in at
-    /// all". Reading only the first cannot tell an expired login from no login,
-    /// which is the whole distinction the card is trying to draw.
+    /// Apart from `loadAccessToken`: "usable token" and "signed in at all"
+    /// differ, and only this tells an expired login from no login.
     private func storedCredentials() async -> [String: Any]? {
         if let kept = await readKeychainCredentials() { return kept }
         return readCredentialsFile()
     }
 
-    /// The credentials blob Claude Code stores, or nil if it can't be read.
-    ///
-    /// Shelling out to `security` keeps this to the same access the CLI itself
-    /// uses. The first read can raise a permission prompt, and **a prompt
-    /// nobody answers must not hold the pass**: the read goes through
-    /// `BoundedProcess`, off the cooperative pool and ended at
-    /// `keychainDeadline` — long enough for a person to read the prompt and
-    /// click, short of `UsageStore`'s own watchdog. A refused or unanswered
-    /// prompt degrades to the credentials file and then the status line,
-    /// rather than freezing every provider's refresh behind it.
+    /// Shelling out to `security` keeps this to the CLI's own access. The first
+    /// read can raise a permission prompt, and **a prompt nobody answers must
+    /// not hold the pass**: the read runs through `BoundedProcess` and ends at
+    /// `keychainDeadline`, long enough to click, short of `UsageStore`'s
+    /// watchdog. A refused or unanswered prompt degrades to the credentials
+    /// file, then the status line.
     private func readKeychainCredentials() async -> [String: Any]? {
         guard !Self.keychainPaused() else { return nil }
         let result = await BoundedProcess.run(
@@ -240,10 +205,8 @@ struct ClaudeCodeUsageService: Sendable {
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
-    /// How long a keychain read may wait, permission prompt included.
     static let keychainDeadline: TimeInterval = 60
-    /// How long the keychain is left alone after a read ran out of time: a
-    /// prompt nobody answered is not put up again at every pass.
+    /// After a timed-out read, so an unanswered prompt is not re-raised every pass.
     static let keychainPause: TimeInterval = 30 * 60
 
     private static let keychainLock = NSLock()
@@ -268,9 +231,8 @@ struct ClaudeCodeUsageService: Sendable {
             let token = oauth["accessToken"] as? String
         else { return nil }
 
-        // Expiry is in milliseconds. Nothing here renews the token, so an
-        // expired one counts as absent rather than being spent on a call that
-        // can only come back 401.
+        // Expiry is in milliseconds. Nothing renews the token, so an expired
+        // one counts as absent rather than costing a 401.
         if let expiresAt = number(oauth["expiresAt"]),
            Date(timeIntervalSince1970: expiresAt / 1000) <= Date() {
             return nil
@@ -279,42 +241,26 @@ struct ClaudeCodeUsageService: Sendable {
         return token
     }
 
-    // MARK: - The plan
-
-    /// The plan's name, which the usage reply does not carry.
-    ///
-    /// **A second endpoint, and so a second request** — `GET /api/oauth/profile`,
-    /// the same one the CLI uses to know whose account it is on. It is asked
-    /// rarely rather than every pass: a subscription changes about as often as
-    /// a person changes their mind about paying for one, while the refresh loop
-    /// comes round every few minutes.
-    ///
-    /// Only the plan-shaped fields are read. The same reply carries the
-    /// account's name, its email address and its organisation's identifiers,
-    /// which are the user's and no use to Pulse — the same rule Antigravity's
-    /// `GetUserStatus` call follows.
+    /// The plan's name, which the usage reply does not carry. **A second
+    /// request**, `GET /api/oauth/profile`, asked rarely since a subscription
+    /// changes far less often than the refresh loop runs. Only plan-shaped
+    /// fields are read, not the account's name, email or organisation ids.
     actor ClaudePlan {
         static let shared = ClaudePlan()
 
-        /// Long enough that this is a handful of requests a day, short enough
-        /// that an upgrade shows up the same session.
+        /// A handful of requests a day, yet an upgrade shows up the same session.
         private static let freshFor: TimeInterval = 6 * 3600
 
         private var known: [String: (name: String?, at: Date)] = [:]
-        /// Accounts with a request already out, so two passes cannot send two.
         private var asking: Set<String> = []
 
-        /// What is known now. Never waits, never asks.
         func cached(for account: AccountKey) -> String? { known[account.id]?.name }
 
-        /// Asks again when what is known has aged out, without anyone waiting
-        /// for the answer.
         func refreshIfStale(for account: AccountKey, token: String) {
             if let seen = known[account.id], Date().timeIntervalSince(seen.at) < Self.freshFor {
                 return
             }
-            // Claimed before the request goes out, so a second pass arriving
-            // while this one is in flight does not send another.
+            // Claimed before the request, so a second pass does not send another.
             guard !asking.contains(account.id) else { return }
             asking.insert(account.id)
 
@@ -326,8 +272,7 @@ struct ClaudeCodeUsageService: Sendable {
         }
 
         private func remember(_ name: String?, for account: AccountKey) {
-            // A failure is remembered too — the plan is a nicety and must never
-            // cost the usage reading a retry every pass.
+            // A failure is remembered too: the plan is a nicety, no retry every pass.
             known[account.id] = (name, Date())
             asking.remove(account.id)
         }
@@ -345,30 +290,22 @@ struct ClaudeCodeUsageService: Sendable {
                   let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             else { return nil }
 
-            // The one moment this can be asked: the desktop route needs to
-            // know whose account the CLI is on, and by the time it asks, the
-            // token that would answer has expired. See `ClaudeAccountIdentity`.
+            // The one moment this can be asked: by the time the desktop route
+            // needs the CLI's account, the token has expired. See
+            // `ClaudeAccountIdentity`.
             ClaudeAccountIdentity.remember(ClaudeAccountIdentity.fingerprint(fromProfile: root))
 
             return planName(from: root)
         }
 
-        /// The name on the plan, from the tier the account is rate limited at.
-        ///
-        /// `subscription_type` first where a reply carries it; otherwise
-        /// `rate_limit_tier`, which is where the multiplier lives — a Max plan
-        /// is sold as 5× or 20× and the two are different products, so the
-        /// figure belongs in the name. Anything unfamiliar is passed through
-        /// tidied rather than blanked: an unknown name still beats none, and
-        /// it is the only clue left when a new tier appears.
+        /// `subscription_type` first where present; otherwise `rate_limit_tier`,
+        /// which holds the multiplier (Max 5× vs 20× are different products).
+        /// Unfamiliar names are passed through tidied.
         nonisolated func planName(from root: [String: Any]) -> String? {
             let organization = root["organization"] as? [String: Any]
 
             let tier = (organization?["rate_limit_tier"] as? String)?.lowercased()
-            // The multiplier only ever lives on the tier, so it is read first
-            // and kept whichever name wins: a Max 5x and a Max 20x are
-            // different products, and a stated "max" that dropped the figure
-            // would be the less useful of the two answers.
+            // The multiplier lives only on the tier; keep it whichever name wins.
             let multiplier = tier.flatMap { t in ["20x", "5x"].first { t.hasSuffix("_" + $0) } }
 
             if let stated = (organization?["subscription_type"] as? String)
@@ -396,7 +333,6 @@ struct ClaudeCodeUsageService: Sendable {
             return multiplier.map { "\(base) \($0)" } ?? base
         }
 
-        /// `claude_max` reads as a field name; "Claude Max" reads as a plan.
         nonisolated private func tidy(_ raw: String) -> String {
             raw.split(whereSeparator: { $0 == "_" || $0 == "-" })
                 .map { $0.prefix(1).uppercased() + $0.dropFirst() }
@@ -404,20 +340,16 @@ struct ClaudeCodeUsageService: Sendable {
         }
     }
 
-    // MARK: - Parsing
-
-    /// Internal rather than private because the desktop route answers with
-    /// the very same shape — `limits[]` carrying `kind`/`percent`/`severity`/
-    /// `resets_at`/`scope`, with the older top-level pair behind it — and two
-    /// readers of one payload is two chances to disagree about what a window
-    /// is. See `ClaudeDesktopSession`.
+    /// Internal because the desktop route answers with the same shape
+    /// (`limits[]` with `kind`/`percent`/`severity`/`resets_at`/`scope`, the
+    /// older top-level pair behind it); two readers could disagree about a
+    /// window. See `ClaudeDesktopSession`.
     static func parse(
         _ root: [String: Any],
         for account: AccountKey,
         plan: String? = nil
     ) -> ProviderUsage {
-        // `limits` is the fuller answer: it carries per-model windows too,
-        // which the top-level `five_hour`/`seven_day` fields don't.
+        // `limits` also carries per-model windows, unlike `five_hour`/`seven_day`.
         var windows = (root["limits"] as? [[String: Any]] ?? []).compactMap(window(fromLimit:))
 
         if windows.isEmpty {
@@ -452,8 +384,7 @@ struct ClaudeCodeUsageService: Sendable {
         return usage
     }
 
-    /// The week's split by product, `seven_day_breakdown`, when the reply
-    /// carries one (`ProductShare`, #113).
+    /// `seven_day_breakdown` when present (`ProductShare`, #113).
     static func productShare(in root: [String: Any]) -> ProductShare? {
         guard
             let breakdown = root["seven_day_breakdown"] as? [String: Any],
@@ -481,8 +412,6 @@ struct ClaudeCodeUsageService: Sendable {
             return nil
         }
 
-        // A scoped limit names the model it applies to; an unscoped one covers
-        // the whole account.
         let scope = ((limit["scope"] as? [String: Any])?["model"] as? [String: Any])?["display_name"] as? String
 
         return UsageWindow(
@@ -496,20 +425,14 @@ struct ClaudeCodeUsageService: Sendable {
         )
     }
 
-    /// Whether Claude Code says this limit is spent.
+    /// `severity`'s vocabulary is loosely documented, so anything not plainly
+    /// fine counts as spent (erring towards "blocked"). `locked_reason` is
+    /// unambiguous.
     ///
-    /// `severity` is the provider's own judgement and only its vocabulary is
-    /// documented loosely, so anything that isn't plainly fine is treated as
-    /// spent rather than guessed at — an unknown value erring towards "you're
-    /// blocked" is the safer way to be wrong. `locked_reason` is unambiguous.
-    ///
-    /// **A warning is not a block.** Claude Code raises `severity` to
-    /// `warning` while a limit still has room — observed at 76% used on a
-    /// scoped weekly limit — and the catch-all read that as spent: a full,
-    /// deep exhausted-red ring and a red figure beside it, for a limit with a
-    /// quarter left. Spent has to stay the state the provider actually
-    /// reports, or the one reading the app exists to give is the one that
-    /// cries wolf. Anything still unrecognised errs the old way.
+    /// **A warning is not a block.** `severity` becomes `warning` while a limit
+    /// still has room (observed at 76% used on a scoped weekly limit); the
+    /// catch-all drew a full exhausted-red ring for a limit with a quarter
+    /// left. Spent must stay what the provider reports.
     private static func isSpent(_ limit: [String: Any]) -> Bool {
         if limit["locked_reason"] != nil, !(limit["locked_reason"] is NSNull) { return true }
 
@@ -526,8 +449,6 @@ struct ClaudeCodeUsageService: Sendable {
     private static func number(_ value: Any?) -> Double? {
         (value as? Double) ?? (value as? Int).map(Double.init) ?? (value as? NSNumber)?.doubleValue
     }
-
-    // MARK: - The status line fallback
 
     private func readCapturedUsage() -> ProviderUsage? {
         guard
@@ -552,29 +473,21 @@ struct ClaudeCodeUsageService: Sendable {
         )
     }
 
-    /// Why there is nothing to show, told apart properly.
-    ///
-    /// "Sign in to Claude Code" is wrong for someone who *is* signed in and
-    /// whose saved token merely went stale — which is the common case, since it
-    /// expires in hours and only Claude Code itself renews it. Saying that to
-    /// them sends them to re-authenticate something that isn't broken.
+    /// "Sign in to Claude Code" is wrong for someone signed in whose saved
+    /// token went stale, the common case since it expires in hours and only
+    /// Claude Code renews it.
     private func capturedUsageProblem(hadCredentials: Bool) -> ProviderUsage.Unavailability {
         if StatusLineHook.isInstalled { return .awaitingResponse }
         return hadCredentials ? .claudeLoginExpired : .claudeSignInRequired
     }
 
-    /// The windows Claude Code hands to the status line. Each can be absent on
-    /// its own, and Claude Code drops one once it has reset, so a missing
-    /// entry is normal rather than an error.
+    /// Each window can be absent; Claude Code drops one once it has reset.
     ///
-    /// **A window whose reset time has passed is dropped, not aged.** This is
-    /// a push, not a pull: the figures only move while a session runs, so a
-    /// Mac that hasn't run Claude Code since yesterday is still holding
-    /// yesterday's blob — and a five-hour window in it reset long ago. Shown
-    /// with an "as of" line it still reads as a limit you are inside, when in
-    /// truth it is a number about a window that no longer exists. `UsageCache`
-    /// has had this rule from the start; this route is the other place an old
-    /// reading can come from, and it went without.
+    /// **A window whose reset time has passed is dropped, not aged.** The
+    /// figures only move while a session runs, so yesterday's blob holds a
+    /// five-hour window that reset long ago; with an "as of" line it would
+    /// still read as a limit you are inside. `UsageCache` has this rule; this
+    /// route is the other source of old readings.
     private static func capturedWindows(from limits: [String: Any], now: Date = Date()) -> [UsageWindow] {
         let known: [(key: String, kind: UsageWindow.Kind, seconds: Int)] = [
             ("five_hour", .fiveHour, 5 * 3600),

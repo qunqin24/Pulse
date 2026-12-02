@@ -9,7 +9,6 @@ import Foundation
 /// field into a token count. A missing key stays `nil`; a record is only built
 /// when the store named a model and a real timestamp.
 enum EditorLog {
-    // MARK: - JSON
 
     /// Parses a JSON object out of a string a log field carries as text.
     ///
@@ -61,8 +60,6 @@ enum EditorLog {
         return nil
     }
 
-    // MARK: - Counts
-
     /// The first key that carries a whole count, preferring a positive one.
     ///
     /// Some objects list the same quantity twice under different spellings,
@@ -95,8 +92,6 @@ enum EditorLog {
         SHA256.hash(data: data).map { String(format: "%02x", Int($0)) }.joined()
     }
 
-    // MARK: - Models
-
     /// A model id with a gateway's provider prefix removed.
     ///
     /// CommandCode and ZCode write `provider/model`; Pulse's price table is
@@ -114,8 +109,6 @@ enum EditorLog {
     static func project(_ path: String?) -> String? {
         AgentLogIO.text(path)
     }
-
-    // MARK: - Timestamps
 
     /// A `Date` from an epoch value whose unit the schema fixes per branch.
     ///
@@ -159,8 +152,6 @@ enum EditorLog {
         }
     }()
 
-    // MARK: - Records
-
     /// Builds one normalized record, in one place.
     ///
     /// `unclassifiedTokens` carries a total the store reported without saying
@@ -195,8 +186,6 @@ enum EditorLog {
             isPartial: isPartial
         )
     }
-
-    // MARK: - Combining a reported usage object
 
     /// One usage object reduced to Pulse's four disjoint buckets.
     struct UsageParts {

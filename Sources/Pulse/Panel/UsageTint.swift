@@ -5,10 +5,9 @@ import SwiftUI
 extension UsageWindow {
     /// Colour for how much of a limit is gone.
     ///
-    /// Rings and bars used to be drawn in each provider's brand colour, which
-    /// read as a status even though it never was one: Claude Code's orange-red
-    /// looked like a warning at 3% used. Colour here means one thing only —
-    /// how close this limit is to running out.
+    /// Colour here means one thing only: how close this limit is to running out.
+    /// Brand colours were dropped because they read as a status (Claude Code's
+    /// orange-red looked like a warning at 3% used).
     /// **No default for `warningAt`.** Where red begins is a setting now, and
     /// a default here is how one ring on the panel comes to disagree with the
     /// one beside it — silently, and only for whoever moved the figure.
@@ -74,23 +73,15 @@ enum UsageTint {
 
 /// A colour someone has chosen for one account's ring, stored as hex.
 ///
-/// **The default is no colour at all**, and should stay that way. Colour on
-/// these rings means how much of a limit is gone; giving a ring a fixed hue
-/// takes that reading away, which is what the app is for. It was how the rings
-/// worked once — each provider in its own brand colour — and it read as a
-/// status it never was: Claude Code's orange-red looked like a warning at 3%
-/// used. So this is an option, off unless asked for.
+/// **The default is no colour at all**, and should stay that way: a fixed hue
+/// takes away the reading of how much of a limit is gone. Off unless asked for.
 ///
 /// A spent limit still shows the spent colour whatever is chosen. Being
 /// blocked is not a matter of taste.
 ///
-/// Free rather than a fixed palette, because eight swatches is not a choice —
-/// and the eight had to be legible on both the panel's black and on Liquid
-/// Glass, which is a constraint on *us*, not on the person picking. Anything
-/// can be chosen; `RingTint.suggestions` is only a starting point.
+/// Free rather than a fixed palette; `RingTint.suggestions` is only a starting point.
 enum RingTint {
     /// A few that read at ring size on both surfaces, offered as a start.
-    /// Not a limit — the colour well takes anything.
     static let suggestions: [Color] = [
         Color(red: 0.25, green: 0.60, blue: 1.00),
         Color(red: 0.70, green: 0.50, blue: 1.00),
@@ -180,13 +171,10 @@ extension Color {
 
 /// How full a limit has to be before the panel draws it in the warning colour.
 ///
-/// Through the environment rather than down the initializers. It is one number
-/// that every ring, bar and figure on the panel has to agree on, and the
-/// alternative is a field in `RailEntry`, another in the dock's item, and a
-/// seventeenth argument to a `UsageRingView` initializer that already had to be
-/// lifted out of `body` to fit the compiler's type-checking budget. It is not a
-/// layout input either, so it has no business in `PanelMetrics` beside the
-/// scale.
+/// Through the environment rather than the initializers: every ring, bar and
+/// figure must agree on this one number, and another argument would push
+/// `UsageRingView`'s initializer past the compiler's type-checking budget. It is
+/// not a layout input, so it does not belong in `PanelMetrics`.
 private struct UsageWarningThresholdKey: EnvironmentKey {
     static let defaultValue = UsageTint.warningThreshold
 }

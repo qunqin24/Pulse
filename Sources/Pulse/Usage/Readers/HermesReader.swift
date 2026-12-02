@@ -18,33 +18,20 @@ import Foundation
 /// per-model table explains is emitted per model and **never** re-emitted from
 /// the session row; every other session is emitted once from its own totals.
 ///
-/// **Input is only split when there is no cache to collide with.** Hermes
-/// writes input, output, cache-read, cache-write and reasoning as separate
-/// integer columns, but the schema does **not** establish whether
-/// `input_tokens` already contains the cache read. Summing them would assume a
-/// disjointness nobody proved, and moving the cache to `unclassifiedTokens`
-/// while also counting the full input would double it just the same.
+/// **Input is only split when there is no cache to collide with.** The schema
+/// does **not** establish whether `input_tokens` already contains the cache
+/// read, so the two are never summed. With no cache reported the input is
+/// fresh input; with a non-zero cache the input is carried as **unclassified**
+/// and the cache columns are not added. That may undercount, never double.
 ///
-/// So: with no cache reported the input is unambiguous and is classified as
-/// fresh input; with a non-zero cache the reported input is carried as
-/// **unclassified real work** and the cache columns are not added at all. That
-/// total is never double counted, even though it may leave out tokens the
-/// schema does not relate.
+/// **Reasoning is not added to output either:** `reasoning_tokens` may already
+/// be inside `output_tokens`. There is no total column to reconcile against.
 ///
-/// **Reasoning is not added to output either.** The schema does not establish
-/// whether `reasoning_tokens` is already part of `output_tokens` (the usual
-/// arrangement), so folding it in could double it; the reported output column
-/// is taken as the output and reasoning is left out rather than summed.
-/// There is no total column, so there is no remainder to reconcile.
+/// A positive cache or reasoning figure makes the record a **known subset**,
+/// marked `isPartial`; the flag changes no count.
 ///
-/// A positive cache or reasoning figure means the record is a **known subset**
-/// and is marked `isPartial`; a session with neither reports all four kinds and
-/// is not marked. The flag adds and changes nothing.
-///
-/// **Nothing here is invented.** `billing_provider`, `message_count`, titles
-/// and workspaces are read by no field of the record or are irrelevant to
-/// Pulse's own pricing; the raw provider string is kept only as part of the
-/// deduplication identity so two provider groups of one session stay distinct.
+/// `billing_provider` is not priced; it is kept only in the deduplication
+/// identity so two provider groups of one session stay distinct.
 enum HermesReader {
     /// The default database, every profile database, and the Windows
     /// candidates. `profiles/` itself is watched while it holds no profiles,
@@ -84,8 +71,6 @@ enum HermesReader {
                     : lhs.timestamp < rhs.timestamp
             }
     }
-
-    // MARK: - One database
 
     private static func read(_ file: URL) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database in
@@ -216,8 +201,6 @@ enum HermesReader {
         sessions.compactMap { id, session in
             guard !covered.contains(id) else { return nil }
             guard let started = session.startedAt, let model = AgentLogIO.text(session.model) else {
-                // No stated start and no stated model: nothing to bucket the
-                // tokens under, and no timestamp or model is fabricated.
                 return nil
             }
             return Self.record(
@@ -234,16 +217,8 @@ enum HermesReader {
         }
     }
 
-    /// One aggregate record from the reported columns.
-    ///
-    /// **The input/cache relationship is unproven, so it is never summed.**
-    /// With no cache reported the input is the only input counter and is
-    /// classified as fresh input. With a non-zero cache the reported input is
-    /// carried as `unclassifiedTokens` and the cache columns are dropped:
-    /// adding them beside the input would count them twice if the input
-    /// already holds them, and moving them to unclassified and *also* keeping
-    /// the full input is the same double count. A cache-only reading with no
-    /// input counter carries no input evidence, so nothing is emitted for it.
+    /// One aggregate record, applying the cache and reasoning rules in the type
+    /// documentation. A cache-only reading (no input, no output) emits nothing.
     private static func record(
         at date: Date,
         model: String,
@@ -255,19 +230,12 @@ enum HermesReader {
         sessionID: String,
         deduplicationID: String
     ) -> AgentUsageRecord? {
-        // `output` is the reported output column; a separate reasoning column
-        // is not added to it, because it may already be inside it.
         let hasCache = cacheRead > 0 || cacheWrite > 0
         let tally = hasCache
             ? TokenTally(output: output)
             : TokenTally(input: input, output: output)
         let unclassified = hasCache ? input : 0
         guard tally.total + unclassified > 0 else { return nil }
-        // A positive cache or reasoning figure is the ambiguity: the cache is
-        // not added beside an input that may already hold it, and reasoning is
-        // not added beside an output that may already hold it. The record is
-        // therefore a known subset, marked so the summary can say so. With no
-        // cache and no reasoning the four kinds are complete reported data.
         let isPartial = hasCache || reasoning > 0
         return DatabaseReaderSupport.record(
             at: date,

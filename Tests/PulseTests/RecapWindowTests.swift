@@ -21,8 +21,6 @@ struct RecapWindowTests {
 
     private static func month(_ year: Int, _ month: Int) -> Recap.Period { .month(year: year, month: month) }
 
-    // MARK: - Which periods
-
     @Test("Months run from the earliest record to now, newest first")
     func offeredMonths() {
         let months = RecapPeriods.months(earliest: Self.at(2026, 7, 20), now: Self.at(2026, 10, 5), calendar: Self.calendar)
@@ -48,8 +46,6 @@ struct RecapWindowTests {
         let years = RecapPeriods.years(earliest: Self.at(2024, 12, 31), now: Self.at(2026, 10, 5), calendar: Self.calendar)
         #expect(years == [.year(2026), .year(2025), .year(2024)])
     }
-
-    // MARK: - Which one it opens on
 
     @Test("The first seven days open on the month that just ended; after that, the running one")
     func defaultMonth() {
@@ -109,8 +105,6 @@ struct RecapWindowTests {
         #expect(Recap.Period(key: "2026") == .year(2026))
         #expect(Recap.Period(key: "soon") == nil)
     }
-
-    // MARK: - The price
 
     @Test("Nothing typed is no price, and so is zero")
     func emptyPrice() {
@@ -192,8 +186,6 @@ struct RecapWindowTests {
         #expect(!settings.wantsUsageAlerts, "and no reading is tracked for it")
     }
 
-    // MARK: - Where records begin
-
     @Test("Statistics are not records of this Mac, and a bogus date cannot offer hundreds of months")
     func earliestRecord() {
         func ledger(_ origin: UsageLedger.Origin, _ earliest: Date?) -> UsageLedger {
@@ -216,8 +208,6 @@ struct RecapWindowTests {
         )
         #expect(months.count == 6 * 12 + 10)
     }
-
-    // MARK: - The notification
 
     private let september = Recap.Period.month(year: 2026, month: 9)
 
@@ -281,8 +271,6 @@ struct RecapWindowTests {
         #expect(RecapNoticeRule.period(fromIdentifier: "acct|window|spent") == nil)
         #expect(RecapNoticeRule.period(fromIdentifier: "recap-ready-never") == nil)
     }
-
-    // MARK: - The window's own state
 
     @Test("With Token spend reading off the window reads nothing and says so")
     @MainActor
@@ -406,8 +394,6 @@ struct RecapWindowTests {
         #expect(model.offered.contains(.month(year: 2026, month: 9)))
         #expect(model.kind == .month)
     }
-
-    // MARK: - The keys
 
     @Test("← and → turn the page alone, and not while a field is being edited")
     @MainActor

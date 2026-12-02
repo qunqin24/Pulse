@@ -47,8 +47,6 @@ enum ZedUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let usage = root["current_usage"] as? [String: Any]

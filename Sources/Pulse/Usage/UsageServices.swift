@@ -1,27 +1,18 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-/// One account's request, closed over everything it needs.
-///
-/// Built on the main actor, at the start of a pass, so every setting and
-/// credential it depends on is read at that moment and the fetch itself
-/// touches no main-actor state. Run it from anywhere.
+/// One account's request, closed over everything it needs. Built on the main
+/// actor at the start of a pass, so settings and credentials are read then and
+/// the fetch itself touches no main-actor state.
 typealias UsageFetch = @Sendable () async -> ProviderUsage
 
-/// How `UsageStore` turns an account into a request.
-///
 /// **The store's only way of asking a provider.** The full pass and the
-/// per-account refresh both go through `fetch(for:key:)`, so there is one place
-/// that decides which service answers for which account. It is also the seam a
-/// test drives the scheduling through: the production `LiveUsageServices`
-/// talks to the real providers, a fake answers from memory.
+/// per-account refresh both go through `fetch(for:key:)`; tests drive the
+/// scheduling through a fake.
 @MainActor
 protocol UsageServiceFactory {
-    /// The credential Pulse holds for a provider, read from storage now.
-    ///
-    /// For a provider's own pane in Settings, which is reachable while its rail
-    /// slot is switched off — so its key is not in the store's launch-time
-    /// cache.
+    /// Read from storage now: a provider's Settings pane is reachable while its
+    /// rail slot is off, so its key is not in the store's launch-time cache.
     func storedKey(for provider: Provider) -> String?
 
     /// The request for one account, with `key` as the credential it is to use.
@@ -32,7 +23,6 @@ protocol UsageServiceFactory {
     func fetch(for account: AccountKey, key: String?) -> UsageFetch
 }
 
-/// The real providers.
 @MainActor
 final class LiveUsageServices: UsageServiceFactory {
     private let settings: AppSettings
@@ -57,8 +47,7 @@ final class LiveUsageServices: UsageServiceFactory {
         let provider = account.provider
         if provider == .pulseExtension {
             // Gone from the folder since it was listed: say so rather than
-            // leave the ring on a reading from a program that is not there
-            // any more.
+            // keep the ring on its last reading.
             let service = settings.pulseExtension(for: account).map(ExtensionUsageService.init(pulseExtension:))
             return { await service?.fetch() ?? .unavailable(account, reason: .extensionMissing) }
         }
@@ -73,7 +62,6 @@ final class LiveUsageServices: UsageServiceFactory {
             return { await Self.fetchAdded(account, claudeCode: claudeCode, codex: codex, grok: grok, grokBot: grokBot) }
         }
         guard let written = provider.handWritten else {
-            // A profiled provider: the fetch its own file built.
             guard let profile = provider.profile else { return { .unavailable(account, reason: .loading) } }
             let context = profileContext(for: provider, key: key)
             return { await profile.fetch(context) }
@@ -174,8 +162,7 @@ final class LiveUsageServices: UsageServiceFactory {
         }
     }
 
-    /// A self-hosted gateway's request, for any of its accounts: the address
-    /// and key are the account's own, read here on the main actor.
+    /// For any of a gateway's accounts: address and key are the account's own.
     private func gatewayFetch(for account: AccountKey, key: String?) -> UsageFetch {
         let address = settings.serverAddress(for: account)
         if account.provider == .newAPI {
@@ -186,9 +173,7 @@ final class LiveUsageServices: UsageServiceFactory {
         return { await service.fetch() }
     }
 
-    /// What a profiled provider's fetch is handed: the credential Pulse holds
-    /// for it and the address it is to be sent to, read here on the main
-    /// actor so the fetch itself touches no settings.
+    /// Read here on the main actor so the profiled fetch touches no settings.
     private func profileContext(for provider: Provider, key: String?) -> ProfileContext {
         let account = AccountKey(provider)
         var context = ProfileContext(
@@ -207,13 +192,9 @@ final class LiveUsageServices: UsageServiceFactory {
         return context
     }
 
-    /// Why a renewal failed, as the reading says it.
-    ///
-    /// **Only a refused login is signed out.** Every failure used to be, so a
-    /// dropped network, a 429 or a 5xx from the token endpoint asked the user
-    /// to sign in again and, since `.signedOut` takes no cached reading,
-    /// cleared what the ring was showing — over a login that was still good.
-    /// Those are now the ordinary transient reasons, which keep the cache.
+    /// **Only a refused login is signed out.** `.signedOut` takes no cached
+    /// reading, so mapping a dropped network, 429 or 5xx to it once cleared the
+    /// ring over a login that was still good; those are transient reasons.
     nonisolated static func renewalFailure(_ error: Error) -> ProviderUsage.Unavailability {
         switch error as? OAuthLogin.Failure {
         case .unreachable?: .unreachable
@@ -226,13 +207,8 @@ final class LiveUsageServices: UsageServiceFactory {
         }
     }
 
-    /// An account Pulse signed in to itself.
-    ///
-    /// Its token is renewed here when it is close to expiring, because nothing
-    /// else will: the CLI keeps its own login fresh, and this one is not that.
-    /// A renewal that fails leaves the account signed out rather than
-    /// reporting a network error — the remedy is the same either way, and it
-    /// is one the user can act on.
+    /// An account Pulse signed in to itself. Its token is renewed here, because
+    /// nothing else will: the CLI keeps only its own login fresh.
     private nonisolated static func fetchAdded(
         _ account: AccountKey,
         claudeCode: ClaudeCodeUsageService,
@@ -245,11 +221,9 @@ final class LiveUsageServices: UsageServiceFactory {
         }
 
         if !credentials.isFresh {
-            // Grok Bot lands in the `else` deliberately: `OAuthLogin` has no
-            // configuration for it, because its sign-in is not OAuth and no
-            // refresh endpoint was found in Cursor's own client. Its tokens
-            // run **sixty days** (measured), so signing in again twice a year
-            // is the honest answer rather than a renewal that cannot happen.
+            // Grok Bot always fails here deliberately: its sign-in is not
+            // OAuth and Cursor's client has no refresh endpoint. Its tokens run
+            // **sixty days** (measured), so the user signs in again.
             do {
                 credentials = try await OAuthLogin.refresh(credentials, for: account.provider)
             } catch {
@@ -260,8 +234,7 @@ final class LiveUsageServices: UsageServiceFactory {
             AccountCredentialStore.renewed(credentials, for: account)
         }
 
-        // Nothing else can be signed in to, so nothing else gets here —
-        // including every profiled provider.
+        // Nothing else can be signed in to, including every profiled provider.
         guard let written = account.provider.handWritten else {
             return .unavailable(account, reason: .loading)
         }

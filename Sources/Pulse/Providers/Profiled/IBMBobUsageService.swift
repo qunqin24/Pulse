@@ -125,8 +125,6 @@ enum IBMBobUsageService {
         return url
     }
 
-    // MARK: - Reading the replies
-
     struct Profile: Decodable {
         struct Instance: Decodable {
             struct Team: Decodable {

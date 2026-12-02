@@ -40,8 +40,6 @@ enum PoeUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// Poe writes the balance as a number, or as a numeric string.
     private struct Reply: Decodable {
         let points: Double?

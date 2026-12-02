@@ -69,7 +69,6 @@ final class BotAvatarEngine: @unchecked Sendable {
         self.bundle = bundle
     }
 
-    /// What the figure is doing, in the original's own words.
     enum State: String, Sendable {
         case idle, thinking, working, waiting, blocked, done
     }
@@ -99,7 +98,6 @@ final class BotAvatarEngine: @unchecked Sendable {
         }
     }
 
-    /// Lets go of a drawing's animator once it is gone.
     func forget(key: String) {
         queue.async {
             _ = self.forgetFunction?.call(withArguments: [key])
@@ -180,8 +178,6 @@ final class BotAvatarEngine: @unchecked Sendable {
         return path
     }
 
-    // MARK: - Fluffy
-
     /// Adds the coat and the pompoms to a frame, as the original's `paint.js`
     /// would paint them. Where one is not ready yet, the frame says so; where
     /// one cannot be drawn, that part stays flat.
@@ -219,7 +215,6 @@ final class BotAvatarEngine: @unchecked Sendable {
     private func sprite(box: CGRect, colour: SIMD3<UInt8>, hex: String, scale: Double, renderer: FluffyRenderer,
                         ramp: (SIMD3<UInt8>) -> [UInt8]?) -> FluffyImage? {
         guard box.width > 0, box.height > 0 else { return nil }
-        /// Radius of a mark's model, and the headroom for the top of a hop.
         let radius = 12.0, headroom = 1.12
         let aspect = (1000 * box.height / box.width).rounded() / 1000
         let unit = box.width / (2 * radius)
@@ -346,7 +341,6 @@ final class BotAvatarEngine: @unchecked Sendable {
         return mesh
     }
 
-    /// A typed array's contents, copied straight from its backing store.
     private static func typedArray<T>(_ value: JSValue?, of _: T.Type, type: JSTypedArrayType) -> [T]? {
         guard let value, let ref = value.jsValueRef, let context = value.context?.jsGlobalContextRef else { return nil }
         var exception: JSValueRef?

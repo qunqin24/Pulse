@@ -10,10 +10,10 @@ import Foundation
 /// your confidential information" prompt — it only needs to be able to read
 /// the files, which are the user's own.
 ///
-/// It exists because Devin's session token is kept there and nowhere else. The
+/// It exists because Devin's session token is kept there and nowhere else: the
 /// four values its API needs are in the browser's `localStorage` for
-/// `https://app.devin.ai`; the desktop app does not carry them (checked), and
-/// the alternative was asking people to paste a token out of developer tools.
+/// `https://app.devin.ai`, the desktop app does not carry them (checked), and
+/// the alternative was asking people to paste a token from developer tools.
 ///
 /// ## What a LevelDB actually is
 ///
@@ -30,11 +30,10 @@ import Foundation
 /// read here is: collect every entry from every file, keep the highest
 /// sequence per key, and drop the ones that turned out to be deletions.
 ///
-/// **The `MANIFEST` is deliberately not read.** It is the file that says which
-/// tables are live, and skipping it means an obsolete table left behind by a
-/// compaction is read as well. Sequence numbers already settle that — an old
-/// table's entries lose to the log's — and a manifest parser is a second
-/// format to get wrong for a case the ordering already handles.
+/// **The `MANIFEST` is deliberately not read.** It says which tables are live,
+/// so skipping it also reads an obsolete table left by a compaction; sequence
+/// numbers already settle that (an old table's entries lose to the log's), and a
+/// manifest parser is a second format to get wrong.
 ///
 /// **CRCs are not checked.** Bounds checks reject malformed framing and
 /// lengths; the origin filter restricts which keys may be returned. These
@@ -53,14 +52,11 @@ enum ChromiumLocalStorage {
     }
 
     /// The first browser that has anything for this origin, **the default one
-    /// first** — the same rule `BrowserCookies.present` follows and for the
-    /// same reason: the browser the user opens links with is where they are
-    /// actually signed in.
+    /// first**, as `BrowserCookies.present` does and for the same reason.
     ///
-    /// `accept` decides what counts as "anything", because a site can leave a
-    /// `localStorage` entry behind long after the session in it went stale;
-    /// finding that and stopping would hide a good session in the next
-    /// browser along.
+    /// `accept` decides what counts as "anything": a site can leave a stale
+    /// `localStorage` entry behind, and stopping there would hide a good session
+    /// in the next browser.
     static func find(
         origin: String,
         in browsers: [BrowserCookies.Browser] = present(),
@@ -96,8 +92,6 @@ enum ChromiumLocalStorage {
             .map { $0.appending(path: "Local Storage/leveldb") }
             .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
-
-    // MARK: - One origin's entries
 
     /// Chromium's own layout: a value's key is `_`, the origin, a zero byte,
     /// and then the script's key — with both the key and the value carrying a
@@ -148,8 +142,6 @@ enum ChromiumLocalStorage {
     }
 }
 
-// MARK: - The store itself
-
 /// A read-only LevelDB, enough of one to answer "what is in here".
 ///
 /// No iterator, no seek, no compaction, nothing written. Every entry in every
@@ -190,8 +182,6 @@ enum LevelDB {
         }
         return entries
     }
-
-    // MARK: - The write-ahead log
 
     private static let blockSize = 32_768
     /// 4 bytes of checksum, 2 of length, 1 of type.
@@ -352,8 +342,6 @@ enum LevelDB {
         guard offset == bytes.count else { return [] }
         return entries
     }
-
-    // MARK: - The sorted tables
 
     /// `0xdb4775248b80fb57`, the last eight bytes of every table.
     private static let magic: [UInt8] = [0x57, 0xfb, 0x80, 0x8b, 0x24, 0x75, 0x47, 0xdb]
@@ -551,8 +539,6 @@ enum LevelDB {
         return nil
     }
 
-    // MARK: - Reading numbers
-
     /// LevelDB's varint: seven bits a byte, little end first, high bit set
     /// while more follow. Capped at ten bytes, which is as long as a 64-bit
     /// one can be — without the cap a run of `0xff` walks the whole file.
@@ -577,8 +563,6 @@ enum LevelDB {
     }
 
 }
-
-// MARK: - Snappy
 
 /// Just enough Snappy to read a LevelDB block: the raw format, decompression
 /// only.

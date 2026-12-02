@@ -75,8 +75,6 @@ struct RecapTests {
         )
     }
 
-    // MARK: - Bounds
-
     @Test("A month holds its first and last day and nothing from either neighbour")
     func monthBounds() throws {
         let recap = Self.october([
@@ -151,8 +149,6 @@ struct RecapTests {
         #expect(none.tokens == 0)
     }
 
-    // MARK: - The previous period
-
     @Test("A month in progress is set against the same days of the month before")
     func previousIsAlignedToDate() {
         let recap = Self.october([
@@ -196,8 +192,6 @@ struct RecapTests {
         #expect(recap.previousTokens == nil)
     }
 
-    // MARK: - A year
-
     @Test("A year has twelve months, the days it has had, and last year's same days")
     func year() {
         let ledger = Self.ledger([
@@ -232,8 +226,6 @@ struct RecapTests {
         #expect(recap.end == Self.at(2026, 1, 1, 0))
         #expect(recap.months[11].tokens == 10)
     }
-
-    // MARK: - What is missing is nil
 
     @Test("Nothing priced means no money, and no cache saving")
     func unpriced() {
@@ -326,8 +318,6 @@ struct RecapTests {
         #expect(recap.tokens == 100)
         #expect(recap.agents.map(\.agent) == [.claudeCode])
     }
-
-    // MARK: - Time of day
 
     @Test("Hours, the peak and the late share come from the quarter-hours")
     func hours() throws {
@@ -491,8 +481,6 @@ struct RecapTests {
         #expect(recap.latestMinute == 22 * 60)
     }
 
-    // MARK: - Persona
-
     @Test("A persona is a plain majority of the tokens in a band, and not half of them")
     func personaThresholds() {
         func shape(_ fill: [(Int, Int)]) -> [Int] {
@@ -516,9 +504,7 @@ struct RecapTests {
         // 10:00-17:59.
         #expect(Recap.Persona.of(hours: shape([(17, 51), (20, 49)])) == .dayShift)
         #expect(Recap.Persona.of(hours: shape([(18, 60), (12, 40)])) == .allDay)
-        // Spread out.
         #expect(Recap.Persona.of(hours: shape([(7, 30), (13, 30), (19, 20), (23, 20)])) == .allDay)
-        // Nothing to read.
         #expect(Recap.Persona.of(hours: Array(repeating: 0, count: 24)) == nil)
         #expect(Recap.Persona.of(hours: [1, 2, 3]) == nil)
     }
@@ -530,8 +516,6 @@ struct RecapTests {
         let day = Self.october([Self.event(Self.at(2026, 10, 2, 11), 100)])
         #expect(day.persona == .dayShift)
     }
-
-    // MARK: - Cache
 
     @Test("Cache savings are cache reads at the input rate, less what they cost")
     func cacheSavings() throws {
@@ -626,8 +610,6 @@ struct RecapTests {
         let unclassified = UsageLedger(days: [day], earliest: day.date, unpricedModels: [], modelNames: [:], slots: [])
         #expect(Self.build(.month(year: 2026, month: 10), [.claudeCode: unclassified]).cacheHitRate == nil)
     }
-
-    // MARK: - Who, what, where
 
     @Test("Agents, models and projects rank heaviest first with shares of the whole")
     func shares() throws {
@@ -829,8 +811,6 @@ struct RecapTests {
         #expect(RecapFormat.calendar().identifier == .gregorian)
         #expect(RecapPeriods.earliest(in: [:]) == nil)
     }
-
-    // MARK: - The command
 
     @Test("--recap reads a day, a week, a month, a year, or nothing for this month")
     func probeArguments() {

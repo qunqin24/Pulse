@@ -50,8 +50,6 @@ enum ZenMuxUsageService {
         return reading(from: subscription, balance: balance, context: context)
     }
 
-    // MARK: - Reading the reply
-
     private struct Envelope<Payload: Decodable>: Decodable {
         let success: Bool?
         let data: Payload?
@@ -76,7 +74,6 @@ enum ZenMuxUsageService {
         let totalCredits: Double?
     }
 
-    /// ZenMux writes snake_case throughout.
     private static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

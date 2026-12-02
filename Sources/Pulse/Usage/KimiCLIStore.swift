@@ -124,8 +124,6 @@ enum KimiCLIStore {
         return ledger
     }
 
-    // MARK: - Lines
-
     private struct Request {
         let at: Date
         let tally: TokenTally
@@ -194,8 +192,6 @@ enum KimiCLIStore {
         guard seconds > 0 else { return nil }
         return Date(timeIntervalSince1970: seconds > 10_000_000_000 ? seconds / 1000 : seconds)
     }
-
-    // MARK: - Session state
 
     private static func state(in directory: URL) -> [String: Any]? {
         guard let data = try? Data(contentsOf: directory.appending(path: "state.json")) else { return nil }

@@ -89,8 +89,6 @@ enum MoonshotUsageService {
         return context.unavailable(.apiKeyRefused)
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Balance: Decodable {
             let available: Double?

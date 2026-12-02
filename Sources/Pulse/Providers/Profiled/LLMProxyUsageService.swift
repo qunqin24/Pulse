@@ -60,8 +60,6 @@ enum LLMProxyUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     struct Group: Decodable {
         let remainingPercent: Double?
         let resetTime: String?

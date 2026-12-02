@@ -54,8 +54,6 @@ enum CapturedAntigravityReader {
                 !isPlaceholder(model)
             else { continue }
 
-            // Negative counts clamp to zero. An all-zero row asserts no usage
-            // and is dropped.
             let tally = TokenTally(
                 input: clamp(line["input"]),
                 cacheWrite: clamp(line["cacheWrite"]),

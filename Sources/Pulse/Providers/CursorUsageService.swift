@@ -4,29 +4,23 @@ import Foundation
 /// Cursor's limits, read from the account with the login the editor already
 /// stored — see `CursorAppLogin` for how a cookie is made out of it.
 ///
-/// Cursor bills a **month** rather than a rolling window, and what the plan
-/// includes is **two separate pools**, which is how the account page draws it:
-/// one for Cursor's own models (Composer, Cursor Grok) and one for everything
-/// else. Spending past the first eats into the second, and past that into
-/// whatever extra spend the account has agreed to — so they are three
-/// different limits and are reported as three windows, all resetting with the
-/// billing cycle.
+/// Cursor bills a **month**, and the plan includes **two pools** as the
+/// account page draws it: one for Cursor's own models (Composer, Cursor Grok)
+/// and one for everything else. Spending past the first eats into the second,
+/// then into agreed extra spend: three limits, three windows, all resetting
+/// with the billing cycle.
 ///
-/// **Unless the plan's included usage is weekly.** Cursor's newer plans,
-/// Premium among them, include usage by the **week**, and the usage summary does not see it: on such an account it
-/// reports both monthly pools at 0% while Cursor's own page says a quarter of
-/// the week is gone (#87). The editor draws that week from two other calls —
-/// the plan's period and reset from `GetPlanInfo`, the figure from
-/// `GetCurrentPeriodUsage` — and so does this, through the dashboard's REST
-/// form of each: one weekly window takes the place of the two pools.
+/// **Unless the plan's included usage is weekly.** Newer plans (Premium among
+/// them) include usage by the **week**, which the usage summary does not see:
+/// it reports both monthly pools at 0% while Cursor's page says a quarter of
+/// the week is gone (#87). The editor draws that week from `GetPlanInfo` (period
+/// and reset) and `GetCurrentPeriodUsage` (figure), and so does this, through
+/// the dashboard's REST form of each: one weekly window replaces the two pools.
 ///
-/// Grok Bot is on this account too and is **not** read here — it is a weekly
-/// included allowance rather than a share of the monthly bill, so it is its
-/// own provider with its own ring. It borrows this file's login: see
-/// `GrokBotUsageService`.
+/// Grok Bot is on this account but **not** read here (a weekly included
+/// allowance, its own ring); it borrows this login. See `GrokBotUsageService`.
 ///
-/// `GET cursor.com/api/usage-summary` is not public API, exactly like the two
-/// CLI routes, and can change without notice.
+/// `GET cursor.com/api/usage-summary` is not public API and can change.
 struct CursorUsageService: Sendable {
     private static let endpoint = URL(string: "https://cursor.com/api/usage-summary")!
     private static let planInfoEndpoint = URL(string: "https://cursor.com/api/dashboard/get-plan-info")!
@@ -37,25 +31,22 @@ struct CursorUsageService: Sendable {
         let session: CursorAppLogin.Session
         switch CursorAppLogin.load() {
         case .token(let token):
-            // A token that is stored but spent is a login gone stale, not an
-            // absent one — so say what actually helps.
+            // A stored but spent token is a stale login, not an absent one.
             guard let built = CursorAppLogin.session(from: token) else {
                 return .unavailable(.cursor, reason: .cursorLoginExpired)
             }
             session = built
         case .keychainRefused:
             return .unavailable(.cursor, reason: .cursorKeyRefused)
-        // A key that opens nothing even read afresh: what Cursor wrote is not
-        // something this can read, and opening Cursor rewrites it.
+        // Unreadable even afresh; opening Cursor rewrites it.
         case .unreadable:
             return .unavailable(.cursor, reason: .cursorLoginExpired)
         case .absent:
             return .unavailable(.cursor, reason: .cursorSignInRequired)
         }
 
-        // The session goes out as a `Cookie` header, which `URLSession` will
-        // happily carry across a redirect to another host — unlike
-        // `Authorization`, which it strips. So redirects are refused outright.
+        // `URLSession` carries a `Cookie` header across a redirect to another
+        // host (unlike `Authorization`), so redirects are refused.
         let configuration = NetworkSession.configured(.ephemeral)
         configuration.httpShouldSetCookies = false
         configuration.httpCookieStorage = nil
@@ -71,12 +62,10 @@ struct CursorUsageService: Sendable {
 
         var windows = Self.windows(from: reply)
 
-        // A plan whose included usage is weekly: the two monthly pools are not
-        // what it spends, so they give way to the week. A plan-info call that
-        // fails says nothing about the period, and the summary stands as it
-        // always has; once the plan *has* said weekly, though, a week that
-        // cannot be read is a failed read — the pools would be a confident
-        // 0% of the wrong thing.
+        // Weekly plan: the monthly pools give way to the week. A failed
+        // plan-info call says nothing, so the summary stands; once the plan
+        // *has* said weekly, an unreadable week is a failed read, since the
+        // pools would be a confident 0% of the wrong thing.
         if case .success(let planInfo) = await Self.read(
             PlanInfoReply.self, from: Self.post(Self.planInfoEndpoint, session: session), with: http
         ), let plan = planInfo.planInfo, plan.isWeekly {
@@ -104,8 +93,6 @@ struct CursorUsageService: Sendable {
         )
     }
 
-    // MARK: - Requests
-
     private static func request(_ url: URL, session: CursorAppLogin.Session) -> URLRequest {
         var request = URLRequest(url: url)
         request.setValue(session.cookie, forHTTPHeaderField: "Cookie")
@@ -114,8 +101,7 @@ struct CursorUsageService: Sendable {
         return request
     }
 
-    /// The dashboard's calls, which are `POST {}` with the dashboard's own
-    /// origin — the same shape Grok Bot's status is read with.
+    /// `POST {}` with the dashboard's own origin, as Grok Bot's status is read.
     private static func post(_ url: URL, session: CursorAppLogin.Session) -> URLRequest {
         var request = request(url, session: session)
         request.httpMethod = "POST"
@@ -140,9 +126,8 @@ struct CursorUsageService: Sendable {
 
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: break
-        // The token parsed and had months left on it, and the account still
-        // refused it — so it is the login that has gone bad, not the absence
-        // of one, and the remedy is to open Cursor rather than to sign in.
+        // A parseable token with months left was refused: the login went bad,
+        // so the remedy is to open Cursor, not to sign in.
         case 401, 403: return .failure(Refusal(reason: .cursorLoginExpired))
         case 429: return .failure(Refusal(reason: .rateLimited))
         default: return .failure(Refusal(reason: .serverError))
@@ -154,43 +139,34 @@ struct CursorUsageService: Sendable {
         return .success(value)
     }
 
-    // MARK: - Reading the reply
-
-    /// Internal rather than private, and deliberately: this and the mapping
-    /// functions below are what a fixture test holds a reconstructed reply
-    /// against. Nothing outside the module can see them either way. Do not
-    /// tidy these back to `private` — that takes the fixture test with it.
+    /// Internal so a fixture test can hold a reconstructed reply against this
+    /// and the mapping functions below; do not tidy back to `private`.
     struct Reply: Decodable {
-        /// One pot of money. `used`, `limit` and `remaining` are **cents**;
-        /// the lane percentages are percentages.
+        /// `used`, `limit` and `remaining` are **cents**; lane percentages are percentages.
         struct Allowance: Decodable {
             let enabled: Bool?
             let used: Double?
             let limit: Double?
             let remaining: Double?
-            /// Cursor's own models — what the account page calls "Cursor
-            /// Models · Includes Cursor Grok and Composer".
+            /// The page's "Cursor Models · Includes Cursor Grok and Composer".
             let autoPercentUsed: Double?
-            /// Everything else, which the page calls "Other Models".
+            /// The page's "Other Models".
             let apiPercentUsed: Double?
         }
 
         struct Individual: Decodable {
             let plan: Allowance?
             let onDemand: Allowance?
-            /// Enterprise plans report one shared allowance here rather than
-            /// the two model pools. Its money fields are cents.
+            /// Enterprise plans: one shared allowance instead of two pools; cents.
             let overall: Allowance?
         }
 
-        /// The same two pots for an account billed as a team.
         struct Team: Decodable {
             let pooled: Allowance?
             let onDemand: Allowance?
         }
 
-        /// The cycle's first moment. With `billingCycleEnd` it makes the
-        /// cycle's real length (`cycleSeconds`); alone it says nothing.
+        /// With `billingCycleEnd` it gives the real length (`cycleSeconds`).
         let billingCycleStart: String?
         let billingCycleEnd: String?
         let membershipType: String?
@@ -198,12 +174,9 @@ struct CursorUsageService: Sendable {
         let teamUsage: Team?
     }
 
-    /// `get-plan-info`: what the plan includes and over what period.
-    ///
-    /// The dashboard's REST form of `aiserver.v1.DashboardService/GetPlanInfo`.
-    /// Its 64-bit stamps are milliseconds and may come as strings, which is
-    /// how protobuf's JSON writes them; the period is an enum that may come as
-    /// its name or its number.
+    /// `get-plan-info`, the REST form of `aiserver.v1.DashboardService/GetPlanInfo`.
+    /// 64-bit stamps are milliseconds and may be strings (protobuf JSON); the
+    /// period enum may come as name or number.
     struct PlanInfoReply: Decodable {
         struct PlanInfo: Decodable {
             let includedUsagePeriod: Period?
@@ -215,9 +188,8 @@ struct CursorUsageService: Sendable {
         let planInfo: PlanInfo?
     }
 
-    /// `INCLUDED_USAGE_PERIOD_WEEKLY`, or `2`, its number in the editor's
-    /// schema. Anything else — monthly, unspecified, a name not seen yet — is
-    /// not weekly, and the summary's pools stand.
+    /// `INCLUDED_USAGE_PERIOD_WEEKLY` or `2`. Anything else is not weekly and
+    /// the pools stand.
     struct Period: Decodable {
         let isWeekly: Bool
 
@@ -232,8 +204,7 @@ struct CursorUsageService: Sendable {
         }
     }
 
-    /// A moment in **milliseconds**, written as a number or as a string.
-    /// Absent or unreadable is nil, never the epoch.
+    /// **Milliseconds**, number or string. Unreadable is nil, never the epoch.
     struct Stamp: Decodable {
         let date: Date?
 
@@ -250,24 +221,19 @@ struct CursorUsageService: Sendable {
         }
     }
 
-    /// `get-current-period-usage`, the REST form of `GetCurrentPeriodUsage`.
-    /// Only the one figure the editor draws as the week is read.
+    /// The REST form of `GetCurrentPeriodUsage`; only the weekly figure is read.
     struct PeriodUsageReply: Decodable {
         struct PlanUsage: Decodable {
-            /// A percentage, like the pools' — 25 means 25%.
             let totalPercentUsed: Double?
         }
 
         let planUsage: PlanUsage?
     }
 
-    /// The week, in place of the two monthly pools; extra spend, when the
-    /// account has it, stays as it was.
-    ///
-    /// The figure is `totalPercentUsed`, because that is what the editor draws
-    /// under "Weekly usage limit" on such a plan, with `includedUsageResetsAt`
-    /// as its reset. The period is the plan's own word, so the seven days are
-    /// a stated length. **No figure is no window** — not a week at 0%.
+    /// The figure is `totalPercentUsed` (what the editor draws under "Weekly
+    /// usage limit") with `includedUsageResetsAt` as reset; the plan states the
+    /// period, so seven days is a stated length. **No figure is no window**,
+    /// not a week at 0%. Extra spend stays as it was.
     static func weeklyWindows(
         plan: PlanInfoReply.PlanInfo,
         usage: PeriodUsageReply,
@@ -294,13 +260,11 @@ struct CursorUsageService: Sendable {
             from: reply.billingCycleStart.flatMap(Self.date(from:)),
             to: resets
         )
-        // A team account reports the same shape under another name.
         let plan = reply.individualUsage?.plan ?? reply.teamUsage?.pooled
         let overall = reply.individualUsage?.overall
         var found: [UsageWindow] = []
 
-        // The two pools the plan includes, in the order and under the names
-        // the account page gives them.
+        // In the account page's order and names.
         if let pool = pool(plan?.autoPercentUsed, id: "cursorModels", scope: "Cursor Models",
                            resets: resets, length: length) {
             found.append(pool)
@@ -310,19 +274,16 @@ struct CursorUsageService: Sendable {
             found.append(pool)
         }
 
-        // An account shape that reports no pools at all still has the money:
-        // what the plan is worth and how much of it has gone. Only used as a
-        // fallback, since on an account that *does* report pools this is a
+        // Fallback for an account reporting no pools. With pools this is a
         // different denominator and would read as a third, contradictory
-        // limit — see the note on `money(_:)`.
+        // limit; see `money(_:)`.
         if found.isEmpty, let window = money(plan ?? overall, id: "plan", kind: .monthly,
                                              resets: resets, length: length) {
             found.append(window)
         }
 
-        // Spending past the plan. Off unless the account has turned it on, and
-        // left out entirely when it is — a row reading "0% of nothing" says
-        // less than no row at all.
+        // Extra spend, omitted unless the account turned it on ("0% of nothing"
+        // says less than no row).
         if let window = money(
             reply.individualUsage?.onDemand ?? reply.teamUsage?.onDemand,
             id: "onDemand",
@@ -336,12 +297,8 @@ struct CursorUsageService: Sendable {
         return found
     }
 
-    /// The billing cycle's length when the summary states **both** ends, and
-    /// nil otherwise (#111).
-    ///
-    /// A cycle runs 28 to 31 days, so no fixed figure is its length; two
-    /// stamps Cursor reported are. With either end missing the windows keep
-    /// the flat thirty days as a sort key and nothing divides by them.
+    /// Nil unless the summary states **both** ends (#111): a cycle runs 28 to
+    /// 31 days. Otherwise windows keep a flat thirty days as a sort key.
     static func cycleSeconds(from start: Date?, to end: Date?) -> Int? {
         guard let start, let end else { return nil }
         let seconds = end.timeIntervalSince(start)
@@ -349,21 +306,14 @@ struct CursorUsageService: Sendable {
         return Int(seconds.rounded())
     }
 
-    /// One of the plan's two pools.
+    /// **The figure is a percentage, not a fraction**: 0.0267 means 0.0267%,
+    /// and reading it as a fraction overstates a hundredfold. Settled by
+    /// arithmetic: on an account 12¢ in, the three percentages imply pools of
+    /// $450 and $22.50 and a combined $472.50 matching `totalPercentUsed` to
+    /// the cent.
     ///
-    /// **The figure is a percentage, not a fraction** — 0.0267 means 0.0267%,
-    /// not 2.67%. That is worth stating because it looks like a fraction and
-    /// reading it as one would be a hundredfold overstatement. It was settled
-    /// by arithmetic rather than assumed: on an account 12¢ in, the three
-    /// percentages the reply carries imply pools of $450 for Cursor's own
-    /// models and $22.50 for the rest, and a combined $472.50 that matches
-    /// `totalPercentUsed` to the cent. Three numbers that agree are a system,
-    /// not a coincidence.
-    ///
-    /// One consequence to expect: Cursor's own page shows **1%** for anything
-    /// above zero, so a pool Pulse reads as 0.03% — and rounds to 0% like every
-    /// other figure in the app — reads as 1% there. Both are true; only the
-    /// rounding differs.
+    /// Cursor's page shows **1%** for anything above zero, so a pool read as
+    /// 0.03% (rounded to 0% here) shows 1% there; only the rounding differs.
     private static func pool(
         _ percent: Double?,
         id: String,
@@ -378,9 +328,8 @@ struct CursorUsageService: Sendable {
             kind: .monthly,
             scope: scope,
             usedFraction: min(max(percent / 100, 0), 1),
-            // A billing cycle, which runs 28 to 31 days: its stated length
-            // when the summary gives both ends, and otherwise thirty, which
-            // only orders the rows and is not a length to divide by.
+            // Stated length when both ends are given, otherwise a thirty-day
+            // sort key.
             windowSeconds: length ?? 30 * 86_400,
             resetsAt: resets,
             reportsLength: length != nil,
@@ -388,14 +337,10 @@ struct CursorUsageService: Sendable {
         )
     }
 
-    /// A pot measured in money rather than as a share of a pool: how many of
-    /// its cents have gone.
-    ///
-    /// This is a **different denominator** from the two pools above — it is the
-    /// plan's cash value, $20 on Pro, against which the pools are worth $472.50
-    /// — so the two must never be shown side by side as though they were the
-    /// same kind of thing. It is what the extra-spend limit is, and what the
-    /// plan falls back to when an account reports no pools.
+    /// A **different denominator** from the two pools: the plan's cash value
+    /// ($20 on Pro, whose pools are worth $472.50), so the two must never sit
+    /// side by side. It is the extra-spend limit and the fallback when an
+    /// account reports no pools.
     private static func money(
         _ allowance: Reply.Allowance?,
         id: String,
@@ -416,9 +361,7 @@ struct CursorUsageService: Sendable {
             kind: kind,
             scope: nil,
             usedFraction: min(max(used / limit, 0), 1),
-            // The billing cycle, as for the pools: its stated length when the
-            // summary gives both ends, otherwise thirty days that only order
-            // the rows.
+            // The billing cycle, as for the pools.
             windowSeconds: length ?? 30 * 86_400,
             resetsAt: resets,
             reportsLength: length != nil,
@@ -432,11 +375,8 @@ struct CursorUsageService: Sendable {
         )
     }
 
-    /// What is left of the plan's allowance, in dollars.
-    ///
-    /// A real balance rather than an allowance, which is why it is reported
-    /// here and not for Antigravity: the account says how much of the money is
-    /// still there, not merely how much it started with.
+    /// A real balance, not an allowance, which is why it is reported here and
+    /// not for Antigravity.
     static func remaining(_ reply: Reply) -> String? {
         guard
             let allowance = reply.individualUsage?.plan ?? reply.teamUsage?.pooled
@@ -444,14 +384,11 @@ struct CursorUsageService: Sendable {
             let remaining = allowance.remaining
         else { return nil }
 
-        // Cents, and Cursor prices in dollars whatever the reader's own
-        // currency is — hence a fixed code rather than the locale's.
+        // Cents; Cursor prices in dollars, so a fixed code, not the locale's.
         return (remaining / 100).formatted(Money.reportedStyle("USD"))
     }
 
-    /// "pro_plus" → "Pro+". An unfamiliar tier is tidied and passed through
-    /// rather than blanked: an unknown name still beats none, and it is the
-    /// only clue left when a new one appears.
+    /// "pro_plus" → "Pro+". Unfamiliar tiers are tidied and passed through.
     static func planName(_ membership: String?) -> String? {
         guard let membership, !membership.isEmpty else { return nil }
 
@@ -461,13 +398,11 @@ struct CursorUsageService: Sendable {
                 part == "plus" ? "+" : part.prefix(1).uppercased() + part.dropFirst().lowercased()
             }
             .reduce(into: "") { name, part in
-                // "+" joins on to the word before it; anything else is a word.
                 name += (name.isEmpty || part == "+") ? part : " " + part
             }
     }
 
-    /// Built per call: `ISO8601DateFormatter` is not `Sendable`, and this
-    /// parses one stamp a refresh. The stamps carry milliseconds.
+    /// Per call: `ISO8601DateFormatter` is not `Sendable`. Stamps carry milliseconds.
     private static func date(from text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

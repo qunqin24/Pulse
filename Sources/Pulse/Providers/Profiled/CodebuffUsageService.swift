@@ -88,8 +88,6 @@ enum CodebuffUsageService {
         return nil
     }
 
-    // MARK: - Reading the replies
-
     static func reading(usage: Data, subscription: Data?, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: usage) as? [String: Any]
         else { return context.unavailable(.unreadableReply) }

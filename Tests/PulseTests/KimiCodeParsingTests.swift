@@ -31,8 +31,6 @@ struct KimiCodeParsingTests {
         return Calendar(identifier: .gregorian).date(from: components)!
     }
 
-    // MARK: - Two kinds of limit
-
     /// `limits[]` are read as the service states them; `usage` is the weekly
     /// allowance, which reports a reset and **no length** because the window
     /// rolls. A third `limits[]` entry with a time unit nobody documented is
@@ -81,8 +79,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.windows(from: reply).map(\.usedFraction).allSatisfy { $0 > 0 })
     }
 
-    // MARK: - Nothing reported
-
     /// No `used`, no `remaining` on a `limits[]` entry — nothing to subtract
     /// and nothing to read directly, so it is dropped rather than shown as an
     /// empty or full ring. `usage` being `null` drops the weekly row the same
@@ -94,8 +90,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.planName(reply.user?.membership?.level) == nil)
     }
 
-    // MARK: - Exhausted
-
     @Test("Spent is the arithmetic here: used at or over the limit is exhausted")
     func exhaustedWeeklyAllowance() throws {
         let windows = KimiCodeUsageService.windows(from: try Self.reply("kimi-code-exhausted"))
@@ -104,8 +98,6 @@ struct KimiCodeParsingTests {
         #expect(weekly.isExhausted)
         #expect(KimiCodeUsageService.planName("LEVEL_ADVANCED") == "Advanced")
     }
-
-    // MARK: - Duration units and edge cases
 
     @Test("Minutes and seconds convert to the same seconds a hard-coded window would")
     func minutesAndSecondsConvert() throws {
@@ -143,8 +135,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.windows(from: reply).isEmpty)
     }
 
-    // MARK: - Plan names
-
     @Test("The LEVEL_ prefix is dropped and the rest is tidied; unfamiliar tiers pass through")
     func planNameMapping() {
         #expect(KimiCodeUsageService.planName("LEVEL_INTERMEDIATE") == "Intermediate")
@@ -153,8 +143,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.planName("") == nil)
         #expect(KimiCodeUsageService.planName(nil) == nil)
     }
-
-    // MARK: - Unreadable reply
 
     /// The same decode `fetch()` relies on: a reply that fails to parse at all
     /// becomes `.unreadableReply` there. The HTTP status mapping (401 / 403 /
@@ -167,8 +155,6 @@ struct KimiCodeParsingTests {
             try JSONDecoder().decode(KimiCodeUsageService.Reply.self, from: Data("not json at all".utf8))
         }
     }
-
-    // MARK: - The monthly allowances (#112)
 
     /// A reporter's reply of 2026-11-17, as posted on #112: `usage` gone,
     /// `usages` carrying the month for Kimi Code and for everything together.

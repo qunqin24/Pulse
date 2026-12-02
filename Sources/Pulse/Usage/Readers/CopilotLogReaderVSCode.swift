@@ -46,8 +46,6 @@ enum CopilotVSCodeReader {
         return records
     }
 
-    // MARK: - One session file
-
     private static func records(from file: URL) -> [AgentUsageRecord] {
         let session = file.deletingPathExtension().lastPathComponent
         let workspace = Self.workspace(for: file)
@@ -154,9 +152,6 @@ enum CopilotVSCodeReader {
         return uri
     }
 
-    // MARK: - Reconstructing the append/patch log
-
-    /// Replays the file's lines into the request array they describe.
     private static func reconstruct(_ rows: some Sequence<[String: Any]>) -> [[String: Any]] {
         var requests: [Any] = []
 

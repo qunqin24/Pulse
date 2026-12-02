@@ -112,8 +112,6 @@ enum RecapPeriods {
         return .year(max(wanted, floor))
     }
 
-    // MARK: Days and weeks
-
     /// The day the reader's week starts on, 1 = Sunday … 7 = Saturday: what
     /// their region, or the first day of the week chosen in System Settings,
     /// says. Only the weekday is taken from `Calendar.current`; the days are
@@ -217,8 +215,6 @@ enum RecapPeriods {
         }
         return Recap.Period.week(startingOn: wanted, calendar: calendar) ?? .week(year: 2026, month: 1, day: 1)
     }
-
-    // MARK: Any kind
 
     /// The periods of a kind the window offers, newest first.
     static func offered(

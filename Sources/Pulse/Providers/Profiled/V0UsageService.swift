@@ -51,8 +51,6 @@ enum V0UsageService {
         return reading(billing: billing, rateLimit: rateLimit, context: context)
     }
 
-    // MARK: - Reading the reply
-
     /// A size, what is left of it, and when it resets — the legacy billing
     /// shape and the rate limit are both this.
     private struct Quota: Decodable {

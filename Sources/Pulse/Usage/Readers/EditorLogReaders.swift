@@ -16,7 +16,6 @@ import Foundation
 /// normalized **increments**; it never prices them itself. A client that
 /// reports no usable counts yields no records and says so at its own boundary.
 enum EditorLogReaders {
-    /// Group B's nine canonical clients.
     static let supportedClients: Set<String> = [
         "roocode",
         "kilocode",
@@ -60,7 +59,6 @@ enum EditorLogReaders {
         }
     }
 
-    /// Normalized incremental records for the named client, from its roots.
     static func records(client: String, roots: [URL]) -> [AgentUsageRecord] {
         switch client {
         case "roocode", "kilocode":

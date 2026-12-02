@@ -54,7 +54,6 @@ enum CapturedCSV {
             let next = characters.index(after: index)
             if inQuotes {
                 if character == "\"" {
-                    // A doubled quote is one literal quote; a lone one closes.
                     if next < characters.endIndex, characters[next] == "\"" {
                         field.append("\"")
                         index = characters.index(after: next)

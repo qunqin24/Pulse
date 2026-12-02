@@ -85,8 +85,6 @@ enum WarpUsageService {
         return request
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Grant: Decodable {
             let requestCreditsGranted: Double?

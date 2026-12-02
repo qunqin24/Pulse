@@ -50,8 +50,6 @@ enum JetBrainsAIOnlineQuota {
     static let agent = #"{"name":"Pulse","version":"1"}"#
     static let maxSources = 5
 
-    // MARK: - The reading
-
     /// The quota for a stored login, renewing it first when it is close to
     /// expiring. `keep` stores a renewal; it is `AccountCredentialStore.renewed`
     /// in the app, which never writes one over a removed login.
@@ -135,9 +133,6 @@ enum JetBrainsAIOnlineQuota {
         return context.reading(windows, plan: plan, at: now)
     }
 
-    // MARK: - Access options
-
-    /// One licence or workspace seat to read.
     enum Source: Equatable, Sendable {
         case license(id: String, code: String?)
         case workspace(id: String, organisation: String?, name: String?)
@@ -198,8 +193,6 @@ enum JetBrainsAIOnlineQuota {
         default: code
         }
     }
-
-    // MARK: - Requests
 
     /// `grant_type=switch_audience`, in the order the Junie CLI sends the
     /// fields (headroom's `switchAudience`). A refusal is the refresh token
@@ -378,8 +371,6 @@ enum JetBrainsAIOnlineQuota {
         }
         return .success(Self.quota(figures, refill: schedule))
     }
-
-    // MARK: - Reply
 
     /// What one licence or seat stated, in the units the service counts in.
     struct Quota: Equatable, Sendable {

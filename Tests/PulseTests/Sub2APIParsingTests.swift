@@ -20,8 +20,6 @@ struct Sub2APIParsingTests {
         try JSONDecoder().decode(Sub2APIUsageService.Reply.self, from: try fixture(name))
     }
 
-    // MARK: - The address
-
     /// The rules themselves live in `GatewayAddressTests`; what is sub2api's
     /// alone is the route it ends at and the two suffixes a reader may already
     /// have typed — the deployment's root, or the line they tested with curl.
@@ -49,8 +47,6 @@ struct Sub2APIParsingTests {
         #expect(Sub2APIUsageService.usageURL(from: "http://sub.example.com") == nil)
         #expect(Sub2APIUsageService.usageURL(from: "https://user:pw@evil.example/") == nil)
     }
-
-    // MARK: - The wallet
 
     /// The shape the request in issue #40 actually answers with: money, and no
     /// allowance anywhere in the reply.
@@ -96,8 +92,6 @@ struct Sub2APIParsingTests {
         )
         #expect(Sub2APIUsageService.currency(reply) == "USD")
     }
-
-    // MARK: - The windows
 
     @Test("A quota and its rate limits become windows, shortest first")
     func quotaAndRateLimitsBecomeWindows() throws {

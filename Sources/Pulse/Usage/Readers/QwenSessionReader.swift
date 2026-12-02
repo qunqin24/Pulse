@@ -110,7 +110,6 @@ enum QwenSessionReader {
                 return (TokenTally(input: promptCount, cacheWrite: 0, cacheRead: 0, output: output), 0)
             }
             if total == included, total != disjoint {
-                // Proven: the cache read is inside the prompt.
                 return (
                     TokenTally(
                         input: max(0, promptCount - cachedCount),
@@ -120,7 +119,6 @@ enum QwenSessionReader {
                 )
             }
             if total == disjoint, total != included {
-                // Proven: the cache read sits beside the prompt.
                 return (
                     TokenTally(input: promptCount, cacheWrite: 0, cacheRead: cachedCount, output: output),
                     0
@@ -142,7 +140,6 @@ enum QwenSessionReader {
         )
     }
 
-    /// The `<projectPath>` segment between `projects/` and `chats/`.
     static func projectSegment(_ url: URL) -> String? {
         let components = url.pathComponents
         guard let index = components.lastIndex(of: "projects"), index + 1 < components.count else {

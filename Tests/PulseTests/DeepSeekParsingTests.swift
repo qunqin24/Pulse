@@ -39,8 +39,6 @@ struct DeepSeekParsingTests {
         )
     }
 
-    // MARK: - The reply
-
     @Test("Money arrives as a string and is read as a number")
     func moneyIsParsedFromStrings() throws {
         let purse = try Self.purse()
@@ -72,8 +70,6 @@ struct DeepSeekParsingTests {
         #expect(DeepSeekUsageService.purse(from: reply, preferring: nil) == nil)
     }
 
-    // MARK: - Which currency
-
     /// `balance_infos` is an array and an account can hold both. ¥100 against
     /// $10 is not a comparison, so nothing here picks a "main" one by size.
     @Test("The ring follows the currency with money in it, then the user's choice")
@@ -88,8 +84,6 @@ struct DeepSeekParsingTests {
         #expect(chosen.currency == "USD")
         #expect(absent.currency == "CNY")
     }
-
-    // MARK: - Where the denominator comes from
 
     @Test("Balance only draws no ring, because nothing reported a denominator")
     func balanceOnlyDrawsNoWindow() throws {
@@ -157,8 +151,6 @@ struct DeepSeekParsingTests {
         #expect((measured + budgeted).allSatisfy { $0.isEstimated })
     }
 
-    // MARK: - Spent
-
     /// `is_available` is DeepSeek's own word for "this balance can no longer
     /// pay for a call", which is the only thing here that may set `isExhausted`.
     @Test("Spent is DeepSeek's own flag, not the arithmetic")
@@ -208,8 +200,6 @@ struct DeepSeekParsingTests {
         )
         #expect(window.percentText(remaining: false) == "0%")
     }
-
-    // MARK: - The mark
 
     /// The whole honesty of the default mode: the denominator is *watched*.
     @Test("A balance that rises is a top-up and resets the mark")

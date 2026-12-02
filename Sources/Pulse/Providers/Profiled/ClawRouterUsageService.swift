@@ -42,8 +42,6 @@ enum ClawRouterUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Budget: Decodable {
             let configured: Bool?

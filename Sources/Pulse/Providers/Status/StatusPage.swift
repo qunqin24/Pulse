@@ -76,9 +76,7 @@ indirect enum ComponentRule: Hashable, Sendable {
 /// check — has none here rather than a stand-in. Docs/providers/README.md,
 /// "Service status".
 struct StatusPage: Hashable, Sendable, Identifiable {
-    /// The provider whose pane shows it, and whose name a notification bears.
     let provider: Provider
-    /// The page a person opens.
     let address: URL
     /// Who is speaking on the page, for the footnote.
     let company: String
@@ -108,7 +106,6 @@ extension StatusPage {
     /// depends on which site the account is on.
     static func of(_ provider: Provider, minimaxSite: MiniMaxSite = .international) -> StatusPage? {
         switch provider {
-        // MARK: Atlassian Statuspage
         case .claudeCode:
             // Claude Code, and the API it runs on.
             statuspage(provider, "https://status.claude.com", "Anthropic",
@@ -178,7 +175,6 @@ extension StatusPage {
             // lists it as a service and draws no bars.
             statuspage(provider, "https://www.cloudflarestatus.com", "Cloudflare", shows: .ids(["fvgfcmy66tdr"]))
 
-        // MARK: incident.io
         case .codex:
             incidentIO(provider, "https://status.openai.com", "OpenAI", shows: .groups(["Codex"]), dayCount: 91)
         case .openAIPlatform:
@@ -208,7 +204,6 @@ extension StatusPage {
             incidentIO(provider, "https://v0-status.com", "Vercel",
                        notifies: .ids(["01KHYYTCKK0NS8FN857PCJB63W", "01J5EED92VTMVYNWYKYS9B1G1F"]))
 
-        // MARK: Flashcat
         case .deepSeek:
             // Pulse reads the API account; its rows are named after the model
             // ("DeepSeek V4 Pro API服务"), and the chat site is not the API.
@@ -216,7 +211,6 @@ extension StatusPage {
                  feed: .flashcat(URL(string: "https://status.deepseek.com/")!),
                  notifies: .nameContains(["API"]))
 
-        // MARK: Better Stack
         case .huggingFace:
             betterStack(provider, "https://status.huggingface.co", "Hugging Face", notifies: .ids(["306621", "84641"]))
         case .chutes:
@@ -231,7 +225,6 @@ extension StatusPage {
         case .typeSafe:
             betterStack(provider, "https://status.typesafe.ai", "TypeSafe", notifies: .ids(["8735312"]))
 
-        // MARK: Instatus
         case .zed:
             // Not Delta, the company's other product.
             instatus(provider, "https://status.zed.dev", "Zed",
@@ -243,7 +236,6 @@ extension StatusPage {
         case .atlasCloud:
             instatus(provider, "https://atlascloud.instatus.com", "Atlas Cloud")
 
-        // MARK: Monitors and companies' own
         case .commandCode:
             page(provider, "https://status.commandcode.ai", "Command Code",
                  feed: .upptime(URL(string: "https://raw.githubusercontent.com/CommandCodeAI/commandcode-status/master/history/summary.json")!))
@@ -278,7 +270,7 @@ extension StatusPage {
         }
     }
 
-    /// Every page Pulse knows, both of MiniMax's included — for the tests.
+    /// For the tests.
     static var catalogue: [StatusPage] {
         Provider.builtIn.compactMap { of($0) } + [of(.minimax, minimaxSite: .china)].compactMap { $0 }
     }

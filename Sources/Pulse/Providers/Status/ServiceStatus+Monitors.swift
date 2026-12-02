@@ -9,11 +9,7 @@ import Foundation
 // days nobody published.
 
 extension ServiceStatus {
-    // MARK: - Instatus
-
-    /// `/v2/components.json`: every component with its state, in the page's
-    /// order, a group's name as its members'. A group's own row is in the
-    /// list too, and is left out like Statuspage's.
+    /// A group's own row is left out, like Statuspage's.
     static func instatus(from data: Data) -> [Component]? {
         guard let feed = try? JSONDecoder().decode(InstatusFeed.self, from: data) else { return nil }
         let headers = Set(feed.components.compactMap(\.group?.id))
@@ -55,10 +51,6 @@ extension ServiceStatus {
         }
     }
 
-    // MARK: - Upptime
-
-    /// The repository's `history/summary.json`: each monitored site, `up`,
-    /// `degraded` or `down` as of the last check.
     static func upptime(from data: Data) -> [Component]? {
         guard let sites = try? JSONDecoder().decode([Lenient<UpptimeSite>].self, from: data) else { return nil }
         let components = sites.compactMap(\.value).map { site in
@@ -82,13 +74,9 @@ extension ServiceStatus {
         let status: String
     }
 
-    // MARK: - Gatus
-
-    /// `/api/v1/endpoints/statuses`: each endpoint with its last checks,
-    /// newest last. The state is the newest check's: passed, operational; a
-    /// failed check that still got a 2xx failed on a condition such as
-    /// response time, degraded; any other failure, an outage — what Gatus
-    /// draws red.
+    /// The newest check's state: passed, operational; failed on a condition
+    /// despite a 2xx (such as response time), degraded; other failure, outage
+    /// (what Gatus draws red).
     static func gatus(from data: Data) -> [Component]? {
         guard let endpoints = try? JSONDecoder().decode([Lenient<GatusEndpoint>].self, from: data) else { return nil }
         let components = endpoints.compactMap(\.value).map { endpoint in
@@ -125,13 +113,9 @@ extension ServiceStatus {
         }
     }
 
-    // MARK: - UptimeRobot
-
-    /// A public page's `getMonitorList`: each monitor's state, its ninety
-    /// daily uptime ratios, and the page's ninety-day figure. A day the page
-    /// greys out (before the monitor existed, or paused) has no record; a
-    /// whole day up is operational, a whole day down a full outage, and
-    /// anything between a partial one — as Statuspage grades its days.
+    /// A greyed-out day (before the monitor existed, or paused) has no record;
+    /// all up is operational, all down a full outage, between a partial one, as
+    /// Statuspage grades.
     static func uptimeRobot(from data: Data) -> [Component]? {
         guard let page = try? JSONDecoder().decode(UptimeRobotPage.self, from: data) else { return nil }
         let components = page.data.map { monitor in
@@ -153,8 +137,6 @@ extension ServiceStatus {
         return components.isEmpty ? nil : components
     }
 
-    /// `success` is up, `danger` down; a paused monitor (`black`) is not a
-    /// reading.
     static func uptimeRobotState(_ value: String) -> State {
         switch value {
         case "success": .operational
@@ -164,7 +146,6 @@ extension ServiceStatus {
         }
     }
 
-    /// The page writes names with HTML entities: "Soft Serve &#40;git.charm.sh&#41;".
     static func htmlUnescaped(_ text: String) -> String {
         guard text.contains("&") else { return text }
         var result = text

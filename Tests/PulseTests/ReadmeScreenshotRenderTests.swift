@@ -40,8 +40,6 @@ struct ReadmeScreenshotRenderTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         LocalizationSource.use(.english)
         defer { LocalizationSource.use(.system) }
-        // `PULSE_README_ONLY=rings,detailed-card` draws just those, while one
-        // of them is being worked on.
         let only = ProcessInfo.processInfo.environment["PULSE_README_ONLY"]?.split(separator: ",").map(String.init)
         func wanted(_ name: String) -> Bool { only?.contains(name) ?? true }
 
@@ -72,8 +70,6 @@ struct ReadmeScreenshotRenderTests {
                                   settle: 1.0, live: true)
         }
     }
-
-    // MARK: Panel
 
     private static func date(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
         Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute))!
@@ -144,8 +140,6 @@ struct ReadmeScreenshotRenderTests {
         .foregroundStyle(.primary)
         .environment(\.colorScheme, .dark)
     }
-
-    // MARK: Glass
 
     /// The panel shot on Liquid Glass at the default transparency, set as
     /// `FloatingUsagePanelContent` sets it, over a backdrop for the glass to
@@ -223,8 +217,6 @@ struct ReadmeScreenshotRenderTests {
         let host = NSHostingView(rootView: view)
         return host.fittingSize
     }
-
-    // MARK: Detailed
 
     /// Two limits, so the forecast has both answers to give: the five-hour
     /// window 3.5 hours in and 85% gone runs out in about half an hour, the
@@ -308,8 +300,6 @@ struct ReadmeScreenshotRenderTests {
                 .foregroundStyle(Color(white: 0.5))
         }
     }
-
-    // MARK: Rings
 
     private struct RingSpec {
         var provider: Provider
@@ -403,8 +393,6 @@ struct ReadmeScreenshotRenderTests {
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Self.backdrop))
         try await writeHosted(view, to: url, scale: 2, settle: 1.5)
     }
-
-    // MARK: Menu bar
 
     /// Hands the store the readings it was given, as if each provider had
     /// answered.
@@ -589,8 +577,6 @@ struct ReadmeScreenshotRenderTests {
         try await writeHosted(view, to: url, scale: 2, settle: 0.8, live: true)
     }
 
-    // MARK: Placement
-
     /// The rail docked across the top of a drawn screen, and the sliver it
     /// folds to when the pointer is elsewhere: `UsageDockView` itself, open
     /// and not, at the size `DockLayout` gives each.
@@ -631,8 +617,6 @@ struct ReadmeScreenshotRenderTests {
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Self.backdrop))
     }
 
-    // MARK: Recap
-
     /// The month, the week and the year as the poster card, from the sample
     /// recaps, a third of their size each.
     private func recapShot(to url: URL) throws {
@@ -657,8 +641,6 @@ struct ReadmeScreenshotRenderTests {
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Self.backdrop))
         try writeSwiftUI(view, to: url, scale: 2)
     }
-
-    // MARK: Service status and diagnostics
 
     private var sampleStatus: ServiceStatus {
         let calendar = Calendar.current
@@ -713,8 +695,6 @@ struct ReadmeScreenshotRenderTests {
         .environment(\.colorScheme, .light)
         try await writeHosted(view, to: url, scale: 2, settle: 0.8, live: true)
     }
-
-    // MARK: Output
 
     /// For views that size themselves from what they measure on screen, or
     /// whose frames arrive later: drawn through `NSHostingView` after waiting

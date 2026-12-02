@@ -44,8 +44,6 @@ enum CopilotOTELReader {
         return resolve(candidates)
     }
 
-    // MARK: - Kinds
-
     /// The four record kinds, ordered so a lower raw value outranks a higher.
     private enum Lane: Int, CaseIterable {
         case chatSpan = 0
@@ -96,8 +94,6 @@ enum CopilotOTELReader {
         }
         return false
     }
-
-    // MARK: - Attributes
 
     private static func attributes(_ row: [String: Any]) -> [String: Any] {
         row["attributes"] as? [String: Any] ?? [:]
@@ -161,8 +157,6 @@ enum CopilotOTELReader {
         }
         return contexts
     }
-
-    // MARK: - Candidates
 
     private struct Candidate {
         var lane: Lane
@@ -278,9 +272,6 @@ enum CopilotOTELReader {
         }
     }
 
-    // MARK: - Tokens
-
-    /// The four disjoint kinds, plus a bare total that named no kind at all.
     private static func counts(_ attributes: [String: Any]) -> (tally: TokenTally, unclassified: Int) {
         let input = AgentLogIO.count(attributes["gen_ai.usage.input_tokens"]) ?? 0
         let output = AgentLogIO.count(attributes["gen_ai.usage.output_tokens"]) ?? 0
@@ -335,8 +326,6 @@ enum CopilotOTELReader {
         return nil
     }
 
-    // MARK: - Time
-
     /// The first usable timing key, in the format's own order.
     ///
     /// A numeric `duration` is taken as milliseconds, matching the scalar
@@ -378,8 +367,6 @@ enum CopilotOTELReader {
         }
         return nil
     }
-
-    // MARK: - Resolving
 
     private static func resolve(_ candidates: [Candidate]) -> [AgentUsageRecord] {
         // Same-key copies collapse first, then a higher lane drops a lower one

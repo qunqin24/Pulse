@@ -31,8 +31,6 @@ struct RecapDayWeekTests {
         bounds.map { $0.end.timeIntervalSince($0.start) / 3600 }
     }
 
-    // MARK: - Bounds
-
     @Test("A day runs midnight to midnight, and a week seven days")
     func plainBounds() throws {
         let day = try #require(Recap.Period.day(year: 2026, month: 10, day: 18).bounds(calendar: Self.utc))
@@ -89,8 +87,6 @@ struct RecapDayWeekTests {
         #expect(Recap.Period.week(year: 2026, month: 10, day: 5).previous == .week(year: 2026, month: 9, day: 28))
     }
 
-    // MARK: - Weeks start on the reader's day
-
     @Test("A week starts on the first weekday asked for")
     func weekStart() {
         // October 18, 2026 is a Sunday.
@@ -114,8 +110,6 @@ struct RecapDayWeekTests {
         #expect(RecapPeriods.period(.week, containing: Self.at(2026, 3, 8, 3, in: calendar), firstWeekday: 1, calendar: calendar)
                 == .week(year: 2026, month: 3, day: 8))
     }
-
-    // MARK: - Offered and opened on
 
     @Test("Weeks run from the earliest record's to this one, newest first, across the year")
     func offeredWeeks() {
@@ -218,8 +212,6 @@ struct RecapDayWeekTests {
         #expect(RecapReport.refusal(arguments: ["Pulse", "--recap", "2026-13-01"]) == 2)
     }
 
-    // MARK: - Built from ledgers
-
     private static func ledger(_ events: [(Date, Int)], calendar: Calendar) -> UsageLedger {
         var buckets: [String: [String: TokenTally]] = [:]
         for (at, tokens) in events {
@@ -283,8 +275,6 @@ struct RecapDayWeekTests {
         #expect(finished.previousTokens == 930)
         #expect(finished.previousDays == 7)
     }
-
-    // MARK: - The decks
 
     @Test("A day and a week have no calendar card; a day has no streak and no busiest-day tile")
     func cards() {

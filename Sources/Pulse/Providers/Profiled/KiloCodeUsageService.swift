@@ -87,8 +87,6 @@ enum KiloCodeUsageService {
         return token
     }
 
-    // MARK: - Reading the reply
-
     /// The tiers Kilo sells, by the names its own pricing uses. Any other tier
     /// is still a Kilo Pass, and is called only that.
     private static let tiers = ["tier_19": "Starter", "tier_49": "Pro", "tier_199": "Expert"]

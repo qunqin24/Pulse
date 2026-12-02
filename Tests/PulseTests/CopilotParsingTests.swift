@@ -5,8 +5,7 @@ import Testing
 /// GitHub Copilot's `copilot_internal/user` reply, reconstructed from
 /// `CopilotUsageService`'s own field names and
 /// [Docs/providers/copilot.md](../../Docs/providers/copilot.md) — not
-/// captured from a live account. `windows(from:)` and `planName(_:)` were
-/// already `internal` before this file existed; nothing was extracted for it.
+/// captured from a live account.
 @Suite("Copilot parsing")
 struct CopilotParsingTests {
     private static func root(_ name: String) throws -> [String: Any] {

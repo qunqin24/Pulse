@@ -92,8 +92,6 @@ enum GeminiUsageService {
         }
     }
 
-    // MARK: - The saved login
-
     /// Whether the CLI's settings leave it signed in with Google. Only a key or
     /// Vertex say otherwise; a file that names neither is given the benefit.
     static func usesGoogleLogin(_ settings: Data) -> Bool {
@@ -120,11 +118,8 @@ enum GeminiUsageService {
         return .success(token)
     }
 
-    // MARK: - The account
-
     struct CodeAssist: Equatable {
         var project: String?
-        /// Google's own name for the plan, when it gives one.
         var plan: String?
         /// Google listed this client as no longer serving the account's tier —
         /// its answer to the consumer accounts it moved off Gemini CLI.
@@ -160,8 +155,6 @@ enum GeminiUsageService {
         let text = text.lowercased()
         return text.contains("unsupported_client") || text.contains("ineligibletiererror")
     }
-
-    // MARK: - Reading the reply
 
     /// What the quota call's status means. A 403 is a refused login unless
     /// Google said, here or in the tier lookup, that the account's tier is no
@@ -220,8 +213,6 @@ enum GeminiUsageService {
         guard !windows.isEmpty else { return context.unavailable(.noLimitsReported) }
         return context.reading(windows, plan: plan, at: now)
     }
-
-    // MARK: - Requests
 
     private static func post(_ url: URL, token: String, body: [String: Any]) -> URLRequest {
         var request = ProfileHTTP.bearer(url, token: token)

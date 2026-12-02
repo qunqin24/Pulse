@@ -47,14 +47,10 @@ enum OllamaSessionCookie {
                   !value.contains(" ") else {
                 throw OllamaCloudError.invalidCookie
             }
-            // A repeated name is not a malformed cookie. Every browser store
-            // routinely holds both a host-only and a domain row for the same
-            // session name, and the host match returns both on purpose — so
-            // throwing here threw away the whole browser (the call site takes
-            // this through `try?`) and moved on to the next one without a
-            // word, which is exactly the "a wrong lookup reads as an empty
-            // one" failure this feature is prone to. The first wins, as it
-            // does in any cookie header.
+            // A repeated name is not a malformed cookie: browser stores hold a
+            // host-only and a domain row for one session name. Throwing here
+            // silently discarded the whole browser (the call site uses `try?`).
+            // The first wins, as in any cookie header.
             guard seen.insert(name).inserted else { continue }
             found.append("\(name)=\(value)")
         }

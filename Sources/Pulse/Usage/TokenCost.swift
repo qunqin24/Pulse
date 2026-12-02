@@ -3,12 +3,10 @@ import Foundation
 
 /// Money by kind of token, at one model's own rates.
 ///
-/// `TokenTally` says how many tokens of each kind; this says what they cost.
 /// The split is kept rather than only a total because a model's input, cache
-/// and output rates differ by an order of magnitude, and a per-model figure
-/// built from the wrong kind of token is a number nobody can check. It is also
-/// the summand a day's or an agent's money is rolled up from, so there is one
-/// arithmetic behind every figure on the page.
+/// and output rates differ by an order of magnitude. It is also the summand a
+/// day's or an agent's money is rolled up from, so one arithmetic stands
+/// behind every figure.
 struct TokenCost: Codable, Equatable, Sendable {
     var input = 0.0
     var cacheWrite = 0.0

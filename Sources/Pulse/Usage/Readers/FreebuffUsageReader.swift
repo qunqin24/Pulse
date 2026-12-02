@@ -22,7 +22,6 @@ enum FreebuffUsageReader {
         "Freebuff stores no token counters; only character-based estimates exist, "
         + "which Pulse does not report as usage."
 
-    /// Whether a chat belongs to Freebuff by its agent type.
     static func isFreebuff(_ message: [String: Any]) -> Bool {
         guard
             let metadata = AgentLogIO.object(message["metadata"]),

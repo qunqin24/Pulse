@@ -12,8 +12,6 @@ import Testing
 /// nothing must produce nothing rather than a zero.
 @Suite("Structured log readers")
 struct StructuredLogReadersTests {
-    // MARK: - Harness
-
     private static let fixedNow = Date(timeIntervalSince1970: 1_700_000_000)
 
     private static let prices: [String: ModelPrice] = [
@@ -114,8 +112,6 @@ struct StructuredLogReadersTests {
         return frame
     }
 
-    // MARK: - Catalog
-
     @Test("The catalog names exactly the group D clients and dispatch is complete")
     func catalog() {
         #expect(StructuredLogReaders.supportedClients == Set([
@@ -153,8 +149,6 @@ struct StructuredLogReadersTests {
         #expect(paths("gjc", [:]).contains("/Users/nobody/.local/share/gjc/sessions"))
     }
 
-    // MARK: - Reasoning against Pulse's output bucket
-
     @Test("A reasoning count that is inside output is never added to the total")
     func reasoningSubsetIsNotAdded() {
         // T = I + O with R ⊆ O must stay I + O, never become I + O + R.
@@ -183,8 +177,6 @@ struct StructuredLogReadersTests {
         // No total is no guess: the classified kinds stay as they are.
         #expect(StructuredLogSupport.unclassifiedRemainder(reportedTotal: nil, classified: 100) == 0)
     }
-
-    // MARK: - mux
 
     @Test("Mux reads one aggregate record per model and marks the timing aggregate")
     func mux() throws {
@@ -265,8 +257,6 @@ struct StructuredLogReadersTests {
         )
         #expect(records("mux", roots).isEmpty)
     }
-
-    // MARK: - codebuff
 
     @Test("Codebuff merges usage spelling variants and keeps the path identity")
     func codebuff() throws {
@@ -368,8 +358,6 @@ struct StructuredLogReadersTests {
         #expect(records("codebuff", roots).isEmpty)
     }
 
-    // MARK: - freebuff
-
     @Test("Freebuff reports no counters, so it emits nothing and says why")
     func freebuff() throws {
         let home = try makeStore()
@@ -397,8 +385,6 @@ struct StructuredLogReadersTests {
         #expect(!FreebuffUsageReader.limitation.isEmpty)
         #expect(!StructuredLogReaders.notes(client: "freebuff", roots: roots).isEmpty)
     }
-
-    // MARK: - jcode
 
     @Test("Jcode merges the journal and decides cache shape from the usage object")
     func jcode() throws {
@@ -569,8 +555,6 @@ struct StructuredLogReadersTests {
         #expect(ledger.days.reduce(0) { $0 + $1.tokens } == 120)
     }
 
-    // MARK: - augment
-
     @Test("Augment counts completed turns only, taking the last non-empty usage")
     func augment() throws {
         let home = try makeStore()
@@ -620,8 +604,6 @@ struct StructuredLogReadersTests {
         #expect(record.deduplicationID == "augment:aug-1:r1")
         #expect(record.timestamp == AgentLogIO.timestamp("2024-01-02T03:04:05Z"))
     }
-
-    // MARK: - gjc
 
     @Test("Gajae Code reads assistant messages and ignores service events")
     func gjc() throws {
@@ -817,8 +799,6 @@ struct StructuredLogReadersTests {
         #expect(!decoded.contains { $0.sessionID == "g2" })
     }
 
-    // MARK: - junie
-
     @Test("Junie anchors a usage row at its start and reads each model row")
     func junie() throws {
         let home = try makeStore()
@@ -927,8 +907,6 @@ struct StructuredLogReadersTests {
         #expect(records("junie", bareRoots).isEmpty)
     }
 
-    // MARK: - dsh
-
     @Test("DeepSeek Harness reads plain JSONL, drops the seed prefix and folds a fork")
     func dshPlain() throws {
         let home = try makeStore()
@@ -1025,7 +1003,6 @@ struct StructuredLogReadersTests {
             to: directory.appending(path: "session.jsonl.zstd")
         )
 
-        // Raw frame round-trips through the bundled decoder.
         let decodedPayload = try DSHZstdDecoder.decode(zstdFrame(Data("{\"a\":1}\n".utf8)))
         #expect(decodedPayload == Data("{\"a\":1}\n".utf8))
 
@@ -1126,8 +1103,6 @@ struct StructuredLogReadersTests {
         // A plain, uncompressed payload is never reported as compression loss.
         #expect(DSHUsageReader.compressedFailure(Data("not json\n".utf8)) == nil)
     }
-
-    // MARK: - fx
 
     @Test("Fx reads one aggregate record per model, with title and workspace sidecars")
     func fx() throws {
@@ -1234,8 +1209,6 @@ struct StructuredLogReadersTests {
         #expect(records("fx", zeroRoots).isEmpty)
     }
 
-    // MARK: - lmstudio
-
     @Test("LM Studio extracts the usage block and the log facts around it")
     func lmstudio() throws {
         let home = try makeStore()
@@ -1320,8 +1293,6 @@ struct StructuredLogReadersTests {
         #expect(records("lmstudio", roots).isEmpty)
     }
 
-    // MARK: - reasonix
-
     @Test("Reasonix reads the stats rows and skips markers and empty rows")
     func reasonix() throws {
         let home = try makeStore()
@@ -1371,8 +1342,6 @@ struct StructuredLogReadersTests {
         #expect(record.tally == TokenTally())
         #expect(record.unclassifiedTokens == 77)
     }
-
-    // MARK: - Through the production chain
 
     @Test("Reasonix records price through the ledger, with money and a session span")
     func integration() throws {
@@ -1469,8 +1438,6 @@ struct StructuredLogReadersTests {
         #expect(summary.projects.first?.name == "Pulse")
         #expect(summary.projects.first?.tokens == 135)
     }
-
-    // MARK: - Helpers
 
     private static func localDate(_ text: String) -> Date? {
         let formatter = DateFormatter()

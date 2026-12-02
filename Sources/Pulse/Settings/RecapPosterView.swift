@@ -28,8 +28,6 @@ struct RecapPosterView: View {
         .background(RecapColor.paper)
     }
 
-    // MARK: - Header and hero
-
     private var header: some View {
         HStack(spacing: 0) {
             RecapMark(side: 46)
@@ -111,8 +109,6 @@ struct RecapPosterView: View {
             .lineLimit(2)
     }
 
-    // MARK: - Rows
-
     private var rows: [AnyView] {
         var rows: [AnyView] = []
         if recap.cost != nil { rows.append(AnyView(moneyRow)) }
@@ -125,8 +121,6 @@ struct RecapPosterView: View {
         if !low.isEmpty { rows.append(AnyView(HStack(spacing: 20) { ForEach(low.indices, id: \.self) { low[$0] } }.frame(height: 206))) }
         return rows
     }
-
-    // Money and payback.
 
     private var moneyRow: some View {
         // 1.25 : 1 between the two, as drawn.
@@ -191,8 +185,6 @@ struct RecapPosterView: View {
             }
         }
     }
-
-    // Calendar (or months) and rhythm.
 
     private var hasHours: Bool { recap.hours != nil && recap.peakHour != nil }
 
@@ -363,8 +355,6 @@ struct RecapPosterView: View {
         }
     }
 
-    // Models.
-
     private var modelsCard: some View {
         let models = Array(recap.models.prefix(5))
         let top = max(models.first?.share ?? 0, 0.0001)
@@ -391,8 +381,6 @@ struct RecapPosterView: View {
             }
         }
     }
-
-    // Tiles: agents, cache, streak.
 
     private var tileCards: [AnyView] {
         var tiles: [AnyView] = []
@@ -511,8 +499,6 @@ struct RecapPosterView: View {
         }
     }
 
-    // Busiest day and projects.
-
     private var lowCards: [AnyView] {
         var cards: [AnyView] = []
         // A day recap's busiest day is the day itself.
@@ -603,8 +589,6 @@ struct RecapPosterView: View {
         }
     }
 
-    // MARK: - Footer
-
     private var footer: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
@@ -622,8 +606,6 @@ struct RecapPosterView: View {
                 .foregroundStyle(RecapColor.tertiary)
         }
     }
-
-    // MARK: - Pieces
 
     private func cardTitle(_ title: String, note: String?) -> some View {
         HStack(alignment: .firstTextBaseline) {

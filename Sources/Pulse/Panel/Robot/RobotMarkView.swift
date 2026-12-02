@@ -137,13 +137,11 @@ struct RobotMarkView: View {
         } while !Task.isCancelled
     }
 
-    /// The state at a moment: a cheer while it lasts, otherwise the mood's.
     private func state(at now: TimeInterval) -> BotAvatarEngine.State {
         if let shown, shown.gesture == .cheer, now < shown.until { return .done }
         return mood.state
     }
 
-    /// Happy for a moment after a finished turn or a reset.
     private func happy(at now: TimeInterval) -> Bool {
         guard let shown else { return false }
         return now < shown.until

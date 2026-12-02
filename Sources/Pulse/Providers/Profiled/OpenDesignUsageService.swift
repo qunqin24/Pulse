@@ -72,7 +72,6 @@ enum OpenDesignUsageService {
         let api: URL
     }
 
-    /// Who is asking, and how that goes on a request.
     enum Credential: Equatable {
         /// The console's cookies, as a `Cookie` header.
         case session(String)
@@ -94,7 +93,6 @@ enum OpenDesignUsageService {
             }
         }
 
-        /// The billing routes to try, in order.
         var routes: [String] {
             switch self {
             case .session: ["coding-plan-usage", "snapshot"]
@@ -251,8 +249,6 @@ enum OpenDesignUsageService {
         return (chosen?["workspaceId"] as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    // MARK: - Reading the Coding Plan
-
     /// `{ tier, windows: [{ policyId, durationSeconds, usedCredits,
     /// remainingCredits, limitCredits, resetsAt }] }`, alone (the console's
     /// read) or as `codingPlan` beside `balanceUsd` (the daemon's). A window
@@ -290,7 +286,6 @@ enum OpenDesignUsageService {
         return context.reading(windows, plan: tier(plan["tier"]), creditBalance: balance, at: now)
     }
 
-    /// The kinds a Coding Plan window can be, by its length.
     private static func kind(lasting seconds: Int) -> UsageWindow.Kind? {
         switch seconds {
         case 5 * 3_600: .fiveHour
@@ -300,8 +295,6 @@ enum OpenDesignUsageService {
         default: nil
         }
     }
-
-    // MARK: - Reading the snapshot
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]

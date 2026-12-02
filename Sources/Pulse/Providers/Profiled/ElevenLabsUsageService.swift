@@ -49,8 +49,6 @@ enum ElevenLabsUsageService {
         return request
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         let tier: String?
         let characterCount: Double?

@@ -45,8 +45,6 @@ struct RecapWindowView: View {
         .onChange(of: settings.recapMonthlyPrice) { priceText = RecapPrice.text(settings.recapMonthlyPrice) }
     }
 
-    // MARK: - Stage
-
     @ViewBuilder
     private var stage: some View {
         switch model.phase {
@@ -197,8 +195,6 @@ struct RecapWindowView: View {
         .accessibilityLabel(label)
     }
 
-    // MARK: - Sidebar
-
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 22) {
             section(String.localized("Period")) {
@@ -328,8 +324,6 @@ struct RecapWindowView: View {
             content()
         }
     }
-
-    // MARK: - Actions
 
     /// Takes what is in the field: nothing clears the price, a positive amount
     /// sets it, and anything else goes back to what was kept.

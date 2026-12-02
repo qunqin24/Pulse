@@ -135,9 +135,6 @@ enum AlibabaCodingPlanUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
-    /// The reading, for anything that only wants the result.
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         switch answer(from: data, context: context, now: now) {
         case .usage(let usage): usage
@@ -353,7 +350,6 @@ enum AlibabaConsoleJSON {
     enum Failure: Equatable {
         /// The console wants a sign-in, or refused the one it was given.
         case signedOut
-        /// Anything else the console says failed.
         case failed
     }
 

@@ -40,8 +40,6 @@ enum RecapExport {
         return "pulse-recap-\(deck.recap.period.key)-\(String(format: "%02d", place))-\(card.rawValue).png"
     }
 
-    // MARK: - File
-
     static func save(_ card: RecapCard, of deck: RecapDeck, from window: NSWindow?) async -> Outcome {
         guard let data = RecapRenderer.png(of: card, in: deck) else { return .failed }
         let panel = NSSavePanel()
@@ -87,8 +85,6 @@ enum RecapExport {
         }
     }
 
-    // MARK: - Clipboard
-
     static func copy(_ card: RecapCard, of deck: RecapDeck) -> Outcome {
         guard let image = RecapRenderer.image(of: card, in: deck) else { return .failed }
         let bitmap = NSBitmapImageRep(cgImage: image)
@@ -100,8 +96,6 @@ enum RecapExport {
         if let tiff = bitmap.tiffRepresentation { pasteboard.setData(tiff, forType: .tiff) }
         return .copied
     }
-
-    // MARK: - Share
 
     private static var shareFolder: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("Pulse Recap", isDirectory: true)

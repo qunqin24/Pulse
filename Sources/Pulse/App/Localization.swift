@@ -17,9 +17,8 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     /// The locale to format dates, times and money in.
     ///
-    /// Strings and numbers have to agree: picking English and then being told
-    /// a credit expires "in 22天8小时" is the sort of half-translated seam
-    /// that makes an app feel unfinished.
+    /// Strings and numbers have to agree: English with a credit expiring "in
+    /// 22天8小时" is a half-translated seam.
     var locale: Locale {
         switch self {
         case .system: .autoupdatingCurrent
@@ -65,9 +64,8 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 /// Where `String.localized(_:)` reads from.
 ///
 /// Normally the module's own bundle, which resolves against the system
-/// language. Picking a language in settings swaps in that language's `.lproj`
-/// sub-bundle instead, so the change takes effect immediately rather than on
-/// the next launch.
+/// language; a language picked in settings swaps in that `.lproj` sub-bundle so
+/// the change applies without a relaunch.
 enum LocalizationSource {
     private static let lock = NSLock()
     // Written only from the main thread when the setting changes, read from
@@ -79,8 +77,7 @@ enum LocalizationSource {
         lock.withLock { override } ?? .module
     }
 
-    /// The module's bundle whatever the language, for a test that reads the
-    /// tables themselves.
+    /// The module's bundle whatever the language, for tests reading the tables.
     static var moduleBundle: Bundle { .module }
 
     /// The language Pulse is set to, `.system` when it follows macOS.
@@ -102,11 +99,10 @@ enum LocalizationSource {
 
     /// Finds a language's `.lproj` bundle.
     ///
-    /// Resolved against the names the bundle itself reports rather than a
-    /// hardcoded folder name: SwiftPM has lowercased `zh-Hans.lproj` on the way
-    /// into the built bundle, and there is no guarantee about the casing it
-    /// will use, so anything that assumes one spelling can come up empty —
-    /// silently, leaving the app in the system language with no clue why.
+    /// Resolved against the names the bundle itself reports: SwiftPM lowercased
+    /// `zh-Hans.lproj` on the way into the built bundle with no guarantee about
+    /// the casing, and a hardcoded spelling silently leaves the app in the system
+    /// language.
     private static func loadTable(named name: String) -> Bundle? {
         let match = Bundle.module.localizations.first {
             $0.caseInsensitiveCompare(name) == .orderedSame
@@ -117,8 +113,7 @@ enum LocalizationSource {
             return bundle
         }
 
-        // Fall back to building the path by hand, in case the resource lookup
-        // above doesn't consider `.lproj` directories.
+        // By hand, in case the resource lookup above skips `.lproj` directories.
         return Bundle.module.resourceURL
             .map { $0.appendingPathComponent("\(match).lproj") }
             .flatMap { Bundle(url: $0) }
@@ -129,18 +124,15 @@ extension LocalizationSource {
     /// The myriad units for a language that counts by 10⁴ and 10⁸ instead of
     /// by thousands, or nil where thousands are what a reader expects.
     ///
-    /// None of these languages groups in thousands, so "419M" is something the
-    /// reader has to convert in their head before it means anything. The unit
-    /// characters are written here rather than in the strings file on purpose:
-    /// they belong to the numeral system, not to the copy, and a translator
-    /// being offered them as text to change would be a mistake waiting to
-    /// happen.
+    /// None of these languages groups in thousands, so "419M" needs converting
+    /// in the reader's head. The unit characters live here, not in the strings
+    /// file: they belong to the numeral system, and a translator should not be
+    /// offered them as text.
     ///
-    /// **They are not the same four characters in all four languages**, which
-    /// is why this returns them rather than a `Bool`: 10⁸ is 亿 in simplified
-    /// Chinese, 億 in traditional Chinese and in Japanese, and 억 in Korean.
-    /// Printing 亿 to a Taiwanese or Japanese reader is the same class of
-    /// mistake as leaving the number in millions.
+    /// **They differ across the four languages**, which is why this returns
+    /// them rather than a `Bool`: 10⁸ is 亿 in simplified Chinese, 億 in
+    /// traditional Chinese and Japanese, 억 in Korean. Printing 亿 to a Taiwanese
+    /// or Japanese reader is the same mistake as leaving the number in millions.
     static var myriadUnits: (tenThousand: String, hundredMillion: String)? {
         myriadUnits(for: locale)
     }
@@ -168,12 +160,10 @@ extension LocalizationSource {
 extension String {
     /// Looks a key up in the app's current language.
     ///
-    /// Always use this instead of letting SwiftUI localize implicitly.
-    /// `Text("Some text")` and friends resolve against `Bundle.main`, which
-    /// for a SwiftPM target is the bare executable — the `.lproj` folders
-    /// live in `Bundle.module`, so implicit lookups silently fall through to
-    /// the key itself and the app stays in English no matter the system
-    /// language or the user's choice.
+    /// Always use this instead of letting SwiftUI localize implicitly:
+    /// `Text("…")` resolves against `Bundle.main`, which for a SwiftPM target is
+    /// the bare executable, while the `.lproj` folders are in `Bundle.module`, so
+    /// implicit lookups fall through to the key and the app stays in English.
     static func localized(_ key: String.LocalizationValue) -> String {
         String(localized: key, bundle: LocalizationSource.bundle)
     }

@@ -91,9 +91,6 @@ enum SakanaUsageService {
         return request
     }
 
-    // MARK: - Reading the page
-
-    /// The two limits the page names, with the length each one is.
     private static let known: [(label: String, id: String, kind: UsageWindow.Kind, seconds: Int)] = [
         ("5-hour", "sakana.five_hour", .fiveHour, 5 * 3_600),
         ("Weekly", "sakana.weekly", .weekly, 7 * 86_400),

@@ -17,8 +17,6 @@ struct SpendDataQualityTests {
         try lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
     }
 
-    // MARK: - Subagent transcripts
-
     private static func reply(_ id: String, at time: String, input: Int, output: Int, sidechain: Bool = false) -> String {
         #"{"type":"assistant","isSidechain":\#(sidechain),"timestamp":"2026-09-20T\#(time):00Z","message":{"id":"\#(id)","model":"m","usage":{"input_tokens":\#(input),"output_tokens":\#(output)}}}"#
     }
@@ -104,8 +102,6 @@ struct SpendDataQualityTests {
             == "/h/.claude/projects/-p/subagents-notes.jsonl")
     }
 
-    // MARK: - Codex titles
-
     @Test("Context Codex injects is not a title; the user's first words are")
     func codexTitlesSkipInjectedContext() {
         func title(_ text: String) -> String? {
@@ -166,8 +162,6 @@ struct SpendDataQualityTests {
         #expect(await reader.parse(real, provider: .codex).title == "add a retry to the client")
         #expect(await reader.parse(only, provider: .codex).title == nil)
     }
-
-    // MARK: - Scratch folders
 
     @Test("A tool's scratch folder is no project; a real one under similar names is")
     func scratchFolders() {
@@ -233,8 +227,6 @@ struct SpendDataQualityTests {
         #expect(restored.sessions.first?.project == nil)
     }
 
-    // MARK: - Superseded caches
-
     @Test("Older numbered caches are superseded; the current ones and everything else are not")
     func supersededFiles() {
         func gone(_ name: String) -> Bool {
@@ -263,8 +255,6 @@ struct SpendDataQualityTests {
         // Entries gained the review flag in 9; an 8 never holds it.
         #expect(PulseStorage.isSuperseded("ledger-8-codex.json"))
     }
-
-    // MARK: - Titles that are links
 
     @Test("A link on the first line is not the title when words follow it")
     func linkOnlyFirstLine() {
@@ -304,8 +294,6 @@ struct SpendDataQualityTests {
         #expect(long?.count == 70)
         #expect(long?.hasSuffix("…") == true)
     }
-
-    // MARK: - Codex review sessions
 
     private static let reviewOpening = "The following is the Codex agent history whose request action you are assessing."
 
@@ -360,8 +348,6 @@ struct SpendDataQualityTests {
         }
         #expect(FileManager.default.fileExists(atPath: cache.appending(path: "ledger-\(UsageLedgerReader.cacheVersion)-codex.bin").path))
     }
-
-    // MARK: - What a row says
 
     @Test("A session is never named for its file")
     func sessionLabels() {

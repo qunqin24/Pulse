@@ -4,12 +4,10 @@ import Foundation
 /// One thing an account's card can show beyond its limits, each switched on
 /// or off per account in Settings → the account → Card contents.
 ///
-/// **One list instead of five scattered switches.** The card's extras used to
-/// hang off a global Forecast switch, a per-account Detailed card switch,
-/// Copilot's and Qoder's amounts, and Codex's reset credits. They are all
-/// here now. An account nobody has changed shows the whole card, with the
-/// forecast, amounts and reset credits as their old switches say
-/// (`AppSettings.defaultCardParts`).
+/// This replaced five separate switches (global Forecast, per-account
+/// Detailed card, Copilot's and Qoder's amounts, Codex's reset credits). An
+/// account nobody has changed shows the whole card, with forecast, amounts
+/// and reset credits as those old switches said (`AppSettings.defaultCardParts`).
 enum CardPart: String, CaseIterable, Sendable {
     case plan
     case updated
@@ -61,7 +59,6 @@ enum CardPart: String, CaseIterable, Sendable {
         }
     }
 
-    /// The row's symbol in Card contents.
     var symbol: String {
         switch self {
         case .plan: "creditcard"

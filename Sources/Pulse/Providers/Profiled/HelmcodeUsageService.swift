@@ -150,8 +150,6 @@ enum HelmcodeUsageService {
         return request
     }
 
-    // MARK: - Credits
-
     struct Credits: Equatable {
         let allowance: Double
         let used: Double
@@ -221,8 +219,6 @@ enum HelmcodeUsageService {
         return context.reading([window], at: now)
     }
 
-    // MARK: - Token caps
-
     private struct Quota: Decodable {
         let models: [Model]
     }
@@ -285,7 +281,6 @@ enum HelmcodeUsageService {
         return context.reading(windows, at: now)
     }
 
-    /// A finite, non-negative number, or no figure.
     private static func figure(_ value: Any?) -> Double? {
         guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
         let double = number.doubleValue

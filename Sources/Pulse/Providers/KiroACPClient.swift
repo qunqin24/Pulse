@@ -3,10 +3,9 @@ import Foundation
 
 /// A short-lived connection to Kiro CLI's native Agent Client Protocol.
 ///
-/// Authentication stays inside Kiro. Pulse starts the CLI, completes the ACP
-/// handshake, asks for account usage, and then tears the helper down. Messages
-/// are newline-delimited JSON; stderr is drained separately so a noisy helper
-/// cannot fill its pipe and deadlock the request.
+/// Authentication stays inside Kiro. Messages are newline-delimited JSON;
+/// stderr is drained separately so a noisy helper cannot fill its pipe and
+/// deadlock the request.
 actor KiroACPClient {
     enum Failure: Error, Equatable {
         case executableNotFound
@@ -32,7 +31,6 @@ actor KiroACPClient {
     private let executable: URL?
     private let requestTimeout: Duration
 
-    // Tests use an isolated helper without changing PATH or touching a login.
     init(executable: URL? = nil, requestTimeout: Duration = .seconds(20)) {
         self.executable = executable
         self.requestTimeout = requestTimeout

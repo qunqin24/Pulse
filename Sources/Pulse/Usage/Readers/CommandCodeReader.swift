@@ -20,8 +20,6 @@ enum CommandCodeReader {
     static func inputs(home: URL) -> [URL] {
         [
             home.appending(path: ".commandcode/projects"),
-            // The legacy model fallback lives here and is read, so it is an
-            // input too.
             home.appending(path: ".commandcode/config.json"),
         ]
     }
@@ -32,8 +30,6 @@ enum CommandCodeReader {
             .filter { !$0.lastPathComponent.hasSuffix(".checkpoints.jsonl") }
         return files.sorted { $0.path < $1.path }.flatMap { parse($0, configModel: configModel) }
     }
-
-    // MARK: - One session
 
     private struct Entry {
         let index: Int

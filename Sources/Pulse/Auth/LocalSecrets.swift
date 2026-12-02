@@ -13,9 +13,8 @@ import IOKit
 enum LocalSecrets {
     /// Nil when the machine identifier can't be read.
     ///
-    /// Falling back to a fixed string would give every Mac the same key, which
-    /// is worse than not encrypting at all — it would look protected while a
-    /// copied file opened anywhere.
+    /// A fixed fallback would give every Mac the same key, worse than no
+    /// encryption: it would look protected while a copied file opened anywhere.
     static func seal(_ plain: Data, purpose: String) -> Data? {
         guard let key = key(for: purpose) else { return nil }
         return try? AES.GCM.seal(plain, using: key).combined

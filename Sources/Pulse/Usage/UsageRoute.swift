@@ -53,7 +53,6 @@ enum UsageRoute: String, Codable, Sendable {
         // Antigravity has the language server and the `agy` CLI, and its
         // service records which one answered on every path.
         case .claudeCode, .codex, .volcengine, .devin, .antigravity: return nil
-        // All four read a signed-in browser session rather than a key.
         case .ollamaCloud, .xiaomiMiMo, .qoder, .stepFun: return .webSession
         case .kiro: return .kiroACP
         case .cursor, .openCodeGo, .kimiCode, .zai, .glmCoding, .minimax,

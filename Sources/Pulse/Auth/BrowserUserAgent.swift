@@ -5,16 +5,15 @@ import Foundation
 /// of the copy installed — for a site that turns its own session away unless
 /// it comes with the browser it was signed in with (WorkBuddy).
 ///
-/// **Rebuilt, not read.** No browser writes its User-Agent anywhere Pulse
-/// could look, but every one of these sends a fixed shape with only its
-/// version in it: Chrome and Edge reduced theirs to the major version and
-/// `0.0.0`, Safari names its own version beside a frozen WebKit, Firefox its
-/// major version beside a frozen `rv:`. The macOS version in all four is
-/// frozen too (`10_15_7`, `10.15`), whatever the Mac runs.
+/// **Rebuilt, not read.** No browser writes its User-Agent anywhere readable,
+/// but each sends a fixed shape with only its version in it: Chrome and Edge
+/// reduced theirs to the major version and `0.0.0`, Safari names its version
+/// beside a frozen WebKit, Firefox its major version beside a frozen `rv:`. The
+/// macOS version is frozen in all four (`10_15_7`, `10.15`).
 ///
 /// Brave, Vivaldi, Arc and ego lite send Chrome's shape with the Chromium
-/// version they are built on, which their own version number does not give;
-/// they answer nil rather than a guess.
+/// version they are built on, which their own version does not give; they
+/// answer nil rather than guess.
 enum BrowserUserAgent {
     /// The User-Agents to try for `browser`, the likeliest first: Chrome and
     /// Edge also offer the previous major version, the one still running

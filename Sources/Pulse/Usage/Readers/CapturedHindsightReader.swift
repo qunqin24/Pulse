@@ -32,7 +32,6 @@ enum CapturedHindsightReader {
                 let at = AgentLogIO.timestamp(line["started_at"])
             else { continue }
 
-            // A stated total of zero or less asserts no usage.
             if let total = AgentLogIO.count(line["total_tokens"]), total <= 0 { continue }
 
             let input = AgentLogIO.count(line["input_tokens"]) ?? 0

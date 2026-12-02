@@ -132,8 +132,6 @@ enum SiliconFlowChinaUsageService {
         return request
     }
 
-    // MARK: - Reading the reply
-
     /// The wallet's success code, the same as the platform's API used.
     private static let success = 20000
 

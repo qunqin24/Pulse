@@ -21,11 +21,9 @@ import SQLite3
 /// bookkeeping, not a real zero-usage call.
 ///
 /// **Not read here:** the Codex app-server rollouts mirrored under an agent
-/// (`agent/codex-home`, `agent/cli-auth`) are a different format, and the
-/// format facts for them are owned by another group; parsing them as OpenClaw
-/// events would mis-read them. Zstandard archives (`.zst`) are skipped too —
-/// there is no decoder here, and a byte ceiling on a format we cannot decode
-/// would be a claim we cannot support.
+/// (`agent/codex-home`, `agent/cli-auth`) are a different format and would be
+/// mis-read as OpenClaw events. Zstandard archives (`.zst`) are skipped: there
+/// is no decoder here.
 enum OpenClawSessionReader {
     static func records(roots: [URL]) -> [AgentUsageRecord] {
         let sqlite = sqliteRecords(roots: roots)
@@ -33,8 +31,6 @@ enum OpenClawSessionReader {
         let all = sqlite.records + jsonl.records
         return (sqlite.incomplete || jsonl.incomplete) ? all.map(markedPartial) : all
     }
-
-    // MARK: - SQLite store
 
     static func sqliteRecords(roots: [URL]) -> (records: [AgentUsageRecord], incomplete: Bool) {
         let databases = AgentLogIO.files(in: roots, extensions: ["sqlite"])
@@ -74,7 +70,6 @@ enum OpenClawSessionReader {
                         ),
                         let timestamp = event.timestamp
                     else {
-                        // Real usage with no model or no locatable time.
                         incomplete = true
                         return
                     }
@@ -127,8 +122,6 @@ enum OpenClawSessionReader {
         }
         return map
     }
-
-    // MARK: - JSONL store
 
     static func jsonlRecords(roots: [URL]) -> (records: [AgentUsageRecord], incomplete: Bool) {
         let registry = sessionRegistry(in: roots)
@@ -208,8 +201,6 @@ enum OpenClawSessionReader {
         return url.deletingPathExtension().lastPathComponent
     }
 
-    // MARK: - Events
-
     struct MessageEvent {
         var eventID: String?
         var model: String?
@@ -249,7 +240,6 @@ enum OpenClawSessionReader {
         return provider == "openclaw" && (model == "delivery-mirror" || model == "gateway-injected")
     }
 
-    /// The model bookkeeping an event carries, if any.
     static func modelBookkeeping(_ row: [String: Any]) -> (model: String?, provider: String?)? {
         switch row["type"] as? String {
         case "model_change":

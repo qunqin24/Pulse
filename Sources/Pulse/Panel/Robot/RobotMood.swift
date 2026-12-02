@@ -45,7 +45,6 @@ enum RobotMood: Equatable {
         return .idle
     }
 
-    /// The avatar's state for this mood.
     var state: BotAvatarEngine.State {
         switch self {
         case .idle: .idle

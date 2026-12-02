@@ -67,8 +67,6 @@ enum AugmentUsageService {
         return request
     }
 
-    // MARK: - Reading the reply
-
     private struct Credits: Decodable {
         let usageUnitsRemaining: Double?
         let usageUnitsConsumedThisBillingCycle: Double?

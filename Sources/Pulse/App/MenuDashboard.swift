@@ -11,13 +11,10 @@ final class MenuDashboardModel {
     var selected: String? {
         didSet { if selected != oldValue { onSelect?() } }
     }
-    /// So the menu can show the items that belong to the tab.
     @ObservationIgnored var onSelect: (() -> Void)?
-    /// Read on demand, when a tab that shows spend is opened with Token spend
-    /// on. Kept for the session: the reader's own cache makes a re-read cheap,
-    /// but a menu should not sit empty while it happens.
+    /// Read on demand when a tab that shows spend is opened with Token spend on.
+    /// Kept for the session so a menu does not sit empty during a re-read.
     var ledgers: [Provider: UsageLedger] = [:]
-    /// When each was read. A tab opened after `ledgerLifetime` reads it again.
     var ledgerReadAt: [Provider: Date] = [:]
     var readingLedger: Provider?
     /// Long enough that flicking between tabs does not rescan, short enough
@@ -74,8 +71,6 @@ struct MenuDashboard: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { onResize($0) }
     }
 
-    // MARK: - Tabs
-
     private var tabs: some View {
         // Labels only while they fit: past five accounts the marks carry it and
         // the name is in the tooltip.
@@ -125,8 +120,6 @@ struct MenuDashboard: View {
         .buttonStyle(.plain)
         .help(label)
     }
-
-    // MARK: - Overview
 
     private var overview: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -224,8 +217,6 @@ private struct MenuAccountDetail: View {
         .task(id: account.id) { await readLedgerIfNeeded() }
     }
 
-    // MARK: Header
-
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
@@ -256,8 +247,6 @@ private struct MenuAccountDetail: View {
         return .localized("Updated \(formatter.localizedString(for: date, relativeTo: Date()))")
     }
 
-    // MARK: Limits
-
     private func limitRow(_ window: UsageWindow) -> some View {
         let remaining = settings.showsRemaining
         let spent = UsageTint.isSpent(window)
@@ -285,8 +274,6 @@ private struct MenuAccountDetail: View {
                 .foregroundStyle(spent ? Color.red : Color.secondary)
         }
     }
-
-    // MARK: What else the provider reports
 
     @ViewBuilder
     private var extras: some View {
@@ -327,8 +314,6 @@ private struct MenuAccountDetail: View {
                 .lineLimit(1)
         }
     }
-
-    // MARK: Spend
 
     @ViewBuilder
     private var spend: some View {

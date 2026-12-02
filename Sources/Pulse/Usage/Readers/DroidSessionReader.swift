@@ -50,8 +50,6 @@ enum DroidSessionReader {
         evaluate(at: url).record
     }
 
-    // MARK: - One settings file
-
     private struct Evaluation {
         var record: AgentUsageRecord?
         /// True when this file carried real usage that could not be counted
@@ -99,7 +97,6 @@ enum DroidSessionReader {
         )
     }
 
-    /// The file stem with `.settings` removed.
     static func sessionID(for url: URL) -> String {
         let name = url.lastPathComponent
         if name.hasSuffix(".settings.json") { return String(name.dropLast(".settings.json".count)) }
@@ -146,8 +143,6 @@ enum DroidSessionReader {
         copy.isPartial = true
         return copy
     }
-
-    // MARK: - Tokens
 
     /// Splits one `tokenUsage` object.
     ///

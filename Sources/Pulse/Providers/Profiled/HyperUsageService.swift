@@ -41,8 +41,6 @@ enum HyperUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable { let balance: Double? }
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {

@@ -148,12 +148,11 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     /// How an account is paid for, which is what Pulse sorts providers by.
     ///
     /// **Two kinds of account, and they want different things from Pulse.** A
-    /// subscription sells a plan with limits that turn over on a clock, and
-    /// its figure is a percentage the provider states. An API account is
-    /// money put in and drawn down by the call, with no allowance at all: its
-    /// figure is a balance or a spend, and its ring only exists against a
-    /// denominator Pulse watched or the reader typed (see DeepSeek's). They
-    /// were one list while there was one API provider.
+    /// subscription sells a plan with limits that turn over on a clock, and its
+    /// figure is a percentage the provider states. An API account is money
+    /// drawn down by the call, with no allowance: its figure is a balance or a
+    /// spend, and its ring only exists against a denominator Pulse watched or
+    /// the reader typed (see DeepSeek's).
     ///
     /// A provider that has both is filed under the one its buyers mostly pay
     /// for: a plan with a balance beside it is a subscription.
@@ -384,23 +383,19 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
 
     /// Whether a spending history can be shown for this provider at all.
     ///
-    /// **Not the same question as `keepsLocalTranscripts`**, which it used to
-    /// be. Two different sources answer it: the CLIs leave session files on
-    /// this Mac, and Z.ai and Zhipu publish the account's own statistics — the
-    /// endpoint their console draws its charts from. The second is the better
-    /// data (it covers every machine) and the poorer (one token total per
-    /// model, so nothing can be priced), which is what `UsageLedger.Origin`
-    /// exists to keep straight.
+    /// **Not the same question as `keepsLocalTranscripts`.** Two sources
+    /// answer it: the CLIs leave session files on this Mac, and Z.ai and Zhipu
+    /// publish the account's own statistics, which cover every machine but
+    /// give one token total per model, so nothing can be priced
+    /// (`UsageLedger.Origin` keeps these straight).
     /// OpenCode Go joins them once its console session is kept: the console's
     /// request log is the account's own record, priced as charged. DeepSeek
     /// likewise once its console's sign-in is kept: the console's day-by-day
     /// usage, charged in the account's own currency.
     ///
     /// **Exactly where the detailed card has one** (`cardHistory`), the Token
-    /// spend agents that borrow a provider's mark included — MiniMax Code for
-    /// MiniMax, the Kimi CLI for Kimi Code. The settings pane used to ask a
-    /// narrower question of its own, so those providers' cards had a history
-    /// their panes did not.
+    /// spend agents that borrow a provider's mark included (MiniMax Code for
+    /// MiniMax, the Kimi CLI for Kimi Code).
     var providesHistory: Bool { cardHistory != nil }
 
     /// Whether the route to this provider's figures is a choice.
@@ -446,12 +441,9 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     /// drawn — a provider with a choice of routes, or one whose credential is
     /// a key the user pastes.
     ///
-    /// **Exhaustive on purpose.** This was a ternary in `SettingsView` that
-    /// named Cursor's route and let *everything else* fall through to
-    /// Antigravity's words, so Grok's pane read "Antigravity's language
-    /// server · Only while Antigravity is open." — about a route it does not
-    /// have and an app it has nothing to do with. A switch here means the next
-    /// provider added cannot inherit somebody else's sentence in silence.
+    /// **Exhaustive on purpose.** A ternary in `SettingsView` once let every
+    /// provider but Cursor fall through to Antigravity's words, so Grok's pane
+    /// described a route and an app it has nothing to do with.
     var soleRoute: (name: String, note: String)? {
         guard let written = handWritten else { return profile?.soleRoute?() }
         return switch written {

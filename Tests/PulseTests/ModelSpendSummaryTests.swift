@@ -103,8 +103,6 @@ struct ModelSpendSummaryTests {
         )
     }
 
-    // MARK: - A model's share is its own
-
     @Test("Two models on one day do not cross-use each other's categories or hours")
     func modelsDoNotCrossUse() {
         // The day is one `LedgerDay` with both models in it: only the raw id
@@ -167,8 +165,6 @@ struct ModelSpendSummaryTests {
         #expect(summary.agents.map(\.agent) == [.claudeCode, .codex])
     }
 
-    // MARK: - The span
-
     @Test("The span is the calendar window, quiet days included; all-time starts at first use")
     func spanBoundariesAndQuietDays() {
         // Alpha is used today, six days ago, seven days ago *just past* the
@@ -217,8 +213,6 @@ struct ModelSpendSummaryTests {
         #expect(beyond.hours == nil)
     }
 
-    // MARK: - What may be added up
-
     @Test("A provider's statistics are not part of a model's priced answer")
     func providerStatisticsAreExcluded() {
         var ledger = Self.ledger([
@@ -244,8 +238,6 @@ struct ModelSpendSummaryTests {
         #expect(summary.tally == TokenTally(input: 5, output: 7))
         #expect(summary.hours == [10: 12])
     }
-
-    // MARK: - Money, at each raw id's own rates
 
     @Test("A model's money is each kind at its own rate, and the parts sum to the total")
     func moneyIsPerKindAndSums() {
@@ -445,8 +437,6 @@ struct ModelSpendSummaryTests {
         #expect(incomplete.cost == nil)
         #expect(incomplete.unpricedTokens == 500)
     }
-
-    // MARK: - Old data has no detail, and must say so
 
     @Test("Without per-model detail the totals stay and categories and hours go missing")
     func missingModelDetailIsNotZero() {

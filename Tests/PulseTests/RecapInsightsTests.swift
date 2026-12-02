@@ -41,8 +41,6 @@ struct RecapInsightsTests {
         )
     }
 
-    // MARK: - Weekdays and weekends
-
     @Test("Tokens on an average day of each weekday, Monday first, and a weekday the period never had is nil, not zero")
     func weekdays() {
         // Tue 1, Wed 2, Thu 3: no Monday, Friday, Saturday or Sunday yet.
@@ -96,8 +94,6 @@ struct RecapInsightsTests {
         #expect(RecapInsights(Self.recap(days: Self.september([0, 0]))).tokensPerActiveDay == nil)
     }
 
-    // MARK: - Weeks
-
     @Test("Weeks run Monday to Sunday and are clipped to the month")
     func weeks() {
         let days = (1...30).map { Recap.Day(date: Self.date(9, $0), tokens: $0, cost: nil) }
@@ -126,8 +122,6 @@ struct RecapInsightsTests {
         #expect(weeks.map(\.first) == [Self.date(9, 1), Self.date(9, 7)])
         #expect(weeks.map(\.last) == [Self.date(9, 6), Self.date(9, 8)])
     }
-
-    // MARK: - The streak
 
     @Test("The longest run is the earliest of a tie, and nil with no work")
     func longestRun() throws {
@@ -176,8 +170,6 @@ struct RecapInsightsTests {
         #expect(long.last == Self.date(9, 20))
     }
 
-    // MARK: - Time of day
-
     private static func hours(_ shape: [Int: Int]) -> [Int] { (0..<24).map { shape[$0] ?? 0 } }
 
     @Test("The day starts at the first hour from 05:00 with any work, and not at the after-midnight tail")
@@ -206,8 +198,6 @@ struct RecapInsightsTests {
         let insights = RecapInsights(Self.recap(days: Self.september([1]), hours: Self.hours([2: 10, 20: 10])))
         #expect(insights.leadingQuarter == 0)
     }
-
-    // MARK: - Money
 
     @Test("Dollars per million tokens count the priced tokens only")
     func costPerMillion() {
@@ -264,8 +254,6 @@ struct RecapInsightsTests {
         #expect(RecapInsights(Self.recap(days: Self.september([1]), period: .year(2026), months: broken, cost: 70)).costBars
                 == [1, 2, 3, 0, 5, 6, 7, 8, nil, 10, 11, 12])
     }
-
-    // MARK: - Who worked when
 
     private static func agent(_ agent: SpendAgent, on dates: [Date]) -> Recap.AgentShare {
         Recap.AgentShare(agent: agent, tokens: 1, share: 0.5, activeDays: dates.count, cost: nil, activeDates: Set(dates))

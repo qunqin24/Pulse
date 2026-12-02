@@ -146,7 +146,6 @@ struct BotAvatarFrame: Sendable {
                        scale: scale, eyes: eyes)
     }
 
-    /// SVG's `a b c d e f`, which is `CGAffineTransform`'s order too.
     private static func matrix(_ value: Any?) -> CGAffineTransform? {
         guard let numbers = value as? [NSNumber], numbers.count == 6 else { return nil }
         let v = numbers.map { CGFloat($0.doubleValue) }

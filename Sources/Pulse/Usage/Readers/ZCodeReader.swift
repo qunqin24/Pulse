@@ -47,8 +47,6 @@ enum ZCodeReader {
         return records.sorted { $0.timestamp < $1.timestamp }
     }
 
-    // MARK: - JSONL transcripts
-
     private static func jsonl(_ file: URL) -> [AgentUsageRecord] {
         let stem = file.deletingPathExtension().lastPathComponent
         var records: [AgentUsageRecord] = []
@@ -59,8 +57,6 @@ enum ZCodeReader {
                 let model = EditorLog.modelID(AgentLogIO.text(row["model"]))
             else { continue }
 
-            // The `usage` object wins when it yields a split; otherwise the
-            // alternate `token_usage` spelling is tried.
             var parts = usage(AgentLogIO.object(row["usage"]) ?? [:])
             if parts.tally.total + parts.unclassified == 0 {
                 parts = usage(AgentLogIO.object(row["token_usage"]) ?? [:])
@@ -97,8 +93,6 @@ enum ZCodeReader {
             inputMayIncludeCache: true
         )
     }
-
-    // MARK: - The v2 database
 
     private static func database(_ file: URL) -> [AgentUsageRecord] {
         let rows: [AgentUsageRecord]? = AgentSQLite.read(at: file) { database in
@@ -172,8 +166,6 @@ enum ZCodeReader {
                     EditorLog.record(
                         timestamp: timestamp,
                         model: EditorLog.modelID(text("model_id")) ?? "auto",
-                        // `output_tokens` already contains reasoning in this
-                        // schema, so reasoning is not folded in a second time.
                         tally: TokenTally(
                             input: freshInput,
                             cacheWrite: cacheWrite,

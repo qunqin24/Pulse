@@ -5,50 +5,23 @@ import Foundation
 /// hold, so a store that deletes its old records does not take them out of
 /// Token spend and the recaps.
 ///
-/// **Why a high-water mark and not a list of files.** `TranscriptArchive`
-/// keeps Claude Code's and Codex's transcripts file by file, because their
-/// reader counts file by file. The agents behind `AgentCache` are read from
-/// whole stores into one ledger — fifty readers, half of them databases — and
-/// nothing says which file a figure came from. What can be said is that a
-/// past quarter-hour's work only ever grows while the readers are the same:
-/// a record appended, a session written. When a later read holds less, the
-/// store has lost records, and the difference is what Pulse keeps. So every
-/// stable read raises the marks — per quarter-hour and raw model, per day for
-/// what has no quarter-hour, kind by kind — and the ledger shown is the live
-/// one plus whatever the marks hold beyond it.
+/// These agents are read from whole stores into one ledger, with no record
+/// of which file a figure came from, so history is kept as a high-water mark
+/// rather than file by file (`TranscriptArchive`): while the readers stay the
+/// same, a past quarter-hour's work only grows, so a later read holding less
+/// means the store lost records. The ledger shown is the live one plus
+/// whatever the marks hold beyond it.
 ///
-/// **A copy is not counted twice.** A message the store holds in two places
-/// is folded to one by the reader (`deduplicationID`), so deleting either
-/// leaves the quarter-hour where it was and nothing is added.
+/// - **Only a stable read raises the marks** (`AgentLedgers.canPersist`).
+/// - **Marks are comparable only under the same readers**: after an
+///   `AgentCache.version` bump, old marks stand only for days the new readers
+///   see nothing on.
+/// - **Quarter-hours are keyed by instant, days by the zone they were cut
+///   in**; local-string keys would add every mark again after a zone change.
+/// - **Its own unnumbered file**, never superseded with the `agent-<n>-*`
+///   cache: that is rebuilt from the stores, this from nothing.
 ///
-/// **What it gets wrong, and which way.** Work added to a past quarter-hour
-/// after other work there was deleted — an import of old records, say — is
-/// hidden under the mark until the live figure passes it: short, never
-/// double. A record whose time a store rewrites to another quarter-hour is
-/// counted at both. A session still in the store with part of its work gone
-/// keeps its row as read; the lost part is in the days but not in the row.
-///
-/// **Only a stable read raises the marks** (`AgentLedgers.canPersist`): a
-/// store half-written while it was read, or one the reader could decode only
-/// in part, shows the marks over it and changes none of them.
-///
-/// **The marks are only comparable under the same readers.** `readings` is
-/// the `AgentCache.version` they were taken under; a new version means the
-/// readers count differently — usually less, a fix, sometimes under another
-/// model id — so marks from before it stand only for a day the new readers
-/// see nothing at all on, the case of a store that has since deleted it.
-///
-/// **Quarter-hours are kept by instant, days by the zone they were cut in.**
-/// A quarter-hour is a moment, so its key is its UTC quarter index and a
-/// change of time zone moves nothing. A day is local: the day marks remember
-/// their zone, and after a change each is moved to the new zone's day that
-/// holds its noon and kept only where the live ledger has nothing on that day
-/// or either neighbour — keyed by local strings, every mark would have been
-/// added again on top of the same work read under the new zone.
-///
-/// **Its own file, unnumbered** (`archive-agent-<agent>.json`), never
-/// superseded with the `agent-<n>-*` cache: that is rebuilt from the stores,
-/// this from nothing.
+/// Known inaccuracies and the rest: see Docs/token-spend.md.
 struct AgentArchive: Codable, Equatable {
     static let currentFormat = 1
 
@@ -57,14 +30,14 @@ struct AgentArchive: Codable, Equatable {
     var readings = AgentCache.version
     /// The time zone the day marks were cut in.
     var timeZone = AgentArchive.zone
-    /// Classified tokens by quarter-hour — its UTC quarter index since 1970 —
-    /// and then raw model id.
+    /// Classified tokens by quarter-hour (UTC quarter index since 1970), then
+    /// raw model id.
     var slots: [String: [String: TokenTally]] = [:]
     /// Each quarter-hour's unclassified tokens, which a slot keeps without a
     /// model.
     var slotExtra: [String: Int] = [:]
-    /// Classified tokens of a day and model that sit in no quarter-hour —
-    /// aggregate records — by local day (`yyyy-MM-dd`, in `timeZone`).
+    /// Classified tokens in no quarter-hour (aggregate records), by local day
+    /// (`yyyy-MM-dd`, in `timeZone`) and model.
     var dayRest: [String: [String: TokenTally]] = [:]
     /// Unclassified tokens by local day and raw model id.
     var dayUnclassified: [String: [String: Int]] = [:]
@@ -82,8 +55,8 @@ struct AgentArchive: Codable, Equatable {
         case hasAggregateTiming, hasPartialCounts, origin, sessions
     }
 
-    /// Every field optional on the way in, so a field added later does not
-    /// make the whole archive unreadable — which would drop the history.
+    /// Every field optional, so a field added later does not make the archive
+    /// unreadable and drop the history.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         format = try container.decodeIfPresent(Int.self, forKey: .format) ?? Self.currentFormat
@@ -104,8 +77,6 @@ struct AgentArchive: Codable, Equatable {
     /// databases, so rows the CLI deletes would come back under Desktop while
     /// the CLI's marks still held them — counted twice.
     static func keeps(_ agent: SpendAgent) -> Bool { agent != .devinDesktop }
-
-    // MARK: - Storage
 
     /// The archive, an empty one when there is none yet, or **nil when a file
     /// is there and cannot be read** — damaged, or written by a later build —
@@ -130,8 +101,6 @@ struct AgentArchive: Codable, Equatable {
     static func file(for agent: SpendAgent, directory: URL) -> URL {
         directory.appending(path: "archive-agent-\(agent.rawValue).json")
     }
-
-    // MARK: - Raising the marks
 
     /// Raises the marks to a stable read — and to the stable read before it,
     /// whose sessions missing now are kept. Returns whether anything moved.
@@ -221,8 +190,6 @@ struct AgentArchive: Codable, Equatable {
         return next
     }
 
-    // MARK: - Showing what was kept
-
     /// The live ledger with what the marks hold beyond it added in — priced
     /// now, at today's rates — and the kept sessions that the added work can
     /// account for. The live ledger itself when the marks hold nothing more.
@@ -248,8 +215,8 @@ struct AgentArchive: Codable, Equatable {
             guard let start = Self.start(ofSlot: key) else { continue }
             extras[start] = high - (now.slotExtra[key] ?? 0)
         }
-        // Priced as quarter-hours at the day's midnight, so the shared pricing
-        // pass places them on their day; their slots are not used.
+        // Keyed at the day's midnight so the shared pricing pass places them
+        // on their day; their slots are not used.
         var rest: [String: [String: TokenTally]] = [:]
         for (day, models) in marks.dayRest {
             for (model, high) in models {
@@ -351,8 +318,6 @@ struct AgentArchive: Codable, Equatable {
         return kept
     }
 
-    // MARK: - Helpers
-
     /// One ledger in the archive's terms.
     struct Marks {
         var slots: [String: [String: TokenTally]] = [:]
@@ -385,7 +350,6 @@ struct AgentArchive: Codable, Equatable {
             }
         }
 
-        /// The local days with any work.
         var days: Set<String> {
             Set(slots.keys.map(AgentArchive.day(ofSlot:)))
                 .union(slotExtra.keys.map(AgentArchive.day(ofSlot:)))
@@ -465,7 +429,7 @@ struct AgentArchive: Codable, Equatable {
 }
 
 extension TokenTally {
-    /// Each kind at the larger of the two: the most of it either held.
+    /// Each kind at the larger of the two.
     func highest(_ other: TokenTally) -> TokenTally {
         TokenTally(
             input: max(input, other.input),

@@ -46,8 +46,6 @@ enum CherryStudioReader {
         return records
     }
 
-    // MARK: - One transcript
-
     private struct Snapshot {
         var input = 0
         var cacheWrite = 0

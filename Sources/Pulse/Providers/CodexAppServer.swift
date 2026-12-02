@@ -3,31 +3,22 @@ import AppKit
 
 /// A JSON-RPC client for `codex app-server`.
 ///
-/// This is Codex's own documented protocol, and it is the reason Pulse doesn't
-/// have to hold Codex credentials: the app server is already signed in, so
-/// Pulse asks it for figures instead of reading `~/.codex/auth.json` and
-/// calling an undocumented HTTP endpoint itself. It also pushes
-/// `account/rateLimits/updated` when the numbers move, so the refresh loop is
-/// a fallback rather than the main path.
-///
-/// The cost is a resident child process, started lazily on the first request
-/// and restarted if it dies.
+/// Codex's own documented protocol: the app server is already signed in, so
+/// Pulse holds no Codex credentials and does not read `~/.codex/auth.json` or
+/// call an undocumented endpoint. It pushes `account/rateLimits/updated`, so
+/// the refresh loop is a fallback. The cost is a resident child process,
+/// started lazily and restarted if it dies.
 actor CodexAppServer {
-    /// Called when the server reports that limits changed.
     private var onRateLimitsChanged: (@Sendable () -> Void)?
 
     private var process: Process?
     private var stdin: FileHandle?
-    /// The handle the helper's stdout is read through, held so that a restart
-    /// or a shutdown can take its `readabilityHandler` off. **A handler left
-    /// on a closed pipe is a busy loop**, not a leak that merely wastes
-    /// memory — see `startReading`.
+    /// Held so a restart or shutdown can take its `readabilityHandler` off.
+    /// **A handler left on a closed pipe is a busy loop**; see `startReading`.
     private var reader: FileHandle?
-    // Keep IDs unique across helper restarts, including callbacks already
-    // queued on the actor when an old request was completed or cancelled.
+    // Unique across restarts, including callbacks queued for an old request.
     private var nextID = 1
-    // Results cross an actor boundary, and a JSON dictionary isn't Sendable,
-    // so they travel as raw bytes and are decoded on the far side.
+    // A JSON dictionary isn't Sendable, so results cross as bytes.
     private struct PendingRequest {
         let continuation: CheckedContinuation<Data, Error>
         let timeout: Task<Void, Never>
@@ -37,14 +28,12 @@ actor CodexAppServer {
     private let executable: URL?
     private let requestTimeout: Duration
 
-    // Tests use an isolated helper without changing PATH or touching a login.
     init(executable: URL? = nil, requestTimeout: Duration = .seconds(20)) {
         self.executable = executable
         self.requestTimeout = requestTimeout
     }
 
     enum Failure: Error {
-        /// Codex isn't installed, or isn't anywhere we thought to look.
         case executableNotFound
         case startFailed
         case timedOut
@@ -55,22 +44,19 @@ actor CodexAppServer {
         onRateLimitsChanged = handler
     }
 
-    /// The account's limits, as `account/rateLimits/read` reports them, still
-    /// encoded as JSON.
+    /// `account/rateLimits/read`, as JSON.
     func rateLimits() async throws -> Data {
         try await ensureRunning()
         return try await send(method: "account/rateLimits/read")
     }
 
-    /// The models the account may use, as `model/list` reports them, still
-    /// encoded as JSON.
+    /// `model/list`, as JSON.
     func models() async throws -> Data {
         try await ensureRunning()
         return try await send(method: "model/list")
     }
 
-    /// The account's token history, as `account/usage/read` reports it, still
-    /// encoded as JSON.
+    /// `account/usage/read`, as JSON.
     func accountUsage() async throws -> Data {
         try await ensureRunning()
         return try await send(method: "account/usage/read")
@@ -84,10 +70,8 @@ actor CodexAppServer {
         failAllPending()
     }
 
-    /// Take the handler off the pipe we are done with.
-    ///
     /// Terminating the child is not enough: the handler belongs to the file
-    /// handle, and a handle whose far end has closed stays readable for ever.
+    /// handle, which stays readable for ever once the far end closes.
     func stopReading() {
         reader?.readabilityHandler = nil
         reader = nil
@@ -98,16 +82,12 @@ actor CodexAppServer {
         for id in Array(pending.keys) { finish(id, with: .failure(Failure.startFailed)) }
     }
 
-    // MARK: - Process
-
     private func ensureRunning() async throws {
         if let process, process.isRunning { return }
 
-        // **Before starting another one.** Getting here with a process set
-        // means the last one died, and its pipe is still wired to a handler.
-        // Without this, every restart left one more spinning thread behind:
-        // three of them was 290% of a CPU for eleven hours, with no child
-        // process left to blame (issue #25).
+        // **Before starting another.** A process still set means the last one
+        // died with its pipe wired to a handler; every restart left a spinning
+        // thread behind (three were 290% of a CPU for eleven hours, issue #25).
         shutDown()
 
         guard let executable = executable ?? Self.locateCodex() else { throw Failure.executableNotFound }
@@ -135,7 +115,6 @@ actor CodexAppServer {
         self.process = process
         self.stdin = input.fileHandleForWriting
 
-        // The protocol opens with a handshake before anything else is accepted.
         _ = try await send(
             method: "initialize",
             params: ["clientInfo": ["name": "Pulse", "title": "Pulse", "version": "0.1"]]
@@ -143,26 +122,16 @@ actor CodexAppServer {
         notify(method: "initialized")
     }
 
-    /// Read the helper's stdout, and stop the moment it closes.
-    ///
     /// **An empty `availableData` is EOF, and the handler must come off right
-    /// there.** A pipe whose far end has closed is readable for ever, so a
-    /// handler that merely returns is called again immediately, and again,
-    /// for as long as the app runs — one core, flat out, for something that
-    /// has already finished. Returning without clearing it is what issue #25
-    /// was: 290% of a CPU for eleven hours after `codex app-server` exited.
+    /// there.** A closed pipe is readable for ever, so a handler that merely
+    /// returns is called again and again: issue #25, 290% of a CPU for eleven
+    /// hours after `codex app-server` exited.
     ///
-    /// Cleared **on this queue**, synchronously, rather than by hopping to the
-    /// actor. The hop is the whole window the loop needs: the fd stays
-    /// readable until the handler is gone, and the handler is not gone until
-    /// the actor gets round to it.
-    ///
-    /// `VolcengineUsageService` has done this correctly since it was written;
-    /// this path simply never learned it.
-    // Not private: `CodexAppServerTests` drives these against a plain pipe,
-    // because the invariant they carry cannot be checked from the outside and
-    // the cost of getting it wrong is a core at 100% for as long as the app
-    // runs.
+    /// Cleared **on this queue**, synchronously, not by hopping to the actor:
+    /// the hop is the window the loop needs. (`VolcengineUsageService` does the
+    /// same.)
+    // Not private: `CodexAppServerTests` drives these against a plain pipe; the
+    // invariant cannot be checked from outside.
     func startReading(_ reader: FileHandle) {
         self.reader = reader
         reader.readabilityHandler = { [weak self] handle in
@@ -176,51 +145,36 @@ actor CodexAppServer {
         }
     }
 
-    /// Take ownership of a helper and its pipe, for `CodexAppServerTests`.
-    ///
-    /// `ensureRunning` is the only caller in the app; a test cannot use it
-    /// without `codex` installed, and the invariant worth testing — that EOF
-    /// terminates rather than forgets — needs a real process to observe.
+    /// For `CodexAppServerTests`: `ensureRunning` needs `codex` installed, and
+    /// the invariant (EOF terminates rather than forgets) needs a real process.
     func adopt(_ process: Process, reader: FileHandle) {
         self.process = process
         startReading(reader)
     }
 
-    /// The helper's stdout reached EOF: it has exited, or is exiting.
-    ///
-    /// Anything still waiting is waiting for a process that will not answer,
-    /// so it is failed now rather than at the twenty-second timeout — and the
-    /// handles are dropped so the next request starts a fresh helper instead
-    /// of writing into a dead pipe.
-    ///
-    /// Guarded on identity because a restart installs a new reader: the old
-    /// one's EOF must not tear down the helper that replaced it.
+    /// Waiting requests are failed now rather than at the twenty-second
+    /// timeout, and the handles dropped so the next request starts a fresh
+    /// helper. Guarded on identity: an old reader's EOF must not tear down its
+    /// replacement.
     func readerClosed(_ handle: FileHandle) {
         guard handle === reader else { return }
-        // **Terminated, not merely forgotten.** EOF on stdout usually means
-        // the helper exited, but it can also mean a helper that is still
-        // running with its output closed. Dropping the `Process` there leaves
-        // it with nothing able to kill it — not even `shutDown`, which
-        // terminates a `process` that is by then nil — so quitting Pulse would
-        // leave it behind. `terminate()` on one that has already exited is a
-        // no-op.
+        // **Terminated, not merely forgotten**: EOF can mean a helper still
+        // running with output closed, and dropping the `Process` leaves nothing
+        // able to kill it (`shutDown` sees a nil `process`). `terminate()` on
+        // an exited one is a no-op.
         shutDown()
     }
 
-    /// The helper's environment, with the folder `codex` was found in first on
-    /// `PATH` — see `BoundedProcess.environment(leading:over:)`.
+    /// See `BoundedProcess.environment(leading:over:)`.
     static func environment(for executable: URL, over inherited: [String: String]) -> [String: String] {
         BoundedProcess.environment(leading: executable, over: inherited)
     }
 
-    /// Where `codex` tends to live. A GUI app inherits almost no `PATH`, so
-    /// the usual install locations have to be checked by hand rather than
-    /// relying on the environment.
+    /// A GUI app inherits almost no `PATH`, so install locations are checked by hand.
     static func locateCodex() -> URL? {
         let fileManager = FileManager.default
-        // Wherever the app actually is — a second drive, a folder of its own
-        // — Launch Services knows it by its bundle id. Both the ChatGPT app
-        // and the Codex app answer to this one (checked on ChatGPT 26.917).
+        // Launch Services finds the app wherever it is by bundle id; both the
+        // ChatGPT and Codex apps answer to this one (checked on ChatGPT 26.917).
         let installed = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.openai.codex")
         return candidates(
             home: NSHomeDirectory(),
@@ -235,26 +189,20 @@ actor CodexAppServer {
     /// Every place, in order. Internal and fed its listing so a test can see
     /// the order without a disk.
     ///
-    /// **The desktop apps carry their own.** ChatGPT's and Codex's Mac apps
-    /// ship a signed `codex` in `Contents/Resources`, and somebody who uses
-    /// Codex only through one of them has no other: every place below that
-    /// came up empty, so the reset credits read "Not available" on two Macs
-    /// that had several (issue #67, where the reporter found the one at
-    /// `/Applications/ChatGPT.app/Contents/Resources/codex`, codex-cli
-    /// 0.155.0-alpha). It is a native binary, so it needs no `node` beside
-    /// it. `app` is wherever Launch Services says the app is; the fixed
-    /// paths catch a copy it has not registered.
+    /// **The desktop apps carry their own.** ChatGPT's and Codex's Mac apps ship
+    /// a signed native `codex` in `Contents/Resources` (no `node` needed), and
+    /// someone using Codex only through one has no other: reset credits read
+    /// "Not available" (issue #67, `/Applications/ChatGPT.app/Contents/Resources/codex`,
+    /// codex-cli 0.155.0-alpha). `app` is where Launch Services says the app
+    /// is; the fixed paths catch an unregistered copy.
     ///
-    /// **Where inside the app has moved once already.** ChatGPT 26.924 put it
-    /// at `Contents/Resources/codex-cli/bin/codex` and dropped the old place,
-    /// and the reporter was back the day 1.5.1 shipped. Both are listed,
-    /// newer first, for every app location (`bundled`).
+    /// **Where inside the app has moved once already**: ChatGPT 26.924 moved it
+    /// to `Contents/Resources/codex-cli/bin/codex` and dropped the old place.
+    /// Both are listed, newer first, for every app location (`bundled`).
     ///
-    /// Node version managers put it under a version directory, so those are
-    /// listed; the folder it is found in leads the helper's `PATH`, which is
-    /// where each of them keeps `node` (`BoundedProcess.environment`).
-    /// Where the desktop apps keep `codex`, relative to the app, newest
-    /// layout first.
+    /// Node version managers use version directories; the folder it is found in
+    /// leads the helper's `PATH`, where they keep `node`
+    /// (`BoundedProcess.environment`).
     static let bundled = [
         "Contents/Resources/codex-cli/bin/codex",
         "Contents/Resources/codex",
@@ -278,8 +226,6 @@ actor CodexAppServer {
         return candidates + CommandLocator.managed("codex", home: home, versions: versions)
     }
 
-    // MARK: - Messaging
-
     private func send(method: String, params: [String: Any] = [:]) async throws -> Data {
         let id = nextID
         nextID += 1
@@ -292,19 +238,16 @@ actor CodexAppServer {
         }
 
         return try await withCheckedThrowingContinuation { continuation in
-            // Nothing to write to means nothing will ever answer, and a
-            // continuation nobody answers suspends its caller for ever.
+            // Nothing to write to means nothing answers, and an unanswered
+            // continuation suspends its caller for ever.
             guard let stdin else {
                 continuation.resume(throwing: Failure.startFailed)
                 return
             }
 
-            // Strongly held, deliberately. Weakly, this server going away
-            // before the timeout fires leaves every request it was carrying
-            // suspended with nobody left to resume them — which Swift reports
-            // as a leaked continuation and the caller experiences as a hang.
-            // A strong reference costs at most twenty seconds of lifetime and
-            // makes that impossible.
+            // Strongly held, deliberately: weakly, this server going away before
+            // the timeout leaves its requests suspended (a leaked continuation,
+            // a hang). It costs at most twenty seconds of lifetime.
             let timeout = Task { [self] in
                 do { try await Task.sleep(for: requestTimeout) }
                 catch { return }
@@ -325,23 +268,15 @@ actor CodexAppServer {
         write(data, to: stdin)
     }
 
-    /// One line to the helper's standard input; close the connection if it has gone.
-    ///
-    /// **Writing to a pipe whose far end has closed raises SIGPIPE, and the
-    /// default for SIGPIPE is to kill the process.** The helper exiting — it
-    /// crashed, it was killed with the terminal it was started from, the user
-    /// quit Codex — would take Pulse down with it, and from the outside that
-    /// looks like the app crashing at random. `SIGPIPE` is ignored process-wide
-    /// (see `AppDelegate`) so the write returns an error instead; this is the
-    /// half that then treats the error as "the helper is gone" rather than
-    /// carrying on writing into a dead pipe.
+    /// **Writing to a pipe whose far end has closed raises SIGPIPE, which kills
+    /// the process by default**, so the helper exiting would crash Pulse at
+    /// random. `SIGPIPE` is ignored process-wide (see `AppDelegate`) so the
+    /// write errors; this half treats the error as "the helper is gone".
     private func write(_ data: Data, to handle: FileHandle) {
         do {
             try handle.write(contentsOf: data)
             try handle.write(contentsOf: Data("\n".utf8))
         } catch {
-            // Whatever is left of it is not usable, and the next call will
-            // start a fresh one.
             shutDown()
         }
     }
@@ -352,8 +287,7 @@ actor CodexAppServer {
         request.continuation.resume(with: result)
     }
 
-    /// Messages arrive as newline-delimited JSON, and a read can land
-    /// mid-line, so hold the remainder until the next chunk completes it.
+    /// Newline-delimited JSON; a read can land mid-line, so the remainder is held.
     private func consume(_ chunk: Data, from source: FileHandle) {
         guard source === reader else { return }
         buffer.append(chunk)

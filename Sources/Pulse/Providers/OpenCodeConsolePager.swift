@@ -24,8 +24,7 @@ enum OpenCodeConsolePager {
         var seen: Set<String> = []
     }
 
-    /// Internal injection points exercise the actual scheduler against a
-    /// synthetic paginated server, including failures and coincident times.
+    /// Injection points let tests drive the real scheduler against a synthetic server.
     static func read(
         ranges: [Range],
         pageLimit: Int = OpenCodeConsole.pageLimit,

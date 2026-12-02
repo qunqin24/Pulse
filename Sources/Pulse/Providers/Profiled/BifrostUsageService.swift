@@ -66,8 +66,6 @@ enum BifrostUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     struct Budget: Decodable {
         let id: String?
         let maxLimit: Double?

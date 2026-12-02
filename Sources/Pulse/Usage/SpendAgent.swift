@@ -32,7 +32,6 @@ import Foundation
 /// than a native log; `reportsTokenCounts` says whether a token figure from it
 /// is a measurement. Neither is inferred from the other.
 enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
-    // MARK: - The seven readers verified on a real machine
 
     case claudeCode
     case codex
@@ -41,8 +40,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case grok
     case kimiCLI
     case devinCLI
-
-    // MARK: - Group A: session-log readers
 
     case pi
     case omp
@@ -55,8 +52,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case droid
     case openClaw
 
-    // MARK: - Group B: editor-log readers
-
     case rooCode
     case kiloCode
     case cline
@@ -66,8 +61,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case commandCode
     case openCodeReview
     case zcode
-
-    // MARK: - Group C: database readers
 
     case hermes
     case goose
@@ -79,8 +72,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case antigravityIDE
     case micode
     case devinDesktop
-
-    // MARK: - Group D: structured-log readers
 
     case mux
     case codebuff
@@ -94,16 +85,12 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case lmStudio
     case reasonix
 
-    // MARK: - Group E: explicit local exports and captures
-
     case cursor
     case antigravity
     case trae
     case warp
     case hindsight
     case mcode
-
-    // MARK: - Group F: Copilot
 
     case copilot
 

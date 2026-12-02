@@ -10,10 +10,8 @@ import AppKit
 /// again the moment neither is true.
 ///
 /// One owner rather than one per window: with each controller setting the
-/// policy itself, closing the Settings window under an open recap — or the
-/// other way round — took the Dock icon away from the window still showing.
-///
-/// `.regular` is also what puts Pulse in ⌘-Tab, which is the point.
+/// policy itself, closing Settings under an open recap, or the reverse, took
+/// the Dock icon away from the window still showing.
 @MainActor
 final class DockPresence {
     private let settings: AppSettings
@@ -28,8 +26,8 @@ final class DockPresence {
         windows.add(window)
     }
 
-    /// Closes every window the Dock icon stands for — the answer to the
-    /// Dock's Quit (`DockQuit`) — and the icon goes with the last of them.
+    /// Closes every window the Dock icon stands for (the answer to the Dock's
+    /// Quit, `DockQuit`); the icon goes with the last.
     func closeWindows() {
         for window in windows.allObjects where window.isVisible || window.isMiniaturized {
             window.close()
@@ -53,11 +51,11 @@ final class DockPresence {
 /// The Dock's Quit, told apart from every other.
 ///
 /// **Pulse's Dock icon stands for its windows, not for Pulse.** It is there
-/// only while Settings or a recap is open (`DockPresence`), so its menu's
-/// Quit reads as "close this" — and quitting the whole app from it took the
-/// panel and every reading away from someone who meant to close Settings.
-/// So the Dock's Quit closes the windows, and Pulse stays in the menu bar.
-/// Pulse's own Quit — ⌘Q, the app menu, the menu bar icon's — still quits.
+/// only while Settings or a recap is open (`DockPresence`), so its menu's Quit
+/// reads as "close this", and quitting the whole app from it took the panel
+/// away from someone who meant to close Settings. So the Dock's Quit closes the
+/// windows and Pulse stays in the menu bar. Pulse's own Quit (⌘Q, app menu,
+/// menu bar icon) still quits.
 ///
 /// **Told apart by the Apple event that asked**: the Dock asks with a quit
 /// event sent from the Dock's own process. Logging out, restarting and shutting

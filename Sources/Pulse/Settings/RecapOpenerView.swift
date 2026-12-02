@@ -22,8 +22,6 @@ struct RecapOpenerView: View {
         }
     }
 
-    // MARK: The number and the line
-
     @ViewBuilder
     private var big: some View {
         switch recap.period {
@@ -127,8 +125,6 @@ struct RecapOpenerView: View {
         .minimumScaleFactor(0.5)
         .fixedSize(horizontal: false, vertical: true)
     }
-
-    // MARK: The lineup
 
     private enum Cell: Identifiable {
         case agent(rank: Int, Recap.AgentShare)
@@ -235,8 +231,6 @@ struct RecapOpenerView: View {
             }
         }
     }
-
-    // MARK: The roster
 
     private var roster: some View {
         let insights = RecapInsights(recap)

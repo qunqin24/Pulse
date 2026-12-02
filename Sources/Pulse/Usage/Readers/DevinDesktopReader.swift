@@ -35,7 +35,6 @@ enum DevinDesktopReader {
                 .appending(path: "Devin/User/acp-events", directoryHint: .isDirectory),
             home.appending(path: ".config/devin/User/acp-events", directoryHint: .isDirectory),
         ]
-        // The lookup database. Read, never written.
         roots.append(home.appending(path: ".local/share/devin/cli/sessions.db"))
         if let appData = DatabaseReaderSupport.appData(environment: environment) {
             roots.append(appData.appending(path: "devin/cli/sessions.db"))
@@ -54,8 +53,6 @@ enum DevinDesktopReader {
             read($0, lookup: lookup)
         }
     }
-
-    // MARK: - The CLI lookup
 
     private struct Session {
         let id: String
@@ -97,14 +94,11 @@ enum DevinDesktopReader {
         return table
     }
 
-    // MARK: - One capture
-
     private static func read(_ file: URL, lookup: [String: [Session]]) -> [AgentUsageRecord] {
         let lines = AgentLogIO.jsonLines(at: file)
         var title: String?
         var records: [AgentUsageRecord] = []
 
-        // The canonical aggregate across the file.
         var latestInput: Int?
         var latestRead = 0
         var latestWrite = 0

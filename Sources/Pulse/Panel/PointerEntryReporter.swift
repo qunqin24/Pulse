@@ -2,26 +2,16 @@
 import AppKit
 import SwiftUI
 
-/// Reports when the pointer enters the view it is attached to.
+/// Reports when the pointer enters the view it is attached to (as a background).
 ///
-/// SwiftUI's own `.onHover` installs a tracking area scoped to the active
-/// application. Pulse runs as an `.accessory` app behind a non-activating
-/// panel that can never become key (see `FloatingPanelController`), so it is
-/// essentially never the active app and `.onHover` would stay silent. This
-/// uses an `.activeAlways` tracking area instead, which reports regardless of
-/// which app is frontmost.
+/// SwiftUI's `.onHover` tracks only while the app is active, and Pulse is an
+/// `.accessory` app behind a panel that never becomes key, so it stays silent.
+/// An `.activeAlways` tracking area reports regardless of the frontmost app.
 ///
-/// Only entering is reported, deliberately. Exit events are not trustworthy
-/// here: views appearing, disappearing, or animating under a stationary
-/// pointer — the details card opening, for instance — fire spurious exits,
-/// and acting on one closes the card, which puts the pointer back on a ring,
-/// which opens it again, an endless loop. Whether the pointer has really left
-/// is answered by `PanelPointerWatcher` instead, which samples its actual
-/// position rather than trusting enter/exit events.
-///
-/// Attach it as a background so it takes the frame of whatever it is tracking:
-///
-///     someView.background(PointerEntryReporter { ... })
+/// Only entering is reported, deliberately. Views appearing or animating under
+/// a stationary pointer fire spurious exits; closing the card on one puts the
+/// pointer back on a ring, which reopens it, in a loop. Leaving is decided by
+/// `PanelPointerWatcher` sampling the real pointer. See Docs/ui/input.md.
 struct PointerEntryReporter: NSViewRepresentable {
     let onEnter: () -> Void
 
@@ -41,10 +31,8 @@ struct PointerEntryReporter: NSViewRepresentable {
         override func updateTrackingAreas() {
             super.updateTrackingAreas()
 
-            // `.inVisibleRect` keeps the area sized to the view on its own, so
-            // it is installed once and left alone. Tearing it down and adding
-            // it back on every layout pass is itself a source of phantom
-            // enter/exit events.
+            // `.inVisibleRect` keeps the area sized to the view, so install it
+            // once: re-adding it on every layout pass causes phantom events.
             guard trackingAreas.isEmpty else { return }
 
             addTrackingArea(

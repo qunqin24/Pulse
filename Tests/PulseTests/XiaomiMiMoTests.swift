@@ -16,8 +16,6 @@ struct XiaomiMiMoTests {
         return try Data(contentsOf: url)
     }
 
-    // MARK: - The credential
-
     /// The session is built from a browser store that also holds analytics,
     /// preferences and whatever the site adds next. Only the named cookies may
     /// leave the process.
@@ -74,8 +72,6 @@ struct XiaomiMiMoTests {
         #expect(kept.contains("api-platform_serviceToken=first"))
         #expect(!kept.contains("second"))
     }
-
-    // MARK: - The reply
 
     @Test("A plan reports what is used out of what was bought")
     func planIsReadFromBothRoutes() throws {
@@ -167,8 +163,6 @@ struct XiaomiMiMoTests {
         #expect(plan.periodEnd == nil)
     }
 
-    // MARK: - What the rail is told
-
     /// The period's end is reported and its length never is. A length is
     /// carried only so the row sorts, and drawing the window-clock arc from it
     /// would be inventing a figure the provider did not state.
@@ -225,8 +219,7 @@ struct XiaomiMiMoTests {
                 "\(Provider.xiaomiMiMo.iconResource).svg does not load")
     }
 
-    // MARK: - A pay-as-you-go account (#82)
-
+    // A pay-as-you-go account (#82).
     @Test("No plan with a balance is a live balance reading, not 'no plan'")
     func noPlanBalanceIsAReading() {
         let reading = XiaomiMiMoUsageService.reading(

@@ -51,8 +51,6 @@ enum WindsurfUsageService {
         }
     }
 
-    // MARK: - The session
-
     /// The four values windsurf.com keeps in `localStorage`, all of which the
     /// endpoint is sent.
     struct Session: Equatable {
@@ -112,8 +110,6 @@ enum WindsurfUsageService {
         return request
     }
 
-    // MARK: - Reading the reply
-
     /// What is read out of `plan_status` (field 1 of the reply).
     struct PlanStatus: Equatable {
         var planName: String?
@@ -159,7 +155,7 @@ enum WindsurfUsageService {
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let status = planStatus(from: data) else { return context.unavailable(.unreadableReply) }
 
-        // WindsurfProtobuf does not write a zero, so a quota at 0% remaining and a
+        // Proto3 does not write a zero, so a quota at 0% remaining and a
         // quota the plan does not have look the same: absent. CodexBar leaves
         // an absent one off, and so does this — a spent quota is not drawn
         // rather than drawn as a guess. Unverified against a spent account.

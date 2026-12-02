@@ -29,8 +29,6 @@ struct VolcengineParsingTests {
         return VolcengineUsageService.windows(from: reply)
     }
 
-    // MARK: - arkcli
-
     @Test("Each plan becomes its own windows, shortest first, named by the plan")
     func plansBecomeScopedWindows() throws {
         let windows = try Self.arkcli()
@@ -115,8 +113,6 @@ struct VolcengineParsingTests {
         #expect(weekly.reportsLength)
     }
 
-    // MARK: - The signed API
-
     @Test("GetCodingPlanUsage becomes the same windows, and drops a label it can't read")
     func codingPlanReply() throws {
         let windows = try #require(
@@ -157,8 +153,6 @@ struct VolcengineParsingTests {
         #expect(VolcengineUsageService.agentWindows(Data("not json".utf8)) == nil)
     }
 
-    // MARK: - The pasted pair
-
     @Test("The key field is split on the first colon")
     func credentialsAreSplitOnce() throws {
         let parsed = try #require(VolcengineUsageService.credentials(from: " AKLTabc : secret:with:colons "))
@@ -180,7 +174,7 @@ struct VolcengineParsingTests {
 
 /// The `arkcli` subprocess, which is the part of this provider that can take
 /// the whole app down with it: a pass that never finishes never reschedules,
-/// so a hang here freezes the rail for all seventeen providers. Neither failure
+/// so a hang here freezes the rail for every provider. Neither failure
 /// below is visible by reading the code — the first version of that runner
 /// looked correct and had both.
 @Suite("Volcengine arkcli subprocess")
@@ -309,8 +303,6 @@ struct VolcengineProcessTests {
         )
         #expect(result == .failure(.init(reason: .volcengineCLIMissing)))
     }
-
-    // MARK: - Why a non-zero exit happened
 
     @Test("Only a signed-out phrase reads as signed out")
     func signedOutPhrases() {

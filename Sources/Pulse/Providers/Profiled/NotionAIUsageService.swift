@@ -92,8 +92,6 @@ enum NotionAIUsageService {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    // MARK: - Workspaces
-
     struct Workspace: Equatable, Sendable {
         let id: String
         /// The plan as Notion spells it — "business", "enterprise", "free".
@@ -145,8 +143,6 @@ enum NotionAIUsageService {
     static func choose(from workspaces: [Workspace]) -> Workspace? {
         workspaces.first(where: \.hasAllowance) ?? workspaces.first
     }
-
-    // MARK: - The allowance
 
     private struct Reply: Decodable {
         struct Rolling: Decodable {

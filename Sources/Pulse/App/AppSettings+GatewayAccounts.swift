@@ -11,11 +11,10 @@ import Foundation
 extension AppSettings {
     /// Where an account's typed key is kept beside its provider's own entry.
     ///
-    /// A first account keeps the provider's slot (`keySlot(for:)` — nil, or
-    /// MiniMax's site), so nothing already saved moves. An added account keeps
-    /// its own slot, which makes the store's entry `provider#slot`: the
-    /// account's id, generated once and never reused, so a key can never be
-    /// read on behalf of another account or inherited by a later one.
+    /// A first account keeps the provider's slot (`keySlot(for:)`), so nothing
+    /// already saved moves. An added account's entry is `provider#slot`, the
+    /// account's id, generated once and never reused, so a key is never read
+    /// for another account or inherited by a later one.
     func keySlot(for account: AccountKey) -> String? {
         account.isPrimary ? keySlot(for: account.provider) : account.slot
     }
@@ -29,10 +28,9 @@ extension AppSettings {
     }
 
     /// "sub2api 2", "sub2api 3", …: the first number no added account of this
-    /// provider is called by. A gateway reports no account name to seed it
-    /// from, and a number at least tells two new rows apart until they are
-    /// renamed. Counting the accounts instead gave a second "sub2api 3" after
-    /// one in the middle was removed.
+    /// provider is called by; a gateway reports no account name. Counting the
+    /// accounts instead gave a second "sub2api 3" after one in the middle was
+    /// removed.
     func nextGatewayLabel(for provider: Provider) -> String {
         let taken = Set(extraAccounts.filter { $0.provider == provider }.map(\.label))
         var number = 2

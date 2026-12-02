@@ -10,8 +10,6 @@ import UserNotifications
 /// each rule is the way it is — these prove that it is.
 @Suite("Alert rules")
 struct AlertMemoryTests {
-    // MARK: - Building readings
-
     private static let account = AccountKey(.claudeCode)
     private static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -102,8 +100,6 @@ struct AlertMemoryTests {
         )
     }
 
-    // MARK: - Low balance
-
     /// Providers that sell prepaid credit report no allowance to take a
     /// percentage of, so the only thing there is to warn about is the money.
     @Test("A balance under the line is announced once, and not again")
@@ -172,8 +168,6 @@ struct AlertMemoryTests {
         #expect(run(&memory, unlimited, lowBalance: 20).isEmpty)
     }
 
-    // MARK: - Prepaid credit is not a limit
-
     private static func balanceWindow(_ used: Double) -> UsageWindow {
         // What DeepSeek emits in either mode: the same id, no reset, no length.
         UsageWindow(id: "balance", kind: .balance, scope: nil, usedFraction: used,
@@ -226,8 +220,6 @@ struct AlertMemoryTests {
 
         #expect(run(&memory, reading).contains { $0.kind == .spent })
     }
-
-    // MARK: - Thresholds
 
     @Test("A limit already past the line is announced once, immediately")
     func firstSightingOverTheLine() {
@@ -292,8 +284,6 @@ struct AlertMemoryTests {
         #expect(lowered.map(\.kind) == [.approaching(percent: 75)])
     }
 
-    // MARK: - Spent is the provider's word
-
     @Test("`isExhausted` is spent, whatever the fraction says")
     func exhaustedFlagWins() {
         var memory = AlertMemory()
@@ -316,8 +306,6 @@ struct AlertMemoryTests {
         // And not a third time.
         #expect(run(&memory, Self.live(Self.window(used: 1.0))).isEmpty)
     }
-
-    // MARK: - Resets
 
     @Test("A reset time that moved forward is a new window")
     func resetTimeMovedForward() {
@@ -400,8 +388,6 @@ struct AlertMemoryTests {
             .map(\.kind) == [.approaching(percent: 90)])
     }
 
-    // MARK: - Failures
-
     @Test("Three failed passes in a row, then one alert and silence")
     func failureStreak() {
         var memory = AlertMemory()
@@ -466,8 +452,6 @@ struct AlertMemoryTests {
             #expect(run(&memory, Self.unavailable(.unreachable), announcesFailure: false).isEmpty)
         }
     }
-
-    // MARK: - Stale is judged on age
 
     @Test("Fresh figures from the cache are not a failure")
     func freshStaleIsNotAFailure() {
@@ -569,8 +553,6 @@ struct AlertMemoryTests {
         )
         #expect(run(&memory, cached).isEmpty)
     }
-
-    // MARK: - Several limits at once
 
     @Test("Each limit is judged on its own")
     func windowsAreIndependent() {

@@ -23,8 +23,6 @@ struct CopilotLogReaderTests {
         return calendar
     }
 
-    // MARK: - Store helpers
-
     private static func temporary(_ name: String) throws -> URL {
         let root = URL.temporaryDirectory.appending(path: "PulseCopilot-\(name)-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -106,8 +104,6 @@ struct CopilotLogReaderTests {
         }
     }
 
-    // MARK: - Dispatch and inputs
-
     @Test("Only copilot is supported, and inputs name the documented stores")
     func supportedClientsAndInputs() {
         #expect(CopilotLogReader.supportedClients == ["copilot"])
@@ -123,14 +119,11 @@ struct CopilotLogReaderTests {
         #expect(paths.contains("/Users/test/.config/Code/User/workspaceStorage"))
         #expect(paths.contains("/Users/test/AppData/Roaming/Code/User/workspaceStorage"))
 
-        // The Windows profile is honoured when the environment names it.
         let windows = CopilotLogReader.inputs(
             client: "copilot", home: home, environment: ["APPDATA": "/win/roaming"]
         ).map(\.path)
         #expect(windows.contains("/win/roaming/Code/User/workspaceStorage"))
     }
-
-    // MARK: - OTEL
 
     @Test("OTEL counts a chat span once, drops lower lanes, and keeps a bare total unclassified")
     func otel() throws {
@@ -304,8 +297,6 @@ struct CopilotLogReaderTests {
         #expect(replayed.filter { $0.deduplicationID == "copilot-otel:TR:SP" }.count == 1)
     }
 
-    // MARK: - Desktop
-
     @Test("Desktop snapshots become per-run increments; a missing head is a baseline, not a day's work")
     func desktop() throws {
         let home = try Self.temporary("desktop")
@@ -438,8 +429,6 @@ struct CopilotLogReaderTests {
         #expect(run.isPartial)
     }
 
-    // MARK: - VS Code
-
     @Test("VS Code replays the append log, folds thinking into output, and skips a request with no time")
     func vscode() throws {
         let home = try Self.temporary("vscode")
@@ -550,8 +539,6 @@ struct CopilotLogReaderTests {
         // collides.
         #expect(Set(records.compactMap(\.deduplicationID)).count == 2)
     }
-
-    // MARK: - Cross-source dedup
 
     @Test("A session OTEL saw is dropped from the desktop lane, and a matching VS Code instant is dropped")
     func crossSourceDedup() throws {
@@ -672,8 +659,6 @@ struct CopilotLogReaderTests {
         #expect(ledger.hasPartialCounts)
         #expect(ledger.days.reduce(0) { $0 + $1.tokens } == 110)
     }
-
-    // MARK: - Through the production chain
 
     @Test("Records reconcile through the ledger, SpendSummary and ModelSpendSummary")
     func productionChainReconciles() throws {

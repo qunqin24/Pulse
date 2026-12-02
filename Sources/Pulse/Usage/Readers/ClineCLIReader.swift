@@ -36,8 +36,6 @@ enum ClineCLIReader {
         return files.sorted { $0.path < $1.path }.flatMap(parse)
     }
 
-    // MARK: - One session
-
     private static func parse(_ file: URL) -> [AgentUsageRecord] {
         let stem = String(file.lastPathComponent.dropLast(".messages.json".count))
         guard let root = AgentLogIO.object(AgentLogIO.json(at: file)) else { return [] }

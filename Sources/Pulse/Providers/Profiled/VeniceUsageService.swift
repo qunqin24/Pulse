@@ -43,8 +43,6 @@ enum VeniceUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private enum Figure {
         case missing
         case value(Double)

@@ -5,21 +5,16 @@ import Foundation
 // offers no feed without an account key.
 
 extension ServiceStatus {
-    /// Every component the page shows, in its order, with its state now and —
-    /// given `days` — its days and uptime. Nil when the page's data can't be
-    /// found, or it shows nothing.
-    ///
     /// **Read out of the page**, because Flashcat's API needs an account key.
-    /// The page is a Next.js app: its data travels in
-    /// `self.__next_f.push([1,"…"])` chunks, which joined are lines of
-    /// `id:JSON`. Two carry an `initialData` object — the layout (`page`), and
-    /// the impacts and uptimes — and nothing else is read. A redesign that
-    /// moves them is no reading, never "all clear".
+    /// The Next.js page carries its data in `self.__next_f.push([1,"…"])`
+    /// chunks, which joined are lines of `id:JSON`; two hold an `initialData`
+    /// object (the layout `page`, and the impacts and uptimes) and nothing else
+    /// is read. A redesign that moves them is no reading, never "all clear".
     ///
-    /// The model is incident.io's: impacts with a start and an end, a day
-    /// taking its worst. The bars the page draws in a browser were checked
-    /// against this, all five components, on 2026-10-04 in UTC+8; the page
-    /// draws local days once it loads (its first, server-drawn pass is UTC).
+    /// The model is incident.io's (impacts with start and end, a day takes its
+    /// worst), checked against the page's bars for all five components on
+    /// 2026-10-04 in UTC+8; the page draws local days once loaded (its first,
+    /// server-drawn pass is UTC).
     static func flashcat(
         from html: Data,
         now: Date,
@@ -40,9 +35,7 @@ extension ServiceStatus {
             )
         }
 
-        // Top level: components outside any section, and sections, by order;
-        // a section opens into its own components, by order. The section's
-        // own row is an aggregate and isn't drawn — as with OpenAI's groups.
+        // A section's own row is an aggregate and isn't drawn, as OpenAI's groups.
         let visible = feed.page.components.filter { $0.hideAll != true }
         let order = { (value: Int?) in value ?? .max }
         let loose = visible
@@ -61,8 +54,6 @@ extension ServiceStatus {
             .sorted { $0.order < $1.order }
             .flatMap(\.members)
             .map { component in
-                // The page's own word when it gives one; otherwise whatever
-                // impact is still open; otherwise operational.
                 let open = impacts
                     .filter { $0.componentID == component.componentID && $0.start <= now && ($0.end ?? .distantFuture) > now }
                     .map(\.state)
@@ -89,8 +80,6 @@ extension ServiceStatus {
         )
     }
 
-    /// The page's `initialData` objects, merged into one JSON object; nil
-    /// without the layout.
     static func flashcatInitialData(in html: String) -> Data? {
         guard let push = try? Regex(#"self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)"#) else { return nil }
         let flight = html.matches(of: push).compactMap { match -> String? in
@@ -132,7 +121,6 @@ extension ServiceStatus {
             case componentUptimes = "component_uptimes"
         }
 
-        /// Entry by entry, as with incident.io's lists.
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             page = try container.decode(Page.self, forKey: .page)

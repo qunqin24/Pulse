@@ -50,8 +50,6 @@ enum AixyUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// An amount, written as a number or as a decimal string.
     private struct Amount: Decodable {
         let value: Double?
@@ -101,7 +99,6 @@ enum AixyUsageService {
         let budgets: [Budget]?
     }
 
-    /// Aixy writes snake_case throughout.
     private static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

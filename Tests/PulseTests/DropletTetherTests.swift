@@ -34,7 +34,6 @@ extension PanelGlobalsSuite {
                     to: CGPoint(x: 20, y: 0), then: CGVector(dx: 0, dy: -1), ramp: ramp
                 )
                 #expect(points.last == CGPoint(x: 20, y: 0))
-                // First step runs along x, last along y.
                 #expect(abs(points[0].y - 10) < abs(points[0].x - 0) * 0.2)
                 let last = points[points.count - 1], before = points[points.count - 2]
                 #expect(abs(last.x - before.x) < abs(last.y - before.y) * 0.2)

@@ -10,8 +10,6 @@ import Testing
 /// exported.
 @Suite("Captured usage readers")
 struct CapturedUsageReadersTests {
-    // MARK: - Harness
-
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
@@ -50,8 +48,6 @@ struct CapturedUsageReadersTests {
             calendar: Self.calendar, origin: .importedRecords
         )
     }
-
-    // MARK: - Catalog and inputs
 
     @Test("The family exposes exactly the six local-export clients and their roots")
     func catalog() throws {
@@ -93,7 +89,6 @@ struct CapturedUsageReadersTests {
             "/home/tester/Library/Application Support/Pulse/UsageImports/mcode",
         ])
 
-        // Defaults when no override is set.
         let defaults = Set(
             CapturedUsageReaders
                 .inputs(client: "cursor", home: home, environment: [:])
@@ -104,8 +99,6 @@ struct CapturedUsageReadersTests {
         #expect(CapturedUsageReaders.inputs(client: "nope", home: home, environment: [:]).isEmpty)
         #expect(CapturedUsageReaders.records(client: "nope", roots: []).isEmpty)
     }
-
-    // MARK: - Cursor
 
     @Test("Cursor JSON keeps equal rows, names only real sessions, and folds a copied file")
     func cursorJSON() throws {
@@ -321,8 +314,6 @@ struct CapturedUsageReadersTests {
         #expect(records.contains { $0.sessionID == "cursor:b:x" })
     }
 
-    // MARK: - Antigravity
-
     @Test("Antigravity falls back to session_meta and marks reasoning partial rather than adding it to output")
     func antigravity() throws {
         let root = try Self.temporary("antigravity")
@@ -364,8 +355,6 @@ struct CapturedUsageReadersTests {
         let anonymous = try #require(records.first { $0.tally == TokenTally(input: 3, output: 3) })
         #expect(anonymous.deduplicationID == nil)
     }
-
-    // MARK: - Trae
 
     @Test("Trae reads the four counters and keeps two equal rows in one session and second")
     func trae() throws {
@@ -432,8 +421,6 @@ struct CapturedUsageReadersTests {
         #expect(records.contains { $0.sessionID == "t2" && $0.tally == TokenTally(input: 5, output: 5) })
     }
 
-    // MARK: - Warp
-
     @Test("Warp reports requests and cost but no tokens, so it yields no records")
     func warpHasNoTokens() throws {
         let root = try Self.temporary("warp")
@@ -455,8 +442,6 @@ struct CapturedUsageReadersTests {
         )
         #expect(roots.contains { $0.path.hasSuffix("/warp-cache") })
     }
-
-    // MARK: - Hindsight
 
     @Test("Hindsight keeps a valid ledger row and skips malformed, idle and untimed ones")
     func hindsight() throws {
@@ -483,8 +468,6 @@ struct CapturedUsageReadersTests {
         #expect(record.project == "bank-a")
         #expect(record.title == "chat / bank-a")
     }
-
-    // MARK: - Mcode
 
     @Test("Mcode keeps independent messages, merges only the same message id, and never invents a split")
     func mcode() throws {
@@ -551,8 +534,6 @@ struct CapturedUsageReadersTests {
         #expect(totalOnly.tally == TokenTally())
         #expect(totalOnly.unclassifiedTokens == 55)
     }
-
-    // MARK: - Through the production chain
 
     @Test("Imported records price through SpendSummary and ModelSpendSummary, nil where unpriced")
     func productionChain() throws {

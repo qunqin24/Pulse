@@ -3,14 +3,11 @@ import SwiftUI
 
 /// The details card's outline: rounded body and pointer as one path.
 ///
-/// These used to be two views side by side in a stack — a rounded rectangle
-/// and a separate pointer nudged into place with padding. Switching providers
-/// changes the card's height and the pointer's target at the same time, and
-/// two views animating separately don't stay in step: the tail visibly comes
-/// away from the card mid-transition. Drawing both as one shape makes that
-/// impossible, since there is nothing left to fall out of sync.
+/// As two separate views, switching providers animated the card's height and
+/// the pointer's target out of step and the tail came away from the card
+/// mid-transition. One shape cannot fall out of sync.
 struct UsageBubbleShape: Shape {
-    /// Which side the pointer leaves from — the side facing the rail.
+    /// The side facing the rail, where the pointer leaves from.
     let edge: PanelEdge
     /// Centre of the pointer along the side it leaves from: measured down from
     /// the shape's top edge for a card beside the rail, and in from its
@@ -25,27 +22,21 @@ struct UsageBubbleShape: Shape {
 
     enum Part { case whole, body, tail }
 
-    /// The same outline, one part of it.
     func only(_ part: Part) -> UsageBubbleShape {
         var copy = self
         copy.part = part
         return copy
     }
 
-    /// Lets the pointer slide as part of the shape rather than as a separate
-    /// animation that could run on its own curve.
     var animatableData: CGFloat {
         get { pointerCenter }
         set { pointerCenter = newValue }
     }
 
     func path(in rect: CGRect) -> Path {
-        // A card below the rail is the same silhouette given a quarter turn.
-        // Drawn in this rect laid on its side and rotated back, so there is
-        // one copy of the geometry — and because a rotation is not a
-        // reflection, the winding the body and the tail have to share survives
-        // it. Mirroring would reverse the tail and punch a gap between them,
-        // which is exactly what the left edge did once.
+        // A card above or below the rail is the sideways silhouette given a
+        // quarter turn. A rotation keeps the winding body and tail share;
+        // mirroring reversed the tail and punched a gap (the left edge once).
         guard edge.isVertical else {
             let canonical = CGRect(x: 0, y: 0, width: rect.height, height: rect.width)
             return facingSideways(in: canonical).applying(
@@ -57,14 +48,11 @@ struct UsageBubbleShape: Shape {
     }
 
     /// Whether the tail leaves from the leading side of the sideways drawing.
-    /// A card above the rail is that drawing turned the same quarter turn as
-    /// one below it — so its tail, which has to end up underneath, is the
-    /// leading one, as it is for a card right of a left-hand rail.
+    /// A card above the rail is turned the same quarter turn as one below it,
+    /// so its tail, which must end up underneath, is the leading one.
     private var tailLeads: Bool { edge == .left || edge == .bottom }
 
     private func facingSideways(in rect: CGRect) -> Path {
-        // The pointer lives in a strip along the rail-facing side; the body
-        // fills what's left.
         let body = CGRect(
             x: tailLeads ? pointerWidth : 0,
             y: 0,
@@ -88,10 +76,10 @@ struct UsageBubbleShape: Shape {
     private func pointerPath(in rect: CGRect, body: CGRect) -> Path {
         let radius = min(cornerRadius, rect.height / 2)
         let half = min(pointerHeight / 2, max(rect.height / 2 - radius, 0))
-        // Keep the base off the corners, and let the tip lean towards the ring
-        // by up to half the base. Clamping the tip with the base made end
-        // rings point beside the arrow; an unbounded lean drew a tail skewed
-        // into a thin sliver, which glass refracts as all rim.
+        // Keep the base off the corners; the tip leans towards the ring by up
+        // to half the base. Clamping the tip with the base made end rings point
+        // beside the arrow; an unbounded lean drew a thin sliver, which glass
+        // refracts as all rim.
         let ring = min(max(pointerCenter, 0), rect.height)
         let inset = radius + half
         let centre = min(max(ring, inset), max(rect.height - inset, inset))
@@ -101,27 +89,15 @@ struct UsageBubbleShape: Shape {
         let tipX = tailLeads ? rect.minX : rect.maxX
         let reach = tipX - baseX
 
-        // Traverse the tail in the direction that winds the same way as the
-        // body's rounded rectangle. The two are separate subpaths filled as
-        // one shape, and under the non-zero fill rule opposite windings
-        // *cancel* where they overlap — which is exactly what happened on the
-        // left edge: mirroring the geometry reversed the tail's direction, and
-        // the overlap with the body punched a gap between them.
+        // Wind the tail the same way as the body's rounded rectangle: under the
+        // non-zero fill rule opposite windings cancel where they overlap.
         let sweep = tailLeads ? -half : half
 
-        // Where the two control points of each flank sit, as fractions of
-        // `reach` along the tail and of `sweep` across it.
-        //
-        // With round ends (`AppSettings.usesRoundEnds`) the first control
-        // point sits **on the card's edge** — `along` is zero — so the flank
-        // leaves the card along that edge and bends out to the tip, the way
-        // the rail's flare leaves the screen edge. The second sets how the
-        // flanks meet: about 50° at the tip, sharp enough to aim at a ring.
-        //
-        // Softened ends keep the shipped tail, whose flanks leave the edge at
-        // an angle. That puts a crease either side of the base, which is what
-        // makes it read as a triangle stuck on rather than grown out of the
-        // card — but it is the tail the rest of that style was drawn against.
+        // Control points as fractions of `reach` along and `sweep` across.
+        // Round ends (`AppSettings.usesRoundEnds`): the first point sits on the
+        // card's edge, so the flank leaves along it like the rail's flare; the
+        // flanks meet at about 50°, sharp enough to aim at a ring. Softened
+        // ends keep the older creased tail the rest of that style matches.
         let (nearAlong, nearAcross, farAlong, farAcross): (CGFloat, CGFloat, CGFloat, CGFloat) =
             PanelMetrics.usesRoundEnds ? (0, 0.5, 0.55, 0.22) : (0.24, 0.44, 0.55, 0.24)
 
@@ -139,8 +115,7 @@ struct UsageBubbleShape: Shape {
                               y: min(max(tip + sweep * farAcross, 0), rect.height)),
             control2: CGPoint(x: baseX + reach * nearAlong, y: centre + sweep * nearAcross)
         )
-        // Bite back into the body so the join is covered by the fill rather
-        // than leaving a seam along the edge.
+        // Bite back into the body so the fill covers the join without a seam.
         path.addLine(to: CGPoint(x: baseX - reach * 0.08, y: centre + sweep))
         path.addLine(to: CGPoint(x: baseX - reach * 0.08, y: centre - sweep))
         path.closeSubpath()

@@ -5,17 +5,15 @@ import IOKit
 
 /// Where a key typed into Settings is kept: encrypted, in Pulse's own folder.
 ///
-/// One file, `keys.dat`, holding AES-GCM boxes keyed by provider. The file is
-/// owner-only, and the key that opens it is derived from this Mac rather than
-/// stored anywhere, so a copy of the file on its own — in a backup, a synced
-/// folder, a shared screen — opens nowhere.
+/// One file, `keys.dat`, holding AES-GCM boxes keyed by provider, owner-only.
+/// The key that opens it is derived from this Mac rather than stored, so a copy
+/// of the file alone (backup, synced folder, shared screen) opens nowhere.
 ///
 /// **Every change is one locked read-modify-write.** Settings saving a key and
-/// a console session renewed in the background can run at once; each reads
-/// the whole file, changes one entry and writes it back, so without the lock
-/// the later write put back the file as it was before the other's change —
-/// one of the two keys gone. The atomic file write does not cover that: it
-/// guards the file, not the read before it.
+/// a background console-session renewal can run at once; each reads the whole
+/// file, changes one entry and writes it back, so without the lock the later
+/// write undid the other's change. The atomic file write guards the file, not
+/// the read before it.
 enum APIKeyStore {
     private static let lock = NSLock()
 
@@ -47,10 +45,10 @@ enum APIKeyStore {
     }
 
     /// Puts `key` in place of `expected`, and only while `expected` is still
-    /// what is kept. A renewal read the old credential before it went to the
-    /// browser; by the time it comes back the person may have removed it, or
-    /// saved another — and a renewal that arrives late must not write over
-    /// either. False when it did not replace.
+    /// what is kept: a renewal read the old credential before going to the
+    /// browser, and by its return the person may have removed it or saved
+    /// another, which a late renewal must not overwrite. False when it did not
+    /// replace.
     @discardableResult
     static func replaceKey(
         _ expected: String, with key: String, for provider: Provider, slot: String? = nil,
@@ -64,9 +62,9 @@ enum APIKeyStore {
 
     /// The read-modify-write itself; callers hold `lock`.
     private static func write(_ key: String?, for provider: Provider, slot: String?, in directory: URL) -> Bool {
-        // A file that exists but won't decode is not an empty one. Treating it
-        // as empty meant saving one provider's key silently threw away every
-        // other provider's — and said it had succeeded.
+        // A file that exists but won't decode is not an empty one: treating it as
+        // empty silently threw away every other provider's key while reporting
+        // success.
         guard var keys = readable(directory) else { return false }
         let trimmed = key?.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -108,8 +106,6 @@ enum APIKeyStore {
     /// Distinct from the account logins' purpose, so a box from one store can
     /// never be opened by the other.
     private static let purpose = "Pulse api keys"
-
-    // MARK: - The file
 
     private static func load(_ directory: URL) -> [String: Data] { readable(directory) ?? [:] }
 

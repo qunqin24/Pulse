@@ -15,20 +15,14 @@ import Foundation
 ///
 /// **Unknown means yes.** Someone who works only in the desktop app may never
 /// have had a working CLI token on this Mac, and refusing the route until one
-/// appeared would withhold it from exactly the person it was built for. So a
-/// comparison that cannot be made is not treated as a failure — only a
-/// comparison that comes out *wrong* stops the reading. The cost of being
-/// wrong the permissive way is one Mac showing one account's limits where
-/// both logins are the same person's anyway; the cost of the strict way is
-/// the feature not working at all.
+/// appeared would withhold it from exactly the person it was built for. Only
+/// a comparison that comes out *wrong* stops the reading.
 ///
-/// **Like is compared with like.** Both replies name several things — an
-/// account id, an email address, an organisation id — and which of them a
-/// reply carries has changed before. Flattening them into one set would let a
-/// profile that gave only an organisation and a bootstrap that gave only an
-/// account come out "different" because they had nothing in common to be the
-/// same about. Each kind is compared against its own kind, and a mismatch is
-/// only a mismatch when both sides actually stated that kind.
+/// **Like is compared with like.** Which of account id, email and
+/// organisation id a reply carries has changed before. Flattened into one set,
+/// a profile with only an organisation and a bootstrap with only an account
+/// would come out "different". A mismatch counts only when both sides stated
+/// that kind.
 enum ClaudeAccountIdentity {
     /// The identifiers one reply gives for whoever it belongs to.
     struct Fingerprint: Equatable, Sendable, Codable {
@@ -46,13 +40,10 @@ enum ClaudeAccountIdentity {
         case unknown
     }
 
-    // MARK: - Reading a reply
-
     /// From `GET /api/oauth/profile`, which is the CLI's own login.
     ///
     /// Only the identifying fields are read, and they are never displayed or
-    /// sent anywhere — the same reply carries the account's name and other
-    /// details that are the user's and no use to Pulse.
+    /// sent anywhere.
     static func fingerprint(fromProfile root: [String: Any]) -> Fingerprint {
         let account = root["account"] as? [String: Any] ?? root
         let organization = root["organization"] as? [String: Any]
@@ -85,8 +76,6 @@ enum ClaudeAccountIdentity {
         Set(values.compactMap { ($0 as? String)?.lowercased() }.filter { !$0.isEmpty })
     }
 
-    // MARK: - What the CLI's login last said
-
     /// Remembered across launches: the token it came from expires in hours,
     /// while the question it answers can be asked days later.
     static func remember(_ fingerprint: Fingerprint) {
@@ -101,8 +90,6 @@ enum ClaudeAccountIdentity {
     }
 
     private static let key = "claudeCode.accountFingerprint"
-
-    // MARK: - The comparison
 
     static func compare(_ one: Fingerprint, _ other: Fingerprint) -> Verdict {
         let pairs = [

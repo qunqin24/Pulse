@@ -3,18 +3,14 @@ import Foundation
 
 /// Remembers when an account's limit last turned over.
 ///
-/// For anything on the rail that marks a reset, which has to be about
-/// something that happened: the robot in a ring cheers on it (`RobotCue`).
-/// This watches live readings go past and
-/// records the moment one of an account's windows turned over, by the same
-/// test the reset notification uses — `UsageWindow.hasTurnedOver(since:)`.
+/// A mark on the rail may only be about something Pulse witnessed: the robot in
+/// a ring cheers on it (`RobotCue`). This records the moment one of an
+/// account's windows turned over, by the same test the reset notification uses
+/// (`UsageWindow.hasTurnedOver(since:)`).
 ///
-/// **Separate from `UsageAlerts`' own memory on purpose.** The alert rules
-/// keep a richer record, but the whole of that loop sits behind "notifications
-/// are switched on", and a mark on the rail is not a notification: it has to work for
-/// somebody who has every alert off. Sharing the *rule* and not the bookkeeping
-/// is what keeps the two from drifting while leaving the announcement path
-/// untouched.
+/// **Separate from `UsageAlerts`' own memory on purpose.** That loop sits
+/// behind "notifications are switched on", and a mark on the rail must work
+/// with every alert off. The rule is shared, the bookkeeping is not.
 @MainActor
 final class ResetWatch {
     /// What a window looked like when it was last seen live.
@@ -31,11 +27,8 @@ final class ResetWatch {
     /// figure that falls is exactly how a reset is recognised, so running the
     /// cache through this would celebrate every network hiccup.
     func observe(_ reading: ProviderUsage, as account: AccountKey, now: Date = Date()) {
-        // The same gate the alert rules put in front of this test, and for
-        // the reasons written there: a live reading, one that is actually
-        // recent, and windows that have not already outlived themselves
-        // between two polls. Sharing the rule and not the gate is how the two
-        // would drift apart.
+        // The same gate the alert rules use: a live, recent reading, and
+        // windows that have not already outlived themselves between two polls.
         guard case .live = reading.state,
               let observedAt = reading.observedAt,
               now.timeIntervalSince(observedAt) <= UsageCache.maximumAge else { return }
@@ -52,10 +45,8 @@ final class ResetWatch {
 
     /// Whether this account's limit turned over within the last `window`.
     ///
-    /// A span rather than a flag, because the rail asks this on every frame
-    /// and the answer has to stay true long enough for the celebration to be
-    /// worth starting — and then stop being true by itself, with nothing to
-    /// clear.
+    /// A span rather than a flag: the answer stays true long enough for the
+    /// celebration to start, then stops by itself with nothing to clear.
     func justReset(_ account: AccountKey, within window: TimeInterval = 20,
                    now: Date = Date()) -> Bool {
         guard let at = resets[account.id] else { return false }

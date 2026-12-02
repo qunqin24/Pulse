@@ -26,19 +26,15 @@ import Foundation
 enum DeepSeekConsole {
     static let origin = "https://platform.deepseek.com"
     static let storageKey = "userToken"
-    /// The `APIKeyStore` slot the token is kept in, beside the key.
     static let slot = "console"
     /// The console's own "last 30 days": today and the twenty-nine before it.
     static let days = 30
 
-    // MARK: - Whether a session is kept
-
     private static let lock = NSLock()
     nonisolated(unsafe) private static var stored = false
 
-    /// Whether a console token is kept, read from memory: the detailed card
-    /// asks on every frame which history it has. Refreshed with the keys
-    /// (`UsageStore.loadAPIKeys`).
+    /// From memory, since the detailed card asks every frame; refreshed with
+    /// the keys (`UsageStore.loadAPIKeys`).
     static var hasSession: Bool { lock.withLock { stored } }
 
     static func refreshSession() {
@@ -48,11 +44,7 @@ enum DeepSeekConsole {
 
     static var keptToken: String? { APIKeyStore.key(for: .deepSeek, slot: slot) }
 
-    // MARK: - The browser's copy
-
-    /// The token out of the console's `localStorage` entry. Nil for a signed-
-    /// out console (`"value":null`), an empty one, or anything not shaped like
-    /// the storage class's wrapper.
+    /// Nil for a signed-out console (`"value":null`) or an unexpected shape.
     static func token(fromStorage values: [String: String]) -> String? {
         guard let raw = values[storageKey], let data = raw.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -62,7 +54,6 @@ enum DeepSeekConsole {
         return token.isEmpty ? nil : token
     }
 
-    /// The first Chromium browser signed in to the console, default first.
     static func fromBrowser(
         in browsers: [BrowserCookies.Browser] = ChromiumLocalStorage.present()
     ) -> (token: String, browser: BrowserCookies.Browser)? {
@@ -85,15 +76,12 @@ enum DeepSeekConsole {
         return found.token
     }
 
-    /// The same, off the caller's thread — a LevelDB per browser profile —
-    /// with the in-memory flag brought up to date.
+    /// Off the caller's thread (a LevelDB per browser profile).
     static func renewed(replacing refused: String) async -> String? {
         let renewed = await Task.detached(priority: .utility) { renewedFromBrowser(replacing: refused) }.value
         if renewed != nil { refreshSession() }
         return renewed
     }
-
-    // MARK: - The replies
 
     /// Every console route answers `{code, msg, data: {biz_code, biz_msg,
     /// biz_data}}` with HTTP 200, including a refused token (`40002` missing,
@@ -113,9 +101,7 @@ enum DeepSeekConsole {
         let data: Inner?
     }
 
-    /// A number the console may send as a number or as a string: the token
-    /// counts are added as numbers by the console, the money is handed to a
-    /// decimal type, which takes either. Absent or unreadable is nil, never 0.
+    /// Number or string; absent or unreadable is nil, never 0.
     struct Figure: Decodable, Sendable, Equatable {
         let value: Double?
 
@@ -130,8 +116,7 @@ enum DeepSeekConsole {
             } else {
                 nil
             }
-            // "nan", "inf" and absurd sizes parse as Doubles too, and turning
-            // one into an Int traps: such a figure is absent, not a crash.
+            // "nan", "inf" and absurd sizes parse as Doubles and trap as Int.
             value = read.flatMap { $0.isFinite && abs($0) < 1e15 ? $0 : nil }
         }
     }
@@ -154,7 +139,6 @@ enum DeepSeekConsole {
                     }
                 }
 
-                /// The bucket's start, seconds since 1970.
                 let time: Double
                 let usage: Usage?
             }
@@ -197,9 +181,7 @@ enum DeepSeekConsole {
             let currency: String?
         }
 
-        /// Money topped up.
         let normalWallets: [Wallet]?
-        /// Money granted.
         let bonusWallets: [Wallet]?
 
         enum CodingKeys: String, CodingKey {
@@ -209,8 +191,6 @@ enum DeepSeekConsole {
     }
 
     enum Failure: Error, Equatable { case signedOut, failed }
-
-    // MARK: - Asking
 
     private static func get<Body: Decodable>(
         _ path: String, query: [URLQueryItem] = [], token: String, as: Body.Type
@@ -227,8 +207,8 @@ enum DeepSeekConsole {
         guard let (data, response) = try? await NetworkSession.shared.recordedData(for: request) else { return .failure(.failed) }
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: break
-        // Only 401. A refused token answers 200 with a 400xx code; a 403 is
-        // the WAF in front of the console, which a new sign-in cannot fix.
+        // Only 401: a refused token answers 200 with a 400xx code, and a 403 is
+        // the WAF, which a new sign-in cannot fix.
         case 401: return .failure(.signedOut)
         default: return .failure(.failed)
         }
@@ -246,10 +226,9 @@ enum DeepSeekConsole {
         return .success(body)
     }
 
-    /// The query every usage route takes: `start`/`end` in seconds and `tz`
-    /// as a whole number of hours in seconds. A zone off the hour (India's
-    /// +5:30) is sent as the hour below with the remainder moved into the
-    /// range — exactly what the console does, so the buckets are its own.
+    /// `tz` is whole hours in seconds. A zone off the hour (India's +5:30) is
+    /// sent as the hour below with the remainder moved into the range, as the
+    /// console does, so the buckets match.
     static func range(endingAt now: Date, calendar: Calendar = .current) -> [URLQueryItem]? {
         let today = calendar.startOfDay(for: now)
         guard let first = calendar.date(byAdding: .day, value: -(days - 1), to: today),
@@ -265,9 +244,6 @@ enum DeepSeekConsole {
         ]
     }
 
-    // MARK: - The history
-
-    /// The last thirty days as a ledger, or why there is none.
     static func ledger(token: String, currency: String?, now: Date = Date()) async -> OpenCodeConsole.Read {
         guard let query = range(endingAt: now) else { return .failed }
         async let amount = get("/api/v0/usage/by_api_key/amount", query: query, token: token, as: Amount.self)
@@ -282,37 +258,31 @@ enum DeepSeekConsole {
         }
     }
 
-    /// Which currency's money the ledger carries. Yuan and dollars cannot be
-    /// added, and one is not picked over the other by comparing amounts: the
-    /// reader's choice for the ring, else the first the reply lists with any
-    /// money in it, else the first at all.
+    /// Yuan and dollars cannot be added or picked by amount: the reader's ring
+    /// choice, else the first listed with any money, else the first.
     static func currency(of cost: Cost, preferring preferred: String?) -> Cost.Purse? {
         let purses = (cost.data ?? []).filter { !($0.currency ?? "").isEmpty }
         let hasMoney = { (purse: Cost.Purse) in
             (purse.series ?? []).contains { ($0.buckets ?? []).contains { ($0.cost?.value ?? 0) > 0 } }
         }
-        // The ring's currency, unless nothing was charged in it and something
-        // was in another — zeroes in yuan beside tokens paid in dollars would
-        // say the work was free.
+        // Not the ring's currency if nothing was charged in it but something was
+        // in another: yuan zeroes would say the work was free.
         let chosen = preferred.flatMap { code in purses.first { $0.currency == code } }
         if let chosen, hasMoney(chosen) { return chosen }
         return purses.first(where: hasMoney) ?? chosen ?? purses.first
     }
 
-    /// Day buckets into ledger days, every day of the thirty present so the
-    /// chart reads as a calendar.
-    ///
-    /// Cache-miss input is the ledger's input, cache hits its cache reads,
-    /// the response its output — DeepSeek writes no cache, it only reads one.
-    /// **No quarter-hours**: a day bucket does not say when in the day the
-    /// work ran, so the ledger has no slots and says its timing is aggregate.
+    /// All thirty days present so the chart reads as a calendar. Cache-miss
+    /// input is the ledger's input, cache hits its cache reads, the response its
+    /// output (DeepSeek never writes cache). **No quarter-hours**: a day bucket
+    /// has no time of day, so the ledger says its timing is aggregate.
     static func ledger(
         amount: Amount, cost: Cost, preferring preferred: String?,
         now: Date, calendar: Calendar = .current
     ) -> UsageLedger {
-        // A bucket's middle, not its start: the buckets follow the offset in
-        // force *now*, so across a daylight-saving change a day's start sits
-        // an hour off local midnight — and an hour early is the day before.
+        // A bucket's middle, not its start: buckets follow the offset in force
+        // *now*, so across DST a start sits an hour off midnight, and an hour
+        // early is the day before.
         let half = (amount.bucket.flatMap { $0 > 0 ? $0 : nil } ?? 86_400) / 2
         let day = { (time: Double) in calendar.startOfDay(for: Date(timeIntervalSince1970: time + half)) }
 
@@ -360,8 +330,7 @@ enum DeepSeekConsole {
         }
 
         var ledger = UsageLedger(
-            // No money came back at all: the tokens alone, and no "$0.00"
-            // claiming the work was free.
+            // No money at all: tokens alone, no "$0.00" claiming it was free.
             origin: purse == nil ? .providerStatistics : .providerLogs,
             currency: purse?.currency,
             days: days,
@@ -374,19 +343,16 @@ enum DeepSeekConsole {
         return ledger
     }
 
-    // MARK: - The balance
-
-    /// The wallets as the key route's reply, so the ring is drawn by exactly
-    /// the same rule whichever credential answered: topped-up plus granted
-    /// money per currency. The console states no `is_available`, so nothing
+    /// As the key route's reply, so the ring follows the same rule whichever
+    /// credential answered. The console states no `is_available`, so nothing
     /// here may call the account spent.
     static func balance(token: String) async -> Result<DeepSeekUsageService.Reply, Failure> {
         await get("/api/v0/users/get_user_summary", token: token, as: Summary.self).map(reply(from:))
     }
 
-    /// The balance, renewing a refused token from the browser once — the
-    /// refresh loop is what notices an expired sign-in first when no key is
-    /// set, and it should not wait for a history read to mend it.
+    /// Renews a refused token from the browser once: with no key set the
+    /// refresh loop notices an expired sign-in first and should not wait for a
+    /// history read.
     static func balanceRenewing(token: String) async -> Result<DeepSeekUsageService.Reply, Failure> {
         let first = await balance(token: token)
         guard case .failure(.signedOut) = first, let renewed = await renewed(replacing: token) else { return first }
@@ -419,9 +385,8 @@ enum DeepSeekConsole {
     }
 }
 
-/// One console read at a time, and a fresh answer reused for a minute: the
-/// card, Settings and the warm-up all ask, and two routes a read is cheap
-/// enough not to need more than that.
+/// One read at a time, a fresh answer reused for a minute (card, Settings and
+/// warm-up all ask).
 actor DeepSeekConsoleHistory {
     static let shared = DeepSeekConsoleHistory()
 
@@ -431,9 +396,7 @@ actor DeepSeekConsoleHistory {
     private var running: (token: String, currency: String?, task: Task<OpenCodeConsole.Read, Never>)?
 
     func ledger(token: String, currency: String?, now: Date = Date()) async -> OpenCodeConsole.Read {
-        // Any outcome, not only an answer: a refused token asked again at
-        // every settings change would cost two requests and a browser scan
-        // each time.
+        // Any outcome, so a refused token is not re-asked on every settings change.
         if let last, last.token == token, last.currency == currency, now.timeIntervalSince(last.at) < Self.freshFor {
             return last.read
         }

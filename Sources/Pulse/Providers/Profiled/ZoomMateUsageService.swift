@@ -121,8 +121,6 @@ enum ZoomMateUsageService {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    // MARK: - Reading the replies
-
     private struct Login: Decodable {
         struct Payload: Decodable { let nak: String? }
 

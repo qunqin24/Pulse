@@ -106,7 +106,6 @@ enum PiTranscript {
         )
     }
 
-    /// The working directories recorded by the session headers under `roots`.
     static func cwdValues(in roots: [URL]) -> [String] {
         AgentLogIO.files(in: roots, extensions: ["jsonl"])
             .compactMap { file in
@@ -120,8 +119,6 @@ enum PiTranscript {
                 return nil
             }
     }
-
-    // MARK: - Usage
 
     /// The four buckets, plus any reported total that is not explained by them.
     ///

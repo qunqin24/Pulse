@@ -5,12 +5,9 @@ extension Provider {
     /// The provider's own page for an account's usage or billing, where one is
     /// known — what the menu's "Open usage page" goes to.
     ///
-    /// **Only pages somebody opens.** Several providers' services send a
-    /// `Referer` or call an endpoint whose address looks like a page; those are
-    /// not listed unless they are also where a person looks at their usage.
-    /// A provider missing here gets no menu item rather than a guessed link.
-    ///
-    /// A table, not a switch, so a new provider adds a line only if it has one.
+    /// **Only pages somebody opens**: a `Referer` or endpoint address that
+    /// looks like a page is not listed unless a person looks at usage there. A
+    /// provider missing here gets no menu item, not a guessed link.
     var usagePage: URL? {
         Self.usagePages[self].flatMap(URL.init(string:))
     }

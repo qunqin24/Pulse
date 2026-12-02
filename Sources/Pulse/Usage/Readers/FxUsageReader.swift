@@ -42,7 +42,6 @@ enum FxUsageReader {
                 AgentLogIO.json(at: directory.appending(path: "session.json"))
             )
 
-            // A zero `updated_at_ms` is "unset", so `created_at_ms` is tried.
             guard
                 let timestamp = StructuredLogSupport.eventTime(
                     sidecar?["updated_at_ms"], milliseconds: true

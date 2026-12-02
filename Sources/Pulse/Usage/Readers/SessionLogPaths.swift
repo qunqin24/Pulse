@@ -41,8 +41,6 @@ enum SessionLogPaths {
         }
     }
 
-    // MARK: - Family roots
-
     /// Senpi keeps its own sessions under an overridable base, and one OmO task
     /// child tree per project a header names.
     private static func senpi(home: URL, environment: [String: String]) -> [URL] {
@@ -143,8 +141,6 @@ enum SessionLogPaths {
             home.appending(path: ".moldbot"),
         ]
     }
-
-    // MARK: - Helpers
 
     /// A stated path, with `~` and `~/…` resolved against the given home. An
     /// empty string is absent rather than the current directory.

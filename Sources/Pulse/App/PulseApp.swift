@@ -5,10 +5,8 @@ import SwiftUI
 /// The executable's entry point.
 ///
 /// Claude Code runs this same binary as its status line command (see
-/// `StatusLineHook`), so that case has to be settled before any of the app
-/// starts: it must read stdin, print one line and exit rather than open a
-/// window. Hence a separate entry type — `PulseApp` keeps the plain `main()`
-/// that `App` provides.
+/// `StatusLineHook`), which must read stdin, print one line and exit before
+/// any of the app starts. Hence a separate entry type from `PulseApp`.
 @main
 enum PulseMain {
     static func main() {
@@ -28,16 +26,14 @@ enum PulseMain {
             exit(0)
         }
 
-        // Before `LegacyDefaults.migrateIfNeeded()` deliberately: this command
-        // reads settings and must not be the thing that migrates them. A
-        // status line running it every couple of seconds is not the moment to
-        // decide an installation's defaults — the app does that at launch.
+        // Before `LegacyDefaults.migrateIfNeeded()` deliberately: this
+        // read-only command may run every few seconds from a status line and
+        // must not be what migrates an installation's defaults.
         if CommandLine.arguments.contains(UsageReport.modeArgument) {
             exit(UsageReport.run())
         }
 
-        // The recap probe: read-only like `--json`, so it is settled before
-        // the migration for the same reason.
+        // Read-only like `--json`, so also before the migration.
         if CommandLine.arguments.contains(RecapReport.modeArgument) {
             RecapReport.run(arguments: CommandLine.arguments)
         }
@@ -58,14 +54,12 @@ struct PulseApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        // The AppKit delegate owns the status item so it can remove it at
-        // runtime. This scene supplies SwiftUI's required app scene without
-        // opening a second settings window; AppDelegate owns the real one.
+        // SwiftUI requires a scene; AppDelegate owns the real settings window.
+        // Replacing the standard command keeps Command-, from opening this
+        // empty one.
         Settings {
             EmptyView()
         }
-        // The delegate owns the real settings window. Replacing the standard
-        // command keeps Command-, from opening this required but empty scene.
         .commands {
             CommandGroup(replacing: .appSettings) {
                 Button(String.localized("Settings…")) {

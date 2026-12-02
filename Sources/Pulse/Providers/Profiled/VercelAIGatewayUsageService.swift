@@ -39,8 +39,6 @@ enum VercelAIGatewayUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// Both figures are decimal strings, "95.50", in US dollars.
     private struct Reply: Decodable {
         let balance: String?

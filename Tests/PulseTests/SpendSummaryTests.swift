@@ -46,8 +46,6 @@ struct SpendSummaryTests {
         SpendSummary.of(ledgers, overLast: span, now: today, calendar: calendar)
     }
 
-    // MARK: - The span
-
     @Test("A month over a midnight DST start keeps every day on its own key")
     func midnightDaylightSaving() throws {
         // Santiago springs forward at 00:00 on Sunday 6 September 2026: that day
@@ -122,8 +120,6 @@ struct SpendSummaryTests {
         #expect(summary.tokens == 10)
     }
 
-    // MARK: - What may be added up
-
     @Test("A ledger that cannot be priced is left out of a priced total")
     func providerStatisticsAreExcluded() {
         // Z.ai reports one token total per model and no money. Folding it in
@@ -148,8 +144,6 @@ struct SpendSummaryTests {
         // A row reading zero is a row that has to be explained.
         #expect(summary.agents.map(\.agent) == [.codex])
     }
-
-    // MARK: - The splits
 
     @Test("Agents rank by tokens, heaviest first")
     func agentsAreRanked() {
@@ -296,8 +290,6 @@ struct SpendSummaryTests {
         #expect(summary.busiestDay?.date == Self.calendar.date(byAdding: .day, value: -1, to: Self.today))
     }
 
-    // MARK: - Day by day
-
     @Test("Each day carries its own split, summed across agents")
     func daysCarryTheirTally() {
         var codex = Self.day(0, tokens: 300, cost: 1)
@@ -374,8 +366,6 @@ struct SpendSummaryTests {
         }
     }
 
-    // MARK: - Sessions and projects
-
     private static func session(
         _ name: String,
         project: String?,
@@ -425,8 +415,6 @@ struct SpendSummaryTests {
         // Every session is still a row, project or no project.
         #expect(summary.sessions.count == 3)
     }
-
-    // MARK: - The pattern
 
     @Test("A streak is the run ending at the most recent day")
     func streaksAreCountedFromTheEnd() {
@@ -497,8 +485,6 @@ struct SpendSummaryTests {
         #expect(Self.summary([:], overLast: 7).isEmpty)
         #expect(Self.summary([.codex: .empty], overLast: 7).isEmpty)
     }
-
-    // MARK: - Sessions that straddle the span
 
     @Test("A session resumed past midnight is counted by the day, not by when it ended")
     func aSessionAcrossMidnightFollowsTheSpan() {

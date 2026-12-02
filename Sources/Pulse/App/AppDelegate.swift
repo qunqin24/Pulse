@@ -4,27 +4,22 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    /// Not private: the status-item menu reads the language from it so the
-    /// menu rebuilds when the language changes.
+    /// Not private: the status-item menu rebuilds when the language changes.
     let settings: AppSettings
-    /// Not private for the same reason: the status-item menu shows a newer
-    /// version when there is one.
+    /// Not private: the status-item menu shows a newer version.
     let update = AppUpdate()
     private let placement = PanelPlacement.restored()
-    /// Not private: the settings pane shows what the system says about
-    /// permission, which is not the same as what the switches say.
+    /// Not private: the settings pane shows the system's permission state,
+    /// which differs from what the switches say.
     private(set) lazy var alerts = UsageAlerts(settings: settings)
-    /// Not private for the same reason: the settings pane is the only place
-    /// that can report a combination the window server refused.
+    /// Not private: the settings pane reports a combination the window server
+    /// refused.
     let shortcuts = GlobalShortcutMonitor()
     private lazy var store = UsageStore(settings: settings, alerts: alerts, elsewhere: .shared)
-    /// Reads Token spend in the background while it is on.
     private lazy var spendWarmer = SpendWarmer(settings: settings)
-    /// The day's exchange rates, while a currency other than the dollar is chosen.
     private lazy var rateKeeper = ExchangeRateKeeper(settings: settings)
     /// Which tab the menu bar's menu last had open, kept between openings.
     private let dashboard = MenuDashboardModel()
-    /// Starts usage windows after they reset, for the providers switched on.
     private lazy var primer = WindowPrimer(store: store, settings: settings, alerts: alerts)
     /// Bumped on every redraw of the status item. A tracking closure re-arms
     /// only while it still holds the latest, so the chain started by each
@@ -68,20 +63,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.updateMenuBarItem()
         }
 
-        // **Writing to a pipe whose far end has closed raises SIGPIPE, whose
-        // default is to kill the process.** Pulse writes to one: the Codex
-        // helper's standard input. So that helper exiting — crashing, being
-        // killed with the terminal it was started from, the user quitting
-        // Codex — took Pulse down with it, with nothing in the log but
-        // "Terminated due to signal 13". Ignored here rather than in
-        // `CodexAppServer` because it is a property of the whole process, and
-        // because the failure it prevents is not local to the caller that
-        // happened to trigger it. The write then returns an error, which
-        // `CodexAppServer.write(_:to:)` reads as the helper being gone.
+        // Writing to a pipe whose far end has closed raises SIGPIPE, which kills
+        // the process by default. Pulse writes to the Codex helper's stdin, so
+        // the helper exiting took Pulse down with only "Terminated due to
+        // signal 13" in the log. The write now returns an error, which
+        // `CodexAppServer.write(_:to:)` reads as the helper being gone. Process-wide,
+        // so ignored here rather than in `CodexAppServer`.
         signal(SIGPIPE, SIG_IGN)
 
         // Caches whose format changed are invalidated by renaming the file;
-        // this takes the orphans away rather than leaving them on disk.
+        // this removes the orphans.
         PulseStorage.removeSupersededFiles()
 
         // A launch agent left over from a loose build has to be handed over
@@ -93,7 +84,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         LoginItem.applyDefaultOnFirstRun()
         LoginItem.repairPathIfNeeded()
 
-        // Daily at most, and only from a bundle — see `AppUpdate`.
         update.checkIfDue()
         rateKeeper.start()
 

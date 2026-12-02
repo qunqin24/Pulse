@@ -76,8 +76,6 @@ enum JetBrainsLogin {
         return request
     }
 
-    // MARK: - Signing in
-
     /// Opens the Junie CLI's sign-in page and waits for the browser to come
     /// back to this Mac. Storing the login is the caller's business.
     static func signIn(send: Send = liveSend) async throws -> AccountCredentials {
@@ -123,8 +121,6 @@ enum JetBrainsLogin {
         }
         throw OAuthLogin.Failure.portBusy(ports.lowerBound)
     }
-
-    // MARK: - Renewal
 
     /// A fresh access token (and ID token, when the reply has one) from the
     /// refresh token. A refresh token or ID token the reply leaves out stays

@@ -59,8 +59,6 @@ enum GeminiSessionReader {
         return true
     }
 
-    // MARK: - Session JSON
-
     static func session(at url: URL) -> (records: [AgentUsageRecord], incomplete: Bool) {
         guard let root = AgentLogIO.object(AgentLogIO.json(at: url)) else { return ([], false) }
         let fallbackID = url.deletingPathExtension().lastPathComponent
@@ -83,7 +81,6 @@ enum GeminiSessionReader {
                 let timestamp = AgentLogIO.timestamp(message["timestamp"])
                     ?? AgentLogIO.timestamp(message["created_at"])
             else {
-                // Real usage with no model or no locatable time.
                 incomplete = true
                 continue
             }
@@ -101,8 +98,6 @@ enum GeminiSessionReader {
         return (records, incomplete)
     }
 
-    // MARK: - Headless JSONL
-
     static func headless(at url: URL) -> (records: [AgentUsageRecord], incomplete: Bool) {
         let rows = AgentLogIO.jsonLines(at: url)
         let fileStem = url.deletingPathExtension().lastPathComponent
@@ -114,8 +109,7 @@ enum GeminiSessionReader {
 
         func submit(_ record: AgentUsageRecord, id: String?) {
             if let id, let existing = indexByID[id] {
-                // A re-export of the same call replaces its original in place
-                // rather than adding a second copy.
+                // A re-export of the same call replaces its original in place.
                 records[existing] = record
             } else {
                 if let id { indexByID[id] = records.count }
@@ -217,8 +211,6 @@ enum GeminiSessionReader {
         return (records, incomplete)
     }
 
-    // MARK: - Tokens
-
     /// Decodes a Gemini usage object into disjoint buckets.
     ///
     /// The session shape's cache overlap is proven only by a total that equals
@@ -270,14 +262,11 @@ enum GeminiSessionReader {
             return (TokenTally(input: fresh, cacheWrite: 0, cacheRead: cachedCount, output: outputBucket), 0)
         case .headless:
             let cacheInclusive = tokenWrapper || (input.key != nil && input.key != "input")
-            // Tool-use prompt tokens are input the model was sent, counted
-            // apart from the prompt by Gemini.
+            // Gemini counts tool-use prompt tokens apart from the prompt.
             let fresh = (cacheInclusive ? max(0, inputCount - cachedCount) : inputCount) + toolCount
-            // **`stream-json` names neither thoughts nor tool tokens**, and
-            // its `output_tokens` is the candidates alone; its total still
-            // holds both. What the total has beyond input and output is real
-            // work of two kinds that cannot be told apart — counted, in no
-            // kind, rather than dropped.
+            // **`stream-json` names neither thoughts nor tool tokens**, and its
+            // `output_tokens` is the candidates alone, but its total holds both.
+            // The remainder cannot be split, so it is counted unclassified.
             var unclassified = 0
             if reasoning.value == nil, tool.value == nil, let totalCount {
                 let gross = cacheInclusive ? inputCount : inputCount + cachedCount

@@ -43,8 +43,6 @@ enum DropletTether {
         return d * (1 - (1 - grip) * rest * rest)
     }
 
-    /// How much of the hand's movement a rail held on its edge follows at
-    /// first.
     static let grip: CGFloat = 0.15
 
     /// How long the two pieces of a parted neck take to draw back. The window
@@ -63,14 +61,11 @@ enum DropletTether {
         /// The pull alone, which is what thins the neck. The gap can be more
         /// (at a notch it includes the housing).
         var pull: CGFloat
-        /// The middle of the run along the edge.
         var centre: CGFloat
         /// Half the contact along the edge before anything is pulled: the
         /// body's half length, inside the flares.
         var contact: CGFloat
-        /// How far the flare reaches along the edge past the contact.
         var flareAlong: CGFloat
-        /// How far the flare reaches in from the edge.
         var flareIn: CGFloat
         /// What part of `flareIn` it gives up as the rail is pulled.
         var flareGives: CGFloat = 0.5
@@ -208,8 +203,6 @@ enum DropletTether {
         return Bridge(path: path, joinHalf: neck ? joinHalf : profile.contact)
     }
 
-    // MARK: - Curves
-
     /// How much of a flare's turn is eased in and out (`fluidTurn`): half,
     /// as codenotch has it. All of it bunches the turning into the middle and
     /// reads as a corner again; none is a circular arc.
@@ -241,7 +234,6 @@ enum DropletTether {
         }
     }
 
-    /// The two turns drawn on every frame, worked out once.
     private static let roundTurn = unitTurn(ramp: 0)
     private static let flareTurn = unitTurn(ramp: flareRamp)
 
@@ -253,7 +245,6 @@ enum DropletTether {
         var point = CGPoint.zero
         let ds = 1 / CGFloat(steps)
         for step in 0..<steps {
-            // Midpoint rule, so the two ends come out symmetric.
             let s = (CGFloat(step) + 0.5) * ds
             let eased = (1 - cos(CGFloat.pi * s)) / 2
             let heading = CGFloat.pi / 2 * ((1 - mix) * s + mix * eased)
@@ -265,7 +256,6 @@ enum DropletTether {
         return raw.map { CGPoint(x: $0.x / end.x, y: $0.y / end.y) }
     }
 
-    /// A cubic as points after its start.
     private static func cubic(_ p0: CGPoint, _ p1: CGPoint, _ p2: CGPoint, _ p3: CGPoint) -> [CGPoint] {
         (1...24).map { step in
             let t = CGFloat(step) / 24, m = 1 - t

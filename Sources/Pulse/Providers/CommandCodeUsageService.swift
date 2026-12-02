@@ -3,32 +3,24 @@ import Foundation
 
 /// Command Code's plan limits, credit pool and org spend limits.
 ///
-/// Command Code is a terminal coding agent published by CommandCodeAI and
-/// installed from npm as `command-code` (its binaries are `cmd`, `cmdc`,
-/// `command-code` and `commandcode`). It bills a **credit balance in US
-/// dollars** rather than a token allowance, and layers rolling usage windows
-/// and per-organisation spend limits on top of it.
+/// It bills a **credit balance in US dollars** rather than a token allowance,
+/// with rolling usage windows and per-organisation spend limits on top.
 ///
-/// The credential comes from one of two places, in this order:
+/// The credential, in this order:
 ///
-/// 1. **A key pasted into Settings**, kept encrypted on this Mac. It wins, for
-///    the same reason it does for OpenCode Go: somebody who typed a key meant
-///    that one, and a stale login left behind by the CLI should not quietly
-///    override a deliberate choice.
-/// 2. **What `cmd login` saved**, in `~/.commandcode/auth.json` — a plain
-///    JSON object carrying `apiKey` alongside `userId`, `userName`, `keyName`
-///    and `authenticatedAt`, written owner-only.
+/// 1. **A key pasted into Settings**. It wins: a stale CLI login should not
+///    override a deliberate choice (as for OpenCode Go).
+/// 2. **What `cmd login` saved**, in `~/.commandcode/auth.json` (`apiKey`
+///    beside `userId`, `userName`, `keyName`, `authenticatedAt`).
 ///
-/// The CLI also honours a `COMMAND_CODE_API_KEY` environment variable. That is
-/// deliberately **not** read here: Pulse is a launched app and does not inherit
-/// the user's shell environment, so looking would find nothing on the machines
-/// where it is set and would only add a way to be confusing about it.
+/// The CLI's `COMMAND_CODE_API_KEY` environment variable is deliberately **not**
+/// read: Pulse is a launched app and does not inherit the shell environment.
 ///
 /// ## The route
 ///
-/// Four undocumented account routes on `https://api.commandcode.ai`, each
-/// carrying `Authorization: Bearer <apiKey>` — the same four the CLI's own
-/// `/usage` overlay reads, in the same order:
+/// Four undocumented account routes on `https://api.commandcode.ai` with
+/// `Authorization: Bearer <apiKey>`, the same four the CLI's `/usage` overlay
+/// reads, in the same order:
 ///
 /// - `GET /alpha/whoami?limits=1` — the organisation id the other three are
 ///   scoped by, and the org's spend limits.
@@ -38,20 +30,12 @@ import Foundation
 /// - `GET /alpha/usage/summary?since=<period start>` — what has been spent
 ///   inside that period.
 ///
-/// None of this is documented by the vendor; it can change without notice,
-/// exactly like the undocumented routes the other agents here are read from.
-///
 /// **What is not done:** the CLI carries a hard-coded table of monthly credit
-/// allowances per plan id and prefers it as the denominator when a subscription
-/// is active. Pulse does not use it. A number that lives in a client rather
-/// than in the reply is not something the provider reported, and building a
-/// percentage on it would be exactly the invention this app does not make. The
-/// pool used here is what the account actually said: the credit still there
-/// plus the money already spent in this period — which is the CLI's own
-/// fallback whenever it has no plan entry to reach for.
+/// allowances per plan id and prefers it as the denominator. Pulse does not
+/// use it as if reported (see `CommandCodePlans`). The pool used here is what
+/// the account said: credit still there plus money spent this period, the
+/// CLI's own fallback.
 struct CommandCodeUsageService: Sendable {
-    /// The key the user entered, read by the caller so this stays free of both
-    /// UI and storage concerns.
     let enteredKey: String?
 
     private static let host = "api.commandcode.ai"
@@ -68,10 +52,9 @@ struct CommandCodeUsageService: Sendable {
             return .unavailable(.commandCode, reason: source == .savedLogin ? .localLoginMissing : .apiKeyMissing)
         }
 
-        // `whoami` first, and alone: it is the cheapest call, it is what says
-        // whether the key is any good, and the organisation id it returns is
-        // what scopes the other three. Failing here ends the fetch rather than
-        // firing three more requests with a credential already known to be bad.
+        // `whoami` first and alone: it validates the key and its organisation
+        // id scopes the other three. Failing here avoids three more requests
+        // with a bad credential.
         let whoami: Whoami
         switch await Self.get(
             Whoami.self,
@@ -84,7 +67,6 @@ struct CommandCodeUsageService: Sendable {
         }
 
         let org = whoami.org?.id
-        // Independent of each other, so they run side by side.
         async let creditsCall = Self.get(
             CreditsReply.self, path: "/alpha/billing/credits", items: Self.org(org), key: key
         )
@@ -93,23 +75,19 @@ struct CommandCodeUsageService: Sendable {
         )
         let (creditsFetch, subscriptionFetch) = await (creditsCall, subscriptionCall)
 
-        // The credit pool is the reading. Losing it is losing the answer, so
-        // its failure is reported rather than papered over with the windows
-        // that happen to have arrived.
+        // The credit pool is the reading; its failure is reported rather than
+        // papered over with the windows that arrived.
         let credits: CreditsReply
         switch creditsFetch {
         case .reply(let value): credits = value
         case .failed(let reason): return .unavailable(.commandCode, reason: reason)
         }
 
-        // A subscription this account has not got is not a failure — a
-        // pay-as-you-go balance is a complete answer — so this one is allowed
-        // to come back empty and the billing period simply goes unstated.
+        // No subscription is not a failure (pay-as-you-go is a complete
+        // answer); the billing period just goes unstated.
         let subscription = subscriptionFetch.value
 
-        // The period start is passed through exactly as it arrived: it is a
-        // query parameter to the service that produced it, not a date this
-        // side has any business reformatting.
+        // Passed through exactly as it arrived.
         var summaryItems = Self.org(org)
         if let since = subscription?.data?.currentPeriodStart?.query {
             summaryItems.append(URLQueryItem(name: "since", value: since))
@@ -137,12 +115,8 @@ struct CommandCodeUsageService: Sendable {
         )
     }
 
-    /// The key `cmd login` wrote.
-    ///
-    /// Only the production file. The CLI writes `auth.staging.json` and
-    /// `auth.local.json` when it is pointed at the vendor's own staging or a
-    /// developer's laptop, and neither is a credential for the service Pulse
-    /// reports on.
+    /// Only the production file: `auth.staging.json` and `auth.local.json` are
+    /// not credentials for the service Pulse reports on.
     static func storedKey() -> String? {
         let url = URL(fileURLWithPath: NSHomeDirectory())
             .appending(path: ".commandcode/auth.json")
@@ -157,20 +131,15 @@ struct CommandCodeUsageService: Sendable {
         return key
     }
 
-    // MARK: - Requests
-
     private static func org(_ id: String?) -> [URLQueryItem] {
         id.map { [URLQueryItem(name: "orgId", value: $0)] } ?? []
     }
 
-    /// One call's outcome. Not `Result`: its failure has to be an `Error`, and
-    /// `Unavailability` is deliberately a plain description of what to tell the
-    /// user rather than something thrown.
+    /// Not `Result`: `Unavailability` is a description for the user, not an `Error`.
     private enum Fetched<Reply> {
         case reply(Reply)
         case failed(ProviderUsage.Unavailability)
 
-        /// For the two calls whose absence is survivable.
         var value: Reply? {
             if case .reply(let value) = self { return value }
             return nil
@@ -202,9 +171,7 @@ struct CommandCodeUsageService: Sendable {
 
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: break
-        // Not `.signInRequired`: that message names Codex, and a message
-        // naming the wrong provider is the trap this file's neighbours were
-        // fixed for once already.
+        // Not `.signInRequired`: that message names Codex.
         case 401, 403: return .failed(.apiKeyRefused)
         case 429: return .failed(.rateLimited)
         default: return .failed(.serverError)
@@ -216,10 +183,6 @@ struct CommandCodeUsageService: Sendable {
         return .reply(reply)
     }
 
-    // MARK: - Reading the replies
-
-    /// The four replies of one pass, so the mapping below can be driven from
-    /// captured JSON without a network.
     struct Reading {
         let whoami: Whoami?
         let credits: CreditsReply?
@@ -233,19 +196,15 @@ struct CommandCodeUsageService: Sendable {
             let login: String?
         }
 
-        /// One organisation spend limit. `spent` and `limit` are US dollars,
-        /// and `exceeded` is the account's own verdict rather than a
-        /// comparison made here.
+        /// `spent` and `limit` are US dollars; `exceeded` is the account's own verdict.
         struct SpendLimit: Decodable {
-            /// `"model"` when the limit applies to one model; anything else is
-            /// the organisation as a whole.
+            /// `"model"` for one model; anything else is the organisation.
             let scope: String?
             let model: String?
             let modelLabel: String?
             let spent: Double?
             let limit: Double?
             let exceeded: Bool?
-            /// `daily`, `weekly`, `monthly` or `total`.
             let resetInterval: String?
             let resetAt: String?
         }
@@ -255,8 +214,7 @@ struct CommandCodeUsageService: Sendable {
     }
 
     struct CreditsReply: Decodable {
-        /// **What is left, not what is gone.** Three separate pots, all in US
-        /// dollars, which is why they are added rather than compared.
+        /// **What is left, not what is gone.** Three pots in US dollars.
         struct Credits: Decodable {
             let planId: String?
             let monthlyCredits: Double?
@@ -264,19 +222,15 @@ struct CommandCodeUsageService: Sendable {
             let freeCredits: Double?
         }
 
-        /// A rolling window. `used` and `cap` are dollars, and `resetAt` is
-        /// **epoch milliseconds** — the CLI compares it against `Date.now()`
-        /// directly rather than parsing it.
+        /// `used` and `cap` are dollars; `resetAt` is **epoch milliseconds**.
         struct Window: Decodable {
             let used: Double?
             let cap: Double?
             let resetAt: Double?
         }
 
-        /// `limited` is the account's own statement that these windows are in
-        /// force. The CLI draws the section only when it is set, and a cap
-        /// reported for an account that is not window-limited is not a limit
-        /// anybody is being held to — so it is not shown as one here either.
+        /// `limited` is the account's statement that these windows are in force;
+        /// the CLI draws them only then, and so does Pulse.
         struct WindowLimits: Decodable {
             let limited: Bool?
             let fiveHour: Window?
@@ -287,13 +241,10 @@ struct CommandCodeUsageService: Sendable {
         let windowLimits: WindowLimits?
     }
 
-    /// The one reply that nests: the subscription arrives under `data`, where
-    /// the other three put their fields at the top level.
+    /// The one reply that nests its fields under `data`.
     struct SubscriptionReply: Decodable {
         struct Subscription: Decodable {
             let planId: String?
-            /// `"active"` when the plan is running. Anything else is a plan
-            /// that is not currently paying for anything.
             let status: String?
             let currentPeriodStart: Stamp?
             let currentPeriodEnd: Stamp?
@@ -303,18 +254,13 @@ struct CommandCodeUsageService: Sendable {
     }
 
     struct SummaryReply: Decodable {
-        /// US dollars spent inside the period asked for.
         let totalCost: Double?
         let totalCount: Double?
     }
 
-    /// A billing-period boundary, which the reply may spell either as a date
-    /// string or as an epoch number.
-    ///
-    /// The CLI hands both straight to JavaScript's `Date`, which takes either
-    /// without saying which it got, so neither form can be ruled out from the
-    /// client alone. Both are accepted, and the text that arrived is kept so
-    /// the period start can be handed back to the service verbatim.
+    /// A period boundary the reply may spell as a date string or an epoch
+    /// number (the CLI hands both to JavaScript's `Date`). The arrived text is
+    /// kept so the period start goes back to the service verbatim.
     struct Stamp: Decodable, Equatable {
         let query: String
         let date: Date?
@@ -329,35 +275,22 @@ struct CommandCodeUsageService: Sendable {
             }
 
             let number = try container.decode(Double.self)
-            // Seconds and milliseconds are told apart by magnitude at 1e11, the
-            // same boundary and the same reasoning `VolcengineUsageService`
-            // uses: 1e11 seconds is the year 5138 and 1e11 milliseconds is
-            // 1973, so nothing real is anywhere near it.
+            // Seconds vs milliseconds at 1e11, as in `VolcengineUsageService`:
+            // 1e11 seconds is the year 5138, 1e11 ms is 1973.
             date = Date(timeIntervalSince1970: abs(number) > 100_000_000_000 ? number / 1_000 : number)
-            // Handed back to the service as it arrived, so a whole number does
-            // not acquire a decimal point on the way. `Int64(_:)` traps rather
-            // than saturating, so a value that could not be one is left as the
-            // double it is instead.
+            // Kept so a whole number gains no decimal point. `Int64(_:)` traps,
+            // so an out-of-range value stays a double.
             let whole = number == number.rounded() && abs(number) < 9e18
             query = whole ? String(Int64(number)) : String(number)
         }
     }
 
-    // MARK: - Mapping
-
-    /// Internal so the mapping can be driven against captured replies: every
-    /// field name here is undocumented, and the credit pool below is the whole
-    /// feature.
+    /// Internal so the mapping can be driven against captured replies.
     ///
-    /// Shortest window first, which is the order the other providers' limits
-    /// arrive in and the order they matter in — the one about to bite leads.
-    ///
-    /// **Ties keep the order they were built in.** `sorted(by:)` is not a
-    /// stable sort, and this provider produces equal lengths as a matter of
-    /// course: a weekly rolling limit beside a weekly org limit, a monthly org
-    /// limit beside a billing period that happens to be thirty days. Left to
-    /// `sorted` those rows could swap between one refresh and the next, which
-    /// is the shuffling `headlineWindow`'s own tie rule exists to avoid.
+    /// Shortest window first. **Ties keep the order they were built in**:
+    /// `sorted(by:)` is not stable and equal lengths are common here (weekly
+    /// rolling beside weekly org limit, monthly org limit beside a 30-day
+    /// period), so rows could swap between refreshes.
     static func windows(from reading: Reading) -> [UsageWindow] {
         let built = rollingWindows(reading.credits)
             + orgWindows(reading.whoami)
@@ -368,14 +301,10 @@ struct CommandCodeUsageService: Sendable {
             .map(\.element)
     }
 
-    /// The two rolling limits, when the account says it is subject to them.
-    ///
-    /// `reportsLength` is true because the reply *names* the lengths: the
-    /// fields are `fiveHour` and `weekly`, which is a statement of five hours
-    /// and of a week in the same way OpenCode Go's are. Whether either window
-    /// rolls rather than sitting on a fixed boundary has not been established
-    /// from a live account; if a capture ever shows it does, this is the flag
-    /// that has to change, exactly as it did for Kimi's rolling week.
+    /// `reportsLength` is true because the reply *names* the lengths
+    /// (`fiveHour`, `weekly`). Whether either rolls rather than sitting on a
+    /// fixed boundary is not established from a live account; if it does, this
+    /// flag changes, as it did for Kimi's rolling week.
     private static func rollingWindows(_ reply: CreditsReply?) -> [UsageWindow] {
         guard let limits = reply?.windowLimits, limits.limited == true else { return [] }
 
@@ -404,38 +333,29 @@ struct CommandCodeUsageService: Sendable {
             scope: nil,
             usedFraction: min(max(used / cap, 0), 1),
             windowSeconds: seconds,
-            // Milliseconds, not seconds: the CLI subtracts this from
-            // `Date.now()` to say how long is left.
+            // Milliseconds, not seconds.
             resetsAt: window.resetAt.map { Date(timeIntervalSince1970: $0 / 1_000) },
             isExhausted: used >= cap
         )
     }
 
-    /// The organisation's spend limits, which are money rather than tokens and
-    /// arrive already counted as **spent** — no inversion here.
+    /// Money, already counted as **spent**; no inversion.
     ///
     /// **A ceiling of zero or less is not a denominator, so there is no row.**
-    /// It used to be drawn as a full, exhausted ring on the reasoning that a
-    /// limit with no room in it is a limit already reached. That is a guess
-    /// about an encoding nobody here has seen: `-1` is the usual way to say
-    /// *unlimited*, and reading it as "reached" would paint an untouched
-    /// organisation solid red and have `UsageAlerts` announce a limit as spent
-    /// that the account never reported. `exceeded` remains the account's own
-    /// verdict wherever there is a row to put it on.
+    /// `-1` is the usual way to say *unlimited*; reading it as "reached" would
+    /// paint an untouched organisation red and have `UsageAlerts` announce a
+    /// limit the account never reported. `exceeded` stays the account's verdict.
     private static func orgWindows(_ whoami: Whoami?) -> [UsageWindow] {
-        // Ids are built from what each limit *is*, so a row keeps its identity
-        // when the array comes back in another order — a pin is resolved by id,
-        // and positional ids silently move a pin from one model to another.
-        // Position is the tie-break and nothing more.
+        // Ids are built from what each limit *is*: a pin is resolved by id, and
+        // positional ids would silently move a pin to another model. Position
+        // is only the tie-break.
         var seen: [String: Int] = [:]
 
         return (whoami?.orgLimits ?? []).compactMap { limit -> UsageWindow? in
             guard let ceiling = limit.limit, ceiling > 0, let spent = limit.spent else { return nil }
 
-            // A model-scoped limit names its model; anything else is the
-            // organisation as a whole and is left unscoped, because a row
-            // reading "Spend limit · Org-wide" says nothing the heading does
-            // not already say.
+            // The organisation as a whole is left unscoped: "Org-wide" adds
+            // nothing to the heading.
             let named = (limit.modelLabel ?? limit.model)?
                 .trimmingCharacters(in: .whitespaces)
             let scope = limit.scope == "model"
@@ -444,10 +364,8 @@ struct CommandCodeUsageService: Sendable {
 
             let (seconds, stated) = interval(limit.resetInterval)
 
-            // What this limit is: its scope, the model it names, and how
-            // often it turns over. Two limits alike in all three are
-            // indistinguishable in the reply as well, so those — and only
-            // those — fall back to the order they arrived in.
+            // Two limits alike in scope, model and period are indistinguishable
+            // in the reply too; only those fall back to arrival order.
             let identity = [limit.scope ?? "org", limit.model, limit.resetInterval]
                 .compactMap { $0 }
                 .joined(separator: ".")
@@ -468,14 +386,10 @@ struct CommandCodeUsageService: Sendable {
         }
     }
 
-    /// A reset interval as a length, and whether that length is one the
-    /// provider actually **stated**.
-    ///
-    /// A day and a week are exact. A month is 28 to 31 days and is stored as a
-    /// flat 30 so the row sorts after the others — the same stand-in Cursor's
-    /// billing cycle and Copilot's calendar month use, and it must not feed the
-    /// window clock or the forecast. `total` is a lifetime cap with no period
-    /// at all, so its seconds are nothing but a sort key that puts it last.
+    /// A reset interval as a length, and whether the provider **stated** it.
+    /// A month is stored as a flat 30 days so it sorts after the others (as for
+    /// Cursor and Copilot) and must not feed the window clock or the forecast.
+    /// `total` is a lifetime cap; its seconds are only a sort key.
     private static func interval(_ name: String?) -> (seconds: Int, stated: Bool) {
         switch name {
         case "daily": (86_400, true)
@@ -485,39 +399,28 @@ struct CommandCodeUsageService: Sendable {
         }
     }
 
-    /// The monthly row: the plan's grant while one is running, the purchased
-    /// balance when none is.
-    ///
-    /// Two different questions, and answering the wrong one is the failure this
-    /// splits to avoid. A plan's allowance resets every period and purchased
-    /// credit does not, so adding the pots together draws a Pro subscriber who
-    /// holds $200 of top-up and has burnt $28 of a $30 month at **12%** —
-    /// silence, and then a wall.
+    /// The plan's grant while one is running, the purchased balance when none
+    /// is. A plan's allowance resets each period and purchased credit does not,
+    /// so adding the pots would draw a Pro subscriber with $200 of top-up who
+    /// has burnt $28 of a $30 month at **12%**: silence, then a wall.
     private static func creditWindow(_ reading: Reading) -> UsageWindow? {
         guard let credits = reading.credits?.credits else { return nil }
 
         return isOnAPlan(reading) ? planWindow(reading, credits) : poolWindow(reading, credits)
     }
 
-    /// How much of this month's plan grant is gone.
+    /// The grant is not reported; see `CommandCodePlans` for that compromise.
+    /// The remainder is, so only the denominator is inferred. The row carries
+    /// `isEstimated` (a flag, not a `scope`, which `--json` promises is the
+    /// same in every language).
     ///
-    /// The grant is not reported by anything — see `CommandCodePlans`, which is
-    /// where that compromise is argued and where it goes stale. What *is*
-    /// reported is the remainder, so the subtraction is the account's own
-    /// number and only the denominator is inferred. The row carries
-    /// `isEstimated`, so the card says which half that was — a flag rather
-    /// than a `scope`, because `scope` is a product name that `--json`
-    /// promises is the same in every language.
-    ///
-    /// **A plan this build cannot size draws nothing.** Falling through to the
-    /// pool below would answer the other question, and answer it wrongly; a
-    /// zero would be worse still.
+    /// **A plan this build cannot size draws nothing**: falling through to the
+    /// pool below would answer the wrong question.
     private static func planWindow(_ reading: Reading, _ credits: CreditsReply.Credits) -> UsageWindow? {
         guard
             let grant = CommandCodePlans.monthlyCredits(forPlan: planID(reading)),
             grant > 0,
-            // Absent is not zero. Without the remainder there is no numerator,
-            // and a plan drawn as wholly spent is the loudest way to be wrong.
+            // Absent is not zero: without the remainder there is no numerator.
             let reported = credits.monthlyCredits
         else { return nil }
 
@@ -532,32 +435,24 @@ struct CommandCodeUsageService: Sendable {
             windowSeconds: period.seconds ?? 30 * 86_400,
             resetsAt: period.end,
             reportsLength: period.seconds != nil,
-            // The grant is the one denominator on this rail nobody reported.
             estimate: .planPrice,
-            // The remainder is the account's own statement of what is left, and
-            // nothing left is spent whatever the percentage rounds to.
+            // Nothing left is spent whatever the percentage rounds to.
             isExhausted: reported <= 0
         )
     }
 
     /// What an account with no plan has bought, as a spend limit.
     ///
-    /// **Both halves have to have been reported, and absent is not zero.** What
-    /// is left arrives directly, what is gone arrives from the summary, and
-    /// their sum is the money this period started with — so a missing half
-    /// leaves no denominator the provider gave, and there is no window. This is
-    /// the same refusal `planWindow` makes, and it has to be: the two ways of
-    /// reading absence as zero here are both wrong, and one of them is loud.
+    /// **Both halves have to have been reported, and absent is not zero.** Left
+    /// plus spent is the period's starting money; a missing half leaves no
+    /// denominator, so no window (as `planWindow`).
     ///
-    /// - Every credit pot absent — the shape a renamed field produces, and this
-    ///   route is undocumented — would total nothing left, put the whole pool
-    ///   in the numerator, and draw a **full red ring with `isExhausted`**,
-    ///   which then tells `UsageAlerts` to announce a limit as spent that the
-    ///   provider never said a word about.
-    /// - The summary call failing — it is allowed to, quietly — would put zero
-    ///   in the numerator and draw an **untouched ring** for an account that
-    ///   may be at the wall. `CommandCodePlans` argues that case at length for
-    ///   the plan grant; it is no different here.
+    /// - Every credit pot absent (what a renamed field produces) would put the
+    ///   whole pool in the numerator and draw a **full red ring with
+    ///   `isExhausted`**, making `UsageAlerts` announce a limit the provider
+    ///   never reported.
+    /// - A failed summary call would put zero in the numerator and draw an
+    ///   **untouched ring** for an account that may be at the wall.
     private static func poolWindow(_ reading: Reading, _ credits: CreditsReply.Credits) -> UsageWindow? {
         let pots = [credits.monthlyCredits, credits.purchasedCredits, credits.freeCredits]
         guard
@@ -568,8 +463,7 @@ struct CommandCodeUsageService: Sendable {
         let remaining = pots.compactMap { $0 }.reduce(0) { $0 + max(0, $1) }
         let spent = max(0, reportedSpend)
         let pool = remaining + spent
-        // Nothing left and nothing spent is an account that has said nothing
-        // about a pool at all, which is not the same as one that is empty.
+        // Nothing left and nothing spent: no pool reported, not an empty one.
         guard pool > 0 else { return nil }
 
         let period = billingPeriod(reading)
@@ -586,8 +480,8 @@ struct CommandCodeUsageService: Sendable {
         )
     }
 
-    /// The billing period, and a length only where the reply gave both ends of
-    /// it. Otherwise the month is a sort key and nothing divides by it.
+    /// A length only where the reply gave both ends; otherwise the month is a
+    /// sort key and nothing divides by it.
     private static func billingPeriod(_ reading: Reading) -> (end: Date?, seconds: Int?) {
         let period = reading.subscription?.data
         let start = period?.currentPeriodStart?.date
@@ -597,48 +491,37 @@ struct CommandCodeUsageService: Sendable {
         return (end, seconds)
     }
 
-    /// The plan this account is on, from whichever reply named it.
-    ///
-    /// `credits` carries a `planId` of its own, and it is the one that survives
-    /// the subscription lookup failing — which is a real state, because that
-    /// call is allowed to come back empty rather than sink the whole reading.
+    /// `credits` carries its own `planId`, which survives the (allowed to
+    /// fail) subscription lookup failing.
     static func planID(_ reading: Reading) -> String? {
         let id = reading.subscription?.data?.planId ?? reading.credits?.credits?.planId
         return id?.isEmpty == false ? id : nil
     }
 
-    /// Whether a plan is paying for this account right now.
-    ///
-    /// `"active"` is the CLI's own test, and anything else — cancelled, past
-    /// due, trialing, a plan that lapsed — is an account back on what it has
-    /// bought, which is a pool this *can* measure from reported numbers alone.
+    /// `"active"` is the CLI's own test; anything else (cancelled, past due,
+    /// trialing, lapsed) is an account on what it bought, which can be measured
+    /// from reported numbers alone.
     static func isOnAPlan(_ reading: Reading) -> Bool {
-        // **No answer is not the same as an answer of "none".** The lookup is
-        // allowed to fail without sinking the reading, so its silence is not
-        // evidence of no plan, and reading it as such would answer with the
-        // pooled balance — the wrong question for a subscriber, and the wrong
-        // number. `credits.planId` names the plan when the lookup cannot.
+        // **No answer is not an answer of "none"**: the lookup may fail, and
+        // reading that as no plan would show the pooled balance to a
+        // subscriber. `credits.planId` names the plan then.
         guard let subscription = reading.subscription else {
             return planID(reading) != nil
         }
 
-        // It did answer. Take it at its word in both directions: an account it
-        // says has no subscription is on what it bought, however much a stale
-        // `planId` in the credits reply still names.
+        // It answered: no subscription means on what it bought, whatever a
+        // stale `planId` in the credits reply says.
         guard let plan = subscription.data else { return false }
 
-        // A plan with no status is a reply whose shape has moved. Treat it as
-        // running: the cost of being wrong that way is a row this build cannot
-        // size, which draws nothing, and the cost of the other way is the
-        // pooled balance passed off as a plan.
+        // No status means the shape has moved. Treat as running: the cost is a
+        // row this build cannot size (drawn as nothing); the other way would
+        // pass the pooled balance off as a plan.
         guard let status = plan.status else { return true }
         return status.lowercased() == "active"
     }
 
-    /// `individual-pro` → "Individual Pro". The plan id is passed through
-    /// tidied rather than mapped: the CLI's own table of plan names is a table
-    /// in a client, so a tier added after this build would be blanked by it,
-    /// and an unfamiliar name still beats none.
+    /// `individual-pro` → "Individual Pro". Tidied, not mapped, so a tier added
+    /// after this build still shows a name.
     static func planName(_ id: String?) -> String? {
         guard let id, !id.isEmpty else { return nil }
 
@@ -648,8 +531,7 @@ struct CommandCodeUsageService: Sendable {
             .joined(separator: " ")
     }
 
-    /// The same total as a number, for the low-balance warning. Nil where no
-    /// pot was reported at all — absent is not a balance of zero.
+    /// For the low-balance warning. Nil where no pot was reported.
     static func remaining(_ reply: CreditsReply?) -> ProviderUsage.CreditAmount? {
         guard let credits = reply?.credits else { return nil }
 
@@ -658,14 +540,12 @@ struct CommandCodeUsageService: Sendable {
 
         return .init(
             amount: pots.compactMap { $0 }.reduce(0) { $0 + max(0, $1) },
-            // Command Code prices in US dollars and says so nowhere in the
-            // reply, so this is the one place the code states it.
+            // The reply never states the currency; it is US dollars.
             currency: "USD"
         )
     }
 
-    /// What is left, in the dollars the service prices in — hence a fixed
-    /// currency code rather than the reader's own.
+    /// Fixed USD rather than the reader's currency.
     static func balance(_ reply: CreditsReply?) -> String? {
         guard let credits = reply?.credits else { return nil }
 
@@ -676,7 +556,7 @@ struct CommandCodeUsageService: Sendable {
             .formatted(Money.reportedStyle("USD"))
     }
 
-    /// Built per call: `ISO8601DateFormatter` is not `Sendable`.
+    /// Per call: `ISO8601DateFormatter` is not `Sendable`.
     private static func date(from text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

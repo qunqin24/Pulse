@@ -56,8 +56,6 @@ struct AgentUsageRecordTests {
         }
     }
 
-    // MARK: - Bucketing
-
     @Test("Incremental records roll into the day keys and each session's own buckets")
     func recordsBecomeDaysAndSessions() throws {
         let records = [
@@ -92,8 +90,6 @@ struct AgentUsageRecordTests {
         #expect(ledger.sessions.contains { $0.id == "opencode#s2" })
     }
 
-    // MARK: - Deduplication
-
     @Test("Only an explicit id folds a message; identical work still counts")
     func explicitDeduplicationOnly() {
         let at = Self.at(daysAgo: 0, hour: 9)
@@ -116,8 +112,6 @@ struct AgentUsageRecordTests {
         #expect(ledger.days.reduce(0) { $0 + $1.tokens } == 400)
         #expect(ledger.sessions.first?.tokens == 400)
     }
-
-    // MARK: - What is skipped, and what is counted without money
 
     @Test("Empty models and empty tallies are skipped; an unpriced model is counted, not costed")
     func filteringAndUnpriced() {
@@ -155,8 +149,6 @@ struct AgentUsageRecordTests {
         #expect(onlyInvalid.days.isEmpty)
     }
 
-    // MARK: - Session metadata
-
     @Test("A session keeps only the name, title and project it was given")
     func sessionMetadataIsExplicit() throws {
         let records = [
@@ -187,8 +179,6 @@ struct AgentUsageRecordTests {
         #expect(ledger.days.reduce(0) { $0 + $1.tokens } == 1000)
         #expect(ledger.sessions.isEmpty)
     }
-
-    // MARK: - Through the production chain
 
     @Test("Built records reconcile through SpendSummary and ModelSpendSummary")
     func productionChainReconciles() throws {
@@ -238,8 +228,6 @@ struct AgentUsageRecordTests {
         #expect(today.tokens == 190)
         #expect(today.sessions.first?.session.tokens == 190)
     }
-
-    // MARK: - Blank identities
 
     @Test("Blank values are absent, not shared keys")
     func blankValuesAreAbsent() {
@@ -299,8 +287,6 @@ struct AgentUsageRecordTests {
         #expect(session.title == nil)
         #expect(session.project == nil)
     }
-
-    // MARK: - Unclassified tokens
 
     @Test("A bare total is counted, never invented into a kind, and never priced")
     func bareTotalIsNotInvented() throws {
@@ -457,8 +443,6 @@ struct AgentUsageRecordTests {
         #expect(summary.unpricedTokens == 500)
     }
 
-    // MARK: - Origin
-
     @Test("Imported records enter the spend summaries; provider statistics do not")
     func importedOriginEntersSummaries() {
         let imported = AgentUsageLedger.build(
@@ -501,8 +485,6 @@ struct AgentUsageRecordTests {
         #expect(String(decoding: encoded, as: UTF8.self) == "\"importedRecords\"")
         #expect(try JSONDecoder().decode(UsageLedger.Origin.self, from: encoded) == .importedRecords)
     }
-
-    // MARK: - Aggregate timing
 
     @Test("An aggregate record keeps its day, including in its session, but no hour bucket")
     func aggregateTimingHasNoHours() throws {
@@ -572,8 +554,6 @@ struct AgentUsageRecordTests {
         let all = SpendSummary.of([.cursor: ledger], overLast: nil, now: Self.now, calendar: Self.calendar)
         #expect(all.sessions.first?.session.tokens == 1050)
     }
-
-    // MARK: - Partial counts
 
     @Test("A partial record marks the ledger and both summaries, without changing a number")
     func partialFlagPropagates() throws {

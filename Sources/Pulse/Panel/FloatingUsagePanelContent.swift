@@ -7,8 +7,6 @@ struct FloatingUsagePanelContent: View {
     let store: UsageStore
     let settings: AppSettings
     let entries: [RailEntry]
-    /// Where the panel is docked. Shared with `FloatingPanelController`, and
-    /// written by the drag handle, so the content mirrors as the panel moves.
     let placement: PanelPlacement
 
     /// Which **ring** the card belongs to, not which account: one account
@@ -20,16 +18,12 @@ struct FloatingUsagePanelContent: View {
     /// limits, so the card's height isn't knowable up front — and both the
     /// card's placement and the pointer's aim depend on it.
     @State private var cardHeight: CGFloat = DetailCardLayout.estimatedHeight
-    /// Whether the pointer is on the panel. The rail is drawn out only while
-    /// it is; the rest of the time a sliver stands in for it.
     @State private var isHovered = false
-    /// A moment's grace before hiding, so clipping a corner of the panel on
-    /// the way somewhere else doesn't make it flinch.
+    /// A moment's grace before hiding, so clipping a corner does not make it flinch.
     @State private var hideAfterDelay: Task<Void, Never>?
     /// The pointer has arrived on a collapsed notch's housing and the rail
     /// opens if it is still there when this finishes (`PanelIntent.notchDwell`).
     @State private var notchDwell: Task<Void, Never>?
-    /// Where the pointer is right now, for the end of that wait.
     @State private var pointerProbe = PointerProbe()
 
     /// This Mac's records for the detailed card, read as its cards open.
@@ -60,24 +54,14 @@ struct FloatingUsagePanelContent: View {
                 }
             }
             .overlay(alignment: placement.edge.railAlignment) {
-                // The card hangs off the rail as an overlay rather than
-                // sitting beside it in a stack. In a stack, the container has
-                // to grow from the rail's width to the full expanded width
-                // when the card appears, and that growth drags the rail along
-                // with it — the rail visibly jumps aside every time the card
-                // opens. As an overlay the card takes no part in the rail's
-                // layout, so the rail cannot be moved by it at all.
-                // Both states live in a container pinned to the rail's full
-                // size, so collapsing changes nothing about the geometry the
-                // card is positioned in — only what is drawn inside it. The
-                // alternative, letting the container shrink to the sliver,
-                // moves the coordinate space the card is measured against and
-                // brings back the sideways lurch this file has already been
-                // fixed for twice.
-                // One view in both states, not two swapped by a transition:
-                // the berth's size and outline are animated, so it visibly
-                // grows out of the sliver and back rather than one thing
-                // vanishing while another appears in its place.
+                // The card hangs off the rail as an overlay, not beside it in a stack: in a
+                // stack the container grows from the rail's width to the full width when the
+                // card appears and drags the rail aside every time. Both rail states live in a
+                // container pinned to the rail's full size, so collapsing changes nothing in
+                // the geometry the card is positioned in; letting it shrink to the sliver moves
+                // that coordinate space and brings back the sideways lurch fixed twice before.
+                // One view in both states, so the berth visibly grows out of the sliver and
+                // back.
                 UsageDockView(
                     entries: entries,
                     selectedSlot: selectedSlot,
@@ -140,44 +124,30 @@ struct FloatingUsagePanelContent: View {
                     }
                 }
                 // **Inside the card's animation, before the rail is moved.**
-                // `.animation(_:value:)` animates everything animatable in its
-                // subtree whenever that value changes — so with the offsets
-                // below inside it, closing a card sprang the rail's *position*
-                // too. Which is exactly what happens on the first frame of a
-                // drag: the card closes, and the rail then chases the pointer
-                // on a spring instead of staying under it. The panel appears
-                // to slide away from the hand carrying it.
+                // `.animation(_:value:)` animates everything animatable in its subtree, so with
+                // the offsets below inside it, closing a card sprang the rail's *position* too:
+                // on the first frame of a drag the rail chased the pointer on a spring.
                 .animation(.spring(response: 0.28, dampingFraction: 0.84), value: selectedSlot)
-                // The berth growing out of the sliver and back. **Here, on the
-                // thing that actually changes size** — not on the container
-                // outside, which is where it was and which also holds the
-                // offsets below. `isExpanded` flips mid-drag, every time: the
-                // rail comes off its edge (`isDocked`) or the pointer crosses
-                // the content (`isHovered`). Animating from out there took the
-                // rail's *position* with it, so the panel drifted away from
-                // the pointer on a spring the moment it was carried off an
-                // edge. Nothing outside this needs to animate: both states
-                // live in a container pinned to the rail's full size.
+                // The berth growing out of the sliver and back. **Here, on the thing that
+                // changes size**, not on the container outside, which also holds the offsets:
+                // `isExpanded` flips mid-drag (the rail comes off its edge, or the pointer
+                // crosses the content), and animating from out there took the rail's *position*
+                // with it, so the panel drifted from the pointer.
                 .animation(.spring(response: 0.32, dampingFraction: 0.86), value: isExpanded)
-                // Moves the rail to where on screen the user dragged it.
-                //
-                // **After the card is hung off it, never before.** The card is
-                // aligned to the corner of whatever it is an overlay on, so
-                // padding first anchors it to the corner of the *panel*
-                // instead, and every card is drawn `railTop` too high and
-                // sliced off flat against the window's edge. And **outside**
-                // the animation above, never inside: this tracks a pointer.
+                // Moves the rail to where the user dragged it. **After the card is hung off it,
+                // never before:** the card aligns to the corner of what it overlays, so padding
+                // first anchors it to the *panel's* corner and every card is drawn `railTop` too
+                // high, sliced flat against the window's edge. And **outside** the animation
+                // above: this tracks a pointer.
                 .padding(.top, railTop)
                 .padding(.leading, railLeading)
             }
-            // The window's own rects are measured from the rail's length, and
-            // that sum is only redone when something asks for it. A reading
-            // that splits an account into two rings changes the length with no
-            // setting behind it, so it has to ask.
+            // The window's own rects are measured from the rail's length, redone only when
+            // asked. A reading that splits an account into two rings changes the length with
+            // no setting behind it, so it has to ask.
             .onChange(of: entries.count) { placement.railLengthChanged() }
-            // The window owns the drag, so this is where the content hears
-            // about it: how much of the panel can be grabbed depends on
-            // whether the rail is drawn out, which only this side knows.
+            // The window owns the drag, so this is where the content hears of it: how much
+            // of the panel can be grabbed depends on whether the rail is drawn out.
             .onChange(of: isExpanded, initial: true) { _, expanded in
                 placement.isRailExpanded = expanded
                 placement.railOpenedAt = expanded ? Date() : nil
@@ -216,40 +186,28 @@ struct FloatingUsagePanelContent: View {
                 hideAfterDelay = nil
                 cancelNotchDwell()
             }
-            // Pinned dark on both surfaces, and pinned through the
-            // *environment* rather than `preferredColorScheme` — the latter is
-            // a window-wide preference, not a view-level override, so it can't
-            // express "this subtree is dark".
-            //
-            // Under glass too, now that the glass is really clear (see
-            // `FloatingPanel`'s active-appearance override). Clear glass takes
-            // on whatever is behind it — white over a white page, black over a
-            // terminal — so no single text colour survives on it alone; white
-            // over `PanelGlass.dim` does, which is Apple's own answer for the clear
-            // variant. Following the system scheme instead left dark text
-            // vanishing over dark windows.
-            //
-            // The light panel (#74) is the one exception, and only on the
-            // solid surface: `panelScheme`.
-            // On glass the text follows the Transparency slider from white
-            // to black (`PanelGlass.ink`), and past `schemeTurns` the scheme
-            // follows it. Always an `AnyShapeStyle`, so switching it never
-            // changes the tree's identity.
+            // Pinned dark on both surfaces, through the *environment* rather than
+            // `preferredColorScheme` (a window-wide preference that cannot express "this
+            // subtree is dark"). Under clear glass no single text colour survives alone,
+            // since it takes on whatever is behind it; white over `PanelGlass.dim` is
+            // Apple's answer for the clear variant, and following the system scheme left
+            // dark text vanishing over dark windows. The light panel (#74) is the one
+            // exception, only on the solid surface: `panelScheme`. On glass the text follows
+            // the Transparency slider from white to black (`PanelGlass.ink`) and past
+            // `schemeTurns` the scheme follows it. Always an `AnyShapeStyle`, so switching
+            // never changes the tree's identity.
             .foregroundStyle(panelInk)
             .environment(\.colorScheme, panelScheme)
             .environment(\.glassTransparency, settings.glassTransparency)
-            // Where red begins, for every ring, bar and figure below here at
-            // once. Read off `settings` in one place so they cannot disagree.
+            // Where red begins, for every ring, bar and figure at once.
             .environment(\.usageWarningThreshold, settings.warningThreshold.fraction)
             .environment(\.extensionIcons, settings.extensionIcons)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(String.localized("Pulse floating usage panel"))
-            // Strings and layout constants are both read through plain
-            // functions, so SwiftUI has nothing to observe for either; rebuild
-            // the tree when the language, the size, or the top rail's labels
-            // change. The last one is easy to forget and changes the rail's
-            // *thickness*, so leaving it out draws the rings at one size in a
-            // berth built for the other.
+            // Strings and layout constants are read through plain functions SwiftUI cannot
+            // observe, so rebuild the tree when the language, the size or the top rail's
+            // labels change. The last is easy to forget: it changes the rail's *thickness*,
+            // and leaving it out draws the rings at one size in a berth built for the other.
             .id("\(settings.language.rawValue)-\(settings.panelSize.rawValue)-\(settings.topRailShowsPercentages)-\(settings.sideRailShowsPercentages)-\(settings.railSpacing.rawValue)-\(settings.labelAboveRing)-\(settings.freeAcrossFiguresBeside)-\(settings.showsWindowClock)-\(settings.showsForecast)-\(settings.detailedCards.isEmpty)-\(settings.usesRoundEnds)-\(settings.usageBarStyle.rawValue)-\(settings.moneyIdentity)")
     }
 
@@ -269,17 +227,11 @@ struct FloatingUsagePanelContent: View {
         return AnyShapeStyle(ink)
     }
 
-    /// Whether the rail is drawn out in full.
-    ///
-    /// Hiding is only for the docked panel. Against the side of the screen the
-    /// rail is in the way of whatever is behind it and getting it back is a
-    /// flick of the pointer at an edge that cannot be missed; out on the
-    /// desktop it is where the user deliberately put it, and a pill sitting in
-    /// the middle of the screen is neither out of the way nor easy to find
-    /// again. So pulling it off the edge leaves it open.
-    ///
-    /// Derived rather than stored, so both this and switching auto-hide off in
-    /// settings take effect at once rather than at the pointer's next visit.
+    /// Whether the rail is drawn out in full. Hiding is only for the docked panel:
+    /// against a screen edge the rail is in the way and a flick at the edge brings it
+    /// back, while a pill in the middle of the screen is neither out of the way nor
+    /// easy to find again. Derived rather than stored, so switching auto-hide off
+    /// takes effect at once.
     private var isExpanded: Bool {
         !settings.autoCollapse || !placement.isDocked || isHovered || isNotchHeld
     }
@@ -288,7 +240,6 @@ struct FloatingUsagePanelContent: View {
         placement.notch != nil && (placement.isPressed || placement.isDragging || placement.isMenuOpen)
     }
 
-    /// The hardware target in the watcher's flipped, panel-local coordinates.
     private var notchTarget: CGRect? {
         placement.notch.map {
             PanelIntent.notchHousing(
@@ -298,13 +249,9 @@ struct FloatingUsagePanelContent: View {
         }
     }
 
-    /// The colour of the sliver when a limit is close enough that hiding the
-    /// rail would be hiding something worth seeing.
-    ///
-    /// `dockShowsAlertColor` off means never: some rails stay past the
-    /// threshold for as long as they are watched, and a permanently coloured
-    /// line welded to the screen edge is worse than the thing it is warning
-    /// about.
+    /// The colour of the sliver when a limit is close enough that hiding the rail
+    /// would hide something worth seeing. `dockShowsAlertColor` off means never: a
+    /// permanently coloured line on the screen edge is worse than what it warns of.
     private var alertTint: Color? {
         guard settings.dockShowsAlertColor else { return nil }
         let worst = entries.compactMap(\.headline).max { $0.usedFraction < $1.usedFraction }
@@ -319,13 +266,10 @@ struct FloatingUsagePanelContent: View {
     /// and the pointer test have to measure against — not the window.
     private var railSize: CGSize { DockLayout.size(for: entries.count, on: placement.edge.axis, docked: placement.isDocked) }
 
-    /// Which way the rail runs, which is the axis the card slides along to
-    /// stay level with the ring it belongs to.
     private var alongEdge: Edge.Set { placement.edge.isVertical ? .top : .leading }
 
-    /// Use the granted window geometry for both placement and pointer bands.
-    /// The default is only needed before the controller's first placement,
-    /// and asks for the card budget placement would, on the main display.
+    /// The granted window geometry, for both placement and pointer bands; the default
+    /// is only for before the controller's first placement.
     private var panelSize: CGSize {
         placement.panelSize ?? FloatingPanelController.Layout.size(
             for: placement.edge, notchSize: placement.notch?.size, docked: placement.isDocked,
@@ -334,20 +278,16 @@ struct FloatingUsagePanelContent: View {
         )
     }
 
-    /// How far the rail is offset along its own run inside the panel.
     private var railAlong: CGFloat { placement.edge.isVertical ? railTop : railLeading }
 
-    /// Where the rail's top edge sits inside the panel.
-    ///
-    /// Not centred any more: the panel is taller than the rail and is kept
-    /// inside the visible screen so the card always has room, so when the rail
-    /// is parked near the top or bottom of the display it has to travel within
-    /// the panel for that last stretch. Whoever placed the window worked this
-    /// out and left it here.
+    /// Where the rail's top edge sits inside the panel. Not centred: the panel is
+    /// taller than the rail and kept inside the visible screen, so near the top or
+    /// bottom the rail travels within it for the last stretch. Whoever placed the
+    /// window worked this out and left it here.
     private var railTop: CGFloat { placement.railTop }
 
-    /// The same across the panel's other axis, which only a rail lying along
-    /// the top ever uses.
+    /// The same across the panel's other axis, which only a rail lying along the top
+    /// uses.
     private var railLeading: CGFloat { placement.railLeading }
 
     /// Whether the card reads this account's recent usage: some part of it is
@@ -377,16 +317,13 @@ struct FloatingUsagePanelContent: View {
         return entries.firstIndex { $0.id == selectedSlot }
     }
 
-    /// Where a ring's centre sits **along** the rail, in the coordinate space
-    /// the rail and the card share. Centres march from the rail's first-ring
-    /// offset, advancing one item plus one gap each time.
+    /// Where a ring's centre sits **along** the rail, in the space the rail and card
+    /// share: from the first-ring offset, one item plus one gap each time.
     private func ringCentre(for index: Int) -> CGFloat {
         DockLayout.firstRingAlong(docked: placement.isDocked, on: placement.edge.axis)
             + CGFloat(index) * DockLayout.ringStep(on: placement.edge.axis, docked: placement.isDocked)
     }
 
-    /// The card's own extent along that same axis: its height beside the rail,
-    /// its width below it.
     private var cardAlong: CGFloat {
         placement.edge.isVertical ? cardHeight : DetailCardLayout.width
     }
@@ -403,12 +340,10 @@ struct FloatingUsagePanelContent: View {
         )
     }
 
-    /// The overlay starts in the rail's coordinates, so convert back once.
     private func cardPadding(for index: Int) -> CGFloat {
         cardAnchor(for: index).origin - railAlong
     }
 
-    /// The pointer, in the panel's own coordinates. See `pointerMoved`.
     @State private var pointerPoint: CGPoint?
 
     /// Only the base avoids the corners; the tip stays aligned with the ring.
@@ -416,16 +351,12 @@ struct FloatingUsagePanelContent: View {
         cardAnchor(for: index).pointer
     }
 
-    /// How far the card sits clear of the rail: beside it, its own width plus
-    /// its pointer plus the gap; below it, the rail's thickness plus the gap,
-    /// since the pointer is already inside the card's own frame there.
-    ///
-    /// Computed, and it has to be: a `static let` is worked out once per
-    /// process and never again, so changing the panel's size afterwards left
-    /// the card offset by the *old* size's width — at Large that is 61pt short,
-    /// which parks the card squarely on top of the rail. Rebuilding the view
-    /// does not help; nothing rebuilds a `static let`. Every constant derived
-    /// from `PanelMetrics` has to be computed on each read.
+    /// How far the card sits clear of the rail: beside it, its width plus pointer plus
+    /// gap; below it, the rail's thickness plus the gap (the pointer is inside the
+    /// card's frame there). **Computed, not `static let`**: that is worked out once
+    /// per process, so changing the panel's size left the card offset by the old
+    /// width (61pt short at Large, parking the card on the rail). Every constant
+    /// derived from `PanelMetrics` must be computed on each read.
     private var cardOffset: CGSize {
         switch placement.edge.axis {
         case .vertical:
@@ -443,28 +374,17 @@ struct FloatingUsagePanelContent: View {
         }
     }
 
-    /// How the card comes and goes: it grows out of the side the rail is on,
-    /// the way a system popover unfolds from its arrow.
+    /// How the card comes and goes: it grows out of the side the rail is on, like a
+    /// system popover from its arrow. Sliding in from the trailing edge reads as
+    /// leaping out of the display's edge, because that edge *is* the screen's.
     ///
-    /// Sliding it in from the trailing edge instead — the obvious choice,
-    /// since that is the side it appears on — reads as the card leaping out
-    /// of the display's edge rather than out of the rail, because the trailing
-    /// edge of this panel *is* the edge of the screen. Anchoring the growth on
-    /// the rail's side ties the motion to the ring it belongs to.
-    ///
-    /// **The anchor is in the padded box's space, not the card's.** A
-    /// transition applies to the whole view that is inserted or removed —
-    /// where `.transition` sits in the modifier chain does not change that —
-    /// and the view removed here is the card *plus* the gap that holds it
-    /// beside its ring. Scaling that box about its own centre therefore drags
-    /// the card along the rail by a fraction of the gap: measured at 28 points
-    /// for a gap of 466, and nothing at all for the first ring, whose gap is
-    /// negative. Which is exactly what "every card but the first slides up"
-    /// looks like.
-    ///
-    /// So the along-axis anchor is the card's own centre expressed in that
-    /// box's unit space. The scale then pivots on the card wherever the gap
-    /// has put it, and the box does not move.
+    /// **The anchor is in the padded box's space, not the card's.** A transition
+    /// applies to the whole inserted or removed view, which is the card *plus* the
+    /// gap holding it beside its ring. Scaling that box about its centre drags the
+    /// card along the rail by a fraction of the gap (28 points for a gap of 466,
+    /// nothing for the first ring, whose gap is negative): "every card but the first
+    /// slides up". So the along-axis anchor is the card's own centre in that box's
+    /// unit space.
     private func cardReveal(for index: Int) -> AnyTransition {
         let gap = cardPadding(for: index)
         let box = gap + cardAlong
@@ -480,14 +400,11 @@ struct FloatingUsagePanelContent: View {
         )
     }
 
-    /// Opens a provider's details when the pointer arrives on its ring.
-    ///
-    /// An enter that arrives after the pointer has gone again — queued
-    /// behind a busy main thread — opens nothing: the pointer is read
-    /// **now**. Refusing to open closes nothing, so this cannot start the
-    /// open/close loop the enter-only rule prevents. A card that does open
-    /// asks the sampler for a fresh report (`PointerProbe.reportAgain`), so a
-    /// pointer that leaves before the next sample still closes it.
+    /// Opens a provider's details when the pointer arrives on its ring. An enter that
+    /// arrives after the pointer has gone (behind a busy main thread) opens nothing:
+    /// the pointer is read **now**. Refusing to open closes nothing, so this cannot
+    /// start the open/close loop the enter-only rule prevents. A card that does open
+    /// asks the sampler for a fresh report (`PointerProbe.reportAgain`).
     private func select(_ entry: RailEntry) {
         guard !placement.isDragging, selectedSlot != entry.id else { return }
         guard let point = pointerProbe.current(), isOverContent(point) else { return }
@@ -499,10 +416,9 @@ struct FloatingUsagePanelContent: View {
         store.noteLooked()
     }
 
-    /// Draws the rail out. Only ever called from a tracking area's *enter*,
-    /// which is what keeps this from looping: a view appearing under a
-    /// stationary pointer can fire a spurious exit, but never a spurious
-    /// entry into something that was already under it.
+    /// Draws the rail out. Only called from a tracking area's *enter*, which keeps
+    /// this from looping: a view appearing under a stationary pointer can fire a
+    /// spurious exit, never a spurious entry.
     private func show() {
         hideAfterDelay?.cancel()
         hideAfterDelay = nil
@@ -512,16 +428,11 @@ struct FloatingUsagePanelContent: View {
         pointerProbe.reportAgain()
     }
 
-    /// The pointer arrived on a collapsed notch's housing: open if it is
-    /// still there once `PanelIntent.notchDwell` has passed.
-    ///
-    /// Armed by the housing's tracking area and by the sampler alike, so a
-    /// pointer that was already there when the area was installed still
-    /// counts. Checked against the pointer **now** (`pointerProbe`), not the
-    /// last sample, or a pointer that crossed and left would still read as
-    /// inside. A pointer that is gone simply leaves the rail as it was:
-    /// nothing here ever closes anything, so it cannot start the open/close
-    /// loop the enter-only rule exists to prevent.
+    /// The pointer arrived on a collapsed notch's housing: open if it is still there
+    /// after `PanelIntent.notchDwell`. Armed by the housing's tracking area and by the
+    /// sampler alike, so a pointer already there when the area was installed counts.
+    /// Checked against the pointer **now**, not the last sample. A pointer that is
+    /// gone leaves the rail as it was: nothing here closes anything.
     private func armNotch() {
         guard placement.notch != nil, !isExpanded, notchDwell == nil else { return }
         notchDwell = Task { @MainActor in
@@ -538,17 +449,13 @@ struct FloatingUsagePanelContent: View {
         notchDwell = nil
     }
 
-    /// Closes the details, and eventually the rail itself, once the pointer is
-    /// no longer on either.
     private func pointerMoved(_ point: CGPoint?) {
-        // Kept whatever it is over: a mark whose eyes follow the pointer
-        // should follow it across the gaps between rings too. `nil` is the
-        // pointer leaving the panel altogether.
+        // Kept whatever it is over, so a mark whose eyes follow the pointer follows it
+        // across the gaps between rings. `nil` is the pointer leaving the panel.
         if pointerPoint != point { pointerPoint = point }
 
-        // Collapsed at a notch, the housing is not content yet: the pointer
-        // being there only starts the wait (`armNotch`), and leaving it
-        // calls the wait off.
+        // Collapsed at a notch, the housing is not content yet: being there only starts
+        // the wait (`armNotch`), and leaving calls it off.
         if placement.notch != nil, !isExpanded {
             if let point, notchTarget?.contains(point) == true { armNotch() } else { cancelNotchDwell() }
         }
@@ -557,16 +464,11 @@ struct FloatingUsagePanelContent: View {
             hideAfterDelay?.cancel()
             hideAfterDelay = nil
 
-            // The pointer being on the panel is what "hovered" means, however
-            // it got there. The sliver's tracking area cannot be the only way
-            // in, because while the panel is floating there *is* no sliver —
-            // so dragging a floating panel to a screen edge used to dock it
-            // with `isHovered` still false, and it snapped shut in the hand
-            // that was holding it.
-            //
-            // This cannot restart the open/close loop the enter-only rule
-            // exists to prevent: hiding happens only when this same test says
-            // the pointer is off the panel, so the two can never disagree.
+            // The pointer on the panel is what "hovered" means, however it got there. The
+            // sliver's tracking area cannot be the only way in: a floating panel has no
+            // sliver, so dragging it to a screen edge docked it with `isHovered` still false
+            // and it snapped shut in the hand holding it. This cannot restart the open/close
+            // loop: hiding happens only when this same test says the pointer is off the panel.
             if !isHovered { isHovered = true }
             return
         }
@@ -582,30 +484,24 @@ struct FloatingUsagePanelContent: View {
             try? await Task.sleep(for: .milliseconds(320))
             guard !Task.isCancelled else { return }
             hideAfterDelay = nil
-            // Never mid-drag: the pointer is far from the panel by design
-            // while it is being carried across the screen. Nor while the
-            // panel's own menu is up, for the same reason — the pointer is on
-            // the menu, which is not the panel. Both re-arm: `hideAfterDelay`
-            // is already nil here, and the end of either asks the sampler to
-            // report again, since a pointer that has not moved is otherwise
-            // never reported twice.
+            // Never mid-drag (the pointer is far from the panel by design) nor while the
+            // panel's own menu is up (the pointer is on the menu). Both re-arm:
+            // `hideAfterDelay` is already nil here, and the end of either asks the sampler
+            // to report again, since a pointer that has not moved is otherwise never
+            // reported twice.
             guard !placement.isDragging, !placement.isMenuOpen, !isNotchHeld else { return }
             isHovered = false
         }
     }
 
-    /// Whether a point in the panel is on something the panel actually draws.
-    ///
-    /// Most of the panel is empty, transparent space — the window is kept at
-    /// its full size at all times (see `FloatingPanelController.Layout`), so
-    /// simply asking whether the pointer is inside the window would hold the
-    /// card open across a large blank area well away from it.
+    /// Whether a point in the panel is on something the panel draws. The window is
+    /// always full size (`FloatingPanelController.Layout`), so asking whether the
+    /// pointer is inside it would hold the card open across a large blank area.
     private func isOverContent(_ point: CGPoint) -> Bool {
         let edge = placement.edge
 
-        // Collapsed, only the sliver's own target counts. Testing the rail's
-        // full extent would hold the panel open across sixty points of empty
-        // space it isn't drawing in.
+        // Collapsed, only the sliver's own target counts; the rail's full extent would
+        // hold the panel open across sixty points of empty space.
         if !isExpanded {
             if placement.notch != nil { return false }
             return PanelHitArea
@@ -628,10 +524,9 @@ struct FloatingUsagePanelContent: View {
 
         guard let index = selectedIndex else { return false }
 
-        // Runs the full extent of the panel across the card rather than
-        // stopping at the card's own edge, so the gap the pointer crosses
-        // between the rail and the card is covered too. The slack along it
-        // keeps the boundary from feeling like a trip wire at the card's edge.
+        // Runs the full extent of the panel across the card, so the gap crossed between
+        // rail and card is covered; the slack along it keeps the card's edge from being
+        // a trip wire.
         let panel = panelSize
         let start = railAlong + cardPadding(for: index) - PanelHitArea.slack
         let length = cardAlong + PanelHitArea.slack * 2
@@ -642,51 +537,37 @@ struct FloatingUsagePanelContent: View {
         return band.contains(point)
     }
 
-    /// Closes the details once the pointer is off the panel entirely.
     private func deselect() {
         guard selectedSlot != nil else { return }
         selectedSlot = nil
     }
 }
 
-/// The two areas the pointer test asks about, kept together because the
-/// relationship between them is what makes the show/hide cycle safe.
-///
-/// **The sliver's target must sit entirely inside the rail's.** Hiding only
-/// happens when the pointer is outside the *rail*, so if the sliver could
-/// stick out beyond it there would be points that hide the rail and then
-/// immediately land on the sliver — whose tracking area shows it again, which
-/// hides it again. That is the open/close loop this file has already been
-/// fixed for twice, in a new costume. `stripIsContainedInRail()` asserts the
-/// containment for every rail length and every edge, and is run on every debug
-/// launch from `FloatingPanelController`.
+/// The two areas the pointer test asks about, kept together because their
+/// relationship makes the show/hide cycle safe. **The sliver's target must sit
+/// entirely inside the rail's.** Hiding happens only when the pointer is outside
+/// the *rail*, so a sliver sticking out would hide the rail and immediately show
+/// it again: the open/close loop fixed twice before. `stripIsContainedInRail()`
+/// asserts the containment for every rail length and edge, on every debug launch
+/// from `FloatingPanelController`.
 enum PanelHitArea {
-    /// Forgiveness around the edges before the pointer counts as gone.
-    ///
-    /// Lives here rather than on the view because the view is `@MainActor`
-    /// (every SwiftUI `View` is) while these are plain geometry called from
-    /// wherever — reaching across that boundary is a warning under Swift 5's
-    /// rules and an error under Swift 6's, which is how it broke in Xcode
-    /// while `swift build` stayed happy.
+    /// Forgiveness around the edges before the pointer counts as gone. Lives here
+    /// because the view is `@MainActor` and these are plain geometry called from
+    /// anywhere: reaching across is a warning under Swift 5 and an error under
+    /// Swift 6, which broke in Xcode while `swift build` stayed happy.
     static let slack: CGFloat = 8
 
-    /// The surface extends up to the physical screen top and is at least as
-    /// wide as the housing, even when the rail only has one ring.
+    /// The surface extends up to the physical screen top and is at least as wide as
+    /// the housing, even with one ring. No padding is added under the rail: the
+    /// housing is the screen's own bezel, and matching it would mean 38pt of black
+    /// under a 36pt ring. The body alone: `NotchBerthShape` sweeps
+    /// `DockLayout.flareWidth` further out at the screen edge and the grab area
+    /// deliberately does not follow it.
     ///
-    /// No padding is added under the rail. The housing above the rings is the
-    /// screen's own bezel, not room this panel chose, and matching it would
-    /// mean 38pt of black under a 36pt ring: the rail keeps the symmetric
-    /// padding it has everywhere else and the housing simply sits on top.
-    ///
-    /// The body alone — `NotchBerthShape` sweeps `DockLayout.flareWidth`
-    /// further out at the screen edge, and the grab area deliberately does not
-    /// follow it there.
-    ///
-    /// **As long as the free rail, not the docked one.** A docked rail's ends
-    /// carry the room its own flares sweep into (`DockLayout.endPadding`), and
-    /// the notch's fillets are drawn *outside* this body, so taking the
-    /// docked length as well spent that room twice: a notch rail visibly
-    /// wider than the same rings standing free.
+    /// **As long as the free rail, not the docked one.** A docked rail's ends carry
+    /// the room its flares sweep into (`DockLayout.endPadding`) and the notch's
+    /// fillets are drawn *outside* this body, so the docked length spent that room
+    /// twice: a notch rail visibly wider than the same rings standing free.
     static func notchSurface(rail: CGRect, notchSize: CGSize) -> CGRect {
         let flareRoom = DockLayout.endPadding(docked: true) - DockLayout.endPadding(docked: false)
         let width = max(rail.width - flareRoom * 2, notchSize.width)
@@ -694,7 +575,6 @@ enum PanelHitArea {
                       width: width, height: rail.height + notchSize.height)
     }
 
-    /// The rail's rectangle inside the panel, in the panel's top-left space.
     static func rail(edge: PanelEdge, railSize: CGSize, railTop: CGFloat, railLeading: CGFloat) -> CGRect {
         let panel = FloatingPanelController.Layout.size(for: edge)
         let x: CGFloat = switch edge {
@@ -741,15 +621,12 @@ enum PanelHitArea {
         return nil
     }
 
-    /// The sliver only ever exists docked — off the edge the rail stays open —
-    /// so this is always hard against the screen edge.
     static func strip(edge: PanelEdge, railSize: CGSize, railTop: CGFloat, railLeading: CGFloat) -> CGRect {
         let rail = rail(edge: edge, railSize: railSize, railTop: railTop, railLeading: railLeading)
         let hit = DockLayout.collapsedHitSize(on: edge.axis)
 
-        // Centred along the rail's band, which is where it is drawn, and hard
-        // against the screen edge across it. The same forgiveness the card's
-        // band gets is added along the run, so the sliver isn't a trip wire.
+        // Centred along the rail's band, hard against the screen edge across it, with
+        // the card's band forgiveness along the run so the sliver isn't a trip wire.
         switch edge {
         case .left:
             return CGRect(x: rail.minX, y: rail.midY - hit.height / 2, width: hit.width, height: hit.height)
@@ -768,27 +645,17 @@ enum PanelHitArea {
         }
     }
 
-    /// Whether the sliver is reachable without leaving the rail's area, for
-    /// every rail length the app can produce.
-    ///
-    /// Measured against the metrics currently in force — panel size, ring
-    /// spacing and both label flags all change the rail, and all of them can
-    /// change while the app runs, so the assertion is worth its cost on every
-    /// launch rather than once against one arbitrary combination.
-    ///
-    /// The bound is the rail's **capacity**, not the number of providers: the
-    /// rail is keyed by account now, and a second Codex login makes it longer
-    /// than `Provider.allCases` ever describes.
+    /// Whether the sliver is reachable without leaving the rail's area, for every
+    /// rail length the app can produce. Measured against the metrics in force (panel
+    /// size, ring spacing and label flags all change while the app runs), so it is
+    /// worth its cost on every launch. The bound is the rail's **capacity**, not the
+    /// number of providers: a second Codex login makes it longer than
+    /// `Provider.allCases` describes.
     static func stripIsContainedInRail() -> Bool {
         for edge in [PanelEdge.left, .right, .top] {
             for count in 1...max(PanelMetrics.railCapacity, 1) {
-                // Docked is the only state the sliver exists in — off the edge
-                // the rail stays open — but it is measured here in both so a
-                // change to the floating length cannot quietly break it.
                 let size = DockLayout.size(for: count, on: edge.axis, docked: true)
                 let panel = FloatingPanelController.Layout.size(for: edge)
-                // Every offset the rail can take inside the panel, since it is
-                // no longer pinned to the middle of it.
                 let travel = edge.isVertical
                     ? max(panel.height - size.height, 0)
                     : max(panel.width - size.width, 0)
@@ -806,9 +673,8 @@ enum PanelHitArea {
     }
 }
 
-/// Drives `FloatingUsagePanelView.cardReveal`. Kept deliberately restrained:
-/// the panel is only a few hundred points wide, so a large scale or a long
-/// slide reads as flailing rather than as unfolding.
+/// Drives `FloatingUsagePanelView.cardReveal`. Kept restrained: the panel is a few
+/// hundred points wide, so a large scale or long slide reads as flailing.
 private struct CardReveal: ViewModifier {
     /// 0 while the card is absent, 1 once it is fully present.
     let progress: Double

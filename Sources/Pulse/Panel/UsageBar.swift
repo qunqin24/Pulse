@@ -46,7 +46,6 @@ struct UsageBar: View {
         }
     }
 
-    /// How many ticks fit in `width`, and how many of them `fraction` lights.
     nonisolated static func ticks(width: CGFloat, fraction: Double, scale: CGFloat = 1) -> (count: Int, lit: Int) {
         let step = (tickWidth + tickGap) * scale
         let count = max(Int(((width + tickGap * scale) / step).rounded(.down)), 1)

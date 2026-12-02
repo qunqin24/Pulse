@@ -1,11 +1,9 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-// The monthly recap: which month was last announced, what the reader pays (for
-// the payback card only), and whether project names are hidden. The
-// notification itself is a rule and lives with the others
-// (`AppSettings+Notifications`). `recapMonthlyPrice`'s observer, which
-// normalises what it is given, is in the main file — see its note.
+// The monthly recap's settings. Its notification is a rule in
+// `AppSettings+Notifications`; `recapMonthlyPrice`'s normalising observer is
+// in the main file.
 
 extension AppSettings.Key {
     static let recapAnnouncedMonth = "settings.recapAnnouncedMonth"

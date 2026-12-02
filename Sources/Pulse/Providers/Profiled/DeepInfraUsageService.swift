@@ -47,8 +47,6 @@ enum DeepInfraUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// All in US dollars.
     private struct Reply: Decodable {
         let stripeBalance: Double?

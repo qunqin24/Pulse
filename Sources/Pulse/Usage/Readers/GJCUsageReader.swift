@@ -12,15 +12,11 @@ import Foundation
 /// usage; a message with no model names nothing to price.
 ///
 /// **Identity is the entry id, and only that.** A row with an `id` folds
-/// against the same id (`<session>:<entryId>`), so a replay of that row counts
-/// once. A row **without** an id is its own request and is always counted —
-/// even when another row carries the same second, model and token counts.
-/// Identical figures are not evidence that two calls are one, and the store
-/// wrote no id to say so; folding them by a value hash would silently drop a
-/// real request. A byte-for-byte mirror file (the same session id and the same
-/// file name at two depths) is recognised by that explicit session/file
-/// identity and read once, while a session's genuinely separate parts, which
-/// carry different names or different lines, all count.
+/// against the same id (`<session>:<entryId>`), so a replay counts once. A row
+/// **without** an id is always counted, even when another row has the same
+/// second, model and counts: identical figures are not evidence that two calls
+/// are one, and a value hash would drop real requests. A byte-for-byte mirror
+/// file (same session id and file name at two depths) is read once.
 ///
 /// `cost.total` is the product's own dollars and is not read as tokens; Pulse's
 /// price table prices the counts. Reasoning is not exposed by this usage shape,
@@ -28,16 +24,13 @@ import Foundation
 enum GJCUsageReader {
     static func records(roots: [URL]) -> [AgentUsageRecord] {
         var records: [AgentUsageRecord] = []
-        // A session id and file name map to the digests already read; only a
-        // byte-for-byte mirror of one of them is skipped.
+        // "<session id>|<file name>" → digests already read.
         var seenFiles: [String: Set<String>] = [:]
 
         for file in AgentLogIO.files(in: roots, extensions: ["jsonl"]) {
             guard let digest = AgentLogIO.digest(at: file) else { continue }
             let lines = LogLines(at: file)
 
-            // The header is read first so a mirror can be recognised before
-            // any of its lines has been counted.
             var headerID: String?
             var workspace: String?
             for line in lines {
@@ -49,11 +42,9 @@ enum GJCUsageReader {
                 if workspace == nil { workspace = AgentLogIO.text(event["cwd"]) }
             }
 
-            // One session written twice at two depths shares both its id and
-            // its file name. That is read once **only when the bytes are
-            // identical**; a same-named file with extra requests is a fuller
-            // record, not a mirror, and is parsed in full. Real entry ids then
-            // fold the overlap in the builder, and id-less rows stay separate.
+            // Skipped **only when the bytes are identical**: a same-named file
+            // with extra requests is a fuller record and is parsed in full;
+            // entry ids then fold the overlap in the builder.
             if let headerID {
                 let mirror = "\(headerID)|\(file.lastPathComponent)"
                 if seenFiles[mirror, default: []].contains(digest) { continue }
@@ -80,8 +71,6 @@ enum GJCUsageReader {
                     output: AgentLogIO.count(usage["output"]) ?? 0
                 )
 
-                // Only a real entry id is an identity. Without one the record
-                // carries none, so the builder keeps every occurrence.
                 let identity = AgentLogIO.text(event["id"]).map { "gjc:\(session):\($0)" }
 
                 guard
@@ -112,7 +101,6 @@ enum GJCUsageReader {
         return StructuredLogSupport.eventTime(event["timestamp"])
     }
 
-    /// One JSONL line as an object, or nil for a malformed or non-object line.
     private static func object(_ line: Data.SubSequence) -> [String: Any]? {
         guard let value = try? JSONSerialization.jsonObject(with: Data(line)) else { return nil }
         return value as? [String: Any]

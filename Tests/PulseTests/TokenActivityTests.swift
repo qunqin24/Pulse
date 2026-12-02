@@ -52,8 +52,6 @@ struct TokenActivityTests {
         activity.weeks.flatMap(\.days).compactMap { $0 }.first { $0.date == date }
     }
 
-    // MARK: - The window
-
     @Test("The window is at most 53 week columns ending today, from the first drawn day a year back")
     func windowBounds() throws {
         let first = Self.date(2024, 1, 1)
@@ -93,8 +91,6 @@ struct TokenActivityTests {
         #expect(result.weeks.flatMap(\.drawn).count == 365)
     }
 
-    // MARK: - Week bucketing
-
     @Test("With Monday first, Sunday closes the previous column")
     func mondayBuckets() throws {
         let result = Self.activity([(Self.date(2026, 10, 4), 50), (Self.date(2026, 10, 5), 100)])
@@ -124,8 +120,6 @@ struct TokenActivityTests {
         let first = try #require(result.weeks.first)
         #expect(first.range?.lowerBound == Self.date(2025, 10, 6))
     }
-
-    // MARK: - Quiet days, days with no data
 
     @Test("Days before the first record and after today are not drawn; days in between are quiet")
     func quietIsNotMissing() throws {
@@ -229,8 +223,6 @@ struct TokenActivityTests {
         #expect(!outside.hasPartialCounts)
     }
 
-    // MARK: - Cumulative
-
     @Test("The running total climbs from the first day to the window's total")
     func cumulative() throws {
         let result = Self.activity([
@@ -249,8 +241,6 @@ struct TokenActivityTests {
         let row = (Double(points[0].position) - Double(Int(points[0].position))) * 7 - 0.5
         #expect(Int(row.rounded()) == 6)
     }
-
-    // MARK: - Steps
 
     @Test("Steps are the quartiles of the days with work; a quiet day is step 0")
     func steps() {
@@ -278,8 +268,6 @@ struct TokenActivityTests {
         #expect(one.step(for: 9) == 1)
         #expect(one.activeDays == 1)
     }
-
-    // MARK: - Month labels
 
     @Test("Month labels sit at each month's first day, evenly as the calendar, and drop one that would crowd")
     func monthLabels() {

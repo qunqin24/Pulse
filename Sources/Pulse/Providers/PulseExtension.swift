@@ -14,20 +14,14 @@ import ImageIO
 /// manifest's `id` as its slot, so the rail, the cache and `--json` carry it
 /// the way they carry an added account.
 struct PulseExtension: Identifiable, Equatable, Sendable {
-    /// From the manifest. Also the account's slot, so it has to survive being
-    /// written into an account id: see `ExtensionCatalog.isValidID`.
+    /// Also the account's slot; see `ExtensionCatalog.isValidID`.
     let id: String
-    /// What the rail's card and Settings call it. The program's own word for
-    /// itself, so it is never translated.
+    /// The program's own word, never translated.
     let name: String
-    /// The folder the manifest was found in.
     let directory: URL
-    /// The program, resolved, and known to be inside `directory`.
     let executable: URL
-    /// How long a run may take before it is stopped.
     let timeout: TimeInterval
-    /// Validated PNG bytes from this extension's folder. Capturing the bytes
-    /// makes a same-path icon replacement observable on the next scan.
+    /// Capturing the bytes makes a same-path icon replacement observable on the next scan.
     let iconData: Data?
 
     init(id: String, name: String, directory: URL, executable: URL,
@@ -43,37 +37,25 @@ struct PulseExtension: Identifiable, Equatable, Sendable {
     var account: AccountKey { AccountKey(.pulseExtension, slot: id) }
 }
 
-/// Finding extensions: which folders hold a manifest, and whether it can be
-/// used.
-///
-/// **Reading a manifest never runs anything.** A folder dropped into the
-/// extensions directory is listed in Settings and does nothing else until it is
-/// switched on there — the same rule as every built-in provider, which is not
-/// fetched while it is off.
+/// **Reading a manifest never runs anything.** A dropped-in folder is only
+/// listed until switched on, like every built-in provider.
 enum ExtensionCatalog {
     static let manifestName = "pulse-extension.json"
-    /// The only schema this build reads, for the manifest and the report both.
     static let schemaVersion = 1
 
-    /// Where extensions live. Pulse's own Application Support folder, so it
-    /// is somewhere nothing else writes to and a user who asks can be told
-    /// exactly where to look.
+    /// Pulse's own Application Support folder, which nothing else writes to.
     static var folder: URL { PulseStorage.directory.appending(path: "Extensions") }
 
     static let defaultTimeout: TimeInterval = 20
-    /// A pass waits for every extension it asks, so the ceiling is a ceiling on
-    /// how late every other ring can be.
+    /// A pass waits for every extension, so this bounds how late every other ring can be.
     static let timeoutRange: ClosedRange<TimeInterval> = 1...60
 
-    /// What a scan found: the extensions that can be used, and why each folder
-    /// that could not be was turned away.
     struct Scan: Equatable, Sendable {
         var extensions: [PulseExtension] = []
         var problems: [Problem] = []
     }
 
     struct Problem: Equatable, Sendable, Identifiable {
-        /// The folder's name, which is all the reader needs to find it.
         let folder: String
         let reason: Reason
         var id: String { folder }
@@ -120,8 +102,6 @@ enum ExtensionCatalog {
         let icon: IconPath?
     }
 
-    /// An optional presentation field must not disable a working program if
-    /// its value has the wrong type.
     private struct IconPath: Decodable {
         let value: String?
 
@@ -133,8 +113,7 @@ enum ExtensionCatalog {
     static let iconByteCeiling = 256 * 1024
     static let iconDimensionCeiling = 1024
 
-    /// Read a bounded local PNG during discovery, never during drawing. An
-    /// unavailable or invalid icon leaves the program and its readings intact.
+    /// Read during discovery, never drawing. A bad icon leaves the program intact.
     private static func iconData(at path: String?, in root: URL) -> Data? {
         guard let path, !path.isEmpty, !path.hasPrefix("/") else { return nil }
         let file = root.appending(path: path).resolvingSymlinksInPath().standardizedFileURL
@@ -160,11 +139,9 @@ enum ExtensionCatalog {
         return data
     }
 
-    /// Letters, digits and `.-_`, lowercase, starting with a letter or digit.
-    ///
-    /// **Not a style rule.** The id becomes an account id — `extension#<id>` —
-    /// and account ids are split on `#` and rail slots on `@`, so either
-    /// character in here would cut the account in two when it is read back.
+    /// **Not a style rule**: the id becomes `extension#<id>`, and account ids
+    /// split on `#` and rail slots on `@`, so either character would cut the
+    /// account in two.
     static func isValidID(_ id: String) -> Bool {
         guard (1...64).contains(id.count), let first = id.unicodeScalars.first else { return false }
         let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyz0123456789.-_")
@@ -172,8 +149,7 @@ enum ExtensionCatalog {
         return leading.contains(first) && id.unicodeScalars.allSatisfy(allowed.contains)
     }
 
-    /// Every folder directly inside `folder`, in name order. Hidden entries and
-    /// plain files are skipped: a `.DS_Store` is not a broken extension.
+    /// Hidden entries and plain files are skipped (`.DS_Store` is not a broken extension).
     static func scan(in folder: URL = folder) -> Scan {
         let fileManager = FileManager.default
         guard let entries = try? fileManager.contentsOfDirectory(
@@ -191,8 +167,8 @@ enum ExtensionCatalog {
         for directory in folders {
             switch load(directory) {
             case .success(let found) where taken.contains(found.id):
-                // The first folder in name order keeps it. Two programs
-                // answering as one account would draw whichever ran last.
+                // First in name order keeps it; two programs as one account
+                // would draw whichever ran last.
                 scan.problems.append(Problem(folder: directory.lastPathComponent, reason: .duplicateID(found.id)))
             case .success(let found):
                 taken.insert(found.id)
@@ -223,9 +199,8 @@ enum ExtensionCatalog {
         let name = manifest.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return .failure(LoadFailure(reason: .missingName)) }
 
-        // Resolved before it is compared, so neither `..` nor a link can make
-        // a program outside the folder look like one inside it. The folder
-        // Settings shows is the folder whose program runs.
+        // Resolved first so neither `..` nor a link can make an outside program
+        // look inside; the folder Settings shows is the one whose program runs.
         let root = directory.resolvingSymlinksInPath().standardizedFileURL
         let executable = root.appending(path: manifest.executable)
             .resolvingSymlinksInPath()
@@ -257,15 +232,12 @@ enum ExtensionCatalog {
 struct ExtensionUsageService: Sendable {
     let pulseExtension: PulseExtension
 
-    /// More than any honest report needs. Past it the bytes are dropped and
-    /// the report fails to parse, rather than Pulse holding whatever a runaway
-    /// program cares to write.
+    /// Past it the bytes are dropped and the report fails to parse.
     static let outputCeiling = 256 * 1024
 
     func fetch() async -> ProviderUsage {
         let account = pulseExtension.account
-        // Checked again here, not only when the folder was scanned: the scan
-        // was at launch, and the program may have gone since.
+        // Re-checked: the scan was at launch and the program may have gone.
         guard FileManager.default.isExecutableFile(atPath: pulseExtension.executable.path) else {
             return .unavailable(account, reason: .extensionMissing)
         }
@@ -291,13 +263,9 @@ struct ExtensionUsageService: Sendable {
         }
     }
 
-    /// **Only what a program needs to run, and the proxy.** Not Pulse's own
-    /// environment: whatever a launch agent or a terminal happened to leave in
-    /// it — tokens exported for some other tool included — is nobody's
-    /// business but the tool it was meant for.
-    ///
-    /// The PATH covers the system and both Homebrew prefixes, which is where a
-    /// script's `#!/usr/bin/env node` or `python3` is going to be found.
+    /// **Only what a program needs to run, and the proxy**, not Pulse's own
+    /// environment (tokens exported for other tools included). The PATH covers
+    /// the system and both Homebrew prefixes, where `node` or `python3` live.
     static func environment(
         for pulseExtension: PulseExtension,
         over inherited: [String: String] = NetworkSession.subprocessEnvironment()
@@ -329,17 +297,13 @@ struct ExtensionUsageService: Sendable {
 /// its currency, and the ring it gets is every API account's — `BalanceRing`,
 /// with a denominator Pulse watched, one the reader typed, or none.
 ///
-/// **Metrics are an addition, and cannot take the reading down.** `metrics[]`
-/// came after the first extensions were written (issue #80), so a metric Pulse
-/// cannot use — a value written as text, a list that is not a list — drops
-/// that metric, or the list, and leaves the limits and the balance as they
-/// were.
+/// **Metrics cannot take the reading down.** `metrics[]` came after the first
+/// extensions (issue #80); an unusable metric or list is dropped and the
+/// limits and balance stay.
 enum ExtensionReport {
-    /// As many as the card has room for beside a few limits and a balance.
-    /// The rest are left off, in the program's order.
+    /// What the card has room for; the rest are left off, in program order.
     static let metricLimit = 4
-    /// The newest points of a series, at most. Older ones are left off rather
-    /// than thinned: a point Pulse kept is a point the program stated.
+    /// Older points are left off, not thinned: every kept point was stated.
     static let historyLimit = 120
 
     private struct Report: Decodable {
@@ -351,8 +315,6 @@ enum ExtensionReport {
         let metrics: Lossy<Metric>?
     }
 
-    /// A list whose bad entries are skipped, and which is empty rather than an
-    /// error when it is not a list at all.
     private struct Lossy<Element: Decodable>: Decodable {
         let elements: [Element]
 
@@ -372,14 +334,11 @@ enum ExtensionReport {
             elements = kept
         }
 
-        /// Anything at all, to step past an entry that did not decode.
         private struct Skipped: Decodable {
             init(from decoder: Decoder) throws {}
         }
     }
 
-    /// Every field optional, so a wrong type drops this metric and nothing
-    /// else.
     private struct Metric: Decodable {
         let id: String?
         let label: String?
@@ -404,8 +363,6 @@ enum ExtensionReport {
         let v: Double
     }
 
-    /// Optional fields, so a balance missing one is dropped rather than
-    /// taking the limits beside it down with it.
     private struct Balance: Decodable {
         let amount: Double?
         let currency: String?
@@ -455,8 +412,7 @@ enum ExtensionReport {
                 usedFraction: fraction,
                 windowSeconds: seconds ?? 0,
                 resetsAt: limit.resetsAt.flatMap(date(from:)),
-                // A length only when the program stated one. Without it the
-                // window clock has nothing to divide by and draws nothing.
+                // A length only when stated; otherwise no window clock.
                 reportsLength: seconds != nil,
                 isExhausted: fraction >= 1,
                 label: String(label.prefix(60))
@@ -480,8 +436,6 @@ enum ExtensionReport {
         return usage.recording(.extensionProgram)
     }
 
-    /// The metrics Pulse can draw, in the program's order: each with a label
-    /// and a value that is a number, no id twice, at most `metricLimit`.
     private static func metrics(from reported: [Metric]) -> [UsageMetric] {
         var seen: Set<String> = []
         var kept: [UsageMetric] = []
@@ -504,8 +458,6 @@ enum ExtensionReport {
         return kept
     }
 
-    /// The points with a time and a number, oldest first, one per moment —
-    /// the first stated wins — and only the newest `historyLimit` of them.
     private static func history(from points: [Point]) -> [UsageMetric.Point] {
         var seen: Set<Date> = []
         let dated = points.compactMap { point -> UsageMetric.Point? in
@@ -515,10 +467,8 @@ enum ExtensionReport {
         return Array(dated.sorted { $0.at < $1.at }.suffix(historyLimit))
     }
 
-    /// The amount as stated, in a currency named by its ISO code. Below zero
-    /// is kept — some services run an account negative and keep serving it —
-    /// but a figure that is not a number, or a currency that is not a code, is
-    /// no balance at all.
+    /// Below zero is kept (some services run an account negative and keep
+    /// serving it); a non-number figure or non-ISO currency is no balance.
     private static func credit(from balance: Balance) -> ProviderUsage.CreditAmount? {
         guard let amount = balance.amount, amount.isFinite,
               let currency = balance.currency?.trimmingCharacters(in: .whitespaces).uppercased(),
@@ -532,9 +482,6 @@ enum ExtensionReport {
         return Money.reported(money.amount, code: money.currency)
     }
 
-    /// The percentage as stated, or the used amount over the stated limit.
-    /// Nothing negative, nothing that is not a number, and no division by a
-    /// limit of zero.
     private static func usedFraction(of limit: Limit) -> Double? {
         if let percent = limit.usedPercent {
             return percent.isFinite && percent >= 0 ? percent / 100 : nil
@@ -545,7 +492,6 @@ enum ExtensionReport {
         return used / total
     }
 
-    /// ISO 8601, with or without fractional seconds.
     private static func date(from text: String) -> Date? {
         let plain = ISO8601DateFormatter()
         if let date = plain.date(from: text) { return date }

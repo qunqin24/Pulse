@@ -37,8 +37,6 @@ enum ClinePassUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Limit: Decodable {
             let type: String?

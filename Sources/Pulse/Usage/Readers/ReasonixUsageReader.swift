@@ -42,7 +42,6 @@ enum ReasonixUsageReader {
                     let row = value as? [String: Any]
                 else { continue }
 
-                // `turn` is a marker, not a call.
                 if (row["turn"] as? Bool) == true { continue }
                 guard let model = AgentLogIO.text(row["model"]) else { continue }
 

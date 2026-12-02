@@ -100,8 +100,6 @@ struct RecapDeck: Sendable {
         hidesProjects ? String.localized("Project \("\(index + 1)")") : project.name
     }
 
-    // MARK: - Rules
-
     private static func cards(recap: Recap, hasPayback: Bool) -> [RecapCard] {
         guard !recap.isEmpty else { return [] }
         var cards: [RecapCard] = [.poster]

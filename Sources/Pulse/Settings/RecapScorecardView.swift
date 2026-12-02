@@ -54,8 +54,6 @@ struct RecapScorecardView: View {
         return sections
     }
 
-    // MARK: - Headline
-
     @ViewBuilder
     private var headlineText: some View {
         switch deck.kind {
@@ -88,8 +86,6 @@ struct RecapScorecardView: View {
         .minimumScaleFactor(0.5)
     }
 
-    // MARK: - Rows
-
     /// A row: the hairline above it and the room around what it holds.
     private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -97,8 +93,6 @@ struct RecapScorecardView: View {
             content().padding(.vertical, 22)
         }
     }
-
-    // The total, huge on a lime bar, with the change on the period before.
 
     private var hero: some View {
         row {
@@ -143,8 +137,6 @@ struct RecapScorecardView: View {
         }
     }
 
-    // The money, with its line.
-
     private func moneyRow(_ cost: Double) -> some View {
         row {
             ViewThatFits(in: .horizontal) {
@@ -177,8 +169,6 @@ struct RecapScorecardView: View {
             }
         }
     }
-
-    // MARK: - The 2 × 2
 
     private var cells: [Cell] {
         var cells: [Cell] = []
@@ -272,8 +262,6 @@ struct RecapScorecardView: View {
         }
     }
 
-    // MARK: - Every day
-
     private var strip: some View {
         let bars = deck.scoreBars
         let isYear = deck.isYear
@@ -302,8 +290,6 @@ struct RecapScorecardView: View {
         }
         .padding(.bottom, 22)
     }
-
-    // MARK: - Tools
 
     private var tools: some View {
         let agents = deck.scoreAgents
@@ -354,8 +340,6 @@ struct RecapScorecardView: View {
         }
     }
 
-    // MARK: - Model and persona
-
     private var bottom: some View {
         VStack(alignment: .leading, spacing: 0) {
             RecapRule()
@@ -402,8 +386,6 @@ struct RecapScorecardView: View {
         }
     }
 
-    // MARK: - Notes and footer
-
     @ViewBuilder
     private var notes: some View {
         if deck.costIsFloor || recap.isPartial {
@@ -443,8 +425,6 @@ struct RecapScorecardView: View {
         }
     }
 }
-
-// MARK: - Small charts
 
 /// One dot per day (or month): ink for work, grey for a quiet one that is
 /// over, hollow for one still to come.

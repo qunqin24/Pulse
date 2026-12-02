@@ -40,21 +40,17 @@ enum GitHubDeviceLogin {
         let userCode: String
         /// Where to send the browser. **The code is not in it, and must not be.**
         ///
-        /// RFC 8628 has a field for a pre-filled address —
-        /// `verification_uri_complete` — and GitHub deliberately does not send
-        /// one. Its page says why, in as many words: *"Never use a code sent by
-        /// someone else"*, and *"GitHub staff will never give you a code to
-        /// enter on this page."* Pre-filling is the device-code phishing
-        /// attack — an attacker sends a link carrying **their** code, the
-        /// victim approves it, and the attacker holds an authorised token for
-        /// the victim's account. Typing the code is what makes the person
-        /// consent to *this* device rather than to a link they were handed.
+        /// RFC 8628 has a pre-filled address field (`verification_uri_complete`)
+        /// and GitHub deliberately does not send one: its page says *"Never use a
+        /// code sent by someone else"*. Pre-filling is the device-code phishing
+        /// attack: an attacker sends a link carrying **their** code, the victim
+        /// approves it, and the attacker holds a token for the victim's account.
+        /// Typing the code makes the person consent to *this* device.
         ///
         /// A `user_code` query parameter was tried and is ignored, which is the
-        /// right behaviour. It is not put back: it would do nothing except make
-        /// Pulse's link the same shape as the attack. The clipboard is the
-        /// answer instead — one paste, and the consent still happens where it
-        /// should.
+        /// right behaviour; it is not put back, since it would only make Pulse's
+        /// link the same shape as the attack. The clipboard is the answer: one
+        /// paste, and the consent still happens where it should.
         let verificationURL: URL
         let deviceCode: String
         let interval: Duration
@@ -102,9 +98,8 @@ enum GitHubDeviceLogin {
 
     /// Polls until the user has finished in the browser, and returns the token.
     ///
-    /// Cancellation unwinds this immediately — `Task.sleep` is cancellable and
-    /// the loop checks — so pressing Cancel stops the attempt rather than
-    /// leaving it running to write over a later one.
+    /// Cancellation unwinds this immediately (`Task.sleep` is cancellable), so
+    /// Cancel stops the attempt instead of letting it write over a later one.
     static func awaitToken(_ prompt: Prompt) async throws -> String {
         let deadline = ContinuousClock.now.advanced(by: patience)
         var wait = prompt.interval
@@ -128,11 +123,10 @@ enum GitHubDeviceLogin {
             case "authorization_pending", nil:
                 continue
             case "slow_down":
-                // Their instruction, and ignoring it gets the attempt refused.
-                // Their instruction, within reason: the deadline is only
-                // tested at the top of the loop, so an interval taken on trust
-                // could park this in a single sleep for longer than the code
-                // it is waiting on will live.
+                // Their instruction, and ignoring it gets the attempt refused,
+                // within reason: the deadline is only tested at the top of the
+                // loop, so an interval taken on trust could park this in one
+                // sleep longer than the code lives.
                 wait = .seconds(min(max((reply["interval"] as? Int) ?? 10, 1), 60))
             case "access_denied":
                 throw Failure.declined
@@ -145,8 +139,6 @@ enum GitHubDeviceLogin {
 
         throw Failure.timedOut
     }
-
-    // MARK: - Requests
 
     private static func post(_ url: URL, body: [String: String]) async throws -> [String: Any] {
         var request = URLRequest(url: url)

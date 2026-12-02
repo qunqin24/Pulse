@@ -43,8 +43,6 @@ enum ChutesUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// Keys compared the way CodexBar compares them: lower-cased, with
     /// everything but letters and digits dropped, so `rolling_window`,
     /// `rollingWindow` and `RollingWindow` are one name.

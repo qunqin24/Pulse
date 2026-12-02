@@ -83,8 +83,6 @@ enum AntigravityCLIReader {
         return AgentLogIO.files(in: folders, extensions: ["db"]).flatMap { read($0, conversations: conversations) }
     }
 
-    // MARK: - Titles
-
     /// The conversations' titles, by conversation id, from beside
     /// `conversations/`. The conversation databases carry none: without this
     /// every session was listed under its folder's name.
@@ -114,7 +112,6 @@ enum AntigravityCLIReader {
             parents.merge(other.parents) { first, _ in first }
         }
 
-        /// The conversation a session's records belong to.
         func session(of id: String) -> String { parents[id] ?? id }
     }
 
@@ -208,8 +205,6 @@ enum AntigravityCLIReader {
         guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
         return text
     }
-
-    // MARK: - One conversation
 
     private static func read(_ file: URL, conversations: Conversations) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database -> [AgentUsageRecord] in
@@ -313,8 +308,6 @@ enum AntigravityCLIReader {
         var explicitTimestamp: Date?
     }
 
-    // MARK: - Tables
-
     private static func trajectory(_ database: OpaquePointer) -> Anchor {
         var anchor = Anchor()
         AgentSQLite.each(
@@ -389,8 +382,6 @@ enum AntigravityCLIReader {
         return generations
     }
 
-    // MARK: - Fields
-
     /// A `{#1 seconds, #2 nanos}` timestamp. A non-positive or absurd seconds
     /// value is not a time.
     private static func timestamp(_ message: AntigravityWire.Message?) -> Date? {
@@ -400,7 +391,6 @@ enum AntigravityCLIReader {
         return Date(timeIntervalSince1970: Double(seconds) + Double(nanos) / 1_000_000_000)
     }
 
-    /// A `file://` URI as a path, or the string unchanged when it is not one.
     private static func path(fromURI uri: String) -> String? {
         if let url = URL(string: uri), url.isFileURL { return url.path }
         return uri
@@ -454,7 +444,6 @@ enum AntigravityCLIReader {
 /// Internal rather than private so a test can drive the wire rules directly,
 /// including overlong varints and lengths that run past the buffer.
 enum AntigravityWire {
-    // MARK: - Values
 
     enum Value: Equatable {
         case varint(UInt64)
@@ -478,18 +467,13 @@ enum AntigravityWire {
         }
     }
 
-    // MARK: - Messages
-
     struct Message: Equatable {
         private(set) var fields: [Int: [Value]] = [:]
 
-        /// The first value of a field, if it has one.
         subscript(number: Int) -> Value? { fields[number]?.first }
 
-        /// Every value of a repeated field.
         func all(_ number: Int) -> [Value] { fields[number] ?? [] }
 
-        /// A length-delimited field as a UTF-8 string.
         func string(_ number: Int) -> String? {
             guard let bytes = self[number]?.bytes else { return nil }
             let text = String(bytes: bytes, encoding: .utf8)?
@@ -508,8 +492,6 @@ enum AntigravityWire {
         guard let bytes = message?[number]?.bytes else { return nil }
         return decode(bytes)
     }
-
-    // MARK: - Decoding
 
     static func decode(_ data: Data) -> Message? { decode(Array(data)) }
 

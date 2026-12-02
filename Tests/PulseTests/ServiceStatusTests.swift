@@ -40,8 +40,6 @@ struct ServiceStatusTests {
         })
     }
 
-    // MARK: - status.openai.com
-
     @Test("The live page lists Codex's four components, all operational")
     func operational() throws {
         let components = try #require(ServiceStatus.incidentIOComponents(from: try fixture("openai-status-operational"), group: "Codex"))
@@ -119,8 +117,6 @@ struct ServiceStatusTests {
         #expect(components == current)
     }
 
-    // MARK: - status.cursor.com
-
     @Test("Cursor's page is Statuspage too: every component it shows, in the page's order")
     func cursorComponents() throws {
         let components = try #require(ServiceStatus.statuspageComponents(from: try fixture("cursor-status-summary")))
@@ -159,8 +155,6 @@ struct ServiceStatusTests {
             }
         }
     }
-
-    // MARK: - status.claude.com
 
     @Test("Every component the page shows, in the page's order")
     func claudeComponents() throws {
@@ -237,8 +231,6 @@ struct ServiceStatusTests {
         #expect(x.days.allSatisfy { $0.rgb == nil })
         #expect(x.uptime == nil)
     }
-
-    // MARK: - status.deepseek.com
 
     @Test("DeepSeek's page: every component in its order, a section opened into its own")
     func deepSeekComponents() throws {

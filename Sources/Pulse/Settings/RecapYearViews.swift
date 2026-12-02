@@ -53,8 +53,6 @@ struct RecapMonthBars: View {
     }
 }
 
-// MARK: - Year calendar
-
 /// The year, one small calendar per month.
 struct RecapYearCalendarView: View {
     let deck: RecapDeck
@@ -127,8 +125,6 @@ struct RecapYearCalendarView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
-
-// MARK: - Months
 
 /// A year, month by month: the busiest named large, and the twelve as rows.
 struct RecapMonthsView: View {

@@ -5,15 +5,11 @@ import Observation
 
 /// Holds the current usage for every provider and keeps it refreshed.
 ///
-/// Providers are fetched in as many different ways as there are providers —
-/// most are asked over the network, Claude Code can be read from whatever its
-/// status line last handed us, and others go through a CLI, a local app's
-/// cache or a browser session — so each is refreshed on its own terms rather
-/// than on one shared clock.
-///
-/// The loop itself reschedules after every pass rather than repeating on a
-/// fixed timer, because on `.automatic` the wait is worked out afresh each
-/// time from what `AdaptiveRefresh` can see.
+/// Providers are fetched in different ways (network, Claude Code's status
+/// line, a CLI, a local app's cache, a browser session), so each is refreshed
+/// on its own terms rather than on one shared clock. The loop reschedules after
+/// every pass instead of repeating on a fixed timer: on `.automatic` the wait
+/// is worked out afresh from what `AdaptiveRefresh` can see.
 @MainActor
 @Observable
 final class UsageStore {
@@ -71,11 +67,8 @@ final class UsageStore {
     private var apiKeys: [Provider: String] = [:]
     /// A provider asked for while another pass was in flight.
     ///
-    /// The guard that stops two passes overlapping used to drop these on the
-    /// floor: saving a key during the launch pass, or pressing Refresh while
-    /// anything else was running, did nothing at all — and the pass already
-    /// running had read the old key before it started, so it published the
-    /// missing-key answer and slept for up to half an hour.
+    /// Saving a key during the launch pass, or pressing Refresh while a pass ran,
+    /// used to do nothing, and that pass had read the old key before it started.
     private var queued: Set<AccountKey> = []
     /// A whole pass asked for while one was running.
     private var queuedFullPass = false
@@ -85,12 +78,10 @@ final class UsageStore {
     /// Which pass is the current one.
     ///
     /// **Releasing the guard is not the same as ending the pass.** A pass given
-    /// up on is never told so: it is still awaiting its requests, and when they
-    /// finally answer it writes its readings into `usage` and clears the flags
-    /// — which by then belong to a *different* pass. Measured: a ring clicked
-    /// during a stall showed 90%, and six seconds later the abandoned pass put
-    /// 5% back, undoing the one refresh the user asked for by hand. Every write
-    /// checks this first, so a ghost finishes silently.
+    /// up on still awaits its requests, and when they answer it writes into
+    /// `usage` and clears flags that belong to a *different* pass. Measured: a
+    /// ring clicked during a stall showed 90%, and six seconds later the
+    /// abandoned pass put 5% back. Every write checks this first.
     private var generation = 0
     private var currentPass = 0
     /// When hovering last forced a refresh, and how long before it may again.
@@ -142,17 +133,13 @@ final class UsageStore {
     /// What an account shows before anything has been fetched for it.
     ///
     /// **Not always "loading".** A provider that needs a credential Pulse
-    /// hasn't got is not loading and never will be: nothing is queued for it,
-    /// and if it is switched off nothing ever will be. Seeded as `.loading` it
-    /// sat in its own settings pane reading "Reading…" for ever, which is both
-    /// untrue and the opposite of the one instruction that would help.
+    /// hasn't got never loads: nothing is queued for it. Seeded as `.loading`
+    /// its settings pane read "Reading…" for ever.
     private static func initialState(for account: AccountKey) -> ProviderUsage {
         // `keepsOwnCredential`, not `usesAPIKey`: the question is whether Pulse
-        // holds something for this provider, not whether the user pastes it.
-        // Asked the other way, Copilot's own pane read "Reading…" for ever —
-        // which is the exact behaviour this function exists to prevent.
-        // A placeholder must not probe keys. This store also exists while the
-        // chooser is open, and holds slots for providers that were not chosen.
+        // holds something for this provider, not whether the user pastes it
+        // (Copilot's pane read "Reading…" for ever). A placeholder must not
+        // probe keys: this store also holds slots for providers not chosen.
         guard account.isPrimary, account.provider.keepsOwnCredential
         else { return .unavailable(account, reason: .loading) }
 
@@ -291,21 +278,14 @@ final class UsageStore {
         loadAPIKeys()
         updateActivityMonitor()
 
-        // Last time's numbers, on screen before the first request has even
-        // gone out. They arrive marked stale, so the card says when they were
-        // taken and a window that has since reset is dropped rather than aged
-        // — nothing here is passed off as current. Without this every ring is
-        // blank for as long as the slowest provider takes to answer, which on
-        // a cold start is most of a second and looks like an app that has not
-        // finished loading.
-        // **Restored before the first request goes out, not alongside it.**
-        // The guard below only knows whether a slot is still unavailable, and
-        // an unavailable slot is not always an empty one: a pass that has
-        // already landed `.apiKeyMissing` or `.signedOut` is a real answer —
-        // the one answer the user has to be told — and a cache entry arriving
-        // a moment later put yesterday's percentages over it. Racing was never
-        // worth anything here: this is a disk read, and the requests it was
-        // running beside take a round trip.
+        // Last time's numbers, on screen before the first request goes out.
+        // They arrive marked stale, so the card says when they were taken and a
+        // window that has since reset is dropped rather than aged; without
+        // them every ring is blank for most of a second on a cold start.
+        // **Restored before the first request goes out, not alongside it:** an
+        // unavailable slot is not always empty, and a pass that already landed
+        // `.apiKeyMissing` or `.signedOut` (a real answer) got yesterday's
+        // percentages put over it by a cache entry arriving later.
         Task { [accounts = settings.shownAccounts] in
             for account in accounts {
                 guard let cached = await self.cache.lastReading(for: account) else { continue }
@@ -340,12 +320,10 @@ final class UsageStore {
         // wrong, so this asks straight away rather than tightening the loop
         // and waiting for it.
         //
-        // **Or when the loop has plainly stopped.** The timer is the only
-        // thing that keeps it going, and a background app's timer is not a
-        // promise — the system can nap it, and a pass that never returned
-        // takes the schedule with it. Whatever the cause, a reading far older
-        // than the cadence that was chosen for it is the evidence, and the
-        // pointer arriving is the cheapest place to act on it.
+        // **Or when the loop has plainly stopped.** The system can nap a
+        // background app's timer, and a pass that never returned takes the
+        // schedule with it; a reading far older than its cadence is the
+        // evidence, and the pointer arriving is the cheapest place to act.
         if !asked, currentInterval > AdaptiveRefresh.floor || isOverdue {
             lastLookRefresh = clock()
             refresh()
@@ -370,12 +348,10 @@ final class UsageStore {
     /// two is a loop that has stopped.
     private var isOverdue: Bool {
         // **Never read is not overdue.** An unavailable reading carries no
-        // `observedAt`, so a Mac where nothing is configured — or where every
-        // enabled provider is refusing, which includes one refusing *because*
-        // it is rate limiting — answered yes for ever. `noteLooked` runs on
-        // every ring the pointer crosses, so sweeping the rail sent one request
-        // per ring: measured, thirteen calls for twelve rings. Every signal in
-        // this loop may only make it wait *longer*.
+        // `observedAt`, so a Mac where nothing is configured, or every enabled
+        // provider is refusing, answered yes for ever, and sweeping the rail
+        // sent one request per ring (measured: thirteen calls for twelve
+        // rings). Every signal in this loop may only make it wait *longer*.
         guard let newest = usage.values.compactMap(\.observedAt).max() else { return false }
         return clock().timeIntervalSince(newest) > currentInterval * 2 + 60
     }
@@ -459,9 +435,8 @@ final class UsageStore {
         }
 
         guard !isRefreshing else {
-            // Dropped, this used to be — and `settingsChanged()` is its main
-            // caller, so switching a provider on mid-pass left it on `.loading`
-            // until the next tick, which can be half an hour away.
+            // `settingsChanged()` is the main caller: dropping this left a
+            // provider switched on mid-pass on `.loading` until the next tick.
             queuedFullPass = true
             return
         }
@@ -513,24 +488,16 @@ final class UsageStore {
         Task {
             let rawPrimaries = await Self.fetchTogether(primaries)
 
-            // **The disowning is checked before anything is written, not just
-            // before the readings are handed to the panel.** `reconciled`
-            // banks what it is given, so a pass that had been given up on used
-            // to put its stale readings on disk on the way past — where the
-            // next launch reads them — even though the guard below then threw
-            // them away. Nothing this pass learned is worth keeping once
-            // another pass has run.
+            // **The disowning is checked before anything is written.**
+            // `reconciled` banks what it is given, so a given-up pass used to
+            // put stale readings on disk, where the next launch reads them.
             guard pass == self.currentPass else { return }
 
-            // **One collection for the rest of the pass.** A refusal — rate
-            // limited, expired token, a VPN dropping the connection — falls
-            // back to the last good reading rather than blanking the card, and
-            // it comes back marked stale so it says how old it is. The rows are
-            // built once, from the one list of providers: the commit loop and
-            // the change test below are asked of the same collection, so a
-            // provider can no longer be committed and yet be missing from the
-            // comparison — which is what left Devin's moves unable to shorten
-            // the interval.
+            // **One collection for the rest of the pass.** A refusal (rate
+            // limit, expired token, a dropped VPN) falls back to the last good
+            // reading, marked stale. The commit loop and the change test read
+            // the same rows, so a provider cannot be committed yet missing from
+            // the comparison (Devin's moves once never shortened the interval).
             var results: [BatchResult] = []
             for (account, raw) in zip(asked, rawPrimaries) {
                 let answer = await self.settle(raw)
@@ -540,11 +507,9 @@ final class UsageStore {
             // Accounts Pulse signed in to itself, read one at a time: each
             // may have to renew its token first, and they are few.
             //
-            // Held rather than written as they arrive: this loop is the
-            // longest part of a pass — a token renewal is its own round trip —
-            // so it is where a pass is most likely to be disowned, and it was
-            // the one place that wrote straight into `usage` with no check at
-            // all. Every one of these went over a newer reading.
+            // Held rather than written as they arrive: this is the longest
+            // part of a pass (a token renewal is a round trip), so the likeliest
+            // to be disowned, and it once wrote into `usage` with no check.
             var fetchedExtras: [(String, ProviderUsage, ProviderUsage)] = []
             for (account, fetch) in extras {
                 let raw = await fetch()
@@ -853,8 +818,6 @@ final class UsageStore {
         usage[account.id] ?? .unavailable(account, reason: .loading)
     }
 
-    // MARK: - The loop
-
     private func scheduleNext() {
         timer?.invalidate()
         guard !settings.needsProviderSelection else { return }
@@ -884,13 +847,9 @@ final class UsageStore {
         )
 
         // **`currentInterval` is the cadence, not the countdown.** Settings
-        // renders it as "Now: X minutes" and `isOverdue` multiplies it, and
-        // both broke when it briefly became the wait until the next tick: a
-        // timer set for the remaining 15 seconds of somebody's cycle read as
-        // "Now: 0 minutes", and the overdue threshold for the half-hour
-        // providers collapsed to about eleven minutes because DeepSeek was on
-        // the rail. The wait is a scheduling detail; this is the answer to
-        // "how often is Pulse asking", which is still the ordinary cadence.
+        // renders it as "Now: X minutes" and `isOverdue` multiplies it; as the
+        // wait until the next tick it read "Now: 0 minutes" and collapsed the
+        // half-hour providers' overdue threshold to about eleven minutes.
         currentInterval = settings.refreshInterval.seconds
             ?? AdaptiveRefresh.interval(for: signals)
 

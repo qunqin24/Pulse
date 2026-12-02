@@ -70,8 +70,6 @@ enum OpenAIPlatformUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         let totalGranted: Double?
         let totalUsed: Double?

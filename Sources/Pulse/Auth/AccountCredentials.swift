@@ -19,12 +19,11 @@ struct AccountCredentials: Codable, Equatable, Sendable {
     /// Codex's usage endpoint wants the account named in a header of its own,
     /// and the token is the only place it appears.
     var accountID: String?
-    /// Which sign-in this login came from: minted when the account is signed
-    /// in to, carried unchanged by every renewal. Claude Code's and Grok's
-    /// tokens name no account, so without it a renewal still out when the
-    /// slot was signed in to again — as another account — could be written
-    /// over the new login. Absent from logins saved before it existed; see
-    /// `renewalOf`.
+    /// Which sign-in this login came from: minted when the account is signed in
+    /// to, carried unchanged by every renewal. Claude Code's and Grok's tokens
+    /// name no account, so without it a renewal still out when the slot was
+    /// signed in to again, as another account, could overwrite the new login.
+    /// Absent from older logins; see `renewalOf`.
     var signIn: String? = UUID().uuidString
     /// The OpenID ID token, for the one login that is asked with it: JetBrains
     /// AI trades it for a token per licence (`JetBrainsAIQuota`). Nil for
@@ -91,9 +90,9 @@ enum AccountCredentialStore {
     }
 
     private static func write(_ credentials: AccountCredentials?, for account: AccountKey) -> Bool {
-        // A file that exists but won't decode is not an empty one. Treating it
-        // as empty would silently throw away every other account's login and
-        // report success — the same trap `APIKeyStore` was fixed for.
+        // A file that exists but won't decode is not an empty one: treating it as
+        // empty would silently throw away every other account's login (the same
+        // trap `APIKeyStore` was fixed for).
         guard var all = load() else { return false }
 
         all[account.id] = credentials
@@ -102,24 +101,22 @@ enum AccountCredentialStore {
 
     /// Stores a renewal, unless what is already there outlives it.
     ///
-    /// **A renewal is not an ordinary write.** Two passes can be renewing the
-    /// same account at once — the second only because the first was given up
-    /// on for taking too long — and the abandoned one answers last. Written
-    /// plainly, that puts the older login back over the newer, and a provider
-    /// that rotates refresh tokens will then refuse it: the account is signed
-    /// out by the act of keeping it signed in. Which one lives longer is the
-    /// question, and both of them answer it.
+    /// **A renewal is not an ordinary write.** Two passes can renew the same
+    /// account at once (the second because the first was given up on as slow),
+    /// and the abandoned one answers last. Written plainly, that puts the older
+    /// login back over the newer, and a provider that rotates refresh tokens
+    /// then refuses it: the account is signed out by being kept signed in. Both
+    /// answers say which lives longer.
     ///
     /// Sign-out still goes through `set(_:for:)`, which is unconditional:
     /// forgetting a login is a decision, not a race.
     ///
-    /// **A renewal never brings a login back.** Removing an account forgets
-    /// its login while a renewal for it can still be out; when that answer
-    /// came back to an empty slot it was written — "older than nothing" — and
-    /// the access and refresh tokens the user had just asked Pulse to forget
-    /// were on disk again. A renewal is of a login that is still there, or it
-    /// is nothing. Nor is it written over another account's login that was
-    /// signed in to the same slot meanwhile.
+    /// **A renewal never brings a login back.** Removing an account forgets its
+    /// login while a renewal can still be out; that answer, arriving at an empty
+    /// slot, was written ("older than nothing") and put back the tokens the user
+    /// had asked Pulse to forget. A renewal is of a login that is still there, or
+    /// nothing, and is never written over another account's login signed in to
+    /// the same slot meanwhile.
     @discardableResult
     static func renewed(_ credentials: AccountCredentials, for account: AccountKey) -> Bool {
         lock.withLock {
@@ -141,8 +138,6 @@ enum AccountCredentialStore {
         if let renewing = credentials.signIn, renewing != held { return false }
         return true
     }
-
-    // MARK: - The file
 
     /// What is stored, or nil when there is a file here that cannot be read.
     /// An absent file is empty; an unreadable one is not.

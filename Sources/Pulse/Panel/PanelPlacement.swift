@@ -19,13 +19,8 @@ enum PanelEdge: String, Sendable {
     case top
     case bottom
 
-    /// Which way the rail runs.
-    ///
-    /// Everything that used to read the edge directly — the stack the rings
-    /// sit in, which way the card unfolds, which end the flare fuses into,
-    /// which of the two ratios is pinned — actually only cares about this. Two
-    /// vertical edges and one horizontal one is a coincidence of what is built
-    /// today; the axis is the thing.
+    /// Which way the rail runs. The rings' stack, the card's direction, the end the
+    /// flare fuses into and the pinned ratio depend on this, not on the edge itself.
     enum Axis: String, Sendable {
         case vertical
         case horizontal
@@ -40,10 +35,8 @@ enum PanelEdge: String, Sendable {
     var isVertical: Bool { axis == .vertical }
     var isLeft: Bool { self == .left }
 
-    /// Where the rail's container is pinned inside the panel. The offset along
-    /// the panel is applied separately (`PanelPlacement.railTop` and
-    /// `railLeading`), so this pins the container to the corner those offsets
-    /// are measured from.
+    /// Where the rail's container is pinned inside the panel: the corner that
+    /// `railTop` and `railLeading` are measured from.
     var railAlignment: Alignment {
         switch self {
         case .left, .top, .bottom: .topLeading
@@ -51,9 +44,7 @@ enum PanelEdge: String, Sendable {
         }
     }
 
-    /// How the rail and its collapsed sliver sit *within* that container,
-    /// which is exactly the rail's size — so this centres the sliver along the
-    /// rail and holds it against the screen edge across it.
+    /// Centres the sliver along the rail and holds it against the screen edge across it.
     var stackAlignment: Alignment {
         switch self {
         case .left: .leading
@@ -63,7 +54,6 @@ enum PanelEdge: String, Sendable {
         }
     }
 
-    /// Where the card hangs off the rail: away from the rail's back.
     var cardAlignment: Alignment {
         switch self {
         case .left: .topTrailing
@@ -83,8 +73,6 @@ enum PanelEdge: String, Sendable {
         }
     }
 
-    /// The corner of the card the reveal animation grows out of, along the
-    /// axis the card unfolds across.
     var cardRevealOrigin: CGFloat {
         switch self {
         case .left, .top: 0
@@ -130,16 +118,10 @@ final class PanelPlacement {
     /// the bottom.
     private(set) var verticalRatio: Double
 
-    /// Where the rail's top edge sits inside the panel, measured downwards
-    /// from the panel's own top — SwiftUI's direction.
-    ///
-    /// Written by whoever last placed the window, because it can only be
-    /// worked out from the screen: the window is kept inside the visible area
-    /// so the card always has room, and when the rail is parked near the top
-    /// or bottom of the screen the window can go no further — so the rail has
-    /// to travel *within* the window for that last stretch. Without this the
-    /// rail would stop dead a couple of hundred points short of either end of
-    /// the screen.
+    /// Where the rail's top edge sits inside the panel, measured down from the
+    /// panel's top. Written by whoever last placed the window: the window is kept
+    /// inside the visible area, so near the top or bottom of the screen the rail
+    /// has to travel *within* the window for the last stretch.
     private(set) var railTop: CGFloat = 0
 
     /// The same, along the panel's other axis. Only a rail lying across the
@@ -193,13 +175,9 @@ final class PanelPlacement {
     }
 
     /// The room the rail is placed in on a screen, which its two ratios are
-    /// fractions of.
-    ///
-    /// The usable area, except for a free rail with snapping off: that one
-    /// goes wherever it is put, over the menu bar and beside or over the
-    /// Dock as well (issue #85), and is raised above them there
-    /// (`isBeyond`). With snapping on the menu bar and the Dock are where
-    /// the top and bottom docks are, so a free rail stays clear of them.
+    /// fractions of: the usable area, except for a free rail with snapping off,
+    /// which goes wherever it is put, over the menu bar and the Dock too (issue #85),
+    /// and is raised above them there (`isBeyond`).
     static func room(snaps: Bool, dock: PanelDock, visible: CGRect, screen: CGRect) -> CGRect {
         snaps || dock.isDocked ? visible : screen
     }
@@ -254,47 +232,30 @@ final class PanelPlacement {
         return max(min(room - DetailCardLayout.horizontalGap, budget + DetailCardLayout.pointerWidth), 0)
     }
 
-    /// Which display the rail was left on, as `PanelScreen` names them.
-    ///
-    /// The two ratios are fractions of one screen's usable area, so they say
-    /// *where* on a display the rail sits and nothing about *which*. Without
-    /// this the panel came home to whichever screen was main at every launch,
-    /// every settings change and every re-place — so it could be dragged onto
-    /// a second monitor and would not stay there.
-    ///
-    /// Nil means "wherever is main", which is what a first run wants and what
-    /// a stored display that is no longer attached falls back to.
+    /// Which display the rail was left on, as `PanelScreen` names them. The ratios
+    /// say where on a display the rail sits, not which one; without this the panel
+    /// came home to the main screen on every launch and re-place. Nil means the main
+    /// screen: a first run, or a stored display that is no longer attached.
     private(set) var display: String?
 
-    /// True while the panel is being carried across the screen.
-    ///
-    /// The drag belongs to the window now, not to a view inside it, so this is
-    /// how the content hears about it: cards are kept shut while the pointer
-    /// sweeps across the rings, and the rail is not allowed to hide itself out
+    /// True while the panel is being carried across the screen. The drag belongs to
+    /// the window, not a view, so this is how the content hears of it: cards stay
+    /// shut while the pointer sweeps the rings, and the rail does not hide itself
     /// from under the hand holding it.
     var isDragging = false
-    /// The panel is under a held mouse button, whether or not it has moved yet.
-    ///
-    /// `isDragging` is set on the first *movement*, so it leaves a window
-    /// between mouse-down and that first frame. Moving the panel in that
-    /// window is worse than moving it during a drag: the grab offset was
-    /// measured at mouse-down, so the panel jumps by however far it was moved
-    /// the instant the pointer travels.
+    /// The panel is under a held mouse button, moved or not. `isDragging` is set on
+    /// the first *movement*, leaving a window after mouse-down in which moving the
+    /// panel would make it jump: the grab offset was measured at mouse-down.
     var isPressed = false
 
-    /// The panel's own context menu is open.
-    ///
-    /// The pointer is over the menu while it is up, which is off the panel by
-    /// every test the watcher makes — so without this the rail winds down to
-    /// its sliver the moment the menu appears next to it, and the menu is left
-    /// pointing at nothing.
+    /// The panel's own context menu is open. The pointer is over the menu, which is
+    /// off the panel by every test the watcher makes; without this the rail winds
+    /// down to its sliver as the menu appears.
     var isMenuOpen = false
 
-    /// Whether the rail is drawn out in full or wound down to its sliver.
-    ///
-    /// Decided by the content — it depends on where the pointer is — and
-    /// mirrored here because the window has to know how much of itself can be
-    /// taken hold of, and cannot see that state from the outside.
+    /// Whether the rail is drawn out in full or wound down to its sliver. Decided
+    /// by the content (it depends on the pointer) and mirrored here because the
+    /// window cannot see that state.
     var isRailExpanded = true
 
     /// When the rail last came out, for `PanelIntent.ringClickGuard`. Nil
@@ -346,45 +307,27 @@ final class PanelPlacement {
         )
     }
 
-    /// Called when the placement changes by a route that hasn't already moved
-    /// the window — picking a position in settings, say. `FloatingPanelController`
-    /// uses it to reposition the panel.
     var onChange: (() -> Void)?
 
-    /// The rail got longer or shorter without any setting changing.
+    /// The rail got longer or shorter without any setting changing: a split
+    /// provider draws a ring per model group, so the first reading after launch can
+    /// turn one ring into two, and the rail's place inside the panel was computed
+    /// for the shorter rail, leaving the last ring below the window's edge.
     ///
-    /// It can now: a split provider draws a ring per model group, so the first
-    /// reading after launch turns one ring into two. Where the rail sits inside
-    /// the panel is worked out from its length, and that sum was last done when
-    /// the rail was a ring shorter — leaving the last ring hanging below the
-    /// window's edge, drawn where no click can reach it.
-    ///
-    /// **Not while the panel is held**, which is moving the window itself and
-    /// would be fought over the same frame — and not merely "not while
-    /// dragging": between mouse-down and the first movement the grab offset is
-    /// already measured, so a re-place there makes the panel jump the moment
-    /// the pointer travels.
+    /// **Not while the panel is held** (from mouse-down, not just while dragging):
+    /// the grab offset is already measured, so a re-place makes the panel jump.
     func railLengthChanged() {
         guard !isDragging, !isPressed else { return }
         onChange?()
     }
 
-    /// Carries the panel onto another display, keeping where on a display it
-    /// sits.
+    /// Carries the panel onto another display, keeping where on a display it sits.
+    /// The ratios need no adjusting, so the rail lands in the same place on the new
+    /// display whatever the sizes; only the display's name changes. Stored like any
+    /// other move, so turning "follow the active display" off leaves the panel where
+    /// it was last carried.
     ///
-    /// The two ratios are fractions of one screen's usable area, so they need
-    /// no adjusting: the rail lands in the same place on the new display as it
-    /// held on the old one, whatever the two displays' sizes. Only the name of
-    /// the display changes.
-    ///
-    /// Stored like any other move, so switching "follow the active display"
-    /// back off leaves the panel on the display it was last carried to rather
-    /// than throwing it back across the desk.
-    ///
-    /// **Not while the panel is held.** The same rule as `railLengthChanged`,
-    /// for the same reason: between mouse-down and the first movement the grab
-    /// offset is already measured, and moving the panel there makes it jump
-    /// the moment the pointer travels.
+    /// **Not while the panel is held**, for the reason given at `railLengthChanged`.
     func move(toDisplay identifier: String) -> Bool {
         guard !isDragging, !isPressed else { return false }
         guard display != identifier else { return true }
@@ -410,12 +353,9 @@ final class PanelPlacement {
         onChange?()
     }
 
-    /// Stores a placement the panel is already at.
-    ///
-    /// Used by the drag handle, which moves the window itself as the pointer
-    /// goes: asking for it to be moved again would fight the drag over the
-    /// same frame.
-    /// `persist: false` keeps it in memory only: the liquid follow records a
+    /// Stores a placement the panel is already at. For the drag handle, which moves
+    /// the window itself: asking for another move would fight the drag over the same
+    /// frame. `persist: false` keeps it in memory only: the liquid follow records a
     /// place on every display frame and writes it once, when it stops.
     func record(dock: PanelDock, horizontalRatio: Double, verticalRatio: Double, display: String?, persist: Bool = true) {
         self.dock = dock
@@ -440,43 +380,26 @@ final class PanelPlacement {
         if abs(railLeading - leading) > 0.5 { railLeading = leading }
     }
 
-    // MARK: - Geometry
-
-    /// Everything the AppKit side needs to put the window somewhere: the
-    /// window's frame, and where the rail sits inside it.
+    /// Everything the AppKit side needs to put the window somewhere: its frame, and
+    /// where the rail sits inside it.
     ///
-    /// The two are worked out together because they trade off against each
-    /// other. The rail's place on screen is what the user chose; the window is
-    /// then centred on it and pushed back inside the visible area if that put
-    /// it half off the screen, and whatever that push cost is handed back as
-    /// the rail's offset inside the window so the rail itself doesn't move.
-    /// Where the panel goes, and where the rail goes — the second **in screen
-    /// coordinates**, deliberately.
-    ///
-    /// It used to carry the rail's offsets inside the panel instead, which was
-    /// a trap: `frame` is a *request*. The panel is as tall as a rail with
-    /// every account switched on — 1133pt — which is taller than the usable
-    /// area of a laptop display, and AppKit's `constrainFrameRect` pulls such
-    /// a window down so its top stays under the menu bar. Offsets measured
-    /// from the panel's own edges are then relative to a position the window
-    /// never had; everything else measures against the real one, and the drag
-    /// round-tripped the difference through `ratios(forRailAt:)`. 72pt, on the
-    /// first frame the pointer moved.
-    ///
-    /// A screen position cannot be wrong that way. Ask `offsets(forRailTopLeft:
-    /// in:rail:)` for the offsets, **after** setting the frame and with the
-    /// frame the window actually got.
+    /// The rail is in **screen coordinates**, deliberately. It used to be offsets
+    /// inside the panel, which was a trap: `frame` is a *request*. The panel is as
+    /// tall as a rail with every account on (1133pt), taller than a laptop's usable
+    /// area, and AppKit's `constrainFrameRect` pulls such a window down so its top
+    /// stays under the menu bar. Offsets from the panel's own edges then refer to a
+    /// position the window never had, and the drag round-tripped the difference
+    /// through `ratios(forRailAt:)`: 72pt on the first frame the pointer moved.
+    /// Ask `offsets(forRailTopLeft:in:rail:)` for the offsets **after** setting the
+    /// frame, with the frame the window actually got.
     struct Layout {
         let frame: CGRect
         /// The rail's top-left corner in screen coordinates.
         let railOrigin: CGPoint
     }
 
-    /// Where the rail sits inside a panel that has **this** frame.
-    ///
-    /// Both offsets are clamped so the rail cannot be asked to sit outside the
-    /// window it is drawn in, however far the frame ended up from the one that
-    /// was asked for.
+    /// Where the rail sits inside a panel that has **this** frame, clamped so the
+    /// rail is never outside the window it is drawn in.
     static func offsets(
         forRailTopLeft origin: CGPoint,
         in frame: CGRect,
@@ -546,7 +469,6 @@ final class PanelPlacement {
         let railX: CGFloat = switch dock {
         case .edge(.left): visible.minX
         case .edge(.right): visible.maxX - rail.width
-        // Handled above; never reached.
         case .edge(.top), .edge(.bottom), .floating(.horizontal): visible.minX
         case .floating(.vertical):
             // Floating means *not touching* while snapping is on. Without
@@ -583,14 +505,11 @@ final class PanelPlacement {
         )
     }
 
-    /// A rail lying across the screen and standing free: the top dock's
-    /// shape, placed by both ratios the way the upright floating rail is.
-    ///
-    /// Not kept clear of the sides: see `sideMargin`. The window hangs *down* from the rail in the top half of
-    /// the screen and stands *up* from it in the bottom half (`edge`), so the
-    /// card always has the roomier half to open into — hanging down
-    /// everywhere would slice it off against the Dock the moment the rail was
-    /// parked low.
+    /// A rail lying across the screen and standing free: the top dock's shape,
+    /// placed by both ratios. Not kept clear of the sides (see `sideMargin`). The
+    /// window hangs *down* from the rail in the top half of the screen and stands
+    /// *up* from it in the bottom half (`edge`), so the card always has the roomier
+    /// half; hanging down everywhere would slice it off against the Dock.
     private func layoutLyingFree(in visible: CGRect, panel: CGSize, rail: CGSize) -> Layout {
         let margin = sideMargin(for: .horizontal)
         let railX = min(
@@ -656,46 +575,33 @@ final class PanelPlacement {
     /// parking the panel *near* an edge on purpose still works.
     static let dockDistance: CGFloat = 32
 
-    /// Where a rail being carried lands on this frame of the drag.
+    /// Where a rail being carried lands on this frame of the drag. Docking is decided
+    /// *during* the drag: a snap waiting for mouse-up would jump the panel from under
+    /// the pointer.
     ///
-    /// Docking is decided *during* the drag, not on release: a snap that
-    /// waited for mouse-up would jump the panel out from under the pointer.
+    /// The top is tested against the **pointer**, not the rail: an upright rail is
+    /// most of the screen tall, so its top would reach the display's top as soon as
+    /// it was lifted and flip it on its side. Throwing the pointer at the top is the
+    /// deliberate gesture.
     ///
-    /// The top is tested against the **pointer**, not the rail. A rail
-    /// standing on its end is most of the screen tall, so its top edge
-    /// reaches the top of the display almost as soon as it is lifted at all
-    /// — testing that would flip it on its side the moment it was picked
-    /// up. Throwing the pointer at the top of the screen is the deliberate
-    /// gesture, and it is the same one that reaches the menu bar.
+    /// **The sides are the same for a rail lying across** (issue #85): it is most of
+    /// the screen wide, so its end reached a side long before the pointer neared the
+    /// bottom, and carried into a bottom corner it stood up against the side. An
+    /// upright rail is as narrow as the hand holding it, so its own edge stays the test.
     ///
-    /// **The sides are the same for a rail lying across** (issue #85). It is
-    /// most of the screen wide, so its end reached a side long before the
-    /// pointer was anywhere near the bottom, and a rail carried into a
-    /// bottom corner stood up against the side instead of staying across.
-    /// An upright rail is as narrow as the hand holding it, so for it the
-    /// rail's own edge is the gesture and stays the test.
+    /// Off every edge the rail stands free **the way it already runs**; turning it on
+    /// the way out would undo the free placement chosen in settings.
     ///
-    /// Off every edge the rail stands free **the way it already runs**:
-    /// lifted off the top it stays lying across, lifted off a side it stays
-    /// upright. Turning it on the way out would undo the free placement
-    /// somebody chose in settings the first time they moved the panel.
+    /// The bottom mirrors the top: the pointer at the screen's **own** bottom, level
+    /// with the Dock, docks the rail. Just above the Dock it lies across and stands
+    /// free; with the Dock hidden the two lines meet and docking wins.
     ///
-    /// The bottom is the top's mirror: the pointer thrown at the screen's
-    /// **own** bottom — level with the Dock, beside it — docks the rail
-    /// there. Just above the Dock, short of that, it lies across and
-    /// stands free with its card opening up; with the Dock hidden the two
-    /// lines meet and docking wins.
+    /// **Staying docked there is the rail's, not the pointer's.** A ring is held 32pt
+    /// or more above the bottom, so the pointer rule would lift a bottom rail off on
+    /// the first sideways frame; the top has the menu bar's height for that slack.
     ///
-    /// **Staying docked there is the rail's, not the pointer's.** A ring is
-    /// held 32pt or more above the screen's bottom — more with figures — so
-    /// the pointer rule would lift a bottom rail off on the first sideways
-    /// frame. The top has the menu bar's height in hand for the same slack;
-    /// the bottom has nothing, so a docked rail stays while its own bottom
-    /// is within reach of the edge.
-    ///
-    /// With `snaps` off (Settings → *Snap to screen edges*, `snapsToEdges`)
-    /// none of that applies: the rail stands free and keeps running the way it did when
-    /// it was picked up, wherever it is carried.
+    /// With `snaps` off (Settings → *Snap to screen edges*, `snapsToEdges`) none of
+    /// this applies: the rail stands free and keeps its orientation wherever carried.
     static func dragDock(
         pointer: CGPoint,
         rail: CGRect,

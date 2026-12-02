@@ -28,27 +28,17 @@ struct PanelSurface<S: Shape>: View {
     /// hairline is left off it, where it would be a grey line along the very
     /// edge of the display.
     var screenEdge: Edge.Set = []
-    /// The reader's setting, handed down from the panel's root.
     @Environment(\.glassTransparency) private var transparency
-    /// Light only when the reader chose the light panel; the root pins it.
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        // Deliberately hit-testable, and the panel cannot be dragged without
-        // it. A window is only handed a press if something in it claims that
-        // point, and this surface is the only thing covering the empty black
-        // between the rings — the rings themselves claim their own area for
-        // their tracking areas, which is why they went on working while the
-        // gaps between them went dead the moment this was marked
-        // `allowsHitTesting(false)`.
-        //
-        // Nothing is at risk in claiming it: the drag is taken by the window
-        // itself in `FloatingPanel.sendEvent`, before any view sees the event,
-        // so there is no handle here for this to steal a press from.
+        // Hit-testable on purpose: a window is handed a press only if something in it
+        // claims that point, and this surface is the only thing covering the empty black
+        // between the rings (marked `allowsHitTesting(false)`, those gaps went dead).
+        // The drag is taken by `FloatingPanel.sendEvent` before any view sees it, so
+        // nothing here steals it.
         surface
-            // Claimed to the capsule's own outline rather than to its bounding
-            // box, so the whole capsule can be taken hold of and the corners
-            // it doesn't fill still let a click through to what is behind.
+            // The hit area is the shape's outline, so corners it doesn't fill let clicks through.
             .contentShape(shape)
     }
 
@@ -165,7 +155,6 @@ enum PanelGlass {
         let t = min(max(transparency, 0), 1)
         guard t > inkTurns else { return nil }
         let white = 1 - (t - inkTurns) / (1 - inkTurns)
-        // At the opacity the label colour has, so the step off it is not seen.
         return Color(white: white, opacity: 0.85)
     }
 

@@ -1,82 +1,63 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import SwiftUI
 
-/// Layout constants for the detail bubble. Shared with
-/// `FloatingPanelController.Layout` (which derives `expandedWidth` from
-/// these plus `DockLayout`) and with `FloatingUsagePanelView`'s vertical
-/// alignment math, so the AppKit panel frame and the SwiftUI content never
-/// drift apart.
+/// Layout constants for the detail bubble, shared with
+/// `FloatingPanelController.Layout` and `FloatingUsagePanelView`'s alignment
+/// math so the AppKit frame and the SwiftUI content never drift apart.
 enum DetailCardLayout {
     static var width: CGFloat { 250 * PanelMetrics.scale }
     static var padding: CGFloat { 18 * PanelMetrics.scale }
-    /// The rings' own curve: the outer edge of a ring's stroke, 20pt at
-    /// standard size.
-    ///
-    /// One circle sets every curve on the panel — the rail's ends are this
-    /// plus the band beside a ring (`DockLayout.cornerRadius`), the card's
-    /// corners are this — so the three shapes read as one family instead of
-    /// three radii picked separately. It also sits where the card's own
-    /// content puts it: 18pt of padding round a bar whose ends are 3pt round.
+    /// The rings' own curve: the outer edge of a ring's stroke, 20pt at standard
+    /// size. One circle sets every curve on the panel (the rail's ends are this plus
+    /// the band beside a ring, and the card's corners are this), so the shapes read
+    /// as one family. It also sits where the card's padding puts it: 18pt round a bar
+    /// whose ends are 3pt round.
     static var cornerRadius: CGFloat { (DockLayout.ringDiameter + DockLayout.ringLineWidth) / 2 }
 
     static var pointerWidth: CGFloat { 20 * PanelMetrics.scale }
     static var pointerHeight: CGFloat { 40 * PanelMetrics.scale }
-    /// Gap between the pointer's tip and the dock rail. The tip approaches
-    /// the rail but doesn't need to touch it.
+    /// Gap between the pointer's tip and the dock rail.
     static var horizontalGap: CGFloat { 8 * PanelMetrics.scale }
 
-    /// Vertical rhythm between header / progress row / progress row.
     static var contentSpacing: CGFloat { 14 * PanelMetrics.scale }
-    /// Spacing between a row's title line, its progress bar, and its
-    /// percent line.
     static var rowInternalSpacing: CGFloat { 7 * PanelMetrics.scale }
     /// Taller segmented, so its ticks read as ticks (`UsageBarStyle`).
     static var progressBarHeight: CGFloat {
         (PanelMetrics.usageBarStyle == .segmented ? UsageBar.segmentedHeight : UsageBar.continuousHeight)
             * PanelMetrics.scale
     }
-    /// Rendered line height of the header row (icon + title).
     static var headerHeight: CGFloat { 19 * PanelMetrics.scale }
 
-    // Type scales with everything else. It did not, once: the card's *width*
-    // followed `PanelMetrics` while every font in it was written as a constant,
-    // so at Small a 205pt card still tried to hold 14pt text and truncated its
-    // own title, and at Large a 305pt card held the same 11.5pt rows and read
-    // as half empty next to rings that had grown. The line-height budgets above
-    // were already scaled, which is what makes these ratios hold at every size.
+    // Type scales with everything else. It once did not: the card's *width* followed
+    // `PanelMetrics` while fonts were constants, so at Small a 205pt card truncated
+    // its own title and at Large a 305pt card looked half empty. The line-height
+    // budgets above are scaled, which is what makes these ratios hold.
     static var titleFontSize: CGFloat { 14 * PanelMetrics.scale }
     static var rowFontSize: CGFloat { 11.5 * PanelMetrics.scale }
     static var messageFontSize: CGFloat { 12 * PanelMetrics.scale }
     static var footnoteFontSize: CGFloat { 11 * PanelMetrics.scale }
-    /// The provider's mark in the header.
     static var headerIconSize: CGFloat { 16 * PanelMetrics.scale }
-    /// Rendered line height of a row's title/percent text.
     static var rowTextLineHeight: CGFloat { 14 * PanelMetrics.scale }
 
     static var rowHeight: CGFloat {
         rowTextLineHeight + rowInternalSpacing + progressBarHeight + rowInternalSpacing + rowTextLineHeight
-            // The forecast is a fourth line under every limit, and the panel's
-            // frame is worked out from this before SwiftUI lays anything out.
-            // Left out, a top-docked card with five limits ran 84pt past the
-            // window and was sliced flat against its edge.
+            // The forecast is a fourth line under every limit, and the panel's frame is
+            // worked out from this before SwiftUI lays out. Left out, a top-docked card with
+            // five limits ran 84pt past the window and was sliced flat.
             + (PanelMetrics.showsForecast ? rowInternalSpacing + rowTextLineHeight : 0)
-            // The detailed card's estimated value, under any limit it can price.
             + (PanelMetrics.showsDetailedCard ? rowInternalSpacing + rowTextLineHeight : 0)
     }
 
-    /// Starting guess for the card's height, used for the very first layout
-    /// pass only. The real height depends on how many limits the provider
-    /// reports, so `FloatingUsagePanelView` measures it and works from that
-    /// instead — see its `cardHeight`.
+    /// Starting guess for the card's height, for the first layout pass only;
+    /// `FloatingUsagePanelView` then measures it (`cardHeight`).
     static var estimatedHeight: CGFloat { height(forWindows: 2) }
 
-    /// Room the panel leaves for the tallest card: six limits and a
-    /// footnote. A longer card keeps this height and scrolls inside it rather
-    /// than growing into a column down the screen.
+    /// Room the panel leaves for the tallest card: six limits and a footnote. A
+    /// longer card keeps this height and scrolls inside it.
     static var maximumHeight: CGFloat { height(forWindows: 6, footnote: true) }
 
-    /// How far a long card's scrolled rows fade under its header. Taken out
-    /// of `contentSpacing`, so it must stay smaller than that.
+    /// How far a long card's scrolled rows fade under its header. Taken out of
+    /// `contentSpacing`, so it must stay smaller than that.
     static var topFade: CGFloat { 8 * PanelMetrics.scale }
 
     /// The card budget on a display: `maximumHeight`, or less on a screen too
@@ -97,35 +78,27 @@ enum DetailCardLayout {
             + (detailed ? contentSpacing + activityHeight : 0)
     }
 
-    // MARK: Detailed card
-
-    /// Between the title and the "updated" line under it.
     static var headerLineSpacing: CGFloat { 4 * PanelMetrics.scale }
 
-    /// Between the parts of the activity section.
     static var activitySpacing: CGFloat { 10 * PanelMetrics.scale }
-    /// A column's label, its token count and its estimated cost.
     static var figureLabelHeight: CGFloat { 13 * PanelMetrics.scale }
     static var figureValueHeight: CGFloat { 17 * PanelMetrics.scale }
     static var figureFontSize: CGFloat { 14 * PanelMetrics.scale }
     static var figuresHeight: CGFloat { unpricedFiguresHeight + 2 * PanelMetrics.scale + figureLabelHeight }
-    /// Label and count only, where nothing carries a price.
     static var unpricedFiguresHeight: CGFloat { figureLabelHeight + 2 * PanelMetrics.scale + figureValueHeight }
     static var chartHeight: CGFloat { 30 * PanelMetrics.scale }
 
-    /// How many of an extension's metrics may draw their series on the card
-    /// (issue #80). A trend under a metric is a limit row's height, so four
-    /// of them beside a few limits would run past `maximumHeight`, which the
-    /// window was sized for; the rest show their figure alone, and Settings
-    /// draws every series.
+    /// How many of an extension's metrics may draw their series on the card (issue
+    /// #80). A trend is a limit row's height, so four beside a few limits would run
+    /// past `maximumHeight`; the rest show their figure alone, and Settings draws
+    /// every series.
     static var metricTrendLimit: Int { 2 }
 
-    /// The whole activity section: rule, heading, figures, chart, top model,
-    /// cache hit rate, the prompt cache's lapse, the line saying whose figures
-    /// they are. Each part is drawn at the height named here, so the budget
-    /// and the drawing cannot drift; that last line is only drawn for an
-    /// account's own or charged figures, and this Mac's records leave its
-    /// height unused (the card is measured, the window budgets the most).
+    /// The whole activity section: rule, heading, figures, chart, top model, cache
+    /// hit rate, the prompt cache's lapse and the line saying whose figures they are.
+    /// Each part is drawn at the height named here, so budget and drawing cannot
+    /// drift; the last line is drawn only for an account's own or charged figures,
+    /// and this Mac's records leave its height unused.
     static var activityHeight: CGFloat {
         1
             + activitySpacing + figureLabelHeight
@@ -133,37 +106,30 @@ enum DetailCardLayout {
             + activitySpacing + chartHeight
             + activitySpacing + rowTextLineHeight
             + activitySpacing + rowTextLineHeight
-            // The prompt cache's line, and under it — with several
-            // conversations — the name of the one about to lapse. Codex's
-            // last step takes the same place, one line of it.
+            // The prompt cache's line, and under it (with several conversations) the name of
+            // the one about to lapse. Codex's last step takes the same place.
             + activitySpacing + rowTextLineHeight + promptCacheNameHeight
             + activitySpacing + footnoteHeight
     }
 
-    /// The conversation's name under the prompt cache's line: a gap and one
-    /// footnote-sized line. Budgeted whether or not several conversations are
-    /// running, because the frame is one size for every card.
+    /// The conversation's name under the prompt cache's line, budgeted always because
+    /// the frame is one size for every card.
     static var promptCacheNameHeight: CGFloat { 2 * PanelMetrics.scale + footnoteHeight }
 
-    /// Rendered line height of the "as of …" line under the limits.
     static var footnoteHeight: CGFloat { 13 * PanelMetrics.scale }
 }
 
 struct UsageDetailCard: View {
-    /// Liquid Glass instead of flat black, matching the rail.
     var usesGlass: Bool = false
     let usage: ProviderUsage
-    /// What this account is called. The provider's own name for the first
-    /// account of it, the user's label for the rest — two subscriptions to the
-    /// same plan are told apart by nothing else, and a card headed "Codex" on
-    /// both of them is a card that cannot say which one you are looking at.
+    /// What this account is called: the provider's own name for the first account,
+    /// the user's label for the rest. Two subscriptions to one plan are told apart by
+    /// nothing else.
     var title: String?
-    /// Which screen edge the panel is docked against; the pointer goes on the
-    /// side facing the rail.
+    /// The screen edge the panel is docked against; the pointer goes on the side
+    /// facing the rail.
     let edge: PanelEdge
-    /// Show what is left rather than what is gone, matching the rail.
     var showsRemaining: Bool = false
-    /// Say whether each limit will last its window.
     var showsForecast: Bool = false
     /// Put the allowance in its own unit beside each row's name, where the
     /// provider states one (`UsageWindow.amounts`; Qoder's credits, #88).
@@ -193,19 +159,16 @@ struct UsageDetailCard: View {
     /// The models each scoped limit draws on, worked out from the whole
     /// reading before a group's ring cut it down (`BudgetEstimator.modelFilters`).
     var valueModels: [String: ModelFilter] = [:]
-    /// Where the pointer's tip should sit along the side facing the rail,
-    /// measured from the card's own top or leading edge. The card gets pushed
-    /// around by the panel's own edges (see
-    /// `FloatingUsagePanelView.cardPadding`), so the pointer can't just ride
-    /// at the card's centre — it has to be placed independently to keep aiming
-    /// at the selected ring.
+    /// Where the pointer's tip sits along the side facing the rail, from the card's
+    /// top or leading edge. The panel's edges push the card around
+    /// (`FloatingUsagePanelView.cardPadding`), so it is placed independently to keep
+    /// aiming at the selected ring.
     let pointerCenter: CGFloat
 
-    /// Where red begins, so the card's bars agree with the rail's rings.
     @Environment(\.usageWarningThreshold) private var warningThreshold
 
-    /// Available screen height, pointer included. Even without a placement
-    /// limit the body must fit the fixed panel's card budget.
+    /// Available screen height, pointer included; without a placement limit the body
+    /// must fit the fixed panel's card budget.
     var maxHeight: CGFloat?
     /// The header's and the details' measured heights, for the account they
     /// were measured on. The card is one view across every account, so a
@@ -214,20 +177,17 @@ struct UsageDetailCard: View {
 
     var body: some View {
         bounded
-        // Room for the pointer on the side facing the rail. The shape below
-        // covers the whole frame, body and pointer together.
         .padding(Self.pointerSide(for: edge), pointerLength)
-        // **Inside the card, never ahead of it.** Switching between two cards
-        // of different heights keeps this one view and swaps its rows: the
-        // outline grows on the panel's spring, but a row the new card adds is
-        // laid out at its final place at once, so it stood outside a card
-        // that had not reached it yet — the text arriving before the card.
-        // Masked to the same outline, the card uncovers it as it grows.
-        // The content only: the surface keeps its own edge, where glass
-        // draws a rim this would cut.
+        // **Inside the card, never ahead of it.** Switching between cards of different
+        // heights keeps this one view and swaps its rows: the outline grows on the
+        // panel's spring but a row the new card adds is laid out at its final place at
+        // once, outside a card that has not reached it (the text arriving before the
+        // card). Masked to the same outline, the card uncovers it as it grows. The
+        // content only: the surface keeps its own edge, where glass draws a rim this
+        // would cut.
         .mask { bubble }
-        // The card follows the rail's surface: a glass capsule beside a solid
-        // black card reads as two different components, not one panel.
+        // The card follows the rail's surface: a glass capsule beside a black card reads
+        // as two components.
         .background(LiquidBubbleSurface(bubble: bubble, usesGlass: usesGlass))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String.localized("\(title ?? usage.provider.displayName) usage details"))
@@ -239,8 +199,6 @@ struct UsageDetailCard: View {
         var details: CGFloat?
     }
 
-    /// What a height is reported against: the same height on another account
-    /// is a new measurement, not an unchanged one.
     private struct Measurement: Equatable {
         let account: String
         let height: CGFloat
@@ -258,8 +216,6 @@ struct UsageDetailCard: View {
     }
 
     private var viewport: DetailCardViewport {
-        // Until this account's rows are measured, estimate them from its own
-        // limits rather than the last account's height.
         let summary = current.summary ?? (DetailCardLayout.headerHeight
             + (parts.contains(.updated) ? DetailCardLayout.headerLineSpacing + DetailCardLayout.footnoteHeight : 0))
         let rows = CGFloat(max(usage.windows.count, 1))
@@ -277,19 +233,16 @@ struct UsageDetailCard: View {
         )
     }
 
-    /// The top of the scrolled content, which a new account scrolls back to.
     private static let scrollTop = "detail-card-top"
 
-    /// Always bounded by the fixed window, on every edge. Short cards keep
-    /// their natural height. A long card keeps its header and scrolls the
-    /// rest, with no scroller: the rows fade into the card's foot instead, so
-    /// every row keeps the card's full width. Only an unusually small
-    /// placement scrolls the header too.
+    /// Always bounded by the fixed window. Short cards keep their natural height; a
+    /// long card keeps its header and scrolls the rest with no scroller, the rows
+    /// fading into the card's foot so each keeps the full width. Only an unusually
+    /// small placement scrolls the header too.
     ///
-    /// **One scroll view across accounts, scrolled back to the top on a new
-    /// one.** Giving it the account as its identity replaced the whole view
-    /// inside the card's spring, and the two accounts' rows cross-faded over
-    /// each other.
+    /// **One scroll view across accounts, scrolled back to the top on a new one.**
+    /// Giving it the account as identity replaced the whole view inside the card's
+    /// spring and the two accounts' rows cross-faded over each other.
     private var bounded: some View {
         let layout = viewport
         return ScrollViewReader { proxy in
@@ -387,20 +340,17 @@ struct UsageDetailCard: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: DetailCardLayout.contentSpacing) {
-            // However many limits the provider reports, in its own order.
             ForEach(usage.windows) { window in
                 quotaRow(window)
             }
 
-            // **A card with only a title in it reads as a card that failed to
-            // load.** Every provider until DeepSeek reported at least one
-            // limit, so an empty body could only mean an unavailable reading
-            // and the message below covered it. DeepSeek on "balance only"
-            // reports money and no limits *by design*, and the money is then
-            // the whole reading — so it is what the card says.
-            // The count Codex reported, or that it reported none — never one
-            // Pulse worked out. Then when the soonest of them lapses, to the
-            // minute, since that decides whether to spend one now (issue #67).
+            // **A card with only a title reads as a failed load.** Every provider until
+            // DeepSeek reported at least one limit, so an empty body meant an unavailable
+            // reading. DeepSeek on "balance only" reports money and no limits *by design*,
+            // so the money is the whole reading and the card says it.
+            // The count Codex reported, or that it reported none, never one Pulse worked
+            // out; then when the soonest lapses, to the minute, since that decides whether
+            // to spend one now (issue #67).
             if let resetCredits {
                 ValueRow(title: String.localized("Limit reset credits"), value: Self.resetCreditsText(resetCredits))
                 if let expiry = Self.resetCreditExpiryText(resetCredits) {
@@ -408,24 +358,22 @@ struct UsageDetailCard: View {
                 }
             }
 
-            // An extension may report limits and money both — a relay's
-            // quota and its prepaid credit — and the ring can only draw one,
-            // so the card keeps the money in view either way.
+            // An extension may report limits and money both; the ring draws one, so the
+            // card keeps the money in view either way.
             if usage.windows.isEmpty || usage.account.provider == .pulseExtension,
                let balance = usage.creditBalance {
                 ValueRow(title: String.localized("Credit balance"), value: balance)
             }
 
-            // An extension's figures that are not limits, in its own words
-            // and units (issue #80), and under the first few that carry one,
-            // the series they came from.
+            // An extension's figures that are not limits, in its own words and units (issue
+            // #80), with the series under the first few that carry one.
             ForEach(usage.metrics) { metric in
                 MetricRow(metric: metric, showsTrend: trendedMetrics.contains(metric.id))
                     .transition(Self.rowTransition)
             }
 
-            // The same rule for the other way a body can come out empty: a
-            // reading that says nothing at all still has to say *that*.
+            // The same rule for the other empty body: a reading that says nothing still has
+            // to say *that*.
             if saysNothing {
                 Text(ProviderUsage.Unavailability.noLimitsReported.message)
                     .font(.system(size: DetailCardLayout.messageFontSize, weight: .regular, design: .rounded))
@@ -450,8 +398,6 @@ struct UsageDetailCard: View {
                 ActivitySection(spend: spend, provider: usage.provider, parts: parts, promptCache: promptCache, lastStep: lastStep)
                     .transition(Self.rowTransition)
             }
-            // Qoder keeps no history on this Mac; its account's records stand
-            // in the same place, in credits (issue #88).
             if !parts.isDisjoint(with: [.figures, .chart]), let qoderCredits {
                 QoderCreditSection(credits: qoderCredits)
                     .transition(Self.rowTransition)
@@ -459,9 +405,9 @@ struct UsageDetailCard: View {
         }
     }
 
-    /// The soonest available credit's expiry, with the year: a credit can
-    /// last past New Year, and one whose date is misread gets wasted. Nil when
-    /// there is none to spend or Codex gave no date.
+    /// The soonest available credit's expiry, with the year: a credit can last past
+    /// New Year and a misread date gets wasted. Nil when there is none to spend or
+    /// Codex gave no date.
     static func resetCreditExpiryText(_ credits: CodexResetCredits) -> String? {
         guard case .available(let count, let expiry?) = credits, count > 0 else { return nil }
         let formatter = DateFormatter()
@@ -481,19 +427,14 @@ struct UsageDetailCard: View {
         }
     }
 
-    /// A limit the next card has and this one did not waits for the card to
-    /// grow, then settles in; one it loses leaves at once.
+    /// A limit the next card has and this one did not waits for the card to grow,
+    /// then settles in; one it loses leaves at once. Arriving with the outline put
+    /// the row at its final place on the first frame, so it stood outside a card that
+    /// had not reached it or, masked, was wiped on by the edge: a row popping in.
     ///
-    /// Arriving with the outline instead — the default — put the row at its
-    /// final place on the first frame, so it either stood outside a card that
-    /// had not reached it yet or, masked, was wiped on by the card's edge. Both
-    /// read as a row popping in. A short wait lets the outline get ahead of
-    /// it, so it is a card that grew, and then filled.
-    ///
-    /// **Short, because the rail is swept.** Running the pointer down the
-    /// rings switches cards every tenth of a second, and every switch restarts
-    /// this. At 0.14s + 0.22s the card spent most of a sweep empty — a black
-    /// card with nothing in it. 0.06s + 0.14s still trails the outline and is
+    /// **Short, because the rail is swept.** Sweeping the rings switches cards every
+    /// tenth of a second and each switch restarts this. At 0.14s + 0.22s the card
+    /// spent most of a sweep empty; 0.06s + 0.14s still trails the outline and is
     /// done before the next ring.
     private static var rowTransition: AnyTransition {
         .asymmetric(
@@ -519,7 +460,6 @@ struct UsageDetailCard: View {
         )
     }
 
-    /// Which side of the card the tail leaves from: the one facing the rail.
     private static func pointerSide(for edge: PanelEdge) -> Edge.Set {
         switch edge {
         case .left: .leading
@@ -529,26 +469,21 @@ struct UsageDetailCard: View {
         }
     }
 
-    /// The metrics that draw their series here: the first ones that have one,
-    /// up to the card's budget.
     private var trendedMetrics: Set<String> {
         Set(usage.metrics.filter(\.hasTrend).prefix(DetailCardLayout.metricTrendLimit).map(\.id))
     }
 
-    /// Whether the body would otherwise be nothing but the header.
-    ///
-    /// An unavailable reading is excluded because its own message is about to
-    /// say something better than "no limits reported" — which route failed,
-    /// or what to sign in to.
+    /// Whether the body would otherwise be only the header. An unavailable reading is
+    /// excluded: its own message says something better (which route failed, what to
+    /// sign in to).
     private var saysNothing: Bool {
         guard usage.windows.isEmpty, usage.creditBalance == nil else { return false }
         if case .unavailable = usage.state { return false }
         return true
     }
 
-    /// A line under the limits saying how much to trust them: Claude Code's
-    /// figures only refresh while a session is running, so an old reading has
-    /// to say so rather than pass for current.
+    /// A line under the limits on how far to trust them: Claude Code's figures refresh
+    /// only while a session runs, so an old reading must say so.
     private var footnote: String? {
         switch usage.state {
         case .live, .unavailable:
@@ -559,15 +494,13 @@ struct UsageDetailCard: View {
         }
     }
 
-    /// The card's line under a limit, for the menu bar's list too.
     static func resetDescription(_ window: UsageWindow) -> String { resetText(window) }
 
-    /// What a limit is worth, on the detailed card: "Estimated value $220 ·
-    /// $101 used". The settings pane's `BudgetEstimate`, from the ledger the
-    /// card already holds — so only where that ledger carries money and its
-    /// quarter-hours, which is this Mac's records and never a provider's own
-    /// statistics. Nil wherever the estimator withholds it, and for a provider
-    /// that states what its limits are worth (`estimatesValue`).
+    /// What a limit is worth on the detailed card: "Estimated value $220 · $101 used".
+    /// The settings pane's `BudgetEstimate` from the ledger the card holds, so only
+    /// where it carries money and quarter-hours (this Mac's records, never a
+    /// provider's own statistics). Nil where the estimator withholds it, and for a
+    /// provider that states what its limits are worth (`estimatesValue`).
     private func valueText(_ window: UsageWindow) -> String? {
         guard parts.contains(.value), Self.estimatesValue(for: usage.provider),
               case .ledger(let ledger) = spend,
@@ -578,19 +511,15 @@ struct UsageDetailCard: View {
         return .localized("Estimated value \(BudgetEstimator.approximate(estimate.full)) · \(BudgetEstimator.approximate(estimate.spent)) used")
     }
 
-    /// Whether a limit's worth is something to estimate at all.
-    ///
-    /// **Not for OpenCode Go.** Its plan states every limit in money — its
-    /// docs give the amounts and the console's meters count them in
-    /// micro-cents — so dividing this Mac's spend by a percentage would put a
-    /// guess beside a figure the provider already publishes, and could
-    /// disagree with it. **Nor for DeepSeek**, whose ring is a balance: it is
-    /// money already, in the account's own currency, not a limit to price.
+    /// Whether a limit's worth is something to estimate at all. **Not for OpenCode
+    /// Go**: its plan states every limit in money (the console's meters count
+    /// micro-cents), so dividing this Mac's spend by a percentage would put a guess
+    /// beside a published figure. **Nor for DeepSeek**, whose ring is a balance: money
+    /// already, not a limit to price.
     nonisolated static func estimatesValue(for provider: Provider) -> Bool {
         provider != .openCodeGo && provider != .deepSeek
     }
 
-    /// "Updated 3 min ago".
     static func updatedText(_ date: Date, now: Date = Date()) -> String {
         if now.timeIntervalSince(date) < 60 { return .localized("Updated just now") }
         let formatter = RelativeDateTimeFormatter()
@@ -600,34 +529,30 @@ struct UsageDetailCard: View {
     }
 
     private static func resetText(_ window: UsageWindow) -> String {
-        // **Whichever happens first.** Credits lapsing before a reset hands
-        // the allowance back are the thing to know; after it, the reset is.
+        // **Whichever happens first.** Credits lapsing before a reset hands the allowance
+        // back are the thing to know; after it, the reset is.
         if let expiry = window.nextExpiry, window.resetsAt.map({ expiry.at < $0 }) ?? true {
             return expiryText(expiry)
         }
 
-        // **The fallback may only state a length the provider stated.**
-        // `windowSeconds` is sometimes a sort key rather than a measurement —
-        // Cursor's billing cycle stored as a flat 30 days, Kimi's rolling
-        // weekly allowance, Grok Bot's week — and printing one here would put
-        // a figure nobody reported on the card, under a heading that reads
-        // like a reported one. Nothing is said instead, which is the truth.
+        // **The fallback may only state a length the provider stated.** `windowSeconds` is
+        // sometimes a sort key, not a measurement (Cursor's billing cycle stored as a
+        // flat 30 days, Kimi's rolling weekly allowance, Grok Bot's week); printing one
+        // would put an unreported figure on the card. Nothing is said instead.
         guard let resets = window.resetsAt else {
             return window.reportsLength ? window.lengthText : ""
         }
 
         let formatter = DateFormatter()
         formatter.locale = LocalizationSource.locale
-        // Same day: the time is enough. Otherwise the date matters too.
         formatter.setLocalizedDateFormatFromTemplate(
             Calendar.current.isDateInToday(resets) ? "jmm" : "MMMdjmm"
         )
         return String.localized("Resets \(formatter.string(from: resets))")
     }
 
-    /// "其中 86 积分 10月18日 到期". The date alone unless it is today — a pack
-    /// ends at whatever minute it was granted, and that minute is noise a
-    /// week out.
+    /// "其中 86 积分 10月18日 到期": the date alone unless it is today, since a pack ends
+    /// at whatever minute it was granted, which is noise a week out.
     private static func expiryText(_ expiry: UsageWindow.Expiry) -> String {
         let formatter = DateFormatter()
         formatter.locale = LocalizationSource.locale
@@ -635,14 +560,11 @@ struct UsageDetailCard: View {
             Calendar.current.isDateInToday(expiry.at) ? "jmm" : "MMMd"
         )
         let date = formatter.string(from: expiry.at)
-        // **Several days of lots are said as several.** Naming the soonest
-        // alone said 100 of 400 had a deadline when all four had (issue #76):
-        // the line gives everything that lapses, from the first day, and in
-        // how many lots.
-        // **Everything the row has left needs no amount**: the bar beside it
-        // already says how much that is, and the line has to fit beside the
-        // percentage. "Of which" only where it is part of the row: a part
-        // whose credits all lapse together read as a fraction of itself.
+        // **Several days of lots are said as several.** Naming the soonest alone said 100
+        // of 400 had a deadline when all four had (issue #76): the line gives everything
+        // that lapses, from the first day, and in how many lots. **Everything the row has
+        // left needs no amount**: the bar already says it and the line must fit beside
+        // the percentage. "Of which" only where it is part of the row.
         if expiry.coversRemainder == true {
             if let lots = expiry.lots {
                 return String.localized("All expire from \(date), in \(String(lots)) lots")
@@ -655,10 +577,9 @@ struct UsageDetailCard: View {
         return String.localized("\(date): \(expiryAmount(expiry.amount)) credits expire")
     }
 
-    /// "5,843 / 6,000": what is left of the allowance, or what is gone, out of
-    /// all of it — the same way round as the percentage under it, which says
-    /// "Left" or "Used". Nil where the provider stated no remainder and the row
-    /// counts what is left: the two others are not subtracted for it.
+    /// "5,843 / 6,000": what is left of the allowance, or what is gone, out of all of
+    /// it, the same way round as the percentage under it. Nil where the provider
+    /// stated no remainder and the row counts what is left.
     nonisolated static func amountText(_ window: UsageWindow, remaining: Bool) -> String? {
         guard let amounts = window.amounts, amounts.limit > 0,
               let figure = remaining ? amounts.remaining : amounts.used
@@ -669,15 +590,14 @@ struct UsageDetailCard: View {
         return "\(creditAmount(max(figure, 0))) / \(creditAmount(amounts.limit))"
     }
 
-    /// Whole credits in full up to a million, a tenth where there is one.
     nonisolated static func creditAmount(_ amount: Double) -> String {
         amount >= 1_000_000
             ? TokenCount.short(Int(amount))
             : amount.formatted(.number.precision(.fractionLength(0...1)).locale(LocalizationSource.locale))
     }
 
-    /// StepFun counts in Credits of which a plan holds billions: "1,599,913,834"
-    /// does not fit the slot, and the scale is the point, as with tokens.
+    /// StepFun counts in Credits of which a plan holds billions: "1,599,913,834" does
+    /// not fit the slot, and the scale is the point.
     private static func expiryAmount(_ amount: Double) -> String {
         amount >= 10_000
             ? TokenCount.short(Int(amount))
@@ -691,10 +611,9 @@ struct UsageDetailCard: View {
     }
 
     private var header: some View {
-        // Another account's header replaces this one rather than cross-fading
-        // through it: two titles of different lengths drawn over each other
-        // for the length of the fade read as a smudge. Stacked so the outgoing
-        // one keeps no room in the row while it leaves.
+        // Another account's header replaces this one rather than cross-fading: two titles
+        // of different lengths overdrawn for the fade read as a smudge. Stacked so the
+        // outgoing one keeps no room in the row.
         ZStack(alignment: .leading) {
             VStack(alignment: .leading, spacing: DetailCardLayout.headerLineSpacing) {
                 HStack(spacing: 8) {
@@ -702,17 +621,14 @@ struct UsageDetailCard: View {
                         .foregroundStyle(.primary)
 
                     Text(localized: "\(title ?? usage.provider.displayName) Usage")
-                        // One line, always. The card's height is worked out from
-                        // `DetailCardLayout` before SwiftUI lays anything out, so a
-                        // header that wrapped would make the card taller than the
-                        // window budgeted for it and get sliced off against the edge.
+                        // One line, always: the card's height is worked out from `DetailCardLayout`
+                        // before SwiftUI lays out, so a wrapped header would make the card taller than
+                        // the window budgeted and get it sliced off.
                         .lineLimit(1)
                         .font(.system(size: DetailCardLayout.titleFontSize, weight: .semibold, design: .rounded))
                         .foregroundStyle(.primary)
                         .layoutPriority(1)
 
-                    // The plan as the provider names it. It gives way to the
-                    // title, which is what says whose card this is.
                     if parts.contains(.plan), let plan = usage.plan, !plan.isEmpty {
                         Spacer(minLength: 0)
                         Text(verbatim: plan)
@@ -722,14 +638,11 @@ struct UsageDetailCard: View {
                     }
                 }
 
-                // How fresh the figures are. A stale reading says so in the
-                // footnote instead, in stronger words.
                 if parts.contains(.updated), case .live = usage.state, let observed = usage.observedAt {
                     Text(verbatim: Self.updatedText(observed))
                         .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .regular, design: .rounded))
                         .foregroundStyle(.primary.opacity(0.4))
                         .lineLimit(1)
-                        // Level with the title, not the icon.
                         .padding(.leading, DetailCardLayout.headerIconSize + 8)
                 }
             }
@@ -739,12 +652,9 @@ struct UsageDetailCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The old one gone almost at once, the new one in straight away.
-    ///
-    /// No wait before the new one: waiting left the header blank for most of a
-    /// sweep down the rail (see `rowTransition`). The overlap that remains is
-    /// a few hundredths of a second with the old title nearly gone — not the
-    /// two-titles smudge a plain cross-fade drew.
+    /// The old one gone almost at once, the new one in straight away. Waiting left the
+    /// header blank for most of a sweep (see `rowTransition`); the few hundredths of
+    /// overlap are not the two-titles smudge of a plain cross-fade.
     private static var headerTransition: AnyTransition {
         .asymmetric(
             insertion: .opacity.animation(.easeOut(duration: 0.1)),
@@ -754,25 +664,19 @@ struct UsageDetailCard: View {
 }
 
 extension UsageDetailCard {
-    /// What the detailed card can say about an account's recent activity.
     enum Spend: Equatable {
-        /// The records are being read; the last figures, if any, are not in yet.
         case reading
-        /// Read, and nothing in them.
         case empty
-        /// Asked of the provider, which did not answer.
         case failed
-        /// The provider turned the saved session away: read it again.
         case signedOut
         case ledger(UsageLedger)
     }
 }
 
-/// Qoder's place for the activity section (issue #88): today, 7 days and 31
-/// days in credits — what was used, and under it what was deducted — and the
-/// month day by day. The account's own records, so the whole account's work,
-/// editor and CLI alike. Drawn in `ActivitySection`'s rows at its heights,
-/// so it fits the budget every detailed card already keeps for one.
+/// Qoder's place for the activity section (issue #88): today, 7 days and 31 days
+/// in credits (used, and deducted under it) and the month day by day. The
+/// account's own records, so editor and CLI alike. Drawn in `ActivitySection`'s
+/// rows at its heights, so it fits the budget every card already keeps.
 private struct QoderCreditSection: View {
     let credits: QoderCreditDays
 
@@ -796,7 +700,6 @@ private struct QoderCreditSection: View {
 
             DaysChart(
                 days: credits.days.map {
-                    // Hundredths, so a day of 0.4 credits still has a bar.
                     LedgerDay(date: $0.date, tokens: Int(($0.used * 100).rounded()), cost: 0,
                               unpricedTokens: 0, models: [:])
                 },
@@ -814,8 +717,6 @@ private struct QoderCreditSection: View {
         }
     }
 
-    /// The credits used, large, and what was deducted under it, dim: the
-    /// same two lines `ActivitySection` gives tokens and their money.
     private func figure(_ label: String, _ total: (used: Double, charged: Double)) -> some View {
         VStack(alignment: .leading, spacing: 2 * PanelMetrics.scale) {
             Text(verbatim: label)
@@ -840,16 +741,15 @@ private struct QoderCreditSection: View {
     }
 }
 
-/// The detailed card's last section: the account's recent usage, from this
-/// Mac's records at the Token spend pane's prices, or — for Z.ai and Zhipu —
-/// from the statistics the provider publishes for the whole account, or — for
-/// OpenCode Go — from its console's log of every request, priced as charged.
+/// The detailed card's last section: the account's recent usage, from this Mac's
+/// records at the Token spend pane's prices, or, for Z.ai and Zhipu, the
+/// provider's statistics for the whole account, or, for OpenCode Go, its console's
+/// log of every request priced as charged.
 ///
 /// **Tokens lead, money follows.** The tokens are counted; the money is those
-/// counts at API prices, which a subscription does not pay — so it is the
-/// smaller, dimmer line, marked as approximate, and the section says so. A
-/// provider's own statistics carry no money at all, so they show none. A
-/// provider's own log carries what it charged, which is shown as it is.
+/// counts at API prices, which a subscription does not pay, so it is the smaller,
+/// dimmer line, marked approximate. A provider's own statistics carry no money; its
+/// own log carries what it charged, shown as it is.
 private struct ActivitySection: View {
     let spend: UsageDetailCard.Spend
     let provider: Provider
@@ -857,9 +757,9 @@ private struct ActivitySection: View {
     var promptCache: PromptCacheReading?
     var lastStep: AgentActivity.Step?
 
-    /// The provider's figures rather than this Mac's: headed and footed as
-    /// such. Read off the ledger once there is one, since OpenCode Go's source
-    /// depends on whether a console session is kept.
+    /// The provider's figures rather than this Mac's: headed and footed as such. Read
+    /// off the ledger once there is one, since OpenCode Go's source depends on whether
+    /// a console session is kept.
     private var isAccountWide: Bool {
         if case .ledger(let ledger) = spend {
             return ledger.origin == .providerStatistics || ledger.origin == .providerLogs
@@ -867,8 +767,6 @@ private struct ActivitySection: View {
         return provider.cardHistory == .accountStatistics || provider.cardHistory == .accountLogs
     }
 
-    /// Money the provider charged, not money worked out from a price list.
-    /// What the money is counted in, where the ledger says (DeepSeek's yuan).
     private var currency: String? {
         if case .ledger(let ledger) = spend { return ledger.currency }
         return nil
@@ -879,7 +777,6 @@ private struct ActivitySection: View {
         return false
     }
 
-    /// The chart's span, and the longest of the three figures.
     private static let span = 31
 
     var body: some View {
@@ -895,8 +792,6 @@ private struct ActivitySection: View {
 
             switch spend {
             case .reading:
-                // A provider's own records are fetched, not read off this Mac,
-                // and the first month of a console log can take a few seconds.
                 message(isAccountWide
                     ? String.localized("Reading the account's records…")
                     : String.localized("Reading local records…"))
@@ -908,7 +803,6 @@ private struct ActivitySection: View {
                 message(String.localized("The console session has expired. Read it again in Settings."))
             case .ledger(let ledger):
                 let month = ledger.total(overLast: Self.span)
-                // Each as chosen in Card contents (`CardPart`).
                 if parts.contains(.figures) { figures(ledger, month: month) }
                 if parts.contains(.chart) {
                     DaysChart(days: ledger.recent(Self.span), slots: Self.span)
@@ -921,9 +815,8 @@ private struct ActivitySection: View {
                 } else if let lastStep, parts.contains(.lastStep) {
                     LastStepRow(step: lastStep)
                 }
-                // Only where the figures are not this Mac's own: this Mac's
-                // records carry no line saying the money is an estimate (the
-                // Token spend pane says so).
+                // Only where the figures are not this Mac's own: those carry no line saying the
+                // money is an estimate (the Token spend pane says so).
                 if (isCharged || isAccountWide), !parts.isDisjoint(with: [.figures, .chart, .topModel]) {
                     Text(isCharged
                         ? String.localized("Costs as \(provider.displayName) charged them, for the whole account.")
@@ -945,9 +838,9 @@ private struct ActivitySection: View {
             .frame(height: DetailCardLayout.rowTextLineHeight)
     }
 
-    /// No money line at all where there is no money anywhere — a provider's
-    /// own statistics, or nothing priced — rather than a blank band under the
-    /// figures. One priced column keeps the line on all three, level.
+    /// No money line where there is no money anywhere (a provider's own statistics,
+    /// or nothing priced), not a blank band; one priced column keeps the line on all
+    /// three, level.
     private static func hasMoneyLine(_ month: (tokens: Int, cost: Double, unpriced: Int),
                                      isAccountWide: Bool, isCharged: Bool) -> Bool {
         (isCharged || !isAccountWide) && month.cost > 0
@@ -966,14 +859,11 @@ private struct ActivitySection: View {
         .frame(height: priced ? DetailCardLayout.figuresHeight : DetailCardLayout.unpricedFiguresHeight, alignment: .top)
     }
 
-    /// **No money line for work nobody priced.** A day spent entirely on a
-    /// model with no published price costs something; "$0.00" would say it
-    /// cost nothing.
-    ///
-    /// **A `*` where only part of it was priced** (#90), as the Token spend
-    /// pane marks it: a model with no published price is left out of the
-    /// money, and an unmarked "$0.04" under 740M tokens read as the cost of
-    /// all of them. The footnote then says what the `*` means.
+    /// **No money line for work nobody priced.** A day on a model with no published
+    /// price costs something; "$0.00" would say nothing. **A `*` where only part was
+    /// priced** (#90), as the Token spend pane marks it: a model with no published
+    /// price is left out of the money, and an unmarked "$0.04" under 740M tokens read
+    /// as the cost of all of them.
     private func figure(_ label: String, tokens: Int, cost: Double, unpriced: Int, priced: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2 * PanelMetrics.scale) {
             Text(verbatim: label)
@@ -985,8 +875,6 @@ private struct ActivitySection: View {
                 .foregroundStyle(.primary)
                 .frame(height: DetailCardLayout.figureValueHeight)
             if priced {
-                // No "≈": the section's footnote says when the money is an
-                // estimate, and when it is what the provider charged.
                 Text(verbatim: cost > 0
                     ? AccountUsageCard.money(cost, currency: currency, isCharged: isCharged) + (unpriced > 0 ? "*" : "")
                     : " ")
@@ -1003,9 +891,8 @@ private struct ActivitySection: View {
         .accessibilityValue(String.localized("\(TokenCount.short(tokens)) tokens"))
     }
 
-    /// Over the same month as the top model. Absent, not "0%", where the
-    /// records do not sort every token into its kind — a provider's own
-    /// statistics never do.
+    /// Over the same month as the top model. Absent, not "0%", where the records do
+    /// not sort every token into its kind (a provider's own statistics never do).
     @ViewBuilder
     private func cacheHitRate(_ ledger: UsageLedger) -> some View {
         if let rate = ledger.cacheHitRate(overLast: Self.span) {
@@ -1030,8 +917,6 @@ private struct ActivitySection: View {
                 .foregroundStyle(.primary.opacity(0.45))
             Spacer(minLength: 0)
             if let top = ledger.topModel(overLast: Self.span) {
-                // A model id can run to thirty characters; its middle is the
-                // part that says least.
                 Text(verbatim: "\(top.name) · \(Int((top.share * 100).rounded()))%")
                     .foregroundStyle(.primary.opacity(0.9))
                     .truncationMode(.middle)
@@ -1046,20 +931,16 @@ private struct ActivitySection: View {
     }
 }
 
-/// The prompt cache that lapses soonest: "Prompt cache (1 hr) · 38 min left"
-/// for one conversation — "At least 18 min left" for Codex, whose thirty
-/// minutes are OpenAI's guaranteed floor rather than a known end. For several, "Prompt cache · 3 chats · Soonest in
-/// 10 min" with **the name of that conversation under it** — a countdown
-/// without a name is one the reader cannot act on, and the rest are listed in
-/// Settings. "Expired" once none is alive: the next message then writes its
-/// context to the cache again, at the higher rate.
+/// The prompt cache that lapses soonest: "Prompt cache (1 hr) · 38 min left" for
+/// one conversation, "At least 18 min left" for Codex (thirty minutes is OpenAI's
+/// guaranteed floor, not a known end). For several, "Prompt cache · 3 chats ·
+/// Soonest in 10 min" with **the conversation's name under it**: a countdown
+/// without a name cannot be acted on. "Expired" once none is alive: the next
+/// message writes its context to the cache again at the higher rate.
 ///
-/// **The soonest, not the latest.** The one about to lapse is the one worth
-/// a message now; the one just used has an hour either way.
-///
-/// Ticks on its own, every half minute, so a card left open does not hold a
-/// stale countdown — and a conversation that lapses meanwhile drops out of
-/// the count. Gone once the last session is a day old.
+/// **The soonest, not the latest**: the one about to lapse is worth a message now.
+/// Ticks every half minute so a card left open does not hold a stale countdown;
+/// gone once the last session is a day old.
 private struct PromptCacheRow: View {
     let reading: PromptCacheReading
 
@@ -1111,17 +992,15 @@ private struct PromptCacheRow: View {
 
     private static func duration(_ seconds: TimeInterval) -> String { PromptCacheLapse.duration(seconds) }
 
-    /// "38 min left", or with several conversations "Soonest in 10 min".
     private static func timeLeft(_ lapse: PromptCacheLapse, now: Date, several: Bool) -> String {
         let left = duration(lapse.expiresAt.timeIntervalSince(now))
         return several ? .localized("Soonest in \(left)") : .localized("\(left) left")
     }
 }
 
-/// "≈ 68 tok/s · 12 sec. ago": Codex's last timed model call (#126). The time
-/// is the point — one that stops moving while the ring turns is a Codex that
-/// has stopped answering — so it ticks on its own, and an hour-old step is
-/// not drawn.
+/// "≈ 68 tok/s · 12 sec. ago": Codex's last timed model call (#126). The time is
+/// the point: one that stops moving while the ring turns is a Codex that stopped
+/// answering, so it ticks on its own and an hour-old step is not drawn.
 private struct LastStepRow: View {
     let step: AgentActivity.Step
 
@@ -1154,19 +1033,14 @@ private struct LastStepRow: View {
     }
 }
 
-/// A month of days as bars, today's lit. Static: the card is on a panel that
-/// never becomes key, where a hover readout would not fire — the Token spend
-/// pane is where a chart is read closely.
-///
-/// **Bars are sized for the whole span, not for the days on record.** A
-/// ledger that starts today has one day in it; sized by that, its one bar
-/// took the full width, and the stub rule below — never shorter than it is
-/// wide — made it a disc as wide as the card, drawn over the rows under the
-/// chart. A short history now fills the left of the chart and grows rightward.
+/// A month of days as bars, today's lit. Static: the card is on a panel that never
+/// becomes key, where a hover readout would not fire. **Bars are sized for the
+/// whole span, not for the days on record**: a ledger starting today has one day,
+/// its one bar took the full width, and the stub rule below (never shorter than it
+/// is wide) made it a disc as wide as the card over the rows under the chart.
 private struct DaysChart: View {
     let days: [LedgerDay]
     let slots: Int
-    /// What the bars count, for VoiceOver.
     var label = String.localized("Tokens per day")
 
     var body: some View {
@@ -1231,8 +1105,6 @@ private struct ValueRow: View {
     }
 }
 
-/// One of an extension's metrics: its figure, and optionally its series as a
-/// line underneath.
 private struct MetricRow: View {
     let metric: UsageMetric
     let showsTrend: Bool
@@ -1265,9 +1137,7 @@ struct MetricTrendLine: View {
     var lineWidth: CGFloat = 1.5 * PanelMetrics.scale
     var colour: Color = .primary.opacity(0.75)
 
-    /// Room round the plot, so the line's ends and the newest point's mark
-    /// are not cut by the frame. A hover readout over the line places its
-    /// points with the same figure.
+    /// Room round the plot so the line's ends and the newest point's mark are not cut.
     var inset: CGFloat { lineWidth * 2 }
 
     var body: some View {
@@ -1282,9 +1152,6 @@ struct MetricTrendLine: View {
         }
     }
 
-    /// Where point `index` sits: across by its time between the first and the
-    /// last, up by its value between the lowest and the highest. A series that
-    /// never moves is drawn flat through the middle.
     static func location(of index: Int, in points: [UsageMetric.Point], size: CGSize, inset: CGFloat) -> CGPoint? {
         guard points.indices.contains(index), let first = points.first, let last = points.last else { return nil }
         let span = last.at.timeIntervalSince(first.at)
@@ -1310,7 +1177,6 @@ struct MetricTrendLine: View {
         return path
     }
 
-    /// What VoiceOver says for the line: its lowest and highest point.
     static func summary(of metric: UsageMetric) -> String {
         let values = metric.history.map(\.value)
         guard let low = values.min(), let high = values.max() else { return metric.valueText }
@@ -1325,19 +1191,13 @@ private struct ProgressMetricRow: View {
     let accent: Color
     let percentageText: String
     let isSpent: Bool
-    /// Which way the figure beside the bar is counted, so the word next to it
-    /// can agree with it.
     let showsRemaining: Bool
-    /// What the rate says about this window, or nil when nothing may be said.
     var burn: BurnRate.Reading?
-    /// The detailed card's estimate of what the window is worth. Nil draws no line.
     var value: String?
-    /// The allowance in its own unit, "5,843 / 6,000", beside the name. Nil
-    /// draws nothing; the line is the name's either way, so the row's height
-    /// does not change.
+    /// The allowance in its own unit, "5,843 / 6,000", beside the name. The line is
+    /// the name's either way, so the row's height does not change.
     var amount: String?
 
-    /// "88% Used", or "12% Left" when the figure is counted the other way.
     private var figureLabel: String {
         showsRemaining
             ? .localized("\(percentageText) Left")
@@ -1346,12 +1206,9 @@ private struct ProgressMetricRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
-            // The name gets the row to itself. It used to share the line with
-            // the reset time, which is fine for "5-hour limit" and falls apart
-            // the moment a limit is scoped to something: "5-hour limit ·
-            // Claude and GPT" next to "Resets 9月6日 18:14" does not fit in a
-            // 250pt card, and it was the *name* that got cut — the half that
-            // says which limit this is.
+            // The name gets the row to itself. Sharing the line with the reset time falls
+            // apart once a limit is scoped ("5-hour limit · Claude and GPT" next to "Resets
+            // 9月6日 18:14" does not fit 250pt) and it was the *name* that got cut.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title)
                     .foregroundStyle(.primary)
@@ -1361,12 +1218,9 @@ private struct ProgressMetricRow: View {
 
                 if let amount {
                     Spacer(minLength: 0)
-                    // Dim, as the reset line is: a figure about the row, under
-                    // the one the row is about. **The figure outranks the
-                    // name** (#123): a cut name still says which limit this
-                    // is, a cut "5,843 / 6,…" says a wrong number. Above a
-                    // million it is abbreviated (`creditAmount`), so it stays
-                    // short enough to leave the name its room.
+                    // Dim, like the reset line. **The figure outranks the name** (#123): a cut name
+                    // still says which limit this is, a cut "5,843 / 6,…" says a wrong number. Above
+                    // a million it is abbreviated (`creditAmount`) to leave the name its room.
                     Text(verbatim: amount)
                         .foregroundStyle(.primary.opacity(0.45))
                         .monospacedDigit()
@@ -1380,31 +1234,23 @@ private struct ProgressMetricRow: View {
             ProgressView(value: progress)
                 .progressViewStyle(PulseProgressStyle(accent: accent))
 
-            // The two short facts pair off on the line below instead: what is
-            // gone, and when it comes back.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                // **The word has to follow the figure.** `percentageText` is
-                // what is *left* when the setting is on, and this said "Used"
-                // regardless — so a limit 88% gone read "12% Used" on the card
-                // while the rail an inch away said "12% left".
-                // Built outside the call rather than as a ternary inside it:
-                // `Scripts/localization-keys.py` reads a conditional there as
-                // the bare tail — "Left" — which matched an unrelated key and
-                // let a missing one through the check that exists to catch it.
+                // **The word has to follow the figure.** `percentageText` is what is *left* when
+                // the setting is on, and this said "Used" regardless ("12% Used" on the card
+                // while the rail said "12% left"). Built outside the call, not as a ternary:
+                // `Scripts/localization-keys.py` reads a conditional there as the bare tail,
+                // "Left", which matched an unrelated key and let a missing one through.
                 Text(figureLabel)
                     .font(.system(size: DetailCardLayout.rowFontSize, weight: .medium, design: .rounded))
                     .foregroundStyle(isSpent ? Color.pulseExhausted : .primary.opacity(0.9))
-                    // **The figure keeps its line.** The reset line beside it
-                    // took the room first, and a long one — Russian's
-                    // "Сброс 9 нояб., 00:00", an expiry in lots — folded
-                    // "Осталось 58%" onto two lines, a row taller than the card
-                    // is budgeted for. The reset line gives way instead.
+                    // **The figure keeps its line.** The reset line took the room first, and a long
+                    // one (Russian's "Сброс 9 нояб., 00:00", an expiry in lots) folded "Осталось 58%"
+                    // onto two lines, a row taller than the card is budgeted for. The reset line gives
+                    // way instead.
                     .fixedSize()
-                    // Swapped outright. A cross-fade drew two figures over each
-                    // other; a numeric roll left the digits mid-turn — blank —
-                    // for most of a sweep down the rail, since every switch
-                    // restarts it. A figure that is simply the next one is
-                    // readable on every frame.
+                    // Swapped outright: a cross-fade drew two figures over each other, and a numeric
+                    // roll left the digits blank mid-turn for most of a sweep, since every switch
+                    // restarts it.
                     .contentTransition(.identity)
 
                 Spacer(minLength: 0)
@@ -1418,8 +1264,6 @@ private struct ProgressMetricRow: View {
                     .layoutPriority(1)
             }
 
-            // Dimmer than the reported figures above it: it is the one
-            // number here the provider did not say.
             if let value {
                 Text(verbatim: value)
                     .font(.system(size: DetailCardLayout.rowFontSize, weight: .regular, design: .rounded))
@@ -1442,15 +1286,12 @@ private struct ProgressMetricRow: View {
 }
 
 extension ProgressMetricRow {
-    /// How fast it is going, and — only when the evidence carries it — when it
-    /// runs out.
-    ///
-    /// One line, dimmer than the figures above it, because it is the one thing
-    /// on this card the provider did not say — though both halves of it are
-    /// figures the provider *did* say, subtracted. It is absent far more often than
-    /// present, and that is the design rather than a gap: a rate is only
-    /// measurable while a limit is actually moving, and the prediction is only
-    /// offered when it lands before the reset.
+    /// How fast it is going and, only when the evidence carries it, when it runs out.
+    /// One line, dimmer than the figures above because it is the one thing the
+    /// provider did not say, though both halves are figures it *did* say, subtracted.
+    /// It is absent far more often than present by design: a rate is measurable only
+    /// while a limit is moving, and the prediction is offered only when it lands
+    /// before the reset.
     @ViewBuilder
     var burnLine: some View {
         if let burn, !isSpent {
@@ -1459,12 +1300,10 @@ extension ProgressMetricRow {
                     Text(localized: "Runs out in \(BurnRate.approximate(seconds))")
                         .foregroundStyle(Color.pulseWarning.opacity(0.9))
                 } else if burn.exhaustsBeforeReset {
-                    // **The verdict without the time.** Beyond the horizon the
-                    // hours are not worth stating, but the answer still is —
-                    // and this was silent here once, which showed the good news
-                    // and hid the bad. A weekly window's exhaustion is nearly
-                    // always further out than two hours, so that was most of
-                    // the warnings there are.
+                    // **The verdict without the time.** Beyond the horizon the hours are not worth
+                    // stating but the answer still is; this was silent once, showing the good news
+                    // and hiding the bad (a weekly window's exhaustion is nearly always further out
+                    // than two hours, so most warnings).
                     Text(localized: "Won't last the window")
                         .foregroundStyle(Color.pulseWarning.opacity(0.9))
                 } else {
@@ -1494,21 +1333,14 @@ private struct PulseProgressStyle: ProgressViewStyle {
 }
 
 
-/// The card's surface. Solid, it is the outline filled in one go. Glass, it is
-/// the body and the tail as **two pieces of glass the system fuses**.
-///
-/// Drawn as one outline, the glass read the tail as a narrow shape of its own:
-/// thin enough to be all rim, it refracted what was behind it sharply and
-/// lighter, while the body beside it blurred — over a busy backdrop the tail
-/// looked like a crystal stuck onto the card. In a `GlassEffectContainer` the
-/// two shapes are joined the way Liquid Glass joins any two pieces that come
-/// close, with one continuous surface and a smooth neck, so the tail shades
-/// on from the body. Only the surface: the content is still masked to the
-/// whole outline.
-///
-/// The spacing is what the pieces fuse across. The tail already overlaps the
-/// body, so it only has to be small; 40 was tried and rippled the body's edge
-/// beside the tail.
+/// The card's surface. Solid, the outline filled in one go. Glass, the body and
+/// tail as **two pieces of glass the system fuses**: drawn as one outline, the
+/// tail was thin enough to be all rim and refracted sharply and lighter than the
+/// blurred body, like a crystal stuck onto the card. In a `GlassEffectContainer`
+/// they join with one continuous surface and a smooth neck. Only the surface: the
+/// content is masked to the whole outline. The spacing is what the pieces fuse
+/// across; the tail already overlaps, so it only has to be small (40 rippled the
+/// body's edge beside the tail).
 private struct LiquidBubbleSurface: View {
     let bubble: UsageBubbleShape
     let usesGlass: Bool

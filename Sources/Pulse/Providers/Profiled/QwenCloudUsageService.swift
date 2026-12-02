@@ -86,8 +86,6 @@ enum QwenCloudUsageService {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    // MARK: - The security token
-
     /// The console's `sec_token`, which every gateway call carries: from the
     /// subscription page, then from the session's own cookie, then from the
     /// account endpoint. None of the three is a sign-in the console accepts.
@@ -165,8 +163,6 @@ enum QwenCloudUsageService {
         }.first
     }
 
-    // MARK: - The gateway
-
     static func request(_ api: String, data: [String: String], token: String, cookie: String) -> URLRequest {
         var components = URLComponents(string: "https://cs-data.qwencloud.com/data/api.json")!
         components.queryItems = [
@@ -243,8 +239,6 @@ enum QwenCloudUsageService {
             return ProfileHTTP.classify(reply, refused: .sessionExpired)
         }
     }
-
-    // MARK: - Reading the reply
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data),

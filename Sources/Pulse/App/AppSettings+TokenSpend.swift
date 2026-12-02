@@ -47,12 +47,6 @@ extension AppSettings {
 
     /// The span last chosen, or `.week` when nothing is stored or what is
     /// stored no longer names an offered range.
-    ///
-    /// Takes the store as an argument, rather than reaching for
-    /// `UserDefaults.standard`, so the round trip can be pinned against an
-    /// isolated suite. `restored()` and `spendSpan`'s observer both go through
-    /// this and `storeSpendSpan`, so what a test exercises is the one
-    /// production uses.
     static func storedSpendSpan(in defaults: UserDefaults) -> SpendSpan {
         defaults.string(forKey: Key.spendSpan)
             .flatMap(SpendSpan.init(rawValue:)) ?? .default
@@ -89,8 +83,7 @@ extension AppSettings {
     static var spendSpanDefaultsKey: String { Key.spendSpan }
 
     /// The chart view last chosen, or the daily grid when nothing is stored or
-    /// what is stored is no longer offered. Takes the store as an argument so
-    /// the round trip can be pinned against an isolated suite.
+    /// what is stored is no longer offered.
     static func storedSpendActivityView(in defaults: UserDefaults) -> ActivityView {
         defaults.string(forKey: Key.spendActivityView)
             .flatMap(ActivityView.init(rawValue:)) ?? .default

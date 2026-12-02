@@ -61,8 +61,6 @@ struct UsageRouteChoiceTests {
         #expect(settings.source(for: deepSeek) == .browserSession)
     }
 
-    // MARK: - Pinned routes fail as themselves
-
     private static func context(_ provider: Provider, _ source: UsageSource, key: String? = nil) -> ProfileContext {
         var context = ProfileContext(provider: provider, credential: key, serverAddress: nil)
         context.source = source

@@ -17,7 +17,6 @@ import os
 /// modification date or the clock. A caller that cannot read its store says so
 /// rather than showing a figure nobody measured.
 enum AgentLogIO {
-    // MARK: - Files
 
     /// Every regular file under `roots` that matches the filters.
     ///
@@ -130,8 +129,6 @@ enum AgentLogIO {
         return false
     }
 
-    // MARK: - JSON
-
     /// Exact whole-file identity without faulting an entire mapped transcript
     /// into memory. Cancellation stops between chunks, as it does for lines.
     static func digest(at url: URL) -> String? {
@@ -197,8 +194,6 @@ enum AgentLogIO {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    // MARK: - Numbers
-
     /// A token count, or nil.
     ///
     /// Only a finite, non-negative whole number that fits an `Int` is a count.
@@ -242,8 +237,6 @@ enum AgentLogIO {
             return nil
         }
     }
-
-    // MARK: - Time
 
     /// A timestamp, or nil.
     ///

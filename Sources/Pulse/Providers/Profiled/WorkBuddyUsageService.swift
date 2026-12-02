@@ -189,7 +189,6 @@ enum WorkBuddyUsageService {
         return reading(figures, reset: allowanceReset, rewardGrants: free ?? [], context: context, now: now)
     }
 
-    /// What the paid listing says of the subscription's cycle.
     enum PaidCycle: Equatable {
         /// The listing failed, was cut short, or holds a cycle whose end
         /// cannot be read.
@@ -207,8 +206,6 @@ enum WorkBuddyUsageService {
             self = WorkBuddyUsageService.reset(in: grants, now: now).map(PaidCycle.resets) ?? .none
         }
     }
-
-    // MARK: - Requests
 
     /// One of the billing calls, as the page makes it: JSON in, JSON out, from
     /// the site's own origin. A reply is only an answer when its `code` is 0.
@@ -262,7 +259,6 @@ enum WorkBuddyUsageService {
         }
     }
 
-    /// Grants asked for a page, and the most pages one listing may take.
     static let pageSize = 100
     static let maxPages = 10
 
@@ -291,7 +287,6 @@ enum WorkBuddyUsageService {
             listed += reply.listed
             if let total = reply.total {
                 if listed >= total { return grants }
-                // Short of the stated total, with nothing more coming.
                 if reply.listed == 0 { return nil }
             } else if reply.listed < pageSize {
                 return grants
@@ -300,9 +295,6 @@ enum WorkBuddyUsageService {
         return nil
     }
 
-    // MARK: - Reading the replies
-
-    /// The summary's figures, in credits.
     struct Summary {
         let total: Double
         let remaining: Double
@@ -351,12 +343,9 @@ enum WorkBuddyUsageService {
         }
     }
 
-    /// One grant in a package listing.
     struct Grant: Equatable {
         let packageCode: String?
-        /// When the grant's cycle ends, if it is a date Pulse can read.
         let endsAt: Date?
-        /// What the grant still holds, where the listing says.
         let remaining: Double?
 
         static func read(_ data: Data) -> [Grant]? { page(data)?.grants }
@@ -385,7 +374,6 @@ enum WorkBuddyUsageService {
         }
     }
 
-    /// The soonest cycle end still ahead.
     private static func reset(in grants: [Grant], now: Date) -> Date? {
         grants.compactMap(\.endsAt).filter { $0 > now }.min()
     }

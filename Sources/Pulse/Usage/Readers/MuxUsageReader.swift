@@ -23,14 +23,9 @@ import Foundation
 /// into two roots.
 ///
 /// **Reasoning is left out, not added and not carried as unknown.** The file
-/// reports `output` and `reasoning` side by side and gives no token total, so
-/// nothing on disk says whether reasoning is already inside `output`. Pulse's
-/// output bucket counts reasoning once, so adding it would double it when it is
-/// a subset, and putting it in `unclassifiedTokens` would add it to the grand
-/// total just the same. With no total to check against, the reported output is
-/// kept and the ambiguous reasoning figure is not counted at all — an
-/// undercount the file cannot rule out, preferred to a guess in either
-/// direction.
+/// reports `output` and `reasoning` side by side with no total, so nothing says
+/// whether reasoning is already inside `output`; adding it, or carrying it
+/// unclassified, could count it twice. The record is marked partial instead.
 ///
 /// **One timestamp per session.** `lastRequest.timestamp` is when the session
 /// last ran, shared by every model record, so the ledger must not draw an
@@ -43,8 +38,6 @@ enum MuxUsageReader {
         for file in AgentLogIO.files(in: roots, names: ["session-usage.json"]) {
             guard let root = AgentLogIO.object(AgentLogIO.json(at: file)) else { continue }
 
-            // The same timestamp is every model's; without a real one the
-            // session has no date and is not guessed from the file.
             let lastRequest = AgentLogIO.object(root["lastRequest"])
             guard
                 let timestamp = StructuredLogSupport.eventTime(
@@ -63,9 +56,6 @@ enum MuxUsageReader {
                     input: bucket(entry, "input") ?? 0,
                     cacheWrite: bucket(entry, "cacheCreate") ?? 0,
                     cacheRead: bucket(entry, "cached") ?? 0,
-                    // No total exists to decide whether reasoning is inside
-                    // output, so the reported output is kept and the separate
-                    // reasoning count is not placed anywhere.
                     output: StructuredLogSupport.output(
                         reported: bucket(entry, "output") ?? 0,
                         reasoning: reasoning,
@@ -73,8 +63,6 @@ enum MuxUsageReader {
                     )
                 )
                 let model = modelName(from: key) ?? fallbackModel
-                // A reported reasoning count that could not be placed leaves
-                // the record short of the session's real work; say so.
                 let omittedReasoning = reasoning > 0
 
                 guard

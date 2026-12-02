@@ -65,13 +65,10 @@ enum CapturedCursorReader {
         return records
     }
 
-    /// The account a scope key declares, or nil for the shared import scope.
     private static func account(fromScope key: String) -> String? {
         guard key.hasPrefix("account:") else { return nil }
         return String(key.dropFirst("account:".count))
     }
-
-    // MARK: - One scope
 
     private static func records(
         account: String?,
@@ -139,7 +136,6 @@ enum CapturedCursorReader {
         return copy
     }
 
-    /// A row's content identity, used only to reconcile overlapping exports.
     private static func signature(_ record: AgentUsageRecord) -> String {
         let milliseconds = Int((record.timestamp.timeIntervalSince1970 * 1000).rounded())
         return "\(record.sessionID ?? ""):\(milliseconds):\(record.model):"
@@ -163,8 +159,6 @@ enum CapturedCursorReader {
         else { return nil }
         return (first, last)
     }
-
-    // MARK: - JSON
 
     /// `nil` when the file is not a Cursor JSON at all; `[]` when it is one that
     /// happens to hold no usable events.
@@ -204,8 +198,6 @@ enum CapturedCursorReader {
         }
         return records
     }
-
-    // MARK: - CSV
 
     /// `nil` when the header is not a Cursor CSV; otherwise the rows it holds.
     private static func csvRecords(at url: URL, account: String) -> [AgentUsageRecord]? {
@@ -276,8 +268,6 @@ enum CapturedCursorReader {
         }
         return records
     }
-
-    // MARK: - Names and time
 
     /// Any `.json`/`.csv` is a candidate; the schema decides. A native backup
     /// is the one name-based exclusion, because a stale copy of the same

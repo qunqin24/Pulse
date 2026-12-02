@@ -117,7 +117,6 @@ struct AgentLogIOTests {
         let all = AgentLogIO.files(in: [root])
         #expect(all.map(\.lastPathComponent).sorted() == ["capture.jsonl", "state.json"])
 
-        // A duplicate root is walked once.
         #expect(AgentLogIO.files(in: [root, root]).count == all.count)
 
         // Filters: either match when both are given.
@@ -128,7 +127,6 @@ struct AgentLogIOTests {
         )
         #expect(AgentLogIO.files(in: [root], names: ["state.json"]).map(\.lastPathComponent) == ["state.json"])
 
-        // A single file root is honoured directly.
         #expect(
             AgentLogIO.files(in: [root.appending(path: "state.json")]).map(\.lastPathComponent)
                 == ["state.json"]

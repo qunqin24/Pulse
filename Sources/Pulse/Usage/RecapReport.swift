@@ -107,8 +107,6 @@ enum RecapReport {
         return try? encoder.encode(Report(recap, calendar: calendar))
     }
 
-    // MARK: - Shape
-
     /// A day, as the calendar date it is in the reader's zone.
     private static func dateString(_ date: Date, calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)

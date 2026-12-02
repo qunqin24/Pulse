@@ -249,10 +249,7 @@ struct LedgerDay: Identifiable, Sendable, Equatable {
     /// The same day split by **kind** of token — fresh input, cache written,
     /// cache read, output.
     ///
-    /// Carried rather than recomputed because the scan already has it: the
-    /// cache keeps a `TokenTally` per model per quarter-hour and this used to
-    /// throw three quarters of it away on the way to a single total. It is
-    /// what separates "I sent a lot" from "I re-read a lot", which are priced
+    /// What separates "I sent a lot" from "I re-read a lot", which are priced
     /// an order of magnitude apart.
     var tally = TokenTally()
 
@@ -295,19 +292,14 @@ struct LedgerDay: Identifiable, Sendable, Equatable {
 /// A provider's history, worked out from the logs its own CLI leaves on this
 /// Mac.
 ///
-/// Worth being clear about what this is and isn't. The providers report
-/// *limits*, not spending, and neither publishes a per-day history — so the
-/// only place the day-by-day story exists is the transcripts on disk. That
-/// makes this local by nature: work done on another machine isn't here, and
-/// neither is a transcript the CLI deleted before Pulse ever read it. One
-/// Pulse did read stays after the CLI prunes it: its counted share is kept
-/// (`TranscriptArchive`, and `AgentArchive` for the other agents), so a
-/// past day does not shrink when its files go.
+/// The providers report *limits*, not spending, so the day-by-day story exists
+/// only in the transcripts on disk. This is local by nature: work done on
+/// another machine isn't here, nor is a transcript deleted before Pulse read
+/// it. One Pulse did read stays after the CLI prunes it: its counted share is
+/// kept (`TranscriptArchive`, and `AgentArchive` for the other agents).
 ///
-/// The money is likewise a translation, not a bill. Both tools are used on a
-/// subscription, so nothing here was charged per token; the figure is what the
-/// same tokens would cost at the providers' published API rates, which is the
-/// only defensible way to put a number on it.
+/// The money is a translation, not a bill: the same tokens at the providers'
+/// published API rates, since a subscription charges nothing per token.
 struct UsageLedger: Sendable, Equatable {
     /// A quarter of an hour's work. Days are what the card shows, but a
     /// five-hour limit opens and closes inside one, so the totals are kept at
@@ -830,8 +822,6 @@ actor UsageLedgerReader {
         return ledger
     }
 
-    // MARK: - Pricing
-
     /// The quarter-hour a moment falls in, as the key the buckets are held
     /// under. Shared with the readers that take their counts from a database
     /// rather than from a transcript, so every agent's day is cut the same way.
@@ -993,8 +983,6 @@ actor UsageLedgerReader {
             slots: slots.sorted { $0.start < $1.start }
         )
     }
-
-    // MARK: - Scanning
 
     private func scan(
         _ provider: Provider
@@ -2099,8 +2087,6 @@ actor UsageLedgerReader {
             timings[slot, default: [:]][model] = (timings[slot]?[model] ?? ReplyTiming()) + timing
         }
     }
-
-    // MARK: - Line helpers
 
     /// Cheap substring test, so only the handful of lines that can carry
     /// counts are handed to the JSON parser.

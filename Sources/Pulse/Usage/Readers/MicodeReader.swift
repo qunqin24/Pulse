@@ -12,10 +12,9 @@ import Foundation
 /// The assistant message's JSON is the same shape OpenCode and Kilo write:
 /// `modelID`, `providerID`, `tokens.{input,output,reasoning,cache{read,write}}`
 /// and `time.{created,completed}`. **Both epochs are tolerated**: the created
-/// time is milliseconds on current builds and seconds on older ones, and both
-/// normalize to a `Date` preserving sub-second precision. Each message is an
-/// increment, not a snapshot; reasoning is a real field and is folded into
-/// output once, as OpenCode's own reader does here.
+/// time is milliseconds on current builds and seconds on older ones. Each
+/// message is an increment, not a snapshot; reasoning is folded into output
+/// once, as in OpenCode's reader.
 ///
 /// **The store's own cost is ignored.** Pulse prices each model from
 /// `ModelPrices`; a cost the store wrote under its own route would put a
@@ -43,8 +42,6 @@ enum MicodeReader {
             }
             .flatMap(read)
     }
-
-    // MARK: - One database
 
     private static func read(_ file: URL) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database -> [AgentUsageRecord] in
@@ -75,7 +72,6 @@ enum MicodeReader {
                     input: DatabaseReaderSupport.clampedCount(counts["input"]),
                     cacheWrite: DatabaseReaderSupport.clampedCount(cache["write"]),
                     cacheRead: DatabaseReaderSupport.clampedCount(cache["read"]),
-                    // Reasoning is billed as output, and counted once.
                     output: OpenCodeStore.output(counts, int: DatabaseReaderSupport.clampedCount)
                 )
                 guard tally.total > 0 else { return }
@@ -87,9 +83,6 @@ enum MicodeReader {
                 let workspace = (payload["path"] as? [String: Any])
                     .flatMap { AgentLogIO.text($0["root"]) } ?? directory
 
-                // An embedded id is the product's own identity and is not
-                // namespaced, so a message written to two channel databases is
-                // one message. A row id has no such identity and is namespaced.
                 let embedded = AgentLogIO.text(payload["id"])
                 records.append(
                     DatabaseReaderSupport.record(

@@ -29,8 +29,6 @@ struct ResetReminderTests {
         ResetDeadline(account: account, subject: .weeklyReset(weekly(resetsAt: at)), at: at)
     }
 
-    // MARK: - Which readings count
-
     @Test("A live Codex weekly limit with some left and a stated reset is a deadline")
     func liveWeeklyIsADeadline() {
         let resets = Self.now.addingTimeInterval(5 * Self.hour)
@@ -74,8 +72,6 @@ struct ResetReminderTests {
         #expect(ResetReminderRule.weeklyDeadline(in: Self.reading(window, observedAt: recent), now: Self.now) != nil)
     }
 
-    // MARK: - What is held between readings
-
     /// The held reading is cleared only by an answer that there is no account
     /// or no limit to remind about. "System proxy only" holding back when the
     /// proxy app is quit is neither: one skipped request must not cancel a
@@ -111,8 +107,6 @@ struct ResetReminderTests {
         let newer = Self.reading(Self.weekly(used: 0.8, resetsAt: resets))
         #expect(ResetReminderRule.heldWeekly(held, after: newer, raw: newer) == newer)
     }
-
-    // MARK: - Stages
 
     @Test("1 day before, then 1 hour before, each once")
     func stagesOnceEach() {
@@ -185,8 +179,6 @@ struct ResetReminderTests {
         let widened = try JSONSerialization.data(withJSONObject: object)
         #expect(try JSONDecoder().decode(ResetReminderMemory.self, from: widened) == memory)
     }
-
-    // MARK: - Reset credits
 
     @Test("Only available, dated credits are read, each by its own id")
     func parsesCredits() {
@@ -267,8 +259,6 @@ struct ResetReminderTests {
         #expect(held.deadlines(shown: [], now: back.addingTimeInterval(10)).isEmpty)
     }
 
-    // MARK: - Copy
-
     @Test("A mark checked a few seconds late still reads as the mark")
     func timeLeftRounds() {
         #expect(UsageAlerts.timeLeft(Self.hour - 5) == UsageAlerts.timeLeft(Self.hour))
@@ -284,8 +274,6 @@ struct ResetReminderTests {
         let body = UsageAlerts.weeklyReminderBody(window: window, at: Self.now.addingTimeInterval(Self.hour), now: Self.now)
         #expect(body.contains("35%"))
     }
-
-    // MARK: - Settings
 
     @Test("Off by default; on, they want permission but track no reading as a usage alert")
     @MainActor

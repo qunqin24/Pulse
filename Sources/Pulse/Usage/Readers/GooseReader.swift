@@ -58,8 +58,6 @@ enum GooseReader {
         return Self.read(database)
     }
 
-    // MARK: - One database
-
     private static func read(_ file: URL) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database -> [AgentUsageRecord] in
             let present = DatabaseReaderSupport.columns(database, of: "sessions")
@@ -78,8 +76,6 @@ enum GooseReader {
                     )
                 else { return }
 
-                // The accumulated columns are cumulative and preferred; the
-                // plain ones are the fallback for a build that wrote none.
                 let input = DatabaseReaderSupport.intColumn(statement, 6)
                     ?? DatabaseReaderSupport.intColumn(statement, 3)
                     ?? 0
@@ -98,8 +94,6 @@ enum GooseReader {
                         at: timestamp,
                         model: model,
                         tally: TokenTally(input: input, output: output),
-                        // A total larger than the kinds it names: the part
-                        // that cannot be attributed is kept as such.
                         unclassifiedTokens: max(0, total - known),
                         sessionID: id,
                         deduplicationID: id,
@@ -111,9 +105,8 @@ enum GooseReader {
         } ?? []
     }
 
-    /// `model_config_json.model_name`, or nil for a NULL/blank config, a
-    /// config that is not an object, or a blank model name. Other keys are
-    /// ignored.
+    /// `model_config_json.model_name`, or nil when the config is not an object
+    /// or the name is blank.
     private static func model(in config: String) -> String? {
         guard
             let root = try? JSONSerialization.jsonObject(with: Data(config.utf8)),

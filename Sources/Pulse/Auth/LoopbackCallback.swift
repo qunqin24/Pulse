@@ -106,12 +106,10 @@ final class LoopbackCallback: @unchecked Sendable {
         }
         defer { timeout.cancel() }
 
-        // **Cancelling has to unwind this, not merely mark it cancelled.** A
-        // bare continuation ignores cancellation entirely, so pressing Cancel
-        // left the attempt running with its listener still bound — and five
-        // minutes later the abandoned one's cleanup cleared the pane and wrote
-        // a timeout into it, over the top of a second sign-in the user had
-        // since started.
+        // **Cancelling has to unwind this, not merely mark it cancelled.** A bare
+        // continuation ignores cancellation, so Cancel left the attempt running
+        // with its listener bound, and five minutes later its cleanup cleared the
+        // pane and wrote a timeout over a second sign-in the user had started.
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
                 lock.lock()
@@ -136,8 +134,6 @@ final class LoopbackCallback: @unchecked Sendable {
     func stop() {
         listener.cancel()
     }
-
-    // MARK: - One request, then done
 
     private func serve(_ connection: NWConnection) {
         connection.start(queue: queue)

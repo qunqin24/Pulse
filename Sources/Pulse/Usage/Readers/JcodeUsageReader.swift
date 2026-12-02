@@ -10,24 +10,17 @@ import Foundation
 /// the session before anything is emitted, so a message written once and
 /// replayed once is one record.
 ///
-/// **A message's cache shape is settled only by an explicit marker.** The
-/// Anthropic-style `cache_creation_input_tokens` key means `input_tokens` is
-/// already cache-exclusive; an OpenAI-native details object (`prompt_tokens_details`
-/// and its spellings) means the cached tokens are a subset of input. A positive
-/// `cache_read_input_tokens` with **neither** marker is ambiguous: the input is
-/// carried in `unclassifiedTokens` — never priced as fresh — the cache is not
-/// added, and the record is marked partial, because whether the cache is
-/// separate work cannot be confirmed. Magnitude is never used to infer the
-/// convention; a `cache_read` larger than `input` is not evidence of a schema.
+/// **A message's cache shape is settled only by an explicit marker** (see
+/// `CacheShape`). With a positive `cache_read_input_tokens` and **neither**
+/// marker, the input is carried in `unclassifiedTokens` (never priced as
+/// fresh), the cache is not added, and the record is marked partial. Magnitude
+/// is never used to infer the convention: a `cache_read` larger than `input` is
+/// not evidence of a schema.
 ///
 /// **Reasoning is left out and marks the record partial.** Jcode reports
-/// `reasoning_output_tokens` beside output and gives no token total, so nothing
-/// says whether it is already inside output. Pulse's output bucket counts
-/// reasoning once: adding it would double it when it is a subset, and carrying
-/// it in `unclassifiedTokens` would add it to the grand total the same way. The
-/// reported output is kept, the ambiguous reasoning figure is not counted, and
-/// the record is marked `isPartial` so the shortfall is visible rather than
-/// silent.
+/// `reasoning_output_tokens` beside output with no total, so nothing says
+/// whether it is already inside output; adding it, or carrying it unclassified,
+/// could count it twice.
 ///
 /// A message with no `token_usage` emits nothing, and a message whose timestamp
 /// is missing is skipped rather than dated from the file.
@@ -53,9 +46,8 @@ enum JcodeUsageReader {
                 messages.append(contentsOf: rows.map { ($0, sessionModel) })
             }
 
-            // Journal lines update the session's model/provider/workspace as
-            // they are replayed, so a message takes the meta that was current
-            // when it was appended.
+            // A message takes the journal `meta` model current when it was
+            // appended.
             var journalModel = sessionModel
             for line in AgentLogIO.jsonLines(at: Self.journal(beside: file)) {
                 if let meta = AgentLogIO.object(line["meta"]) {
@@ -84,21 +76,16 @@ enum JcodeUsageReader {
 
                 let tally: TokenTally
                 var unclassified = 0
-                // Reasoning is relationally unknown, and an input whose cache
-                // relationship is unproven is not priced as fresh.
                 var isPartial = reasoning > 0
 
                 switch cacheShape(usage) {
                 case .anthropicDisjoint:
-                    // The schema states input excludes the cache.
                     tally = TokenTally(
                         input: reportedInput, cacheWrite: cacheWrite,
                         cacheRead: cacheRead, output: output
                     )
 
                 case .openAIContained:
-                    // An explicit native details field states the cache is a
-                    // subset of the input.
                     tally = TokenTally(
                         input: max(0, reportedInput - min(cacheRead, reportedInput)),
                         cacheWrite: cacheWrite, cacheRead: cacheRead, output: output
@@ -106,17 +93,10 @@ enum JcodeUsageReader {
 
                 case .ambiguous:
                     if cacheRead > 0 {
-                        // A positive cache with no distinguishing marker and no
-                        // total: the input may or may not already contain it, so
-                        // it cannot be priced as fresh. The known output stands
-                        // and the reported input is carried unclassified, with
-                        // the record marked partial because the cache may still
-                        // be separate work.
                         tally = TokenTally(output: output)
                         unclassified = reportedInput
                         isPartial = true
                     } else {
-                        // No cache is in play, so the input is fresh.
                         tally = TokenTally(input: reportedInput, output: output)
                     }
                 }
@@ -145,14 +125,11 @@ enum JcodeUsageReader {
         return records
     }
 
-    /// How a usage object says its cached tokens relate to its input.
-    ///
-    /// **Only an explicit marker settles it.** The Anthropic-style
-    /// `cache_creation_input_tokens` key means input is cache-exclusive; an
-    /// OpenAI-native details object means the cached tokens are a subset of
-    /// input. Anything else — a positive `cache_read_input_tokens` with neither
-    /// marker — is `ambiguous`, and its input is left unclassified rather than
-    /// guessed into a fresh kind.
+    /// How a usage object says its cached tokens relate to its input. The
+    /// Anthropic-style `cache_creation_input_tokens` key means input is
+    /// cache-exclusive; an OpenAI-native details object (`prompt_tokens_details`
+    /// and its spellings) means the cache is a subset of input; anything else
+    /// is `ambiguous`.
     enum CacheShape {
         case anthropicDisjoint
         case openAIContained
@@ -169,7 +146,6 @@ enum JcodeUsageReader {
         return .ambiguous
     }
 
-    /// `session_abc.json` → `session_abc`.
     private static func stem(of file: URL) -> String {
         let name = file.lastPathComponent
         guard name.hasSuffix(".json") else { return name }

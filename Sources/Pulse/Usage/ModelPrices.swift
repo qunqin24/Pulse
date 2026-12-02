@@ -184,8 +184,6 @@ actor ModelPrices {
         return await task.value
     }
 
-    // MARK: - Network
-
     private static func download() async -> [String: ModelPrice]? {
         var request = URLRequest(url: source)
         request.timeoutInterval = 30
@@ -290,8 +288,6 @@ actor ModelPrices {
     private static func number(_ value: Any?) -> Double? {
         (value as? Double) ?? (value as? Int).map(Double.init) ?? (value as? NSNumber)?.doubleValue
     }
-
-    // MARK: - Spelling
 
     /// The price for a model id, allowing for the fact that the agents do not
     /// all spell one the same way.
@@ -482,8 +478,6 @@ actor ModelPrices {
         }
         return out
     }
-
-    // MARK: - Cache
 
     // Internal for isolated upgrade-cache tests; no test reads the user's table.
     struct Cache: Codable, Sendable {

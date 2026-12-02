@@ -4,29 +4,21 @@ import Foundation
 /// `Pulse --json`: the app's last readings, on stdout, for anything that isn't
 /// the panel — a tmux status line, sketchybar, Raycast, a shell prompt.
 ///
-/// **It prints the cache and never fetches.** A status line polls every couple
-/// of seconds; seventy-seven providers cannot be asked at that rate, and a command
-/// that opened network connections and touched the keychain every time a
-/// terminal redrew would be a worse citizen than no command at all. So this
-/// reads what the running app last banked, and says how old it is — every
-/// account carries `observedAt` and `ageSeconds` so the consumer can decide
-/// what counts as too old. With the app not running, the figures simply stop
-/// moving; they are never presented as current.
+/// **It prints the cache and never fetches.** A status line polls every few
+/// seconds; asking every provider (network, keychain) at that rate is not
+/// acceptable. Each account carries `observedAt` and `ageSeconds` so the
+/// consumer decides what is too old.
 ///
-/// The output is a **contract**, so nothing in it is translated. Window names
-/// are localized in the app and would change under a script's feet, so they
-/// are not here: `kind` is a stable token, and `scope` and the provider's name
-/// are product names that are the same in every language. See
+/// The output is a **contract**, so nothing in it is translated: `kind` is a
+/// stable token, not the localized window name. See
 /// [Docs/json-output.md](../../Docs/json-output.md).
 enum UsageReport {
     static let modeArgument = "--json"
 
-    /// Prints the report. Returns the process's exit code.
+    /// Returns the process's exit code.
     static func run() -> Int32 {
-        // The cache is an actor and `main()` is not async. A semaphore is the
-        // plain way across for a command that does one thing and exits; the
-        // alternative is `dispatchMain()`, which never returns and would have
-        // to be unwound with `exit` from inside the task anyway.
+        // The cache is an actor and `main()` is not async; a semaphore is
+        // simpler than `dispatchMain()`, which never returns.
         let rail = AppSettings.storedRail()
         let readings = UnsafeBox<[String: ProviderUsage]>([:])
         let done = DispatchSemaphore(value: 0)
@@ -51,8 +43,6 @@ enum UsageReport {
         return 0
     }
 
-    /// The whole of the formatting, with nothing to reach for: hand it a rail
-    /// and some readings and it hands back the bytes.
     static func encode(
         rail: AppSettings.StoredRail,
         readings: [String: ProviderUsage],
@@ -73,14 +63,10 @@ enum UsageReport {
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        // Sorted so a diff between two runs is about the numbers, and pretty
-        // so `pulse --json` is readable when somebody runs it by hand to see
-        // what the fields are called.
+        // Sorted so two runs diff cleanly; pretty for people reading it by hand.
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         return try? encoder.encode(report)
     }
-
-    // MARK: - Shape
 
     private struct Report: Encodable {
         let generatedAt: Date
@@ -98,9 +84,8 @@ enum UsageReport {
         let ageSeconds: Int?
         let source: String?
         let settingsURL: URL
-        /// The window the ring shows, repeated from `windows` so the common
-        /// case — one number in a status line — is one field rather than a
-        /// re-implementation of which limit matters.
+        /// The window the ring shows, repeated from `windows` so a status line
+        /// need not re-implement which limit matters.
         let headline: Headline?
         let windows: [Window]
         /// An extension's figures that are not limits. Absent when there are
@@ -186,19 +171,15 @@ enum UsageReport {
         let windowSeconds: Int
         /// False when `windowSeconds` is only a sort key. Do not divide by it.
         let reportsLength: Bool
-        /// True where the provider stated how much of an allowance is left but
-        /// never how large it is, so the denominator behind `usedFraction` was
-        /// inferred rather than reported. Anything holding Pulse to "figures
-        /// the provider reported" should filter on this.
+        /// True when the provider stated what is left but not the allowance's
+        /// size, so the denominator behind `usedFraction` was inferred.
         let estimated: Bool
-        /// Which inference, as a stable token: `planPrice`, `sinceTopUp` or
-        /// `yourBudget`. Absent when `estimated` is false. Not translated —
-        /// the wording shown on the card is, this is not.
+        /// Which inference, as a stable untranslated token: `planPrice`,
+        /// `sinceTopUp` or `yourBudget`. Absent when `estimated` is false.
         let estimatedFrom: String?
         let resetsAt: Date?
-        /// The soonest part of the allowance to lapse — not a reset, the
-        /// opposite: `expiringAmount` in the allowance's own unit goes away at
-        /// `expiresAt`. Absent where the provider states no expiry.
+        /// Not a reset: `expiringAmount`, in the allowance's own unit, lapses
+        /// at `expiresAt`. Absent where the provider states no expiry.
         let expiresAt: Date?
         let expiringAmount: Double?
 
@@ -219,10 +200,8 @@ enum UsageReport {
             expiringAmount = window.nextExpiry?.amount
         }
 
-        /// `UsageWindow.Kind` is `Codable`, but its synthesised form is an
-        /// object with an associated value in it — fine on disk, awkward in a
-        /// contract somebody writes a `jq` filter against. A flat token that
-        /// falls back to the length in seconds is what a script can switch on.
+        /// A flat token rather than `Kind`'s synthesised `Codable` object,
+        /// which is awkward to `jq`.
         private static func token(for kind: UsageWindow.Kind) -> String {
             switch kind {
             case .fiveHour: "fiveHour"
@@ -244,10 +223,7 @@ enum UsageReport {
     }
 }
 
-/// Carries one value out of a task the caller is blocking on.
-///
-/// Safe here and nowhere else: the semaphore is what orders the write against
-/// the read, and there is exactly one of each.
+/// Safe only because the semaphore orders the single write before the single read.
 private final class UnsafeBox<Value>: @unchecked Sendable {
     var value: Value
     init(_ value: Value) { self.value = value }

@@ -166,13 +166,9 @@ extension PanelGlobalsSuite {
             }
         }
 
-        /// The count itself — which is what actually shipped broken.
-        ///
-        /// The window measured its rects from `shownAccounts.count` while the view
-        /// drew `entries.count`; with a split account those differ by one. Asserting
-        /// geometry on two hand-built numbers cannot catch that, because the numbers
-        /// are the bug. This calls the function the window really uses, with a
-        /// reading that really splits, and fails against `shownAccounts.count`.
+        /// The count itself — which is what actually shipped broken: the window
+        /// measured its rects from `shownAccounts.count` while the view drew
+        /// `entries.count`, one apart for a split account.
         @MainActor
         @Test("The window counts rings, not accounts")
         func theWindowCountsRingsNotAccounts() {

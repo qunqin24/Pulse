@@ -9,8 +9,6 @@ import Testing
 struct StatusFeedTests {
     private func data(_ text: String) -> Data { Data(text.utf8) }
 
-    // MARK: - The catalogue
-
     @Test("Every page is the provider's own, on https, and pages sharing a feed are told apart by their rows")
     func catalogue() {
         let pages = StatusPage.catalogue
@@ -52,8 +50,6 @@ struct StatusFeedTests {
         #expect(ServiceStatus.State(feedValue: "unknown") == .unrecognised)
     }
 
-    // MARK: - Statuspage
-
     @Test("Statuspage rows carry their group's id, so a page's mirrored suppliers can be left out")
     func statuspageGroups() throws {
         let summary = data("""
@@ -69,8 +65,6 @@ struct StatusFeedTests {
         let factory = StatusPage.of(.factory)!
         #expect(components.filter(factory.shows.matches).map(\.name) == ["api.factory.ai"])
     }
-
-    // MARK: - incident.io
 
     @Test("incident.io rows of their own are read beside groups, and a chart-only page shows no percentage")
     func incidentIOLooseRows() throws {
@@ -90,8 +84,6 @@ struct StatusFeedTests {
         let jetBrains = StatusPage.of(.jetBrainsAI)!
         #expect(feed.components.filter(jetBrains.shows.matches).map(\.name) == ["JetBrains AI"])
     }
-
-    // MARK: - Better Stack
 
     private let betterStackPage = """
     {"data":{"id":"1","type":"status_page","attributes":{}},
@@ -122,8 +114,6 @@ struct StatusFeedTests {
         #expect(ServiceStatus.betterStack(from: data("{}")) == nil)
     }
 
-    // MARK: - Instatus
-
     @Test("Instatus: a group's own row is left out and its name is its members' group")
     func instatus() throws {
         let feed = data("""
@@ -142,8 +132,6 @@ struct StatusFeedTests {
         let zed = StatusPage.of(.zed)!
         #expect(components.filter(zed.shows.matches).map(\.name) == ["Agent", "Edit Prediction"])
     }
-
-    // MARK: - Monitors
 
     @Test("Upptime: up, degraded and down, and no bars")
     func upptime() throws {
@@ -184,8 +172,6 @@ struct StatusFeedTests {
         #expect(monitor.days.map(\.state) == [nil, .partialOutage, .operational])
         #expect(monitor.uptime == 99.95)
     }
-
-    // MARK: - Companies' own
 
     @Test("OpenCode: the page's names, and its 56 three-hour slots ending with the one under way")
     func openCode() throws {

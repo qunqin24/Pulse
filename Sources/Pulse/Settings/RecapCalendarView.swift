@@ -5,8 +5,6 @@ import SwiftUI
 // cards share with it: the hero total, the three tiles, and the split between
 // weekdays and the weekend.
 
-// MARK: - Hero
-
 /// The period's total, huge, on a lime bar, with how it compares to the period
 /// before and what it cost beside it.
 struct RecapCalendarHero: View {
@@ -62,8 +60,6 @@ struct RecapCalendarHero: View {
         return "TOKENS · " + RecapFormat.money(cost, currency: recap.currency)
     }
 }
-
-// MARK: - Month calendar
 
 /// The month, every day a cell, with the total above it and what the month
 /// held below: active days, the longest streak, the busiest day, the weeks,
@@ -152,8 +148,6 @@ struct RecapCalendarView: View {
         }
     }
 
-    // MARK: Weeks
-
     @ViewBuilder
     private var weeks: some View {
         let insights = RecapInsights(recap)
@@ -197,8 +191,6 @@ struct RecapCalendarView: View {
         }
     }
 }
-
-// MARK: - Tiles
 
 /// Three tiles: the days with work against the days the period had (a ring), the
 /// longest streak (a chain of days), and the busiest day (on ink).
@@ -284,8 +276,6 @@ struct RecapCalendarTiles: View {
         }
     }
 }
-
-// MARK: - Weekdays and the weekend
 
 /// How the work divided between Monday to Friday and the weekend: one bar,
 /// and a line each for the days there were and the days used.

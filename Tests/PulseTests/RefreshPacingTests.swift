@@ -69,8 +69,6 @@ struct RefreshPacingTests {
         #expect(Self.interval(constrained, isWatched: false) == AdaptiveRefresh.ceiling)
     }
 
-    // MARK: - Which providers a pass asks
-
     private static let deepSeek = AccountKey(.deepSeek)
     private static let claude = AccountKey(.claudeCode)
 
@@ -149,8 +147,6 @@ struct RefreshPacingTests {
         }
         #expect(Provider.claudeCode.spendingIsWatchedLocally)
     }
-
-    // MARK: - Which providers' moves shorten the interval
 
     private static func reading(_ provider: Provider, used: Double, at observedAt: Date = now) -> ProviderUsage {
         ProviderUsage(

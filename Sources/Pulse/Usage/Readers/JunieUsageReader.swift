@@ -15,13 +15,10 @@ import Foundation
 /// latency is dated at `timestampMs − time`; the ledger's quarter-hour then
 /// belongs to when the call began. A row with no latency keeps the end time.
 ///
-/// **Reasoning is left out.** Junie lists `reasoningTokens`,
-/// `reasoningOutputTokens` or `thinkingTokens` beside output without a token
-/// total or a statement of containment. Pulse's output bucket counts reasoning
-/// once: adding it would double it when it is already inside output, and
-/// carrying it in `unclassifiedTokens` would add it to the grand total the same
-/// way. The reported output is kept and the ambiguous reasoning figure is not
-/// counted. Cost is the product's own dollars and is not read as tokens.
+/// **Reasoning is left out** (and marks the record partial). Junie lists it
+/// beside output with no total or statement of containment, so adding it, or
+/// carrying it unclassified, could count it twice. `cost` is the product's own
+/// dollars and is used only in the deduplication identity.
 enum JunieUsageReader {
     static let inputAliases = ["inputTokens", "input"]
     static let outputAliases = ["outputTokens", "output"]
@@ -35,8 +32,8 @@ enum JunieUsageReader {
         for file in AgentLogIO.files(in: roots, names: ["events.jsonl"]) {
             let sessionID = file.deletingLastPathComponent().lastPathComponent
 
-            // The session id encodes its own start, which is the real fallback
-            // when the event's `timestampMs` is unset (`0`).
+            // A zero `timestampMs` is unset, not 1970; the session id encodes
+            // its own start, which is the fallback. The file's date is not used.
             let sessionStart = Self.sessionIDTime(sessionID)
 
             for row in AgentLogIO.jsonLines(at: file) {
@@ -45,9 +42,6 @@ enum JunieUsageReader {
                 guard AgentLogIO.text(agentEvent["kind"]) == "LlmResponseMetadataEvent" else { continue }
                 guard let usages = agentEvent["modelUsage"] as? [[String: Any]] else { continue }
 
-                // A zero millisecond time is "unset", not 1970, so the record
-                // falls back to the session id's own date. Neither the clock
-                // nor the file's date is used.
                 let end = StructuredLogSupport.eventTime(row["timestampMs"], milliseconds: true)
                 let agent = AgentLogIO.object(agentEvent["agent"])
                 let agentName = AgentLogIO.text(agent?["name"]) ?? AgentLogIO.text(agent?["id"])

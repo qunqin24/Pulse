@@ -12,11 +12,9 @@ import SQLite3
 /// the tail of the token's own `sub` claim, and the cookie's value is that id
 /// and the token joined by `::`.
 ///
-/// Which is the whole reason this provider needs nothing from the user. The
-/// obvious route to a site cookie is to go and read the browser's, which means
-/// touching Safari's and Chrome's cookie stores for every domain they hold;
-/// this asks the editor for its own login instead, exactly as the Claude Code
-/// and Codex routes do.
+/// So this provider needs nothing from the user: the obvious route, reading the
+/// browser's cookie stores, would touch every domain they hold, whereas this
+/// asks the editor for its own login, as the Claude Code and Codex routes do.
 ///
 /// Recent Cursor builds seal that row with Electron's safeStorage before they
 /// write it (`cursor-safe-storage:v1:` plus a `v10` ciphertext). The key is the
@@ -147,12 +145,10 @@ enum CursorAppLogin {
 
     /// Whether a token is stored at all, as against a *usable* one.
     ///
-    /// The difference decides what the user is told. A token that is present
-    /// but past its life means they are signed in and Cursor needs opening to
-    /// renew it — a different remedy from signing in, and the wrong one to be
-    /// given when the right one is already written. A sealed row whose key was
-    /// refused is still "stored": the editor signed in; the keychain is what
-    /// is missing.
+    /// The difference decides what the user is told: a present but expired token
+    /// means they are signed in and Cursor needs opening to renew it, not signing
+    /// in again. A sealed row whose key was refused is still "stored"; the
+    /// keychain is what is missing.
     static func hasStoredToken() -> Bool { storedValue() != nil }
 
     /// Whether Cursor has ever been signed in here — the file's presence, not
@@ -161,17 +157,13 @@ enum CursorAppLogin {
         FileManager.default.fileExists(atPath: database.path)
     }
 
-    // MARK: - The database
-
     /// The cell as Cursor wrote it — plaintext JWT or sealed blob — before any
     /// keychain touch.
     ///
-    /// Opened read-only, in place. Cursor is usually running, which means the
-    /// database is in WAL mode and its `-wal` and `-shm` sidecars belong to
-    /// that process. Copying the file aside would take the main database
-    /// without the journal holding the newest writes, and opening it writable
-    /// would touch a directory that isn't ours. Read-only leaves all three
-    /// alone.
+    /// Opened read-only, in place. Cursor is usually running, so the database is
+    /// in WAL mode and its `-wal` and `-shm` sidecars belong to that process:
+    /// copying the file aside would miss the newest writes, and opening it
+    /// writable would touch a directory that isn't ours.
     private static func storedValue() -> String? {
         guard FileManager.default.fileExists(atPath: database.path) else { return nil }
 
@@ -209,11 +201,10 @@ enum CursorAppLogin {
     /// SQLite's "copy this before returning", which has no Swift constant.
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-    /// The row is normally text, and has been seen as a blob. When it is, it
-    /// is UTF-16 with no byte-order mark — read as UTF-8 that comes out as the
-    /// token with a null byte after every character, which is a string, parses
-    /// as nothing, and explains itself to nobody. The zero in the second byte
-    /// of an ASCII-range character is what gives it away.
+    /// The row is normally text, and has been seen as a blob: UTF-16 with no
+    /// byte-order mark, which read as UTF-8 is the token with a null byte after
+    /// every character. The zero in the second byte of an ASCII-range character
+    /// gives it away.
     private static func text(in data: Data) -> String? {
         if data.count >= 2, data.count.isMultiple(of: 2), data[data.startIndex] != 0,
            data[data.index(after: data.startIndex)] == 0,
@@ -223,8 +214,6 @@ enum CursorAppLogin {
 
         return String(data: data, encoding: .utf8)
     }
-
-    // MARK: - The token
 
     /// The token's middle section, which is where `sub` and `exp` live.
     ///

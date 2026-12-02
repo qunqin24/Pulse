@@ -2,8 +2,6 @@
 import CryptoKit
 import Foundation
 
-/// StepFun's Step Plan, read the way its own console reads it.
-///
 /// **A browser session, not a key.** The Step API key buys inference; the
 /// plan's allowance is only on the console, which asks
 /// `POST /api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit` with the
@@ -27,7 +25,6 @@ enum StepFunSite: String, CaseIterable, Codable, Sendable {
     case china
     case international
 
-    /// The console's host, and the only host whose cookies are read.
     var host: String {
         switch self {
         case .china: "platform.stepfun.com"
@@ -35,8 +32,7 @@ enum StepFunSite: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// What the site picker shows: the domain without `platform.`, which
-    /// fits the segmented control and is how people name the two.
+    /// The domain without `platform.`, as people name the two and fits the control.
     var label: String {
         switch self {
         case .china: "stepfun.com"
@@ -57,34 +53,26 @@ enum StepFunSite: String, CaseIterable, Codable, Sendable {
 enum StepFunError: Error, Equatable {
     case missingCookie
     case invalidCookie
-    /// The session is there and StepFun refused it. Separate from
-    /// `missingCookie`: one is "set this up", the other "do it again".
+    /// Separate from `missingCookie`: "set this up" versus "do it again".
     case sessionExpired
-    /// The session works and the account has no Step Plan on it. A complete
-    /// answer, not a fault.
+    /// A complete answer, not a fault.
     case noPlan
     case unreadableReply
     case rateLimited
     case serverError
-    /// Nothing came back at all — no network, DNS, TLS, a timeout.
     case unreachable
 }
 
-/// The cookie names the console's own requests carry.
-///
 /// **An allow list**, as Xiaomi's is: the session has published names, so
 /// nothing else the host set is forwarded.
 enum StepFunCookie {
-    /// The session itself. The console answers nothing without it.
     static let required = ["Oasis-Token"]
     /// Sent when present. `Oasis-Webid` has to agree with the device the token
     /// was issued to; `INGRESSCOOKIE` pins the load balancer.
     static let optional = ["Oasis-Webid", "INGRESSCOOKIE"]
 
-    /// A `Cookie:` header reduced to the names above, or a throw if the token
-    /// is not in it. Tolerates a pasted `Cookie:` prefix and refuses control
-    /// characters: a header built from an arbitrary string is a header
-    /// injection if a value carries a newline.
+    /// Throws if the token is missing. Tolerates a pasted `Cookie:` prefix and
+    /// refuses control characters (a newline would be a header injection).
     static func normalize(_ input: String) throws -> String {
         guard !input.unicodeScalars.contains(where: { $0.value < 32 || $0.value > 126 }) else {
             throw StepFunError.invalidCookie
@@ -153,7 +141,6 @@ enum StepFunCookie {
     }
 }
 
-/// What one read of the console returns.
 struct StepFunSnapshot: Equatable, Sendable {
     /// One of the Token Plan's credit buckets: the month's pool, or a top-up
     /// pack. Sizes in Credits (1M Credit = ¥1).
@@ -189,8 +176,7 @@ struct StepFunSnapshot: Equatable, Sendable {
     var planName: String?
 }
 
-/// A read-only adapter for the console's route. Kept apart from the app so the
-/// parsing is testable without a session.
+/// Read-only adapter, kept apart so parsing is testable without a session.
 struct StepFunClient: Sendable {
     /// Optional only as a test seam; production resolves the shared session at
     /// request time.
@@ -200,8 +186,7 @@ struct StepFunClient: Sendable {
         let header = try StepFunCookie.normalize(cookie)
         let data = try await post("QueryStepPlanRateLimit", header: header, site: site)
         var snapshot = try Self.parse(data)
-        // The plan's name is a second request and a nicety. Its failure costs
-        // the name and nothing else.
+        // The plan's name is a second request; its failure costs only the name.
         if let status = try? await post("GetStepPlanStatus", header: header, site: site) {
             snapshot.planName = Self.planName(status)
         }
@@ -235,9 +220,8 @@ struct StepFunClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            // **Redirects are not followed**: the request carries the session
-            // as a hand-written `Cookie` header, and URLSession would send it
-            // on to wherever a 3xx pointed, another host included.
+            // **Redirects are not followed**: URLSession would send the
+            // hand-written `Cookie` header to whatever host a 3xx named.
             (data, response) = try await (session ?? NetworkSession.shared)
                 .recordedData(for: request, delegate: NoRedirects())
         } catch {
@@ -291,7 +275,6 @@ struct StepFunClient: Sendable {
         return StepFunSnapshot(plan: .credits(buckets: buckets, subscriptionLeft: subscriptionLeft, topUpLeft: topUpLeft))
     }
 
-    /// `subscription.name` from `GetStepPlanStatus`, when the reply succeeded.
     static func planName(_ data: Data) -> String? {
         guard let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               number(reply["status"]) == 1,
@@ -301,8 +284,6 @@ struct StepFunClient: Sendable {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : String(trimmed.prefix(40))
     }
-
-    // MARK: - Values
 
     /// A window only when it states a reset: StepFun zeroes both fields for a
     /// window the plan does not have.
@@ -347,8 +328,7 @@ struct StepFunUsageService: Sendable {
         return usage
     }
 
-    /// Which site and which session a reading came from, for the cache. Named
-    /// by its SHA-256, never by itself. See `QoderUsageService.scope`.
+    /// For the cache; the session is named by its SHA-256. See `QoderUsageService.scope`.
     static func scope(site: StepFunSite, cookie: String?) -> UsageScope? {
         guard let cookie, !cookie.isEmpty else { return nil }
         let fingerprint = SHA256.hash(data: Data(cookie.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -389,8 +369,6 @@ struct StepFunUsageService: Sendable {
     static func windows(from snapshot: StepFunSnapshot, at now: Date) -> [UsageWindow] {
         switch snapshot.plan {
         case .windows(let fiveHour, let weekly):
-            // The Coding Plan's two windows are the plan's stated lengths, so
-            // they are reported ones.
             return [
                 fiveHour.map { window($0, id: "stepfun.5h", kind: .fiveHour, seconds: 5 * 3600) },
                 weekly.map { window($0, id: "stepfun.weekly", kind: .weekly, seconds: 7 * 86_400) },

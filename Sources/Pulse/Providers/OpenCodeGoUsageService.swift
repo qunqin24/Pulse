@@ -3,30 +3,22 @@ import Foundation
 
 /// The OpenCode Go plan's limits.
 ///
-/// Needs a key. Two places it can come from, in this order:
+/// Needs a key, in this order:
 ///
-/// 1. **A key pasted into Settings**, kept encrypted on this Mac. It wins, because
-///    someone who typed a key meant that one to be used — otherwise a stale
-///    key left behind by OpenCode would quietly override a deliberate choice.
-/// 2. **What OpenCode saved for itself** in `~/.local/share/opencode/auth.json`,
-///    which is the same borrowing Claude Code and Codex get, and means anyone
-///    already signed in there has nothing to configure.
+/// 1. **A key pasted into Settings**. It wins: a stale key left by OpenCode
+///    should not override a deliberate choice.
+/// 2. **What OpenCode saved** in `~/.local/share/opencode/auth.json`.
 ///
-/// The endpoint is `GET /zen/go/v1/usage`, which is not documented — OpenCode's
-/// own docs describe only the model endpoints — so it can change without
-/// notice, exactly like the two undocumented routes the CLIs use.
+/// `GET /zen/go/v1/usage` is undocumented (OpenCode's docs cover only model
+/// endpoints) and can change without notice.
 ///
 /// **A third way in: the console's session**, read from the browser in
-/// Settings for the request log (`OpenCodeConsole`). The console answers the
-/// same three limits at `GET /console/api/go/status`, in money rather than in
-/// percent. It is asked when there is no key at all, or when the key route
-/// turned the key away or did not answer — never instead of a key that works,
-/// so nobody who set one up is moved off it.
+/// Settings for the request log (`OpenCodeConsole`). `GET
+/// /console/api/go/status` answers the same three limits in money, not
+/// percent. It is asked with no key, or when the key route refused or did not
+/// answer, never instead of a working key.
 struct OpenCodeGoUsageService: Sendable {
-    /// The key the user entered, read by the caller so this stays free of
-    /// both UI and storage concerns.
     let enteredKey: String?
-    /// The console's session, from its own slot beside the key.
     var consoleCookie: String?
 
     private static let endpoint = URL(string: "https://opencode.ai/zen/go/v1/usage")!
@@ -51,8 +43,7 @@ struct OpenCodeGoUsageService: Sendable {
         }
 
         let byKey = await fetch(key: key)
-        // The console stands in only where the key could not answer. A
-        // reading the key did get — even one with no limits in it — stands.
+        // The console stands in only where the key could not answer.
         if case .unavailable(let reason) = byKey.state,
            [.apiKeyRefused, .noPlan, .unreachable, .serverError, .unreadableReply].contains(reason),
            let consoleCookie {
@@ -63,7 +54,6 @@ struct OpenCodeGoUsageService: Sendable {
     }
 
     private func fetch(key: String) async -> ProviderUsage {
-
         var request = URLRequest(url: Self.endpoint)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 15
@@ -90,14 +80,12 @@ struct OpenCodeGoUsageService: Sendable {
             windows: windows,
             observedAt: Date(),
             state: .live,
-            // The reply carries limits and nothing else — no plan name, no
-            // balance — so neither is invented here.
+            // Limits only: no plan name or balance, none invented.
             plan: nil,
             creditBalance: nil
         )
     }
 
-    /// The key `opencode` wrote when it signed in.
     /// Why the usage endpoint said no, or nil for a 200.
     ///
     /// **A 403 is not always the key.** A valid key whose workspace has no Go
@@ -109,9 +97,7 @@ struct OpenCodeGoUsageService: Sendable {
         switch status {
         case 200: return nil
         case 403 where Self.isEntitlementError(body): return .noPlan
-        // Not `.signInRequired`: that message names Codex, and a message that
-        // names the wrong provider is the exact trap this file's neighbours
-        // were fixed for once already.
+        // Not `.signInRequired`: that message names Codex.
         case 401, 403: return .apiKeyRefused
         case 429: return .rateLimited
         default: return .serverError
@@ -141,8 +127,6 @@ struct OpenCodeGoUsageService: Sendable {
         return key
     }
 
-    // MARK: - The console
-
     private static let consoleStatus = URL(string: "https://\(OpenCodeConsole.host)/console/api/go/status")!
 
     static func fetchConsole(cookie: String) async -> ProviderUsage {
@@ -169,7 +153,6 @@ struct OpenCodeGoUsageService: Sendable {
         default: return .unavailable(.openCodeGo, reason: .serverError)
         }
         guard let status = try? JSONDecoder().decode(ConsoleStatus.self, from: data) else {
-            // Signed out, the console answers its sign-in page.
             let text = String(decoding: data.prefix(64), as: UTF8.self)
             return .unavailable(.openCodeGo, reason: text.contains("<") ? .sessionExpired : .unreadableReply)
         }
@@ -183,7 +166,6 @@ struct OpenCodeGoUsageService: Sendable {
             windows: windows,
             observedAt: Date(),
             state: .live,
-            // The console names the product it bills; the key's reply names none.
             plan: status.product == "go" ? "Go" : nil,
             creditBalance: nil
         )
@@ -191,7 +173,6 @@ struct OpenCodeGoUsageService: Sendable {
         return usage
     }
 
-    /// Whether a workspace holds a Go subscription, for choosing among several.
     static func hasGoAccess(cookie: String, org: String) async -> Bool {
         var request = URLRequest(url: consoleStatus)
         request.setValue(cookie, forHTTPHeaderField: "Cookie")
@@ -204,18 +185,13 @@ struct OpenCodeGoUsageService: Sendable {
         return status.access != nil
     }
 
-    /// The console's answer: the plan's three meters, each in micro-cents
-    /// used against a limit, with when it started and when it resets.
-    ///
     /// Internal for the fixture test, like `Reply`. **Only these fields are
-    /// decoded**: the reply also names the payment method and the account,
-    /// which Pulse has no use for and does not hold.
+    /// decoded**; the payment method and account are not held.
     struct ConsoleStatus: Decodable {
         struct Meter: Decodable {
             let startsAt: String?
             let resetsAt: String?
-            /// Strings in the reply: a micro-cent count runs past what JSON
-            /// numbers carry exactly.
+            /// Strings: micro-cent counts exceed exact JSON numbers.
             let limitMicroCents: String?
             let usedMicroCents: String?
         }
@@ -236,14 +212,10 @@ struct OpenCodeGoUsageService: Sendable {
         let access: Access?
     }
 
-    /// The same three windows, under the same ids, as the key's reply — so a
-    /// pinned limit and the rest of the app see one plan whichever route
-    /// answered.
-    ///
-    /// **The fraction is the console's own two figures**, used over limit.
-    /// Its lengths are measured where it states a start: the five-hour and
-    /// weekly meters do; the monthly one starts with the billing period, which
-    /// is the subscription's access when the two end together.
+    /// Same ids as the key's reply, so a pinned limit sees one plan whichever
+    /// route answered. **The fraction is the console's own two figures.**
+    /// Lengths are measured where a start is stated (five-hour and weekly; the
+    /// monthly starts with the billing period).
     static func windows(from status: ConsoleStatus) -> [UsageWindow] {
         guard let meters = status.access?.meters else { return [] }
         let periodStart = status.access?.endsAt == meters.month?.resetsAt ? status.access?.startsAt : nil
@@ -278,23 +250,17 @@ struct OpenCodeGoUsageService: Sendable {
             usedFraction: min(max(fraction, 0), 1),
             windowSeconds: measured ?? seconds,
             resetsAt: resets,
-            // A length the console stated by giving a start; otherwise the
-            // nominal one, there to sort by and not to divide by.
+            // Stated via a start; otherwise nominal, to sort by not divide by.
             reportsLength: measured != nil,
             isExhausted: used >= limit
         )
     }
 
-    // MARK: - Reading the reply
-
-    /// Internal rather than private, and deliberately: this and `windows(from:)`
-    /// below are what a fixture test holds a reconstructed reply against.
-    /// Nothing outside the module can see them either way. Do not tidy these
-    /// back to `private` — that takes the fixture test with it.
+    /// Internal so a fixture test can hold a reply against this and
+    /// `windows(from:)`; do not tidy back to `private`.
     struct Reply: Decodable {
         struct Window: Decodable {
             let status: String?
-            /// How much is *gone*, 0...100.
             let percent: Double?
             let resetsAt: String?
         }
@@ -308,29 +274,23 @@ struct OpenCodeGoUsageService: Sendable {
         let usage: Usage?
     }
 
-    /// Shortest window first, which is the order the other providers' limits
-    /// arrive in and the order they matter in — the one about to bite leads.
+    /// Shortest window first.
     static func windows(from reply: Reply) -> [UsageWindow] {
         guard let usage = reply.usage else { return [] }
 
         return [
             window(usage.rolling, id: "rolling", kind: .fiveHour, seconds: 5 * 3_600),
             window(usage.weekly, id: "weekly", kind: .weekly, seconds: 7 * 86_400),
-            // **A month is not thirty days.** The reply states its reset and
-            // no start, so the length only orders the row; claimed as reported
-            // it set a 28- or 31-day cycle's window clock and burn rate by 30.
-            // The console route already says the same when it has no start.
+            // **A month is not thirty days**: reset without a start, so the
+            // length only orders the row; as reported it skewed the window
+            // clock and burn rate of 28- and 31-day cycles.
             window(usage.monthly, id: "monthly", kind: .monthly, seconds: 30 * 86_400, reportsLength: false),
         ].compactMap { $0 }
     }
 
-    /// The reply calls the short window "rolling" and never says how long it
-    /// runs, but it is the five-hour one — measured, the reset it reports lands
-    /// five hours out. So it is named as such rather than by the key it arrives
-    /// under; the key stays the id, which is what a pinned window is matched on.
-    ///
-    /// `seconds` orders the rows. Only the reset stamp is ever displayed, so
-    /// for weekly and monthly these are the nominal lengths their names imply.
+    /// The "rolling" window is the five-hour one (measured: the reset lands
+    /// five hours out), named so rather than by its key, which stays the id for
+    /// pinning. `seconds` only orders rows; weekly and monthly are nominal.
     private static func window(
         _ reported: Reply.Window?,
         id: String,
@@ -348,15 +308,13 @@ struct OpenCodeGoUsageService: Sendable {
             windowSeconds: seconds,
             resetsAt: reported.resetsAt.flatMap(Self.date(from:)),
             reportsLength: reportsLength,
-            // The provider's own verdict, not one inferred from the
-            // percentage. Anything other than "ok" is treated as spent —
-            // erring towards "you're blocked" is the safer way to be wrong.
+            // The provider's verdict, not inferred; anything but "ok" is spent
+            // (erring towards "blocked").
             isExhausted: (reported.status ?? "ok").lowercased() != "ok"
         )
     }
 
-    /// Built per call: `ISO8601DateFormatter` is not `Sendable`, and this
-    /// parses three stamps a refresh. The stamps carry milliseconds.
+    /// Per call (`ISO8601DateFormatter` is not `Sendable`); stamps carry milliseconds.
     private static func date(from text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

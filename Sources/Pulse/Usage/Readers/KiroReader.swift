@@ -6,17 +6,11 @@ import Foundation
 ///
 /// **Only real counters are read.** The header's per-turn
 /// `input_token_count` / `output_token_count` are the one measured source in
-/// Kiro's formats. Every other branch the compatibility target uses —
-/// `context_window_tokens × context_usage_percentage / 100`, a character
-/// count divided by four, the whole IDE `session.json` tree and the
-/// `kiro-cli` SQLite — is an **estimate**, not a reported counter, and is
-/// deliberately not read here. A turn whose explicit counters are both zero
-/// therefore produces **no record**: a zero is not a measurement, and
-/// estimating one from text would be inventing it.
-///
-/// The IDE, globalStorage and SQLite stores are consequently not in `inputs`:
-/// nothing is read out of them, so watching them would invalidate the cache
-/// for no reading. No cache or reasoning counter exists anywhere in Kiro.
+/// Kiro's formats. Every other branch the compatibility target uses
+/// (`context_window_tokens × context_usage_percentage / 100`, characters ÷ 4,
+/// the IDE `session.json` tree, the `kiro-cli` SQLite) is an **estimate** and
+/// is deliberately not read, nor watched in `inputs`. A turn whose counters are
+/// both zero produces **no record**. Kiro has no cache or reasoning counter.
 enum KiroReader {
     /// The CLI tree only. It holds both the header and the conversation
     /// sidecar, so one root covers every file actually read.
@@ -27,8 +21,6 @@ enum KiroReader {
     static func records(roots: [URL]) -> [AgentUsageRecord] {
         AgentLogIO.files(in: roots, extensions: ["json"]).flatMap(read)
     }
-
-    // MARK: - One session
 
     private static func read(_ headerFile: URL) -> [AgentUsageRecord] {
         guard
@@ -51,8 +43,6 @@ enum KiroReader {
         for (index, turn) in turns.enumerated() {
             let input = DatabaseReaderSupport.clampedCount(turn["input_token_count"])
             let output = DatabaseReaderSupport.clampedCount(turn["output_token_count"])
-            // Both zero: the only real counters Kiro has say there is nothing
-            // measured here, so nothing is emitted.
             guard input > 0 || output > 0 else { continue }
 
             let messageIDs = turn["message_ids"] as? [String] ?? []

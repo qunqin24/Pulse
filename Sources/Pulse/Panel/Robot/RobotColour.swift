@@ -20,7 +20,6 @@ struct RobotInk: Equatable {
                   blue: Double(rgb & 0xFF) / 255)
     }
 
-    /// `#RRGGBB`, as `RingTint` stores a colour; nil for anything else.
     init?(hex: String?) {
         guard var text = hex?.trimmingCharacters(in: .whitespaces) else { return nil }
         if text.hasPrefix("#") { text.removeFirst() }
@@ -46,13 +45,11 @@ struct RobotInk: Equatable {
 
     var color: Color { Color(.sRGB, red: red, green: green, blue: blue) }
 
-    /// `#rrggbb`, as Open Bot Avatar takes a colour.
     var hexString: String {
         func byte(_ value: Double) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
         return String(format: "#%02x%02x%02x", byte(red), byte(green), byte(blue))
     }
 
-    /// 0..<1 round the wheel.
     var hue: Double {
         let high = max(red, green, blue), low = min(red, green, blue), span = high - low
         guard span > 0 else { return 0 }
@@ -76,7 +73,6 @@ struct RobotInk: Equatable {
     /// none, and is far from nothing on the wheel.
     var hasHue: Bool { saturation >= 0.15 }
 
-    /// WCAG relative luminance.
     var luminance: Double {
         func linear(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
         return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
@@ -164,7 +160,6 @@ extension RobotAutomatic {
         .filter { hue in zip(usageHues, usageClearances).allSatisfy { hueDistance(hue, $0) >= $1 } }
         .map { RobotInk(hue: $0, saturation: 0.6, brightness: 0.95) }
 
-    /// Round the wheel, 0...0.5.
     static func hueDistance(_ a: Double, _ b: Double) -> Double {
         let d = abs(a - b).truncatingRemainder(dividingBy: 1)
         return min(d, 1 - d)

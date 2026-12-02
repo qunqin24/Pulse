@@ -87,8 +87,6 @@ enum CodebuffUsageReader {
         return records
     }
 
-    // MARK: - Message shape
-
     /// Whether a row is the assistant's own. `variant` is the newer marker and
     /// `role` the older one; either is enough.
     static func isAssistant(_ message: [String: Any]) -> Bool {
@@ -176,8 +174,6 @@ enum CodebuffUsageReader {
         }
         return StructuredLogSupport.isoFromChatID(chatId)
     }
-
-    // MARK: - Path
 
     /// Channel, project and chat id from `…/projects/<project>/chats/<chatId>/`.
     static func location(of file: URL) -> (channel: String, project: String, chatId: String) {

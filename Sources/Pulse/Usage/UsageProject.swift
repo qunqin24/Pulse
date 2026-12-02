@@ -49,24 +49,20 @@ struct UsageProject: Hashable, Codable, Sendable {
     }
 
     /// **A worktree an agent works in is its repository's work.** Claude
-    /// Code puts each one at `<repo>/.claude/worktrees/<name>`, and named by
-    /// its last folder every subagent's run was a project of its own
-    /// ("agent-a4734cf…") beside the repository it was done for. A string
-    /// rule, like the rest of this type: nothing on disk is consulted.
+    /// Code puts each one at `<repo>/.claude/worktrees/<name>`; without this
+    /// every subagent run became its own project ("agent-a4734cf…"). A string
+    /// rule: nothing on disk is consulted.
     static func repository(of path: String) -> String {
         guard let range = path.range(of: "/.claude/worktrees/"), range.lowerBound > path.startIndex else { return path }
         return String(path[..<range.lowerBound])
     }
 
     /// **A scratch folder a tool makes is no project.** Codex Desktop opens
-    /// a chat that has none in `~/Documents/Codex/<yyyy-mm-dd>/<slug of the
+    /// a project-less chat in `~/Documents/Codex/<yyyy-mm-dd>/<slug of the
     /// first prompt>`, and DeepSeek Harness falls back to
     /// `…/deepseek-harness/default-workspace`; read as projects, each chat
-    /// became one of its own (and the slug is the prompt's own words). Such a
-    /// directory reads as the session having none, the same as a transcript
-    /// that states no directory. A string rule, like the rest of this type:
-    /// nothing on disk is consulted. A folder under one is scratch too — a
-    /// tool started inside it still has no project.
+    /// became its own (named by the prompt's words). Folders under one are
+    /// scratch too. A string rule: nothing on disk is consulted.
     static func isScratchDirectory(_ path: String) -> Bool {
         let parts = path.split(separator: "/")
         for index in parts.indices {

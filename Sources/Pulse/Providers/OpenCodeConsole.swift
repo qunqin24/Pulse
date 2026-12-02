@@ -1,35 +1,28 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-/// OpenCode's console log of every request on the workspace: the account's own
-/// record, across every machine and every client that uses its keys — OpenCode
-/// itself, and anything else pointed at the Go endpoint.
+/// The account's own record of every request on the workspace, across machines
+/// and every client using its keys.
 ///
 /// **Read with the console's session, not the Go key.** The key answers the
-/// plan's limits (`OpenCodeGoUsageService`); the logs are behind the signed-in
-/// console, `GET /console/api/request-logs`. Every console route also wants the
-/// workspace in an `x-org-id` header — without it each answers `400
-/// {"_tag":"BadRequest"}` — and `GET /console/api/orgs` lists the session's
-/// workspaces, so nothing has to be entered (`OpenCodeConsoleWorkspace`). The session is read out of the browser in
-/// Settings and kept in its own slot beside the key, so neither replaces the
-/// other. Undocumented, like the usage route; it can change without notice.
+/// plan's limits (`OpenCodeGoUsageService`); logs are behind the signed-in
+/// console, `GET /console/api/request-logs`. Every console route wants the
+/// workspace in an `x-org-id` header (else `400 {"_tag":"BadRequest"}`);
+/// `GET /console/api/orgs` lists them (`OpenCodeConsoleWorkspace`). The session
+/// is read from the browser in Settings into its own slot beside the key.
+/// Undocumented; can change without notice.
 ///
-/// **Only what a ledger needs is decoded.** Each entry also carries the city
-/// the request came from, the key's id and the request headers; none of it is
-/// read, so none of it is ever held.
+/// **Only what a ledger needs is decoded**: each entry also carries the
+/// request's city, the key's id and headers, never read or held.
 enum OpenCodeConsole {
     static let host = "opencode.ai"
-    /// The `APIKeyStore` slot the session is kept in, beside the Go key.
     static let slot = "console"
-    /// The console's session and the account login. Stripe's tracking and
-    /// the language preference come along from the browser and are dropped.
+    /// Stripe tracking and the language preference are dropped.
     static let cookieNames: Set<String> = ["__Host-console_session", "auth"]
 
-    /// The console keeps 30 days. A day more is asked for so a month's chart
-    /// starts on a whole day; the server answers with what it has.
+    /// The console keeps 30 days; one more is asked so a month's chart starts on a whole day.
     static let span: TimeInterval = 31 * 86_400
-    /// The most the console hands out at once: 100 is answered, 200 is a
-    /// `400` (measured).
+    /// 100 is answered, 200 is a `400` (measured).
     static let pageSize = 100
     /// More than six simultaneous requests slowed the console in local probes.
     /// The adaptive pager shares this bound across all time ranges and retries.
@@ -38,8 +31,7 @@ enum OpenCodeConsole {
     /// A history needing more is marked partial and resumed on the next read.
     static let pageLimit = 200
 
-    /// Keeps only the cookies that sign in; nil when the console's session is
-    /// not among them, which is what "signed out of the console" looks like.
+    /// Nil when the session is not among them: "signed out of the console".
     static func keep(_ header: String) -> String? {
         let pairs = header.split(separator: ";").compactMap { part -> (String, String)? in
             let trimmed = part.trimmingCharacters(in: .whitespaces)
@@ -51,22 +43,17 @@ enum OpenCodeConsole {
         return pairs.map { "\($0.0)=\($0.1)" }.joined(separator: "; ")
     }
 
-    // MARK: - Whether a session is kept
-
     private static let lock = NSLock()
     nonisolated(unsafe) private static var stored = false
 
-    /// Whether a console session is kept, read from memory: the detailed card
-    /// asks on every frame which history it has, and the key file is not read
-    /// that often. Refreshed with the keys (`UsageStore.loadAPIKeys`).
+    /// From memory, since the detailed card asks every frame; refreshed with
+    /// the keys (`UsageStore.loadAPIKeys`).
     static var hasSession: Bool { lock.withLock { stored } }
 
     static func refreshSession() {
         let present = APIKeyStore.key(for: .openCodeGo, slot: slot) != nil
         lock.withLock { stored = present }
     }
-
-    // MARK: - The reply
 
     struct Page: Decodable, Sendable {
         let items: [Item]
@@ -75,24 +62,20 @@ enum OpenCodeConsole {
 
     struct Item: Codable, Sendable, Equatable {
         let id: String
-        /// Milliseconds since 1970.
         let startedAt: Double
-        /// `go` for the Go plan; the console also logs other products.
         let product: String?
         let model: String?
         let inputTokens: Int?
         let outputTokens: Int?
         let cacheReadTokens: Int?
         let cacheWriteTokens: Int?
-        /// What the request cost, in dollars, as OpenCode charged it. Nil for
-        /// a request that failed before anything was spent.
+        /// Dollars as charged; nil if it failed before anything was spent.
         let cost: Double?
 
         var date: Date { Date(timeIntervalSince1970: startedAt / 1000) }
 
-        /// The four kinds. Input is fresh input: the cache reads are counted
-        /// beside it, never inside it — a request reading 294,272 tokens from
-        /// the cache logs 184 of input.
+        /// Input is fresh input; cache reads are counted beside it (a request
+        /// reading 294,272 cached tokens logs 184 of input).
         var tally: TokenTally {
             TokenTally(
                 input: inputTokens ?? 0,
@@ -105,21 +88,13 @@ enum OpenCodeConsole {
 
     enum Read: Sendable {
         case answered(UsageLedger)
-        /// The console turned the session away: signed out, or expired.
         case signedOut
-        /// Nothing usable came back.
         case failed
     }
 
-    // MARK: - Paging
-
-    /// Every page from the newest back to `since`, asked for one after
-    /// another with each page's cursor.
-    ///
     /// `complete` is false when the walk stopped for any reason but the
-    /// server's own end — the page limit, a cursor handed back twice, a page
-    /// that failed after others arrived — so a short history can be said to
-    /// be short rather than passed off as the month.
+    /// server's end (page limit, repeated cursor, a later page failing), so a
+    /// short history is said to be short.
     static func collect(
         retryDelay: Duration = .seconds(1),
         fetch: (_ cursor: String?) async -> PageResult
@@ -169,9 +144,8 @@ enum OpenCodeConsole {
         case failed
     }
 
-    /// Preserve an item's exact millisecond when a Date becomes an inclusive
-    /// query boundary. Truncating floating-point round-off can lose the rest
-    /// of a page's last timestamp. Also used by the synthetic API fixture.
+    /// Keeps the exact millisecond for an inclusive query boundary; truncating
+    /// round-off can lose the rest of a page's last timestamp.
     static func milliseconds(_ date: Date) -> Int64 {
         Int64((date.timeIntervalSince1970 * 1000).rounded())
     }
@@ -200,7 +174,6 @@ enum OpenCodeConsole {
         case 401, 403: return .signedOut
         default: return .failed
         }
-        // A signed-out console answers its sign-in page, not an error code.
         guard let page = try? JSONDecoder().decode(Page.self, from: data) else {
             let text = String(decoding: data.prefix(64), as: UTF8.self)
             return text.contains("<") ? .signedOut : .failed
@@ -208,9 +181,6 @@ enum OpenCodeConsole {
         return .page(page)
     }
 
-    // MARK: - The workspace
-
-    /// One of the session's workspaces, as `/console/api/orgs` lists them.
     struct Workspace: Decodable, Sendable, Equatable {
         let id: String
         let name: String?
@@ -222,7 +192,6 @@ enum OpenCodeConsole {
         case failed
     }
 
-    /// The session's workspaces, or why there are none to name.
     static func workspaces(cookie: String) async -> Result<[Workspace], WorkspaceFailure> {
         var request = URLRequest(url: URL(string: "https://\(host)/console/api/orgs")!)
         request.setValue(cookie, forHTTPHeaderField: "Cookie")
@@ -244,14 +213,8 @@ enum OpenCodeConsole {
 
     enum WorkspaceFailure: Error { case signedOut, failed }
 
-    // MARK: - The ledger
-
-    /// The Go plan's requests as a ledger: days from `span` ago to today, the
-    /// gaps closed, with each day's kinds, models and cost, and quarter-hours
-    /// for the value estimate.
-    ///
-    /// **Go only.** The console logs every product on the workspace; the ring
-    /// is the Go plan's, so its card counts the Go plan's requests.
+    /// **Go only**: the console logs every product, but the ring is the Go
+    /// plan's. Gaps are closed; quarter-hours serve the value estimate.
     static func ledger(from items: [Item], now: Date = Date(), calendar: Calendar = .current) -> UsageLedger {
         let start = calendar.startOfDay(for: now.addingTimeInterval(-span))
         let go = items.filter { $0.product == "go" && $0.date >= start && $0.date <= now }
@@ -319,11 +282,8 @@ enum OpenCodeConsole {
     }
 }
 
-/// Which workspace the console's session reads, asked once per session.
-///
-/// `/console/api/orgs` lists them. One is the usual case and is used as it is;
-/// with several, the first that holds a Go subscription is — the ring is the
-/// Go plan's — and the first of all when none answers that it does.
+/// One workspace is used as it is; with several, the first holding a Go
+/// subscription, else the first.
 actor OpenCodeConsoleWorkspace {
     static let shared = OpenCodeConsoleWorkspace()
 
@@ -344,14 +304,12 @@ actor OpenCodeConsoleWorkspace {
                 cached = (cookie, workspace)
                 return .workspace(workspace)
             }
-            // No workspace answered with Go — perhaps none has it, perhaps the
-            // console was unreachable for a moment. The first is used for now
-            // but **not kept**: a blip at launch must not pin the session to
-            // the workspace without the plan until Pulse restarts.
+            // No workspace answered with Go (or the console blipped): the first
+            // is used but **not kept**, so a launch blip does not pin the wrong
+            // workspace until restart.
             return .workspace(first)
         }
     }
 
-    /// Asked again next time: a workspace that stops answering may be gone.
     func forget() { cached = nil }
 }

@@ -53,8 +53,6 @@ enum AmpUsageService {
         return request
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Result: Decodable { let displayText: String? }
         struct Failure: Decodable { let code: String? }
@@ -119,8 +117,6 @@ enum AmpUsageService {
             at: now
         )
     }
-
-    // MARK: - The lines
 
     private static let number = #"([0-9][0-9,]*(?:\.[0-9]+)?)"#
     private static let month = 30 * 86_400
@@ -215,8 +211,6 @@ enum AmpUsageService {
         else { return nil }
         return end
     }
-
-    // MARK: - Helpers
 
     /// Used over limit, from what is left of a stated limit. More left than
     /// the limit is nothing used, not a negative.

@@ -18,8 +18,6 @@ struct StepFunParsingTests {
     /// 2026-09-24T12:00Z, between the fixtures' activation and their expiry.
     private static let now = Date(timeIntervalSince1970: 1_790_236_800)
 
-    // MARK: - The credential
-
     /// The session has published names, so nothing else the host set leaves.
     @Test("Only the console's own cookies are kept")
     func normalizeKeepsTheSession() throws {
@@ -50,8 +48,6 @@ struct StepFunParsingTests {
         #expect(StepFunCookie.webID(in: "Oasis-Token=x.e30.y...h.\(claims).s") == "dev-42")
         #expect(StepFunCookie.webID(in: "Oasis-Token=opaque") == nil)
     }
-
-    // MARK: - The Token Plan
 
     /// The real reply: a month's pool of 1.6 billion Credits, almost untouched,
     /// that ends with the subscription on 5 October and states no refill. One
@@ -94,8 +90,6 @@ struct StepFunParsingTests {
         #expect(throws: StepFunError.noPlan) { try StepFunClient.parse(Data(empty.utf8)) }
     }
 
-    // MARK: - The Coding Plan
-
     /// A window counts only when it states a reset: that is how a Coding Plan
     /// is told from a Token Plan, whose windows come back as zero with "0".
     @Test("A Coding Plan's two windows, from the fraction left")
@@ -109,8 +103,6 @@ struct StepFunParsingTests {
         #expect(windows[1].usedFraction == 0)
         #expect(windows[1].resetsAt == Date(timeIntervalSince1970: 1_790_640_000))
     }
-
-    // MARK: - Refusals and the plan's name
 
     @Test("A refusal inside a 200 is an expired session only when it says auth")
     func refusalInsideSuccess() {

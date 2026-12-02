@@ -86,8 +86,8 @@ enum OpenCodeStore {
                 input: Self.int(counts["input"]),
                 cacheWrite: Self.int(cache["write"]),
                 cacheRead: Self.int(cache["read"]),
-                // OpenCode 2 states the role in its own column; OpenCode 1's
-                // `message` rows are the ones old enough to have no total.
+                // Only OpenCode 1's `message` rows (no `type` column) are old
+                // enough to have no total.
                 output: Self.output(counts, int: Self.int, totallessFolded: sqlite3_column_text(statement, 3) == nil)
             )
             guard tally.total > 0 else { return }
@@ -143,8 +143,6 @@ enum OpenCodeStore {
         return ledger
     }
 
-    // MARK: - The tables
-
     private struct Session {
         var slug: String?
         var title: String?
@@ -189,8 +187,7 @@ enum OpenCodeStore {
         AgentSQLite.each(handle, sql: sql) { row($0) }
     }
 
-    /// `time.created` in milliseconds, with the row's own column as the
-    /// fallback for a message that carries no time of its own.
+    /// `time.created`, in milliseconds.
     private static func date(in root: [String: Any]) -> Date? {
         guard let time = root["time"] as? [String: Any] else { return nil }
         let created = int(time["created"])

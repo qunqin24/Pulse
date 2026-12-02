@@ -3,33 +3,24 @@ import AppKit
 
 /// Watches which display the pointer is on, so the panel can be moved onto it.
 ///
-/// **The pointer is the whole definition of "active" here.** Not the key
-/// window, not the frontmost app's frame: an app can be focused on one display
-/// while the person is working on another, and reading window positions would
-/// need Accessibility permission to be wrong in a more expensive way. Where the
-/// pointer is, is where the hand is.
+/// **The pointer is the whole definition of "active" here**, not the key
+/// window or the frontmost app: an app can be focused on one display while the
+/// person works on another, and window positions would need Accessibility
+/// permission.
 ///
-/// Sampled on a timer rather than driven by events, for the same reason
-/// `PanelPointerWatcher` samples: a global mouse-moved monitor stops firing
-/// over this app's own windows, and a pointer that crosses onto another display
-/// and comes to rest there emits nothing further to notice. A position can be
-/// asked for at any moment and is never out of date.
-///
-/// Only ever moves the one panel there is. Nothing here creates a second one.
+/// Sampled on a timer rather than event-driven: a global mouse-moved monitor
+/// stops firing over this app's own windows, and a pointer that comes to rest
+/// on another display emits nothing further.
 @MainActor
 final class ActiveDisplayFollower {
     /// The pointer has settled on a display other than the one it was last
-    /// reported on, named as `PanelScreen` names them.
-    ///
-    /// Return `false` to say the move could not be made now — while the panel
-    /// is under the hand, say — and the same display is offered again on the
-    /// next tick rather than being remembered as already handled.
+    /// reported on, named as `PanelScreen` names them. Return `false` when the
+    /// move cannot be made now (the panel is under the hand) and the same
+    /// display is offered again on the next tick.
     var onEnter: ((String) -> Bool)?
 
-    /// Slow enough to cost nothing, fast enough that the rail has arrived by
-    /// the time the pointer has crossed the bezel and reached anything worth
-    /// clicking on. The panel is not being animated along with the pointer:
-    /// this fires once per crossing, not once per frame.
+    /// Fast enough that the rail has arrived by the time the pointer has
+    /// crossed the bezel; it fires once per crossing, not per frame.
     private static let interval: TimeInterval = 0.25
 
     private var timer: Timer?
@@ -55,20 +46,14 @@ final class ActiveDisplayFollower {
         lastIdentifier = nil
     }
 
-    /// Forget where the pointer was last seen, so the next tick reports it
-    /// again even though it has not moved.
-    ///
-    /// For when the displays themselves changed: unplugging the monitor the
-    /// panel was on leaves the pointer exactly where it was, which this would
-    /// otherwise read as "nothing to do" while the panel sits on a fallback
-    /// screen nobody chose.
+    /// Makes the next tick report the pointer's display even though it has
+    /// not moved. For display changes: unplugging the panel's monitor leaves
+    /// the pointer where it was while the panel sits on a fallback screen.
     func forgetLastDisplay() {
         lastIdentifier = nil
     }
 
     private func sample() {
-        // One display cannot be departed from. Cheaper than asking where the
-        // pointer is, and it is the common case.
         guard NSScreen.screens.count > 1 else { return }
 
         guard

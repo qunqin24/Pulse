@@ -4,33 +4,26 @@ import Foundation
 /// Grok Bot's weekly allowance.
 ///
 /// **A ring of its own, though the credential is Cursor's.** Grok Bot is xAI's,
-/// sold through Cursor and billed against the Cursor account. For the primary
-/// account, Pulse prefers a Cursor web sign-in saved in Settings
-/// (`AccountCredentialStore` via `CursorWebLogin`) so users without Cursor
-/// installed can still check usage; when none is saved, it falls back to the
-/// login the Cursor editor already stored (`CursorAppLogin` makes the cookie).
-/// It is not a share of Cursor's monthly bill the way the two model pools are:
-/// it is a separate weekly allowance under a name people know, so it gets its
-/// own place on the rail rather than a fourth row on somebody else's card. It
-/// was the fourth row first, and the question that came back was "where is
-/// Grok Bot" — asked while looking straight at the Grok pane, which is the
-/// *other* Grok.
+/// sold through Cursor and billed to the Cursor account. For the primary
+/// account Pulse prefers a Cursor web sign-in saved in Settings
+/// (`AccountCredentialStore` via `CursorWebLogin`), falling back to the login
+/// the editor stored (`CursorAppLogin`). It is a separate weekly allowance, not
+/// a share of the monthly bill, so it has its own rail place; as a fourth row
+/// on Cursor's card users asked "where is Grok Bot" while looking at the
+/// *other* Grok pane.
 ///
-/// **And it is the other Grok.** `GrokUsageService` reads the weekly pool a
-/// SuperGrok plan spends across every xAI product; this reads an allowance that
-/// arrives with a Cursor subscription. Two companies' bills, one brand — so the
-/// two never share a credential, an endpoint, or a mark.
+/// **It is the other Grok.** `GrokUsageService` reads the SuperGrok weekly pool
+/// across xAI products; this reads an allowance that comes with a Cursor
+/// subscription. Two bills, one brand: no shared credential, endpoint or mark.
 ///
-/// `POST cursor.com/api/dashboard/get-sand-usage-status` — Cursor's own
-/// protocol calls Grok Bot "Sand". Not public API, exactly like the usage
-/// summary beside it, and it can change without notice.
+/// `POST cursor.com/api/dashboard/get-sand-usage-status` (Cursor's protocol
+/// calls Grok Bot "Sand"). Not public API; can change without notice.
 struct GrokBotUsageService: Sendable {
     private static let endpoint =
         URL(string: "https://cursor.com/api/dashboard/get-sand-usage-status")!
 
-    /// How a primary Grok Bot fetch resolves its session: a web sign-in kept by
-    /// Pulse wins over the editor's database, and an expired or refused web
-    /// sign-in never silently falls back to the editor's login.
+    /// A Pulse-kept web sign-in wins over the editor's database, and an expired
+    /// or refused one never silently falls back to the editor's login.
     enum PrimarySession: Equatable, Sendable {
         case session(CursorAppLogin.Session, usesStoredLogin: Bool)
         case unavailable(ProviderUsage.Unavailability)
@@ -41,9 +34,8 @@ struct GrokBotUsageService: Sendable {
         storeUnreadable: Bool = false,
         cursorLogin: () -> CursorAppLogin.Load = CursorAppLogin.load
     ) -> PrimarySession {
-        // Pulse's own store is there and will not open. It may hold a web
-        // login for a different Cursor account than the editor's, so falling
-        // back would read someone else's allowance under this name.
+        // Pulse's store may hold another Cursor account's login than the
+        // editor's; falling back would read someone else's allowance.
         if storeUnreadable { return .unavailable(.signedOut) }
         if let storedLogin {
             guard let session = CursorAppLogin.session(from: storedLogin.accessToken) else {
@@ -60,8 +52,7 @@ struct GrokBotUsageService: Sendable {
             return .session(built, usesStoredLogin: false)
         case .keychainRefused:
             return .unavailable(.cursorKeyRefused)
-        // A key that opens nothing even read afresh: what Cursor wrote is not
-        // something this can read, and opening Cursor rewrites it.
+        // Unreadable even afresh; opening Cursor rewrites it.
         case .unreadable:
             return .unavailable(.cursorLoginExpired)
         case .absent:
@@ -73,10 +64,8 @@ struct GrokBotUsageService: Sendable {
         usesStoredLogin ? .signedOut : .cursorLoginExpired
     }
 
-    /// An account Pulse signed in to itself, read with the token it holds for
-    /// it rather than the one the editor stored. The request is otherwise the
-    /// same: it is the same endpoint and the same kind of cookie, built from a
-    /// different login.
+    /// An account Pulse signed in to itself; same endpoint and cookie kind,
+    /// built from a different login.
     func fetch(account: AccountKey, token: String) async -> ProviderUsage {
         guard let session = CursorAppLogin.session(from: token) else {
             return .unavailable(account, reason: .signedOut)
@@ -107,16 +96,13 @@ struct GrokBotUsageService: Sendable {
         request.setValue(session.cookie, forHTTPHeaderField: "Cookie")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        // The dashboard's own call sends it, and an endpoint that checks the
-        // origin refuses a request without one.
+        // The dashboard sends it; an origin-checking endpoint refuses without.
         request.setValue("https://cursor.com", forHTTPHeaderField: "Origin")
         request.httpBody = Data("{}".utf8)
         request.timeoutInterval = 15
 
-        // The session goes out as a `Cookie` header, which `URLSession` will
-        // carry across a redirect to another host — unlike `Authorization`,
-        // which it strips. So redirects are refused outright, for the reason
-        // `CursorUsageService` refuses them.
+        // `URLSession` carries a `Cookie` header across redirects (unlike
+        // `Authorization`), so they are refused, as in `CursorUsageService`.
         let configuration = NetworkSession.configured(.ephemeral)
         configuration.httpShouldSetCookies = false
         configuration.httpCookieStorage = nil
@@ -150,71 +136,53 @@ struct GrokBotUsageService: Sendable {
             state: .live,
             plan: reply.grokPlanLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
                 .nilWhenEmpty,
-            // The reply prices the *upgrade* — "$500 of Grok Bot usage each
-            // week with Pro+" — and never what is left of this plan's own
-            // allowance. An allowance is not a balance; see Antigravity.
+            // The reply prices the *upgrade* ("$500 of Grok Bot usage each week
+            // with Pro+"), never what is left; an allowance is not a balance.
             creditBalance: nil
         )
     }
 
-    // MARK: - Reading the reply
-
-    /// Every field optional: this is not public API, and a shape that changes
-    /// should cost the reading rather than crash into a decoding failure that
-    /// says nothing useful.
-    ///
-    /// Internal rather than private so `GrokBotParsingTests` can decode
-    /// fixtures into it directly. Do not tidy it back.
+    /// Every field optional: a changed shape should cost the reading, not a
+    /// useless decoding failure. Internal so `GrokBotParsingTests` can decode
+    /// fixtures into it; do not tidy it back.
     struct Reply: Decodable {
         let currentPeriodStart: String?
-        /// Absent on the account measured at implementation; some accounts
-        /// carry it now — see `window(from:)`.
+        /// Absent on the account measured; some carry it now (`window(from:)`).
         let nextResetTimestampUtc: String?
-        /// How much is **gone**, 0...100.
         let usagePercent: Double?
         let hasNonZeroIncludedLimit: Bool?
         let includedLimitZero: Bool?
-        /// A seat drawing on the organisation's pot has no personal allowance,
-        /// so there is no individual share to draw.
+        /// A seat on the organisation's pot has no individual share.
         let usesPooledEnterpriseAllowance: Bool?
-        /// "Grok Bot Plan" — what the dashboard calls this account's tier.
         let grokPlanLabel: String?
     }
 
-    /// The weekly window, when the account actually has an allowance.
+    /// **The reply often states no reset and no length** (checked: Cursor's
+    /// dashboard REST call and the Connect RPC behind it,
+    /// `api2.cursor.sh/aiserver.v1.DashboardService/GetSandUsageStatus`, answer
+    /// byte for byte, neither with the `nextResetTimestampUtc` a reference
+    /// implementation decodes). The field is read where offered; otherwise no
+    /// reset line, and the seven days are a **sort key, never a length to
+    /// divide by** (`reportsLength: false`, as Kimi's rolling week). Only both
+    /// `currentPeriodStart` and the reset give a length (`measuredSeconds`).
     ///
-    /// **The reply often states no reset and no length**, which was checked rather
-    /// than assumed: Cursor's dashboard REST call and the Connect RPC behind
-    /// it (`api2.cursor.sh/aiserver.v1.DashboardService/GetSandUsageStatus`)
-    /// answer byte for byte, and neither carries the `nextResetTimestampUtc` a
-    /// reference implementation decodes. So the field is read where a reply
-    /// offers one, the row simply has no reset line where it does not, and the
-    /// seven days are a **sort key, never a length to divide by**
-    /// (`reportsLength: false`) — as Kimi's rolling week is. Only a reply
-    /// that states both `currentPeriodStart` and the reset gives a length,
-    /// their difference (`measuredSeconds`).
+    /// That it is *weekly* is xAI's own word (docs.x.ai/grok-bot/faq).
     ///
-    /// That it is *weekly* is xAI's own word (docs.x.ai/grok-bot/faq), not an
-    /// inference from a start stamp.
-    ///
-    /// **An absent `usagePercent` is not a zero here, and that is the opposite
-    /// of the rule `GrokUsageService` follows** — worth stating, because the
-    /// two look like the same case and are not. Grok's percentage is a proto3
-    /// scalar with implicit presence, so a zero is dropped on the wire; this
-    /// one is declared `opt: true` in the schema Cursor ships
-    /// (`{no:3,name:"usage_percent",kind:"scalar",T:1,opt:!0}`), which is
-    /// explicit presence — absent means unset. The vendor's own client agrees:
+    /// **An absent `usagePercent` is not a zero here, the opposite of
+    /// `GrokUsageService`.** Grok's percentage is a proto3 scalar with implicit
+    /// presence (zero dropped on the wire); this one is `opt: true` in the
+    /// schema Cursor ships (`{no:3,name:"usage_percent",kind:"scalar",T:1,opt:!0}`),
+    /// explicit presence, so absent means unset. The vendor's client agrees:
     /// `if (e.usesPooledEnterpriseAllowance || e.usagePercent == null || …)
     /// return null`.
     ///
     /// **Nothing included is not nothing used.** An account with no Grok Bot
-    /// allowance answers 0% too, with the rest of the reply given over to
-    /// upgrade marketing — drawn literally that is a full green ring for
-    /// something the account does not have, the trap Copilot's unissued quotas
-    /// set. So the account has to say it has an allowance before a figure of
-    /// nothing is believed to mean nothing *used*.
-    /// Internal rather than private so `GrokBotParsingTests` can drive it
-    /// directly. Do not tidy it back.
+    /// allowance also answers 0%, with the rest upgrade marketing; drawn
+    /// literally that is a full green ring for something it lacks (the trap of
+    /// Copilot's unissued quotas). The account must say it has an allowance
+    /// first.
+    ///
+    /// Internal so `GrokBotParsingTests` can drive it; do not tidy it back.
     static func window(from reply: Reply) -> UsageWindow? {
         guard
             reply.usesPooledEnterpriseAllowance != true,
@@ -239,20 +207,15 @@ struct GrokBotUsageService: Sendable {
         )
     }
 
-    /// The period's length when the reply states **both** ends, and nil
-    /// otherwise (#111).
+    /// Nil unless the reply states **both** ends (#111); two stamps are a
+    /// measured length, as `GrokUsageService.window` accepts. Otherwise the
+    /// seven days stay a sort key: a reset is never `start + 7 days`, nor a
+    /// start inferred from a reset.
     ///
-    /// Two stamps the reply carries are a measured length, the same evidence
-    /// `GrokUsageService.window` accepts, so the window clock and the forecast
-    /// may divide by it. With either end missing the seven days stay a sort
-    /// key: a reset is never `start + 7 days`, and a start is never inferred
-    /// from a reset.
-    ///
-    /// **Only a span of about a week.** xAI calls the allowance weekly, and
-    /// what `currentPeriodStart` marks has only been seen beside no reset at
-    /// all. A span far from seven days means the two stamps do not bound the
-    /// same week — a billing month's start beside a weekly reset, say — and a
-    /// clock divided by it would be wrong, so it is not a length.
+    /// **Only a span of about a week**: `currentPeriodStart` has only been seen
+    /// beside no reset. A span far from seven days means the stamps do not
+    /// bound the same week (a billing month's start beside a weekly reset), and
+    /// a clock divided by it would be wrong.
     static func measuredSeconds(from start: Date?, to end: Date?) -> Int? {
         guard let start, let end else { return nil }
         let seconds = end.timeIntervalSince(start)
@@ -260,22 +223,15 @@ struct GrokBotUsageService: Sendable {
         return Int(seconds.rounded())
     }
 
-    /// Why there is no window — and the two reasons are different advice.
-    ///
-    /// A plan that does not include Grok Bot is not a failure to report
-    /// anything: it is a complete answer, and "no limits reported" would send
-    /// someone looking for a fault that isn't there.
-    /// Internal rather than private so `GrokBotParsingTests` can drive it
-    /// directly. Do not tidy it back.
+    /// A plan without Grok Bot is a complete answer, and "no limits reported"
+    /// would send someone looking for a fault. Internal so `GrokBotParsingTests`
+    /// can drive it; do not tidy it back.
     static func absence(_ reply: Reply) -> ProviderUsage.Unavailability {
-        // **A reply that said nothing is not a reply that said no.** Every
-        // field here is optional so a shape change costs one row rather than
-        // the card — but read carelessly that turns any rename into a
-        // confident claim about the user's subscription. So the plan is only
-        // reported as excluding Grok Bot when the reply actually *says* so;
-        // a reply carrying none of these at all is one we could not read.
-        // Same rule as Z.ai's, where "check your key" about a key that is fine
-        // sends the user after the wrong thing.
+        // **A reply that said nothing is not a reply that said no**: any
+        // rename would otherwise become a confident claim about the user's
+        // subscription. Excluding Grok Bot is reported only when the reply
+        // *says* so; one with none of these fields is unreadable. Same rule as
+        // Z.ai's.
         let saidSomething = reply.usesPooledEnterpriseAllowance != nil
             || reply.includedLimitZero != nil
             || reply.hasNonZeroIncludedLimit != nil
@@ -287,8 +243,7 @@ struct GrokBotUsageService: Sendable {
         return entitled ? .noLimitsReported : .grokBotNotIncluded
     }
 
-    /// Built per call: `ISO8601DateFormatter` is not `Sendable`, and this
-    /// parses at most one stamp a refresh.
+    /// Per call: `ISO8601DateFormatter` is not `Sendable`.
     private static func date(from text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

@@ -430,8 +430,6 @@ struct ModelSpendSummary: Equatable, Sendable {
         return summary
     }
 
-    // MARK: - Trend
-
     /// Output speed: all output over all timed seconds, so a long reply
     /// weighs what it wrote. First token: the mean over turns.
     static func speed(_ timing: ReplyTiming?, fewest: Int) -> Double? {
@@ -503,8 +501,6 @@ struct ModelSpendSummary: Equatable, Sendable {
         }
     }
 
-    // MARK: - Checked metadata
-
     /// Whether a raw id's classified kinds and its explicitly unclassified
     /// remainder account for exactly `tokens`.
     ///
@@ -554,8 +550,6 @@ struct ModelSpendSummary: Equatable, Sendable {
         let (sum, overflow) = lhs.addingReportingOverflow(rhs)
         return overflow ? nil : sum
     }
-
-    // MARK: - Sorting
 
     /// The day table's columns, and what it can be sorted by. Lives with the
     /// summary rather than the view: ordering is data, and the same question is

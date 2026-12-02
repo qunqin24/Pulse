@@ -15,13 +15,10 @@ import Foundation
 /// or the current clock is never used to fill one in.
 ///
 /// **The prompt is cache-inclusive and completion includes reasoning.** Cache
-/// read and cache write are clamped to the prompt, the total is at least
-/// prompt + completion, and fresh input is the total minus everything already
-/// accounted for — including completion, which is kept whole because its
-/// `reasoning_tokens` detail is a subset Pulse's output bucket already counts
-/// once. Reasoning is not subtracted and not carried as unknown, so no output
-/// is dropped and none is double counted. Local inference has no money behind
-/// it, so no cost is read.
+/// read and write are clamped to the prompt, the total is at least prompt +
+/// completion, and fresh input is the total minus completion and cache.
+/// Completion is kept whole: its `reasoning_tokens` detail is a subset. Local
+/// inference has no money behind it, so no cost is read.
 enum LMStudioUsageReader {
     private static let promptKeys = ["prompt_tokens", "promptTokens", "input_tokens", "inputTokens"]
     private static let completionKeys = [
@@ -89,7 +86,6 @@ enum LMStudioUsageReader {
         return records
     }
 
-    /// The usage counts, with the cache and reasoning clamps applied.
     private static func counts(
         _ usage: [String: Any]
     ) -> (tally: TokenTally, unclassified: Int, any: Bool) {
@@ -119,8 +115,7 @@ enum LMStudioUsageReader {
         let completionTokens = completion ?? 0
         let cacheRead = min(cached ?? 0, promptTokens)
         let cacheWrite = min(cacheCreation ?? 0, max(0, promptTokens - cacheRead))
-        // `reasoning_tokens` is a detail of completion, so it is already in the
-        // output bucket; it is read only to keep the argument explicit.
+        // A detail of completion, already in the output bucket.
         let reasoningTokens = min(reasoning ?? 0, completionTokens)
         let total = max(reportedTotal ?? 0, promptTokens + completionTokens)
         let input = max(0, total - completionTokens - cacheRead - cacheWrite)
@@ -138,9 +133,6 @@ enum LMStudioUsageReader {
         return (tally, 0, true)
     }
 
-    // MARK: - Text scanning
-
-    /// The balanced `{ … }` after a `"usage"` key, and where it ends.
     private static func usageBlock(
         in text: String,
         after keyEnd: String.Index

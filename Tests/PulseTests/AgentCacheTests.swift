@@ -398,8 +398,6 @@ struct AgentCacheTests {
         #expect(!decoded)
     }
 
-    // MARK: - Multiple roots
-
     @Test("A root list is ordered and deduplicated, so the same set is the same store")
     func rootListsAreOrderedAndDeduplicated() throws {
         let first = Self.temporary("roots-a")

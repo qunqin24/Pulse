@@ -21,8 +21,6 @@ struct WindowPrimerTests {
         UsageWindow(id: "w", kind: kind, scope: scope, usedFraction: 0, windowSeconds: 18_000, resetsAt: resets)
     }
 
-    // MARK: Fresh readings
-
     @Test("An idle-only start held for hours asks for a fresh reading; a known reset does not")
     func freshReading() {
         // Read idle at midnight, held to 07:00 by the allowed hours.
@@ -45,8 +43,6 @@ struct WindowPrimerTests {
         #expect(!idle.dueByClock(last: nil, now: Self.at(9, 2), hours: .default, calendar: Self.calendar))
     }
 
-    // MARK: Hours
-
     @Test("Daytime hours, overnight hours, and all day")
     func hoursContain() {
         let day = PrimerHours(start: 7, end: 23)
@@ -67,8 +63,6 @@ struct WindowPrimerTests {
         #expect(day.next(after: Self.at(23, 30), calendar: Self.calendar) == Self.at(7, day: 2))
         #expect(day.next(after: Self.at(12), calendar: Self.calendar) == Self.at(12))
     }
-
-    // MARK: When
 
     @Test("Due once the reset and its grace have passed, inside the hours")
     func dueAfterReset() {
@@ -95,8 +89,6 @@ struct WindowPrimerTests {
         let stale = window(.fiveHour, resets: reset)
         #expect(WindowPrimer.isDue(reset: reset, current: stale, now: Self.at(11), hours: hours, calendar: Self.calendar))
     }
-
-    // MARK: Idle windows
 
     private func state(_ row: UsageWindow?, at date: Date, last: WindowPrimer.Run? = nil) -> WindowPrimer.WindowState {
         var state = WindowPrimer.WindowState()
@@ -342,8 +334,6 @@ struct WindowPrimerTests {
         #expect(!restored.wantsAlerts)
     }
 
-    // MARK: Which
-
     @Test("Claude Code's five hours only; Codex's five hours and week; nothing scoped or inferred")
     func eligibility() {
         #expect(WindowPrimer.eligible(window(.fiveHour, resets: nil), of: .claudeCode))
@@ -356,8 +346,6 @@ struct WindowPrimerTests {
         estimate.estimate = .planPrice
         #expect(!WindowPrimer.eligible(estimate, of: .codex))
     }
-
-    // MARK: What is sent
 
     @Test("Claude is asked with Haiku, no tools, no MCP, no user settings, nothing saved")
     func claudeArguments() {

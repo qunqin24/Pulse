@@ -22,8 +22,6 @@ struct SessionLogReadersParsingTests {
         return calendar
     }
 
-    // MARK: - Store helpers
-
     private static func temporary(_ name: String) throws -> URL {
         let root = URL.temporaryDirectory.appending(path: "PulseSessionReadersParse-\(name)-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -49,8 +47,6 @@ struct SessionLogReadersParsingTests {
         AgentUsageLedger.build(records, prices: prices, namespace: namespace, calendar: calendar)
             .days.reduce(0) { $0 + $1.tokens }
     }
-
-    // MARK: - Gemini
 
     @Test("Gemini session JSON folds tool into input and strips cache only when the total proves it")
     func geminiSessionShape() throws {
@@ -175,8 +171,6 @@ struct SessionLogReadersParsingTests {
         let net = try #require(records.first { $0.deduplicationID == "gemini:session:gp:p2" })
         #expect(net.tally == TokenTally(input: 100, cacheWrite: 0, cacheRead: 40, output: 10))
     }
-
-    // MARK: - Qwen
 
     @Test("Qwen takes promptTokenCount as cache-inclusive and folds thoughts into output")
     func qwenMetadata() throws {
@@ -309,8 +303,6 @@ struct SessionLogReadersParsingTests {
         #expect(Self.tokens(records, namespace: "qwen") == 110)
     }
 
-    // MARK: - Amp
-
     @Test("Amp merges a matched message into its ledger event and dates the rest at the thread's report")
     func ampReconciliation() throws {
         let home = try Self.temporary("amp")
@@ -369,8 +361,6 @@ struct SessionLogReadersParsingTests {
         #expect(record.isPartial)
         #expect(record.deduplicationID == "amp:t-created:message:42")
     }
-
-    // MARK: - Droid
 
     @Test("Droid keeps only the reported output when a cache has no total, and says it is partial")
     func droidCacheWithoutTotalIsPartial() throws {
@@ -517,8 +507,6 @@ struct SessionLogReadersParsingTests {
         #expect(records.contains { $0.sessionID == "defaulted" && $0.model == "claude-unknown" })
         #expect(records.allSatisfy { !$0.isPartial })
     }
-
-    // MARK: - OpenClaw
 
     @Test("OpenClaw reads the SQLite store, its session metadata and carried model changes")
     func openClawSQLite() throws {

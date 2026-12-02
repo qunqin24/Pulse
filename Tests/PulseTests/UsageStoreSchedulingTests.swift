@@ -9,8 +9,6 @@ import Testing
 @Suite("Usage store scheduling", .serialized)
 @MainActor
 struct UsageStoreSchedulingTests {
-    // MARK: - Fakes
-
     /// Time the store reads, moved by the test. A lock rather than an actor
     /// because the store takes a plain closure.
     final class TestClock: @unchecked Sendable {
@@ -130,8 +128,6 @@ struct UsageStoreSchedulingTests {
     /// a statement about something rather than about not having waited.
     private func settle() async { try? await Task.sleep(for: .milliseconds(150)) }
 
-    // MARK: - Who is asked
-
     @Test("A pass asks the accounts on the rail and no others")
     func disabledProvidersAreNotFetched() async {
         let services = FakeServices()
@@ -204,8 +200,6 @@ struct UsageStoreSchedulingTests {
         #expect(store.usage(for: extra.key).state == .live)
     }
 
-    // MARK: - A pass in flight
-
     @Test("A pass asked for while one is in flight is not run alongside it, and runs once after")
     func passInFlightIsNotDoubled() async {
         let gate = Gate()
@@ -276,8 +270,6 @@ struct UsageStoreSchedulingTests {
         // Four: the two passes. Not five: the account refresh is not run again.
         #expect(services.asks.all.count == 4)
     }
-
-    // MARK: - The watchdog
 
     @Test("Within the ceiling a pass is still in flight, and a new one waits")
     func insideTheCeiling() async {
@@ -363,8 +355,6 @@ struct UsageStoreSchedulingTests {
         #expect(store.usage(for: Self.cursor).state == .unavailable(.loading))
         #expect(!store.isRefreshing)
     }
-
-    // MARK: - Pacing
 
     @Test("Only the timer honours each account's cadence; anything else asks everyone")
     func dueOnlyIsTheTimers() async {

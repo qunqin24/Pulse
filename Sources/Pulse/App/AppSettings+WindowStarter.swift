@@ -1,11 +1,11 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-// The window starter (`WindowPrimer`, `WindowStarter`): which providers it acts
-// for, when, and what it last did. It is the one thing in Pulse that sends
-// anything on the reader's behalf, so everything here is **off or empty by
-// default** and is switched on only through Settings' confirmation. None of it
-// goes through `onChange` — `WindowPrimer` observes these itself.
+// The window starter (`WindowPrimer`, `WindowStarter`) is the one thing in
+// Pulse that sends anything on the reader's behalf, so everything here is
+// **off or empty by default** and is switched on only through Settings' risk
+// confirmation. None of it goes through `onChange`: `WindowPrimer` observes
+// these itself.
 
 extension AppSettings.Key {
     static let primedProviders = "settings.primedProviders"
@@ -50,9 +50,8 @@ extension AppSettings {
     /// The attempt that still decides whether an idle window may be started.
     ///
     /// One from before the switch was last turned on does not: turning it back
-    /// on, through the risk confirmation, is the reader asking for a fresh try.
-    /// Without this a failed attempt could only be cleared by a reset Pulse saw
-    /// coming, and the switch did nothing. "Last started" still shows it.
+    /// on is the reader asking for a fresh try. Otherwise a failed attempt could
+    /// only be cleared by a reset Pulse saw coming. "Last started" still shows it.
     func governingPrimerRun(for provider: Provider) -> (date: Date, outcome: WindowStarter.Outcome)? {
         guard let last = lastPrimerRun(for: provider) else { return nil }
         let armed = (defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double])?[provider.rawValue]

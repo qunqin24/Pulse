@@ -27,9 +27,7 @@ extension AppSettings.Default {
 
 extension AppSettings {
     /// **Still `onChange`**, which refreshes every provider, although the pin
-    /// is resolved at display time and fetches nothing different. Left as it
-    /// was: it is not a layout setting, and what the pin changes on the card is
-    /// not this file's to decide.
+    /// is resolved at display time and fetches nothing different.
     func pinnedWindowsChanged(from old: [String: String]) {
         guard pinnedWindows != old else { return }
         defaults.set(pinnedWindows, forKey: Key.pinnedWindows)
@@ -61,9 +59,8 @@ extension AppSettings {
         defaults.set(dockShowsAlertColor, forKey: Key.dockShowsAlertColor)
     }
 
-    /// Moves nothing in the frame: what is drawn inside the ring is decided
-    /// from the reading, and the second window is already in it. Re-places the
-    /// panel, which does no harm, and fetches nothing.
+    /// Moves nothing in the frame: the second window is already in the
+    /// reading. Re-places the panel, harmlessly, and fetches nothing.
     func showsSecondRingChanged(from old: Bool) {
         guard showsSecondRing != old else { return }
         defaults.set(showsSecondRing, forKey: Key.showsSecondRing)
@@ -74,8 +71,6 @@ extension AppSettings {
         guard animatesRingActivity != old else { return }
         defaults.set(animatesRingActivity, forKey: Key.animatesRingActivity)
     }
-
-    // MARK: - Stored directly, for readers without an `AppSettings`
 
     static func storedWindowClockDirection(in defaults: UserDefaults) -> WindowClockDirection {
         defaults.string(forKey: Key.windowClockDirection)
@@ -106,8 +101,6 @@ extension AppSettings {
         }
     }
 
-    // MARK: - Per-account accessors
-
     /// The window pinned for an account, if any.
     func pinnedWindow(for account: AccountKey) -> String? {
         pinnedWindows[account.id]
@@ -125,11 +118,9 @@ extension AppSettings {
     }
 
     func setRingTint(_ colour: Color?, for account: AccountKey) {
-        // A colour that will not convert to sRGB has no hex, and storing that
-        // nil would *remove* the key — silently putting the account back on
-        // Automatic and taking the colour row off the pane, which reads as the
-        // picker having refused to work. Keep whatever was chosen last
-        // instead; only an explicit nil clears it.
+        // A colour with no sRGB hex would store nil and *remove* the key,
+        // silently putting the account back on Automatic. Keep the last choice;
+        // only an explicit nil clears it.
         guard let colour else {
             var updated = ringTints
             updated[account.id] = nil

@@ -22,8 +22,6 @@ struct RecapInsights: Sendable {
     /// Saturday and Sunday.
     static func isWeekend(weekdayIndex: Int) -> Bool { weekdayIndex >= 5 }
 
-    // MARK: - Weekdays and weekends
-
     /// Tokens on an average day of each day of the week, Monday first: the
     /// total over how many of that day the period had (quiet ones included,
     /// none before the first record). Nil for a weekday the period has not had
@@ -96,8 +94,6 @@ struct RecapInsights: Sendable {
         recap.activeDays > 0 ? recap.tokens / recap.activeDays : nil
     }
 
-    // MARK: - Weeks
-
     /// A week of the period, Monday to Sunday, **clipped to the period**: the
     /// first and last may be short.
     struct Week: Equatable, Sendable {
@@ -128,8 +124,6 @@ struct RecapInsights: Sendable {
         for (index, week) in weeks.enumerated() where week.tokens > (best.map { weeks[$0].tokens } ?? 0) { best = index }
         return best
     }
-
-    // MARK: - Streak
 
     /// A run of days with work.
     struct Run: Equatable, Sendable {
@@ -192,8 +186,6 @@ struct RecapInsights: Sendable {
         return Chain(days: days, run: lower..<(lower + run.length), first: days[0], last: days[days.count - 1])
     }
 
-    // MARK: - Time of day
-
     /// The earliest hour from 05:00 on with any work: when the day usually
     /// starts, leaving the after-midnight tail to the night before. Nil where
     /// there is no hour shape or nothing from 05:00 on.
@@ -229,8 +221,6 @@ struct RecapInsights: Sendable {
         for index in 1..<quarters.count where quarters[index].tokens > quarters[best].tokens { best = index }
         return best
     }
-
-    // MARK: - Money
 
     /// Dollars per million tokens, over the tokens that had a price: with some
     /// unpriced the cost is a floor, and dividing it by every token would
@@ -302,8 +292,6 @@ struct RecapInsights: Sendable {
     func isMonthUnrecorded(_ index: Int) -> Bool {
         isMonthToCome(index) || isMonthBeforeRecords(index)
     }
-
-    // MARK: - Who worked when
 
     /// What one agent's strip shows for a day (or, in a year, a month).
     enum Mark: Equatable, Sendable {

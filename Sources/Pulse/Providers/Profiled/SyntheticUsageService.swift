@@ -44,8 +44,6 @@ enum SyntheticUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// One slot. Every field is optional because the three slots report
     /// different ones: the rolling lane counts down from `max`, the weekly
     /// lane states a percentage and a dollar figure, search counts requests.

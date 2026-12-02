@@ -99,14 +99,11 @@ enum LiteLLMUsageService {
         return parts?.url
     }
 
-    // MARK: - Reading the replies
-
     struct Identity: Equatable {
         let user: String?
         let team: String?
     }
 
-    /// A budget as LiteLLM keeps it on a user or a team.
     private struct Budget: Decodable {
         let userId: String?
         let teamId: String?
@@ -136,7 +133,6 @@ enum LiteLLMUsageService {
         let teamInfo: Budget?
     }
 
-    /// LiteLLM writes snake_case throughout.
     private static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

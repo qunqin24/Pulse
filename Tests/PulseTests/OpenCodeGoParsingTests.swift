@@ -30,8 +30,6 @@ struct OpenCodeGoParsingTests {
         return Calendar(identifier: .gregorian).date(from: components)!
     }
 
-    // MARK: - The three windows
-
     /// **The window the reply calls "rolling" is the five-hour one** — its own
     /// id keeps the reply's key so a pinned window still matches, but the
     /// `kind` is `.fiveHour`, not something rolling-shaped. `percent` is how
@@ -54,8 +52,6 @@ struct OpenCodeGoParsingTests {
         #expect(windows[2].resetsAt == Self.dateComponents(2026, 10, 1, 0))
     }
 
-    // MARK: - Missing fields
-
     /// A window with no `percent` at all draws nothing for that window — not
     /// a zero — while the windows that do report one are unaffected.
     @Test("A window with no percent is left out; the others are unaffected")
@@ -75,8 +71,6 @@ struct OpenCodeGoParsingTests {
         #expect(OpenCodeGoUsageService.windows(from: try Self.decode("{}")).isEmpty)
     }
 
-    // MARK: - Exhausted
-
     /// **The provider's own verdict, not the arithmetic.** A `status` other
     /// than `"ok"` is treated as spent even though `percent` here is only 8% —
     /// erring towards "you're blocked" is the safer way to be wrong.
@@ -94,8 +88,6 @@ struct OpenCodeGoParsingTests {
         let window = try #require(OpenCodeGoUsageService.windows(from: reply).first)
         #expect(!window.isExhausted)
     }
-
-    // MARK: - Unreadable reply
 
     /// The same decode `fetch()` relies on: a reply that fails to parse at all
     /// becomes `.unreadableReply` there. The HTTP status mapping (401 / 403 /

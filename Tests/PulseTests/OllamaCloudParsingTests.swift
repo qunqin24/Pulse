@@ -16,8 +16,6 @@ struct OllamaCloudParsingTests {
         return try Data(contentsOf: url)
     }
 
-    // MARK: - A normal page
-
     @Test("A normal page gives both windows, with their own resets")
     func normalPageGivesBothWindows() throws {
         let snapshot = try OllamaCloudPage.parse(try Self.page("ollama-page-normal"))
@@ -56,8 +54,6 @@ struct OllamaCloudParsingTests {
         #expect(!windows[1].isExhausted)
     }
 
-    // MARK: - Both windows are required
-
     /// A changed or partially rendered page must never turn the missing
     /// window into zero usage, and never silently omit a higher limit.
     @Test("A page missing one of the two windows is unreadable, not half-empty")
@@ -73,8 +69,6 @@ struct OllamaCloudParsingTests {
             try OllamaCloudPage.parse(try Self.page("ollama-page-changed"))
         }
     }
-
-    // MARK: - The page has changed shape
 
     @Test("A duplicated label is ambiguous and refused")
     func duplicatedLabelIsRefused() throws {
@@ -143,8 +137,6 @@ struct OllamaCloudParsingTests {
         #expect(throws: OllamaCloudError.invalidPage) { try OllamaCloudPage.parse(oversized) }
     }
 
-    // MARK: - HTTP and auth failure mapping
-
     private static func response(_ url: URL, status: Int, mimeType: String? = "text/html") -> HTTPURLResponse {
         HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: mimeType.map { ["Content-Type": $0] })!
     }
@@ -206,8 +198,6 @@ struct OllamaCloudParsingTests {
         let empty = await OllamaCloudUsageService(cookie: "").fetch()
         #expect(empty.state == .unavailable(.ollamaSessionMissing))
     }
-
-    // MARK: - The session cookie filter
 
     @Test("Analytics cookies are dropped, the recognized session names are kept")
     func normalizeDropsAnalytics() throws {

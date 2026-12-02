@@ -36,10 +36,6 @@ extension ServiceStatus {
         return components
     }
 
-    /// Every visible component in the page's order — rows of their own and
-    /// each group's members, the group's name as theirs — with its state now;
-    /// and whether the page shows an uptime figure. Nil when the feed doesn't
-    /// parse or shows nothing.
     static func incidentIOSummary(from data: Data) -> (components: [Component], showsUptime: Bool)? {
         guard let feed = try? JSONDecoder().decode(IncidentIOFeed.self, from: data) else { return nil }
 
@@ -67,7 +63,6 @@ extension ServiceStatus {
         return (components, feed.summary.displayUptimeMode != "chart_only")
     }
 
-    /// Each component's days and uptime from the impacts feed.
     static func incidentIOHistory(
         from data: Data,
         days: [DateInterval],
@@ -141,7 +136,6 @@ extension ServiceStatus {
             }
         }
 
-        /// A group, or a component on its own.
         struct Item: Decodable {
             let group: Group?
             let component: Member?

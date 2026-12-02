@@ -57,7 +57,6 @@ struct AppSettingsRemoveAccountTests {
             settings.setSplit(true, for: account)
         }
 
-        // Sanity: both accounts actually hold the values, before either is removed.
         #expect(settings.pinnedWindow(for: removed) == "weekly")
         #expect(settings.pinnedWindow(for: kept) == "weekly")
 

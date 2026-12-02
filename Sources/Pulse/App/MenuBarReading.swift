@@ -16,11 +16,11 @@ enum MenuBarStyle: String, CaseIterable, Sendable {
 /// What the menu bar item says when it shows usage: one account's ring.
 ///
 /// **The rail's own figure, not a new one.** An account contributes the limit
-/// its ring draws (`headlineWindow`, honouring a pinned limit), so the menu
-/// bar never disagrees with the ring it sums up. Left out of the percentage:
-/// a ring Pulse inferred — a balance measured against a watched peak or a
-/// typed budget — since the menu bar has no room to say "estimate". Such an
-/// account shows its money instead, as the rail does on "balance only".
+/// its ring draws (`headlineWindow`, honouring a pinned limit), so the menu bar
+/// never disagrees with the ring. A ring Pulse inferred (a balance against a
+/// watched peak or typed budget) is left out of the percentage, since the menu
+/// bar has no room to say "estimate"; such an account shows its money, as the
+/// rail does on "balance only".
 struct MenuBarReading: Equatable {
     let account: AccountKey
     /// The limit the figure is about. Nil when the account has none to show.

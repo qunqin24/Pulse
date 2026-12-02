@@ -16,9 +16,7 @@ import SQLite3
 /// modification date. A reader that cannot decode its store says so by
 /// producing no records rather than a zero.
 enum DatabaseReaderSupport {
-    // MARK: - Paths
 
-    /// A non-empty environment value, or nil.
     static func environment(_ key: String, _ environment: [String: String]) -> String? {
         guard let value = environment[key], !value.isEmpty else { return nil }
         return value
@@ -51,7 +49,6 @@ enum DatabaseReaderSupport {
         Self.environment("APPDATA", environment).map(Self.directory)
     }
 
-    /// The first candidate that exists, in the order given. Nil when none do.
     static func firstExisting(_ candidates: [URL]) -> URL? {
         candidates.first { FileManager.default.fileExists(atPath: $0.path) }
     }
@@ -78,8 +75,6 @@ enum DatabaseReaderSupport {
             .filter(Self.isDirectory)
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
-
-    // MARK: - Numbers
 
     /// A finite number, from a JSON number or a numeric string. A boolean is
     /// not a number. Nil when absent.
@@ -108,7 +103,6 @@ enum DatabaseReaderSupport {
         return count
     }
 
-    /// An integer column, or nil for NULL or an out-of-range value.
     static func intColumn(_ statement: OpaquePointer, _ column: Int32) -> Int? {
         guard sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
         let value = sqlite3_column_int64(statement, column)
@@ -116,7 +110,6 @@ enum DatabaseReaderSupport {
         return result
     }
 
-    /// A numeric column, or nil for NULL.
     static func numberColumn(_ statement: OpaquePointer, _ column: Int32) -> Double? {
         guard sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
         let value = sqlite3_column_double(statement, column)
@@ -132,8 +125,6 @@ enum DatabaseReaderSupport {
         }
         return names
     }
-
-    // MARK: - Time
 
     /// A numeric epoch in **seconds or milliseconds**.
     ///
@@ -189,8 +180,6 @@ enum DatabaseReaderSupport {
     static func stem(_ url: URL) -> String {
         url.deletingPathExtension().lastPathComponent
     }
-
-    // MARK: - Records
 
     /// A record from a reader, carrying the pieces the native builders added
     /// to this boundary.

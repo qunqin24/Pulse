@@ -47,8 +47,6 @@ enum RaycastAIUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// Raycast writes its amounts as numbers or as numeric strings.
     struct Amount: Decodable {
         let value: Double?

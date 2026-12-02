@@ -2,21 +2,16 @@
 import AppKit
 import SwiftUI
 
-/// Reports where the pointer is inside the panel, by sampling its position
-/// rather than by listening for enter/exit events.
+/// Reports where the pointer is inside the panel by sampling its position,
+/// never by enter/exit events.
 ///
-/// The location is given in the tracked view's own coordinates, with the
-/// origin at its top-left corner to match SwiftUI, or `nil` when the pointer
-/// is outside the panel altogether. Callers decide what counts as "still on
-/// the panel" — the window's frame is not a useful answer to that, because
-/// most of this panel is transparent space the content does not occupy.
+/// The point is in the tracked view's top-left space (as SwiftUI), or `nil`
+/// outside the panel. Callers decide what counts as "on the panel": most of
+/// the window is transparent, so its frame is no answer.
 ///
-/// Enter/exit events proved unusable for this. Views appearing, disappearing
-/// and animating under a stationary pointer fire spurious exits; acting on
-/// one closes the card, which puts the pointer back on a ring, which opens it
-/// again — an endless open/close loop. Sampling the pointer's actual position
-/// cannot be knocked out of sync by animation, by a view sliding underneath,
-/// or by an event that never arrives.
+/// Exit events are unusable here: views animating under a stationary pointer
+/// fire spurious exits, closing the card puts the pointer back on a ring,
+/// which reopens it, in a loop. See Docs/ui/input.md.
 ///
 /// Attach as a background of a view that fills the panel.
 struct PanelPointerWatcher: NSViewRepresentable {
@@ -43,12 +38,8 @@ struct PanelPointerWatcher: NSViewRepresentable {
     final class WatcherView: NSView {
         var onChange: ((CGPoint?) -> Void)?
 
-        /// Matches SwiftUI's top-left origin, so the reported point can be
-        /// compared against SwiftUI frames without flipping it first.
         override var isFlipped: Bool { true }
 
-        /// Fast enough to feel immediate when the pointer leaves, slow enough
-        /// to be free.
         private static let interval: TimeInterval = 0.15
 
         private var timer: Timer?
@@ -93,8 +84,7 @@ struct PanelPointerWatcher: NSViewRepresentable {
             guard window != nil else { return }
             let point = currentPoint()
 
-            // Only speak up when something actually changed, so a resting
-            // pointer doesn't churn SwiftUI state six times a second.
+            // A resting pointer must not churn SwiftUI state every tick.
             if let lastReported, Self.isSame(lastReported, point) { return }
 
             lastReported = point
@@ -123,12 +113,10 @@ final class PointerProbe {
 
     /// Has the next sample report the pointer even if it has not moved.
     ///
-    /// **Samples are deduplicated, so something that opens the panel by
-    /// another path has to ask for one.** A card or the rail opened by a
-    /// tracking area's enter that arrives late — behind a busy main thread,
-    /// or from a ring crossed between two samples — lands after the sampler
-    /// has already reported the pointer gone. Every later sample is that
-    /// same "gone", so nothing reported it again and the card stayed open
-    /// until the pointer came back and left once more.
+    /// **Samples are deduplicated, so whatever opens the panel by another path
+    /// must call this.** A tracking-area enter that arrives late (busy main
+    /// thread, ring crossed between samples) lands after the sampler already
+    /// reported "gone"; every later sample is the same "gone", so the card
+    /// stayed open until the pointer came back and left again.
     func reportAgain() { view?.reportAgain() }
 }

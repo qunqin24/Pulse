@@ -62,8 +62,6 @@ enum GitKrakenUsageService {
         return String(words[0])
     }
 
-    // MARK: - Reading the reply
-
     struct Quota: Decodable {
         let used: Double?
         let limit: Double?

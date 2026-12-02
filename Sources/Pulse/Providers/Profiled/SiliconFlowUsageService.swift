@@ -50,8 +50,6 @@ enum SiliconFlowUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// `{ code, message, status, data: { balance, chargeBalance, totalBalance,
     /// status, … } }`. The money is written as strings; a number is read too.
     private struct Reply: Decodable {

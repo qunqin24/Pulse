@@ -63,6 +63,7 @@ final class RecapWindowModel {
         return current.timeIntervalSince(loadedAt) > Self.freshFor
             || !Recap.calendar.isDate(loadedAt, inSameDayAs: current)
     }
+
     /// Whether the window is on screen. Nothing is read, and a change of the
     /// Token spend switch starts nothing, while it is not.
     private var isOpen = false
@@ -91,8 +92,6 @@ final class RecapWindowModel {
         phase = settings.readsTokenSpend ? .loading : .needsReading
         period = RecapPeriods.defaultMonth(earliest: nil, now: now())
     }
-
-    // MARK: - Periods
 
     var kind: Recap.Period.Kind { period.kind }
 
@@ -142,8 +141,6 @@ final class RecapWindowModel {
         guard next != kind else { return }
         select(RecapPeriods.switched(period, to: next, earliest: earliest, now: now()))
     }
-
-    // MARK: - Window lifecycle
 
     /// The window is on screen, optionally on a named period. Starts the read
     /// if there is none.
@@ -281,8 +278,6 @@ final class RecapWindowModel {
             self.buildTask = nil
         }
     }
-
-    // MARK: - What is drawn
 
     /// The cards for the recap on screen, with the price and the privacy
     /// switch as they stand. Nil while there is no recap.

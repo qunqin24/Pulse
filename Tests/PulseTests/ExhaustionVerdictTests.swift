@@ -24,8 +24,6 @@ struct ExhaustionVerdictTests {
                       plan: nil, creditBalance: nil)
     }
 
-    // MARK: - The readers that know
-
     @Test("TrustedRouter: an alert-only limit at zero is full, not spent, on the ring and in notifications")
     func trustedRouterAlertOnly() throws {
         let context = ProfileContext(provider: .trustedRouter, credential: "key", serverAddress: nil)
@@ -86,8 +84,6 @@ struct ExhaustionVerdictTests {
         #expect(!UsageTint.isSpent(rewards))
         #expect(!Self.alerts(for: usage).contains(.spent))
     }
-
-    // MARK: - Everyone else
 
     @Test("A provider that states no verdict: 100% is spent, as it always was")
     func silentProviderUnchanged() {

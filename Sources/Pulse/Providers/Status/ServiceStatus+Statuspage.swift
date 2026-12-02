@@ -42,7 +42,6 @@ extension ServiceStatus {
         return components.isEmpty ? nil : components
     }
 
-    /// Each component's days, colours and uptime from the uptime showcase.
     static func statuspageHistory(from data: Data, applyingTo components: [Component]) -> [Component] {
         guard let showcase = try? JSONDecoder().decode(StatuspageShowcase.self, from: data) else { return components }
 
@@ -52,7 +51,6 @@ extension ServiceStatus {
 
             var days = timeline.days.compactMap { day -> Day? in
                 guard let date = dayComponents(day.date) else { return nil }
-                // Same-format dates compare as text.
                 if let started, day.date < started { return Day(date: date, state: nil) }
                 let state: State = (day.outages?.m ?? 0) > 0 ? .fullOutage
                     : (day.outages?.p ?? 0) > 0 ? .partialOutage

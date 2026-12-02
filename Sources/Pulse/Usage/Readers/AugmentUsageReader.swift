@@ -35,8 +35,6 @@ enum AugmentUsageReader {
             guard let turns = session["chatHistory"] as? [[String: Any]] else { continue }
 
             for (index, turn) in turns.enumerated() {
-                // `completed` must be exactly true; absent or false is not a
-                // finished turn.
                 guard (turn["completed"] as? Bool) == true else { continue }
                 guard let exchange = AgentLogIO.object(turn["exchange"]) else { continue }
                 guard

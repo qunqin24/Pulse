@@ -70,8 +70,6 @@ enum AlibabaTokenPlanUsageService {
         return context.unavailable(firstReason ?? .unreadableReply)
     }
 
-    // MARK: - The CLI
-
     /// A GUI app inherits almost no `PATH`, so the usual install locations are
     /// checked by hand, as `VolcengineUsageService.locateArkcli` does.
     static func locateCLI() -> URL? {
@@ -137,8 +135,6 @@ enum AlibabaTokenPlanUsageService {
         let text = stderr.lowercased()
         return phrases.contains(where: text.contains) ? .localLoginExpired : .unreadableReply
     }
-
-    // MARK: - Reading the output
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data),

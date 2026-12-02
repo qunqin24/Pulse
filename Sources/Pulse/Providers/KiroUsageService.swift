@@ -98,9 +98,8 @@ struct KiroUsageService: Sendable {
         }
     }
 
-    /// Kiro's resource type is the pool's provider-owned identity. Array
-    /// position is not: the CLI may reorder pools or insert a new one without
-    /// changing the allowance a saved pin or alert record refers to.
+    /// Resource type is the pool's identity; array position is not, as the CLI
+    /// may reorder pools without changing what a saved pin or alert refers to.
     private static func stableIDComponent(_ value: String?) -> String? {
         guard let value else { return nil }
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)

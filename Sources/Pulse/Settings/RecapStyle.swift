@@ -57,8 +57,6 @@ extension Font {
     }
 }
 
-// MARK: - Text pieces
-
 /// Marks the words in a localized sentence that the card sets apart.
 ///
 /// A translated sentence puts its numbers wherever that language wants them,
@@ -209,8 +207,6 @@ struct RecapPill<Content: View>: View {
     }
 }
 
-// MARK: - Containers
-
 /// A white card with a hairline, or an ink one.
 struct RecapBox<Content: View>: View {
     var dark = false
@@ -288,8 +284,6 @@ struct RecapStoryPage<Content: View>: View {
         .background(RecapColor.paper)
     }
 }
-
-// MARK: - Marks and glyphs
 
 /// The Pulse mark on its ink tile: the stem in paper, the bowl in lime, drawn
 /// from `AppIcon/pulse-mark.svg`'s path.

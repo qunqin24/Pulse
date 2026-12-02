@@ -27,7 +27,6 @@ struct FluffyDetail: Equatable, Sendable {
         self.fineSockets = fineSockets
     }
 
-    /// At `scale` device pixels per viewBox unit.
     init(scale: Double) {
         let detail = min(1, scale / Self.fullDetail)
         shells = max(2, Int((Double(Self.shellsInFull) * detail).rounded(.up)))
@@ -62,7 +61,6 @@ struct FluffyLook: Equatable, Sendable {
     var ink: SIMD3<UInt8>
     var eyes: [FluffyEye]
 
-    /// `#rrggbb` as bytes.
     static func bytes(hex: String) -> SIMD3<UInt8>? {
         guard let ink = RobotInk(hex: hex) else { return nil }
         let byte = { (value: Double) in UInt8(max(0, min(255, (value * 255).rounded()))) }
@@ -117,7 +115,6 @@ final class FluffyGeometry: @unchecked Sendable {
         (fineSockets || !detail.fineSockets) && strandPasses >= detail.strandPasses
     }
 
-    /// GPU memory held, bytes.
     var bytes: Int { surface.length + indices.length + (roots?.length ?? 0) }
 }
 
@@ -307,8 +304,6 @@ final class FluffyRenderer: @unchecked Sendable {
         self.sampleCount = sampleCount
     }
 
-    // MARK: - Meshes
-
     /// Uploads what `detail` draws of a mesh `buildMesh` made: the coarse
     /// surface or the one refined round the eyes, and the strands' first
     /// passes. Copies out of the script's typed arrays, which may go after.
@@ -343,9 +338,6 @@ final class FluffyRenderer: @unchecked Sendable {
         )
     }
 
-    // MARK: - Drawing
-
-    /// Lets go of what a drawing last rendered.
     func forget(key: String) {
         shown[key] = nil
     }
@@ -559,7 +551,6 @@ private struct FluffyUniforms {
 
 /// A mesh as `buildMesh` returns it, copied out of JavaScriptCore.
 struct FluffyMeshArrays: Sendable {
-    /// Position and normal per vertex.
     var vertices: [Float]
     var indices: [UInt32]
     /// Position, normal and two random numbers per root, pass by pass.

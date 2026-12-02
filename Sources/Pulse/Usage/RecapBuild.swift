@@ -225,8 +225,6 @@ extension Recap {
         let recordsBegin = firstRecord.flatMap { $0 > start && $0 < end ? $0 : nil }
         let inSpan: (Date) -> Bool = { $0 >= start && $0 < end }
 
-        // MARK: The previous period, as long as this one has run.
-
         // A running period against the same number of days of the one before
         // (capped at its end: March 29 has no February 29); a finished one
         // against the whole of it. Either way the days are kept, and the
@@ -247,8 +245,6 @@ extension Recap {
                 }
             }
         }
-
-        // MARK: Days and months
 
         let days = summary.days.map { day in
             Day(date: day.date, tokens: day.tokens, cost: Self.cost(day.cost, tokens: day.tokens, unpriced: day.unpricedTokens))
@@ -274,8 +270,6 @@ extension Recap {
         // The earliest of the heaviest days: a tie is not a later day's.
         var busiest: Day?
         for day in days where day.tokens > (busiest?.tokens ?? 0) { busiest = day }
-
-        // MARK: Time of day
 
         // Read from the tools that record a time of day. A tool with only
         // session- or report-level timing would put its work at invented
@@ -305,8 +299,6 @@ extension Recap {
             peakHour = best
             lateShare = Double(Self.lateHours.reduce(0) { $0 + hours[$1] }) / Double(hourTotal)
         }
-
-        // MARK: Per ledger: late nights, cache, per-model money
 
         let contributing = summary.agents.map(\.agent)
         var lookup = ModelPriceLookup(prices)
@@ -359,8 +351,6 @@ extension Recap {
 
         let cacheInput = cacheTally.input + cacheTally.cacheWrite + cacheTally.cacheRead
         let cacheHitRate = cacheInput == 0 ? nil : Double(cacheTally.cacheRead) / Double(cacheInput)
-
-        // MARK: Shares
 
         let tokens = summary.tokens
         func share(_ part: Int) -> Double { tokens > 0 ? min(Double(part) / Double(tokens), 1) : 0 }

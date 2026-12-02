@@ -23,8 +23,6 @@ struct MiniMaxParsingTests {
         return MiniMaxUsageService.windows(from: payload, provider: provider)
     }
 
-    // MARK: - A normal reply
-
     @Test("A normal reply gives the plan two windows, shortest first")
     func normalReplyGivesTwoWindows() throws {
         let windows = try Self.windows("minimax-normal")
@@ -49,9 +47,7 @@ struct MiniMaxParsingTests {
         let general = try #require(windows.first { $0.id == "minimax.general.interval" })
         let weekly = try #require(windows.first { $0.id == "minimax.general.weekly" })
 
-        // "96" arrived as a JSON string.
         #expect(abs(general.usedFraction - 0.04) < 0.000_001)
-        // 75 arrived as a JSON number.
         #expect(abs(weekly.usedFraction - 0.25) < 0.000_001)
     }
 
@@ -91,8 +87,6 @@ struct MiniMaxParsingTests {
         #expect(!windows.contains { $0.scope == "video" })
     }
 
-    // MARK: - The older endpoint's counts, and the unwrapped payload
-
     /// `current_interval_usage_count` is the quota that is **left**, despite
     /// its name — reading it as a spend would invert every figure on the
     /// card. It is the fallback the older endpoint uses in place of a
@@ -113,8 +107,6 @@ struct MiniMaxParsingTests {
         let payload = MiniMaxUsageService.payload(from: root)
         #expect(payload["model_remains"] != nil)
     }
-
-    // MARK: - The service's own verdict
 
     @Test("Status zero is no problem at all")
     func statusZeroIsNoProblem() {
@@ -141,8 +133,6 @@ struct MiniMaxParsingTests {
         )
         #expect(verdict == .apiKeyRefused)
     }
-
-    // MARK: - Plan name and credit balance
 
     @Test("The plan name is the first of several fields that carries one")
     func planNameIsFirstFieldThatCarriesOne() {
@@ -180,8 +170,6 @@ struct MiniMaxParsingTests {
         #expect(MiniMaxUsageService.balance([:], of: ["points_balance"]) == nil)
     }
 
-    // MARK: - Two sites, one provider
-
     @Test("Each site asks its own host and keeps its own key; minimax.io keeps the key that was always there")
     func sites() {
         #expect(MiniMaxSite.international.apiHost == "https://api.minimax.io")
@@ -190,8 +178,6 @@ struct MiniMaxParsingTests {
         #expect(MiniMaxSite.china.keySlot != nil)
         #expect(Provider(rawValue: "minimaxCN") == nil)
     }
-
-    // MARK: - Unreadable
 
     @Test("A reply with no model_remains at all produces no windows")
     func noModelRemainsProducesNoWindows() {

@@ -2,10 +2,7 @@
 import Foundation
 import ServiceManagement
 
-/// Starting Pulse when the user logs in.
-///
-/// Two routes, for the same reason the usage services have two: the modern one
-/// is better but doesn't always apply.
+/// Starting Pulse when the user logs in, by one of two routes.
 ///
 /// - `SMAppService.mainApp` is the supported API and the one System Settings
 ///   shows under Login Items, but it only works for an app in a real `.app`
@@ -65,9 +62,8 @@ enum LoginItem {
 
     /// Turns it on the first time Pulse runs, and never again.
     ///
-    /// The flag is what stops this from fighting the user: switching it off —
-    /// here or in System Settings — has to stick, so "on by default" can only
-    /// ever be a decision taken once.
+    /// The flag stops this from fighting the user: switching it off, here or in
+    /// System Settings, has to stick.
     static func applyDefaultOnFirstRun() {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: Key.decided) else { return }
@@ -78,11 +74,10 @@ enum LoginItem {
     /// Hands a launch agent over to the supported route once there is a bundle
     /// to register.
     ///
-    /// A build that has become an app bundle leaves its old agent behind, still
-    /// naming the loose binary — so at the next login launchd starts the old
-    /// build *and* `SMAppService` starts the new one, and there are two Pulses
-    /// on screen. The agent existing is proof it was switched on, so the answer
-    /// is to move that decision across rather than to drop it.
+    /// A build that became an app bundle leaves its old agent behind, naming the
+    /// loose binary, so at login launchd starts the old build *and*
+    /// `SMAppService` the new one. The agent existing proves it was switched on,
+    /// so that decision is moved across, not dropped.
     static func adoptBundleIfNeeded() {
         guard usesAppService, FileManager.default.fileExists(atPath: agentURL.path) else { return }
 
@@ -105,8 +100,6 @@ enum LoginItem {
 
         _ = writeAgent()
     }
-
-    // MARK: - The launch agent
 
     private static let label = "com.pulse.launch-at-login"
 

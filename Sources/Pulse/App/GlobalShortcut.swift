@@ -5,13 +5,11 @@ import Carbon.HIToolbox
 /// A key combination Pulse answers to from anywhere, not only while it is the
 /// active application.
 ///
-/// Stored rather than hardcoded, and unset until someone sets one: a default
-/// combination is a key taken out of every other app's hands on behalf of a
-/// person who never asked for it, and there is no combination free enough to
-/// take that way.
+/// Unset until someone sets one: a default combination takes a key out of
+/// every other app's hands for a person who never asked, and no combination is
+/// free enough to take that way.
 struct GlobalShortcut: Equatable, Hashable, Sendable {
-    /// The virtual key code, which is a position on the keyboard rather than a
-    /// character — the same physical key on every layout.
+    /// The virtual key code: a position on the keyboard, not a character.
     let keyCode: UInt16
     /// `NSEvent.ModifierFlags` raw bits, already filtered to the four this can
     /// register. Kept as bits so the whole value stays `Sendable` and can be
@@ -25,11 +23,9 @@ struct GlobalShortcut: Equatable, Hashable, Sendable {
 
     /// At least one of these has to be in it.
     ///
-    /// Shift alone is not a modifier for this purpose — `⇧P` would take the
-    /// letter P away from every text field on the Mac, which is a bug report
-    /// from someone who cannot type their own name. Bare keys are refused for
-    /// the same reason, function keys included: F1 already belongs to the
-    /// display's brightness.
+    /// Shift alone does not count: `⇧P` would take the letter P from every text
+    /// field on the Mac. Bare keys are refused for the same reason, function
+    /// keys included (F1 already belongs to the display's brightness).
     static let required: NSEvent.ModifierFlags = [.command, .option, .control]
 
     /// Nil when the combination is not one Pulse is willing to take.
@@ -39,8 +35,6 @@ struct GlobalShortcut: Equatable, Hashable, Sendable {
         self.keyCode = keyCode
         self.modifierBits = kept.rawValue
     }
-
-    // MARK: - Storage
 
     var storage: String { "\(keyCode):\(modifierBits)" }
 
@@ -56,13 +50,10 @@ struct GlobalShortcut: Equatable, Hashable, Sendable {
         self.init(keyCode: keyCode, modifiers: NSEvent.ModifierFlags(rawValue: bits))
     }
 
-    // MARK: - Display
-
     /// The combination as macOS writes it: modifiers in the system's own order,
     /// then the key.
     ///
-    /// Not localized, and deliberately: these are symbols, not words, and they
-    /// are the same on a keyboard in any language.
+    /// Not localized: symbols, the same on a keyboard in any language.
     var display: String {
         Self.modifierSymbols(modifiers) + Self.label(for: keyCode)
     }
@@ -82,10 +73,8 @@ struct GlobalShortcut: Equatable, Hashable, Sendable {
     /// The key's own label.
     ///
     /// A table rather than `UCKeyTranslate`, because what belongs here is what
-    /// is *printed on the key* — and the two disagree for every key that
-    /// carries a symbol instead of a character. An unlisted code falls back to
-    /// its number, which is ugly but honest: better a combination the reader
-    /// cannot name than one shown as some other key.
+    /// is *printed on the key*, which differs for keys carrying a symbol. An
+    /// unlisted code falls back to its number rather than showing another key.
     static func label(for keyCode: UInt16) -> String {
         if let name = names[Int(keyCode)] { return name }
         return "#\(keyCode)"
@@ -125,8 +114,6 @@ struct GlobalShortcut: Equatable, Hashable, Sendable {
     static let escapeKeyCode = UInt16(kVK_Escape)
     static let clearKeyCodes: Set<UInt16> = [UInt16(kVK_Delete), UInt16(kVK_ForwardDelete)]
 
-    // MARK: - Carbon
-
     /// The same four modifiers in the bits `RegisterEventHotKey` wants.
     var carbonModifiers: UInt32 {
         var value: UInt32 = 0
@@ -140,56 +127,47 @@ struct GlobalShortcut: Equatable, Hashable, Sendable {
 
 /// Holds Pulse's global shortcuts registered with the window server.
 ///
-/// `RegisterEventHotKey` rather than an event tap: a tap that sees other apps'
-/// keystrokes needs Accessibility permission, and asking for the right to
-/// watch everything typed on the Mac in order to open a settings window is not
-/// a trade worth offering. Hot keys need no permission at all, and the window
-/// server never tells Pulse about any key but the ones it asked for.
+/// `RegisterEventHotKey` rather than an event tap: a tap needs Accessibility
+/// permission, too much to ask for opening a settings window. Hot keys need
+/// none, and the window server reports only the keys Pulse asked for.
 @MainActor
 @Observable
 final class GlobalShortcutMonitor {
     /// What a shortcut can be bound to. The raw value is the id the window
-    /// server hands back, so these numbers are part of nothing persisted and
-    /// may change freely.
+    /// server hands back; nothing persisted uses it.
     enum Action: UInt32, CaseIterable, Sendable {
         case openSettings = 1
         case togglePanel = 2
     }
 
-    /// Combinations the window server refused, which is almost always another
-    /// app holding the same keys. Read by settings, which is the only place
-    /// that can say so — a shortcut that quietly does nothing is worse than no
-    /// shortcut, because the reader blames the feature rather than the clash.
+    /// Combinations the window server refused, almost always another app holding
+    /// the same keys. Settings reports it: a shortcut that quietly does nothing
+    /// is worse than none, because the reader blames the feature.
     private(set) var unavailable: Set<Action> = []
 
     private var handlers: [Action: () -> Void] = [:]
     private var registered: [Action: (shortcut: GlobalShortcut, reference: EventHotKeyRef)] = [:]
     private var eventHandler: EventHandlerRef?
 
-    /// Called after a complete pair of registrations has been applied. The
-    /// app shell uses this to keep one visible way back into Pulse: a shortcut
-    /// stored in Settings is not an entry point if the window server refused
-    /// it.
+    /// Called after a complete pair of registrations has been applied, so the
+    /// app shell can keep one visible way back into Pulse.
     var onRegistrationChange: (() -> Void)?
 
-    /// Whether either action can currently bring a hidden interface back.
-    /// Stored combinations are deliberately not enough; `registered` is the
-    /// window server's answer, including conflicts with another app.
+    /// Whether either action can currently bring a hidden interface back. Uses
+    /// `registered`, the window server's answer, not the stored combinations.
     var hasRegisteredEntryPoint: Bool {
         registered[.openSettings] != nil || registered[.togglePanel] != nil
     }
 
-    /// Four characters the window server uses to tell one app's hot keys from
-    /// another's: 'PULS'.
+    /// 'PULS', how the window server tells this app's hot keys apart.
     private static let signature: OSType = 0x5055_4C53
 
     func on(_ action: Action, run handler: @escaping () -> Void) {
         handlers[action] = handler
     }
 
-    /// Brings the registrations in line with what is stored. Safe to call as
-    /// often as anything changes: a shortcut that has not moved is left alone
-    /// rather than unregistered and registered again.
+    /// Brings the registrations in line with what is stored; an unmoved shortcut
+    /// is left alone.
     func apply(_ settings: AppSettings) {
         update(.openSettings, to: settings.openSettingsShortcut)
         update(.togglePanel, to: settings.togglePanelShortcut)
@@ -238,9 +216,8 @@ final class GlobalShortcutMonitor {
             eventKind: UInt32(kEventHotKeyPressed)
         )
 
-        // Unretained: the monitor outlives the handler — it is owned by the
-        // app delegate for the life of the process — and retaining it here
-        // would be a cycle nothing breaks.
+        // Unretained: the delegate owns the monitor for the life of the process,
+        // and retaining it here would be an unbroken cycle.
         InstallEventHandler(
             GetEventDispatcherTarget(),
             { _, event, context in

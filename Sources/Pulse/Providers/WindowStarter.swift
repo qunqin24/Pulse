@@ -4,43 +4,33 @@ import Foundation
 /// Sends one "hi" through a provider's own command-line tool, so a usage
 /// window that only starts counting at the first message starts now.
 ///
-/// **Why this exists.** Claude Code's five-hour window, and Codex's windows,
-/// start at the first message after a reset, not at the reset. Somebody who
-/// comes back three hours after a reset starts a fresh five hours then, and
-/// waits all of it out if they run dry — where a window started at the reset
-/// would already be three hours through. `WindowPrimer` decides when; this
-/// only sends.
+/// **Why this exists.** Claude Code's five-hour window and Codex's windows
+/// start at the first message after a reset, not at the reset; someone back
+/// three hours later waits out a full fresh window. `WindowPrimer` decides
+/// when; this only sends.
 ///
-/// **The cheapest thing that counts, and nothing kept.** The smallest model,
-/// no tools, no MCP servers, none of the user's hooks or settings, run in an
-/// empty folder of Pulse's own, and told not to save the session — so no
-/// transcript is written, nothing appears in the tool's history, and Pulse's
-/// own spend figures never see it. Pulse holds no credential for this: each
-/// tool uses the login it already has.
+/// **The cheapest thing that counts, and nothing kept**: smallest model, no
+/// tools, MCP servers, hooks or settings, an empty folder of Pulse's own, and
+/// no saved session, so no transcript, no history entry, and Pulse's spend
+/// figures never see it. Each tool uses its own login.
 enum WindowStarter {
     static let prompt = "hi"
 
     enum Outcome: String, Equatable, Sendable {
         case sent
-        /// The tool is not installed anywhere Pulse looks.
         case toolMissing
-        /// It ran and failed — signed out, offline, a model gone.
         case failed
         case timedOut
     }
 
-    /// Where the tools are run from: empty, and Pulse's own, so no project's
-    /// settings or instructions are picked up.
+    /// Empty and Pulse's own, so no project's settings are picked up.
     static var folder: URL { PulseStorage.directory.appending(path: "Window starter") }
 
-    /// A message takes seconds; a tool stuck on a prompt nobody will answer
-    /// must not hold anything up for longer than this.
+    /// A tool stuck on an unanswered prompt must not hold anything up longer.
     static let deadline: TimeInterval = 120
 
-    /// `claude -p` with Haiku, and with everything that could do more than
-    /// answer "hi" turned off. `--setting-sources project` loads only the
-    /// empty folder's settings, which is to say none: the user's own hooks —
-    /// sounds, notifications, Pulse's own status line — do not run for this.
+    /// `--setting-sources project` loads only the empty folder's settings (none),
+    /// so the user's hooks (sounds, notifications, Pulse's status line) do not run.
     static func claudeArguments() -> [String] {
         [
             "-p", prompt,
@@ -52,9 +42,7 @@ enum WindowStarter {
         ]
     }
 
-    /// `codex exec`, ephemeral, read-only, in Pulse's folder, at the lowest
-    /// reasoning effort — and with `model` when one cheaper than the default
-    /// was found (`cheapestCodexModel`).
+    /// With `model` when one cheaper than the default was found (`cheapestCodexModel`).
     static func codexArguments(model: String?, folder: URL) -> [String] {
         var arguments = [
             "exec",
@@ -68,11 +56,9 @@ enum WindowStarter {
         return arguments + [prompt]
     }
 
-    /// The cheapest model in Codex's own list: one named Luna — the fast,
-    /// efficient tier at the time of writing — else one described as fast,
-    /// efficient or mini. Nil keeps the account's default, which still costs
-    /// next to nothing for one word. Read from the list each time rather than
-    /// written down here, because OpenAI renames these.
+    /// One named Luna (the fast tier at the time of writing), else one described
+    /// as fast, efficient or mini; nil keeps the default. Read from the list each
+    /// time because OpenAI renames these.
     static func cheapestCodexModel(in reply: Data) -> String? {
         guard let root = try? JSONSerialization.jsonObject(with: reply) as? [String: Any],
               let models = (root["data"] as? [[String: Any]]) ?? ((root["result"] as? [String: Any])?["data"] as? [[String: Any]])
@@ -111,17 +97,15 @@ enum WindowStarter {
         }
     }
 
-    /// The folder Claude Code keeps for a working directory: the path with
-    /// everything but letters and digits turned into dashes.
+    /// The path with everything but letters and digits turned into dashes.
     static func claudeProjectFolder(for directory: URL, home: String) -> URL {
         let name = String(directory.path.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" })
         return URL(fileURLWithPath: home).appending(path: ".claude/projects").appending(path: name)
     }
 
-    /// Claude Code makes a project folder for the starter's directory even
-    /// when told not to keep the session — empty, but listed with the user's
-    /// real ones. Removed when it holds no file at all; anything with a file
-    /// in it is left exactly as it is.
+    /// Claude Code makes a project folder even when told not to keep the
+    /// session, listed beside the user's real ones. Removed only when it holds
+    /// no file.
     private static func removeEmptyClaudeProject(home: String) {
         let project = claudeProjectFolder(for: folder, home: home)
         let fileManager = FileManager.default

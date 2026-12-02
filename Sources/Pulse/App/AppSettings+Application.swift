@@ -1,12 +1,10 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-// The app's own shell: the menu bar item, the Dock icon the settings window
-// brings, the two global shortcuts, the interface language and the currency
-// estimates are shown in. None of it is a reading, so none of it asks the
-// usage loop to do anything — except the language, whose strings are on
-// screen in the panel as well. The currency redraws the panel through
-// `moneyIdentity` and fetches nothing but the day's rates.
+// The app's own shell: menu bar item, Dock icon, global shortcuts, language and
+// display currency. None of it is a reading, so only the language (whose
+// strings are in the panel too) calls `onChange`. The currency redraws the
+// panel through `moneyIdentity` and fetches nothing but the day's rates.
 
 extension AppSettings.Key {
     static let hidesMenuBarIcon = "settings.hidesMenuBarIcon"
@@ -123,9 +121,8 @@ extension AppSettings {
         return "\(code)-\(manualExchangeRates[code] ?? 0)-\(exchangeRates?.rates[code] ?? 0)"
     }
 
-    /// Puts the stored language into effect. Deliberately not done in `init`:
-    /// that would let any throwaway instance — a SwiftUI preview, say — reset
-    /// the language the app is actually running in.
+    /// Puts the stored language into effect. Not done in `init`, so a throwaway
+    /// instance (a SwiftUI preview) cannot reset the running app's language.
     func applyLanguage() {
         LocalizationSource.use(language)
     }

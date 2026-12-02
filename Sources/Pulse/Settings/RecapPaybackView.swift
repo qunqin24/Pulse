@@ -47,8 +47,6 @@ struct RecapPaybackView: View {
         }
     }
 
-    // MARK: The figure
-
     /// The size that keeps a figure of `text` inside `available`, from digits
     /// that are about 0.56 em wide (tracking included) and signs about half that.
     private func fitted(_ text: String, base: CGFloat, available: CGFloat) -> CGFloat {
@@ -94,8 +92,6 @@ struct RecapPaybackView: View {
                 .padding(.top, 34)
         }
     }
-
-    // MARK: The ruler
 
     /// The models that have money, dearest first.
     private var pricedModels: [Recap.ModelShare] {
@@ -178,8 +174,6 @@ struct RecapPaybackView: View {
         .frame(width: width, height: 44, alignment: .topLeading)
     }
 
-    // MARK: Tiles
-
     @ViewBuilder
     private var tiles: some View {
         let saved = deck.cacheSavings
@@ -236,8 +230,6 @@ struct RecapPaybackView: View {
         }
     }
 
-    // MARK: The cache
-
     @ViewBuilder
     private var cache: some View {
         if let saved = deck.cacheSavings, let cost = recap.cost, cost > 0 {
@@ -279,8 +271,6 @@ struct RecapPaybackView: View {
         }
     }
 
-    // MARK: Models
-
     @ViewBuilder
     private var models: some View {
         let rows = Array(pricedModels.prefix(5))
@@ -319,8 +309,6 @@ struct RecapPaybackView: View {
             }
         }
     }
-
-    // MARK: Days or months
 
     @ViewBuilder
     private var daily: some View {
@@ -382,8 +370,6 @@ struct RecapPaybackView: View {
         }
         .frame(height: 18)
     }
-
-    // MARK: Footnotes
 
     private var footnotes: some View {
         VStack(alignment: .leading, spacing: 4) {

@@ -11,8 +11,6 @@ import Testing
 /// `_<origin>\0<encoded name>`, values carrying their own encoding byte.
 @Suite("Chromium localStorage")
 struct ChromiumLocalStorageTests {
-    // MARK: - Building a store
-
     /// One log record: four bytes of checksum this reader does not verify, the
     /// payload length, and the fragment type — 1 being "a whole record".
     private static func record(_ payload: [UInt8], type: UInt8 = 1) -> [UInt8] {
@@ -64,8 +62,6 @@ struct ChromiumLocalStorageTests {
         try Data(log).write(to: directory.appending(path: "000003.log"))
         return directory
     }
-
-    // MARK: - Building a table, and lengths that do not fit
 
     /// The bytes of a varint, for values that do not fit an `Int`.
     private static func varint64(_ value: UInt64) -> [UInt8] {
@@ -173,8 +169,6 @@ struct ChromiumLocalStorageTests {
         return Data(file)
     }
 
-    // MARK: - The log
-
     @Test("One origin's entries, and nobody else's")
     func readsOneOrigin() throws {
         let log = Self.record(Self.batch(sequence: 1, [
@@ -250,8 +244,6 @@ struct ChromiumLocalStorageTests {
         #expect(values == ["first": "1", "second": "2"])
     }
 
-    // MARK: - How text is stored
-
     @Test("One byte per character, or UTF-16")
     func bothEncodingsAreRead() {
         #expect(ChromiumLocalStorage.text([1] + Array("plain".utf8)) == "plain")
@@ -264,8 +256,6 @@ struct ChromiumLocalStorageTests {
         // A marker this reader does not know is a format that has moved on.
         #expect(ChromiumLocalStorage.text([9, 0x41]) == nil)
     }
-
-    // MARK: - Skipping what cannot match
 
     @Test("The end of a prefix's range")
     func upperBoundIsTheNextKey() {
@@ -286,8 +276,6 @@ struct ChromiumLocalStorageTests {
         var runaway = 0
         #expect(LevelDB.varint([UInt8](repeating: 0xff, count: 32), &runaway) == nil)
     }
-
-    // MARK: - Snappy
 
     @Test("A literal, then a copy that overlaps itself")
     func snappyRepeatsARun() {
@@ -318,8 +306,6 @@ struct ChromiumLocalStorageTests {
         // A copy reaching back further than anything written.
         #expect(Snappy.decompress([0x04, 0x0d, 0x01]) == nil)
     }
-
-    // MARK: - Malformed input the parser must refuse rather than trap
 
     @Test("A varint may not overflow 64 bits")
     func varintsRejectOverflow() {
@@ -464,8 +450,6 @@ struct ChromiumLocalStorageTests {
         #expect(LevelDB.log(log).isEmpty)
     }
 
-    // MARK: - The table, and what it must not walk into
-
     @Test("A table reads through its index and rebuilds shared prefixes")
     func tableReadsThroughTheIndex() {
         let data = Self.tableFile([[
@@ -554,8 +538,6 @@ struct ChromiumLocalStorageTests {
         block += [0, 0, 0, 0, 1, 0, 0, 0]
         #expect(LevelDB.table(Self.tableWithDataBlock(block)).isEmpty)
     }
-
-    // MARK: - The browser catalogue
 
     @Test("Default browser offers this Mac's default and nothing else, and nothing when it can't be read")
     func defaultBrowserOnly() {

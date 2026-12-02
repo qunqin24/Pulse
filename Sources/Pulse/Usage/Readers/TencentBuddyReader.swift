@@ -31,8 +31,6 @@ enum TencentBuddyReader {
     static func inputs(client: String, home: URL) -> [URL] {
         switch client {
         case "codebuddy":
-            // The product tree holds `projects/` transcripts and any extension
-            // logs beneath it.
             return [home.appending(path: ".codebuddy")]
         case "workbuddy":
             // `workbuddy` is the 5.0 tree, `workbuddy-ai` the 5.5 one; both can
@@ -80,15 +78,12 @@ enum TencentBuddyReader {
         return fallback.sorted { $0.timestamp < $1.timestamp }
     }
 
-    /// A copy of the record with its completeness flag set.
     private static func marking(_ record: AgentUsageRecord, partial: Bool) -> AgentUsageRecord {
         guard partial else { return record }
         var copy = record
         copy.isPartial = true
         return copy
     }
-
-    // MARK: - JSONL transcript
 
     private static func jsonl(client: String, file: URL) -> [AgentUsageRecord] {
         let stem = file.deletingPathExtension().lastPathComponent
@@ -101,7 +96,6 @@ enum TencentBuddyReader {
             let type = AgentLogIO.text(row["type"])
             let role = AgentLogIO.text(row["role"])
             guard (type == "message" && role == "assistant") || type == "function_call" else { continue }
-            // A record the product itself calls incomplete is not counted.
             if let status = AgentLogIO.text(row["status"]), status != "completed" { continue }
 
             let message = AgentLogIO.object(row["message"]) ?? [:]
@@ -171,8 +165,6 @@ enum TencentBuddyReader {
             inputMayIncludeCache: true
         )
     }
-
-    // MARK: - Extension log
 
     private static func extensionLog(client: String, file: URL, firstOnly: Bool = false) -> [AgentUsageRecord] {
         let workspace = file.lastPathComponent
@@ -273,8 +265,6 @@ enum TencentBuddyReader {
         else { return nil }
         return EditorLog.nonBlank(String(line[open.upperBound..<close.lowerBound]))
     }
-
-    // MARK: - WorkBuddy SQLite fallback
 
     private static func sqlite(client: String, file: URL) -> [AgentUsageRecord] {
         guard client == "workbuddy" else { return [] }

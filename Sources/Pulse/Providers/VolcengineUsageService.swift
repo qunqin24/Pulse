@@ -13,44 +13,35 @@ import Foundation
 ///   (`GetCodingPlanUsage` and `GetAFPUsage`). For anyone who has keys but
 ///   doesn't run the CLI on this Mac.
 ///
-/// `.automatic` prefers **configured keys over the CLI**, which is the one
-/// place this differs from every other automatic in Pulse. The reason is
-/// account identity rather than reliability: `arkcli` carries an ambient SSO
-/// session that can be signed in to a different account than the keys, and
-/// silently reporting the wrong account's limits is worse than either answer.
-/// If you pasted keys, you meant those. (The rule and its reasoning are
+/// `.automatic` prefers **configured keys over the CLI**, unlike every other
+/// automatic in Pulse: `arkcli` carries an ambient SSO session that can be
+/// signed in to a different account than the keys, and silently reporting the
+/// wrong account's limits is worse than either answer. (The rule is
 /// CodexBar's, MIT.)
 ///
 /// **A third route was deliberately left out.** Ark returns
-/// `x-ratelimit-remaining-requests` on a chat completion, and CodexBar reads
-/// it as a fallback. Pulse cannot: reading it means *sending a completion*,
-/// so every refresh would spend a piece of the quota it is measuring, every
-/// two to thirty minutes, for ever. And a request-rate throttle is not the
-/// coding plan's quota — it would put a number under the ring that answers a
-/// different question.
+/// `x-ratelimit-remaining-requests` on a chat completion and CodexBar reads it
+/// as a fallback, but reading it means *sending a completion*: every refresh
+/// would spend quota, and a request-rate throttle is not the plan's quota.
 ///
-/// **Not verified against a live account.** Nobody on this side has a Volcengine
-/// plan. The response shapes below are second-hand from CodexBar's parser and
-/// its tests rather than measured, which is weaker evidence than every other
-/// provider in Pulse has behind it, and it is why the parsing is covered by
-/// fixtures and the failure copy is specific. See
+/// **Not verified against a live account.** The response shapes are
+/// second-hand from CodexBar's parser and tests, weaker evidence than any other
+/// provider here, hence fixtures and specific failure copy. See
 /// [Docs/providers/volcengine.md](../../Docs/providers/volcengine.md).
 struct VolcengineUsageService: Sendable {
-    /// Carries an `Unavailability` through a `Result` without making that
-    /// shared enum an `Error` for the whole app's benefit.
+    /// Carries an `Unavailability` through a `Result` without making the shared
+    /// enum an `Error`.
     struct Refusal: Error, Equatable {
         let reason: ProviderUsage.Unavailability
     }
 
     private let credentials: VolcengineSigner.Credentials?
-    /// Something was pasted and it is not a pair. Told apart from nothing
-    /// pasted, because the remedies are opposite: one is "fill this in", the
-    /// other is "what you filled in is wrong".
+    /// Told apart from nothing pasted: "fill this in" versus "what you filled
+    /// in is wrong".
     private let hasUnreadableKey: Bool
 
-    /// The pasted field is one string holding two secrets, split on the first
-    /// colon: `AccessKeyID:SecretAccessKey`. Split on the *first* so a secret
-    /// containing a colon survives.
+    /// One string, `AccessKeyID:SecretAccessKey`, split on the *first* colon so
+    /// a secret containing one survives.
     init(enteredKey: String?) {
         credentials = Self.credentials(from: enteredKey)
         let entered = enteredKey?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -82,26 +73,22 @@ struct VolcengineUsageService: Sendable {
             return await cli().recording(.arkCLI)
 
         case .automatic, .desktopApp, .apiKey, .browserSession, .savedLogin, .pulseSignIn:
-            // A field with something in it that is not a pair is a mistake to
-            // be told about, not a reason to quietly use a different route —
-            // and possibly a different account.
+            // A malformed pair is reported, not a reason to quietly use another
+            // route and possibly another account.
             if credentials == nil, hasUnreadableKey {
                 return ProviderUsage.unavailable(.volcengine, reason: .apiKeyRefused).recording(.endpoint)
             }
             guard let credentials else { return await cli().recording(.arkCLI) }
 
             let keyed = await signed(credentials).recording(.endpoint)
-            // Keys that are simply wrong should say so rather than falling
-            // through to a CLI that might be a different account: the fallback
-            // would look like the keys working.
+            // Wrong keys say so rather than fall through to a CLI that may be
+            // another account, which would look like the keys working.
             if case .unavailable(.unreachable) = keyed.state {
                 return await cli().recording(.arkCLI, after: keyed.attempts)
             }
             return keyed
         }
     }
-
-    // MARK: - arkcli
 
     private func cli() async -> ProviderUsage {
         guard let binary = Self.locateArkcli() else {
@@ -131,9 +118,8 @@ struct VolcengineUsageService: Sendable {
         )
     }
 
-    /// A GUI app inherits almost no `PATH`, so the usual install locations are
-    /// checked by hand — the same problem `CodexAppServer.locateCodex` solves.
-    /// `ARKCLI_PATH` first, for anyone who put it somewhere else.
+    /// A GUI app inherits almost no `PATH` (as in `CodexAppServer.locateCodex`).
+    /// `ARKCLI_PATH` first.
     static func locateArkcli() -> URL? {
         let home = NSHomeDirectory()
         var candidates: [String] = []
@@ -155,23 +141,14 @@ struct VolcengineUsageService: Sendable {
             .map { URL(fileURLWithPath: $0) }
     }
 
-    /// How long `arkcli` gets, and how much of its output is kept.
-    ///
-    /// Both are real limits, and the comment that claimed them before this was
-    /// written was the only thing enforcing either. See the two failure modes
-    /// below — neither is hypothetical, and the first one stops the refresh
-    /// loop for *every* provider, not just this one.
+    /// Time and output limits for `arkcli`. The first failure mode below stops
+    /// the refresh loop for *every* provider.
     private static let deadline: TimeInterval = 15
     private static let outputCeiling = 512 * 1024
 
-    /// Runs it with a ceiling on both time and output, off the cooperative
-    /// pool. How, and the three things that has to get right, is
-    /// `BoundedProcess`'s.
-    ///
-    /// Internal, and the deadline is a parameter, so the two failures this
-    /// exists to survive can actually be produced in a test: a child that
-    /// floods stderr, and one that never finishes. Neither is observable by
-    /// reading the code — the first version looked fine.
+    /// See `BoundedProcess`. Internal with the deadline a parameter, so a test
+    /// can produce the two failures it survives (a child flooding stderr, one
+    /// that never finishes), which reading the code does not reveal.
     static func run(
         _ binary: URL,
         _ arguments: [String],
@@ -190,16 +167,11 @@ struct VolcengineUsageService: Sendable {
         }
     }
 
-    /// Why a non-zero exit happened, as far as it can honestly be told.
-    ///
-    /// **Read from stderr only, and matched on whole words.** The first
-    /// version searched stdout as well and matched `"auth"` as a substring —
-    /// which appears in `authentication`, `authority`, and in `arkcli`'s own
-    /// help text, where `auth` is a top-level subcommand. So an `arkcli` too
-    /// old or too new for `usage plan --format json` printed its usage,
-    /// exited non-zero, and was reported as "arkcli isn't signed in. Run
-    /// `arkcli auth login`." — a remedy that succeeds and changes nothing,
-    /// for ever.
+    /// **Read from stderr only, and matched on whole words.** Matching `"auth"`
+    /// as a substring in stdout hit `authentication`, `authority` and `arkcli`'s
+    /// help text (`auth` is a subcommand), so an `arkcli` too old or new for
+    /// `usage plan --format json` printed usage and was reported as "not signed
+    /// in", a remedy that changes nothing for ever.
     static func reason(forExitOf stderr: String) -> ProviderUsage.Unavailability {
         let phrases = ["not signed in", "not logged in", "unauthorized", "unauthenticated",
                        "auth login", "please login", "please log in", "login required",
@@ -208,14 +180,11 @@ struct VolcengineUsageService: Sendable {
         return phrases.contains(where: text.contains) ? .volcengineSignInRequired : .unreadableReply
     }
 
-    // MARK: - The signed API
-
     private static let codingPlanURL = URL(
         string: "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01"
     )!
-    /// AFP is "Agent Flow Points". An account can hold both plans, and the two
-    /// actions are independent, so a missing Agent Plan must not lose the
-    /// Coding Plan's windows.
+    /// AFP is "Agent Flow Points". The two actions are independent, so a
+    /// missing Agent Plan must not lose the Coding Plan's windows.
     private static let agentPlanURL = URL(
         string: "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01"
     )!
@@ -226,13 +195,10 @@ struct VolcengineUsageService: Sendable {
 
         let (codingResult, agentResult) = await (coding, agent)
 
-        // A refusal on *both* is a refusal; a refusal on one plan the account
-        // simply doesn't hold is not, and must not take the other's figures
-        // down with it.
+        // Refusal on *both* is a refusal; on one plan the account does not
+        // hold, it is not.
         if case .failure(let coding) = codingResult, case .failure(let agent) = agentResult {
-            // **The more authoritative refusal wins.** Taking whichever came
-            // first reported a network failure while the other action had said
-            // the keys were refused — and `.unreachable` is the one state
+            // **The more authoritative refusal wins**: `.unreachable` is what
             // `.automatic` falls through to the CLI on, so a wrong key could
             // be answered with another account's figures.
             let reasons = [coding.reason, agent.reason]
@@ -283,7 +249,6 @@ struct VolcengineUsageService: Sendable {
         case 200: break
         case 401, 403: return .failure(Refusal(reason: .apiKeyRefused))
         case 429: return .failure(Refusal(reason: .rateLimited))
-        // 404 is how an account that doesn't hold this plan answers.
         case 404: return .failure(Refusal(reason: .noLimitsReported))
         default: return .failure(Refusal(reason: .serverError))
         }
@@ -293,15 +258,9 @@ struct VolcengineUsageService: Sendable {
     }
 }
 
-// MARK: - Reading the replies
-
 extension VolcengineUsageService {
-    /// `arkcli usage plan --format json`.
-    ///
-    /// A product bucket can fail on its own — an item with an `error` and no
-    /// `periods` — so `periods` is optional and a failed bucket is skipped
-    /// rather than rejecting the whole reply. Losing a working plan because
-    /// the other one errored is the failure mode this shape exists to avoid.
+    /// A bucket can fail on its own (an `error` and no `periods`), so `periods`
+    /// is optional and a failed bucket is skipped, not the whole reply.
     struct ArkcliReply: Decodable {
         struct Item: Decodable {
             let product: String
@@ -317,8 +276,7 @@ extension VolcengineUsageService {
 
         struct Period: Decodable {
             let label: String
-            /// **Used**, 0–100. Not remaining — no inversion here, unlike
-            /// Antigravity.
+            /// **Used**, 0–100; no inversion, unlike Antigravity.
             let percent: Double
             let resetAt: Stamp?
 
@@ -328,10 +286,9 @@ extension VolcengineUsageService {
             }
         }
 
-        /// `reset_at` and `updated_at` have both shipped as an ISO string and
-        /// as a number, and the number as both seconds and milliseconds across
-        /// versions. Guessing by magnitude: 1e11 seconds is the year 5138 and
-        /// 1e11 milliseconds is 1973, so nothing real sits near the boundary.
+        /// `reset_at` and `updated_at` have shipped as ISO strings and numbers
+        /// in seconds and milliseconds. By magnitude: 1e11 seconds is the year
+        /// 5138, 1e11 ms is 1973.
         enum Stamp: Decodable {
             case text(String)
             case number(Double)
@@ -369,12 +326,9 @@ extension VolcengineUsageService {
         let items: [Item]
     }
 
-    /// Which plan a window belongs to, as the `scope` shown after its name —
-    /// "Weekly limit · Coding Plan". Product names, so never translated.
-    ///
-    /// An unrecognised product is dropped rather than shown unlabelled: with
-    /// four plans possible on one account, a window that cannot say which one
-    /// it is about is worse than no window.
+    /// The `scope` after a window's name ("Weekly limit · Coding Plan"); product
+    /// names, never translated. An unrecognised product is dropped: with four
+    /// possible plans, an unlabelled window is worse than none.
     static func planName(for product: String) -> String? {
         switch product.lowercased() {
         case "coding-plan": "Coding Plan"
@@ -409,8 +363,6 @@ extension VolcengineUsageService {
             .max()
     }
 
-    // MARK: - The signed API's two shapes
-
     private struct CodingPlanReply: Decodable {
         struct Quota: Decodable {
             let level: String
@@ -433,10 +385,8 @@ extension VolcengineUsageService {
 
             init(from decoder: any Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
-                // A reclaimed or inactive plan answers with a status and no
-                // `QuotaUsage` at all. That is "nothing to report", not a
-                // malformed reply, and it must not fail the Agent Plan beside
-                // it.
+                // A reclaimed or inactive plan has no `QuotaUsage`: nothing to
+                // report, and must not fail the Agent Plan beside it.
                 quotaUsage = try container.decodeIfPresent([Quota].self, forKey: .quotaUsage) ?? []
             }
         }
@@ -448,8 +398,7 @@ extension VolcengineUsageService {
         }
     }
 
-    /// `GetAFPUsage` — Agent Flow Points. Reports quota and used rather than a
-    /// percentage, and names its windows in the keys instead of in a list.
+    /// Reports quota and used, not a percentage, and names windows in keys.
     private struct AgentPlanReply: Decodable {
         struct Window: Decodable {
             let quota: Double
@@ -508,8 +457,7 @@ extension VolcengineUsageService {
         ]
 
         return named.compactMap { entry -> UsageWindow? in
-            // A quota of zero is not a full window, it is a plan that has no
-            // such window. Dividing by it would report 100% used of nothing.
+            // A zero quota is a plan without that window, not 100% used of nothing.
             guard let reported = entry.window, reported.quota > 0 else { return nil }
 
             return window(
@@ -522,16 +470,10 @@ extension VolcengineUsageService {
         }
     }
 
-    // MARK: - One window
-
-    /// A window whose label cannot be read is **left out rather than guessed
-    /// at** — the same rule Antigravity's buckets get. A label Pulse does not
-    /// know is a window it cannot name, sort, or say the length of.
-    ///
-    /// `reportsLength` is false for the monthly one on purpose: a month is 28
-    /// to 31 days, so 30 is a sort key and not a measurement, and dividing by
-    /// it would draw a window-clock arc and a forecast nobody reported. Five
-    /// hours and a week are exact.
+    /// An unreadable label is **left out, not guessed** (as Antigravity's
+    /// buckets). `reportsLength` is false for the monthly one on purpose: 30 is
+    /// a sort key and dividing by it would draw a clock arc and forecast nobody
+    /// reported. Five hours and a week are exact.
     static func window(
         id: String,
         label: String,
@@ -564,8 +506,8 @@ extension VolcengineUsageService {
             windowSeconds: seconds,
             resetsAt: resetsAt,
             reportsLength: reportsLength,
-            // Ark reports no "you are blocked" flag of its own, so the only
-            // honest signal is its own figure reaching its own ceiling.
+            // No blocked flag from Ark; its own figure reaching its ceiling is
+            // the only honest signal.
             isExhausted: used >= 1
         )
     }

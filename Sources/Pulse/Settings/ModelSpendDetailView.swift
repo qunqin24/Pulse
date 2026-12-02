@@ -44,8 +44,6 @@ struct ModelSpendDetailView: View {
         }
     }
 
-    // MARK: - The figure
-
     private var total: some View {
         SettingsGroup(String.localized("Total")) {
             VStack(alignment: .leading, spacing: 10) {
@@ -124,8 +122,6 @@ struct ModelSpendDetailView: View {
             : String.localized("API estimate")
     }
 
-    // MARK: - What kind of token
-
     /// **Not the agent's overall split.** This is the model's own tally, so a
     /// slice of one model is never dressed up as the whole agent's work. The
     /// amounts beside the kinds are the model's own priced subset, and a short
@@ -157,8 +153,6 @@ struct ModelSpendDetailView: View {
         }
     }
 
-    // MARK: - When
-
     private var hours: some View {
         SettingsGroup(String.localized("By hour")) {
             // `hours` is already nil unless the buckets reconciled, and an
@@ -177,8 +171,6 @@ struct ModelSpendDetailView: View {
             }
         }
     }
-
-    // MARK: - Where it went
 
     private var agents: some View {
         SettingsGroup(String.localized("By agent")) {
@@ -207,8 +199,6 @@ struct ModelSpendDetailView: View {
             }
         }
     }
-
-    // MARK: - Day by day
 
     /// Every day with work on it, with the split, the total and the estimate
     /// beside it. The quiet days the chart keeps are rows nobody reads past, so
@@ -333,8 +323,6 @@ struct ModelSpendDetailView: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
-    // MARK: - What the figures are not
-
     private var footnote: some View {
         VStack(alignment: .leading, spacing: 4) {
             // The same warning the combined page carries: the money is a
@@ -362,8 +350,6 @@ struct ModelSpendDetailView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 4)
     }
-
-    // MARK: - Formatting
 
     private static func shortDate(_ date: Date) -> String {
         date.formatted(.dateTime.month(.abbreviated).day().locale(LocalizationSource.locale))

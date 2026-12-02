@@ -71,8 +71,6 @@ enum NousPortalUsageService {
         }
     }
 
-    // MARK: - Hermes's saved login
-
     struct StoredLogin: Equatable {
         let token: String
         let portal: URL
@@ -134,7 +132,6 @@ enum NousPortalUsageService {
         )
     }
 
-    /// The portal Hermes stored, only if it is Nous's own and over https.
     static func trustedPortal(_ raw: String?) -> URL? {
         guard var text = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
         while text.hasSuffix("/") { text.removeLast() }
@@ -160,8 +157,6 @@ enum NousPortalUsageService {
         else { return nil }
         return Date(timeIntervalSince1970: exp)
     }
-
-    // MARK: - Reading the reply
 
     /// A money field: a finite number, or a decimal written as a string.
     /// Missing is nil; anything else is a reply that can't be trusted.

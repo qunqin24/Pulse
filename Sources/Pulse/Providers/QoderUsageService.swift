@@ -2,24 +2,19 @@
 import CryptoKit
 import Foundation
 
-/// Qoder's credits, read the way its own account page reads them.
-///
 /// **A browser session, not a key.** Qoder publishes no usage API. The account
 /// page (`/account/usage`) asks `GET /api/v2/me/usages/big_model_credits` with
-/// the signed-in cookies and draws what comes back, so that session is the
-/// credential — as Ollama's and Xiaomi's are, with the same consequences:
-/// Safari's store needs Full Disk Access, and Chromium's asks for keychain
+/// the signed-in cookies, so that session is the credential, as for Ollama and
+/// Xiaomi: Safari's store needs Full Disk Access, Chromium's asks for keychain
 /// permission once.
 ///
 /// **Two sites, two accounts.** `qoder.com` and `qoder.com.cn` are separate
-/// sign-ins on separate hosts, and a session for one is never sent to the
-/// other: which one is read is a setting (`AppSettings.qoderSite`), and the
-/// browser is only ever asked for that host's cookies.
+/// sign-ins; a session for one is never sent to the other. The site is a
+/// setting (`AppSettings.qoderSite`) and only that host's cookies are read.
 ///
-/// **Not the IDE's own figures.** The Qoder app caches a credit reading of its
-/// own and exposes it over a local socket, but other monitors that read it
-/// found it disagreeing with the billing page for paid accounts. The web
-/// route is the one the page itself uses.
+/// **Not the IDE's own figures.** The app exposes a cached credit reading over
+/// a local socket, but other monitors found it disagreeing with the billing
+/// page for paid accounts.
 ///
 /// Reply shape, from the account page's own request. Both spellings are
 /// accepted per field: the mainland site's reply mixes them (`nextResetAt`
@@ -33,16 +28,13 @@ import Foundation
 ///   "sharedQuota": { "quotaSummary": { … } } }
 /// ```
 ///
-/// `totalQuota` is the account's own: the plan plus any resource pack bought
-/// on top. `sharedQuota` is a team's pool, present only on a team plan. They
-/// are **two rings, never one sum** — a spent personal allowance beside an
-/// untouched team pool added together reads as "plenty left" about the pool
-/// that is actually stopping you.
+/// `totalQuota` is the plan plus any resource pack; `sharedQuota` is a team's
+/// pool, only on a team plan. They are **two rings, never one sum**: a spent
+/// personal allowance plus an untouched team pool would read as "plenty left".
 enum QoderSite: String, CaseIterable, Codable, Sendable {
     case international
     case china
 
-    /// The account page's host, and the only host whose cookies are read.
     var host: String {
         switch self {
         case .international: "qoder.com"
@@ -54,9 +46,8 @@ enum QoderSite: String, CaseIterable, Codable, Sendable {
 
     var usageURL: URL { URL(string: "\(origin)/api/v2/me/usages/big_model_credits")! }
 
-    /// One page of the account's own usage records, newest first — what the
-    /// account page's detail table asks (issue #88). **No `userId`:** the
-    /// session already says whose records these are.
+    /// One page of the account's usage records, newest first, as the detail
+    /// table asks (issue #88). **No `userId`:** the session says whose.
     func historiesURL(page: Int, from: Date, to: Date) -> URL? {
         var components = URLComponents(string: "\(origin)/api/v1/me/usages/big_model_credits/histories")
         components?.queryItems = [
@@ -70,58 +61,45 @@ enum QoderSite: String, CaseIterable, Codable, Sendable {
         return components?.url
     }
 
-    /// The page itself asks 100; the route takes 500, so a month is one or
-    /// two requests for every account seen.
+    /// The page asks 100; the route takes 500.
     static let historyPageSize = 500
 
-    /// Where somebody is sent to sign in, and the page that makes this request
-    /// — so the `Referer` is true rather than invented.
+    /// Also the page that makes this request, so the `Referer` is true.
     var accountPage: URL { URL(string: "\(origin)/account/usage")! }
 }
 
 enum QoderError: Error, Equatable {
     case missingCookie
     case invalidCookie
-    /// The session is there and Qoder refused it — expired, or signed out
-    /// elsewhere. Separate from `missingCookie`, because one is "set this up"
-    /// and the other is "you already did, do it again".
+    /// The session is there and Qoder refused it. Separate from `missingCookie`:
+    /// "set this up" versus "do it again".
     case sessionExpired
     case unreadableReply
     case rateLimited
     case serverError
-    /// Nothing came back at all — no network, DNS, TLS, a timeout.
     case unreachable
 }
 
 /// Which of a Qoder host's cookies are forwarded.
 ///
 /// **A deny list, where Ollama and Xiaomi keep an allow list.** Qoder's
-/// session cookie has no published name, and other monitors reading this
-/// route forward everything the host set. So this keeps what Qoder's host set
-/// and drops what an analytics script set there — the tracking cookies a
-/// usage request has no business carrying. What is kept never leaves for any
-/// host but the one it came from.
+/// session cookie has no published name, so this keeps what the host set and
+/// drops analytics cookies. What is kept never leaves for any other host.
 enum QoderCookie {
-    /// Prefixes of cookies set by third-party analytics and advertising
-    /// scripts rather than by Qoder.
+    /// Prefixes of third-party analytics and advertising cookies.
     ///
-    /// **Alibaba's own are kept** (`cna`, `isg`, `tfstk` and the like). They
-    /// look like tracking and some of them are, but the same family carries
-    /// the bot screening in front of Alibaba's sites, and dropping one of those
-    /// is how a session that works in the browser gets refused here.
+    /// **Alibaba's own are kept** (`cna`, `isg`, `tfstk` and the like): they
+    /// look like tracking, but the family carries the bot screening, and
+    /// dropping one gets a working session refused.
     static let analytics = [
         "_ga", "_gid", "_gat", "_gcl", "_fbp", "_fbc", "_clck", "_clsk", "_hj",
         "_uet", "_tt_", "_ttp", "ajs_", "amp_", "mp_", "hm_", "hmaccount",
         "intercom-", "__stripe", "_rdt", "_pin",
     ]
 
-    /// A `Cookie:` header reduced to the cookies worth sending, or a throw if
-    /// none are left.
-    ///
-    /// Takes what a browser store hands over *or* what somebody pasted out of
-    /// their network tab, which is why the `Cookie:` prefix is tolerated and
-    /// why each value is checked rather than trusted: a header assembled from
-    /// an arbitrary string is a header injection if a value carries a newline.
+    /// Takes a browser store's cookies *or* a pasted header, so the `Cookie:`
+    /// prefix is tolerated and each value checked: a value with a newline would
+    /// be a header injection.
     static func normalize(_ input: String) throws -> String {
         guard !input.unicodeScalars.contains(where: { $0.value < 32 || $0.value > 126 }) else {
             throw QoderError.invalidCookie
@@ -143,13 +121,10 @@ enum QoderCookie {
             guard !name.isEmpty, !value.isEmpty else { continue }
             let lowered = name.lowercased()
             guard !analytics.contains(where: { lowered.hasPrefix($0) }) else { continue }
-            // A cookie this cannot pass on unaltered is one it drops, rather
-            // than one that costs the whole session: an odd preference cookie
-            // is not a reason to refuse the sign-in beside it.
+            // A cookie this cannot pass on unaltered is dropped, not fatal.
             guard !value.contains(" "), !value.contains("\\"), !name.contains(" ") else { continue }
-            // A host-only row and a domain row for one name is normal in every
-            // browser store; the first wins, as it does in any cookie header.
-            // See `OllamaSessionCookie.normalize`.
+            // Host-only and domain rows for one name are normal; the first
+            // wins. See `OllamaSessionCookie.normalize`.
             guard seen.insert(name).inserted else { continue }
             kept.append("\(name)=\(value)")
         }
@@ -158,26 +133,22 @@ enum QoderCookie {
     }
 }
 
-/// What one read of the account page's route returns.
 struct QoderSnapshot: Equatable, Sendable {
     struct Pool: Equatable, Sendable {
         let used: Double
         let limit: Double
-        /// Qoder's own remainder, when it states one. Not recomputed: absent
-        /// says nothing, and zero read from silence would mark a pool spent.
+        /// Qoder's own remainder. Not recomputed: zero read from silence would
+        /// mark a pool spent.
         let remaining: Double?
     }
 
-    /// The account's own credits: plan plus resource packs.
     let personal: Pool
-    /// A team's shared pool. Nil off a team plan, and nil when Qoder reports
-    /// an empty placeholder — a pool of zero is not one anybody can spend.
+    /// Nil off a team plan, and for an empty placeholder pool.
     let shared: Pool?
     let resetsAt: Date?
 
-    /// A part of the personal total with an end date of its own — on the one
-    /// reply seen, a bonus pack of 100 credits. Only the ones with credits
-    /// left and a date stated: a plan's entry carries `expires_at: 0`.
+    /// A part of the personal total with its own end date (on the one reply
+    /// seen, a 100-credit bonus pack). A plan's entry carries `expires_at: 0`.
     struct Pack: Equatable, Sendable {
         let remaining: Double
         let expiresAt: Date
@@ -185,47 +156,37 @@ struct QoderSnapshot: Equatable, Sendable {
 
     var packs: [Pack] = []
 
-    /// One of the three things `totalQuota` adds up — the plan's own credits,
-    /// a resource pack bought on top, and the credits tied to one model
-    /// family — with the dated entries of its own detail list.
+    /// One of the three things `totalQuota` adds up: plan credits, a resource
+    /// pack, credits tied to one model family.
     struct Part: Equatable, Sendable {
         let pool: Pool
         var packs: [Pack] = []
     }
 
-    /// Nil when the reply leaves a part out or states it in a shape this
-    /// cannot read: a part is drawn only on request, and never costs the
-    /// total its reading.
+    /// Nil when absent or unreadable; never costs the total its reading.
     var plan: Part?
     var resourcePack: Part?
     var dedicated: Part?
 }
 
-/// The account's last 31 local days of usage, day by day, from its own
-/// records (`QoderClient.fetchCreditDays`, issue #88). Two figures a day
-/// because Qoder keeps two: what the work cost before discounts and free
-/// allowances, and what was deducted — on the reporter's account 1,341 and 51
-/// for the same week.
+/// The last 31 local days from the account's records
+/// (`QoderClient.fetchCreditDays`, issue #88). Two figures a day because Qoder
+/// keeps two: cost before discounts and free allowances, and what was deducted
+/// (1,341 and 51 for the same week on the reporter's account).
 struct QoderCreditDays: Equatable, Sendable {
-    /// The days asked for, today included: the detailed card's span.
     static let span = 31
 
     struct Day: Equatable, Sendable {
-        /// Local midnight.
         let date: Date
-        /// Σ `original_credits` of the records that began that day.
         let used: Double
-        /// Σ `credits`.
         let charged: Double
     }
 
-    /// Every day from `from` through today, oldest first, quiet ones as zero:
-    /// the records cover the whole window, so a day without one used nothing.
+    /// Quiet days are zero: the records cover the whole window.
     let days: [Day]
 
-    /// `begin_at` decides the day, in the reader's calendar: a session that
-    /// starts at 23:58 is that day's. A record from before `from` (one the
-    /// route returned for overlapping the window) is not counted.
+    /// `begin_at` decides the day, in the reader's calendar. A record from
+    /// before `from` (returned for overlapping the window) is not counted.
     init(records: [QoderClient.HistoryReply.Record], from: Date, now: Date = Date(),
          calendar: Calendar = .current) {
         var used: [Date: Double] = [:]
@@ -246,18 +207,15 @@ struct QoderCreditDays: Equatable, Sendable {
         self.days = days
     }
 
-    /// The last `count` days' figures added up, today included.
     func total(overLast count: Int) -> (used: Double, charged: Double) {
         days.suffix(count).reduce((0, 0)) { ($0.0 + $1.used, $0.1 + $1.charged) }
     }
 }
 
-/// A read-only adapter for the account page's route. Kept apart from the app
-/// so the parsing is testable without a session.
+/// Read-only adapter, kept apart so parsing is testable without a session.
 struct QoderClient: Sendable {
-    /// Optional only as a test seam. Production resolves the shared session at
-    /// request time so a proxy change cannot leave a client holding the one
-    /// that was invalidated.
+    /// Optional only as a test seam: production resolves the shared session at
+    /// request time so a proxy change cannot leave a stale one.
     var session: URLSession?
 
     func fetch(cookie: String, site: QoderSite) async throws -> QoderSnapshot {
@@ -267,9 +225,8 @@ struct QoderClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            // **Redirects are not followed**: the request carries the session
-            // as a hand-written `Cookie` header, and URLSession would send it
-            // on to wherever a 3xx pointed, another host included.
+            // **Redirects are not followed**: URLSession would send the
+            // hand-written `Cookie` header on to wherever a 3xx pointed.
             (data, response) = try await (session ?? NetworkSession.shared)
                 .recordedData(for: request, delegate: NoRedirects())
         } catch {
@@ -278,9 +235,8 @@ struct QoderClient: Sendable {
 
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: return try Self.parse(data)
-        // A signed-out page answers the API call by redirecting it at the
-        // sign-in flow. Redirects are not followed (above), so that 3xx is
-        // what arrives, and it means the session is gone.
+        // A signed-out page redirects the API call to sign-in; that 3xx means
+        // the session is gone.
         case .some(300..<400), 401, 403: throw QoderError.sessionExpired
         case 429: throw QoderError.rateLimited
         case .some(500...599): throw QoderError.serverError
@@ -288,7 +244,6 @@ struct QoderClient: Sendable {
         }
     }
 
-    /// A GET as the account page sends it, for either of its routes.
     static func request(_ url: URL, header: String, site: QoderSite) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
@@ -297,12 +252,9 @@ struct QoderClient: Sendable {
         request.setValue("application/json, text/plain, */*", forHTTPHeaderField: "Accept")
         request.setValue(site.origin, forHTTPHeaderField: "Origin")
         request.setValue(site.accountPage.absoluteString, forHTTPHeaderField: "Referer")
-        // What the page's own request carries, and what every monitor known to
-        // read this route sends. `Bx-V` belongs to the bot screening Alibaba
-        // puts in front of its sites; a request that does not look like the
-        // page it stands in for is the one that screening is there to turn
-        // away. A web session, so a web client's agent — the same call
-        // `ClaudeDesktopSession` makes.
+        // What the page's own request carries. `Bx-V` belongs to Alibaba's bot
+        // screening, which turns away requests that do not look like the page.
+        // A web session gets a web client's agent, as in `ClaudeDesktopSession`.
         request.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
         request.setValue("2.5.35", forHTTPHeaderField: "Bx-V")
         request.setValue(
@@ -313,23 +265,15 @@ struct QoderClient: Sendable {
         return request
     }
 
-    // MARK: - The account's own records (issue #88)
-
-    /// The last 31 local days of the account's usage records, day by day:
-    /// what was used and what was deducted, the whole account's — the editor's
-    /// work as much as the CLI's.
-    ///
     /// **The records, not the account page's chart.** Its daily route leaves
-    /// the day in progress at zero until the next day, and its figure is the
-    /// consumption before discounts under the name of what was charged —
-    /// measured by the issue's reporter against this route, which the page's
-    /// own detail table reads.
+    /// the current day at zero until the next day, and its figure is
+    /// consumption before discounts under the name of what was charged
+    /// (measured by the issue's reporter).
     ///
-    /// **Nothing unless the week closed.** A page that fails, a body that is
-    /// not this shape, a record with no start or no credit figure, or paging
-    /// that still points on at `historyPageLimit`: any of them is nil, never a
-    /// sum of the part that came back, which would read as a quiet month. No
-    /// records at all is a month of zeroes, which the route stated.
+    /// **Nil unless the whole window closed**: a failed page, a body of another
+    /// shape, a record with no start or credit figure, or paging still pointing
+    /// on at `historyPageLimit`. A partial sum would read as a quiet month. No
+    /// records at all is a month of zeroes.
     func fetchCreditDays(cookie: String, site: QoderSite, now: Date = Date(),
                          calendar: Calendar = .current) async -> QoderCreditDays? {
         guard let header = try? QoderCookie.normalize(cookie),
@@ -355,17 +299,13 @@ struct QoderClient: Sendable {
         return nil
     }
 
-    /// Pages one read may ask for: 3,000 records, four times the busiest month
-    /// seen (about 700). Past it the sum would be a sample, so the read ends
-    /// instead.
+    /// 3,000 records, four times the busiest month seen (about 700). Past it
+    /// the sum would be a sample, so the read ends.
     static let historyPageLimit = 6
 
-    /// One page of records and the paging beside it.
-    ///
-    /// `original_credits` is what the work cost before any discount or free
-    /// allowance; `credits` is what Qoder deducted, and a record it does not
-    /// bill states zero there. `begin_at` places the record in time; `time`
-    /// repeats it and `finish_at` is not read.
+    /// `original_credits` is the cost before any discount or free allowance;
+    /// `credits` is what Qoder deducted (zero for an unbilled record).
+    /// `begin_at` places the record; `time` repeats it and `finish_at` is not read.
     struct HistoryReply: Decodable {
         struct Record: Decodable, Equatable {
             let beginAt: Date
@@ -380,9 +320,8 @@ struct QoderClient: Sendable {
 
             init(from decoder: Decoder) throws {
                 let container = try decoder.container(keyedBy: AnyKey.self)
-                // A record that cannot be placed, or cannot say what it cost,
-                // cannot be left out of a total either: the page stops being
-                // the whole week, so the read fails rather than sum around it.
+                // Leaving such a record out would make the total partial, so
+                // the read fails.
                 guard let beginAt = container.date("beginAt") ?? container.date("begin_at"),
                       let credits = (try? container.decodeIfPresent(Double.self, forKey: .init(stringValue: "credits"))) ?? nil,
                       let original = (try? container.either(Double.self, "originalCredits", "original_credits")) ?? nil,
@@ -393,10 +332,8 @@ struct QoderClient: Sendable {
         }
 
         enum Following: Equatable {
-            /// The window is closed: what came back is all of it.
             case last
             case next(Int)
-            /// The paging points on and past its own end at once.
             case unreadable
         }
 
@@ -415,8 +352,6 @@ struct QoderClient: Sendable {
                 lastPage = (try? container.either(Int.self, "lastPage", "last_page")) ?? nil
             }
 
-            /// An empty or absent `next_page`, or this page being the
-            /// `last_page`, closes the window; anything else names the next.
             func following(after page: Int) -> Following {
                 guard let nextPage, nextPage > 0 else { return .last }
                 if let lastPage, page >= lastPage { return .last }
@@ -431,9 +366,9 @@ struct QoderClient: Sendable {
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: AnyKey.self)
-            // **The paging is what says the window closed.** The route sends
-            // `page_result` even with nothing in the window, so a reply without
-            // it, or without `data`, is not an empty week.
+            // **The paging says the window closed.** The route sends
+            // `page_result` even for an empty window, so a reply without it or
+            // `data` is not an empty week.
             guard let records = try container.decodeIfPresent([Record].self, forKey: .init(stringValue: "data")),
                   let result = (try? container.either(PageResult.self, "pageResult", "page_result")) ?? nil
             else { throw QoderError.unreadableReply }
@@ -451,8 +386,8 @@ struct QoderClient: Sendable {
         }
         let shared: QoderSnapshot.Pool?
         if let container = reply.sharedQuota {
-            // An absent team pool is normal; an unreadable one is not proof
-            // that no allowance remains. Only a valid zero pool is omitted.
+            // An unreadable pool is not proof that no allowance remains; only a
+            // valid zero pool is omitted.
             guard let pool = container.quotaSummary.flatMap(Self.pool) else {
                 throw QoderError.unreadableReply
             }
@@ -467,7 +402,6 @@ struct QoderClient: Sendable {
                              dedicated: Self.part(reply.dedicatedResourcePackageQuota))
     }
 
-    /// The entries of a detail list with credits left and an end date stated.
     private static func packs(_ container: Reply.Container?) -> [QoderSnapshot.Pack] {
         (container?.quotaDetail ?? []).compactMap { detail -> QoderSnapshot.Pack? in
             guard detail.isActive != false, let remaining = detail.remainingValue,
@@ -482,8 +416,7 @@ struct QoderClient: Sendable {
         return .init(pool: pool, packs: packs(container))
     }
 
-    /// A summary Qoder stated in full, or nil. Negative figures are not a
-    /// reading anybody could have, so they are refused rather than clamped.
+    /// Negative figures are refused rather than clamped.
     private static func pool(_ summary: Reply.Summary) -> QoderSnapshot.Pool? {
         guard let used = summary.usedValue, let limit = summary.limitValue,
               used.isFinite, limit.isFinite, used >= 0, limit >= 0
@@ -491,8 +424,6 @@ struct QoderClient: Sendable {
         let remaining = summary.remainingValue.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
         return .init(used: used, limit: limit, remaining: remaining)
     }
-
-    // MARK: - Reply
 
     struct Reply: Decodable {
         let totalQuota: Container?
@@ -504,10 +435,8 @@ struct QoderClient: Sendable {
 
         struct Container: Decodable {
             let quotaSummary: Summary?
-            /// The pieces the summary adds up, each with its own end date.
-            /// Read for those dates only, and **never allowed to cost the
-            /// summary**: an entry this cannot read is left out, and a detail
-            /// list it cannot read at all is an empty one.
+            /// Read for end dates only, and **never allowed to cost the
+            /// summary**: an unreadable entry is left out.
             let quotaDetail: [Detail]?
 
             init(from decoder: Decoder) throws {
@@ -548,8 +477,6 @@ struct QoderClient: Sendable {
             totalQuota = try container.either(Container.self, "totalQuota", "total_quota")
             sharedQuota = try container.either(Container.self, "sharedQuota", "shared_quota")
             nextResetAt = container.date("nextResetAt") ?? container.date("next_reset_at")
-            // The parts are read on request and must never cost the total:
-            // one this cannot read is no part, not an unreadable reply.
             planQuota = (try? container.either(Container.self, "planQuota", "plan_quota")) ?? nil
             resourcePackageQuota = (try? container.either(
                 Container.self, "resourcePackageQuota", "resource_package_quota")) ?? nil
@@ -567,16 +494,14 @@ struct QoderClient: Sendable {
 }
 
 private extension KeyedDecodingContainer where Key == QoderClient.AnyKey {
-    /// The camelCase key, else the snake_case one. A value of the wrong type
-    /// under either is a reply this cannot read, and says so.
+    /// The camelCase key, else the snake_case one.
     func either<T: Decodable>(_ type: T.Type, _ camel: String, _ snake: String) throws -> T? {
         try decodeIfPresent(type, forKey: .init(stringValue: camel))
             ?? decodeIfPresent(type, forKey: .init(stringValue: snake))
     }
 
-    /// ISO 8601 text or a Unix stamp, seconds or milliseconds. **Zero and
-    /// garbage are no date**: a reset drawn at 1970 is a countdown that ran
-    /// out before anybody signed up.
+    /// ISO 8601 text or a Unix stamp in seconds or milliseconds. **Zero and
+    /// garbage are no date**: a 1970 reset is a countdown that already ran out.
     func date(_ name: String) -> Date? {
         let key = Key(stringValue: name)
         if let text = try? decodeIfPresent(String.self, forKey: key) {
@@ -594,7 +519,6 @@ private extension KeyedDecodingContainer where Key == QoderClient.AnyKey {
 struct QoderUsageService: Sendable {
     let cookie: String?
     let site: QoderSite
-    /// `AppSettings.qoderShowsParts`: draw the three parts after the total.
     var showsParts = false
     var client = QoderClient()
 
@@ -604,12 +528,9 @@ struct QoderUsageService: Sendable {
         return usage
     }
 
-    /// Which site and which session a reading came from, for the cache.
-    ///
-    /// A reading banked for `qoder.com` must not stand in when `qoder.com.cn`
-    /// fails, and one banked for a session since replaced is somebody else's
-    /// until shown otherwise. The session is named by its SHA-256, never by
-    /// itself. Nil without one, which never matches anything.
+    /// For the cache: a reading for `qoder.com` must not stand in when
+    /// `qoder.com.cn` fails, nor one for a replaced session. The session is
+    /// named by its SHA-256, never by itself. Nil without one.
     static func scope(site: QoderSite, cookie: String?) -> UsageScope? {
         guard let cookie, !cookie.isEmpty else { return nil }
         let fingerprint = SHA256.hash(data: Data(cookie.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -624,7 +545,6 @@ struct QoderUsageService: Sendable {
             let snapshot = try await client.fetch(cookie: cookie, site: site)
             let now = Date()
             let windows = Self.windows(from: snapshot, at: now, showsParts: showsParts)
-            // A complete answer: the account has no allowance to display.
             guard !windows.isEmpty else { return .unavailable(.qoder, reason: .qoderNoCredits) }
             return .init(account: AccountKey(.qoder),
                          windows: windows,
@@ -647,30 +567,21 @@ struct QoderUsageService: Sendable {
         }
     }
 
-    /// The account's credits, and the team's pool beside them when there is
-    /// one.
-    ///
-    /// The fraction is Qoder's `usedValue` over its `limitValue` rather than
-    /// its `usagePercentage`, which is the same figure rounded to a whole
-    /// number — the panel rounds for itself and would otherwise round a
-    /// rounding. A pool with a limit of zero is **not drawn**: there is no
-    /// allowance to divide by, and a ring at 100% would say something was
+    /// The fraction is `usedValue` over `limitValue`, not the whole-number
+    /// `usagePercentage`, so the panel does not round a rounding. A pool with a
+    /// limit of zero is **not drawn**: a 100% ring would say something was
     /// spent that was never granted.
     ///
     /// **A reset already behind `now` is no reset.** A mainland trial account
-    /// was seen answering with a `nextResetAt` a month in the past beside 586
-    /// credits it could still spend (issue #59): the period stopped turning
-    /// over and the date was left where it was. Passed on, it marks the ring
-    /// as reset, the cache drops it as expired, and a complete reading
-    /// becomes "no limits reported". The credits are real; the date is not,
-    /// so the ring is drawn without one.
+    /// answered with a `nextResetAt` a month in the past beside 586 spendable
+    /// credits (issue #59). Passed on, it marks the ring as reset, the cache
+    /// drops it as expired and a complete reading becomes "no limits
+    /// reported". The ring is drawn without a date.
     ///
     /// **The parts, when asked for, follow the total and never replace it.**
-    /// They are the same credits counted again, so they are drawn only where
-    /// they say something the total does not: two or more with an allowance.
-    /// One alone is the total under another name. Each takes the end dates of
-    /// its own detail list; only the plan's is a reset (`nextResetAt`), since
-    /// the plan is the part that refreshes and a pack only lapses.
+    /// They are the same credits counted again, so they are drawn only when two
+    /// or more have an allowance. Each takes its own detail list's end dates;
+    /// only the plan's is a reset (`nextResetAt`), a pack only lapses.
     static func windows(from snapshot: QoderSnapshot, at now: Date,
                         showsParts: Bool = false) -> [UsageWindow] {
         var windows: [UsageWindow] = []
@@ -693,17 +604,14 @@ struct QoderUsageService: Sendable {
                 return window
             }
             if drawn.count > 1 {
-                // **Each part says its own expiry; the total no longer does.**
-                // The total's soonest lapse is always one of the parts', so
-                // with the parts drawn it repeated a part's line word for word
-                // and read as the same row listed twice (issue #76).
+                // **Each part says its own expiry; the total no longer does**,
+                // or it repeated a part's line word for word (issue #76).
                 windows[0].nextExpiry = nil
                 windows += drawn
             }
         }
-        // The reset Qoder states is the account's. Whether a team's pool turns
-        // over on the same day is not something the reply says, so it is not
-        // claimed for it.
+        // The stated reset is the account's; the reply does not say the
+        // team's pool turns over the same day.
         if let shared = snapshot.shared,
            let window = window(shared, id: "qoder.shared", kind: .sharedCredits, resetsAt: nil) {
             windows.append(window)
@@ -711,9 +619,8 @@ struct QoderUsageService: Sendable {
         return windows
     }
 
-    /// The soonest packs to lapse, by `UsageWindow.Expiry.soonest`'s rule.
-    /// `remaining` is what the row has left, as Qoder states it: when the
-    /// soonest lapse is all of that, the card says so instead of "of which".
+    /// By `UsageWindow.Expiry.soonest`'s rule. `remaining` is the row's left,
+    /// so a lapse that is all of it is worded as such.
     static func nextExpiry(of packs: [QoderSnapshot.Pack], at now: Date, remaining: Double? = nil,
                            calendar: Calendar = .current) -> UsageWindow.Expiry? {
         guard var expiry = UsageWindow.Expiry.soonest(of: packs.map { ($0.remaining, $0.expiresAt) },
@@ -731,12 +638,9 @@ struct QoderUsageService: Sendable {
             kind: kind,
             scope: nil,
             usedFraction: min(max(pool.used / pool.limit, 0), 1),
-            // Thirty days is a **sort key, not a reported length**. Qoder
-            // states when the credits reset and never how long the period is
-            // — a trial runs a fortnight, a plan a billing month — so
-            // `reportsLength` is false and the window-clock arc and the
-            // forecast leave it alone rather than dividing by a number nobody
-            // stated.
+            // Thirty days is a **sort key, not a reported length**: Qoder never
+            // states the period (a trial runs a fortnight), so `reportsLength`
+            // is false and the clock arc and forecast leave it alone.
             windowSeconds: 30 * 86_400,
             resetsAt: resetsAt,
             reportsLength: false,

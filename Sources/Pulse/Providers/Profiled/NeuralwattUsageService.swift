@@ -42,8 +42,6 @@ enum NeuralwattUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Balance: Decodable {
             let creditsRemainingUsd: Double?
@@ -76,7 +74,6 @@ enum NeuralwattUsageService {
         let key: Key?
     }
 
-    /// Neuralwatt writes snake_case throughout.
     private static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

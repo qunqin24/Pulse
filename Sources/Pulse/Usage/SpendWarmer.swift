@@ -4,10 +4,7 @@ import Foundation
 /// Reads Token spend in the background while it is switched on, so the pane
 /// opens on figures rather than on a spinner.
 ///
-/// The pane used to read only once it was opened, and let the result go when
-/// the window closed — so every visit began with a wait, and the wait was
-/// longest exactly when something had changed. With the switch on this reads
-/// once shortly after launch, again the moment the switch is turned on, and
+/// Reads once shortly after launch, again when the switch is turned on, and
 /// every `interval` after that; the pane shows the kept scan at once
 /// (`AgentLedgers.keptSnapshot`) and rereads quietly behind it when the scan
 /// is older than `paneFreshness`.

@@ -71,8 +71,6 @@ enum ManusUsageService {
             .flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    // MARK: - Reading the reply
-
     private struct Credits: Decodable {
         let totalCredits: Double?
         let periodicCredits: Double?

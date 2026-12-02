@@ -102,8 +102,6 @@ enum AmpSessionReader {
         return copy
     }
 
-    // MARK: - Shapes
-
     private struct Call {
         var model: String
         var tally: TokenTally

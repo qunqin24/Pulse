@@ -59,8 +59,8 @@ enum OpenCodeReviewReader {
             }
         }
 
-        // A recognized usage was dropped because its cache relation could not
-        // be proven; what remains is a confirmed subset, not the whole.
+        // A usage whose cache relation could not be proven was dropped, so what
+        // remains is a confirmed subset.
         if skippedUnprovable {
             return records.map { marking($0, partial: true) }
         }
@@ -79,8 +79,6 @@ enum OpenCodeReviewReader {
             return ([], false)
         }
         let rows = AgentLogIO.jsonLines(at: file)
-        // The file's own digest is a deterministic fragment identity: a
-        // byte-identical mirror shares it, two different files do not.
         let stem = file.deletingPathExtension().lastPathComponent
 
         var sessionFromStart: String?
@@ -108,8 +106,6 @@ enum OpenCodeReviewReader {
             let parts = reduction.parts
             guard parts.tally.total + parts.unclassified > 0 else { continue }
 
-            // A real end timestamp plus a positive duration puts the request's
-            // start at the end minus the duration.
             let duration = AgentLogIO.count(row["duration_ms"]) ?? 0
             let start = duration > 0
                 ? end.addingTimeInterval(-Double(duration) / 1000)
@@ -121,9 +117,6 @@ enum OpenCodeReviewReader {
             let model = EditorLog.modelID(AgentLogIO.text(row["model"])) ?? startModel
             guard let model else { continue }
 
-            // The record's own `uuid` is a real per-request identity. Without
-            // one, the file digest keeps two same-session fragments apart while
-            // still folding a byte-identical mirror.
             let identity = EditorLog.nonBlank(AgentLogIO.text(row["uuid"]))
                 .map { "opencodereview:\(session):uuid:\($0)" }
                 ?? "opencodereview:\(session):fragment:\(fragment):line:\(index)"
@@ -160,6 +153,8 @@ enum OpenCodeReviewReader {
 
         let namesAKind = prompt != nil || completion != nil || cacheRead != nil || cacheWrite != nil
         if !namesAKind, let total, total > 0 {
+            // The total fits neither shape: keep it whole rather than price a
+            // split that could double count.
             return Reduction(parts: EditorLog.UsageParts(tally: TokenTally(), unclassified: total))
         }
 
@@ -183,8 +178,7 @@ enum OpenCodeReviewReader {
                 )
             }
             if total == promptValue + completionValue, total != disjoint {
-                // The total is only prompt + completion, so prompt already
-                // contains the cache counts.
+                // Prompt already contains the cache counts.
                 return Reduction(
                     parts: EditorLog.UsageParts(
                         tally: TokenTally(
@@ -195,14 +189,11 @@ enum OpenCodeReviewReader {
                     )
                 )
             }
-            // The total fits neither shape: keep it whole rather than price a
-            // split that could double count.
             return Reduction(parts: EditorLog.UsageParts(tally: TokenTally(), unclassified: total))
         }
 
-        // No total to settle the overlap. With no cache there is nothing that
-        // could overlap; with a positive cache the split is unproven and no
-        // complete-looking number may be produced.
+        // No total to settle the overlap: a positive cache leaves the split
+        // unproven, so no complete-looking number is produced.
         guard cacheReadValue == 0, cacheWriteValue == 0 else {
             return Reduction(parts: EditorLog.UsageParts(tally: TokenTally()), unprovable: true)
         }

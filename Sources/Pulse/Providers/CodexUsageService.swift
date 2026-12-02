@@ -3,21 +3,15 @@ import Foundation
 
 /// Reads Codex's usage.
 ///
-/// The main path is the one Codex's own client uses: take the OAuth
-/// credentials Codex already stored in `~/.codex/auth.json` and ask
-/// `chatgpt.com/backend-api/wham/usage`, which answers with the account-wide
-/// windows and any per-model limits. It is a plain HTTPS call with nothing
-/// left running, so it is quick, and it works even when the `codex` command
-/// isn't somewhere we can find it.
+/// The main path is Codex's own client's: the OAuth credentials in
+/// `~/.codex/auth.json` against `chatgpt.com/backend-api/wham/usage`
+/// (account-wide windows and per-model limits), a plain HTTPS call that works
+/// even when `codex` cannot be found.
 ///
-/// Two things to keep in mind. The endpoint isn't public API — it is what the
-/// CLI uses internally, and it can change without warning. And the stored
-/// access token expires: Codex refreshes it while you are using Codex, but
-/// nothing refreshes it on our behalf. So when the token is missing or
-/// refused, this falls back to `codex app-server`, which is signed in on its
-/// own terms and renews its credentials itself.
+/// The endpoint is not public API and can change. The stored access token
+/// expires and only Codex refreshes it, so when it is missing or refused this
+/// falls back to `codex app-server`, which renews its own credentials.
 struct CodexUsageService: Sendable {
-    /// Fallback for when the stored token is missing or no longer accepted.
     let server: CodexAppServer
 
     var authFile: URL = URL(fileURLWithPath: NSHomeDirectory())
@@ -32,8 +26,7 @@ struct CodexUsageService: Sendable {
         case .success(let usage):
             return usage.recording(.endpoint)
         case .needsFreshCredentials:
-            // Pinned to the endpoint, so a dead token is reported rather than
-            // quietly answered by the app server.
+            // Pinned: a dead token is reported, not answered by the app server.
             let failure = ProviderUsage.unavailable(.codex, reason: .signInRequired).recording(.endpoint)
             return source == .endpoint
                 ? failure
@@ -43,11 +36,8 @@ struct CodexUsageService: Sendable {
         }
     }
 
-    // MARK: - The direct call
-
     private enum HTTPOutcome {
         case success(ProviderUsage)
-        /// No usable token — worth asking the app server, which holds its own.
         case needsFreshCredentials
         case failed(ProviderUsage.Unavailability)
     }
@@ -57,9 +47,8 @@ struct CodexUsageService: Sendable {
         return await fetchOverHTTP(credentials, for: AccountKey(.codex))
     }
 
-    /// An account Pulse signed in to itself, read with the token it holds for
-    /// it. No route to choose: the app server and the stored CLI login both
-    /// belong to whichever account the CLI is signed in to, not this one.
+    /// An account Pulse signed in to itself; the app server and stored login
+    /// belong to the CLI's account, so no route to choose.
     func fetch(account: AccountKey, credentials: AccountCredentials) async -> ProviderUsage {
         let borrowed = Credentials(
             accessToken: credentials.accessToken,
@@ -73,23 +62,18 @@ struct CodexUsageService: Sendable {
     }
 
     private func fetchOverHTTP(_ credentials: Credentials, for account: AccountKey) async -> HTTPOutcome {
-
         var request = URLRequest(url: endpoint)
         request.timeoutInterval = 20
         request.setValue("Bearer \(credentials.accessToken)", forHTTPHeaderField: "Authorization")
-        // Sent only when there is one. An empty header is not the same as no
-        // header: it names no account, and the service is free to answer for
-        // whichever it likes — which on an added account would put the *other*
-        // login's figures under this one's ring.
+        // Only when there is one: an empty header names no account and the
+        // service may answer for another login's, under this ring.
         if !credentials.accountID.isEmpty {
             request.setValue(credentials.accountID, forHTTPHeaderField: "ChatGPT-Account-Id")
         }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        // The request follows Pulse's chosen proxy (the system setting unless
-        // a manual one is configured). The cost is that a tunnel dropping a
-        // connection surfaces as a request failure, so a stumble is retried
-        // before it becomes an error in the UI.
+        // Follows Pulse's chosen proxy; a tunnel dropping a connection fails the
+        // request, so a stumble is retried first.
         for attempt in 0...Self.retryLimit {
             do {
                 let (data, response) = try await NetworkSession.shared.recordedData(for: request)
@@ -102,7 +86,6 @@ struct CodexUsageService: Sendable {
                     }
                     return .success(Self.parseUsageResponse(root, for: account))
                 case 401, 403:
-                    // The stored token has aged out; the app server can renew it.
                     return .needsFreshCredentials
                 case 429:
                     return .failed(.rateLimited)
@@ -120,12 +103,10 @@ struct CodexUsageService: Sendable {
         return .failed(.unreachable)
     }
 
-    /// How many extra attempts a stumbling connection gets.
     private static let retryLimit = 2
 
-    /// Whether an error looks like the connection tripping rather than
-    /// something that will fail again the same way. A proxy or VPN dropping a
-    /// connection shows up as `-1005`, which retrying usually clears.
+    /// A proxy or VPN dropping a connection shows up as `-1005`, which retrying
+    /// usually clears.
     private static func isWorthRetrying(_ error: Error) -> Bool {
         guard let urlError = error as? URLError else { return false }
 
@@ -155,26 +136,21 @@ struct CodexUsageService: Sendable {
         return Credentials(accessToken: token, accountID: account)
     }
 
-    /// The shape `wham/usage` returns.
     static func parseUsageResponse(_ root: [String: Any], for account: AccountKey) -> ProviderUsage {
         var windows: [UsageWindow] = []
 
-        // Account-wide limits, which the server leaves unnamed.
         let spendReached = (root["spend_control"] as? [String: Any])?["reached"] as? Bool ?? false
 
         if let limit = root["rate_limit"] as? [String: Any] {
             windows += Self.markingSpent(
                 httpWindows(from: limit, idPrefix: "codex", scope: nil),
-                // These flags describe the *group*, so they are pinned to the
-                // window actually up against its limit rather than smeared
-                // across every window in the group.
+                // Group flags are pinned to the window actually at its limit.
                 if: Self.isGroupSpent(limit)
                     || root["rate_limit_reached_type"] != nil && !(root["rate_limit_reached_type"] is NSNull)
                     || spendReached
             )
         }
 
-        // Then per-model limits, which it does name.
         for extra in root["additional_rate_limits"] as? [[String: Any]] ?? [] {
             guard let limit = extra["rate_limit"] as? [String: Any] else { continue }
             let label = extra["limit_name"] as? String
@@ -200,14 +176,12 @@ struct CodexUsageService: Sendable {
         idPrefix: String,
         scope: String?
     ) -> [UsageWindow] {
-        // `primary_window` and `secondary_window` are not tied to particular
-        // durations, and which windows exist depends on the plan — ChatGPT Pro
-        // has no 5-hour limit, only the tiers below it do. On a plan without
-        // one, the account-wide group reports its *weekly* window as primary
-        // and has no secondary at all, while a per-model group uses primary
-        // for its 5-hour window. So a window's kind comes from its duration,
-        // never from which slot it arrived in, and the UI draws however many
-        // come back rather than expecting a fixed pair.
+        // `primary_window` and `secondary_window` are not tied to durations
+        // and depend on the plan: ChatGPT Pro has no 5-hour limit, so the
+        // account-wide group reports its *weekly* window as primary with no
+        // secondary, while a per-model group uses primary for 5 hours. A
+        // window's kind comes from its duration, never its slot, and the UI
+        // draws however many come back.
         ["primary_window", "secondary_window"].compactMap { slot in
             guard
                 let node = limit[slot] as? [String: Any],
@@ -228,8 +202,6 @@ struct CodexUsageService: Sendable {
         }
     }
 
-    // MARK: - The fallback
-
     private func fetchViaAppServer() async -> ProviderUsage {
         do {
             let data = try await server.rateLimits()
@@ -238,7 +210,6 @@ struct CodexUsageService: Sendable {
             }
             return Self.parseAppServerResponse(result)
         } catch CodexAppServer.Failure.executableNotFound {
-            // Neither route is open: no usable token, and no CLI to ask.
             return .unavailable(.codex, reason: .signInRequired)
         } catch CodexAppServer.Failure.startFailed {
             return .unavailable(.codex, reason: .codexServerFailed)
@@ -254,15 +225,13 @@ struct CodexUsageService: Sendable {
         }
     }
 
-    /// The shape `account/rateLimits/read` returns, which names its fields
-    /// differently from the HTTP endpoint.
+    /// Names its fields differently from the HTTP endpoint.
     static func parseAppServerResponse(_ result: [String: Any]) -> ProviderUsage {
         let groups = result["rateLimitsByLimitId"] as? [String: [String: Any]]
             ?? (result["rateLimits"] as? [String: Any]).map { ["codex": $0] }
             ?? [:]
 
-        // Unnamed account-wide group first, then named per-model ones in a
-        // stable order, so rows don't jump around between refreshes.
+        // Account-wide group first, then per-model in a stable order.
         let ordered = groups.sorted { lhs, rhs in
             let lhsNamed = (lhs.value["limitName"] as? String) != nil
             let rhsNamed = (rhs.value["limitName"] as? String) != nil
@@ -274,23 +243,18 @@ struct CodexUsageService: Sendable {
         var plan: String?
         var credits: String?
 
-        // The server's own last word on whether ordinary included usage may
-        // still be spent. It is a sibling of the groups, not a member of one —
-        // so it applies to all of them — and `nil` means "unavailable", which
-        // is explicitly not the same as "no": the protocol says clients must
-        // not infer recovery from percentages or reset times.
+        // The server's last word on whether included usage may still be spent;
+        // a sibling of the groups, so it applies to all. `nil` is "unavailable",
+        // not "no": clients must not infer recovery from percentages or resets.
         let ordinaryRefused = result["ordinaryUsageAllowed"] as? Bool == false
 
         for (key, group) in ordered {
             let scope = group["limitName"] as? String
 
-            // **This group's windows, not every group's.** They used to be
-            // marked on the accumulated array, so the second group's "limit
-            // reached" put the spent mark on whichever window was fullest
-            // across all the groups read so far — routinely one belonging to a
-            // model group that was perfectly fine. The flag is group-scoped in
-            // Codex's own protocol: it sits on the snapshot that holds the
-            // windows, never on a window.
+            // **This group's windows, not every group's.** Marking the
+            // accumulated array put a second group's "limit reached" on the
+            // fullest window across all groups, often a healthy model group's.
+            // The flag is group-scoped in Codex's protocol.
             var ofThisGroup: [UsageWindow] = ["primary", "secondary"].compactMap { slot -> UsageWindow? in
                 guard
                     let node = group[slot] as? [String: Any],
@@ -300,11 +264,9 @@ struct CodexUsageService: Sendable {
                 let minutes = number(node["windowDurationMins"]).map { Int($0) }
                 let resets = number(node["resetsAt"]).map { Date(timeIntervalSince1970: $0) }
 
-                // **Named as the HTTP route names it** (`primary_window`), so a
-                // limit keeps its id when the read falls back here: the pinned
-                // ring, the alert memory and the reset watch all key on it, and
-                // under two spellings a fallback silently unpinned the ring
-                // (issue #102).
+                // **Named as the HTTP route** (`primary_window`) so a limit keeps
+                // its id on fallback: the pinned ring, alert memory and reset
+                // watch key on it (issue #102 silently unpinned the ring).
                 return UsageWindow(
                     id: "\(key).\(slot)_window",
                     kind: minutes.map { kind(seconds: $0 * 60) } ?? .other(seconds: 0),
@@ -334,19 +296,14 @@ struct CodexUsageService: Sendable {
         )
     }
 
-    // MARK: - Shared
-
     private static func isGroupSpent(_ limit: [String: Any]) -> Bool {
         if limit["limit_reached"] as? Bool == true { return true }
         if limit["allowed"] as? Bool == false { return true }
         return false
     }
 
-    /// Marks the group's most-used window as spent.
-    ///
-    /// Codex reports "limit reached" for a whole group, but a group can hold
-    /// both a 5-hour and a weekly window and only one of them is the reason.
-    /// Flagging the fullest one keeps the claim as precise as the data allows.
+    /// "Limit reached" is per group but a group can hold a 5-hour and a weekly
+    /// window; flagging the fullest keeps the claim as precise as possible.
     private static func markingSpent(_ windows: [UsageWindow], if spent: Bool) -> [UsageWindow] {
         guard spent,
               let fullest = windows.max(by: { $0.usedFraction < $1.usedFraction })
@@ -368,20 +325,14 @@ struct CodexUsageService: Sendable {
         }
     }
 
-    /// What the plan is actually called, from the identifier Codex reports.
-    ///
-    /// The API answers with an internal tier name — `prolite`, `plus` — which
-    /// is not the name on the plan anywhere the user has seen it. Anything
-    /// unrecognised is passed through as-is rather than blanked: a name we
-    /// don't know is still better than no name, and it is the only clue left
-    /// if OpenAI adds a tier.
+    /// The API answers with an internal tier name (`prolite`, `plus`);
+    /// unrecognised ones pass through as-is.
     static func planName(_ raw: String) -> String {
         switch raw.lowercased() {
         case "free": "Free"
         case "go": "Go"
         case "plus": "Plus"
         case "pro": "Pro"
-        // Reported for the 5× Pro tier.
         case "prolite": "Pro 5x"
         case "team": "Team"
         case "business": "Business"
@@ -391,12 +342,9 @@ struct CodexUsageService: Sendable {
         }
     }
 
-    /// The credit balance as the reader should see it. Codex sends it as a
-    /// decimal string with ten places — `"2500.0000000000"` — which Settings
-    /// printed verbatim. The figure is credits, not money, so it is shown as
-    /// a number in the reader's locale with at most two places. A balance
-    /// that is not a number is passed through rather than blanked; an
-    /// unlimited one is no balance at all.
+    /// Codex sends a ten-place decimal string (`"2500.0000000000"`); credits,
+    /// not money, so shown as a locale number with at most two places. A
+    /// non-number passes through; unlimited is no balance.
     static func creditBalance(_ node: [String: Any]?) -> String? {
         guard let node, node["unlimited"] as? Bool != true else { return nil }
         let raw = node["balance"]

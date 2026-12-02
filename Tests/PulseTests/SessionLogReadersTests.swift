@@ -28,8 +28,6 @@ struct SessionLogReadersTests {
 
     private static let now = Date(timeIntervalSince1970: 1_789_372_800)
 
-    // MARK: - Store helpers
-
     private static func temporary(_ name: String) throws -> URL {
         let root = URL.temporaryDirectory.appending(path: "PulseSessionReaders-\(name)-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -80,8 +78,6 @@ struct SessionLogReadersTests {
         return formatter.string(from: date)
     }
 
-    // MARK: - Dispatch and inputs
-
     @Test("The supported set is exactly the clients that parse, and nothing else")
     func supportedClientsMatchReaders() {
         #expect(SessionLogReaders.supportedClients == Self.expectedClients)
@@ -119,8 +115,6 @@ struct SessionLogReadersTests {
         #expect(openclaw.contains("/Users/test/.moltbot"))
         #expect(openclaw.contains("/Users/test/.moldbot"))
     }
-
-    // MARK: - The shared Pi format
 
     @Test("Pi reads the four buckets and leaves reasoning inside output")
     func piReadsBuckets() throws {
@@ -350,8 +344,6 @@ struct SessionLogReadersTests {
         #expect(Self.totals(records3, namespace: "kimchi").days.reduce(0) { $0 + $1.tokens } == 100)
     }
 
-    // MARK: - Prime reconciliation
-
     @Test("A parent aggregate is reduced by the child's own usage, once")
     func primeReconcilesParentAndChild() throws {
         let home = try Self.temporary("prime-reconcile")
@@ -482,7 +474,6 @@ struct SessionLogReadersTests {
         #expect(Self.totals(records, namespace: "prime-agent").days.reduce(0) { $0 + $1.tokens } == 300)
     }
 
-    // MARK: - Through the production chain
     @Test("Pi records price through SpendSummary and ModelSpendSummary")
     func productionChain() throws {
         let home = try Self.temporary("pi-chain")

@@ -199,8 +199,6 @@ extension AppSettings {
         onLayoutChange?()
     }
 
-    // MARK: - Card contents
-
     /// What this account's card shows: its own list once changed, else the
     /// default (`defaultCardParts`). Only parts the account can show at all.
     func cardParts(for account: AccountKey) -> Set<CardPart> {
@@ -316,8 +314,7 @@ extension AppSettings {
     }
 
     /// The robot's own colour, or nil for Automatic. Kept apart from the
-    /// ring's colour: the ring's says how much is used, the robot's only tells
-    /// robots apart.
+    /// ring's colour, which says how much is used.
     func robotColour(for account: AccountKey) -> Color? {
         RingTint.color(from: robotColours[account.id])
     }
@@ -410,17 +407,14 @@ extension AppSettings {
 
     /// How many rings the rail has to have room for.
     ///
-    /// **The shown accounts, not every account.** It used to be every one, so
-    /// that switching a provider off never resized the window. That stopped
-    /// being affordable once there were dozens of providers: the transparent
-    /// window was reserving a rail for all of them, thousands of points taller
-    /// than any screen, for rings nobody had switched on. Switching one on or
-    /// off now resizes the window — from Settings, never while a card is
-    /// opening — and `settingsChanged()` re-places it on the way.
+    /// **The shown accounts, not every account.** Counting every one reserved
+    /// a rail thousands of points taller than any screen once there were dozens
+    /// of providers. Switching one on or off now resizes the window (from
+    /// Settings, never while a card is opening) and `settingsChanged()`
+    /// re-places it.
     ///
-    /// A split account is still counted for the groups it can produce rather
-    /// than the groups a reading happens to carry, so a reading never moves
-    /// the budget: only a setting does.
+    /// A split account is counted for the groups it can produce, not the groups
+    /// a reading carries, so only a setting moves the budget, never a reading.
     var railSlotCount: Int {
         shownAccounts.reduce(0) { total, account in
             total + (isSplit(account) ? modelGroupBudget(for: account) : 1)

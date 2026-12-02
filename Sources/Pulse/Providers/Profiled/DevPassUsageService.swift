@@ -40,8 +40,6 @@ enum DevPassUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// Amounts arrive as decimal strings, "212.00".
     private struct Reply: Decodable {
         struct Key: Decodable {

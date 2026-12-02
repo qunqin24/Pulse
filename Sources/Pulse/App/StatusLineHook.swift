@@ -4,22 +4,18 @@ import Foundation
 
 /// Pulse's side of Claude Code's status line.
 ///
-/// Claude Code doesn't publish a usage figure anywhere Pulse could read: the
-/// session transcripts carry token counts but no limits, and `rateLimits` only
-/// appears there on a rate-limit *error*. What it does do — documented at
-/// code.claude.com/docs/en/statusline — is pipe a JSON blob to whatever command
-/// you register as your status line after every response, and that blob carries
+/// Claude Code publishes no usage figure Pulse could read: transcripts carry
+/// token counts but no limits, and `rateLimits` appears only on a rate-limit
+/// *error*. It does pipe a JSON blob to the registered status line command
+/// after every response (code.claude.com/docs/en/statusline), carrying
 /// `rate_limits.five_hour` and `rate_limits.seven_day` with the official
 /// `used_percentage` and `resets_at`.
 ///
-/// So Pulse registers itself as that command. Run as `Pulse --statusline`, it
-/// reads the blob from stdin, keeps the usage part, and prints a status line
-/// back for Claude Code to display.
+/// So Pulse registers itself as that command: `Pulse --statusline` reads the
+/// blob from stdin, keeps the usage part, and prints a status line back.
 ///
-/// The catch is that this is a push, not a pull: the figures only refresh while
-/// a Claude Code session is running. Between sessions the reading is whatever
-/// it was when you last used it, which is why `ClaudeCodeUsageService` reports
-/// its age rather than presenting it as current.
+/// This is a push, not a pull: figures refresh only while a Claude Code session
+/// runs, which is why `ClaudeCodeUsageService` reports the reading's age.
 enum StatusLineHook {
     /// Where the captured usage is parked for the app to pick up.
     static var cacheFile: URL {
@@ -34,8 +30,6 @@ enum StatusLineHook {
 
     /// The argument that switches the executable out of app mode.
     static let modeArgument = "--statusline"
-
-    // MARK: - Running as the status line
 
     /// Reads one status line payload from stdin, banks the usage figures, and
     /// prints the line Claude Code should show.
@@ -131,8 +125,6 @@ enum StatusLineHook {
         return number
     }
 
-    // MARK: - Installing
-
     static var isInstalled: Bool {
         guard let settings = readSettings(),
               let line = settings["statusLine"] as? [String: Any],
@@ -145,11 +137,10 @@ enum StatusLineHook {
     /// command that was already there so it can be chained and later restored.
     @discardableResult
     static func install() -> Bool {
-        // A file that exists but will not parse must be left alone. `?? [:]`
-        // meant an unreadable settings.json was replaced wholesale — every
-        // permission, hook and model setting in it gone, in exchange for a
-        // status line. `JSONSerialization` refuses things Claude Code itself
-        // tolerates, comments among them, so this is not a hypothetical.
+        // A file that exists but will not parse must be left alone: `?? [:]`
+        // once replaced an unreadable settings.json wholesale, losing every
+        // permission, hook and model setting. `JSONSerialization` refuses things
+        // Claude Code tolerates, comments among them.
         guard let existing = currentSettings() else { return false }
         var settings = existing
 
@@ -202,8 +193,6 @@ enum StatusLineHook {
         install()
     }
 
-    // MARK: - Settings file
-
     /// The settings as they stand, or nil when there is a file here that
     /// cannot be read. An *absent* file is an empty dictionary — there is
     /// nothing to lose by creating one.
@@ -237,22 +226,18 @@ enum StatusLineHook {
 
     /// Asks — once, ever — whether to connect the status line.
     ///
-    /// Without it Pulse works only while Claude Code's saved login is fresh,
-    /// which it is for a few hours after Claude Code is used and never at the
-    /// moment someone opens their Mac and wants to know what they have left.
-    /// That is a feature half missing, and leaving the decision to a user who
-    /// has no way of knowing the choice exists is not respecting them, it is
-    /// passing them the bill.
+    /// Without it Pulse works only while Claude Code's saved login is fresh: a
+    /// few hours after use, and never when someone opens their Mac wanting to
+    /// know what is left.
     ///
-    /// It is still a question rather than a default. Connecting writes into
-    /// *another program's* configuration and changes what that program prints
-    /// at the bottom of the screen. Selecting Claude permits reading its login,
-    /// not editing its configuration, so connecting needs its own answer.
+    /// Still a question, not a default: connecting writes into *another
+    /// program's* configuration and changes what it prints. Selecting Claude
+    /// permits reading its login, not editing its configuration.
     ///
-    /// Asked after Claude Code is selected and never again, whatever the answer: the reply
-    /// is recorded before the alert is even shown, so a crash mid-question
-    /// cannot turn into a second one. Declining is not a dead end — the row in
-    /// Settings stays, and an expired login now says where to find it.
+    /// Asked after Claude Code is selected and never again: the reply is
+    /// recorded before the alert is shown, so a crash mid-question cannot turn
+    /// into a second one. Declining is not a dead end: the row in Settings
+    /// stays, and an expired login says where to find it.
     @MainActor
     static func offerOnFirstRun(willBeUsed: Bool) {
         guard willBeUsed else { return }

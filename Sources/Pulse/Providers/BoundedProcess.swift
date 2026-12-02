@@ -4,9 +4,8 @@ import Foundation
 /// Runs a helper program with a ceiling on both time and output, off the
 /// cooperative pool.
 ///
-/// Written for `arkcli` (see `VolcengineUsageService`) and shared with the
-/// extension runner, which starts programs Pulse knows even less about. Three
-/// things this has to get right, and the first version got none of them:
+/// Shared by every launcher of another tool's CLI and by the extension runner.
+/// Three things this has to get right:
 ///
 /// 1. **Both pipes are drained at once.** Reading stdout to EOF and only then
 ///    reading stderr deadlocks the moment the child writes more than a pipe
@@ -14,8 +13,8 @@ import Foundation
 ///    build, a TLS dump. The child blocks writing, we block reading, and
 ///    neither ever returns.
 /// 2. **Reading never stops early.** Past the output ceiling the bytes are
-///    dropped but the pipe is still drained, because a reader that walks away
-///    is the same deadlock wearing a different hat.
+///    dropped but the pipe is still drained; a reader that walks away is the
+///    same deadlock.
 /// 3. **It runs on a global queue, not the cooperative pool.** This is
 ///    blocking work called from an `async` function; parked on a cooperative
 ///    thread it takes one of a core-width pool with it, and a few of those
@@ -24,9 +23,8 @@ import Foundation
 ///    the deadline, and macOS coalesces and defers a utility thread's
 ///    wake-ups when the machine is busy: under load a one-second deadline
 ///    was acted on 15–23 seconds late, which failed the kill-timing tests on
-///    every release run of 1.12.4 and one of them in most local full runs.
-///    Raised, two local full runs in a row passed. The thread mostly sleeps;
-///    the priority only makes it wake when it was asked to.
+///    every release run of 1.12.4. The thread mostly sleeps; the priority only
+///    makes it wake when it was asked to.
 ///
 /// A pass that never finishes never calls `scheduleNext`, so a hang here is
 /// not one provider being slow — it is the rail freezing until something else
@@ -63,8 +61,7 @@ enum BoundedProcess {
         case couldNotStart
         /// It ran past the deadline, or closed its pipes and kept running.
         case timedOut
-        /// It finished, unsuccessfully. What it wrote to stderr, which is the
-        /// only account of why there is.
+        /// It finished, unsuccessfully, with what it wrote to stderr.
         case exited(status: Int32, standardError: String)
     }
 
@@ -163,8 +160,8 @@ enum BoundedProcess {
             }
         }
 
-        /// Detaches from both pipes. Anything still holding a write end is no
-        /// longer this call's problem, and nothing is left blocked on it.
+        /// Anything still holding a write end is no longer this call's
+        /// problem, and nothing is left blocked on it.
         func releasePipes() {
             out.fileHandleForReading.readabilityHandler = nil
             err.fileHandleForReading.readabilityHandler = nil
@@ -220,9 +217,8 @@ enum BoundedProcess {
     }
 }
 
-/// The two pipes' bytes, written from two queues and read once after both have
-/// finished. The lock is what makes that safe; the `DispatchGroup` is what
-/// makes "after both have finished" true.
+/// The two pipes' bytes, written from two queues and read once after the
+/// `DispatchGroup` says both have finished.
 private final class Collected: @unchecked Sendable {
     private let lock = NSLock()
     private var standardOutput = Data()
@@ -231,10 +227,8 @@ private final class Collected: @unchecked Sendable {
     func append(_ chunk: Data, toStandardOutput: Bool, ceiling: Int) {
         lock.lock()
         defer { lock.unlock() }
-        // Past the ceiling the bytes are dropped, never the reading — see
-        // `BoundedProcess.blocking`. The chunk that crosses it is cut to what
-        // is left, so the ceiling is exact rather than exceeded by up to one
-        // read.
+        // Past the ceiling the bytes are dropped, never the reading. The chunk
+        // that crosses it is cut, so the ceiling is exact.
         if toStandardOutput {
             standardOutput.append(chunk.prefix(max(0, ceiling - standardOutput.count)))
         } else {

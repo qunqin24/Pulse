@@ -45,8 +45,6 @@ enum TrustedRouterUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// Money in whole microdollars, 1 USD = 1,000,000. A fraction, a string
     /// or anything else fails the decode, and with it the reply: a figure
     /// that is not what TrustedRouter writes is not read as something else.

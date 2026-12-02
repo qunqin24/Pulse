@@ -79,8 +79,6 @@ struct WindsurfTests {
         #expect(WindsurfUsageService.reading(from: data, context: context).state == .unavailable(.unreadableReply))
     }
 
-    // MARK: - The session
-
     @Test("The pasted session is the four devin_* values")
     func pastedSession() throws {
         let parsed = try #require(WindsurfUsageService.Session(pasted: session))

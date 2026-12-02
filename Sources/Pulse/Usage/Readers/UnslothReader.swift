@@ -36,8 +36,6 @@ enum UnslothReader {
         AgentLogIO.files(in: roots, names: ["studio.db"]).flatMap(read)
     }
 
-    // MARK: - One database
-
     private static func read(_ file: URL) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database in
             chat(database) + api(database)

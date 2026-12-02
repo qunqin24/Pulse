@@ -194,8 +194,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - Nothing read from a source
-
     /// The present-but-silent sources, named once at the foot of the page.
     ///
     /// Deliberately short: names only, no control and no explanation of how to
@@ -208,8 +206,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - One agent
 
     /// The way back, and what is being looked at. A row rather than a bare
     /// button: this pane has no navigation stack of its own, so the only thing
@@ -244,8 +240,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - One model
 
     /// The way back, and which model is being looked at. Where the model was
     /// opened from an agent's own list the back label is that agent, because
@@ -291,8 +285,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - Nothing to show
-
     private var empty: some View {
         SettingsGroup(String.localized("Total")) {
             SettingsRow(
@@ -309,8 +301,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - The figure
 
     private func total(_ summary: SpendSummary) -> some View {
         SettingsGroup(focus == nil ? String.localized("Total") : String.localized("This agent")) {
@@ -422,8 +412,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - The year
-
     /// Not drawn for a Mac with no record at all: an empty grid would say
     /// "quiet" about days nothing was read for. A history that ends more than
     /// twelve months ago is drawn as a quiet year, because those days were
@@ -433,8 +421,6 @@ struct TokenSpendView: View {
             TokenActivitySection(activity: activity, view: $activityView)
         }
     }
-
-    // MARK: - What kind of token
 
     /// Recorded input, cache hits, output and an explicit unclassified remainder.
     ///
@@ -463,8 +449,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - Day by day
 
     /// Whether the span on screen is one calendar day, drawn by the hour.
     private var isOneDay: Bool { span.isOneDay(custom: customDays) }
@@ -624,8 +608,6 @@ struct TokenSpendView: View {
         date.formatted(.dateTime.month(.abbreviated).day().locale(LocalizationSource.locale))
     }
 
-    // MARK: - When
-
     /// The hours of the day, as a profile.
     ///
     /// Read off the ledger's quarter-hour buckets, which are the only place
@@ -693,8 +675,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - The pattern
-
     /// Which days, rather than how much — and the habits that follow from it.
     ///
     /// The bar chart above answers "how heavy was each day"; this answers
@@ -730,8 +710,6 @@ struct TokenSpendView: View {
             .padding(.vertical, 14)
         }
     }
-
-    // MARK: - Where it went
 
     private var agents: some View {
         SettingsGroup(String.localized("By agent")) {
@@ -866,8 +844,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - Where the work happened
-
     /// One row per project identity, with ambiguous directory names expanded.
     private func projects(_ summary: SpendSummary) -> some View {
         // **Of all the work, not of the work with a project.** Sessions with
@@ -959,8 +935,6 @@ struct TokenSpendView: View {
         return "\(when) · \(project)"
     }
 
-    // MARK: - What the figures are not
-
     private func footnote(_ summary: SpendSummary) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             // The same warning the card carries, and for the same reason: it
@@ -1009,8 +983,6 @@ struct TokenSpendView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 4)
     }
-
-    // MARK: - Formatting
 
     private static func shortDate(_ date: Date) -> String {
         date.formatted(.dateTime.month(.abbreviated).day().locale(LocalizationSource.locale))

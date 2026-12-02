@@ -16,7 +16,6 @@ import Foundation
 /// have their own file below, because the formats share almost nothing beyond
 /// the boundary type. This file is only the dispatch.
 enum StructuredLogReaders {
-    /// Every client string this family can be asked for.
     static let supportedClients: Set<String> = [
         "mux",
         "codebuff",
@@ -113,8 +112,6 @@ enum StructuredLogReaders {
             return []
         }
     }
-
-    // MARK: - macOS roots
 
     /// Codebuff's product trees. `CODEBUFF_DATA_DIR` replaces all three.
     private static func codebuffRoots(home: URL, environment: [String: String]) -> [URL] {

@@ -61,8 +61,6 @@ enum RecapSamples {
         }
     }
 
-    // MARK: - Month
-
     /// September 2026, finished (or another month of 2026, with the same days
     /// repeated or cut to its length, to look at a month that takes six weeks).
     static func month(
@@ -124,8 +122,6 @@ enum RecapSamples {
         )
     }
 
-    // MARK: - Year
-
     /// 2025, finished: 6.76 billion tokens, September the busiest month.
     static func year(priced: Bool = true, throughMonth: Int? = nil) -> Recap {
         let monthTotals: [Double] = [310, 280, 420, 390, 520, 610, 580, 640, 840, 770, 710, 690].map { $0 * 1_000_000 }
@@ -178,8 +174,6 @@ enum RecapSamples {
             currency: "USD", isPartial: false
         )
     }
-
-    // MARK: - Day and week
 
     /// A run of September 2026's sample days as its own recap: one day, or a
     /// week from `first` (the 14th is a Monday, the 13th a Sunday). `through`
@@ -246,8 +240,6 @@ enum RecapSamples {
             currentStreak: 0, longestStreak: 0, busiestDay: nil, currency: "USD", isPartial: false
         )
     }
-
-    // MARK: - Decks
 
     static var monthDeck: RecapDeck { RecapDeck(recap: month(), monthlyPrice: 200, hidesProjects: false) }
     static var yearDeck: RecapDeck { RecapDeck(recap: year(), monthlyPrice: 200, hidesProjects: false) }

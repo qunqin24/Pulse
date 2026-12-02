@@ -41,8 +41,6 @@ enum AtlasCloudUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Available: Decodable {
             let value: String?

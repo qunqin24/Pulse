@@ -3,9 +3,8 @@ import Foundation
 
 /// Kimi Code's limits, from its own documented usage endpoint.
 ///
-/// Reached with a key the user pastes into Settings, kept encrypted on this Mac —
-/// the same arrangement as OpenCode Go, and for now without the fallback to a
-/// credential another tool stored.
+/// Reached with a pasted key, as OpenCode Go but without a fallback to another
+/// tool's credential.
 ///
 /// The reply has **two kinds of limit in it and they are not the same figure**:
 ///
@@ -21,9 +20,8 @@ import Foundation
 ///   each a `used_ratio` from 0 to 1 and a `reset_time`, again with no length.
 ///   `limit_5h` repeats the five-hour entry of `limits[]` and is not read.
 ///
-/// Every count arrives as a *string*, and `detail` reports what is left rather
-/// than what is spent, so both are converted here and everything downstream
-/// stays in whole numbers of what is gone.
+/// Counts arrive as *strings* and `detail` reports what is left, so both are
+/// converted here and downstream stays in terms of what is gone.
 struct KimiCodeUsageService: Sendable {
     let enteredKey: String?
 
@@ -64,18 +62,13 @@ struct KimiCodeUsageService: Sendable {
             observedAt: Date(),
             state: .live,
             plan: Self.planName(reply.user?.membership?.level),
-            // `totalQuota` comes back empty and `parallel.limit` is how many
-            // requests may run at once, which is not a balance.
+            // `totalQuota` is empty and `parallel.limit` is concurrency, not a balance.
             creditBalance: nil
         )
     }
 
-    // MARK: - Reading the reply
-
-    /// Internal rather than private, and deliberately: this and `windows(from:)`
-    /// / `planName(_:)` below are what a fixture test holds a reconstructed
-    /// reply against. Nothing outside the module can see them either way. Do
-    /// not tidy these back to `private` — that takes the fixture test with it.
+    /// Internal so a fixture test can hold a reply against this,
+    /// `windows(from:)` and `planName(_:)`; do not tidy back to `private`.
     struct Reply: Decodable {
         struct Detail: Decodable {
             let limit: String?
@@ -97,8 +90,7 @@ struct KimiCodeUsageService: Sendable {
         struct Membership: Decodable { let level: String? }
         struct User: Decodable { let membership: Membership? }
 
-        /// One allowance in `usages`: how much is gone, 0...1, and when it
-        /// resets. Snake case, unlike the rest of the reply.
+        /// Snake case, unlike the rest of the reply.
         struct Ratio: Decodable {
             let usedRatio: Double?
             let resetTime: String?
@@ -128,15 +120,13 @@ struct KimiCodeUsageService: Sendable {
     static func windows(from reply: Reply) -> [UsageWindow] {
         var found: [UsageWindow] = []
 
-        // The timed windows first, named by the length the service states.
         for (index, limit) in (reply.limits ?? []).enumerated() {
             guard
                 let seconds = duration(of: limit.window),
                 let window = window(
                     from: limit.detail,
-                    // The position too: two windows of the same length is
-                    // exactly the shape the other providers' per-model limits
-                    // take, and duplicate ids collapse rows in the card.
+                    // The position too: same-length windows are common and
+                    // duplicate ids collapse rows in the card.
                     id: "limit.\(index).\(seconds)",
                     kind: kind(forSeconds: seconds),
                     seconds: seconds
@@ -146,17 +136,14 @@ struct KimiCodeUsageService: Sendable {
             found.append(window)
         }
 
-        // Then the weekly allowance, which the reply carries separately and
-        // does not put a length on. Only its reset time is ever displayed; the
-        // seconds are what sort it after the shorter windows.
+        // The weekly allowance has no stated length; the seconds only sort it.
         if let weekly = window(from: reply.usage, id: "weekly", kind: .weekly,
                                seconds: 7 * 86_400, reportsLength: false) {
             found.append(weekly)
         }
 
-        // The month, Kimi Code's own and everything together, under the
-        // names Kimi's usage page gives them. A month is 28 to 31 days and
-        // the reply states none, so thirty only sorts the rows.
+        // Named as Kimi's usage page names them; the reply states no length,
+        // so thirty only sorts.
         if let code = monthly(reply.usages?.monthCode, id: "month.code", scope: "Code") {
             found.append(code)
         }
@@ -164,15 +151,13 @@ struct KimiCodeUsageService: Sendable {
             found.append(total)
         }
 
-        // Shortest first; windows of one length keep the order above, so the
-        // two monthly rows do not trade places between refreshes.
+        // Equal lengths keep their order so the monthly rows do not swap.
         return found.enumerated()
             .sorted { ($0.element.windowSeconds, $0.offset) < ($1.element.windowSeconds, $1.offset) }
             .map(\.element)
     }
 
-    /// One of the monthly allowances in `usages`, or nil without a finite
-    /// ratio: no figure is no row, never a month at 0%.
+    /// Nil without a finite ratio: no figure is no row, never a month at 0%.
     private static func monthly(_ ratio: Reply.Ratio?, id: String, scope: String) -> UsageWindow? {
         guard let used = ratio?.usedRatio, used.isFinite else { return nil }
         return UsageWindow(
@@ -200,8 +185,7 @@ struct KimiCodeUsageService: Sendable {
             limit > 0
         else { return nil }
 
-        // `used` when it is given, otherwise what the limit and the remainder
-        // imply. `limits[].detail` carries no `used` at all.
+        // `limits[].detail` carries no `used`, so it is derived from limit and remainder.
         let used = number(detail.used) ?? number(detail.remaining).map { limit - $0 }
         guard let used else { return nil }
 
@@ -212,19 +196,16 @@ struct KimiCodeUsageService: Sendable {
             usedFraction: min(max(used / limit, 0), 1),
             windowSeconds: seconds,
             resetsAt: detail.resetTime.flatMap(Self.date(from:)),
-            // The rolling allowance states a reset and no length, so `seconds`
-            // is what sorts it rather than something to divide by. It is the
-            // *caller* that knows which one this is: testing the kind instead
-            // would also catch a limit that genuinely states seven days, and
-            // silently take away its forecast and its clock arc.
+            // No stated length, so `seconds` only sorts. The *caller* knows
+            // which this is: testing the kind would also catch a limit that
+            // genuinely states seven days and drop its forecast and clock arc.
             reportsLength: reportsLength,
             isExhausted: used >= limit
         )
     }
 
-    /// A window's length in seconds, or nil for a unit that isn't recognised —
-    /// a window with no length can't be named or sorted, and inventing one
-    /// would put a figure under a heading that isn't true.
+    /// Nil for an unrecognised unit: an invented length would put a figure under
+    /// an untrue heading.
     private static func duration(of window: Reply.Window?) -> Int? {
         guard let window, let duration = window.duration, duration > 0 else { return nil }
 
@@ -247,9 +228,7 @@ struct KimiCodeUsageService: Sendable {
         }
     }
 
-    /// "LEVEL_INTERMEDIATE" → "Intermediate". An unfamiliar tier is passed
-    /// through tidied rather than blanked: an unknown name still beats none,
-    /// and it is the only clue left when a new tier appears.
+    /// "LEVEL_INTERMEDIATE" → "Intermediate"; unfamiliar tiers pass through tidied.
     static func planName(_ level: String?) -> String? {
         guard let level, !level.isEmpty else { return nil }
 
@@ -264,8 +243,7 @@ struct KimiCodeUsageService: Sendable {
         text.flatMap(Double.init)
     }
 
-    /// The stamps carry sub-second precision, which the plain internet-date
-    /// options refuse.
+    /// Sub-second stamps, which plain internet-date options refuse.
     private static func date(from text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

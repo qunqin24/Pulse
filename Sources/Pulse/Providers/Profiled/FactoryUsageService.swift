@@ -90,8 +90,6 @@ enum FactoryUsageService {
         return request
     }
 
-    // MARK: - Who is asking
-
     private struct Me: Decodable {
         struct Organization: Decodable {
             struct Subscription: Decodable {
@@ -124,8 +122,6 @@ enum FactoryUsageService {
         let userID = me.userProfile?.id?.trimmingCharacters(in: .whitespaces)
         return (plan, userID?.isEmpty == false ? userID : nil)
     }
-
-    // MARK: - The token-rate-limits billing
 
     private struct Limits: Decodable {
         struct Window: Decodable {
@@ -261,8 +257,6 @@ enum FactoryUsageService {
     static func money(_ amount: ProviderUsage.CreditAmount) -> String {
         amount.amount.formatted(Money.reportedStyle(amount.currency))
     }
-
-    // MARK: - The older billing
 
     private struct Usage: Decodable {
         struct Tokens: Decodable {

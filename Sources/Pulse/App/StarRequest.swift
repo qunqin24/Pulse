@@ -29,7 +29,7 @@ enum StarRequest {
 
     static let repository = URL(string: "https://github.com/qunqin24/Pulse")!
 
-    /// What is stored, kept apart from `UserDefaults` so it can be tested.
+    /// Kept apart from `UserDefaults` so it can be tested.
     struct Record: Equatable {
         var since: Date?
         var days = 0
@@ -59,8 +59,6 @@ enum StarRequest {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
-
-    // MARK: Stored
 
     static func record(in defaults: UserDefaults) -> Record {
         Record(

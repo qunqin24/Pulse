@@ -136,8 +136,6 @@ enum LongCatUsageService {
         return .success(payload)
     }
 
-    // MARK: - Reading the replies
-
     /// The windows, from the unwrapped `data` of each route. Nil for a route
     /// not asked or not answered.
     static func reading(

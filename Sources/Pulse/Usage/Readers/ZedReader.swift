@@ -54,8 +54,6 @@ enum ZedReader {
     /// blob. Internal rather than private because it is a default argument.
     static let maximumPayload = 32 * 1024 * 1024
 
-    // MARK: - One database
-
     private static func read(_ file: URL, diagnostics: inout Set<String>) -> [AgentUsageRecord] {
         AgentSQLite.read(at: file) { database -> [AgentUsageRecord] in
             guard !DatabaseReaderSupport.columns(database, of: "threads").isEmpty else { return [] }
@@ -178,8 +176,6 @@ enum ZedReader {
         }
         return chosen
     }
-
-    // MARK: - Payloads
 
     /// What one thread row's blob turned out to be.
     ///

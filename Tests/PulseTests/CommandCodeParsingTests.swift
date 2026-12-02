@@ -61,8 +61,6 @@ struct CommandCodeParsingTests {
         )
     }
 
-    // MARK: - Order and identity
-
     @Test("Every reported limit becomes a window, shortest first")
     func windowsAreOrderedShortestFirst() throws {
         let windows = try Self.windows()
@@ -97,8 +95,6 @@ struct CommandCodeParsingTests {
         let ids = try Self.windows().map(\.id)
         #expect(Set(ids).count == ids.count)
     }
-
-    // MARK: - The credit pool
 
     /// The plan grant, which is the one figure here that is inferred.
     ///
@@ -259,8 +255,6 @@ struct CommandCodeParsingTests {
         #expect(windows.contains { $0.id == "credits" })
     }
 
-    // MARK: - Rolling windows
-
     @Test("`resetAt` on a window limit is epoch milliseconds")
     func rollingResetsAreMilliseconds() throws {
         let fiveHour = try #require(try Self.windows().first { $0.id == "five-hour" })
@@ -287,8 +281,6 @@ struct CommandCodeParsingTests {
         #expect(!windows.contains { $0.id == "five-hour" })
         #expect(windows.map(\.id) == ["monthly"])
     }
-
-    // MARK: - Organisation spend limits
 
     @Test("Spend limits arrive already spent — no inversion")
     func orgLimitsAreNotInverted() throws {
@@ -375,8 +367,6 @@ struct CommandCodeParsingTests {
         #expect(Set(forwards) == Set(backwards))
         #expect(forwards.count == 3)
     }
-
-    // MARK: - Plan, balance and stamps
 
     @Test("The plan id is tidied rather than mapped through a table")
     func planNamesArePassedThroughTidied() {

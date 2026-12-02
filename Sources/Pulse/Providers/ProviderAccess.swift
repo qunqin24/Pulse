@@ -37,13 +37,10 @@ extension Provider {
             .localized("Uses the GitHub login you connect in Settings. No Keychain prompt.")
         case .kimiCode, .zai, .minimax, .deepSeek, .v2ex:
             .localized("Uses only the API key you enter in Settings. No Keychain prompt.")
-        // The one provider whose address is the reader's own, so the sentence
-        // says where the key goes: nowhere but the server they named.
+        // The key goes nowhere but the reader's own server.
         case .sub2api, .newAPI:
             .localized("Sends the key you enter only to the server address you enter. No Keychain prompt.")
-        // A program Pulse did not write and has not reviewed. What it reads
-        // is its own business, so the sentence says what Pulse gives it —
-        // nothing — rather than guess.
+        // A program Pulse has not reviewed: say what Pulse gives it (nothing).
         case .pulseExtension:
             .localized("Runs a program from your extensions folder on the refresh schedule. Pulse passes it no credentials; what it reads and where it connects are up to the program.")
         }

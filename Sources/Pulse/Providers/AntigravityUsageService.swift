@@ -3,13 +3,12 @@ import Foundation
 
 /// Antigravity's limits, read from a language server running on this Mac.
 ///
-/// The odd one out of the seventeen. There is no account endpoint to ask and no
-/// stored login to borrow: Antigravity starts a `language_server` process of
-/// its own and talks to it over HTTPS on the loopback interface, and that
-/// process is the only thing that knows the quota. So this is the one provider
-/// whose figures exist **only while something of Antigravity's is running** —
-/// which is what `.antigravityNotRunning` says, rather than dressing it up as
-/// a failure.
+/// There is no account endpoint to ask and no stored login to borrow:
+/// Antigravity starts a `language_server` process of its own and talks to it
+/// over HTTPS on the loopback interface, and that process is the only thing
+/// that knows the quota. So these figures exist **only while something of
+/// Antigravity's is running** — which is what `.antigravityNotRunning` says,
+/// rather than dressing it up as a failure.
 ///
 /// Three things have to be found, and not one of them can be assumed:
 /// - **the process**, which lives inside an app bundle rather than on `PATH`;
@@ -38,21 +37,15 @@ struct AntigravityUsageService: Sendable {
     /// Those two are all there is: of the 306 methods the server exposes, not
     /// one has "usage" or "credit" in its name, and nothing on disk carries a
     /// token count either. So Antigravity can say how much of a quota is left
-    /// and what the plan is called — and that is the whole of it. The spending
-    /// history and the window estimate the other two providers get are built
-    /// from per-model token counts, which do not exist here to be read.
+    /// and what the plan is called, and nothing more.
     private static let quotaMethod = "exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
     private static let statusMethod = "exa.language_server_pb.LanguageServerService/GetUserStatus"
     private static let csrfHeader = "x-codeium-csrf-token"
 
-    /// The route Settings chose: the desktop app's language server, the
-    /// `agy` CLI, or — the default — the language server first, then the CLI.
-    ///
-    /// Automatically the server goes first because it is local and fast, and
-    /// it belongs to the account the open editor is using. The CLI starts a
-    /// process that makes a network request, so it is asked only when the
-    /// server produced no figures: with Antigravity closed, or open and not
-    /// answering.
+    /// Automatically the language server goes first: it is local and fast,
+    /// and it belongs to the account the open editor is using. The CLI starts
+    /// a process that makes a network request, so it is asked only when the
+    /// server produced no figures.
     func fetch(source: UsageSource) async -> ProviderUsage {
         switch source {
         case .desktopApp:
@@ -83,11 +76,9 @@ struct AntigravityUsageService: Sendable {
         // stop: with two servers up it is what the wrong one says. Held, and
         // reported only if nothing better turns up.
         var answeredEmpty = false
-        // Whether anything answered at all. A server that refused this RPC is
-        // still Antigravity running — reporting `.unreachable` for it would
-        // say the app is not there while it is, and `.unreachable` is a
-        // failure the notifications count while `.antigravityNotRunning` is
-        // not. That regression arrived with the multi-origin search.
+        // A server that refused this RPC is still Antigravity running;
+        // `.unreachable` would say otherwise, and notifications count it as a
+        // failure while `.antigravityNotRunning` is not.
         var somethingAnswered = false
 
         for server in servers {
@@ -105,9 +96,7 @@ struct AntigravityUsageService: Sendable {
                         // the plan. Its absence is not worth failing over.
                         plan: await Self.plan(port: port, token: server.token),
                         // Antigravity reports a monthly credit *allowance*,
-                        // never a balance. Putting an allowance here would read
-                        // as "this is what you have left" — the one thing it
-                        // isn't.
+                        // never a balance; here it would read as what is left.
                         creditBalance: nil
                     )
                 case .success:
@@ -117,16 +106,13 @@ struct AntigravityUsageService: Sendable {
                     continue
                 case .failure(.refused):
                     // The other of Antigravity IDE's two servers answers 401 to
-                    // this RPC. That is this process saying "not me", not the
-                    // account being refused, so it is worth no more than a
-                    // closed port — keep looking.
+                    // this RPC: this process saying "not me", not the account
+                    // being refused.
                     somethingAnswered = true
                     continue
                 case .failure(.unreadable):
-                    // A 200 whose body would not decode. Also not a reason to
-                    // stop: "every candidate is tried" has to mean every
-                    // candidate, or the first odd body ends the search and the
-                    // server that would have answered is never asked.
+                    // A 200 whose body would not decode. Not a reason to stop,
+                    // or the server that would have answered is never asked.
                     somethingAnswered = true
                     continue
                 }
@@ -134,19 +120,14 @@ struct AntigravityUsageService: Sendable {
         }
 
         if answeredEmpty { return .unavailable(.antigravity, reason: .noLimitsReported) }
-        // Something is running and would not answer, versus nothing answering
-        // at all. Neither is a fault to be told about on a timer, and the
-        // first attempt at this said `.unreadableReply` — which sits in
-        // `AlertMemory.isFailure` right beside `.unreachable`, so the banner
-        // the fix was written to stop went on firing about an app that was
-        // open. The reason has to be one the classification actually spares.
+        // Neither is a fault to notify about. `.unreadableReply` was tried
+        // first and kept the failure banner firing about an open app: the
+        // reason must be one `AlertMemory.isFailure` spares.
         return .unavailable(
             .antigravity,
             reason: somethingAnswered ? .antigravityNotAnswering : .antigravityNotRunning
         )
     }
-
-    // MARK: - Finding it
 
     /// Which Antigravity a language server belongs to, in the order they are
     /// asked.
@@ -161,18 +142,9 @@ struct AntigravityUsageService: Sendable {
         case app
         case ide
 
-        /// A fragment of the process's own path.
-        ///
         /// The **bundle**, never the executable's name: `language_server` is
-        /// Codeium's binary and its other editors ship the same one, which
-        /// would otherwise be asked for Antigravity's quota and answer for
-        /// something else. The IDE's copy is named `language_server_macos_arm`
-        /// and still contains `/language_server`, so the name test below holds
-        /// for both while these keep them apart.
-        ///
-        /// `/Antigravity.app/` does not match `/Antigravity IDE.app/` — the
-        /// space is what separates them, and it is why these are written with
-        /// their slashes.
+        /// Codeium's binary and its other editors ship the same one. The
+        /// slashes keep `/Antigravity.app/` from matching `/Antigravity IDE.app/`.
         var pathFragment: String {
             switch self {
             case .app: "/Antigravity.app/"
@@ -187,12 +159,8 @@ struct AntigravityUsageService: Sendable {
     }
 
     /// Every language server on this Mac that might be able to answer, best
-    /// first.
-    ///
-    /// Plural, and that is the point: Antigravity IDE runs two of them and
-    /// only one answers this RPC. One `ps` for all of them, then one `lsof`
-    /// each — a process listening on nothing cannot be asked anything, so it
-    /// is dropped here rather than being tried and timing out.
+    /// first. A process listening on nothing is dropped here rather than
+    /// tried and left to time out.
     private static func locateServers() -> [Server] {
         languageServerProcesses().compactMap { candidate in
             let ports = listeningPorts(of: candidate.pid)
@@ -286,8 +254,6 @@ struct AntigravityUsageService: Sendable {
         return nil
     }
 
-    /// Every loopback port the process is listening on.
-    ///
     /// `-F n` asks `lsof` for just the names, one per line, which is far
     /// steadier to read than its columns.
     private static func listeningPorts(of pid: Int32) -> [Int] {
@@ -324,17 +290,14 @@ struct AntigravityUsageService: Sendable {
         return String(data: data, encoding: .utf8)
     }
 
-    // MARK: - Asking it
-
     private enum Failure: Error {
         /// This port answered, but not with this service — try the next one.
         case wrongPort
         case refused
         case unreadable
 
-        /// Kept for the shape of the enum; `fetch` decides the terminal
-        /// reason itself now, because none of these means the same thing
-        /// after every candidate has been tried as it does for one of them.
+        /// Unused: `languageServer()` picks the terminal reason itself, since
+        /// none of these means the same after every candidate was tried.
         var unavailability: ProviderUsage.Unavailability {
             switch self {
             case .wrongPort, .refused: .antigravityNotRunning
@@ -403,13 +366,8 @@ struct AntigravityUsageService: Sendable {
         return .success(data)
     }
 
-    // MARK: - Reading the reply
-
-    /// Internal rather than private, and deliberately: this and `windows(from:)`
-    /// below are the halves a test can hold a real captured payload against,
-    /// and the parsing is the part of this file most likely to be broken by a
-    /// change at the other end. Nothing outside the module can see them. Do
-    /// not tidy them back to `private` — that takes the fixture test with it.
+    /// Internal so a test can hold a captured payload against this and
+    /// `windows(from:)`; do not tidy them back to `private`.
     struct Reply: Decodable {
         struct Bucket: Decodable {
             let bucketId: String?
@@ -430,7 +388,6 @@ struct AntigravityUsageService: Sendable {
         let response: Response?
     }
 
-    /// Only the sliver of `GetUserStatus` that is any of Pulse's business.
     private struct StatusReply: Decodable {
         struct PlanInfo: Decodable { let planName: String? }
         struct PlanStatus: Decodable { let planInfo: PlanInfo? }
@@ -445,9 +402,7 @@ struct AntigravityUsageService: Sendable {
 
             return (group.buckets ?? [])
                 .compactMap { window(from: $0, scope: scope) }
-                // Shortest window first within a group, which is the order the
-                // other two providers' limits arrive in and the order they are
-                // useful in: the one about to bite comes first.
+                // Shortest window first: the one about to bite comes first.
                 .sorted { $0.windowSeconds < $1.windowSeconds }
         }
     }
@@ -459,8 +414,8 @@ struct AntigravityUsageService: Sendable {
             let (kind, seconds) = length(of: bucket.window)
         else { return nil }
 
-        // The only provider that reports what is *left* rather than what is
-        // gone. Everything downstream is in terms of what is gone.
+        // Antigravity reports what is *left*; everything downstream is in
+        // terms of what is gone.
         let used = min(max(1 - remaining, 0), 1)
 
         return UsageWindow(
@@ -475,11 +430,8 @@ struct AntigravityUsageService: Sendable {
     }
 
     /// A bucket whose window can't be read is left out rather than guessed at.
-    ///
     /// `5h` and `weekly` are what the server sends today; the numbered forms
-    /// are there so a new window length is understood rather than dropped. A
-    /// window with no length can't be named or sorted, and inventing one would
-    /// put a figure under a heading that isn't true.
+    /// are there so a new window length is understood rather than dropped.
     private static func length(of window: String?) -> (UsageWindow.Kind, Int)? {
         guard let window = window?.lowercased() else { return nil }
 
@@ -524,10 +476,8 @@ struct AntigravityUsageService: Sendable {
 
 /// Trusts the language server's certificate, and nothing else.
 ///
-/// It signs its own, so the system has no way to vouch for it. The exception is
-/// held to the loopback address: a certificate offered by anything other than
-/// this Mac talking to itself is refused exactly as it would be anywhere else
-/// in the app.
+/// It signs its own. The exception is held to the loopback address; any other
+/// host gets the default handling.
 private final class LoopbackTrust: NSObject, URLSessionDelegate, Sendable {
     func urlSession(
         _ session: URLSession,

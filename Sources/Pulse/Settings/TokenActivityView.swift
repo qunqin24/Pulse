@@ -92,8 +92,6 @@ struct TokenActivitySection: View {
         }
     }
 
-    // MARK: - Pieces
-
     private var columns: CGFloat { CGFloat(max(activity.columnCount, 1)) }
 
     /// What VoiceOver reads for the whole chart: the figures behind the
@@ -180,8 +178,6 @@ struct TokenActivitySection: View {
         return (month(date) as NSString).size(withAttributes: [.font: font]).width
     }
 
-    // MARK: - Colour
-
     /// Quiet is a light neutral; the four steps are the pane's accent at rising
     /// strength, so the chart reads in light and dark mode from the same blue
     /// the other charts use.
@@ -227,8 +223,6 @@ private struct ColumnsLayout: Layout {
         subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
     }
 }
-
-// MARK: - Daily
 
 /// A rounded square for each drawn day, a column for each week.
 private struct DailyGrid: View {
@@ -350,8 +344,6 @@ private struct SideTooltip<Content: View>: View {
     }
 }
 
-// MARK: - Weekly
-
 /// One bar per week, over the same columns as the grid.
 private struct WeeklyBars: View {
     let activity: TokenActivity
@@ -397,8 +389,6 @@ private struct WeeklyBars: View {
         }
     }
 }
-
-// MARK: - Cumulative
 
 /// The running total from the first record to today, as a line over a wash.
 private struct CumulativeLine: View {

@@ -7,23 +7,17 @@ import Sparkle
 ///
 /// **An EdDSA key is what makes this safe without an Apple Developer ID.**
 /// Sparkle refuses any archive not signed by the key in `Info.plist`, whoever
-/// served it — so the update path is verifiable even though the app itself
-/// carries only an ad-hoc signature. Apple's signing and notarisation are
-/// recommended by Sparkle rather than required, and the one thing they would
-/// fix — Gatekeeper blocking the *first* launch — is not something an updater
-/// can help with anyway.
+/// served it, so the update path is verifiable although the app itself carries
+/// only an ad-hoc signature.
 ///
 /// **Nothing starts unless Pulse is running from a bundle.** Sparkle needs an
-/// `Info.plist` carrying the feed URL and that public key, its framework in
+/// `Info.plist` with the feed URL and public key, its framework in
 /// `Contents/Frameworks`, and a version to compare against; a `swift run`
-/// build has none of them. Started anyway it would log complaints about a
-/// missing feed forever, and telling a developer their working copy is out of
-/// date is noise.
+/// build has none of them.
 ///
-/// Sparkle owns the schedule and the windows it puts up. What is kept here is
-/// only what the rest of the app asks about: whether a check can happen at
-/// all, whether one is running, and whether a newer version was found — which
-/// is what the menu bar shows.
+/// Sparkle owns the schedule and its windows. What is kept here is what the
+/// rest of the app asks about: whether a check can happen, whether one is
+/// running, and whether a newer version was found.
 @MainActor
 @Observable
 final class AppUpdate {
@@ -34,8 +28,8 @@ final class AppUpdate {
     /// Set once Sparkle has found something newer, so the menu bar can say so.
     private(set) var newer: Release?
     private(set) var isChecking = false
-    /// The last check couldn't reach the feed. Worth showing, because "no
-    /// update" and "no answer" look identical otherwise.
+    /// The last check couldn't reach the feed; otherwise "no update" and "no
+    /// answer" look identical.
     private(set) var didFail = false
 
     /// This build's version, or nil when it isn't running from a bundle.
@@ -101,11 +95,10 @@ final class AppUpdate {
     /// again at once on the other. Pure, so the rules can be pinned.
     ///
     /// **GitHub whenever it answers.** A five-second request for the feed
-    /// decides before the updater starts and again after every check, so a
-    /// Mac that moves between networks follows. **A check that fails is tried
-    /// again straight away on the other host** — not two hours later at the
-    /// next scheduled one — once: when that fails too, nothing more is tried
-    /// until the next check.
+    /// decides before the updater starts and after every check, so a Mac that
+    /// moves between networks follows. **A failed check is retried at once on
+    /// the other host**, once; if that fails too, nothing more is tried until
+    /// the next check.
     struct FeedRoute: Equatable, Sendable {
         private(set) var host: FeedHost = .github
         private(set) var retried = false
@@ -165,12 +158,11 @@ final class AppUpdate {
 
     /// The feed for a host and the language Pulse is set to.
     ///
-    /// The notes in the update window come in one language: each item in
-    /// `appcast.xml` carries one `<description xml:lang>` per language and
-    /// Sparkle shows the one the **system's** languages pick, which Pulse's own
-    /// language setting cannot reach. So a Pulse set to a language reads that
-    /// language's copy of the feed (`appcast-zh.xml`, `appcast-en.xml`, written
-    /// by `Scripts/appcast.py` beside the main one). The changelog is written in
+    /// The update window's notes come in one language: each appcast item
+    /// carries one `<description xml:lang>` per language and Sparkle shows the
+    /// one the **system's** languages pick, which Pulse's language setting
+    /// cannot reach. So Pulse reads a per-language feed (`appcast-zh.xml`,
+    /// `appcast-en.xml`, written by `Scripts/appcast.py`). The changelog is in
     /// Chinese and English; Japanese, Korean and Russian read the English.
     nonisolated static func feedURL(for language: AppLanguage, host: FeedHost) -> String {
         let file = switch language {
@@ -191,11 +183,10 @@ final class AppUpdate {
         controller.updater.checkForUpdates()
     }
 
-    /// Asks quietly, for a screen that is about to state the result: no
-    /// Sparkle window, just `newer` / `didFail` brought up to date. Opening
-    /// About calls this, so "up to date" there is an answer, not a default.
-    /// Skipped while any check or update is already under way — that one will
-    /// report, and starting another would only abort it.
+    /// Asks quietly for a screen about to state the result: no Sparkle window,
+    /// just `newer` / `didFail` brought up to date (About calls this). Skipped
+    /// while a check or update is under way; that one will report, and starting
+    /// another would abort it.
     func probe() {
         startIfNeeded()
         guard
@@ -210,9 +201,7 @@ final class AppUpdate {
         updater.checkForUpdateInformation()
     }
 
-    /// Nothing to do: Sparkle runs its own schedule from the moment it starts.
-    /// Kept so the app's launch path doesn't have to know which updater is
-    /// behind this.
+    /// Nothing to do: Sparkle runs its own schedule once started.
     func checkIfDue() {}
 
     fileprivate func finishCheck(found item: SUAppcastItem?) {
@@ -247,12 +236,11 @@ final class AppUpdate {
             retryPending = false
             let quiet = quietCheck
             // Once Sparkle has wound this cycle down. **Not on the next turn**:
-            // right after this callback it schedules the next check, which marks
-            // a session in progress until an installer-status probe answers a
-            // couple of main-queue hops later — a retry asked for in between is
-            // refused, and was. So wait for the session to clear, up to a few
-            // seconds; a session still going by then is a check Sparkle started
-            // itself, which reads the host just switched to anyway.
+            // right after this callback Sparkle schedules the next check, which
+            // marks a session in progress for a few main-queue hops, and a
+            // retry asked for in between is refused. So wait for the session to
+            // clear, up to a few seconds; one still going is a check Sparkle
+            // started itself, which reads the switched host anyway.
             Task { @MainActor [weak self] in
                 for _ in 0..<30 {
                     guard let self, let updater = self.controller?.updater else { return }
@@ -283,10 +271,9 @@ final class AppUpdate {
 
 /// Sparkle's delegate, kept apart from `AppUpdate` itself.
 ///
-/// `SPUUpdaterDelegate` is an `@objc` protocol, so it has to be an `NSObject`
-/// and its methods cannot be main-actor-isolated. Rather than fight that on a
-/// type that is also `@Observable`, this stands between the two and hops onto
-/// the main actor — where Sparkle calls it from in any case.
+/// `SPUUpdaterDelegate` is an `@objc` protocol, so it must be an `NSObject`
+/// with methods that cannot be main-actor-isolated; this stands between it and
+/// the `@Observable` `AppUpdate` and hops onto the main actor.
 private final class UpdaterRelay: NSObject, SPUUpdaterDelegate {
     /// Weak: the app owns the updater, not the other way round.
     weak var owner: AppUpdate?
@@ -306,18 +293,16 @@ private final class UpdaterRelay: NSObject, SPUUpdaterDelegate {
     }
 
     nonisolated func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
-        // Sparkle aborts for benign reasons too — the user closing its window
-        // is one — and reporting those as "couldn't reach the feed" would be a
-        // lie on the one row that exists to tell the truth about that. Only a
+        // Sparkle aborts for benign reasons too (the user closing its window), and
+        // reporting those as "couldn't reach the feed" would be a lie. Only a
         // failure to *reach or read* the feed counts.
         //
-        // Sparkle reports a feed it could not fetch, and an archive it could
-        // not download, as `SUDownloadError` wrapping the URL error — never a
-        // bare `NSURLErrorDomain` and never `SUAppcastError`, which nothing in
-        // Sparkle raises. A feed that came back as something else (a captive
-        // portal's page) is `SUAppcastParseError`. All of them are "could not
-        // reach or read", and all are tried again on the other host
-        // (`FeedRoute`); the archive comes from the host the feed did — the
+        // A feed or archive Sparkle could not fetch is a `SUDownloadError`
+        // wrapping the URL error, never a bare `NSURLErrorDomain` and never
+        // `SUAppcastError`, which nothing in Sparkle raises. A feed that came
+        // back as something else (a captive portal's page) is
+        // `SUAppcastParseError`. All are retried on the other host
+        // (`FeedRoute`); the archive comes from the host the feed did, since the
         // mirror rewrites the feed's downloads to itself.
         let nsError = error as NSError
         let unreachable = nsError.domain == NSURLErrorDomain

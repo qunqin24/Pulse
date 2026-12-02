@@ -8,9 +8,6 @@ import Foundation
 // in `included`, told apart by `type`.
 
 extension ServiceStatus {
-    /// Every monitor the page lists, its sections in order and each one's
-    /// monitors in order, the section's name as its group. Nil when the page
-    /// can't be read or lists none.
     static func betterStack(from data: Data) -> [Component]? {
         guard let page = try? JSONDecoder().decode(BetterStackPage.self, from: data) else { return nil }
 

@@ -104,8 +104,6 @@ enum CapturedUsageReaders {
         client == "mcode" && mcodeRead(roots: roots).ownLog
     }
 
-    // MARK: - Roots
-
     /// Where the synced caches live. `TOKSCALE_CONFIG_DIR` is honoured because
     /// that is the tree the shared cache format defines; otherwise it sits at
     /// `~/.config/tokscale`. Pulse reads it, never writes it.

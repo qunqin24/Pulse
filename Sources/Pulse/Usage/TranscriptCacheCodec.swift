@@ -27,8 +27,6 @@ enum TranscriptCacheCodec {
 
     struct Malformed: Error {}
 
-    // MARK: - Writing
-
     static func encode(_ cache: FileCache) -> Data {
         var strings = StringTable()
         var body = Writer()
@@ -140,8 +138,6 @@ enum TranscriptCacheCodec {
         out.f64(timing.firstTokenSeconds)
         out.i64(timing.firstTokenTurns)
     }
-
-    // MARK: - Reading
 
     static func decode(_ data: Data) throws -> FileCache {
         try data.withUnsafeBytes { raw in
@@ -283,8 +279,6 @@ enum TranscriptCacheCodec {
         timing.firstTokenTurns = try reader.i64()
         return timing
     }
-
-    // MARK: - Bytes
 
     /// Each string once, numbered in the order first seen.
     private struct StringTable {

@@ -1,14 +1,10 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-/// Where a command-line tool installed by a package manager tends to live.
-///
-/// A GUI app inherits almost no `PATH`, so a tool the user runs every day in
-/// a terminal is not found by name from here. These are the places the common
-/// installers put one — Homebrew, the tools' own installers, bun, Volta, npm
-/// and pnpm globals — and the version folders Node version managers keep.
+/// A GUI app inherits almost no `PATH`, so these are the places common
+/// installers (Homebrew, tools' own, bun, Volta, npm and pnpm globals) and Node
+/// version managers put a tool.
 enum CommandLocator {
-    /// Folders that hold the command directly, in the order they are tried.
     static func directories(home: String) -> [String] {
         [
             "/opt/homebrew/bin",
@@ -49,7 +45,6 @@ enum CommandLocator {
             + managed(name, home: home, versions: versions)
     }
 
-    /// The first executable candidate on this Mac.
     static func locate(_ name: String, extra: [String] = []) -> URL? {
         let fileManager = FileManager.default
         return candidates(

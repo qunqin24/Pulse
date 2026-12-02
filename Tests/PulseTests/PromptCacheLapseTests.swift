@@ -52,8 +52,6 @@ struct PromptCacheLapseTests {
         #expect(ClaudePromptCache.lapse(inTail: "") == nil)
     }
 
-    // MARK: Every conversation
-
     private let now = ISO8601DateFormatter().date(from: "2026-09-30T12:00:00Z")!
 
     private func iso(_ minutesAgo: Double) -> String {
@@ -112,8 +110,6 @@ struct PromptCacheLapseTests {
         #expect(reading.lastLapsed?.expiresAt == now.addingTimeInterval(-25 * 60))
     }
 
-    // MARK: The request's time, not the reply's
-
     /// A reply block carrying an id and the entry it answers.
     private func block(_ at: String, uuid: String, parent: String?, hour: Int = 0, read: Int = 0) -> String {
         let parentField = parent.map { "\"\($0)\"" } ?? "null"
@@ -163,8 +159,6 @@ struct PromptCacheLapseTests {
         ].joined(separator: "\n")))
         #expect(far.lastRequest == date("2026-09-30T09:40:00Z"))
     }
-
-    // MARK: The conversation to name
 
     private func session(_ name: String?, project: String?, expiresInMinutes: Double) -> PromptCacheSession {
         PromptCacheSession(

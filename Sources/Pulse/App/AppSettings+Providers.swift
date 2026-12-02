@@ -184,8 +184,6 @@ extension AppSettings {
         onChange?()
     }
 
-    // MARK: - Stored directly, for readers without an `AppSettings`
-
     /// The same choice read straight from the defaults, for a reader off the
     /// main actor (the detailed card's DeepSeek history, whose money follows it).
     nonisolated static var storedDeepSeekCurrency: String? {
@@ -205,8 +203,6 @@ extension AppSettings {
     }
 
     static var networkProxyDefaultsKey: String { Key.networkProxy }
-
-    // MARK: - Per-account accessors
 
     /// A stored route the provider doesn't offer resolves to `.automatic`
     /// rather than being handed on. Routes are keyed by account and providers

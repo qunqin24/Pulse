@@ -4,14 +4,10 @@ import Foundation
 
 /// Volcengine's request signature, which is their spelling of AWS SigV4.
 ///
-/// Only one thing in this file is Pulse's opinion — that it returns headers
-/// instead of mutating a request. Everything else is Volcengine's published
-/// scheme, and it is here rather than in the service because a signature is
-/// either exactly right or a 403 with nothing to read: it has to be testable
-/// on its own, against a fixed clock and a fixed key, and it is.
-///
-/// Two details cost more than they look, both of them recorded by CodexBar
-/// (MIT) before this was written:
+/// Only returning headers instead of mutating a request is Pulse's opinion; the
+/// rest is Volcengine's published scheme. Separate from the service because a
+/// signature is exactly right or an unreadable 403, so it is tested against a
+/// fixed clock and key. Two details, recorded by CodexBar (MIT):
 ///
 /// - The signed header list is **sorted, lower-cased**, and the canonical
 ///   request has to list them in that same order. The server re-sorts and
@@ -23,10 +19,8 @@ enum VolcengineSigner {
     struct Credentials: Sendable, Equatable {
         let accessKeyID: String
         let secretAccessKey: String
-        /// Where the account lives. Beijing is where the Ark coding plan is
-        /// sold; it is a constant here rather than a setting because a wrong
-        /// region fails as a signature mismatch, which is the least helpful
-        /// error a settings field could produce.
+        /// Beijing is where the Ark coding plan is sold; a constant, since a wrong
+        /// region fails as an unhelpful signature mismatch.
         var region = "cn-beijing"
     }
 
@@ -35,7 +29,6 @@ enum VolcengineSigner {
     private static let terminator = "request"
     private static let signedHeaders = "content-type;host;x-content-sha256;x-date"
 
-    /// The headers a signed request needs, `Authorization` among them.
     static func headers(
         method: String,
         url: URL,
@@ -70,10 +63,8 @@ enum VolcengineSigner {
             hex(SHA256.hash(data: Data(canonicalRequest.utf8)))
         ].joined(separator: "\n")
 
-        // The signing key is derived in four steps, each one keyed by the last.
-        // Deriving it per-request rather than caching is deliberate: it is
-        // scoped to the day and the region, and a cache of it would be a
-        // secret with a lifetime nobody is tracking.
+        // Derived per request, deliberately: a cache would be a secret with an
+        // untracked lifetime.
         var key = SymmetricKey(data: Data(credentials.secretAccessKey.utf8))
         for step in [day, credentials.region, service, terminator] {
             key = SymmetricKey(data: Data(HMAC<SHA256>.authenticationCode(for: Data(step.utf8), using: key)))
@@ -90,16 +81,13 @@ enum VolcengineSigner {
         ]
     }
 
-    // MARK: - Canonical forms
-
     private static func canonicalPath(_ url: URL) -> String {
         let path = url.path.isEmpty ? "/" : url.path
         return encode(path, keepingSlashes: true)
     }
 
-    /// Sorted by name, then by value, each half encoded separately — the
-    /// server rebuilds this string from its own parse of the query, so the
-    /// order in the URL is not the order that is signed.
+    /// Sorted by name then value, each half encoded separately: the server
+    /// rebuilds it, so the URL's order is not the signed order.
     private static func canonicalQuery(_ url: URL) -> String {
         guard
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
@@ -115,21 +103,17 @@ enum VolcengineSigner {
         return sorted.map { "\($0.name)=\($0.value)" }.joined(separator: "&")
     }
 
-    /// Percent-encoding by the signature's rules, not the URL's: everything
-    /// but the unreserved set, and `~` is **not** escaped. `addingPercentEncoding`
-    /// with a stock character set gets both of those wrong.
+    /// The signature's rules, not the URL's: `~` is **not** escaped, which a
+    /// stock `addingPercentEncoding` set gets wrong.
     private static func encode(_ value: String, keepingSlashes: Bool = false) -> String {
-        // **Built from ASCII by hand, not from `CharacterSet.alphanumerics`.**
-        // That set is Unicode-wide, so a non-ASCII letter in a query value
-        // would be left unescaped here and escaped by the server before it
-        // recomputed — an unexplainable 403 the first time anything but
-        // `Action` and `Version` is signed.
+        // **Built from ASCII by hand**: `CharacterSet.alphanumerics` is
+        // Unicode-wide, so a non-ASCII letter would stay unescaped here but be
+        // escaped by the server, an unexplainable 403.
         var allowed = unreserved
         if keepingSlashes { allowed.insert("/") }
         return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
     }
 
-    /// `A-Z a-z 0-9 - _ . ~`, and nothing else.
     private static let unreserved: CharacterSet = {
         var set = CharacterSet()
         set.insert(charactersIn: "A"..."Z")
@@ -143,8 +127,7 @@ enum VolcengineSigner {
         bytes.map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Built per call: `DateFormatter` is not `Sendable`, and this runs twice
-    /// per request rather than in a loop.
+    /// Per call: `DateFormatter` is not `Sendable`.
     private static func stamp(_ date: Date, format: String) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

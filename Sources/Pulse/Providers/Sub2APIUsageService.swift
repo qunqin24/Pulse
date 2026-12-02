@@ -3,22 +3,16 @@ import Foundation
 
 /// A sub2api deployment's own accounting, read with a group API key.
 ///
-/// sub2api is an open-source gateway somebody runs themselves: it fronts their
-/// Claude, Codex, Gemini and Grok subscriptions and re-sells them as an
-/// OpenAI-shaped API. Pulse carries it because it is the one shape this class
-/// of service actually shares — the field names below are the ones a reader's
-/// gateway answers with whether or not its operator has ever said what it runs.
+/// sub2api is an open-source gateway people run themselves, re-selling their
+/// Claude, Codex, Gemini and Grok subscriptions as an OpenAI-shaped API. The
+/// field names below are what such a gateway answers with.
 ///
-/// One route, `GET {address}/v1/usage`, with the group key as a bearer token.
-/// Nothing is ever sent through it: this reads accounting and does not make
-/// model requests.
+/// One route, `GET {address}/v1/usage`, with the group key as a bearer token;
+/// no model requests are made.
 ///
-/// **The address is the reader's, and that is the whole difference from every
-/// other provider here.** The other twenty know where to go; this one is told,
-/// which means Pulse can be pointed at any host on the internet. So the
-/// address is checked before a key is ever attached to a request — see
-/// `usageURL(from:)` — and the rule is HTTPS, except on a private network
-/// where there is nothing to intercept.
+/// **The address is the reader's**, so Pulse can be pointed at any host. It is
+/// checked before a key is attached (`usageURL(from:)`): HTTPS, except on a
+/// private network.
 ///
 /// The reply carries whichever of four shapes the key's group is configured
 /// for, and a key usually has exactly one:
@@ -32,29 +26,21 @@ import Foundation
 ///                      "remaining": 91, "reset_at": "…" } ] }
 /// ```
 ///
-/// **A wallet is money and not an allowance**, so it draws no percentage at
-/// all — the same rule DeepSeek's `.balanceOnly` follows, and for the same
-/// reason: there is no denominator, and Pulse does not invent one. The rail
-/// shows the money instead. The other three shapes state their own
-/// denominators and are ordinary windows.
+/// **A wallet is money, not an allowance**, so it draws no percentage (as
+/// DeepSeek's `.balanceOnly`); the rail shows the money. The other three
+/// shapes state their own denominators and are ordinary windows.
 struct Sub2APIUsageService: Sendable {
     let enteredKey: String?
-    /// The deployment's address, as the reader typed it. There is no default
-    /// and nothing to fall back to: every one of these is somebody else's
-    /// server.
+    /// As typed. No default: every one is somebody else's server.
     let address: String?
-    /// Which of the gateway's accounts this reads: the first, or one added in
-    /// Settings with its own address and key (`Provider.addsAccountsByAddress`).
-    /// Every reading, failures included, carries it, so an added deployment's
-    /// answer is never filed under the first one's ring.
+    /// The first account, or one added in Settings (`Provider.addsAccountsByAddress`).
+    /// Every reading, failures included, carries it.
     var account = AccountKey(.sub2api)
 
-    /// Every reading is stamped with the deployment and key it came from, so a
-    /// cached reading from another server or account never stands in for this
-    /// one's failure —
-    /// see `ProviderUsage.requiresScopeMatch`. Moving from one deployment to
-    /// another used to leave the old server's balance on the ring, marked
-    /// stale, for up to a day whenever the new one refused.
+    /// Stamped with deployment and key so another server's cached reading never
+    /// stands in for this one's failure (`ProviderUsage.requiresScopeMatch`).
+    /// Moving deployments used to leave the old balance on the ring, stale, for
+    /// up to a day.
     func fetch() async -> ProviderUsage {
         var usage = await read()
         usage.sourceScope = GatewayAddress.scope(of: address, key: enteredKey)
@@ -94,8 +80,7 @@ struct Sub2APIUsageService: Sendable {
             return .unavailable(account, reason: .unreadableReply)
         }
 
-        // The deployment's own word for a key it will not serve. It answers 200
-        // and says so in the body, so this is not an HTTP status away.
+        // It answers 200 and refuses in the body.
         if reply.isValid == false {
             return .unavailable(account, reason: .apiKeyRefused)
         }
@@ -118,24 +103,14 @@ struct Sub2APIUsageService: Sendable {
         )
     }
 
-    // MARK: - The address
-
-    /// The usage URL for an address the reader typed, or nil if it may not be
-    /// used.
-    ///
-    /// The rules — https except on a private network, no user info, no
-    /// fragment, no query — are `GatewayAddress`'s, shared with the other
-    /// self-hosted gateway. What is sub2api's alone is the route and the two
-    /// suffixes a reader may already have typed: people paste the deployment's
-    /// root, and people paste the route they tested with curl.
+    /// The rules are `GatewayAddress`'s. sub2api's own are the route and the
+    /// two suffixes a reader may have typed: the root, or the route tested
+    /// with curl.
     static func usageURL(from typed: String) -> URL? {
         GatewayAddress.url(from: typed, path: "/v1/usage", trimming: ["/v1", "/v1/usage"])
     }
 
-    // MARK: - Reading the reply
-
     struct Reply: Decodable {
-        /// A key's total allowance, where the group sells one.
         struct Quota: Decodable {
             let limit: Double?
             let used: Double?
@@ -143,10 +118,8 @@ struct Sub2APIUsageService: Sendable {
             let unit: String?
         }
 
-        /// A subscription group's spend against its own daily, weekly and
-        /// monthly ceilings. **No boundaries are reported** — the reply says
-        /// how much has gone in each period and never when a period turns
-        /// over — which is why these windows state no length and no reset.
+        /// **No boundaries are reported** (how much has gone, never when a
+        /// period turns over), so these windows state no length and no reset.
         struct Subscription: Decodable {
             let dailyUsage: Double?
             let weeklyUsage: Double?
@@ -165,10 +138,8 @@ struct Sub2APIUsageService: Sendable {
             }
         }
 
-        /// A rolling window, and the one shape here that reports a real reset.
         struct RateLimit: Decodable {
-            /// `5h`, `1d`, `7d` — a count and a unit, which is also the only
-            /// statement of the window's length.
+            /// `5h`, `1d`, `7d`: also the only statement of the length.
             let window: String?
             let limit: Double?
             let used: Double?
@@ -181,7 +152,6 @@ struct Sub2APIUsageService: Sendable {
             }
         }
 
-        /// The deployment's own word for whether it will serve this key.
         let isValid: Bool?
         let planName: String?
         let balance: Double?
@@ -197,19 +167,12 @@ struct Sub2APIUsageService: Sendable {
         }
     }
 
-    // MARK: - Mapping
-
-    /// Every limit the reply states a denominator for, shortest first.
-    ///
-    /// **Nothing here is inferred.** A shape whose limit is missing, zero or
-    /// not finite produces no window rather than a fraction of a number nobody
-    /// gave, and the wallet produces none at all because money is not an
-    /// allowance.
+    /// **Nothing here is inferred.** A missing, zero or non-finite limit gives
+    /// no window, and the wallet none because money is not an allowance.
     static func windows(from reply: Reply) -> [UsageWindow] {
         var windows: [UsageWindow] = []
 
-        // Rolling windows first: they are the only ones that report a reset,
-        // so they are the only ones whose length may be drawn as a clock.
+        // Rolling windows are the only ones with a reset, so a drawable clock.
         for rate in reply.rateLimits ?? [] {
             guard
                 let label = rate.window?.trimmingCharacters(in: .whitespaces), !label.isEmpty,
@@ -224,8 +187,7 @@ struct Sub2APIUsageService: Sendable {
                 usedFraction: fraction,
                 windowSeconds: seconds,
                 resetsAt: date(rate.resetAt),
-                // The label *is* the length — "5h" is a statement, not a sort
-                // key — so this one may be divided by.
+                // The label *is* the length, so it may be divided by.
                 reportsLength: true,
                 isExhausted: isSpent(rate.remaining)
             ))
@@ -237,9 +199,7 @@ struct Sub2APIUsageService: Sendable {
                 kind: .spend,
                 scope: nil,
                 usedFraction: fraction,
-                // A total allowance with no period at all. Thirty days is a
-                // sort key so it lands after the rolling windows, and
-                // `reportsLength` says so.
+                // No period: thirty days is only a sort key (`reportsLength` false).
                 windowSeconds: 30 * 86_400,
                 resetsAt: nil,
                 reportsLength: false,
@@ -261,9 +221,7 @@ struct Sub2APIUsageService: Sendable {
                     scope: nil,
                     usedFraction: fraction,
                     windowSeconds: seconds,
-                    // The reply names the period and never says when it turns
-                    // over, so there is no clock to draw and no length to
-                    // divide by — only a name and a sort order.
+                    // Named period, no turnover: a name and sort order only.
                     resetsAt: nil,
                     reportsLength: false
                 ))
@@ -273,12 +231,8 @@ struct Sub2APIUsageService: Sendable {
         return windows.sorted { $0.windowSeconds < $1.windowSeconds }
     }
 
-    /// `5h` / `1d` / `7d` as seconds. A count and one of two units, so a
-    /// deployment that reports `3h` is read rather than dropped.
-    ///
-    /// **Not `m`.** In a scheme of hours and days it could as well be a month
-    /// as a minute, and read as minutes a `1m` window drew a sixty-second
-    /// clock. A length Pulse cannot be sure of is not stated.
+    /// A count and `h` or `d`, so `3h` is read. **Not `m`**: it could be a month
+    /// or a minute, and read as minutes a `1m` window drew a sixty-second clock.
     static func seconds(of window: String) -> Int? {
         let text = window.lowercased()
         guard let unit = text.last, let count = Int(text.dropLast()), count > 0 else { return nil }
@@ -289,8 +243,6 @@ struct Sub2APIUsageService: Sendable {
         }
     }
 
-    /// The named kind for the three lengths Pulse has words for, and a plain
-    /// length for everything else.
     static func kind(ofLength seconds: Int) -> UsageWindow.Kind {
         switch seconds {
         case 5 * 3_600: .fiveHour
@@ -300,12 +252,8 @@ struct Sub2APIUsageService: Sendable {
         }
     }
 
-    /// How much of a stated allowance is gone, or nil where one was not
-    /// stated.
-    ///
-    /// **A limit of zero is not a limit.** Dividing by it produces infinity,
-    /// which the display clamps to a full ring — an account reported as spent
-    /// on the strength of a field the deployment left blank.
+    /// **A limit of zero is not a limit**: dividing gives infinity, clamped to
+    /// a full ring, reporting spent on a field left blank.
     static func fraction(used: Double?, limit: Double?) -> Double? {
         guard
             let limit, limit.isFinite, limit > 0,
@@ -314,22 +262,16 @@ struct Sub2APIUsageService: Sendable {
         return min(max(used / limit, 0), 1)
     }
 
-    /// Whether the deployment says this limit has nothing left.
-    ///
-    /// Its own `remaining`, not the arithmetic above: a field that is absent
-    /// has said nothing, and reading that as zero marks a limit spent on the
-    /// strength of silence.
+    /// Its own `remaining`, not the arithmetic above: absent says nothing, and
+    /// zero would mark a limit spent on silence.
     static func isSpent(_ remaining: Double?) -> Bool {
         guard let remaining, remaining.isFinite else { return false }
         return remaining <= 0
     }
 
-    /// The wallet, where the group sells one.
-    ///
-    /// `balance` is the deployment's own word for it. Root `remaining` is the
-    /// same figure in a wallet group and the remainder of something else in
-    /// the others, so it is read as money only when there is no quota and no
-    /// subscription for it to be the remainder *of*.
+    /// Root `remaining` is the wallet in a wallet group and the remainder of
+    /// something else otherwise, so it is money only with no quota and no
+    /// subscription.
     static func wallet(from reply: Reply) -> ProviderUsage.CreditAmount? {
         let walletOnly = reply.quota == nil && reply.subscription == nil
         guard
@@ -340,12 +282,8 @@ struct Sub2APIUsageService: Sendable {
         return .init(amount: amount, currency: currency)
     }
 
-    /// What the wallet is denominated in, or nil if it cannot be said.
-    ///
-    /// **Nil rather than a default.** A deployment selling credits reports a
-    /// `unit` that is not a currency, and calling those dollars is a figure
-    /// with the wrong name on it. A missing unit is the ordinary case and is
-    /// USD, which is what sub2api's own dashboard assumes.
+    /// **Nil rather than a default**: a credits `unit` is not a currency. A
+    /// missing unit is USD, as sub2api's own dashboard assumes.
     static func currency(_ reply: Reply) -> String? {
         let unit = (reply.unit ?? reply.quota?.unit)?
             .trimmingCharacters(in: .whitespaces)
@@ -359,9 +297,8 @@ struct Sub2APIUsageService: Sendable {
         wallet.amount.formatted(Money.reportedStyle(wallet.currency))
     }
 
-    /// Built per call: `ISO8601DateFormatter` is not `Sendable`, and this
-    /// parses at most a handful of stamps a refresh. Deployments differ on
-    /// whether they send fractional seconds, so both are tried.
+    /// Per call (`ISO8601DateFormatter` is not `Sendable`); both fractional and
+    /// whole seconds are tried.
     static func date(_ text: String?) -> Date? {
         guard let text, !text.isEmpty else { return nil }
         let formatter = ISO8601DateFormatter()

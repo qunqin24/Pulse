@@ -9,16 +9,11 @@ import Foundation
 // drawn as days the way incident.io's impacts are.
 
 extension ServiceStatus {
-    // MARK: - OpenCode
-
-    /// `/api/status`: one row per service, named as the page names them,
-    /// with the bars the page draws — the last seven days in three-hour
-    /// slots, 56 of them, aligned to UTC and ending with the slot now under
-    /// way. The feed's `history` fills the slots it covers (about two and a
-    /// half days); a slot it doesn't, or one it calls `unknown`, has no
+    /// One row per service, with the page's bars: seven days in 56 three-hour
+    /// UTC slots ending with the current one. `history` fills the slots it
+    /// covers (about two and a half days); others, or `unknown`, have no
     /// record, as the page draws it. Checked against status.opencode.ai on
-    /// 2026-10-15: 56 bars, "Thu, Oct 8, 09:00–12:00 UTC" to "Today,
-    /// 06:00–09:00 UTC".
+    /// 2026-10-15.
     static func openCode(from data: Data, now: Date = Date(), calendar: Calendar = .current) -> [Component]? {
         guard let feed = try? JSONDecoder().decode(OpenCodeFeed.self, from: data) else { return nil }
         let slot = Double(openCodeBarHours * 3600)
@@ -45,12 +40,10 @@ extension ServiceStatus {
         return components.isEmpty ? nil : components
     }
 
-    /// The page's bars: three hours each, seven days of them.
     static let openCodeBarHours = 3
     static let openCodeBarCount = 56
 
-    /// The page's own names for the services the feed lists by id; one this
-    /// build doesn't know is shown by its id.
+    /// An unknown id is shown as itself.
     static func openCodeName(_ id: String) -> String {
         switch id {
         case "console": "Console API"
@@ -80,17 +73,13 @@ extension ServiceStatus {
             let status: String
         }
 
-        /// Milliseconds since 1970, and each service's word for the bar.
         struct Bucket: Decodable {
             let start: Double
             let services: [String: String]
         }
     }
 
-    // MARK: - DeepInfra
-
-    /// `/api/v1/status`: the services (the API, the website), not the
-    /// hundreds of models listed beside them.
+    /// The services (API, website), not the hundreds of models beside them.
     static func deepInfra(from data: Data) -> [Component]? {
         guard let feed = try? JSONDecoder().decode(DeepInfraFeed.self, from: data) else { return nil }
         let components = feed.services.map {
@@ -115,11 +104,7 @@ extension ServiceStatus {
         }
     }
 
-    // MARK: - IBM Bob
-
-    /// `/api/v1/status`: services by region, one per synthetic check — so a
-    /// name comes several times, once per check. One row per name, the worst
-    /// of its checks, in the order the page first lists it.
+    /// One row per name (it comes once per synthetic check): the worst of its checks.
     static func ibmBob(from data: Data) -> [Component]? {
         guard let feed = try? JSONDecoder().decode(IBMBobFeed.self, from: data) else { return nil }
         var order: [String] = []
@@ -162,14 +147,9 @@ extension ServiceStatus {
         }
     }
 
-    // MARK: - Google Cloud
-
-    /// `incidents.json`: the dashboard's incidents, each with when it began
-    /// and ended, how bad (`status_impact`) and the products it touched. One
-    /// row, the product's: down while an incident touching it is open, and —
-    /// given `days` — a day taking the worst incident that overlapped it.
-    /// Nil when the feed can't be read; a product with no incident is
-    /// operational, which is how the dashboard says it.
+    /// One row, the product's: down while an incident touching it is open, and
+    /// with `days` a day takes the worst overlapping incident. A product with no
+    /// incident is operational, as the dashboard says.
     static func googleCloud(
         from data: Data, product: String, name: String, now: Date, days: [DateInterval]?, calendar: Calendar = .current
     ) -> [Component]? {
@@ -196,9 +176,8 @@ extension ServiceStatus {
         )
     }
 
-    /// The dashboard's three kinds: an outage, a disruption, and "service
-    /// information" — an incident it lists for a lesser problem, which is
-    /// still the service not working as it should.
+    /// "Service information" is a lesser incident, still the service not
+    /// working as it should.
     static func googleCloudState(_ value: String?) -> State {
         switch value {
         case "SERVICE_OUTAGE": .fullOutage

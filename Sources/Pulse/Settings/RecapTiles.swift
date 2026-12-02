@@ -104,8 +104,6 @@ extension RecapTileTone {
     }
 }
 
-// MARK: - Marks
-
 /// A bundled brand mark in one flat colour (a template image, tinted).
 struct RecapBrandMark: View {
     let resource: String
@@ -162,8 +160,6 @@ struct RecapMarkTile: View {
         .frame(width: side, height: side)
     }
 }
-
-// MARK: - Rings and chains
 
 /// A ring of equal segments, the first `filled` of them in ink. Segments are
 /// butt-ended arcs with a small gap, drawn from the top.

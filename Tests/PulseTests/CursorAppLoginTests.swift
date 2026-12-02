@@ -60,8 +60,6 @@ struct CursorAppLoginTests {
         #expect(cookie?.hasPrefix("WorkosCursorSessionToken=user_test%3A%3A") == true)
     }
 
-    // MARK: - The keychain, asked as seldom as possible
-
     @Test("A key handed over is kept: the keychain is read once")
     func keyIsKept() {
         CursorKeychain.reset()
@@ -95,7 +93,7 @@ struct CursorAppLoginTests {
         #expect(CursorKeychain.key(read: { Data([2]) }) == Data([2]))
     }
 
-    // MARK: - Chromium seal, the inverse of BrowserCookies.decrypt
+    // The Chromium seal, the inverse of `BrowserCookies.decrypt`.
 
     private func derivedKey(password: Data) -> Data? {
         var key = Data(count: 16)

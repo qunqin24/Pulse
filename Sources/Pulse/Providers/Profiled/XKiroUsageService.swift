@@ -46,8 +46,6 @@ enum XKiroUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// xKiro writes money as fixed-point strings: `"200.000000"`.
     struct Money: Decodable {
         let value: Double?

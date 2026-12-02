@@ -54,7 +54,6 @@ enum StructuredLogSupport {
         )
     }
 
-    /// Trims, and reports whitespace-only as absent rather than as a value.
     static func nonBlank(_ value: String?) -> String? {
         guard let value else { return nil }
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -114,7 +113,6 @@ enum StructuredLogSupport {
         return 0
     }
 
-    /// A nested object, e.g. `promptTokensDetails`.
     static func object(_ container: [String: Any], _ key: String) -> [String: Any]? {
         AgentLogIO.object(container[key])
     }
@@ -168,13 +166,10 @@ enum StructuredLogSupport {
         return AgentLogIO.timestamp("\(head)T\(tail)")
     }
 
-    /// Deduplicates a list of roots and URLs by resolved path, keeping order.
     static func unique(_ urls: [URL]) -> [URL] {
         var seen: Set<String> = []
         return urls.filter { seen.insert($0.standardizedFileURL.path).inserted }
     }
-
-    // MARK: - Reasoning against Pulse's output bucket
 
     /// How a store's separately reported reasoning count relates to its
     /// reported output.

@@ -44,8 +44,6 @@ enum TripoUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     /// A failure carries a non-zero `code` with `status: "error"` and a
     /// message, which is not shown.
     private struct Reply: Decodable {

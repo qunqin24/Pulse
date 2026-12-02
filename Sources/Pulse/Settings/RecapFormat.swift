@@ -20,8 +20,6 @@ enum RecapFormat {
         var text: String { number + unit }
     }
 
-    // MARK: - Tokens
-
     /// A token count split at its unit. 万/亿 in Chinese and Japanese, 만/억 in
     /// Korean, K/M/B elsewhere — one rule with `TokenCount.short`, so the
     /// recap and the panel never disagree about where 亿 begins. Where the
@@ -45,8 +43,6 @@ enum RecapFormat {
         return whole.count > 1 ? integer + "." + whole[1] : integer
     }
 
-    // MARK: - Money
-
     /// Whole units from ten up ("$1,342", "$47"), cents below it ("$3.40"), and
     /// "< $0.01" for a positive amount under a cent — the same line
     /// `AccountUsageCard.money` draws, so a sliver of spend is never "$0".
@@ -69,8 +65,6 @@ enum RecapFormat {
         amount.formatted(Money.style(currency, locale: locale).precision(.fractionLength(step < 1 && Money.hasCents(currency) ? 2 : 0)))
     }
 
-    // MARK: - Ratios
-
     /// "41%", and "<1%" for a share that is there but would round to nothing.
     static func percent(_ share: Double) -> String {
         let rounded = Int((share * 100).rounded())
@@ -90,8 +84,6 @@ enum RecapFormat {
         if value > 0, value < 0.05 { return "<0.1" }
         return String(format: value < 10 ? "%.1f" : "%.0f", value)
     }
-
-    // MARK: - Hours and clock times
 
     /// Whether the card counts the day in twelves ("11 PM"). Only English does,
     /// and only where its locale does: Chinese, Japanese and Korean put the
@@ -134,10 +126,6 @@ enum RecapFormat {
         let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         return date.formatted(style)
     }
-
-    // MARK: - Dates
-
-    // MARK: - Calendar
 
     /// The recap's calendar (`Recap.calendar`: Gregorian, weeks from Monday)
     /// speaking the locale. Periods are built, offered and named in this one

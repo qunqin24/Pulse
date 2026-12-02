@@ -28,9 +28,7 @@ import Foundation
 /// (`LogLines(zstdAt:)`), so a long transcript is never decoded whole.
 enum DSHZstdDecoder {
     enum Failure: Error, CustomStringConvertible, Sendable {
-        /// The stream reported a zstd error, or made no progress.
         case corrupt(String)
-        /// A bound was reached before the stream ended.
         case tooLarge
 
         var description: String {
@@ -96,7 +94,6 @@ enum DSHZstdDecoder {
 
         /// How the input ended; nil until `next()` has returned nil.
         private(set) var ending: Ending?
-        /// Bytes handed out so far.
         private(set) var decoded = 0
 
         private let stream: OpaquePointer
@@ -208,8 +205,6 @@ enum DSHZstdDecoder {
             return (answer, out.pos)
         }
     }
-
-    // MARK: - Errors
 
     /// What a zstd error result means. The single-file build strips zstd's
     /// own error strings (`ZSTD_STRIP_ERROR_STRINGS`, set by its

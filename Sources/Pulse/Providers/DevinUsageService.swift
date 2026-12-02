@@ -6,12 +6,10 @@ import SQLite3
 /// Devin's daily and weekly quota, read from the cache its own desktop app
 /// keeps.
 ///
-/// Devin is Cognition's agent, and `Devin.app` is the former Windsurf editor —
-/// the bundle identifier is still `com.exafunction.windsurf` and every key it
-/// writes is still named `windsurf.*`. That inheritance is the whole reason
-/// this route exists: it is a VS Code fork, so it keeps its global state in
-/// `User/globalStorage/state.vscdb`, an ordinary SQLite file, and the plan it
-/// last read from the account is one row in it.
+/// `Devin.app` is the former Windsurf editor (bundle id still
+/// `com.exafunction.windsurf`, keys still `windsurf.*`). As a VS Code fork it
+/// keeps global state in `User/globalStorage/state.vscdb`, a SQLite file, and
+/// the plan it last read from the account is one row in it.
 ///
 /// ```json
 /// { "planName": "Pro", "billingStrategy": "quota",
@@ -22,74 +20,57 @@ import SQLite3
 ///   "overageBalanceMicros": 10000000 }
 /// ```
 ///
-/// **The provider reports both percentages itself**, which is unusual company
-/// for a local file: nothing here is inferred, the resets are stated, and the
-/// two windows have real lengths. `used = 100 − remaining`, and that is all.
+/// Both percentages and the resets are stated by the provider, nothing is
+/// inferred: `used = 100 − remaining`.
 ///
 /// **Two shapes, because the plans differ.** A paid plan reports the two
 /// percentages and sets the message counters to `-1`; a free one reports
-/// `remainingMessages`/`totalMessages` instead. Both were captured on this
-/// machine — the free shape out of `state.vscdb.backup`, written the moment
-/// before the account was upgraded — so both are read. A message allowance has
-/// no window and no reset, which is why `UsageWindow.Kind.messages` exists
-/// rather than it being filed under a period nobody reported.
+/// `remainingMessages`/`totalMessages` instead (captured from
+/// `state.vscdb.backup`). A message allowance has no window and no reset,
+/// hence `UsageWindow.Kind.messages`.
 ///
 /// ## What this route cannot do
 ///
 /// **The row is written when the app launches, not while it runs.** Measured:
-/// the account was spent down through the morning and the file sat at 100%
-/// throughout; the app was quit and reopened at 09:20:01 and the row changed
-/// at 09:20:16, fifteen seconds later. So this is a snapshot of the last
-/// launch and nothing else, and it is reported with the launch as its
-/// `observedAt` — which is what puts "as of …" on the card rather than letting
-/// a morning-old reading pass for a fresh one. The launch time is taken from
-/// the newest directory under `logs/`, which the app creates once per run.
-///
-/// That is a real limitation and not a small one. It is worth having anyway:
-/// it costs nothing — no credential, no network, no keychain prompt, no Full
-/// Disk Access — and someone who keeps Devin open all day is exactly the
-/// person whose reading goes stale, which the card now says out loud.
+/// the file sat at 100% through a morning of use; the app was quit and
+/// reopened at 09:20:01 and the row changed at 09:20:16. So this is a
+/// snapshot of the last launch, reported with the launch as `observedAt`,
+/// which puts "as of …" on the card. The launch time comes from the newest
+/// directory under `logs/`, created once per run. It needs no credential,
+/// network, keychain prompt or Full Disk Access.
 ///
 /// ## The other route
 ///
-/// `GET https://app.devin.ai/api/<org>/billing/quota/usage`, with a Bearer
-/// token the user pastes. That one is live, and it is why this provider has a
-/// route picker: the app's cache answers when there is no token, and the
-/// endpoint answers when there is.
+/// `GET https://app.devin.ai/api/<org>/billing/quota/usage` is live; the
+/// app's cache answers when there is no token, the endpoint when there is,
+/// hence the route picker.
 ///
-/// **The credential is read from the browser, not pasted.** It is not in the
-/// app's own storage — checked; the app authenticates through the Codeium
-/// extension's session against `server.codeium.com`, a different credential
-/// for a different API. It *is* in a Chromium browser's `localStorage` for
-/// `app.devin.ai`, which `ChromiumLocalStorage` reads without a keychain
-/// prompt because `localStorage` is not encrypted. Reading one origin out of a
-/// thirty-megabyte profile takes about forty milliseconds.
+/// **The credential is read from the browser.** It is not in the app's own
+/// storage (that authenticates through the Codeium extension against
+/// `server.codeium.com`, a different credential). It is in a Chromium
+/// browser's `localStorage` for `app.devin.ai`, which `ChromiumLocalStorage`
+/// reads without a keychain prompt because it is not encrypted; one origin in
+/// a 30 MB profile takes about 40 ms.
 ///
-/// **Read on every fetch rather than saved.** A stored copy would be a second
-/// place for the session to go stale, and the one that cannot be refreshed on
-/// its own; the browser's copy is by definition the current one. A pasted
-/// value still wins where there is one, for anyone whose browser is not a
-/// Chromium — see `Credential`.
+/// **Read on every fetch rather than saved**, so there is no second copy to go
+/// stale. A pasted value still wins, for non-Chromium browsers; see
+/// `Credential`.
 struct DevinUsageService: Sendable {
-    /// What the user pasted, which overrides the browser. Nil where nothing
-    /// was, which is not an error: the browser answers, and failing that the
-    /// app's own cache is a complete route on its own.
+    /// What the user pasted, which overrides the browser. Nil is not an error:
+    /// the browser answers, failing that the app's cache.
     let enteredKey: String?
     /// The browser to read, or nil to try the default one and then the rest.
     let browser: BrowserCookies.Browser?
 
-    /// Test seams, all nil in production. They exist so the **real** route
-    /// decision below can be exercised against a scratch store and a stub
-    /// endpoint, with no browser, no network and nothing read off this Mac.
+    /// Test seams, all nil in production, so the real route decision can run
+    /// against a scratch store and a stub endpoint.
     let credential: Credential?
     let store: URL?
     let endpoint: (@Sendable (Credential) async -> ProviderUsage)?
-    /// The clock, injectable so a fixture with fixed reset times is not a time
-    /// bomb waiting for the calendar to move past it.
+    /// Injectable so fixtures with fixed reset times do not expire.
     let clock: @Sendable () -> Date
-    /// Whether the browser is searched when nothing is pasted. False in the
-    /// tests, so a Mac that really is signed in to Devin does not supply a
-    /// credential to a test that is about having none.
+    /// False in tests, so a Mac signed in to Devin does not supply a credential
+    /// to a test about having none.
     let searchesBrowser: Bool
 
     init(
@@ -110,15 +91,12 @@ struct DevinUsageService: Sendable {
         self.searchesBrowser = searchesBrowser
     }
 
-    /// Where the app keeps its state. Both names are checked because the
-    /// product was renamed: an Electron app's support directory follows its
-    /// product name, so a Mac that ran Windsurf before the rename carries the
-    /// old directory and a fresh install carries the new one. Newest wins.
+    /// Both names are checked because the product was renamed and an Electron
+    /// app's support directory follows its product name. Newest wins.
     private static let supportDirectoryNames = ["Devin", "Windsurf"]
 
-    /// The row, current first. The second is the name CodexBar's notes carry
-    /// and this build has never seen; it is read because a name that changed
-    /// once can change back, and a `LIKE` for the old one costs nothing.
+    /// Current name first. The second is from CodexBar's notes and never seen
+    /// here; a name that changed once can change back.
     private static let planKeyPatterns = [
         "windsurf.reactSettings.cachedPlanInfoData%",
         "windsurf.settings.cachedPlanInfo%",
@@ -140,18 +118,14 @@ struct DevinUsageService: Sendable {
         )
     }
 
-    /// What each source actually does, with the credential already resolved.
-    ///
     /// **The endpoint is never crossed with the app's saved plan.** The saved
-    /// row names no organization, and the endpoint is scoped to one, so two
+    /// row names no organization and the endpoint is scoped to one, so two
     /// readings can share a user id and still be different organizations'
-    /// allowances. A failure on the endpoint is therefore reported as it is:
-    /// the saved plan answers only when there is no endpoint credential to try,
-    /// or when the tooling route was chosen explicitly. The reply's own plan
-    /// name, when it sends one, is kept — it is the endpoint describing itself.
+    /// allowances. An endpoint failure is reported as it is; the saved plan
+    /// answers only when there is no credential or the tooling route was chosen.
     ///
-    /// Static and credential-explicit so the routing can be tested through
-    /// itself, without a browser or a request.
+    /// Static and credential-explicit so routing can be tested without a
+    /// browser or request.
     static func result(
         for source: UsageSource,
         credential: Credential?,
@@ -174,31 +148,18 @@ struct DevinUsageService: Sendable {
             guard let credential else {
                 return appCache(store: store, now: now).recording(.appCache)
             }
-            // Endpoint only. **No crossing to the saved plan after it fails**:
-            // the row names no organization to compare with the endpoint's, so
-            // a fallback there could be another organization's allowance.
+            // No fallback to the saved plan after a failure; see above.
             return Self.scoped(await call(credential), credential).recording(.endpoint)
         }
     }
 
-    // MARK: - The app's own cache
-
-    /// How long after launch the saved plan still counts as current.
-    ///
-    /// The row is written once, at launch, and not again while the app runs —
-    /// measured: the app was quit and reopened at 09:20:01 and the row changed
-    /// at 09:20:16. So the figures are the launch's, and past this they are
-    /// shown as a snapshot ("as of …") rather than as a live reading. The card
-    /// would otherwise let a morning-old figure pass for a fresh one.
+    /// How long after launch the saved plan still counts as current; past it
+    /// the figures are shown as a snapshot ("as of …").
     static let snapshotFreshFor: TimeInterval = 10 * 60
 
-    /// The app's saved plan, or why there is none.
-    ///
-    /// **The row's key names a user, not an organization**, and nothing in the
-    /// file or its key carries one. So this reading's scope is the app-cache
-    /// route plus that user id, and it can never match an endpoint reading's
-    /// scope — which is the honest answer, because the endpoint is
-    /// organization-scoped and this is not.
+    /// **The row's key names a user, not an organization.** So this reading's
+    /// scope is the app-cache route plus that user id and never matches an
+    /// endpoint reading's scope.
     static func appCache(store: URL?, now: Date) -> ProviderUsage {
         guard let support = store ?? defaultSupportDirectory() else {
             return .unavailable(.devin, reason: .devinAppMissing)
@@ -210,19 +171,15 @@ struct DevinUsageService: Sendable {
         return reading(for: plan, launchedAt: lastLaunch(in: support), now: now)
     }
 
-    /// The reading a saved plan amounts to at `now`, given when it was written.
-    ///
-    /// **Pure**, so the age rules can be argued without a file on disk. Three
-    /// things happen here that an untouched snapshot did not:
+    /// Pure, so the age rules are testable without a file. Three things happen:
     ///
     /// - A window whose reset has passed is **dropped, not aged**: whatever it
     ///   said belongs to a window that no longer exists.
     /// - A snapshot with **no reliable stamp** — missing, in the future, or
-    ///   past `UsageCache.maximumAge` — is not shown at all. Reading it as
-    ///   current and letting the cache stamp it with the fetch's own clock is a
-    ///   fresh reading invented out of nothing. It reads as `.devinPlanUnread`,
-    ///   neutral to the alert rules, and the remedy — open the app — writes a
-    ///   new row.
+    ///   past `UsageCache.maximumAge` — is not shown: the cache would stamp it
+    ///   with the fetch's own clock, inventing a fresh reading. It reads as
+    ///   `.devinPlanUnread`, neutral to the alert rules; opening the app
+    ///   writes a new row.
     /// - A snapshot older than `snapshotFreshFor` is marked `.stale`, which is
     ///   what puts "as of …" on the card.
     static func reading(for plan: Plan, launchedAt: Date?, now: Date) -> ProviderUsage {
@@ -245,27 +202,22 @@ struct DevinUsageService: Sendable {
             plan: plan.planName,
             creditBalance: balance.map(Self.money)
         )
-        // The row names the account it was written for; the scope travels with
-        // the reading so the cache never lends its figures to another account's
-        // or another organization's failure.
+        // So the cache never lends these figures to another account's or
+        // organization's failure.
         reading.sourceScope = UsageScope(route: .appCache, organization: nil, identity: plan.accountID)
         return reading
     }
 
-    /// Whether this Mac has ever run the app. Read by `Provider` to decide
-    /// whether a ring is worth offering at all — there is nothing to paste
-    /// here, so an install is the only evidence there is.
+    /// Read by `Provider` to decide whether a ring is worth offering: there is
+    /// nothing to paste, so an install is the only evidence.
     static func isInstalled() -> Bool { defaultSupportDirectory() != nil }
-
-    // MARK: - The pasted credential
 
     /// A Bearer token, and the organisation the quota path is scoped by.
     ///
-    /// One field, because the whole store, the whole settings row and the
-    /// whole "is it set" test are built around one string per provider — the
-    /// same reason Volcengine's holds a key pair. Here the two are separated
-    /// by whitespace rather than a colon: a token may contain one and an
-    /// organisation URL certainly does.
+    /// One field, because the store, settings row and "is it set" test are
+    /// built around one string per provider (as with Volcengine's key pair).
+    /// Separated by whitespace rather than a colon: a token may contain one
+    /// and an organisation URL does.
     ///
     /// Accepted, in any combination:
     ///
@@ -276,18 +228,14 @@ struct DevinUsageService: Sendable {
     /// ```
     struct Credential: Equatable, Sendable {
         let token: String
-        /// Already normalised to the path segment it belongs in —
-        /// `org/<slug>` or `organizations/<id>`. Nil when nothing was given,
-        /// which the endpoint refuses; it is a separate reason from a missing
-        /// token so the message can say which half is missing.
+        /// Normalised to the path segment, `org/<slug>` or `organizations/<id>`.
+        /// Nil when nothing was given; the endpoint refuses that, with a
+        /// reason separate from a missing token.
         let organization: String?
-        /// The account the browser session named, when it named one.
-        ///
-        /// `auth1_session` carries a `userId` beside the token. It identifies
-        /// endpoint readings only together with their organization; it does
-        /// not establish that an app-cache row belongs to that organization.
-        /// A pasted token and the older flat store name no user. Their cache
-        /// scope uses a credential fingerprint, not a guessed account id.
+        /// The `userId` that `auth1_session` carries beside the token. It
+        /// identifies endpoint readings only together with their organization.
+        /// A pasted token and the older flat store name no user; their cache
+        /// scope uses a credential fingerprint.
         let accountID: String?
 
         init?(pasted: String?) {
@@ -309,17 +257,13 @@ struct DevinUsageService: Sendable {
 
             self.token = token
             organization = parts.dropFirst().first.flatMap(Self.normalize)
-            // What somebody pastes is a string, and a string asserts no
-            // account. Saying it did would be the guess this type refuses.
+            // A pasted string asserts no account.
             accountID = nil
         }
 
-        /// The same values, out of a browser's `localStorage`.
-        ///
-        /// Nil unless **both** a token and an organisation are there. Half a
-        /// session is not a credential: it would fire a request that can only
-        /// fail, and — worse — stop the search at a browser that has nothing
-        /// to offer.
+        /// Nil unless **both** a token and an organisation are there: half a
+        /// session would fire a request that can only fail and stop the search
+        /// at a browser with nothing to offer.
         init?(storage: [String: String]) {
             guard let session = Self.session(in: storage),
                   let organization = Self.organization(in: storage),
@@ -330,9 +274,8 @@ struct DevinUsageService: Sendable {
             self.organization = normalized
         }
 
-        /// The token and the user id that came with it, read out of one object
-        /// rather than two independent searches that could return different
-        /// accounts' halves.
+        /// Token and user id from one object, not two searches that could
+        /// return different accounts' halves.
         private static func session(in storage: [String: String]) -> (token: String, userID: String?)? {
             if let session = storage["auth1_session"], let found = auth1(in: session) { return found }
             if let flat = storage["devin_auth1_token"].flatMap(unquote), flat.count > 20 {
@@ -358,9 +301,8 @@ struct DevinUsageService: Sendable {
             return (token, object["userId"] as? String)
         }
 
-        /// The internal id, which is what the account's own pages are scoped
-        /// by. The key's suffix is the *external* slug and is often the string
-        /// `null`, so the value is what is read rather than the name.
+        /// The key's suffix is the *external* slug and is often the string
+        /// `null`, so the value is read, not the name.
         private static func organization(in storage: [String: String]) -> String? {
             let live = storage
                 .filter { $0.key.hasPrefix("last-internal-org-for-external-org-v1-") }
@@ -371,9 +313,8 @@ struct DevinUsageService: Sendable {
 
             if let flat = storage["devin_primary_org_id"].flatMap(unquote), !flat.isEmpty { return flat }
 
-            // The list every page falls back to when the "last used" note is
-            // missing. One organisation is the ordinary case; where there are
-            // several, the first is the one its own UI opens.
+            // What pages fall back to when the "last used" note is missing; the
+            // first is the one the UI opens.
             for (key, value) in storage.sorted(by: { $0.key < $1.key }) where key.hasPrefix("known-org-ids") {
                 guard let ids = try? JSONSerialization.jsonObject(with: Data(value.utf8)) as? [String],
                       let first = ids.first(where: { isInternalID($0) })
@@ -387,8 +328,7 @@ struct DevinUsageService: Sendable {
             try? JSONSerialization.jsonObject(with: Data(value.utf8)) as? [String: Any]
         }
 
-        /// Chromium hands back what the page stored, and a page may have
-        /// stored a JSON string rather than a bare one.
+        /// A page may have stored a JSON string rather than a bare one.
         private static func unquote(_ value: String) -> String? {
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
             if let decoded = try? JSONDecoder().decode(String.self, from: Data(trimmed.utf8)) {
@@ -397,9 +337,8 @@ struct DevinUsageService: Sendable {
             return trimmed.isEmpty ? nil : trimmed
         }
 
-        /// A slug, an internal `org_…` id, or any `app.devin.ai` URL carrying
-        /// one, reduced to the path segment the API wants. The rules are
-        /// CodexBar's (MIT); nothing here was measured against a live account.
+        /// Reduces a slug, `org_…` id or `app.devin.ai` URL to the API's path
+        /// segment. The rules are CodexBar's (MIT), not measured live.
         static func normalize(_ raw: String) -> String? {
             var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !value.isEmpty else { return nil }
@@ -415,8 +354,7 @@ struct DevinUsageService: Sendable {
             value = value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             guard !value.isEmpty else { return nil }
             if value.hasPrefix("org/") || value.hasPrefix("organizations/") { return value }
-            // `org_` and `org-` are the internal id's prefixes; anything else
-            // is the slug that appears in the address bar.
+            // `org_` and `org-` are internal id prefixes; anything else is a slug.
             return isInternalID(value) ? "organizations/\(value)" : "org/\(value)"
         }
 
@@ -424,23 +362,17 @@ struct DevinUsageService: Sendable {
             value.hasPrefix("org_") || value.hasPrefix("org-")
         }
 
-        /// The internal id, where the organisation was given as one. It also
-        /// travels as a header, which is how the service resolves an account
-        /// with more than one organisation on it.
+        /// Also sent as a header, which is how the service resolves an account
+        /// with several organisations.
         var internalID: String? {
             guard let organization, organization.hasPrefix("organizations/") else { return nil }
             return String(organization.dropFirst("organizations/".count))
         }
 
-        /// The scope the endpoint's figures belong to.
-        ///
-        /// **The organization is part of it, and that is the point.** The
-        /// endpoint is organization-scoped: two sessions can share a user id
-        /// and be different organizations' allowances, so a shared `userId` is
-        /// not enough to fuse them. The identity is the browser session's user
-        /// id where there is one, and otherwise a hash of the pasted credential
-        /// — **never the credential itself** — so the same pasted token's
-        /// readings stay together and a different token's do not.
+        /// **The organization is part of the scope**: two sessions can share a
+        /// user id and be different organizations' allowances. The identity is
+        /// the session's user id, otherwise a hash of the pasted credential,
+        /// **never the credential itself**.
         var endpointScope: UsageScope {
             let namedAccount = accountID.flatMap {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
@@ -452,18 +384,14 @@ struct DevinUsageService: Sendable {
             )
         }
 
-        /// SHA-256 of the credential, as hex. A stable name for a pasted token
-        /// that is not the token and cannot be turned back into it here.
         private static func fingerprint(of value: String) -> String {
             SHA256.hash(data: Data(value.utf8))
                 .map { String(format: "%02x", $0) }
                 .joined()
         }
 
-        /// The paths to try, in order. The API is undocumented and the shape
-        /// of this one segment is the part CodexBar found varies, so a 404 on
-        /// the first spelling is tried again as the others rather than
-        /// reported as "no quota".
+        /// The API is undocumented and CodexBar found this segment varies, so a
+        /// 404 on one spelling is retried as the others, not reported as "no quota".
         var paths: [String] {
             guard let organization else { return [] }
             var paths = [organization]
@@ -478,30 +406,22 @@ struct DevinUsageService: Sendable {
         }
     }
 
-    // MARK: - The browser's session
-
-    /// Devin's session, out of a Chromium browser's `localStorage`.
-    ///
-    /// Two keys under `https://app.devin.ai` carry what the endpoint needs,
-    /// and both were read off this Mac rather than taken from anybody's
-    /// parser:
+    /// Devin's session, out of a Chromium browser's `localStorage`. Two keys
+    /// under `https://app.devin.ai` carry what the endpoint needs (read off
+    /// this Mac):
     ///
     /// ```text
     /// auth1_session                                {"token":"auth1_…","userId":"user-…"}
     /// last-internal-org-for-external-org-v1-<slug> org-<32 hex>
     /// ```
     ///
-    /// The organisation id is **hyphenated** here (`org-`), not underscored,
-    /// which is why `Credential.isInternalID` accepts both.
-    ///
-    /// `windsurf.com` is read as a fallback: the same account signed in
-    /// through the older storefront leaves `devin_auth1_token` and
-    /// `devin_primary_org_id` there, which are the same two values under
-    /// different names.
+    /// The organisation id is hyphenated here (`org-`), so
+    /// `Credential.isInternalID` accepts both. `windsurf.com` is a fallback:
+    /// the older storefront leaves `devin_auth1_token` and
+    /// `devin_primary_org_id`, the same two values.
     static func fromBrowser(
         _ browser: BrowserCookies.Browser? = nil
     ) -> (credential: Credential, browser: BrowserCookies.Browser)? {
-        // Left on Default browser, that browser alone, as everywhere else.
         let browsers = browser.map { [$0] } ?? BrowserCookies.defaultOnly(among: ChromiumLocalStorage.present())
 
         // Origin before browser, so a complete session in the second browser
@@ -518,15 +438,11 @@ struct DevinUsageService: Sendable {
         return nil
     }
 
-    // MARK: - The endpoint
-
     private static let host = "https://app.devin.ai"
 
-    /// **Measured against a live account**, and against the app's own cache at
-    /// the same moment: the row said 98% and 99% *remaining* while this said
-    /// 2% and 1% *used*, which is the one thing carrying both routes could get
-    /// backwards. The path's shape is the part that is still second-hand —
-    /// CodexBar found it varies — so each spelling is tried in turn.
+    /// **Measured against a live account** and the app's cache at the same
+    /// moment: the row said 98% and 99% *remaining* while this said 2% and 1%
+    /// *used*. The path's shape is still second-hand, so each spelling is tried.
     static func live(_ credential: Credential) async -> ProviderUsage {
         guard !credential.paths.isEmpty else {
             return scoped(.unavailable(.devin, reason: .devinOrganizationMissing), credential)
@@ -548,18 +464,15 @@ struct DevinUsageService: Sendable {
                     windows: windows,
                     observedAt: Date(),
                     state: .live,
-                    // **Only the reply's own plan name.** The row the app saved
-                    // may name one, but it names no organization — and the
-                    // endpoint is scoped to one — so there is no way to know
-                    // the two are the same allowance. A plan line borrowed
-                    // across organizations is the same invention as a figure
-                    // taken from one.
+                    // Only the reply's own plan name: the saved row names no
+                    // organization, so borrowing its plan would be the same
+                    // invention as borrowing its figures.
                     plan: reply.planName,
                     creditBalance: reply.overageBalance.map(money)
                 ), credential)
             case .failed(let reason):
-                // A refused token is refused at every spelling of the path;
-                // only a path that was not found is worth trying again.
+                // A refused token is refused at every spelling; only a missing
+                // path is retried.
                 guard reason == .serverError else {
                     return scoped(.unavailable(.devin, reason: reason), credential)
                 }
@@ -569,10 +482,8 @@ struct DevinUsageService: Sendable {
         return scoped(.unavailable(.devin, reason: lastReason), credential)
     }
 
-    /// Stamps a reading with the account and organization its endpoint route
-    /// was scoped to, so the cache holds one allowance's figures apart from
-    /// another's even across a relaunch. Applied to every return, failures
-    /// included — a failure still has to say which scope it failed in.
+    /// Applied to every return, failures included: a failure still has to say
+    /// which scope it failed in.
     private static func scoped(_ usage: ProviderUsage, _ credential: Credential) -> ProviderUsage {
         var copy = usage
         copy.sourceScope = credential.endpointScope
@@ -590,8 +501,7 @@ struct DevinUsageService: Sendable {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(credential.token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        // How the service picks between organisations on one account. Sent
-        // only where the internal id is what was given — a slug is not one.
+        // Only the internal id works here, not a slug.
         if let internalID = credential.internalID {
             request.setValue(internalID, forHTTPHeaderField: "x-cog-org-id")
         }
@@ -609,9 +519,8 @@ struct DevinUsageService: Sendable {
         }
     }
 
-    /// The live reply, which is **not** shaped like the cached row: it reports
-    /// what has been **used** where the row reports what is left, and it names
-    /// its fields in snake case. Measured, 232 bytes of it:
+    /// The live reply is **not** shaped like the cached row: it reports what
+    /// has been **used**, in snake case. Measured, 232 bytes:
     ///
     /// ```json
     /// { "daily_percentage": 2, "weekly_percentage": 1,
@@ -621,16 +530,12 @@ struct DevinUsageService: Sendable {
     ///   "is_quota_plan": true, "overage_balance": 10 }
     /// ```
     ///
-    /// **This captured reply names no plan.** The card leaves that line absent
-    /// unless the endpoint itself supplies one; the app's row has no matching
-    /// organization evidence and cannot lend its plan name.
+    /// **This captured reply names no plan**; the plan line stays absent unless
+    /// the endpoint supplies one.
     ///
-    /// CodexBar reads a value of 1 or less as a fraction and multiplies it by a
-    /// hundred. **Deliberately not copied.** A genuine 0.4% used would then be
-    /// drawn as 40%, which is a figure nobody reported — and the cached row is
-    /// whole percentages, so a fraction here would be the surprise rather than
-    /// the rule. If a live reply ever proves otherwise it is one line, with
-    /// evidence behind it.
+    /// CodexBar reads a value of 1 or less as a fraction and multiplies by 100.
+    /// **Deliberately not copied**: a genuine 0.4% used would be drawn as 40%,
+    /// a figure nobody reported, and the cached row is whole percentages.
     struct Reply: Equatable, Sendable {
         var planName: String?
         var dailyUsedPercent: Double?
@@ -640,9 +545,8 @@ struct DevinUsageService: Sendable {
         var hideDailyQuota = false
         var hideWeeklyQuota = false
         var overageBalance: Double?
-        /// False on an account with no quota to allocate — a legacy credit
-        /// plan, or one that has lapsed. The percentages beside it are then
-        /// not a reading of anything, so they are not drawn.
+        /// False on an account with no quota (legacy credit plan or lapsed);
+        /// the percentages beside it are then not drawn.
         var hasQuotaAllocation = true
 
         init?(json data: Data) {
@@ -657,22 +561,19 @@ struct DevinUsageService: Sendable {
             weeklyResetAt = Self.date(object["weekly_reset_at"])
             hideDailyQuota = object["hide_daily_quota"] as? Bool ?? false
             hideWeeklyQuota = object["hide_weekly_quota"] as? Bool ?? false
-            // Absent means yes: only an explicit `false` says there is no
-            // allowance, and a field that stops being sent must not silently
-            // empty the rings.
+            // Absent means yes, so a field that stops being sent does not
+            // silently empty the rings.
             hasQuotaAllocation = object["has_quota_allocation"] as? Bool ?? true
             overageBalance = Plan.number(object["overage_balance"])
                 ?? Plan.number(object["overage_balance_cents"]).map { $0 / 100 }
 
-            // Neither window and no money is not a reply, whatever it parsed
-            // as: something else is being read.
+            // Neither window nor money: something else is being read.
             guard dailyUsedPercent != nil || weeklyUsedPercent != nil || overageBalance != nil else {
                 return nil
             }
         }
 
-        /// ISO 8601, epoch seconds, or epoch milliseconds — all three appear in
-        /// CodexBar's account of this API, so all three are read.
+        /// ISO 8601, epoch seconds or milliseconds; all appear in CodexBar's notes.
         static func date(_ value: Any?) -> Date? {
             if let text = value as? String {
                 if let date = ISO8601DateFormatter().date(from: text) { return date }
@@ -715,8 +616,6 @@ struct DevinUsageService: Sendable {
         return windows
     }
 
-    // MARK: - The file
-
     private static func defaultSupportDirectory() -> URL? {
         let support = URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support")
         let manager = FileManager.default
@@ -727,19 +626,14 @@ struct DevinUsageService: Sendable {
             .max { (modified($0) ?? .distantPast) < (modified($1) ?? .distantPast) }
     }
 
-    /// When the app last started, which is when the plan row was last written.
+    /// Taken from `logs/`, where each run creates a directory **named** for
+    /// its start time (`20260914T092003`, local zone). The name, not the
+    /// directory's date, because a log file created an hour in bumps the date
+    /// and the card would under-report the reading's age. An unparseable name
+    /// is ignored.
     ///
-    /// Taken from `logs/`, where each run creates one directory whose **name**
-    /// is its start time — `20260914T092003`, in this Mac's own zone. The name
-    /// rather than the directory's date because the date moves: writing inside
-    /// an existing file leaves it alone, but a log file created an hour into
-    /// the session bumps it, and every minute it gains is a minute the card
-    /// under-reports the age of a reading that has not changed since launch.
-    /// An unparseable name carries no launch evidence and is ignored.
-    ///
-    /// **Not the database's own modification date**, which every other key in
-    /// the file keeps current — a reading from breakfast would look a second
-    /// old.
+    /// **Not the database's modification date**, which every other key keeps
+    /// current.
     private static func lastLaunch(in support: URL) -> Date? {
         let logs = support.appending(path: "logs")
         guard let entries = try? FileManager.default.contentsOfDirectory(
@@ -754,8 +648,7 @@ struct DevinUsageService: Sendable {
         }.max()
     }
 
-    /// `20260914T092003`, written in local time and with no zone on it — which
-    /// is why the formatter is given this Mac's own rather than left at UTC.
+    /// Local time with no zone on it, so the formatter gets this Mac's zone.
     static func launchStamp(_ name: String) -> Date? {
         guard name.count == 15 else { return nil }
         let formatter = DateFormatter()
@@ -771,16 +664,11 @@ struct DevinUsageService: Sendable {
         try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
-    // MARK: - The row
-
-    /// Opened read-only and in place, the same way Pulse reads every other
-    /// application's store: the app may be running and its journal belongs to
-    /// that process.
+    /// Opened read-only and in place: the app may be running and its journal
+    /// belongs to that process.
     ///
-    /// More than one row can exist where two accounts have signed in on this
-    /// Mac, and nothing in the file says which is current. The one whose plan
-    /// runs longest is taken — an active subscription outranks a lapsed one —
-    /// and the plan name is on the card either way.
+    /// Two signed-in accounts can leave two rows with nothing saying which is
+    /// current; the one whose plan runs longest wins.
     static func plan(in file: URL) -> Plan? {
         var handle: OpaquePointer?
         guard sqlite3_open_v2(file.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
@@ -800,9 +688,8 @@ struct DevinUsageService: Sendable {
         return found.max { ($0.endTimestamp ?? 0) < ($1.endTimestamp ?? 0) }
     }
 
-    /// The account a row belongs to, out of its key. The newer key ends
-    /// `:user-<32 hex>`; the older `windsurf.settings.cachedPlanInfo` has no
-    /// suffix and names no one, so it is nil rather than a guess.
+    /// The newer key ends `:user-<32 hex>`; the older one has no suffix and
+    /// names no one.
     static func accountID(fromKey key: String) -> String? {
         guard let colon = key.lastIndex(of: ":") else { return nil }
         let suffix = String(key[key.index(after: colon)...])
@@ -828,18 +715,11 @@ struct DevinUsageService: Sendable {
         return values
     }
 
-    // MARK: - The cached plan
-
-    /// One account's plan, as the app cached it.
-    ///
-    /// Every figure is optional because this is a client's own cache rather
-    /// than a documented reply: a field that stops being written should drop
-    /// its window, not the whole reading.
+    /// Every figure is optional: this is a client's own cache, and a field that
+    /// stops being written should drop its window, not the whole reading.
     struct Plan: Equatable, Sendable {
         var planName: String?
-        /// The account this row was written for, out of the key's suffix
-        /// (`…cachedPlanInfoData:user-<32 hex>`) rather than out of the JSON,
-        /// which does not carry one. Nil for the older key, which names no one.
+        /// From the key's suffix; the JSON carries none. Nil for the older key.
         var accountID: String?
         var dailyRemainingPercent: Double?
         var weeklyRemainingPercent: Double?
@@ -852,7 +732,6 @@ struct DevinUsageService: Sendable {
         var overageBalanceMicros: Double?
         var endTimestamp: Double?
 
-        /// Micros, as the field's name says: 10,000,000 is ten dollars.
         var overageBalance: Double? { overageBalanceMicros.map { $0 / 1_000_000 } }
 
         init?(json data: Data, accountID: String? = nil) {
@@ -873,10 +752,8 @@ struct DevinUsageService: Sendable {
             endTimestamp = Self.number(object["endTimestamp"])
         }
 
-        /// Booleans are `NSNumber` too, and `NSNumber(true).doubleValue` is 1 —
-        /// which would turn `hideDailyQuota` into a percentage if it were ever
-        /// read through here. Shared with `Reply`, whose fields arrive from
-        /// `JSONSerialization` in exactly the same shapes.
+        /// Booleans are `NSNumber` too and `NSNumber(true).doubleValue` is 1,
+        /// so they are rejected. Shared with `Reply`.
         static func number(_ value: Any?) -> Double? {
             guard let value = value as? NSNumber,
                   CFGetTypeID(value) != CFBooleanGetTypeID()
@@ -905,9 +782,8 @@ struct DevinUsageService: Sendable {
             windows.append(window)
         }
 
-        // A free plan's message pool. **`-1` is the paid plans' way of saying
-        // "not applicable"**, not a count, so anything below zero — at either
-        // end — is absent rather than empty.
+        // A free plan's message pool. **`-1` means "not applicable"** on paid
+        // plans, so anything below zero is absent rather than empty.
         if let total = plan.totalMessages, let remaining = plan.remainingMessages,
            total > 0, remaining >= 0 {
             windows.append(
@@ -916,8 +792,8 @@ struct DevinUsageService: Sendable {
                     kind: .messages,
                     scope: nil,
                     usedFraction: min(max(Double(total - remaining) / Double(total), 0), 1),
-                    // No window was reported and none is invented: the seconds
-                    // exist only so this sorts after the two timed ones.
+                    // No window reported; the seconds only sort this after the
+                    // timed ones.
                     windowSeconds: 2_592_000,
                     resetsAt: nil,
                     reportsLength: false
@@ -928,8 +804,7 @@ struct DevinUsageService: Sendable {
         return windows
     }
 
-    /// Nil rather than a zeroed window when the percentage is missing: a plan
-    /// that reports no daily quota draws nothing, never a full ring.
+    /// Nil, not a zeroed window, when the percentage is missing.
     private static func window(
         id: String,
         kind: UsageWindow.Kind,
@@ -948,8 +823,7 @@ struct DevinUsageService: Sendable {
         )
     }
 
-    /// US dollars, which is what the field is denominated in — there is no
-    /// currency beside it and Devin bills in one.
+    /// The field has no currency beside it; Devin bills in USD.
     private static func money(_ amount: Double) -> String {
         amount.formatted(Money.reportedStyle("USD"))
     }

@@ -42,12 +42,10 @@ actor SpendSummaryCache {
         /// are added up.
         ///
         /// The same agent and model, over any span: a new span keeps the old
-        /// figures for the milliseconds its own take, as it did when this was
-        /// arithmetic on the main thread — a spinner there made a span change
-        /// look like a rescan, and dropped the scroll position. Every result
-        /// includes its parent summaries, so returning from a model shows that
-        /// parent at once, keeping the model list's scroll target. A different
-        /// agent or model waits: its screen is another screen, and the old
+        /// figures while its own are added up, since a spinner made a span
+        /// change look like a rescan and dropped the scroll position. Every
+        /// result includes its parent summaries, so returning from a model
+        /// shows that parent at once. A different agent or model waits: the old
         /// figures would read as its own.
         func canKeepShowing(_ other: Request) -> Bool {
             agent == other.agent && (model == nil || model == other.model)

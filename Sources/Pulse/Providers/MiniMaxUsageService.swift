@@ -4,40 +4,23 @@ import Foundation
 
 /// The MiniMax Coding Plan's limits, from its token-plan endpoint.
 ///
-/// **One provider, two sites** (`MiniMaxSite`): `api.minimax.io` and
-/// `api.minimaxi.com` are one company's international and mainland
-/// storefronts, and a key for one is refused by the other. They were two
-/// providers, MiniMax and MiniMax CN, until both were one choice in Settings,
-/// as Qoder's and StepFun's sites are; each site keeps its own key.
+/// **One provider, two sites** (`MiniMaxSite`), each with its own key. They
+/// were two providers, MiniMax and MiniMax CN, until they became one choice in
+/// Settings.
 ///
 /// `GET {host}/v1/token_plan/remains` with the key as a bearer token, falling
-/// back to the older coding-plan path. Undocumented, and it can change without
-/// notice — the parsing follows CodexBar's, which is the only written account
-/// of this reply that exists.
-///
-/// Three things about the reply are worth knowing before changing anything here.
-///
-/// - **It reports what is *left*, not what is gone.** `current_*_remaining_percent`
-///   at 96 means 4% spent. Antigravity and Copilot do this too, and the
-///   inversion happens here so everything downstream stays in
-///   terms of what has been used.
-/// - **Numbers arrive as strings or as numbers, interchangeably.** The same
-///   field is `"96"` in one reply and `75` in another, so every figure goes
-///   through a reader that takes either.
-/// - **Lanes exist that are not part of the subscription.** They come back with
-///   status 3, zero counts and 100% remaining — a video lane on a plan with no
-///   video. Read literally that is a ring pinned at 0% for a thing the account
-///   cannot use, so they are left out.
+/// back to the older coding-plan path. Undocumented; the parsing follows
+/// CodexBar's, the only written account of this reply. The reply states what
+/// is *left* (`spent`), figures come as strings or numbers (`number`), and
+/// lanes outside the subscription are listed too (`isUnavailable`).
 struct MiniMaxUsageService: Sendable {
     let site: MiniMaxSite
     let enteredKey: String?
     private let provider = Provider.minimax
 
-    /// The mainland service is a different host *and* a different account.
     private var apiHost: String { site.apiHost }
 
-    /// The current path first, then the one it replaced. A plan that answers
-    /// 404 on the first is not a failure, it is an older account.
+    /// The current path first, then the one it replaced, for older accounts.
     private var endpoints: [URL] {
         [
             URL(string: "\(apiHost)/v1/token_plan/remains")!,
@@ -51,10 +34,9 @@ struct MiniMaxUsageService: Sendable {
         return usage
     }
 
-    /// Which site and which key a reading came from, for the cache: the two
-    /// sites are two accounts, and the site is a setting, so a failed read on
-    /// one must never fall back to the other's figures. The key is named by
-    /// its SHA-256, never by itself. See `QoderUsageService.scope`.
+    /// Which site and key a reading came from, so a failed read on one site
+    /// never falls back to the other's cached figures. The key is named by its
+    /// SHA-256, never by itself. See `QoderUsageService.scope`.
     static func scope(site: MiniMaxSite, key: String?) -> UsageScope? {
         guard let key = key?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else { return nil }
         let fingerprint = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -66,16 +48,10 @@ struct MiniMaxUsageService: Sendable {
             return .unavailable(provider, reason: .apiKeyMissing)
         }
 
-        // **Both paths are tried on any failure**, which is what the reference
-        // does — an account on the older plan answers 401 on the current path,
-        // not 404, so stopping at the first refusal would strand it. The
-        // comment here used to claim only a 404 continued, which the code has
-        // never done; it is load-bearing enough that someone would have
-        // "fixed" the code to match and broken that fallback.
-        //
-        // The **first** reason is kept, not the last: a `.apiKeyRefused` from
-        // the current path is what the user can act on, and it should not be
-        // masked by a `.serverError` from a path their plan does not use.
+        // **Both paths are tried on any failure**, as the reference does: an
+        // older-plan account answers 401 on the current path, not 404. The
+        // **first** reason is kept, so a refused key on the current path is not
+        // masked by a server error from a path the plan does not use.
         var firstProblem: ProviderUsage.Unavailability?
         for endpoint in endpoints {
             switch await attempt(endpoint, key: key) {
@@ -139,13 +115,10 @@ struct MiniMaxUsageService: Sendable {
         ))
     }
 
-    // MARK: - Mapping
-
-    /// Moved out of `attempt(_:key:)` so a test can drive it without a
-    /// network call. **Not every non-zero status is a bad key**, and saying
-    /// so sends the user to check a credential that is fine. 1004 is the
-    /// credential one; the rest are the service having a bad day. Returns nil
-    /// when the service reports no problem at all.
+    /// Internal so a test can drive it without a network call.
+    /// **Not every non-zero status is a bad key.** 1004, or a message about a
+    /// credential, is; the rest are server trouble. Nil when the service
+    /// reports no problem.
     static func statusVerdict(base: [String: Any]?) -> ProviderUsage.Unavailability? {
         let status = Self.number(base?["status_code"]) ?? 0
         guard status != 0 else { return nil }
@@ -155,18 +128,16 @@ struct MiniMaxUsageService: Sendable {
         return credential ? .apiKeyRefused : .serverError
     }
 
-    /// Moved out of `attempt(_:key:)` so a test can drive it without a network
-    /// call. **The payload is not always wrapped.** Some replies put `data` at
-    /// the root instead, and the reference decoder takes either — most of its
-    /// own captured replies are the unwrapped shape. Reading only `data`
-    /// reported a perfectly good account as "no limits reported".
+    /// Internal so a test can drive it without a network call.
+    /// **The payload is not always wrapped in `data`.** Most of the reference
+    /// decoder's captured replies are unwrapped; reading only `data` reported a
+    /// working account as "no limits reported".
     static func payload(from root: [String: Any]) -> [String: Any] {
         (root["data"] as? [String: Any]) ?? root
     }
 
-    /// Internal so the mapping can be driven against captured replies: the
-    /// field names are undocumented and the inversion below is the whole
-    /// feature.
+    /// Internal so the mapping can be driven against captured replies; do not
+    /// tidy it back to `private`.
     static func windows(from payload: [String: Any]?, provider: Provider) -> [UsageWindow] {
         let models = (payload?["model_remains"] as? [[String: Any]]) ?? []
 
@@ -177,10 +148,9 @@ struct MiniMaxUsageService: Sendable {
             // unscoped — a row reading "5-hour limit · general" says nothing.
             let scope = (name?.lowercased() == "general" ? nil : name)?.nilWhenEmpty
 
-            // **The id has to be unique within one reading.** It is the identity
-            // three `ForEach`es use and what a pinned window is matched on, so a
-            // second nameless lane sharing "general" leaves rows undefined and a
-            // pin unresolvable. The position settles it when the name cannot.
+            // **The id must be unique within one reading**: `ForEach` identity
+            // and pinned windows depend on it, so a nameless lane uses its
+            // position.
             let key = name ?? "lane\(index)"
 
             return [
@@ -191,10 +161,8 @@ struct MiniMaxUsageService: Sendable {
         .sorted { $0.windowSeconds < $1.windowSeconds }
     }
 
-    /// The short window. Its length is measured from the timestamps rather
-    /// than assumed: they are the only statement of it the reply makes, and a
-    /// window with no length can be neither named nor sorted — so it is
-    /// dropped rather than given an invented one.
+    /// The short window. Its length comes only from the timestamps; without
+    /// them it is dropped rather than given an invented length.
     private static func interval(
         _ model: [String: Any],
         scope: String?,
@@ -260,13 +228,10 @@ struct MiniMaxUsageService: Sendable {
         )
     }
 
-    /// A lane the schema has but this subscription does not.
-    ///
-    /// Status 3 with nothing issued and nothing spent is how the service says
-    /// "not part of your plan" — a video lane on a plan with no video. Taken
-    /// at face value it draws a ring pinned at 0% for something the account
-    /// cannot use at all. The same shape covers a lane that is genuinely
-    /// unlimited, which has no percentage worth showing either.
+    /// A lane the schema has but this subscription does not: status 3, zero
+    /// counts and 100% remaining, such as a video lane on a plan with no video.
+    /// Shown, it would be a ring pinned at 0%. A genuinely unlimited lane has
+    /// the same shape and no percentage worth showing either.
     private static func isUnavailable(status: Double?, total: Double?, remainingPercent: Double?) -> Bool {
         status == 3 && (total ?? 0) == 0 && (remainingPercent ?? 0) >= 100
     }
@@ -275,14 +240,9 @@ struct MiniMaxUsageService: Sendable {
     /// nothing usable about it.
     ///
     /// **Everything here is stated as what is *left*.** A percentage of 96 is
-    /// 4 spent — and the counts are the same way round despite their name:
-    /// `current_interval_usage_count` is the **remaining** quota, not the used
-    /// one. The reference implementation says so in as many words, and reading
-    /// it as a spend inverts every figure on the card.
-    ///
-    /// The percentage is preferred because it is what the service intends to
-    /// be read; the counts are the fallback, and are the only thing the older
-    /// endpoint returns.
+    /// 4 spent, and despite its name `current_interval_usage_count` is the
+    /// **remaining** quota. The percentage is preferred; the counts are the
+    /// fallback and all the older endpoint returns.
     private static func spent(percentRemaining: Double?, total: Double?, left: Double?) -> Double? {
         if let percentRemaining { return min(max(100 - percentRemaining, 0), 100) }
         guard let total, total > 0, let left else { return nil }
@@ -298,12 +258,9 @@ struct MiniMaxUsageService: Sendable {
         }
     }
 
-    /// The first of several names that carries a usable string. Which one a
-    /// reply uses varies by account, and reading only one leaves the card
-    /// blank for everybody else.
-    ///
-    /// Internal rather than private so `MiniMaxParsingTests` can drive it
-    /// directly. Do not tidy it back.
+    /// The first of several names that carries a usable string; which one a
+    /// reply uses varies by account. Internal so `MiniMaxParsingTests` can
+    /// drive it; do not tidy it back.
     static func first(_ payload: [String: Any]?, of keys: [String]) -> String? {
         for key in keys {
             if let text = (payload?[key] as? String)?.trimmingCharacters(in: .whitespaces),
@@ -312,8 +269,7 @@ struct MiniMaxUsageService: Sendable {
         return nil
     }
 
-    /// Internal rather than private so `MiniMaxParsingTests` can drive it
-    /// directly. Do not tidy it back.
+    /// Internal so `MiniMaxParsingTests` can drive it; do not tidy it back.
     static func balance(_ payload: [String: Any]?, of keys: [String]) -> String? {
         guard let points = keys.lazy.compactMap({ number(payload?[$0]) }).first(where: { $0 > 0 })
         else { return nil }
@@ -322,9 +278,7 @@ struct MiniMaxUsageService: Sendable {
     }
 
     /// **Every figure in this reply can be a string or a number**, sometimes
-    /// the same field in two different replies, so nothing here may assume
-    /// which. Reading only one shape would blank a window for the accounts
-    /// that happen to get the other.
+    /// the same field in two different replies.
     static func number(_ value: Any?) -> Double? {
         if let double = value as? Double { return double }
         if let int = value as? Int { return Double(int) }
@@ -340,11 +294,9 @@ private extension String {
     var nilWhenEmpty: String? { isEmpty ? nil : self }
 }
 
-/// Which MiniMax storefront the key belongs to: `minimax.io` or
-/// `minimaxi.com`, one company's international and mainland sites, two
-/// accounts on two hosts. A key for one is refused by the other, so the site
-/// decides where the request goes — and each site keeps its own key
-/// (`keySlot`), so choosing the other one never throws a key away.
+/// Which MiniMax storefront the key belongs to: the international and
+/// mainland sites are two accounts on two hosts, and a key for one is refused
+/// by the other. Each site keeps its own key (`keySlot`).
 enum MiniMaxSite: String, CaseIterable, Codable, Sendable {
     case international
     case china

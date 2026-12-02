@@ -11,35 +11,26 @@ import Foundation
 ///
 /// **The database row is lifetime, the sidecar is a running total.** A row's
 /// token columns are cumulative against its immutable `created_at`; the sidecar
-/// event log (`session-state/<id>/events.jsonl`) writes a `session.shutdown`
-/// snapshot every time a run ends, each one the same rising tracker total. The
-/// snapshots are differenced per model into increments before a record is made,
-/// and the database row is then the authority: a per-row budget caps what the
-/// sidecar may contribute, and whatever the increments leave unexplained is
-/// emitted once at `created_at` so the row's lifetime figure is never lost.
+/// (`session-state/<id>/events.jsonl`) writes a `session.shutdown` snapshot of
+/// the same rising tracker total each time a run ends. Snapshots are
+/// differenced per model, capped by a per-row budget, and whatever they leave
+/// unexplained is emitted once at `created_at`.
 ///
-/// **A missing head is not an increment.** When the event log does not open
-/// with `session.start`, its earliest snapshot is an unknown baseline rather
-/// than that run's work; the first snapshot is used only to difference the
-/// ones after it, and its tokens fall to the `created_at` remainder.
+/// **A missing head is not an increment.** When the log does not open with
+/// `session.start`, the earliest snapshot is an unknown baseline: it only
+/// differences the later ones, and its tokens fall to the remainder.
 ///
-/// **cache_write lives only here.** The database has no cache-write column, so
-/// that bucket is always sidecar-authoritative and is never part of the budget
-/// or the remainder. The four buckets the database does store are read from it.
+/// **cache_write lives only in the sidecar.** The database has no such column,
+/// so that bucket is never part of the budget or the remainder.
 ///
-/// **Reasoning is not added to output.** The sidecar and the row report
-/// `outputTokens` and `reasoningTokens` side by side and neither says whether
-/// the reasoning is already inside the output. The GenAI convention makes it a
-/// subset, but the Copilot SDK's own schema — checked for the shutdown metric —
-/// states only that each is "total … produced across all requests" and does not
-/// declare containment. So the reported output is kept whole and the ambiguous
-/// reasoning count is not placed in any bucket: adding it would double count a
-/// subset, and carrying it in `unclassifiedTokens` would add it to the grand
-/// total just the same. A run or a row that stated reasoning is instead marked
-/// `isPartial`, so the shortfall is visible rather than silently complete.
+/// **Reasoning is not added to output.** Both stores report `outputTokens` and
+/// `reasoningTokens` side by side; the Copilot SDK schema for the shutdown
+/// metric does not say whether reasoning is inside output. Output is kept
+/// whole, reasoning goes in no bucket (nor `unclassifiedTokens`, which would
+/// add it to the total just the same), and a run or row that stated reasoning
+/// is marked `isPartial`.
 ///
-/// Every record from this lane is aggregate: a shutdown snapshot is
-/// session-level timing, not the instant the tokens were spent.
+/// Every record is aggregate: a shutdown snapshot is session-level timing.
 enum CopilotDesktopReader {
     static func records(database: URL) -> [AgentUsageRecord] {
         let sidecar = database.deletingLastPathComponent()
@@ -56,8 +47,6 @@ enum CopilotDesktopReader {
             return output
         } ?? []
     }
-
-    // MARK: - One session
 
     private struct Row {
         let id: String
@@ -77,12 +66,7 @@ enum CopilotDesktopReader {
         var cacheWrite = 0
         var reasoning = 0
 
-        /// The four kinds Pulse actually counts. `reasoning` is deliberately
-        /// **not** part of it: the store never states that reasoning is inside
-        /// `output`, so it is never added to a bucket. A run that stated
-        /// reasoning is marked partial instead.
         var counted: Int { input + output + cacheRead + cacheWrite }
-        /// True when the source stated a reasoning count Pulse did not place.
         var omittedReasoning: Bool { reasoning > 0 }
 
         mutating func add(_ other: Counts) {
@@ -123,8 +107,7 @@ enum CopilotDesktopReader {
                 }
 
             case "session.shutdown":
-                // A snapshot with no stated time cannot be placed; its tokens
-                // fall to the remainder at `created_at` instead.
+                // An untimed snapshot falls to the `created_at` remainder.
                 guard let timestamp = eventTimestamp(event) else { continue }
                 let data = event["data"] as? [String: Any]
                 let metrics = data?["modelMetrics"] as? [String: Any] ?? [:]
@@ -139,8 +122,6 @@ enum CopilotDesktopReader {
                     let delta = subtract(current, previous)
                     running[model] = current
 
-                    // The log did not open with a start, so its earliest
-                    // snapshot is an unknown baseline rather than a delta.
                     if previous == nil, !openedWithStart { continue }
 
                     let budgeted = budget(delta, applied: applied, row: row)
@@ -153,11 +134,9 @@ enum CopilotDesktopReader {
                             model: model,
                             tally: tally(budgeted),
                             isAggregate: true,
-                            // The **run itself** stated reasoning Pulse could
-                            // not place, so this record is a known subset. The
-                            // flag reads the run's delta, not the row-budgeted
-                            // copy: an older row with no reasoning column must
-                            // not hide the reasoning the sidecar wrote.
+                            // Reads the run's delta, not the budgeted copy: an
+                            // older row with no reasoning column must not hide
+                            // the reasoning the sidecar wrote.
                             isPartial: delta.omittedReasoning,
                             sessionID: row.id,
                             title: row.title,
@@ -173,9 +152,8 @@ enum CopilotDesktopReader {
             }
         }
 
-        // Whatever the snapshots did not account for — a run that died before
-        // shutdown, a session the CLI wrote, or a missing head — is emitted
-        // once at the row's immutable creation time.
+        // A run that died before shutdown, a session the CLI wrote, or a
+        // missing head.
         let remainder = residual(applied, row: row)
         if remainder.counted > 0, let createdAt = row.createdAt {
             if let record = StructuredLogSupport.record(
@@ -196,16 +174,11 @@ enum CopilotDesktopReader {
         return records
     }
 
-    /// The tally for a run or remainder. The reported output is kept as is and
-    /// the ambiguous reasoning is never added: see the file's header.
-    ///
     /// **Input is gross until here.** The row's `total_input_tokens` and the
-    /// sidecar's `inputTokens` both hold the cached prefix, as the Copilot
-    /// API's `prompt_tokens` does (and ccusage and tokscale read it so). The
-    /// budget compares gross with gross, so it stays gross through it; only
-    /// the record takes the cache out, or the prefix is counted twice and
-    /// priced once at the full rate. A remainder has no write figure, so what
-    /// was written stays in its input.
+    /// sidecar's `inputTokens` both include the cached prefix, like the Copilot
+    /// API's `prompt_tokens` (ccusage and tokscale read it so). The budget
+    /// compares gross with gross; only the record takes the cache out. A
+    /// remainder has no write figure, so what was written stays in its input.
     private static func tally(_ counts: Counts) -> TokenTally {
         TokenTally(
             input: max(counts.input - counts.cacheRead - counts.cacheWrite, 0),
@@ -219,10 +192,7 @@ enum CopilotDesktopReader {
         )
     }
 
-    // MARK: - Budget and remainder
-
-    /// The sidecar's next increment, capped so it can never carry a row past
-    /// its own lifetime total. cache_write has no row to compare against.
+    /// Caps a sidecar increment at what is left of the row's lifetime total.
     private static func budget(_ delta: Counts, applied: Counts, row: Row) -> Counts {
         Counts(
             input: min(delta.input, max(row.input - applied.input, 0)),
@@ -253,8 +223,6 @@ enum CopilotDesktopReader {
             reasoning: max(current.reasoning - previous.reasoning, 0)
         )
     }
-
-    // MARK: - Event fields
 
     private static func workspace(_ event: [String: Any]) -> String? {
         let data = event["data"] as? [String: Any]
@@ -300,8 +268,8 @@ enum CopilotDesktopReader {
         return nil
     }
 
-    /// The envelope's own id, else a stable hash of the event JSON, else its
-    /// position. The id is what keeps two runs' snapshots apart.
+    /// Keeps two runs' snapshots apart: the envelope id, else a stable hash of
+    /// the event JSON, else its position.
     private static func eventIdentity(_ event: [String: Any], index: Int) -> String {
         if let id = AgentLogIO.text(event["id"]) { return id }
         if
@@ -313,8 +281,6 @@ enum CopilotDesktopReader {
         return "idx-\(index)"
     }
 
-    // MARK: - Database
-
     private static func row(_ statement: OpaquePointer) -> Row? {
         guard let id = AgentSQLite.text(statement, column: 0) else { return nil }
         let input = DatabaseReaderSupport.intColumn(statement, 3) ?? 0
@@ -322,8 +288,6 @@ enum CopilotDesktopReader {
         let cached = DatabaseReaderSupport.intColumn(statement, 5) ?? 0
         let reasoning = DatabaseReaderSupport.intColumn(statement, 6) ?? 0
 
-        // A row with no tokens at all is not work; every one of the four
-        // buckets must be zero for it to be skipped.
         guard input > 0 || output > 0 || cached > 0 || reasoning > 0 else { return nil }
 
         return Row(
@@ -338,8 +302,7 @@ enum CopilotDesktopReader {
         )
     }
 
-    /// A fixed column order, substituting `NULL` for a column an older schema
-    /// lacks. A missing table fails to prepare and reads as no rows.
+    /// Substitutes `NULL` for a column an older schema lacks.
     private static func select(_ database: OpaquePointer) -> String {
         let present = DatabaseReaderSupport.columns(database, of: "sessions")
         let columns = [

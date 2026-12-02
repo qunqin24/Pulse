@@ -8,28 +8,24 @@ import Network
 /// one subscription at a time.
 ///
 /// **Pulse cannot register an OAuth application of its own with either
-/// provider** — neither offers that — so it drives the same public client the
-/// provider's own CLI uses, with the same authorize and token endpoints. Two
-/// consequences worth being clear about, both of them stated in Settings
-/// before anyone signs in: the consent page names the CLI rather than Pulse,
-/// and this is not an official integration, so either provider can change or
-/// withdraw it.
+/// provider**, so it drives the same public client the provider's own CLI uses,
+/// with the same endpoints. Settings states two consequences before anyone
+/// signs in: the consent page names the CLI rather than Pulse, and this is not
+/// an official integration, so either provider can change or withdraw it.
 ///
-/// What it is *not* is a way to disturb the CLI's own login. The tokens
-/// obtained here are Pulse's, kept in `AccountCredentialStore` and renewed
-/// from Pulse's own refresh token; nothing here reads or writes what the CLI
-/// stored. That separation is the reason for signing in at all rather than
-/// copying the credential the CLI already has — copied, it would expire in
-/// hours with no way to renew it that did not risk invalidating the CLI's.
+/// It never disturbs the CLI's own login. The tokens obtained here are Pulse's,
+/// kept in `AccountCredentialStore` and renewed from Pulse's own refresh token;
+/// nothing reads or writes what the CLI stored. Copying the CLI's credential
+/// instead would expire in hours with no way to renew it that did not risk
+/// invalidating the CLI's.
 enum OAuthLogin {
     /// The two shapes a device-code sign-in comes in.
     ///
     /// **They are not variations on one flow.** RFC 8628 polls the ordinary
-    /// token endpoint and gets tokens straight back; OpenAI's polls an
-    /// endpoint of its own, answers with an authorization code *and the proof
-    /// key it generated itself*, and that code is then exchanged against a
-    /// redirect address of theirs. Writing one as a special case of the other
-    /// means a parser that reads neither reliably.
+    /// token endpoint and gets tokens back; OpenAI's polls an endpoint of its own
+    /// and answers with an authorization code *and the proof key it generated
+    /// itself*, exchanged against a redirect address of theirs. Treating one as a
+    /// special case of the other yields a parser that reads neither reliably.
     enum DeviceFlow: Sendable {
         /// The specification as published: `POST` to this endpoint for a code,
         /// then poll the configuration's own token endpoint.
@@ -57,11 +53,10 @@ enum OAuthLogin {
         /// extra field is not harmless — see the note on the scopes.
         let exchangeCarriesState: Bool
         /// A device-code sign-in, where there is one, and which shape it
-        /// takes. It is the better flow to be on wherever it is offered: no
-        /// local port to collide with the CLI's own sign-in, and nothing
-        /// redirected back to this Mac at all. For Codex it is also the only
-        /// path that works — the redirect flow, matched field for field to the
-        /// published client, still ended on OpenAI's own error page.
+        /// takes. Better wherever offered: no local port to collide with the
+        /// CLI's own sign-in, nothing redirected back to this Mac. For Codex it is
+        /// the only path that works: the redirect flow, matched field for field to
+        /// the published client, still ended on OpenAI's own error page.
         let deviceFlow: DeviceFlow?
 
         static func of(_ provider: Provider) -> Configuration? {
@@ -113,12 +108,10 @@ enum OAuthLogin {
                 )
             case .grok:
                 // Read from xAI's own discovery document
-                // (`auth.x.ai/.well-known/openid-configuration`) rather than
-                // out of the CLI's strings, which is the same rule one step
-                // earlier: the provider publishes these, so they are taken
-                // from where the provider publishes them. The client id is the
-                // CLI's, and appears in `~/.grok/auth.json` as `oidc_client_id`
-                // after any `grok login`.
+                // (`auth.x.ai/.well-known/openid-configuration`), where the
+                // provider publishes these. The client id is the CLI's, and
+                // appears in `~/.grok/auth.json` as `oidc_client_id` after any
+                // `grok login`.
                 Configuration(
                     authorize: URL(string: "https://auth.x.ai/oauth2/authorize")!,
                     token: URL(string: "https://auth.x.ai/oauth2/token")!,
@@ -204,19 +197,14 @@ enum OAuthLogin {
         let interval: Duration
         /// Whether `verificationURL` already carries the code.
         ///
-        /// A pre-filled link is the shape of the device-code phishing attack —
-        /// see the note in `GitHubDeviceLogin` — but only when the link comes
-        /// from somebody else. Here Pulse asked for the code itself and opens
-        /// the page itself, so the danger has no way in, and whether such a
-        /// link exists at all is the service's own decision: GitHub
-        /// deliberately sends none, xAI sends one. Used where it is offered,
-        /// never constructed where it is not. The code is still copied and
-        /// shown, since a page that does not pre-fill is the case this cannot
-        /// detect.
+        /// A pre-filled link is the shape of the device-code phishing attack (see
+        /// `GitHubDeviceLogin`), but only when it comes from somebody else. Here
+        /// Pulse asked for the code and opens the page itself, and whether such a
+        /// link exists is the service's decision: GitHub sends none, xAI does.
+        /// Used where offered, never constructed. The code is still copied and
+        /// shown, since a page that does not pre-fill cannot be detected.
         var prefilled: Bool = false
     }
-
-    // MARK: - Device code
 
     /// Asks the provider for a code to show the user.
     static func startDevice(_ provider: Provider) async throws -> DevicePrompt {
@@ -419,9 +407,8 @@ enum OAuthLogin {
         do {
             (data, response) = try await NetworkSession.shared.data(for: request)
         } catch {
-            // Cancellation is not the service failing to answer. Reported as
-            // one, pressing Cancel wrote an error into a pane the user had
-            // just cleared on purpose.
+            // Cancellation is not the service failing to answer: reported as one,
+            // Cancel wrote an error into a pane the user had just cleared.
             if error is CancellationError { throw error }
             try Task.checkCancellation()
             throw Failure.refused(String.localized("The service didn't respond."))
@@ -496,9 +483,8 @@ enum OAuthLogin {
         do {
             (data, response) = try await NetworkSession.shared.data(for: request)
         } catch {
-            // Cancellation is not the service failing to answer. Reported as
-            // one, pressing Cancel wrote an error into a pane the user had
-            // just cleared on purpose.
+            // Cancellation is not the service failing to answer: reported as one,
+            // Cancel wrote an error into a pane the user had just cleared.
             if error is CancellationError { throw error }
             try Task.checkCancellation()
             throw Failure.refused(String.localized("The service didn't respond."))
@@ -515,8 +501,8 @@ enum OAuthLogin {
     /// A refusal in enough detail to act on: which step, what status, and the
     /// provider's own words when it gave any.
     ///
-    /// "The service returned an error" is true of every failure and tells
-    /// nobody anything — two sign-in attempts were spent on the strength of it.
+    /// "The service returned an error" tells nobody anything; two sign-in
+    /// attempts were spent on the strength of it.
     private static func described(_ status: Int, _ data: Data, step: String) -> String {
         var said = ""
         if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
@@ -538,8 +524,6 @@ enum OAuthLogin {
     static func usesDeviceCode(_ provider: Provider) -> Bool {
         Configuration.of(provider)?.deviceFlow != nil
     }
-
-    // MARK: - Signing in
 
     /// Opens the provider's consent page and waits for the browser to come
     /// back. Returns the tokens; storing them is the caller's business.
@@ -568,10 +552,9 @@ enum OAuthLogin {
         return try await exchange(code, configuration: configuration, verifier: verifier, redirect: redirect, state: state)
     }
 
-    /// Internal rather than private so the request can be driven directly in
-    /// a probe — an OAuth flow with one parameter wrong fails in a way that
-    /// looks like the user's fault, so the request is worth being able to read
-    /// without performing a sign-in to see it.
+    /// Internal so the request can be read in a probe without performing a
+    /// sign-in: one wrong parameter fails in a way that looks like the user's
+    /// fault.
     static func authorizeURL(
         _ configuration: Configuration,
         redirect: String,
@@ -593,8 +576,6 @@ enum OAuthLogin {
         ]
         return components.url
     }
-
-    // MARK: - Tokens
 
     private static func exchange(
         _ code: String,
@@ -658,9 +639,8 @@ enum OAuthLogin {
         do {
             (data, response) = try await NetworkSession.shared.data(for: request)
         } catch {
-            // Cancellation is not the service failing to answer. Reported as
-            // one, pressing Cancel wrote an error into a pane the user had
-            // just cleared on purpose.
+            // Cancellation is not the service failing to answer: reported as one,
+            // Cancel wrote an error into a pane the user had just cleared.
             if error is CancellationError { throw error }
             try Task.checkCancellation()
             throw Failure.unreachable

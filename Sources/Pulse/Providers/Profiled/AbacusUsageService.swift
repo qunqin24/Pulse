@@ -91,8 +91,6 @@ enum AbacusUsageService {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    // MARK: - Reading the replies
-
     /// Both endpoints answer `{ success, result, error }`, and a refused
     /// session can come back as a 200 that says so in `error`.
     private struct Envelope<Payload: Decodable>: Decodable {

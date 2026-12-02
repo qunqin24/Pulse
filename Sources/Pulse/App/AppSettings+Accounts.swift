@@ -29,7 +29,6 @@ extension AppSettings {
     }
 
     func accountNamesChanged(from old: [String: String]) {
-        // Accounts nobody has ordered sort by name.
         orderedCache = nil
         guard accountNames != old else { return }
         defaults.set(accountNames, forKey: Key.accountNames)
@@ -54,8 +53,6 @@ extension AppSettings {
         let names = Dictionary(extensions.map { ($0.account.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         defaults.set(names, forKey: Key.extensionNames)
     }
-
-    // MARK: - What exists
 
     /// Every account there is: each provider's first, plus whatever has been
     /// added to the two that allow it, plus one per extension found. Declaration
@@ -115,8 +112,6 @@ extension AppSettings {
         account.isPrimary ? accountNames[account.id] ?? "" : extraAccounts.first { $0.key == account }?.label ?? ""
     }
 
-    // MARK: - Order
-
     /// Every account, in the user's order.
     ///
     /// Anything the stored order doesn't mention goes after it, **sorted by
@@ -126,12 +121,11 @@ extension AppSettings {
     /// alphabetical order rather than in the order the enum happens to be
     /// written in.
     ///
-    /// **Worked out once and kept.** The panel asks for it on every mouse
-    /// event it handles and every view that draws the rail asks again, and
-    /// with seventy-odd providers each answer was a sort of every name. It
-    /// changes only with the stored order, the added accounts and the
-    /// extensions found, which is exactly what clears it. Those three are
-    /// still read on every call, so whoever asks is told when they change.
+    /// **Worked out once and kept.** The panel asks on every mouse event and
+    /// every rail view asks again; with seventy-odd providers each answer was a
+    /// sort of every name. Only the stored order, the added accounts and the
+    /// extensions found clear it. Those three are still read on every call, so
+    /// observers are told when they change.
     var orderedAccounts: [AccountKey] {
         _ = providerOrder
         _ = extraAccounts
@@ -149,18 +143,13 @@ extension AppSettings {
     /// The order accounts fall into before anybody has arranged them: **by the
     /// name on the row**.
     ///
-    /// It used to be declaration order, which is the order the providers were
-    /// added to the enum over the months — an order with a meaning, but not one
-    /// visible from the outside. Seventeen rows arranged by nothing a reader
-    /// can see is a list you have to scan rather than one you can look in.
+    /// It used to be declaration order, which no reader can see. An added
+    /// account sorts by the label the user gave it, not by its provider: two
+    /// Claude Code accounts called "Work" and "Personal" belong under W and P.
     ///
-    /// An added account sorts by the label the user gave it, not by its
-    /// provider, because the label is what is written on the row. Two Claude
-    /// Code accounts called "Work" and "Personal" belong under W and P.
-    ///
-    /// `localizedStandardCompare` is Finder's comparison: case- and
-    /// accent-insensitive, and it puts any digits in a name in numeric order.
-    /// The same one the settings search matches with.
+    /// `localizedStandardCompare` is Finder's comparison (case- and
+    /// accent-insensitive, digits in numeric order), the one settings search
+    /// uses too.
     private func byName(_ a: AccountKey, _ b: AccountKey) -> Bool {
         let left = label(for: a)
         let right = label(for: b)
@@ -171,13 +160,11 @@ extension AppSettings {
     }
 
     /// Moves an account one place up or down **among the shown ones**.
-    /// Silently does nothing at the ends, so the buttons can simply be
-    /// disabled there.
+    /// Does nothing at the ends.
     ///
     /// Among the shown ones because that is the only list the Order group
-    /// draws: with seventy-odd providers, listing the switched-off ones made
-    /// it a list of things that are not on the rail. A move that stepped over
-    /// one of those would change nothing anybody can see.
+    /// draws; a move that stepped over a switched-off one would change nothing
+    /// visible.
     func move(_ account: AccountKey, by offset: Int) {
         var shown = shownAccounts
         guard
@@ -201,16 +188,13 @@ extension AppSettings {
     /// ships with.
     ///
     /// Compared against the accounts themselves, not against whether anything
-    /// is stored: dragging a row down and back up again leaves a full stored
-    /// list that happens to match the default exactly, and offering to reset
-    /// an order that is already the default is a button that does nothing.
-    /// Whether anybody has actually arranged the rail.
+    /// is stored: dragging a row down and back up leaves a full stored list
+    /// that equals the default, and "Reset order" would then do nothing.
     ///
-    /// **Not `orderedAccounts != allAccounts`.** That compared the order shown
-    /// against *declaration* order, and since the default became name order the
-    /// two differ on a fresh install — so "Reset order" was enabled out of the
-    /// box and did nothing when pressed, which is the one thing a control must
-    /// never do. The question is whether a stored arrangement exists that still
+    /// **Not `orderedAccounts != allAccounts`.** That compared against
+    /// *declaration* order, which differs from the name-order default on a
+    /// fresh install, so "Reset order" was enabled out of the box and did
+    /// nothing. The question is whether a stored arrangement exists that still
     /// names something real.
     var hasCustomOrder: Bool {
         !providerOrder.compactMap(AccountKey.init(id:)).filter(allAccounts.contains).isEmpty
@@ -218,20 +202,15 @@ extension AppSettings {
 
     /// Back to declaration order.
     ///
-    /// By clearing the stored list rather than writing the default into it, so
-    /// a provider added in a later version keeps arriving at the bottom of the
-    /// rail instead of being pinned by a list written before it existed —
-    /// which is the whole reason `orderedAccounts` appends what it doesn't
-    /// recognise.
+    /// Clears the stored list rather than writing the default into it, so a
+    /// provider added in a later version still arrives at the bottom instead of
+    /// being pinned by a list written before it existed.
     func resetOrder() { providerOrder = [] }
 
     /// Drops an account into the place another one currently holds.
     ///
-    /// The standard "take its place" behaviour, and it reads in both
-    /// directions because the indices shift underneath it: dragging *down*
-    /// onto a row lands after it (the target moved up when the dragged row was
-    /// lifted out), dragging *up* onto a row lands before it. Both are what
-    /// the pointer was pointing at.
+    /// Dragging *down* onto a row lands after it (the target moved up when the
+    /// dragged row was lifted out); dragging *up* lands before it.
     func move(_ account: AccountKey, onto target: AccountKey) {
         guard account != target else { return }
 
@@ -245,8 +224,6 @@ extension AppSettings {
         shown.insert(account, at: min(to, shown.count))
         store(shownOrder: shown)
     }
-
-    // MARK: - What is shown
 
     var needsProviderSelection: Bool { shownAccounts.isEmpty }
 
@@ -271,8 +248,6 @@ extension AppSettings {
     /// is what everything measuring or hit-testing the rail has to agree on.
     var shownAccounts: [AccountKey] { orderedAccounts.filter(isEnabled) }
 
-    // MARK: - Adding and removing
-
     /// Adds an account Pulse has just signed in to, switched on and last in
     /// the rail. The slot is generated here so it can never collide with one
     /// that has been removed.
@@ -295,13 +270,11 @@ extension AppSettings {
         guard !account.isPrimary else { return }
 
         extraAccounts.removeAll { $0.key == account }
-        // **The set refuses to go empty, and that refusal put the removed
-        // account straight back.** `enabledAccounts` restores its old value
-        // rather than accept nothing — so deleting the only enabled account
-        // left its id behind, naming an account that no longer exists, and the
-        // rail drew nothing at all because `shownAccounts` filters the real
-        // ones. The provider this account belonged to takes its place: there
-        // is always one, and it is the nearest thing to what was being watched.
+        // **The set refuses to go empty, and that put the removed account
+        // straight back.** `enabledAccounts` restores its old value rather than
+        // accept nothing, so deleting the only enabled account left a dangling
+        // id and the rail drew nothing (`shownAccounts` filters real ones).
+        // The account's provider takes its place.
         if enabledAccounts == [account.id] {
             enabledAccounts = [AccountKey(account.provider).id]
         } else {
@@ -337,20 +310,15 @@ extension AppSettings {
         extraAccounts[index].label = label
     }
 
-    // MARK: - Reading the rail without the app
-
     /// What is on the rail, for a command that must not disturb anything.
     ///
-    /// **Reads and never writes**, which is the whole reason it is not
-    /// `restored()`. That one stamps `hasRun`, the offered list and the
-    /// resolved enabled set on its way through — correct once at launch, and
-    /// wrong for something a status line runs every few seconds. It also puts
-    /// the language into effect and re-measures `PanelMetrics`, neither of
-    /// which a command printing JSON has any business doing.
+    /// **Reads and never writes**, which is why it is not `restored()`: that
+    /// stamps `hasRun`, the offered list and the enabled set, applies the
+    /// language and re-measures `PanelMetrics` — right once at launch, wrong for
+    /// a status line running every few seconds.
     ///
-    /// Nothing is resolved or defaulted either: an installation that has never
-    /// run the app has nothing stored, and the honest answer for it is an
-    /// empty rail rather than a guess at what would be switched on.
+    /// Nothing is defaulted either: an installation that never ran the app
+    /// gets an empty rail, not a guess at what would be switched on.
     struct StoredRail: Sendable {
         /// Enabled accounts, in the order the rail draws them.
         let accounts: [AccountKey]
@@ -365,9 +333,8 @@ extension AppSettings {
 
         let extras = defaults.data(forKey: Key.extraAccounts)
             .flatMap { try? JSONDecoder().decode([ExtraAccount].self, from: $0) } ?? []
-        // **Not scanned here.** A status line runs this every couple of
-        // seconds, and the folder was already read by the app, which writes
-        // down what it found — account id to name — each time it looks.
+        // **Not scanned here.** A status line runs this every few seconds; the
+        // app writes down what it found (account id to name) on each scan.
         let found = (defaults.dictionary(forKey: Key.extensionNames) as? [String: String] ?? [:])
             .compactMap { id, name in AccountKey(id: id).map { ($0, name) } }
             .filter { $0.0.provider == .pulseExtension }
@@ -387,11 +354,10 @@ extension AppSettings {
 
         return StoredRail(
             accounts: ordered.filter { enabled.contains($0.id) },
-            // `uniqueKeysWithValues` **traps** on a duplicate, and this
-            // dictionary is built from a file anyone can edit — in the one
-            // command a status line runs every couple of seconds. Everywhere
-            // else in the app tolerates duplicates (`label(for:)` takes the
-            // first), so crashing here would be the only place that doesn't.
+            // `uniqueKeysWithValues` **traps** on a duplicate, and this is
+            // built from a file anyone can edit, in a command a status line
+            // runs every few seconds. Elsewhere duplicates are tolerated
+            // (`label(for:)` takes the first).
             labels: Dictionary(
                 extras.map { ($0.id, $0.label) } + found.map { ($0.0.id, $0.1) }
                     + (defaults.dictionary(forKey: Key.accountNames) as? [String: String] ?? [:]).map { ($0.key, $0.value) },

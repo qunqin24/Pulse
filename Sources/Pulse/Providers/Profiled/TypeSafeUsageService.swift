@@ -6,11 +6,11 @@ import Foundation
 ///
 /// **A pasted Cookie header, for now.** The console's session cookie has no
 /// name anyone has written down — CodexBar deliberately keeps every cookie the
-/// console sets rather than assume one — and "Read from browser" keeps only
-/// cookies it can name. So the profile names none, the browser read finds
-/// nothing, and the field takes the `Cookie` header copied from a request to
-/// `console.typesafe.ai/settings/billing` instead. A "keep every cookie for
-/// this host" import is the shared piece that would make Read work.
+/// console sets rather than assume one. The profile names no cookie, so the
+/// browser read finds nothing, and the field takes the `Cookie` header copied
+/// from a request to `console.typesafe.ai/settings/billing` instead.
+/// `ProviderProfile.wholeSession`, as WorkBuddy and Helmcode use it, would make
+/// Read work here.
 ///
 /// The billing figures come from a Next.js server action, not an API:
 ///
@@ -135,8 +135,6 @@ enum TypeSafeUsageService {
         return await ProfileHTTP.reply(for: request, session: session)
     }
 
-    // MARK: - Finding the action
-
     private static func discoverAction(cookie: String, session: URLSession?)
         async -> Result<String, ProviderUsage.Unavailability> {
         var request = URLRequest(url: billingPage)
@@ -205,8 +203,6 @@ enum TypeSafeUsageService {
         else { return nil }
         return text.substring(with: match.range(at: 1))
     }
-
-    // MARK: - Reading the reply
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         let body = String(decoding: data, as: UTF8.self)

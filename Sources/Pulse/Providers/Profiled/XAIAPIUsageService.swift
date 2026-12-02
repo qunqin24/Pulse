@@ -68,8 +68,6 @@ enum XAIAPIUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
     private struct Reply: Decodable {
         struct Total: Decodable { let val: String? }
         let total: Total?

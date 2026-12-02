@@ -37,7 +37,6 @@ enum CapturedMcodeReader {
         return records
     }
 
-    /// One assistant message's usage, before a model is known.
     private struct Usage {
         var input: Int
         var output: Int
@@ -147,7 +146,6 @@ enum CapturedMcodeReader {
             ?? AgentLogIO.text(message["responseId"])
     }
 
-    /// The message's usage, or nil when it asserts nothing usable.
     private static func usage(_ object: [String: Any], at timestamp: Date?, identity: String?) -> Usage? {
         let bucketKeys = ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens"]
         let hasBuckets = bucketKeys.contains { object[$0] != nil }
@@ -173,7 +171,6 @@ enum CapturedMcodeReader {
             return nil
         }
 
-        // No per-kind counter at all: only a stated total exists.
         if total > 0 {
             return Usage(input: 0, output: 0, cacheRead: 0, cacheWrite: 0,
                          unclassified: total, timestamp: timestamp, identity: identity)

@@ -74,8 +74,6 @@ enum VSCodeTaskLogReader {
         return records
     }
 
-    // MARK: - One task
-
     private static func parse(
         messages: URL,
         session: String,
@@ -103,8 +101,6 @@ enum VSCodeTaskLogReader {
             )
             guard tally.total > 0 else { continue }
 
-            // The entry's own model wins; the conversation history's last
-            // `<model>` tag is the fallback for a run that predates it.
             let modelInfo = AgentLogIO.object(entry["modelInfo"])
             guard
                 let model = EditorLog.nonBlank(
@@ -124,8 +120,6 @@ enum VSCodeTaskLogReader {
         }
         return records
     }
-
-    // MARK: - The conversation history's environment block
 
     /// The `<model>`, `<slug>` and `<name>` tags the history writes inside its
     /// `<environment_details>` blocks. These are the only fallbacks used when
