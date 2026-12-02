@@ -6,7 +6,7 @@ import Testing
 /// never stored, the list rate with its source.
 @Suite("Published-elsewhere prices")
 struct PublishedPriceTests {
-    private static let swe2 = ModelPrice(input: 3, output: 15, cacheRead: 0.3, cacheWrite: nil, name: "SWE-2")
+    private static let swe2 = ModelPrice(input: 3, output: 15, cacheRead: 0.3, cacheWrite: 0, name: "SWE-2")
 
     @Test("SWE-2 is priced at Devin's list rate, under the spellings Devin writes")
     func swe2() {
@@ -19,13 +19,29 @@ struct PublishedPriceTests {
 
     @Test("SWE-2.1 has its own list rate, and is never priced as SWE-2")
     func swe21() {
-        let swe21 = ModelPrice(input: 2, output: 10, cacheRead: 0.2, cacheWrite: nil, name: "SWE-2.1")
+        let swe21 = ModelPrice(input: 2, output: 10, cacheRead: 0.2, cacheWrite: 0, name: "SWE-2.1")
         for id in ["swe-2.1", "swe-2-1", "swe-2-1-low", "swe-2-1-medium", "swe-2-1-high", "swe-2-1-xhigh", "swe-2-1-max"] {
             #expect(ModelPrices.price(for: id, in: [:]) == swe21, "\(id)")
         }
-        // Ultrafast is the same model at another rate; its id is unknown.
-        #expect(ModelPrices.price(for: "swe-2-1-ultrafast", in: [:]) == nil)
-        #expect(ModelPrices.price(for: "swe-2-1-ultrafast-high", in: [:]) == nil)
+        // Ultrafast is the same model at its own rate, never SWE-2.1's.
+        let ultrafast = ModelPrice(input: 5, output: 25, cacheRead: 0.5, cacheWrite: 0, name: "SWE-2.1 Ultrafast")
+        for id in ["swe-2-1-lightning", "swe-2-1-low-lightning", "swe-2-1-medium-lightning", "swe-2-1-high-lightning",
+                   "swe-2-1-xhigh-lightning", "swe-2-1-max-lightning"] {
+            #expect(ModelPrices.price(for: id, in: [:]) == ultrafast, "\(id)")
+        }
+    }
+
+    @Test("SWE-2 Flash, SWE-1.6 and SWE-1.7 at their listed rates; unlisted ids stay unpriced")
+    func otherCognitionModels() {
+        for id in ["swe-2-flash-medium", "swe-2-flash-high", "swe-2-flash-max"] {
+            #expect(ModelPrices.price(for: id, in: [:])?.name == "SWE-2 Flash", "\(id)")
+        }
+        #expect(ModelPrices.price(for: "swe-2-flash-high", in: [:])?.cacheWrite == 0.125)
+        #expect(ModelPrices.price(for: "swe-1-6", in: [:])?.name == "SWE-1.6")
+        #expect(ModelPrices.price(for: "swe-1-7", in: [:])?.name == "SWE-1.7")
+        #expect(ModelPrices.price(for: "swe-1-7-medium", in: [:])?.name == "SWE-1.7")
+        #expect(ModelPrices.price(for: "swe-1-6-slow", in: [:]) == nil)
+        #expect(ModelPrices.price(for: "adaptive", in: [:]) == nil)
     }
 
     @Test("Any models.dev rate wins over it, first-party or vendor")

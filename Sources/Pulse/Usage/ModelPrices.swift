@@ -372,31 +372,49 @@ actor ModelPrices {
     /// `prices()`, so the cache and everything reading the table keep
     /// meaning models.dev. Each is the maker's **list** rate — the same API
     /// price estimate as everything else, not what a promotion or a plan
-    /// charged — with its source and the date it was checked. Ids are
-    /// written out one by one: the effort suffixes `aliases(for:)` already
-    /// drops (`-medium`, `-high`) reach `swe-2`; `-max` is not one of them, so
-    /// it is listed rather than added as a rule.
+    /// charged.
     ///
-    /// - `swe-2`: Cognition's SWE-2, $3.00 / 1M input, $15.00 / 1M output,
-    ///   $0.30 / 1M cache reads, no cache-write rate stated.
-    ///   https://docs.devin.ai/desktop/models, checked 2026-12-02 (the list
-    ///   rate after the page's introductory pricing ends on 2026-12-31).
-    /// - `swe-2.1`: SWE-2.1, $2.00 / 1M input, $10.00 / 1M output, $0.20 / 1M
-    ///   cache reads, no cache-write rate stated; same page and date (the list
-    ///   rate after the introductory pricing ends on 2027-01-30). Devin writes
-    ///   a version with dashes (`swe-1-6-slow` is SWE-1.6 Slow), so
-    ///   `swe-2-1-medium` reaches `swe-2.1` through the existing effort and
-    ///   dash-version aliases; `-xhigh` and `-max` are not efforts those
-    ///   strip, so they are listed. **SWE-2.1 Ultrafast is not**: it is the
-    ///   same model at $5 / $25 / $0.50, and its id has not been seen, so it
-    ///   stays unpriced rather than priced at SWE-2.1's rate.
+    /// **Cognition's models**, from https://docs.devin.ai/desktop/models,
+    /// checked 2026-12-02. The page's text states the list rates; its
+    /// embedded model table (`model_uid`, per-tier costs) gives the ids Devin
+    /// writes and the cache rates. That table carries this month's
+    /// introductory prices (SWE-2 and SWE-2.1 at $0.50 / $2.50, Flash free),
+    /// so the rates below are the text's list prices for when those end.
+    /// Cache writes are charged at 0 in every in-house row the table has
+    /// except Flash's, so they are 0 here; Flash's $0.125 is stated.
+    /// Ids are written out as the table spells them. The `-medium` / `-high`
+    /// / `-low` efforts reach a base id through the existing aliases;
+    /// `-xhigh`, `-max` and the Ultrafast (`-lightning`) ids are listed.
+    /// `swe-1-6-slow`, seen in a record, is not on the page and stays
+    /// unpriced, as do the routing modes (Adaptive, the Arenas).
     static let published: [String: ModelPrice] = {
-        let swe2 = ModelPrice(input: 3, output: 15, cacheRead: 0.3, cacheWrite: nil, name: "SWE-2")
-        let swe21 = ModelPrice(input: 2, output: 10, cacheRead: 0.2, cacheWrite: nil, name: "SWE-2.1")
-        return [
+        func price(_ input: Double, _ output: Double, read: Double, write: Double, _ name: String) -> ModelPrice {
+            ModelPrice(input: input, output: output, cacheRead: read, cacheWrite: write, name: name)
+        }
+        // List: $3 / $15 / $0.30 read, after the offer ends on 2026-12-31.
+        let swe2 = price(3, 15, read: 0.3, write: 0, "SWE-2")
+        // List: $2 / $10 / $0.20 read, after the offer ends on 2027-01-30.
+        let swe21 = price(2, 10, read: 0.2, write: 0, "SWE-2.1")
+        // Not part of the offer: $5 / $25 / $0.50 read.
+        let ultrafast = price(5, 25, read: 0.5, write: 0, "SWE-2.1 Ultrafast")
+        // After the free period ends on 2026-12-04: $0.10 / $0.50 / $0.01 read / $0.125 write.
+        let flash = price(0.1, 0.5, read: 0.01, write: 0.125, "SWE-2 Flash")
+        // No offer: $0.50 / $2.50 / $0.20 read.
+        let swe16 = price(0.5, 2.5, read: 0.2, write: 0, "SWE-1.6")
+        let swe17 = price(0.5, 2.5, read: 0.2, write: 0, "SWE-1.7")
+
+        var table: [String: ModelPrice] = [
             "swe-2": swe2, "swe-2-max": swe2,
             "swe-2.1": swe21, "swe-2-1-xhigh": swe21, "swe-2-1-max": swe21,
+            "swe-2-flash": flash, "swe-2-flash-max": flash,
+            "swe-1.6": swe16,
+            "swe-1.7": swe17, "swe-1-7-medium": swe17,
+            "swe-2-1-lightning": ultrafast,
         ]
+        for effort in ["low", "medium", "high", "xhigh", "max"] {
+            table["swe-2-1-\(effort)-lightning"] = ultrafast
+        }
+        return table
     }()
 
     /// Spellings to try for one id, most specific first.
