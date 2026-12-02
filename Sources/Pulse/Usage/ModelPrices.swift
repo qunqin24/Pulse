@@ -316,15 +316,44 @@ actor ModelPrices {
 
         // Only now, and only for the vendor asked about: the plan the tokens
         // were bought on is the last word, never the first.
-        guard let vendor else { return nil }
-        if let price = exact(vendorKey(vendor, model)) { return price }
-        let lowered = vendorKey(vendor, model).lowercased()
-        if let price = folded(lowered) { return price }
-        for candidate in candidates {
-            if let price = exact(vendorKey(vendor, candidate)) { return price }
+        if let vendor {
+            if let price = exact(vendorKey(vendor, model)) { return price }
+            let lowered = vendorKey(vendor, model).lowercased()
+            if let price = folded(lowered) { return price }
+            for candidate in candidates {
+                if let price = exact(vendorKey(vendor, candidate)) { return price }
+            }
+        }
+
+        // Last of all, a rate published only on its maker's own page.
+        for id in [model] + candidates {
+            if let price = published[id.lowercased()] { return price }
         }
         return nil
     }
+
+    /// Rates for models whose maker publishes no machine-readable price and
+    /// that models.dev does not list at all (#105, decided 2026-11-05).
+    ///
+    /// **Consulted last**, after every models.dev spelling, first-party or
+    /// vendor, so the day models.dev lists one of these it is that rate that
+    /// counts. **Never stored**: not in the cached table and not returned by
+    /// `prices()`, so the cache and everything reading the table keep
+    /// meaning models.dev. Each is the maker's **list** rate — the same API
+    /// price estimate as everything else, not what a promotion or a plan
+    /// charged — with its source and the date it was checked. Ids are
+    /// written out one by one: the effort suffixes `aliases(for:)` already
+    /// drops (`-medium`, `-high`) reach `swe-2`; `-max` is not one of them, so
+    /// it is listed rather than added as a rule.
+    ///
+    /// - `swe-2`: Cognition's SWE-2, $3.00 / 1M input, $15.00 / 1M output,
+    ///   $0.30 / 1M cache reads, no cache-write rate stated.
+    ///   https://docs.devin.ai/desktop/models, checked 2026-12-02 (the list
+    ///   rate after the page's introductory pricing ends on 2026-12-31).
+    static let published: [String: ModelPrice] = {
+        let swe2 = ModelPrice(input: 3, output: 15, cacheRead: 0.3, cacheWrite: nil, name: "SWE-2")
+        return ["swe-2": swe2, "swe-2-max": swe2]
+    }()
 
     /// Spellings to try for one id, most specific first.
     static func aliases(for model: String) -> [String] {

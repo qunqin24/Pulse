@@ -27,6 +27,22 @@ Once enabled, the first visit checks the disk caches and reads changed sources. 
 
 `SpendAgent.priceVendor` names the models.dev vendor an agent's plan is sold by (`opencode-go`, `kilo`, `cline-pass`, `commandcode`). A vendor that lists models as `maker/model` is also stored under the bare `model`, in its own namespace and only where no first-party provider prices that id: Command Code records `deepseek-v4.1-flash`, which DeepSeek does not list and Command Code sells as `deepseek/deepseek-v4.1-flash`, so it was counted and never costed until 2026-11-05. `ModelPrices.table(from:)` builds the table from models.dev's document, and `CommandCodeVendorPriceTests` pins it. Those rates are stored **namespaced** as `vendor|id`, so only a lookup that asks for that vendor can reach them and they cannot collide with a first-party id. `ModelPrices.price(for:in:vendor:)` tries first-party spellings and aliases first; a first-party price always wins. An agent that calls model vendors directly has no `priceVendor`.
 
+**A rate published only on its maker's page** (`ModelPrices.published`; #105, decided 2026-11-05, added 2026-12-02). For a model whose maker publishes no machine-readable price and that models.dev does not list at all, the maker's own **list** rate is compiled in. Today that is one model:
+
+| Model | Ids | Rate per 1M tokens | Source, checked |
+|---|---|---|---|
+| Cognition SWE-2 | `swe-2`, `swe-2-max`, and `-medium` / `-high` through the existing effort aliases | $3.00 input, $15.00 output, $0.30 cache read; no cache-write rate stated | [docs.devin.ai/desktop/models](https://docs.devin.ai/desktop/models), 2026-12-02 |
+
+Rules:
+- It is **consulted last**, after every models.dev spelling, first-party or vendor, so a models.dev entry replaces it the day one appears.
+- It is applied at lookup and **never stored**: it is not in the cached table and not returned by `prices()`.
+- It is the list rate, shown as the same API-price estimate as everything else. The page's free and introductory SWE-2 pricing, and enterprise discounts, are account facts that a static table cannot know.
+- Ids are written out one by one. No alias rule was added for them, and SWE-2.1 (`swe-2-1-…`), which has a list rate of its own, stays unpriced until it is listed here.
+
+`PublishedPriceTests`.
+
+**An agent's own recorded cost is not used** (#105). omp writes a `usage.cost` beside each message, at its own rates and promotions included. Money on this page has one basis, an estimate at published API rates. A recorded $0 is a promotion or a free tier, not a price, and a model with no published rate stays counted and marked `*`.
+
 The vendor is passed through the shared pricing pass for **days, slots, model amounts and sessions**, so a priced session cannot coexist with an unpriced headline for the same tokens (`VendorPriceTests`). OpenCode and Kilo CLI share a database reader; each caller supplies its own vendor.
 
 **Bulk pricing** uses a read-local `ModelPriceLookup`: one lazily built case-folded index over an immutable table, memoizing resolved rates **and misses** by model and vendor. Exact first-party IDs go straight to the original dictionary, so a read containing only those needs no index. It shares the single-lookup alias/precedence rules. A replacement price table gets a new lookup, so a stale miss cannot survive a price refresh; there is no process-global resolution cache.

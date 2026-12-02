@@ -1,0 +1,38 @@
+import Foundation
+import Testing
+@testable import Pulse
+
+/// A rate published only on its maker's own page (#105): consulted last,
+/// never stored, the list rate with its source.
+@Suite("Published-elsewhere prices")
+struct PublishedPriceTests {
+    private static let swe2 = ModelPrice(input: 3, output: 15, cacheRead: 0.3, cacheWrite: nil, name: "SWE-2")
+
+    @Test("SWE-2 is priced at Devin's list rate, under the spellings Devin writes")
+    func swe2() {
+        for id in ["swe-2", "swe-2-medium", "swe-2-high", "swe-2-max", "SWE-2"] {
+            #expect(ModelPrices.price(for: id, in: [:]) == Self.swe2, "\(id)")
+        }
+        var lookup = ModelPriceLookup([:])
+        #expect(lookup.price(for: "swe-2-high") == Self.swe2)
+    }
+
+    @Test("Any models.dev rate wins over it, first-party or vendor")
+    func modelsDevWins() {
+        let listed = ModelPrice(input: 1, output: 2, cacheRead: nil, cacheWrite: nil, name: "SWE-2 (models.dev)")
+        #expect(ModelPrices.price(for: "swe-2-high", in: ["swe-2": listed]) == listed)
+        let vendorKey = ModelPrices.vendorKey("opencode-go", "swe-2")
+        #expect(ModelPrices.price(for: "swe-2", in: [vendorKey: listed], vendor: "opencode-go") == listed)
+    }
+
+    @Test("It is never part of the table read from models.dev")
+    func neverStored() throws {
+        let document: [String: Any] = [
+            "anthropic": ["models": ["claude-x": ["name": "Claude X", "cost": ["input": 1, "output": 5]]]],
+        ]
+        let table = try #require(ModelPrices.table(from: document))
+        #expect(table["claude-x"] != nil)
+        #expect(table["swe-2"] == nil)
+        #expect(table.values.contains(Self.swe2) == false)
+    }
+}
