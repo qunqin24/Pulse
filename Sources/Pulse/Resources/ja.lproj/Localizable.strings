@@ -1334,3 +1334,26 @@
 "Star on GitHub" = "GitHub で Star を付ける";
 "Support Pulse on Afdian" = "Afdian で Pulse を応援";
 "Stars help other people find Pulse." = "Star は、より多くの人が Pulse を知るきっかけになります。";
+
+/* Read usage from: every provider's route, picked or stated (2026-12-02) */
+"Uses the GitHub account you sign in to below." = "下でサインインした GitHub アカウントを使います。";
+"API key and address" = "API キーとアドレス";
+"Asks the address you enter below, with its key." = "下で入力したアドレスに、そのキーで問い合わせます。";
+"Uses the session read from your browser below." = "下でブラウザから読み取ったセッションを使います。";
+"Uses the key you enter below." = "下で入力したキーを使います。";
+"Saved login" = "この Mac に保存されたログイン";
+"Sign-in in Pulse" = "Pulse でのサインイン";
+"IDE's saved quota" = "IDE が保存した利用枠";
+"Cursor editor's login" = "Cursor エディタのログイン";
+"Uses the key when it answers, else the console session." = "まずキーで読み取り、応答がないときはコンソールのセッションを使います。";
+"Uses the browser session, else the login the Open Design app saved." = "まずブラウザのセッションを使い、ないときは Open Design App が保存したログインを使います。";
+"Reads the quota the IDE saved, else asks JetBrains once you sign in." = "まず IDE が保存した利用枠を読み、ないときはサインイン後に JetBrains に問い合わせます。";
+"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "まず Pulse でサインインした Cursor アカウントを使い、ないときは Cursor エディタのログインを使います。";
+"Uses the key you entered, else the login saved on this Mac." = "まず入力したキーを使い、ないときはこの Mac に保存されたログインを使います。";
+"Uses the key you entered, or the one OpenCode saved." = "入力したキー、または OpenCode が保存したキーを使います。";
+"Uses only the key you entered." = "入力したキーだけを使います。";
+"Uses the key file a GLM tool saved on this Mac." = "GLM 関連のツールがこの Mac に保存したキーファイルを使います。";
+"Uses the login %@ saved on this Mac." = "%@ がこの Mac に保存したログインを使います。";
+"Reads only the quota the IDE saved." = "IDE が保存した利用枠だけを読み取ります。";
+"Asks JetBrains with the account you signed in to." = "サインインしたアカウントで JetBrains に問い合わせます。";
+"Asks Cursor with the account you signed in to." = "サインインしたアカウントで Cursor に問い合わせます。";

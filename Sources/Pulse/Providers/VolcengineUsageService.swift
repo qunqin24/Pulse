@@ -81,7 +81,7 @@ struct VolcengineUsageService: Sendable {
         case .tooling:
             return await cli().recording(.arkCLI)
 
-        case .automatic, .desktopApp:
+        case .automatic, .desktopApp, .apiKey, .browserSession, .savedLogin, .pulseSignIn:
             // A field with something in it that is not a pair is a mistake to
             // be told about, not a reason to quietly use a different route —
             // and possibly a different account.

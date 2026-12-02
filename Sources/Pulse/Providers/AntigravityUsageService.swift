@@ -63,9 +63,10 @@ struct AntigravityUsageService: Sendable {
                     .recording(.antigravityCLI)
             }
             return Self.cliOnly(await Self.askCLI(binary))
-        // `.endpoint` is never offered (`UsageSource.options(for:)`); a
-        // value stored before that is read as automatic by `source(for:)`.
-        case .automatic, .endpoint:
+        // `.endpoint` and the key, session and login routes are never
+        // offered (`UsageSource.options(for:)`); `source(for:)` reads a value
+        // stored before that as automatic.
+        case .automatic, .endpoint, .apiKey, .browserSession, .savedLogin, .pulseSignIn:
             let server = await languageServer().recording(.languageServer)
             guard !server.reportsSomething, let binary = Self.locateCLI() else { return server }
             return Self.weigh(server: server, cli: await Self.askCLI(binary))

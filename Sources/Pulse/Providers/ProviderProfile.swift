@@ -133,6 +133,20 @@ struct ProfileContext: Sendable {
     /// For a provider that `sendsBrowserUserAgent`: the browser the saved
     /// session came from (`sessionBrowser(saved:chosen:fallback:)`).
     var sessionBrowser: BrowserCookies.Browser? = nil
+    /// The route chosen in Settings, for a provider with more than one
+    /// (`UsageSource.options(for:)`). `.automatic` everywhere else.
+    var source: UsageSource = .automatic
+
+    /// The pasted credential, unless the route is pinned to the saved login.
+    var pastedForRoute: String? { source == .savedLogin ? nil : trimmedCredential }
+    /// Whether a login the provider's own tool saved may stand in for a
+    /// pasted key: not when the route is pinned to the key.
+    var allowsSavedLogin: Bool { source != .apiKey }
+    /// What is missing when neither was there: the saved login, if that was
+    /// the route asked for, else the key.
+    var missingCredential: ProviderUsage.Unavailability {
+        source == .savedLogin ? .localLoginMissing : .apiKeyMissing
+    }
 
     var account: AccountKey { AccountKey(provider) }
 

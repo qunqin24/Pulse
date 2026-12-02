@@ -52,8 +52,14 @@ struct AccountConnectionGroup: View {
         let source = settings.source(for: account)
 
         return SettingsGroup(String.localized("Connection")) {
-            // A account.provider with a single route gets told, not asked. A picker
+            // **Every provider's group starts with this row** (2026-12-02):
+            // a picker where there is more than one route, and the one route
+            // stated where there is not (`Provider.statedRoute`) — a picker
             // with one entry is a control that cannot do anything.
+            // Primary only: an added account is read with the login Pulse
+            // holds for it (`fetchAdded`) or, for a gateway, its own address
+            // and key, so naming the first account's route there would be
+            // naming a credential it never touches.
             if account.isPrimary, account.provider.hasSourceChoice {
                 SettingsRow(
                     String.localized("Read usage from"),
@@ -81,7 +87,20 @@ struct AccountConnectionGroup: View {
                     .labelsHidden()
                     .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
                 }
-            } else if account.provider == .copilot {
+            } else if account.isPrimary, let route = account.provider.statedRoute {
+                SettingsRow(String.localized("Read usage from"), subtitle: route.note, symbol: "point.3.connected.trianglepath.dotted") {
+                    Text(route.name)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
+                }
+            }
+            if showsRouteRow, hasRowsAfterRoute {
+                SettingsRowDivider()
+            }
+
+            if account.provider == .copilot {
                 // A sign-in, not a pasted token. The endpoint would accept the
                 // one `gh` holds, but that carries `repo` and `workflow` — the
                 // run of someone's source code, handed over to draw a
@@ -128,18 +147,16 @@ struct AccountConnectionGroup: View {
                 }
             } else if account.isPrimary, ProviderSignInModel.primarySignIns.contains(account.provider) {
                 primarySignInRow
-                // JetBrains AI's route row follows below.
-                if account.provider.soleRoute != nil { SettingsRowDivider() }
             }
 
-            // **Its own `if`, not the tail of that chain.** A provider can want
-            // both a route picker *and* a credential — Volcengine does: the
-            // `arkcli` route needs nothing pasted and the signed-endpoint route
-            // needs an access key pair. Chained behind `hasSourceChoice` the
-            // field was never drawn at all, so the endpoint route it belongs to
-            // could not be configured from Settings by any means. A divider
-            // where both are shown, and none where the picker was not.
-            if account.provider.hasSourceChoice, account.provider.usesAPIKey {
+            // **The key is its own `if`, not the tail of a chain.** A provider
+            // can want both a route picker *and* a credential — Volcengine
+            // does: the `arkcli` route needs nothing pasted and the
+            // signed-endpoint route needs an access key pair. Chained behind
+            // the picker the field was never drawn at all, so the endpoint
+            // route it belongs to could not be configured from Settings.
+            if (account.provider == .copilot || isPrimarySignIn),
+               account.provider.usesServerAddress || account.provider.usesAPIKey {
                 SettingsRowDivider()
             }
 
@@ -270,27 +287,6 @@ struct AccountConnectionGroup: View {
                         }
                     }
                 }
-            } else {
-                // One route, so it is stated rather than offered — but what
-                // that route is differs: a server one of them runs while it is
-                // open, a login the others already saved. The wording belongs
-                // to the provider (`Provider.soleRoute`), where the switch is
-                // exhaustive: this was a ternary that gave every provider but
-                // Cursor Antigravity's sentence.
-                // Primary only. What this row names is the login the
-                // provider's own tool stored, and an account Pulse signed in
-                // to itself does not use it — `fetchAdded` goes straight over
-                // HTTP with the token Pulse holds. Stating the CLI's route
-                // there would name a credential this account never touches.
-                if account.isPrimary, let route = account.provider.soleRoute {
-                    SettingsRow(String.localized("Read usage from"), subtitle: route.note, symbol: "point.3.connected.trianglepath.dotted") {
-                        Text(route.name)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
-                    }
-                }
             }
 
             // Every API account that reports money, as DeepSeek's did first:
@@ -358,15 +354,32 @@ struct AccountConnectionGroup: View {
         }
     }
 
+    /// The first row: a picker or a stated route.
+    private var showsRouteRow: Bool {
+        account.isPrimary && (account.provider.hasSourceChoice || account.provider.statedRoute != nil)
+    }
+
+    /// The first account's own sign-in row (`primarySignInRow`).
+    private var isPrimarySignIn: Bool {
+        account.isPrimary && ProviderSignInModel.primarySignIns.contains(account.provider)
+    }
+
+    /// Whether a row of the group's own follows the route row: a sign-in,
+    /// an address, a site or a key. The balance and status-line rows bring
+    /// their own dividers.
+    private var hasRowsAfterRoute: Bool {
+        account.provider == .copilot || isPrimarySignIn
+            || account.provider.usesServerAddress || account.provider.usesAPIKey
+    }
+
     /// Whether the card has anything to put in it — the same
-    /// four questions it asks, answered before the heading is drawn.
+    /// questions it asks, answered before the heading is drawn.
     private var hasConnectionControls: Bool {
         // A gateway's added account has an address and a key of its own.
         guard account.isPrimary || account.provider.addsAccountsByAddress else { return false }
-        if account.provider.hasSourceChoice { return true }
+        if showsRouteRow { return true }
         if account.provider == .copilot || account.provider == .grokBot { return true }
-        if account.provider.usesAPIKey { return true }
-        return account.isPrimary && account.provider.soleRoute != nil
+        return account.provider.usesAPIKey
     }
 
     /// What to say under the key field.

@@ -170,7 +170,7 @@ struct DevinUsageService: Sendable {
         case .tooling:
             return appCache(store: store, now: now).recording(.appCache)
 
-        case .automatic, .desktopApp:
+        case .automatic, .desktopApp, .apiKey, .browserSession, .savedLogin, .pulseSignIn:
             guard let credential else {
                 return appCache(store: store, now: now).recording(.appCache)
             }

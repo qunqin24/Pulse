@@ -89,6 +89,20 @@ enum JetBrainsAIUsageService {
         online: (AccountCredentials, ProfileContext) async -> ProviderUsage,
         now: Date = Date()
     ) async -> ProviderUsage {
+        // Pinned in Settings: `.desktopApp` is the IDE's file alone, as it
+        // stands; `.pulseSignIn` asks JetBrains alone.
+        switch context.source {
+        case .desktopApp:
+            return local
+        case .pulseSignIn:
+            switch storedLogin {
+            case .none: return context.unavailable(.notSignedIn)
+            case .unreadable: return context.unavailable(.signedOut)
+            case .login(let login): return await online(login, context)
+            }
+        default:
+            break
+        }
         if local.state == .live, isCurrent(local, at: now) { return local }
         switch storedLogin {
         case .none: return local

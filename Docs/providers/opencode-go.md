@@ -20,6 +20,8 @@ Settings › OpenCode Go › **OpenCode console** reads the signed-in console's 
 It answers two things:
 
 1. **The plan's limits**, when there is no key at all, or the key route came back `.apiKeyRefused` / `.noPlan` (the key's workspace has no Go, the session's may) / `.unreachable` / `.serverError` / `.unreadableReply`. Never instead of a key that works. Reading: `origin = .webSession`.
+
+Settings › *Read usage from* can pin either route: *API key* (the pasted key or OpenCode's own) or *Browser session* (the console), each failing as itself. *Automatic* is the order above ([README.md](README.md#source-choice)).
 2. **The account's request log** for the detailed card ([../ui/panel-geometry.md](../ui/panel-geometry.md#detailed-card)).
 
 ## Route

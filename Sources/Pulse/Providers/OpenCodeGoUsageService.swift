@@ -31,8 +31,21 @@ struct OpenCodeGoUsageService: Sendable {
 
     private static let endpoint = URL(string: "https://opencode.ai/zen/go/v1/usage")!
 
-    func fetch() async -> ProviderUsage {
-        guard let key = enteredKey.flatMap({ $0.isEmpty ? nil : $0 }) ?? Self.storedKey() else {
+    /// `.apiKey` asks only with the key, `.browserSession` only the console;
+    /// pinned, each failure is reported as itself.
+    func fetch(source: UsageSource = .automatic) async -> ProviderUsage {
+        let key = enteredKey.flatMap({ $0.isEmpty ? nil : $0 }) ?? Self.storedKey()
+        switch source {
+        case .apiKey:
+            guard let key else { return .unavailable(.openCodeGo, reason: .apiKeyMissing) }
+            return await fetch(key: key)
+        case .browserSession:
+            guard let consoleCookie else { return .unavailable(.openCodeGo, reason: .sessionMissing) }
+            return await Self.fetchConsole(cookie: consoleCookie)
+        default:
+            break
+        }
+        guard let key else {
             if let consoleCookie { return await Self.fetchConsole(cookie: consoleCookie) }
             return .unavailable(.openCodeGo, reason: .apiKeyMissing)
         }

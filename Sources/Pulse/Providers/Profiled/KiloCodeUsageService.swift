@@ -59,11 +59,12 @@ enum KiloCodeUsageService {
         // is refused in its own words, because the remedy differs.
         let token: String
         let refused: ProviderUsage.Unavailability
-        if let key = context.trimmedCredential {
+        if let key = context.pastedForRoute {
             (token, refused) = (key, .apiKeyRefused)
         } else {
+            guard context.allowsSavedLogin else { return context.unavailable(.apiKeyMissing) }
             let file = home.appendingPathComponent(".local/share/kilo/auth.json")
-            guard let data = try? Data(contentsOf: file) else { return context.unavailable(.apiKeyMissing) }
+            guard let data = try? Data(contentsOf: file) else { return context.unavailable(context.missingCredential) }
             guard let saved = savedToken(from: data) else { return context.unavailable(.localLoginMissing) }
             (token, refused) = (saved, .localLoginExpired)
         }

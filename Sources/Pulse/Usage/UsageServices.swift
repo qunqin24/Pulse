@@ -103,7 +103,7 @@ final class LiveUsageServices: UsageServiceFactory {
                 enteredKey: key,
                 consoleCookie: APIKeyStore.key(for: .openCodeGo, slot: OpenCodeConsole.slot)
             )
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .kimiCode:
             let service = KimiCodeUsageService(enteredKey: key)
             return { await service.fetch() }
@@ -112,7 +112,7 @@ final class LiveUsageServices: UsageServiceFactory {
             return { await service.fetch() }
         case .zai, .glmCoding:
             let service = ZaiUsageService(provider: provider, enteredKey: key)
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .minimax:
             let service = MiniMaxUsageService(site: settings.minimaxSite, enteredKey: key)
             return { await service.fetch() }
@@ -125,10 +125,14 @@ final class LiveUsageServices: UsageServiceFactory {
         case .grokBot:
             let grokBot = self.grokBot
             return {
+                // Pinned to the editor's login, Pulse's own is not looked at;
+                // pinned to Pulse's, a missing one is not answered by the editor.
+                if source == .savedLogin { return await grokBot.fetch() }
                 switch AccountCredentialStore.storedLogin(for: account) {
-                case .login(let login): await grokBot.fetch(storedLogin: login)
-                case .none: await grokBot.fetch()
-                case .unreadable: await grokBot.fetch(storeUnreadable: true)
+                case .login(let login): return await grokBot.fetch(storedLogin: login)
+                case .none where source == .pulseSignIn: return .unavailable(account, reason: .notSignedIn)
+                case .none: return await grokBot.fetch()
+                case .unreadable: return await grokBot.fetch(storeUnreadable: true)
                 }
             }
         case .volcengine:
@@ -136,7 +140,7 @@ final class LiveUsageServices: UsageServiceFactory {
             return { await service.fetch(source: source) }
         case .commandCode:
             let service = CommandCodeUsageService(enteredKey: key)
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .deepSeek:
             let service = DeepSeekUsageService(
                 enteredKey: key,
@@ -145,7 +149,7 @@ final class LiveUsageServices: UsageServiceFactory {
                 currency: settings.deepSeekCurrency,
                 consoleToken: DeepSeekConsole.keptToken
             )
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .devin:
             let service = DevinUsageService(enteredKey: key, browser: settings.sessionBrowser(for: account))
             return { await service.fetch(source: source) }
@@ -193,6 +197,7 @@ final class LiveUsageServices: UsageServiceFactory {
             serverAddress: provider.usesServerAddress ? settings.serverAddress(for: account) : nil
         )
         context.site = settings.profileSite(for: provider)
+        context.source = settings.source(for: account)
         // Asked only of the provider that needs it: finding the default
         // browser goes through LaunchServices.
         if provider.profile?.sendsBrowserUserAgent == true {

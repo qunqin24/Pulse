@@ -406,23 +406,39 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Whether the route to this provider's figures is a choice.
     ///
     /// **Every provider with more than one route offers the choice**, with
-    /// *Automatic* the default. Antigravity's are its desktop app's language
-    /// server and its `agy` CLI; Cursor has exactly one route, a login it
-    /// stored, so it is stated rather than offered.
-    /// **Not `keepsLocalTranscripts`**, which it used to be. The two happened
-    /// to agree while only the CLIs had a choice, and reading one for the other
-    /// is the kind of coincidence that breaks silently: Volcengine has two routes
-    /// and no transcripts, and would have been given a stated route it does not
-    /// have instead of the picker it needs.
+    /// *Automatic* the default: the list is `UsageSource.options(for:)`, so
+    /// the picker and the stored setting cannot disagree about it. Cursor has
+    /// exactly one route, a login it stored, so it is stated rather than
+    /// offered (`statedRoute`).
+    /// **Not `keepsLocalTranscripts`**, which it used to be: Volcengine has two
+    /// routes and no transcripts.
     var hasSourceChoice: Bool {
-        guard let written = handWritten else { return false }
-        return switch written {
-        case .claudeCode, .codex, .volcengine, .devin, .antigravity: true
-        case .kiro, .cursor, .openCodeGo, .kimiCode, .ollamaCloud,
-             .zai, .glmCoding, .minimax, .copilot, .grok, .grokBot,
-             .commandCode, .deepSeek, .xiaomiMiMo, .sub2api, .newAPI, .v2ex, .qoder, .stepFun,
-             .pulseExtension: false
+        UsageSource.options(for: AccountKey(self)).count > 1
+    }
+
+    /// What the *Read usage from* row says for a provider with one route, so
+    /// every provider's Connection group starts with the same row (2026-12-02).
+    /// Nil where there is a choice, and for extensions, whose own pane names
+    /// the program.
+    var statedRoute: (name: String, note: String)? {
+        if hasSourceChoice || self == .pulseExtension { return nil }
+        if let soleRoute { return soleRoute }
+        if self == .copilot {
+            return (String.localized("GitHub account"),
+                    String.localized("Uses the GitHub account you sign in to below."))
         }
+        if usesServerAddress {
+            return (String.localized("API key and address"),
+                    String.localized("Asks the address you enter below, with its key."))
+        }
+        if usesSessionCookie || readsBrowserStorage {
+            return (String.localized("Browser session"),
+                    String.localized("Uses the session read from your browser below."))
+        }
+        if usesAPIKey {
+            return (String.localized("API key"), String.localized("Uses the key you enter below."))
+        }
+        return nil
     }
 
     /// The one route this provider has, named for the settings row that

@@ -74,7 +74,7 @@ struct ClaudeCodeUsageService: Sendable {
             }
             return await endpointUsage(account: AccountKey(.claudeCode), token: token).recording(.endpoint)
 
-        case .automatic:
+        case .automatic, .apiKey, .browserSession, .savedLogin, .pulseSignIn:
             // Read once. Both answers come out of the same blob: an expired
             // token is still evidence of a login, and asking twice means
             // spawning `security` twice a pass — which is the thing the read

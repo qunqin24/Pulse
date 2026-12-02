@@ -42,12 +42,12 @@ enum CodebuffUsageService {
         // The pasted key first: it is the one somebody chose on purpose.
         let token: String
         let isCLILogin: Bool
-        if let pasted = context.trimmedCredential {
+        if let pasted = context.pastedForRoute {
             (token, isCLILogin) = (pasted, false)
-        } else if let saved = savedToken(home: home) {
+        } else if context.allowsSavedLogin, let saved = savedToken(home: home) {
             (token, isCLILogin) = (saved, true)
         } else {
-            return context.unavailable(.apiKeyMissing)
+            return context.unavailable(context.missingCredential)
         }
 
         var usageRequest = ProfileHTTP.bearer(usageEndpoint, token: token)

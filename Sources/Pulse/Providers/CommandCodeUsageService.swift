@@ -56,9 +56,16 @@ struct CommandCodeUsageService: Sendable {
 
     private static let host = "api.commandcode.ai"
 
-    func fetch() async -> ProviderUsage {
-        guard let key = enteredKey.flatMap({ $0.isEmpty ? nil : $0 }) ?? Self.storedKey() else {
-            return .unavailable(.commandCode, reason: .apiKeyMissing)
+    /// `.apiKey` takes only the pasted key, `.savedLogin` only `cmd login`'s.
+    func fetch(source: UsageSource = .automatic) async -> ProviderUsage {
+        let entered = enteredKey.flatMap { $0.isEmpty ? nil : $0 }
+        let chosen: String? = switch source {
+        case .apiKey: entered
+        case .savedLogin: Self.storedKey()
+        default: entered ?? Self.storedKey()
+        }
+        guard let key = chosen else {
+            return .unavailable(.commandCode, reason: source == .savedLogin ? .localLoginMissing : .apiKeyMissing)
         }
 
         // `whoami` first, and alone: it is the cheapest call, it is what says

@@ -72,12 +72,19 @@ struct ZaiUsageService: Sendable {
         return nil
     }
 
-    func fetch() async -> ProviderUsage {
+    /// GLM's `.apiKey` takes only the pasted key, `.savedLogin` only the
+    /// file; z.ai has the one route.
+    func fetch(source: UsageSource = .automatic) async -> ProviderUsage {
         // What the user pasted wins, so a stale file cannot quietly override a
         // deliberate choice — the same order OpenCode Go's two sources take.
-        let key = enteredKey.flatMap { $0.isEmpty ? nil : $0 } ?? Self.storedKey(for: provider)
+        let entered = enteredKey.flatMap { $0.isEmpty ? nil : $0 }
+        let key: String? = switch source {
+        case .apiKey: entered
+        case .savedLogin: Self.storedKey(for: provider)
+        default: entered ?? Self.storedKey(for: provider)
+        }
         guard let key else {
-            return .unavailable(provider, reason: .apiKeyMissing)
+            return .unavailable(provider, reason: source == .savedLogin ? .localLoginMissing : .apiKeyMissing)
         }
 
         var request = URLRequest(url: endpoint)

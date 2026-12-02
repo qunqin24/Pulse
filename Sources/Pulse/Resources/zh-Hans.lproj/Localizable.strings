@@ -1334,3 +1334,26 @@
 "Star on GitHub" = "在 GitHub 上点 Star";
 "Support Pulse on Afdian" = "在爱发电支持 Pulse";
 "Stars help other people find Pulse." = "Star 能让更多人发现 Pulse。";
+
+/* Read usage from: every provider's route, picked or stated (2026-12-02) */
+"Uses the GitHub account you sign in to below." = "使用下方登录的 GitHub 账号。";
+"API key and address" = "API key 和地址";
+"Asks the address you enter below, with its key." = "用下方填写的地址和 key 读取。";
+"Uses the session read from your browser below." = "使用下方从浏览器读取的登录信息。";
+"Uses the key you enter below." = "使用下方填入的 key。";
+"Saved login" = "本机已保存的登录";
+"Sign-in in Pulse" = "Pulse 中的登录";
+"IDE's saved quota" = "IDE 保存的额度";
+"Cursor editor's login" = "Cursor 编辑器的登录";
+"Uses the key when it answers, else the console session." = "优先用 key 读取，读不到时改用控制台的登录信息。";
+"Uses the browser session, else the login the Open Design app saved." = "优先用浏览器登录信息，没有时改用 Open Design app 保存的登录。";
+"Reads the quota the IDE saved, else asks JetBrains once you sign in." = "优先读取 IDE 保存的额度；登录 JetBrains 账号后，读不到时向 JetBrains 查询。";
+"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "优先用在 Pulse 中登录的 Cursor 账号，没有时改用 Cursor 编辑器的登录。";
+"Uses the key you entered, else the login saved on this Mac." = "优先用你填入的 key，没有时改用本机已保存的登录。";
+"Uses the key you entered, or the one OpenCode saved." = "使用你填入的 key，或 OpenCode 保存的 key。";
+"Uses only the key you entered." = "只使用你填入的 key。";
+"Uses the key file a GLM tool saved on this Mac." = "使用 GLM 相关工具在本机保存的 key 文件。";
+"Uses the login %@ saved on this Mac." = "使用 %@ 在本机保存的登录。";
+"Reads only the quota the IDE saved." = "只读取 IDE 保存的额度。";
+"Asks JetBrains with the account you signed in to." = "用你登录的账号向 JetBrains 查询。";
+"Asks Cursor with the account you signed in to." = "用你登录的账号向 Cursor 查询。";

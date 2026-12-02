@@ -6,7 +6,7 @@ Service: [`GrokBotUsageService.swift`](../../Sources/Pulse/Providers/GrokBotUsag
 
 Grok Bot is xAI’s, sold through Cursor and billed against the **Cursor** account. It is not a share of Cursor’s monthly model pools, and it is not the SuperGrok weekly pool [grok.md](grok.md) reads. Two companies’ bills, one brand: they share no credential, no endpoint, and **no mark** (`grok.svg` vs `xai.svg`).
 
-Extra accounts are supported. `keepsLocalTranscripts` is false. `soleRoute` is `nil`: Settings draws a **Cursor account** sign-in row in Connection so the primary account works without Cursor installed.
+Extra accounts are supported. `keepsLocalTranscripts` is false. *Read usage from* offers *Automatic* (Pulse's Cursor sign-in, else the Cursor editor's login), *Cursor account* and *Cursor editor's login*; under it, a **Cursor account** sign-in row in Connection lets the primary account work without Cursor installed.
 
 ## Why a ring of its own
 

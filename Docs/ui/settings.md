@@ -177,7 +177,7 @@ The second group is **Credits**: anything shipped here that somebody else made â
 
 ## Provider panes
 
-**A provider with more than one route offers the choice, automatic by default; one with one route has that route named**, and the name belongs to the provider (`Provider.soleRoute`, an exhaustive `Provider` switch; omit the row when nil). A ternary (Cursor vs else Antigravity) once made the next single-route provider inherit Antigravity's sentence.
+**Every provider's Connection group starts with *Read usage from*** (2026-12-02, the user's call: one row, the same place, for all of them). A provider with more than one route offers the choice, automatic by default; one with one route has that route named (`Provider.statedRoute`, built on `Provider.soleRoute`, an exhaustive `Provider` switch) â€” a picker with one entry is a control that cannot do anything. Primary accounts only; extensions have no row. A ternary (Cursor vs else Antigravity) once made the next single-route provider inherit Antigravity's sentence. Which providers offer what: [providers/README.md](../providers/README.md#source-choice).
 
 **Each pane has its own refresh**, with the last reading's time; a rail click is not the only way.
 

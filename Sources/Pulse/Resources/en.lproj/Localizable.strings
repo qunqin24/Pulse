@@ -1334,3 +1334,26 @@
 "Star on GitHub" = "Star on GitHub";
 "Support Pulse on Afdian" = "Support Pulse on Afdian";
 "Stars help other people find Pulse." = "Stars help other people find Pulse.";
+
+/* Read usage from: every provider's route, picked or stated (2026-12-02) */
+"Uses the GitHub account you sign in to below." = "Uses the GitHub account you sign in to below.";
+"API key and address" = "API key and address";
+"Asks the address you enter below, with its key." = "Asks the address you enter below, with its key.";
+"Uses the session read from your browser below." = "Uses the session read from your browser below.";
+"Uses the key you enter below." = "Uses the key you enter below.";
+"Saved login" = "Saved login";
+"Sign-in in Pulse" = "Sign-in in Pulse";
+"IDE's saved quota" = "IDE's saved quota";
+"Cursor editor's login" = "Cursor editor's login";
+"Uses the key when it answers, else the console session." = "Uses the key when it answers, else the console session.";
+"Uses the browser session, else the login the Open Design app saved." = "Uses the browser session, else the login the Open Design app saved.";
+"Reads the quota the IDE saved, else asks JetBrains once you sign in." = "Reads the quota the IDE saved, else asks JetBrains once you sign in.";
+"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "Uses your Cursor sign-in in Pulse, else the Cursor editor's login.";
+"Uses the key you entered, else the login saved on this Mac." = "Uses the key you entered, else the login saved on this Mac.";
+"Uses the key you entered, or the one OpenCode saved." = "Uses the key you entered, or the one OpenCode saved.";
+"Uses only the key you entered." = "Uses only the key you entered.";
+"Uses the key file a GLM tool saved on this Mac." = "Uses the key file a GLM tool saved on this Mac.";
+"Uses the login %@ saved on this Mac." = "Uses the login %@ saved on this Mac.";
+"Reads only the quota the IDE saved." = "Reads only the quota the IDE saved.";
+"Asks JetBrains with the account you signed in to." = "Asks JetBrains with the account you signed in to.";
+"Asks Cursor with the account you signed in to." = "Asks Cursor with the account you signed in to.";

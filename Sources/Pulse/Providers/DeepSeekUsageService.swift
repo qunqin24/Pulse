@@ -46,8 +46,21 @@ struct DeepSeekUsageService: Sendable {
 
     private static let endpoint = URL(string: "https://api.deepseek.com/user/balance")!
 
-    func fetch() async -> ProviderUsage {
+    /// `.apiKey` asks only with the key, `.browserSession` only the console;
+    /// pinned, each failure is reported as itself.
+    func fetch(source: UsageSource = .automatic) async -> ProviderUsage {
+        if source == .browserSession {
+            guard let token = consoleToken, !token.isEmpty else {
+                return .unavailable(.deepSeek, reason: .sessionMissing)
+            }
+            switch await fromConsole() {
+            case .read(let usage): return usage
+            case .signedOut: return .unavailable(.deepSeek, reason: .sessionExpired)
+            case .none: return .unavailable(.deepSeek, reason: .unreachable)
+            }
+        }
         guard let key = enteredKey.flatMap({ $0.isEmpty ? nil : $0 }) else {
+            if source == .apiKey { return .unavailable(.deepSeek, reason: .apiKeyMissing) }
             switch await fromConsole() {
             case .read(let usage): return usage
             // The console sign-in is the only credential, and it has lapsed:
@@ -69,7 +82,7 @@ struct DeepSeekUsageService: Sendable {
             keyed = .unavailable(.deepSeek, reason: .unreachable)
         }
         // The console stands in only for a key route that did not answer.
-        if case .unavailable(let reason) = keyed.state,
+        if source == .automatic, case .unavailable(let reason) = keyed.state,
            [.apiKeyRefused, .unreachable, .serverError, .unreadableReply].contains(reason),
            case .read(let console) = await fromConsole() {
             return console

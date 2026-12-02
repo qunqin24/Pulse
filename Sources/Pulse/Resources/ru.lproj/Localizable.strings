@@ -1334,3 +1334,26 @@
 "Star on GitHub" = "Поставить звезду на GitHub";
 "Support Pulse on Afdian" = "Поддержать Pulse на Afdian";
 "Stars help other people find Pulse." = "Звёзды помогают другим людям найти Pulse.";
+
+/* Read usage from: every provider's route, picked or stated (2026-12-02) */
+"Uses the GitHub account you sign in to below." = "Использует аккаунт GitHub, в который вы войдёте ниже.";
+"API key and address" = "Ключ API и адрес";
+"Asks the address you enter below, with its key." = "Обращается по адресу, указанному ниже, с его ключом.";
+"Uses the session read from your browser below." = "Использует сеанс, считанный из браузера ниже.";
+"Uses the key you enter below." = "Использует ключ, введённый ниже.";
+"Saved login" = "Сохранённый вход";
+"Sign-in in Pulse" = "Вход в Pulse";
+"IDE's saved quota" = "Квота, сохранённая IDE";
+"Cursor editor's login" = "Вход редактора Cursor";
+"Uses the key when it answers, else the console session." = "Сначала ключ, а если ответа нет — сеанс консоли.";
+"Uses the browser session, else the login the Open Design app saved." = "Сначала сеанс браузера, а если его нет — вход, сохранённый приложением Open Design.";
+"Reads the quota the IDE saved, else asks JetBrains once you sign in." = "Сначала квота, сохранённая IDE, а если её нет — запрос к JetBrains после входа.";
+"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "Сначала аккаунт Cursor, в который вы вошли в Pulse, а если его нет — вход редактора Cursor.";
+"Uses the key you entered, else the login saved on this Mac." = "Сначала введённый ключ, а если его нет — вход, сохранённый на этом Mac.";
+"Uses the key you entered, or the one OpenCode saved." = "Использует введённый ключ или ключ, сохранённый OpenCode.";
+"Uses only the key you entered." = "Использует только введённый ключ.";
+"Uses the key file a GLM tool saved on this Mac." = "Использует файл с ключом, сохранённый инструментом GLM на этом Mac.";
+"Uses the login %@ saved on this Mac." = "Использует вход %@, сохранённый на этом Mac.";
+"Reads only the quota the IDE saved." = "Читает только квоту, сохранённую IDE.";
+"Asks JetBrains with the account you signed in to." = "Запрашивает JetBrains с аккаунтом, в который вы вошли.";
+"Asks Cursor with the account you signed in to." = "Запрашивает Cursor с аккаунтом, в который вы вошли.";

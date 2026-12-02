@@ -132,6 +132,18 @@ enum OpenDesignUsageService {
         let cookies = context.trimmedCredential.flatMap {
             ProviderProfile.keep($0, cookies: ["__Secure-better-auth.session_token", "__Secure-better-auth.*"])
         }
+        // Pinned in Settings, only that route is asked, and its failure is
+        // its own: `.browserSession` the session, `.desktopApp` the app's login.
+        switch context.source {
+        case .browserSession:
+            guard let cookies else { return context.unavailable(.sessionMissing) }
+            return await read(with: .session(cookies), context: context, session: session)
+        case .desktopApp:
+            guard let saved = savedLogin(home: home) else { return context.unavailable(.localLoginMissing) }
+            return await read(with: .app(saved), context: context, session: session)
+        default:
+            break
+        }
         let saved = savedLogin(home: home)
         if let cookies {
             let usage = await read(with: .session(cookies), context: context, session: session)

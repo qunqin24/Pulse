@@ -37,6 +37,8 @@ Two, each in its own slot of `APIKeyStore`, so neither replaces the other:
 1. **A key pasted into Settings** (`deepSeek`). There is nothing to borrow — DeepSeek's key lives on its web console and no CLI on this Mac stores one. It reads the balance, and wins whenever it answers.
 2. **The console's sign-in** (`deepSeek#console`), read from a Chromium browser in Settings › DeepSeek › **DeepSeek console** ([below](#the-console-usage-history-and-a-balance-without-a-key)). It reads the usage history, and the balance when there is no key or the key route came back `.apiKeyRefused` / `.unreachable` / `.serverError` / `.unreadableReply` — reading `origin = .webSession`.
 
+Settings › *Read usage from* can pin either: *API key* or *Browser session* (the console), each failing as itself; *Automatic* is the order above ([README.md](README.md#source-choice)).
+
 The chooser offers DeepSeek unchecked, without a detected hint.
 
 ## There is no allowance, so the ring has no denominator

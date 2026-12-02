@@ -200,5 +200,4 @@ The ring's activity mark follows Command Code's session files, the CLI's and the
 ## Not offered
 
 - **No extra accounts.** `supportsMultipleAccounts` is unchanged; there is no second login to add. See [authentication.md](authentication.md).
-- **No route choice.** One route, and it needs a credential, so `soleRoute` is nil and Settings states nothing.
 - **No transcripts; the history is Token spend's.** Command Code keeps sessions under `~/.commandcode/sessions`, not the JSONL the ledger reads, so `keepsLocalTranscripts` is false. The detailed card and the settings pane show the Command Code Token spend agent's records instead (`SpendAgent.commandCode` borrows the mark), with Token spend on — the same position OpenCode Go is in before its console sign-in.

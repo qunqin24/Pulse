@@ -45,12 +45,12 @@ enum HuggingFaceUsageService {
         // The pasted token first: it is the one somebody chose on purpose.
         let token: String
         let refused: ProviderUsage.Unavailability
-        if let pasted = context.trimmedCredential {
+        if let pasted = context.pastedForRoute {
             (token, refused) = (pasted, .apiKeyRefused)
-        } else if let saved = savedToken(home: home) {
+        } else if context.allowsSavedLogin, let saved = savedToken(home: home) {
             (token, refused) = (saved, .localLoginExpired)
         } else {
-            return context.unavailable(.apiKeyMissing)
+            return context.unavailable(context.missingCredential)
         }
 
         switch await ProfileHTTP.data(for: ProfileHTTP.bearer(endpoint, token: token), refused: refused, session: session) {
