@@ -228,7 +228,7 @@ struct ProductShareRow: View {
     private var legend: some View {
         ForEach(Array(share.rows.enumerated()), id: \.offset) { index, row in
             HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 2)
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
                     .fill(ProductShareInk.color(index))
                     .frame(width: 9, height: 9)
                 Text(verbatim: row.name)
@@ -266,10 +266,10 @@ struct ProductShareBar: View {
         GeometryReader { proxy in
             let widths = Self.widths(rows.map(\.percent), in: proxy.size.width)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule(style: .continuous).fill(Color.primary.opacity(0.08))
                 HStack(spacing: Self.gap) {
                     ForEach(Array(widths.enumerated()), id: \.offset) { index, width in
-                        RoundedRectangle(cornerRadius: 3)
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(ProductShareInk.color(index))
                             .frame(width: width)
                     }

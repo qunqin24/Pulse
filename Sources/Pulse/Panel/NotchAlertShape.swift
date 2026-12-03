@@ -18,6 +18,6 @@ struct NotchAlertShape: Shape {
             width: width,
             height: height
         )
-        return Path(roundedRect: indicator, cornerRadius: height / 2)
+        return Path(roundedRect: indicator, cornerRadius: height / 2, style: .continuous)
     }
 }

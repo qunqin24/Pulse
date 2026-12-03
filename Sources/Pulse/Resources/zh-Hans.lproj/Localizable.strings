@@ -275,7 +275,7 @@
 "How limit bars are drawn on the card and in the menu." = "详情卡片和菜单中额度进度条的样式。";
 "Continuous" = "连续";
 "Segmented" = "分段";
-"The rail's ends and the card's tail follow the ring's own curve." = "面板两端与卡片尾部跟随圆环自身的弧度。";
+"The rail's ends follow the ring's own curve." = "面板两端跟随圆环自身的弧度。";
 "How much air there is between the rings." = "调整圆环之间的间距。";
 "Tight" = "紧凑";
 "Loose" = "宽松";

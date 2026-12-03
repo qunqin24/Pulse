@@ -93,13 +93,12 @@ struct UsageBubbleShape: Shape {
         // non-zero fill rule opposite windings cancel where they overlap.
         let sweep = tailLeads ? -half : half
 
-        // Control points as fractions of `reach` along and `sweep` across.
-        // Round ends (`AppSettings.usesRoundEnds`): the first point sits on the
-        // card's edge, so the flank leaves along it like the rail's flare; the
-        // flanks meet at about 50°, sharp enough to aim at a ring. Softened
-        // ends keep the older creased tail the rest of that style matches.
-        let (nearAlong, nearAcross, farAlong, farAcross): (CGFloat, CGFloat, CGFloat, CGFloat) =
-            PanelMetrics.usesRoundEnds ? (0, 0.5, 0.55, 0.22) : (0.24, 0.44, 0.55, 0.24)
+        // Control points as fractions of `reach` along and `sweep` across. The
+        // first sits on the card's edge, so each flank leaves along it like the
+        // rail's flare; they meet at about 50°, sharp enough to aim at a ring.
+        // Both end styles (2026-12-03, the user's call): softened ends had a
+        // creased tail, which read as stuck on once every corner was smoothed.
+        let (nearAlong, nearAcross, farAlong, farAcross): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0.5, 0.55, 0.22)
 
         var path = Path()
         path.move(to: CGPoint(x: baseX, y: centre - sweep))

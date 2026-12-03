@@ -78,17 +78,18 @@ struct NotchBerthShape: Shape {
             control2: CGPoint(x: minX, y: top + flareHeight * (1 - k))
         )
 
-        path.addLine(to: CGPoint(x: minX, y: bottom - radius))
-        path.addArc(
-            tangent1End: CGPoint(x: minX, y: bottom),
-            tangent2End: CGPoint(x: maxX, y: bottom),
-            radius: radius
+        // Smoothed (`ContinuousCorner`), within the straight side below the
+        // fillet and half the bottom.
+        let budget = min(max(height - flareHeight, 0), width / 2)
+        ContinuousCorner.append(
+            to: &path, corner: CGPoint(x: minX, y: bottom),
+            incoming: CGVector(dx: 0, dy: 1), outgoing: CGVector(dx: 1, dy: 0),
+            radius: radius, budget: budget
         )
-        path.addLine(to: CGPoint(x: maxX - radius, y: bottom))
-        path.addArc(
-            tangent1End: CGPoint(x: maxX, y: bottom),
-            tangent2End: CGPoint(x: maxX, y: top),
-            radius: radius
+        ContinuousCorner.append(
+            to: &path, corner: CGPoint(x: maxX, y: bottom),
+            incoming: CGVector(dx: 1, dy: 0), outgoing: CGVector(dx: 0, dy: -1),
+            radius: radius, budget: budget
         )
 
         path.addLine(to: CGPoint(x: maxX, y: top + flareHeight))
@@ -138,16 +139,25 @@ struct NotchBerthShape: Shape {
         let top = fillet
         let bottom = length - fillet
 
+        // Smoothed corners (`ContinuousCorner`): each reaches at most half across
+        // the drop, and along its length no further than the middle, or than the
+        // neck on the near side. Started mid-edge, so no corner runs past the start.
+        let nearBudget = min(w / 2, (bottom - top) / 2 - bridge.joinHalf)
+        let farBudget = min(w / 2, (bottom - top) / 2)
         var body = Path()
-        body.move(to: CGPoint(x: far, y: top))
-        body.addLine(to: CGPoint(x: w - near, y: top))
-        if near > 0 { body.addArc(tangent1End: CGPoint(x: w, y: top), tangent2End: CGPoint(x: w, y: bottom), radius: near) }
-        body.addLine(to: CGPoint(x: w, y: bottom - near))
-        if near > 0 { body.addArc(tangent1End: CGPoint(x: w, y: bottom), tangent2End: CGPoint(x: 0, y: bottom), radius: near) }
-        body.addLine(to: CGPoint(x: far, y: bottom))
-        body.addArc(tangent1End: CGPoint(x: 0, y: bottom), tangent2End: CGPoint(x: 0, y: top), radius: far)
-        body.addLine(to: CGPoint(x: 0, y: top + far))
-        body.addArc(tangent1End: CGPoint(x: 0, y: top), tangent2End: CGPoint(x: w, y: top), radius: far)
+        body.move(to: CGPoint(x: w / 2, y: top))
+        ContinuousCorner.append(to: &body, corner: CGPoint(x: w, y: top),
+                                incoming: CGVector(dx: 1, dy: 0), outgoing: CGVector(dx: 0, dy: 1),
+                                radius: near, budget: nearBudget)
+        ContinuousCorner.append(to: &body, corner: CGPoint(x: w, y: bottom),
+                                incoming: CGVector(dx: 0, dy: 1), outgoing: CGVector(dx: -1, dy: 0),
+                                radius: near, budget: nearBudget)
+        ContinuousCorner.append(to: &body, corner: CGPoint(x: 0, y: bottom),
+                                incoming: CGVector(dx: -1, dy: 0), outgoing: CGVector(dx: 0, dy: -1),
+                                radius: far, budget: farBudget)
+        ContinuousCorner.append(to: &body, corner: CGPoint(x: 0, y: top),
+                                incoming: CGVector(dx: 0, dy: -1), outgoing: CGVector(dx: 1, dy: 0),
+                                radius: far, budget: farBudget)
         body.closeSubpath()
 
         // Drawn facing right, then turned a quarter: the edge at `x = w + gap`

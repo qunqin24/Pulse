@@ -258,7 +258,7 @@ final class AppSettings {
     /// corners and a flatter 24 x 38 flare into the screen edge. On, one circle
     /// sets every curve on the panel: each end is a half circle of half the
     /// rail, the flare is that circle turned inside out so the two meet as one
-    /// S-curve, and the card's tail leaves along its edge.
+    /// S-curve. (The card's tail is the same either way since 2026-12-03.)
     ///
     /// One switch rather than three: split up, a round end could sit on the old
     /// end padding, putting the first ring hard against the curve.

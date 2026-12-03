@@ -616,9 +616,13 @@ struct UsageDetailCard: View {
             : amount.formatted(.number.precision(.fractionLength(0...1)).locale(LocalizationSource.locale))
     }
 
+    /// In the language chosen in Settings, as every other date here: without
+    /// it an English card read "As of 3分钟前" on a Chinese Mac. Short, as the
+    /// live reading's "Updated …" in the same line.
     private static func relative(_ date: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .full
+        formatter.locale = LocalizationSource.locale
+        formatter.unitsStyle = .short
         return formatter.localizedString(for: date, relativeTo: Date())
     }
 
@@ -1065,7 +1069,7 @@ private struct DaysChart: View {
             HStack(alignment: .bottom, spacing: spacing) {
                 ForEach(days) { day in
                     let isToday = Calendar.current.isDateInToday(day.date)
-                    Capsule()
+                    Capsule(style: .continuous)
                         .fill(Color.primary.opacity(isToday ? 0.9 : (day.tokens > 0 ? 0.32 : 0.12)))
                         // A day with any work keeps a visible stub, so a quiet
                         // day reads as quiet rather than as missing.
@@ -1121,7 +1125,7 @@ private struct ProductShareCardRow: View {
     /// By position: nothing stops two products sharing a name.
     private func entry(_ index: Int, _ row: ProductShare.Row) -> some View {
         HStack(spacing: 4 * PanelMetrics.scale) {
-            RoundedRectangle(cornerRadius: 2)
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(ProductShareInk.color(index))
                 .frame(width: 7 * PanelMetrics.scale, height: 7 * PanelMetrics.scale)
             Text(verbatim: row.name)

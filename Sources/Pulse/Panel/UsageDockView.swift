@@ -74,9 +74,9 @@ enum DockLayout {
     /// **Round ends** (`AppSettings.usesRoundEnds`): half the rail, so each end is a
     /// full half-circle sharing its centre line with the ring nearest it (12pt of
     /// black down both sides at standard size, a little more over it, see
-    /// `endRingOffset`). Circular, like the floating capsule: at this radius the
-    /// corner meets the flare with no straight edge, so a superellipse has nothing
-    /// to ease into.
+    /// `endRingOffset`). Smoothed (`ContinuousCorner`), as every hand-drawn corner:
+    /// at this radius the corner meets the flare with no straight edge, so the
+    /// smoothing is drawn in within the corner's own reach.
     ///
     /// **Softened ends** (the default): 26pt as a fourth-order superellipse
     /// (`DockBerthShape.appendCorner`), which reads tighter than its radius, about a
@@ -748,10 +748,11 @@ struct DockBerthShape: Shape {
         }
     }
 
-    /// A true capsule: half-circle ends. Circular, not a squircle: at this width the
-    /// two corners of an end meet with no straight edge between them, and a squircle
-    /// reads as a flattened lozenge. With `AppSettings.usesRoundEnds` on, they are the
-    /// docked rail's ends too, less the flare.
+    /// A true capsule, with SwiftUI's continuous ends (2026-12-03). Not the rail's own
+    /// fourth-order superellipse: at this width the two corners of an end meet with no
+    /// straight edge between them, and that reads as a flattened lozenge; Apple's
+    /// continuous capsule stays round. With `AppSettings.usesRoundEnds` on, the docked
+    /// rail's ends match it, less the flare.
     private func floating(in rect: CGRect) -> Path {
         let capsule = min(rect.width, rect.height) / 2
         let docked = min(DockLayout.cornerRadius, capsule)
@@ -759,7 +760,7 @@ struct DockBerthShape: Shape {
         return Path(
             roundedRect: rect,
             cornerSize: CGSize(width: radius, height: radius),
-            style: .circular
+            style: .continuous
         )
     }
 
@@ -806,22 +807,20 @@ struct DockBerthShape: Shape {
     /// The body's two corners away from the edge and the side between them,
     /// from the bottom edge round to the top one.
     private func appendFarEnd(to path: inout Path, width w: CGFloat, height h: CGFloat, flare f: CGFloat, radius r: CGFloat) {
-        // Round ends draw circular arcs (`DockLayout.cornerRadius` says why not a
-        // squircle), each starting at the tangent point the path is on. Softened ends
-        // sample a superellipse, the shape Pulse shipped with.
+        // Round ends are smoothed corners (`ContinuousCorner`), reaching no further
+        // than `r` along the rail's edge, where the flare ends, nor past the middle of
+        // the end. Softened ends sample a superellipse, the shape Pulse shipped with.
         if PanelMetrics.usesRoundEnds {
-            path.addArc(
-                tangent1End: CGPoint(x: 0, y: h - f),
-                tangent2End: CGPoint(x: 0, y: f),
-                radius: r
+            let budget = min(r, (h - f * 2) / 2)
+            ContinuousCorner.append(
+                to: &path, corner: CGPoint(x: 0, y: h - f),
+                incoming: CGVector(dx: -1, dy: 0), outgoing: CGVector(dx: 0, dy: -1),
+                radius: r, budget: budget
             )
-
-            path.addLine(to: CGPoint(x: 0, y: f + r))
-
-            path.addArc(
-                tangent1End: CGPoint(x: 0, y: f),
-                tangent2End: CGPoint(x: w, y: f),
-                radius: r
+            ContinuousCorner.append(
+                to: &path, corner: CGPoint(x: 0, y: f),
+                incoming: CGVector(dx: 0, dy: -1), outgoing: CGVector(dx: 1, dy: 0),
+                radius: r, budget: budget
             )
         } else {
             appendCorner(
@@ -878,16 +877,21 @@ struct DockBerthShape: Shape {
         // The corners on the edge side round off only where the neck has
         // drawn away from them.
         let rr = max(min(r, (h - f * 2) / 2 - bridge.joinHalf), 0)
+        // Smoothed (`ContinuousCorner`), reaching no further than the far corner
+        // along the rail's edge nor into the neck along the screen side.
+        let nearBudget = min(w - r, (h - f * 2) / 2 - bridge.joinHalf)
         var body = Path()
         body.move(to: CGPoint(x: r, y: f))
-        body.addLine(to: CGPoint(x: w - rr, y: f))
-        if rr > 0 {
-            body.addArc(tangent1End: CGPoint(x: w, y: f), tangent2End: CGPoint(x: w, y: h - f), radius: rr)
-        }
-        body.addLine(to: CGPoint(x: w, y: h - f - rr))
-        if rr > 0 {
-            body.addArc(tangent1End: CGPoint(x: w, y: h - f), tangent2End: CGPoint(x: 0, y: h - f), radius: rr)
-        }
+        ContinuousCorner.append(
+            to: &body, corner: CGPoint(x: w, y: f),
+            incoming: CGVector(dx: 1, dy: 0), outgoing: CGVector(dx: 0, dy: 1),
+            radius: rr, budget: nearBudget
+        )
+        ContinuousCorner.append(
+            to: &body, corner: CGPoint(x: w, y: h - f),
+            incoming: CGVector(dx: 0, dy: 1), outgoing: CGVector(dx: -1, dy: 0),
+            radius: rr, budget: nearBudget
+        )
         body.addLine(to: CGPoint(x: r, y: h - f))
         appendFarEnd(to: &body, width: w, height: h, flare: f, radius: r)
         body.closeSubpath()

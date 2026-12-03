@@ -57,7 +57,7 @@ struct AppearancePane: View {
 
                 SettingsRow(
                     String.localized("Round ends"),
-                    subtitle: String.localized("The rail's ends and the card's tail follow the ring's own curve."),
+                    subtitle: String.localized("The rail's ends follow the ring's own curve."),
                     symbol: "capsule"
                 ) {
                     Toggle("", isOn: Binding(

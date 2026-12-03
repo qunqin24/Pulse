@@ -275,7 +275,7 @@
 "How limit bars are drawn on the card and in the menu." = "カードとメニューに表示する上限バーの描き方です。";
 "Continuous" = "連続";
 "Segmented" = "区切り";
-"The rail's ends and the card's tail follow the ring's own curve." = "レールの両端とカードの尾が、リングと同じ弧を描きます。";
+"The rail's ends follow the ring's own curve." = "レールの両端が、リングと同じ弧を描きます。";
 "How much air there is between the rings." = "リングどうしの間隔を調整します。";
 "Tight" = "狭い";
 "Loose" = "広い";
