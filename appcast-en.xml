@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.18.1</title>
+            <pubDate>Thu, 03 Dec 2026 13:29:52 -0000</pubDate>
+            <sparkle:version>1.18.1</sparkle:version>
+            <sparkle:shortVersionString>1.18.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.18.1</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.18.1</h2><p><strong>Changed and fixed</strong></p><ul><li><strong>WorkBuddy reads credits from its desktop app.</strong> While the WorkBuddy app is open and signed in, Pulse asks it directly, with no browser cookie that soon expires; choose Automatic, Desktop app or Browser session under Read usage from in WorkBuddy&#x27;s settings. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/135">@iblueer</a> for proposing it. <a href="https://github.com/qunqin24/Pulse/issues/135">#135</a></li><li><strong>Claude Code&#x27;s share of the week by product can show on the card.</strong> The split is drawn as one bar with a legend, and turning on Share of this week&#x27;s usage under the account&#x27;s Card contents puts it on the card.</li><li><strong>The card says how old its figures are under its title.</strong> A fresh reading shows when it was updated, a stale one always shows its time, in the language set in Pulse.</li><li><strong>Service status is folded.</strong> The account&#x27;s Service status shows one row with the current state, which opens to the components and the status page&#x27;s buttons.</li><li><strong>Smoother corners.</strong> The floating capsule, round ends, the notch surface and the limit bars use continuous corners, and the card&#x27;s tail now meets the card smoothly.</li><li><strong>Plainer captions.</strong> Several repeated explanations are gone, and the confirmation for starting windows automatically names only the provider&#x27;s own company.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.18.1">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.18.1/Pulse-1.18.1.zip"
+                       length="17830625"
+                       type="application/octet-stream"
+                       sparkle:edSignature="exPPvRAoRQSIHi5KiAc7+KWq/eW//DPX41t+RgJ/Bd6OZwKY63lDpaL66VRCBpztLhE4H6v7+LXaExlPwAriDA==" />
+        </item>
+        <item>
             <title>1.18.0</title>
             <pubDate>Wed, 02 Dec 2026 07:32:01 -0000</pubDate>
             <sparkle:version>1.18.0</sparkle:version>

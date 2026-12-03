@@ -6,6 +6,36 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.18.1</title>
+            <pubDate>Thu, 03 Dec 2026 13:29:52 -0000</pubDate>
+            <sparkle:version>1.18.1</sparkle:version>
+            <sparkle:shortVersionString>1.18.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.18.1</link>
+            <description xml:lang="zh-Hans"><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.18.1</h2><p><strong>改进与修复</strong></p><ul><li><strong>WorkBuddy 从桌面应用读取积分。</strong> WorkBuddy 应用打开并登录时，Pulse 直接向它读取，不再需要很快过期的浏览器 Cookie；在 WorkBuddy 设置的「用量来源」中可以选择自动、桌面应用或浏览器会话。感谢 <a href="https://github.com/qunqin24/Pulse/issues/135">@iblueer</a> 提议。<a href="https://github.com/qunqin24/Pulse/issues/135">#135</a></li><li><strong>Claude Code 本周各产品用量占比可以显示在卡片上。</strong> 占比改为一条分段横条加图例，在账号设置的「卡片内容」中打开「本周各产品用量占比」即可显示在卡片上。</li><li><strong>卡片在标题下说明数据时间。</strong> 刚读取的数据显示更新时间，过旧的数据始终显示「数据时间」，并跟随 Pulse 设置的语言。</li><li><strong>服务状态默认折叠。</strong> 账号设置中的服务状态只显示一行当前状态，点开后显示各组件和状态页按钮。</li><li><strong>圆角更顺滑。</strong> 悬浮胶囊、圆形两端、刘海位置的面板和进度条都改用连续曲率圆角，卡片的小尾巴与卡片的衔接也更自然。</li><li><strong>说明文字更简洁。</strong> 删去多处重复说明，自动开始窗口的风险确认只提当前服务商的公司。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.18.1">在 GitHub 上查看更新说明</a></p>]]></description>
+            <description xml:lang="zh-Hant"><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.18.1</h2><p><strong>改进与修复</strong></p><ul><li><strong>WorkBuddy 从桌面应用读取积分。</strong> WorkBuddy 应用打开并登录时，Pulse 直接向它读取，不再需要很快过期的浏览器 Cookie；在 WorkBuddy 设置的「用量来源」中可以选择自动、桌面应用或浏览器会话。感谢 <a href="https://github.com/qunqin24/Pulse/issues/135">@iblueer</a> 提议。<a href="https://github.com/qunqin24/Pulse/issues/135">#135</a></li><li><strong>Claude Code 本周各产品用量占比可以显示在卡片上。</strong> 占比改为一条分段横条加图例，在账号设置的「卡片内容」中打开「本周各产品用量占比」即可显示在卡片上。</li><li><strong>卡片在标题下说明数据时间。</strong> 刚读取的数据显示更新时间，过旧的数据始终显示「数据时间」，并跟随 Pulse 设置的语言。</li><li><strong>服务状态默认折叠。</strong> 账号设置中的服务状态只显示一行当前状态，点开后显示各组件和状态页按钮。</li><li><strong>圆角更顺滑。</strong> 悬浮胶囊、圆形两端、刘海位置的面板和进度条都改用连续曲率圆角，卡片的小尾巴与卡片的衔接也更自然。</li><li><strong>说明文字更简洁。</strong> 删去多处重复说明，自动开始窗口的风险确认只提当前服务商的公司。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.18.1">在 GitHub 上查看更新说明</a></p>]]></description>
+            <description xml:lang="en"><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.18.1</h2><p><strong>Changed and fixed</strong></p><ul><li><strong>WorkBuddy reads credits from its desktop app.</strong> While the WorkBuddy app is open and signed in, Pulse asks it directly, with no browser cookie that soon expires; choose Automatic, Desktop app or Browser session under Read usage from in WorkBuddy&#x27;s settings. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/135">@iblueer</a> for proposing it. <a href="https://github.com/qunqin24/Pulse/issues/135">#135</a></li><li><strong>Claude Code&#x27;s share of the week by product can show on the card.</strong> The split is drawn as one bar with a legend, and turning on Share of this week&#x27;s usage under the account&#x27;s Card contents puts it on the card.</li><li><strong>The card says how old its figures are under its title.</strong> A fresh reading shows when it was updated, a stale one always shows its time, in the language set in Pulse.</li><li><strong>Service status is folded.</strong> The account&#x27;s Service status shows one row with the current state, which opens to the components and the status page&#x27;s buttons.</li><li><strong>Smoother corners.</strong> The floating capsule, round ends, the notch surface and the limit bars use continuous corners, and the card&#x27;s tail now meets the card smoothly.</li><li><strong>Plainer captions.</strong> Several repeated explanations are gone, and the confirmation for starting windows automatically names only the provider&#x27;s own company.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.18.1">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.18.1/Pulse-1.18.1.zip"
+                       length="17830625"
+                       type="application/octet-stream"
+                       sparkle:edSignature="exPPvRAoRQSIHi5KiAc7+KWq/eW//DPX41t+RgJ/Bd6OZwKY63lDpaL66VRCBpztLhE4H6v7+LXaExlPwAriDA==" />
+        </item>
+        <item>
             <title>1.18.0</title>
             <pubDate>Wed, 02 Dec 2026 07:32:01 -0000</pubDate>
             <sparkle:version>1.18.0</sparkle:version>
