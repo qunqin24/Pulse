@@ -225,7 +225,7 @@ extension AppSettings {
     /// unit) and Codex's reset credits (a call to its app server on every
     /// refresh).
     func defaultCardParts(for account: AccountKey) -> Set<CardPart> {
-        var parts = CardPart.detailed
+        var parts = CardPart.detailed.union([.productShare])
         if showsForecast { parts.insert(.forecast) }
         if (account.provider == .copilot && copilotShowsAmounts) || (account.provider == .qoder && qoderShowsAmounts) {
             parts.insert(.amounts)

@@ -882,8 +882,8 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     /// under the limits; never the ring, and never a reading on their own.
     var metrics: [UsageMetric] = []
     /// How the provider splits the week between its products, where it says
-    /// (`ProductShare`; Claude Code only). Shown in Settings with a caption,
-    /// never on the rail or the card.
+    /// (`ProductShare`; Claude Code only). Shown in Settings and, where its
+    /// part is on, on the card; never on the rail.
     var productShare: ProductShare?
 
     /// What the servers said during the check that produced this reading,

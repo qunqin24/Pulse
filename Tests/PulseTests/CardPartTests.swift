@@ -17,7 +17,9 @@ struct CardPartTests {
     @Test("Only what an account can show is offered")
     func available() {
         let claude = Set(CardPart.available(for: AccountKey(.claudeCode)))
-        #expect(claude.isSuperset(of: [.plan, .updated, .forecast, .figures, .chart, .topModel, .cacheHitRate, .promptCache]))
+        #expect(claude.isSuperset(of: [.plan, .updated, .forecast, .productShare, .figures, .chart, .topModel, .cacheHitRate, .promptCache]))
+        #expect(CardPart.available(for: AccountKey(.claudeCode, slot: "work")).contains(.productShare))
+        #expect(!CardPart.available(for: AccountKey(.codex)).contains(.productShare))
         #expect(!claude.contains(.lastStep) && !claude.contains(.resetCredits) && !claude.contains(.amounts))
         let codex = Set(CardPart.available(for: AccountKey(.codex)))
         #expect(codex.isSuperset(of: [.lastStep, .resetCredits]))
@@ -33,7 +35,7 @@ struct CardPartTests {
     func defaults() {
         withSettings { settings, _ in
             #expect(settings.cardParts(for: AccountKey(.claudeCode))
-                == [.plan, .updated, .value, .figures, .chart, .topModel, .cacheHitRate, .promptCache])
+                == [.plan, .updated, .value, .productShare, .figures, .chart, .topModel, .cacheHitRate, .promptCache])
             #expect(settings.cardParts(for: AccountKey(.copilot)).isSuperset(of: [.plan, .updated]))
             #expect(settings.cardParts(for: AccountKey(.copilot)).isDisjoint(with: [.forecast, .amounts]))
             #expect(settings.cardParts(for: AccountKey(.codex)).isSuperset(of: [.plan, .lastStep, .figures]))

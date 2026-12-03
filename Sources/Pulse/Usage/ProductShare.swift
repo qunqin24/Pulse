@@ -8,10 +8,11 @@ import Foundation
 ///
 /// **Shares of the week's usage, not of the limit.** The rows add up to about
 /// 100 whatever the weekly figure is: "Claude Code 94%" beside a weekly limit
-/// at 45% means 94% of that 45%. So it is shown only under its own heading,
-/// in the account's Current usage in Settings, and never on the rail or the
-/// panel's card, where a bare percentage beside a ring reads as a limit. Drawn
-/// as one split bar in product colours with a legend (`ProductShareRow`), never
+/// at 45% means 94% of that 45%. So it is shown only under its own heading —
+/// the account's Current usage in Settings, and the panel's card where its
+/// part is on (`CardPart.productShare`) — and never on the rail, where a bare
+/// percentage beside a ring reads as a limit. Drawn as one split bar in
+/// product colours with a legend (`ProductShareRow`, `ProductShareCardRow`), never
 /// as a ring, a limit's bar or an amount (see `Docs/providers/grok.md` on why
 /// shares of one limit are not drawn as windows).
 ///

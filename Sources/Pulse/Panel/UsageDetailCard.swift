@@ -22,6 +22,9 @@ enum DetailCardLayout {
     static var contentSpacing: CGFloat { 14 * PanelMetrics.scale }
     static var rowInternalSpacing: CGFloat { 7 * PanelMetrics.scale }
     /// Taller segmented, so its ticks read as ticks (`UsageBarStyle`).
+    /// The week's split (`ProductShareCardRow`): thinner than Settings', a
+    /// little thicker than a limit's continuous bar so it reads as its own kind.
+    static var productShareBarHeight: CGFloat { 7 * PanelMetrics.scale }
     static var progressBarHeight: CGFloat {
         (PanelMetrics.usageBarStyle == .segmented ? UsageBar.segmentedHeight : UsageBar.continuousHeight)
             * PanelMetrics.scale
@@ -52,7 +55,8 @@ enum DetailCardLayout {
     /// `FloatingUsagePanelView` then measures it (`cardHeight`).
     static var estimatedHeight: CGFloat { height(forWindows: 2) }
 
-    /// Room the panel leaves for the tallest card: six limits and a footnote. A
+    /// Room the panel leaves for the tallest card: six limits and a line more (the
+    /// stale reading's time, now in the header, once the last row under them). A
     /// longer card keeps this height and scrolls inside it.
     static var maximumHeight: CGFloat { height(forWindows: 6, footnote: true) }
 
@@ -217,7 +221,7 @@ struct UsageDetailCard: View {
 
     private var viewport: DetailCardViewport {
         let summary = current.summary ?? (DetailCardLayout.headerHeight
-            + (parts.contains(.updated) ? DetailCardLayout.headerLineSpacing + DetailCardLayout.footnoteHeight : 0))
+            + (timeLine != nil ? DetailCardLayout.headerLineSpacing + DetailCardLayout.footnoteHeight : 0))
         let rows = CGFloat(max(usage.windows.count, 1))
         let details = current.details
             ?? rows * DetailCardLayout.rowHeight + (rows - 1) * DetailCardLayout.contentSpacing
@@ -344,6 +348,13 @@ struct UsageDetailCard: View {
                 quotaRow(window)
             }
 
+            // Under the limits it is a share of, with its own heading, never
+            // a percentage on its own (`ProductShare`).
+            if parts.contains(.productShare), let share = AccountLiveUsageGroup.visibleShare(of: usage, at: Date()) {
+                ProductShareCardRow(share: share)
+                    .transition(Self.rowTransition)
+            }
+
             // **A card with only a title reads as a failed load.** Every provider until
             // DeepSeek reported at least one limit, so an empty body meant an unavailable
             // reading. DeepSeek on "balance only" reports money and no limits *by design*,
@@ -386,12 +397,6 @@ struct UsageDetailCard: View {
                     .font(.system(size: DetailCardLayout.messageFontSize, weight: .regular, design: .rounded))
                     .foregroundStyle(.primary.opacity(0.55))
                     .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if let footnote {
-                Text(footnote)
-                    .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .regular, design: .rounded))
-                    .foregroundStyle(.primary.opacity(0.4))
             }
 
             if !parts.isDisjoint(with: CardPart.history), let spend {
@@ -482,15 +487,22 @@ struct UsageDetailCard: View {
         return true
     }
 
-    /// A line under the limits on how far to trust them: Claude Code's figures refresh
-    /// only while a session runs, so an old reading must say so.
-    private var footnote: String? {
+    /// The header's second line, the one place the card says how old its figures
+    /// are (2026-12-03, the user's call: as a line among the rows it read as part
+    /// of whatever was above it). "Updated …" for a live reading where **Update
+    /// time** is on; for a stale one "As of …" always, brighter, since Claude
+    /// Code's figures refresh only while a session runs and an old reading must
+    /// say so whatever the card shows.
+    private var timeLine: (text: String, isStale: Bool)? {
         switch usage.state {
-        case .live, .unavailable:
-            nil
+        case .live:
+            guard parts.contains(.updated), let observed = usage.observedAt else { return nil }
+            return (Self.updatedText(observed), false)
         case .stale:
-            usage.observedAt.map { String.localized("As of \(Self.relative($0))") }
-                ?? String.localized("Reading may be out of date")
+            return (usage.observedAt.map { String.localized("As of \(Self.relative($0))") }
+                ?? String.localized("Reading may be out of date"), true)
+        case .unavailable:
+            return nil
         }
     }
 
@@ -638,10 +650,10 @@ struct UsageDetailCard: View {
                     }
                 }
 
-                if parts.contains(.updated), case .live = usage.state, let observed = usage.observedAt {
-                    Text(verbatim: Self.updatedText(observed))
+                if let timeLine {
+                    Text(verbatim: timeLine.text)
                         .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .regular, design: .rounded))
-                        .foregroundStyle(.primary.opacity(0.4))
+                        .foregroundStyle(.primary.opacity(timeLine.isStale ? 0.65 : 0.4))
                         .lineLimit(1)
                         .padding(.leading, DetailCardLayout.headerIconSize + 8)
                 }
@@ -1081,6 +1093,90 @@ private struct DaysChart: View {
 /// No explanatory line under it either. It said that the provider reports no
 /// limit to measure the figure against, which is true and is also the one
 /// thing the card has already made obvious by having nothing else on it.
+/// Claude Code's split of the week at the card's size: the heading, the bar
+/// Settings draws (`ProductShareBar`) and the legend, in the card's type.
+private struct ProductShareCardRow: View {
+    let share: ProductShare
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
+            Text(String.localized("Share of this week's usage"))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            ProductShareBar(rows: share.rows)
+                .frame(height: DetailCardLayout.productShareBarHeight)
+            // As many products a line as fit, then the next line: two of
+            // Claude's names already fill the card, but four go two a line
+            // rather than four down.
+            LegendFlow(spacing: 10 * PanelMetrics.scale, lineSpacing: 3 * PanelMetrics.scale) {
+                ForEach(Array(share.rows.enumerated()), id: \.offset) { index, row in entry(index, row) }
+            }
+        }
+        .font(.system(size: DetailCardLayout.rowFontSize, weight: .regular, design: .rounded))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String.localized("Share of this week's usage"))
+        .accessibilityValue(share.rows.map { "\($0.name) \(ProductShareRow.percent($0.percent))" }.joined(separator: ", "))
+    }
+
+    /// By position: nothing stops two products sharing a name.
+    private func entry(_ index: Int, _ row: ProductShare.Row) -> some View {
+        HStack(spacing: 4 * PanelMetrics.scale) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(ProductShareInk.color(index))
+                .frame(width: 7 * PanelMetrics.scale, height: 7 * PanelMetrics.scale)
+            Text(verbatim: row.name)
+                .foregroundStyle(.primary.opacity(0.9))
+                .lineLimit(1)
+            Text(verbatim: ProductShareRow.percent(row.percent))
+                .foregroundStyle(.primary.opacity(0.45))
+                .monospacedDigit()
+        }
+        .fixedSize()
+    }
+}
+
+/// Lays its children out left to right at their own size, starting a new
+/// line when the next would not fit. Four products fit two a line this way,
+/// where a two-column grid, sized by its widest entry in each column, did
+/// not.
+private struct LegendFlow: Layout {
+    let spacing: CGFloat
+    let lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = place(subviews, width: proposal.width ?? .infinity)
+        let width = frames.map(\.maxX).max() ?? 0
+        let height = frames.map(\.maxY).max() ?? 0
+        return CGSize(width: proposal.width.map { min($0, width) } ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, place(subviews, width: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                          proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func place(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var lineHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += lineHeight + lineSpacing
+                lineHeight = 0
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            lineHeight = max(lineHeight, size.height)
+        }
+        return frames
+    }
+}
+
 private struct ValueRow: View {
     let title: String
     let value: String

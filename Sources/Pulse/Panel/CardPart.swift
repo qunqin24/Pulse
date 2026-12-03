@@ -14,6 +14,9 @@ enum CardPart: String, CaseIterable, Sendable {
     case forecast
     case value
     case amounts
+    /// Claude Code's split of the week between its products (`ProductShare`),
+    /// as Settings draws it (2026-12-03, the user's call).
+    case productShare
     case figures
     case chart
     case topModel
@@ -34,7 +37,7 @@ enum CardPart: String, CaseIterable, Sendable {
     /// The parts that make the card taller than its limits: the panel's
     /// frame is worked out before SwiftUI lays anything out, so any account
     /// showing one of these budgets the detailed height for all.
-    static let tall: Set<CardPart> = detailed
+    static let tall: Set<CardPart> = detailed.union([.productShare])
 
     /// The parts this account can show at all — a switch for something that
     /// can never appear is worse than none.
@@ -51,6 +54,8 @@ enum CardPart: String, CaseIterable, Sendable {
             // can be estimated (`UsageDetailCard.estimatesValue`).
             case .value: history && UsageDetailCard.estimatesValue(for: provider)
             case .amounts: provider == .copilot || provider == .qoder
+            // The only provider that reports one; each account's reading has its own.
+            case .productShare: provider == .claudeCode
             case .figures, .chart: history || qoder
             case .topModel, .cacheHitRate: history
             case .promptCache: history && PromptCacheReading.supports(provider)
@@ -66,6 +71,7 @@ enum CardPart: String, CaseIterable, Sendable {
         case .forecast: "chart.line.uptrend.xyaxis"
         case .value: "dollarsign.circle"
         case .amounts: "number"
+        case .productShare: "rectangle.split.3x1"
         case .figures: "calendar"
         case .chart: "chart.bar"
         case .topModel: "cpu"
@@ -83,6 +89,7 @@ enum CardPart: String, CaseIterable, Sendable {
         case .forecast: .localized("Forecast")
         case .value: .localized("Estimated value")
         case .amounts: .localized("Quota amounts")
+        case .productShare: .localized("Share of this week's usage")
         case .figures: .localized("Today, 7 days and 31 days")
         case .chart: .localized("31-day chart")
         case .topModel: .localized("Top model")

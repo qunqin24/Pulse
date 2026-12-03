@@ -37,7 +37,11 @@ On the card, the window's name has the top row to itself; spent and reset pair o
 
 Each part is switched on per account under **Card contents** (`CardPart`, `AppSettings.cardParts(for:)`; [settings.md](settings.md#provider-panes)), and the card draws only those. Together they add to the compact card:
 
-- the plan beside the title and "Updated …" under it (live readings only; a stale one keeps its footnote);
+- the plan beside the title and "Updated …" under it (live readings only);
+- Claude Code's **Share of this week's usage** under the limits: the Settings bar and legend at the card's size ([../providers/claude-code.md](../providers/claude-code.md));
+
+**How old the figures are is said in one place, the header's second line** (2026-12-03, the user's call). A live reading says "Updated …" there where **Update time** is on; a stale one says "As of …" there always, a little brighter, whatever the card shows. It used to be a footnote among the rows, which read as belonging to whatever row came last (`UsageDetailCard.timeLine`).
+
 - on the first account of a provider with a history (`Provider.cardHistory`): today / 7 days / 31 days as tokens, a static 31-day chart with today lit, the top model, the cache hit rate, and a line saying where the figures are from. Bars are always sized for 31 days; sized for the days on record, a history starting today became one bar as wide as the card.
 
 **Cache hit rate** (`UsageLedger.cacheHitRate`, same 31 days as the top model) is cache reads over all input tokens (fresh, cache written, cache read; output is not input). Codex writes no cache and still has one. Left out, never 0%, where the records cannot vouch for their split: tokens no kind claims (a bare total), `hasPartialCounts`, or no input at all (so never on Z.ai's or Zhipu's statistics). `UsageLedger.adding` sums the agents' kinds so a merged provider can have one. `CacheHitRateTests`.

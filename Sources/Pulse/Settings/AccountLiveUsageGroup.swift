@@ -253,7 +253,7 @@ struct ProductShareRow: View {
 
 /// The split as one bar: a segment per product, in legend order, with a 2pt
 /// gap between segments so neighbours stay apart without relying on colour.
-private struct ProductShareBar: View {
+struct ProductShareBar: View {
     let rows: [ProductShare.Row]
 
     static let height: CGFloat = 10

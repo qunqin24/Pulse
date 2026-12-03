@@ -85,7 +85,7 @@ struct ProductShareTests {
 ///
 ///     PULSE_PRODUCT_SHARE_PREVIEW=/tmp/share swift test --filter ProductShareRenderTests
 ///
-/// writes `share-<split>-<language>-<appearance>.png`. Nothing is checked, and
+/// writes `share-<split>-<language>-<appearance>.png`, and the panel's card as `card-…`. Nothing is checked, and
 /// without the variable the test is skipped.
 @MainActor
 @Suite("Product share render", .serialized)
@@ -129,6 +129,23 @@ struct ProductShareRenderTests {
                         .background(Color(nsColor: .windowBackgroundColor))
                     let name = "share-\(split)-\(language == .english ? "en" : "zh")-\(dark ? "dark" : "light").png"
                     try write(view, appearance: NSAppearance(named: dark ? .darkAqua : .aqua)!, to: folder.appendingPathComponent(name))
+
+                    // The panel's card with the part on, over a plain grey: live
+                    // with Update time on, and stale, whose time line shows anyway.
+                    for stale in [false, true] {
+                        var reading = ProviderUsage(account: account, windows: usage.windows,
+                                                    observedAt: now.addingTimeInterval(-48 * 60),
+                                                    state: stale ? .stale : .live, plan: usage.plan, creditBalance: nil)
+                        reading.productShare = usage.productShare
+                        let card = UsageDetailCard(usage: reading, edge: .right,
+                                                   parts: stale ? [.plan, .productShare] : [.plan, .updated, .productShare],
+                                                   pointerCenter: DetailCardLayout.estimatedHeight / 2)
+                            .padding(20)
+                            .background(Color.gray)
+                            .environment(\.colorScheme, dark ? .dark : .light)
+                        let cardName = "card-\(split)-\(stale ? "stale" : "live")-\(language == .english ? "en" : "zh")-\(dark ? "dark" : "light").png"
+                        try write(card, appearance: NSAppearance(named: dark ? .darkAqua : .aqua)!, to: folder.appendingPathComponent(cardName))
+                    }
                 }
             }
         }
