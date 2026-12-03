@@ -193,6 +193,15 @@ struct UsageCacheTests {
         }
     }
 
+    @Test("A closed app with no session to ask without it keeps the last reading, stale")
+    func closedAppKeepsReading() async {
+        let cache = Self.cache()
+        _ = await cache.reconciled(Self.live([Self.window(used: 0.4, resetsAt: Self.soon)], at: Date()))
+        let out = await cache.reconciled(.unavailable(Self.account, reason: .localAppClosed))
+        #expect(out.state == .stale)
+        #expect(out.windows.first?.usedFraction == 0.4)
+    }
+
     @Test("A gateway with no usable address is never papered over")
     func missingGatewayAddressIsReported() async {
         let cache = Self.cache()

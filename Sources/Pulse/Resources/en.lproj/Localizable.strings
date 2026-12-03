@@ -768,6 +768,7 @@
 "Nothing saved on this Mac yet. Open the service's app once, then retry." = "Nothing saved on this Mac yet. Open the service's app once, then retry.";
 "The app didn't save a quota Pulse can read on this Mac." = "The app didn't save a quota Pulse can read on this Mac.";
 "Read a browser session in Settings." = "Read a browser session in Settings.";
+"Open the service's app, or read a browser session in Settings." = "Open the service's app, or read a browser session in Settings.";
 "Sign in with this service's own app or command-line tool first." = "Sign in with this service's own app or command-line tool first.";
 "The browser session expired. Sign in on the website, then read it again in Settings." = "The browser session expired. Sign in on the website, then read it again in Settings.";
 "The saved login has expired. Sign in again with the service's own app or tool." = "The saved login has expired. Sign in again with the service's own app or tool.";
@@ -864,7 +865,10 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials.";
 "Uses the login the Bailian CLI already saved." = "Uses the login the Bailian CLI already saved.";
 /* WorkBuddy */
-"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac.";
+"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac.";
+"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access.";
+"The WorkBuddy app, or a browser session" = "The WorkBuddy app, or a browser session";
+"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai.";
 /* Nous Portal */

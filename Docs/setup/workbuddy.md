@@ -2,13 +2,22 @@
 
 Pulse shows your WorkBuddy credits: how much of the month's allowance is used, when it refills, and, as a row of its own, the platform reward credits (平台奖励积分) that are part of that allowance, with the soonest day some of them expire.
 
-Pulse has been checked against sample replies only, not against a live WorkBuddy account.
+Pulse has been checked against sample replies only, not against a live WorkBuddy account or a running WorkBuddy app.
 
 ## What you need
 
-A WorkBuddy account, signed in to a browser at [www.workbuddy.cn](https://www.workbuddy.cn).
+A WorkBuddy account, signed in to the WorkBuddy desktop app, or to a browser at [www.workbuddy.cn](https://www.workbuddy.cn), or both.
 
-## Steps
+## With the WorkBuddy app
+
+1. Open the WorkBuddy app and sign in.
+2. In Pulse: **Settings → WorkBuddy**. Turn on **Show in panel**.
+
+While the app is open, Pulse asks it for your credits, and the app answers with its own sign-in. Nothing needs to be read from a browser, and nothing expires. When the app is closed, Pulse uses the browser session below if you have read one; otherwise it keeps showing the last reading, marked as out of date.
+
+## With a browser session
+
+Use this when the WorkBuddy app is not on this Mac, or so Pulse can still check your credits while the app is closed. A browser session you don't use on the website expires within a day or two; read it again when Pulse says so.
 
 1. Sign in at [www.workbuddy.cn](https://www.workbuddy.cn) in your browser.
 2. In Pulse: **Settings → WorkBuddy**. Turn on **Show in panel**.
@@ -33,11 +42,14 @@ Pulse can't tell which version these browsers identify as, so paste the session 
 | Pulse says | What to do |
 |---|---|
 | No session found. Sign in at workbuddy.cn first. | The browser has no WorkBuddy session. Sign in, then click **Read** again. |
-| Read a browser session in Settings. | Click **Read** under **Read from browser**. |
+| Open the service's app, or read a browser session in Settings. | The WorkBuddy app is closed and no browser session has been read. Open the app, or click **Read** under **Read from browser**. If Pulse had a reading before, it keeps showing it, marked as out of date. |
+| Sign in with this service's own app or command-line tool first. | The WorkBuddy app is open but signed out. Sign in to it, or read a browser session. |
 | The browser session expired. Sign in on the website, then read it again in Settings. | Sign in again in the same browser, then click **Read** again. If you use a browser other than Chrome, Edge, Safari or Firefox, paste the session with its User-Agent as above. |
 | The service didn't respond. / Checking too often — easing off. / The service returned an error. | A temporary network or server problem. Wait a moment and try again. |
 | Couldn't read the reply. / No limits reported. | WorkBuddy sent something Pulse doesn't recognize, or reported no credits. |
 
 ## What Pulse reads
 
-Every cookie the browser holds for workbuddy.cn except analytics cookies, because WorkBuddy's session cookie has no published name, together with the name of the browser they were read from. They are stored encrypted on this Mac. When Pulse checks your credits, it sends www.workbuddy.cn only the cookies your browser would send there, never those of another workbuddy.cn site. The WorkBuddy desktop app's own login in `~/.workbuddy` is never read.
+**From the WorkBuddy app:** the address of the channel the app opens for programs on this Mac, in `~/.workbuddy/wbipc/endpoint.json`. Pulse connects to it, checks that the app on the other end is WorkBuddy, and asks only for your credit summary and plan listings. The app makes those requests with its own sign-in. Pulse never reads the app's login, its token or its keys.
+
+**From a browser:** every cookie the browser holds for workbuddy.cn except analytics cookies, because WorkBuddy's session cookie has no published name, together with the name of the browser they were read from. They are stored encrypted on this Mac. When Pulse checks your credits, it sends www.workbuddy.cn only the cookies your browser would send there, never those of another workbuddy.cn site.

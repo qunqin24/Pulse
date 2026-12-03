@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import Pulse
@@ -148,8 +149,13 @@ struct WorkBuddyTests {
         var context = ProfileContext(provider: .workBuddy, credential: pasted ?? "_ga=1; scenario=\(scenario)",
                                      serverAddress: nil)
         context.sessionBrowser = browser
-        return await WorkBuddyUsageService.fetch(context, session: session(), userAgents: { _ in agents }, now: Self.now)
+        return await WorkBuddyUsageService.fetch(context, session: session(), userAgents: { _ in agents },
+                                                 desktop: Self.appClosed, now: Self.now)
     }
+
+    /// The desktop app as it is on a Mac where it is not running, so no test
+    /// reaches a WorkBuddy that happens to be open.
+    static let appClosed: WorkBuddyUsageService.Desktop = { .failure(.notRunning) }
 
     @Test("The allowance with the paid cycle's end as its reset, and the rewards inside it with their soonest expiry")
     func reading() async throws {
@@ -303,7 +309,7 @@ struct WorkBuddyTests {
         WorkBuddyStub.agents = []
         let usage = await WorkBuddyUsageService.fetch(context, session: session(), userAgents: { browser in
             browser == .chrome ? [Self.acceptedAgent] : ["Safari"]
-        }, now: Self.now)
+        }, desktop: Self.appClosed, now: Self.now)
         #expect(usage.state == .live)
         #expect(WorkBuddyStub.agents == [Self.acceptedAgent])
     }
@@ -329,10 +335,13 @@ struct WorkBuddyTests {
         #expect(await fetch(scenario).state == .unavailable(reason))
     }
 
-    @Test("No session is asked for, not sent", arguments: [nil, "", "   ", "_ga=1; _gid=2"])
+    @Test("With the app closed, no session is asked for, not sent", arguments: [nil, "", "   ", "_ga=1; _gid=2"])
     func missingSession(header: String?) async {
         let context = ProfileContext(provider: .workBuddy, credential: header, serverAddress: nil)
-        #expect(await WorkBuddyUsageService.fetch(context, session: session()).state == .unavailable(.sessionMissing))
+        WorkBuddyStub.cookies = []
+        #expect(await WorkBuddyUsageService.fetch(context, session: session(), desktop: Self.appClosed).state
+            == .unavailable(.localAppClosed))
+        #expect(WorkBuddyStub.cookies.isEmpty)
     }
 
     @Test("A summary without its packages, or with a credit package it can't read, can't be read", arguments: [
@@ -386,6 +395,251 @@ struct WorkBuddyTests {
         #expect(WorkBuddyUsageService.amount(text) == expected)
         #expect(WorkBuddyUsageService.amount(NSNumber(value: true)) == nil)
         #expect(WorkBuddyUsageService.amount(NSNumber(value: 7)) == 7)
+    }
+}
+
+/// A stand-in for the WorkBuddy app's local channel: a Unix socket and its
+/// discovery file, speaking the handshake and `http.fetch` as cc-switch's
+/// module describes them, and answering the billing routes with the fixtures.
+///
+/// **Its side of the handshake is written here, not taken from WorkBuddy**, so
+/// it pins the format Pulse speaks; it does not prove WorkBuddy speaks it.
+private final class FakeWorkBuddyApp: @unchecked Sendable {
+    enum Mode { case signedIn, signedOut, wrongProof }
+
+    static let ticket = "fixture-ticket"
+    let discovery: URL
+    private let socketPath: String
+    private let mode: Mode
+    private let listener: Int32
+    private let lock = NSLock()
+    private var _paths: [String] = []
+    private var _clientProofValid: Bool?
+    private var _ticketIDMatched: Bool?
+    private var _framesAfterChallenge = 0
+
+    var paths: [String] { lock.withLock { _paths } }
+    var clientProofValid: Bool? { lock.withLock { _clientProofValid } }
+    var ticketIDMatched: Bool? { lock.withLock { _ticketIDMatched } }
+    var framesAfterChallenge: Int { lock.withLock { _framesAfterChallenge } }
+
+    init(_ mode: Mode) throws {
+        self.mode = mode
+        let name = "pwb-\(UUID().uuidString.prefix(8))"
+        let folder = FileManager.default.temporaryDirectory.appending(path: name)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        discovery = folder.appending(path: "endpoint.json")
+        // `sun_path` holds 104 bytes; a long temporary folder does not fit.
+        let inFolder = folder.appending(path: "s.sock").path
+        socketPath = inFolder.utf8.count < 100 ? inFolder : "/tmp/\(name).sock"
+
+        listener = socket(AF_UNIX, SOCK_STREAM, 0)
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        let path = Array(socketPath.utf8)
+        withUnsafeMutableBytes(of: &address.sun_path) { raw in
+            raw.copyBytes(from: path)
+            raw[path.count] = 0
+        }
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(listener, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        guard bound == 0, listen(listener, 1) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        let file = try JSONSerialization.data(withJSONObject: ["endpoint": socketPath, "ticket": Self.ticket])
+        try file.write(to: discovery)
+        Thread { [self] in serve() }.start()
+    }
+
+    func stop() {
+        shutdown(listener, SHUT_RDWR)
+        close(listener)
+        unlink(socketPath)
+        try? FileManager.default.removeItem(at: discovery.deletingLastPathComponent())
+    }
+
+    static func proof(server: Bool, endpoint: String, clientNonce: String, serverNonce: String) -> Data {
+        var message = Data()
+        for part in [server ? "wbipc-s" : "wbipc-c", "1", endpoint, clientNonce, serverNonce] {
+            var length = UInt32(part.utf8.count).bigEndian
+            message.append(Data(bytes: &length, count: 4))
+            message.append(Data(part.utf8))
+        }
+        return Data(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: Data(ticket.utf8))))
+    }
+
+    private func serve() {
+        let fd = accept(listener, nil, nil)
+        guard fd >= 0 else { return }
+        defer { close(fd) }
+        var buffer = Data()
+        func read() -> [String: Any]? {
+            while true {
+                if let newline = buffer.firstIndex(of: 0x0A) {
+                    let line = buffer[buffer.startIndex..<newline]
+                    buffer.removeSubrange(buffer.startIndex...newline)
+                    return try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any]
+                }
+                var chunk = [UInt8](repeating: 0, count: 4_096)
+                let count = Darwin.read(fd, &chunk, chunk.count)
+                guard count > 0 else { return nil }
+                buffer.append(contentsOf: chunk[0..<count])
+            }
+        }
+        func write(_ frame: [String: Any]) {
+            var line = (try? JSONSerialization.data(withJSONObject: frame)) ?? Data()
+            line.append(0x0A)
+            _ = line.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, line.count) }
+        }
+
+        guard let hello = read(), let clientNonce = hello["client_nonce"] as? String else { return }
+        lock.withLock { _ticketIDMatched = hello["ticket_id"] as? String == WorkBuddyDesktop.ticketID(Self.ticket) }
+        let serverNonce = "fixture-server-nonce"
+        let serverProof = mode == .wrongProof
+            ? Data(repeating: 7, count: 32)
+            : Self.proof(server: true, endpoint: socketPath, clientNonce: clientNonce, serverNonce: serverNonce)
+        write(["type": "session_challenge", "server_nonce": serverNonce, "server_proof": serverProof.base64URLEncoded])
+        if mode == .wrongProof {
+            while read() != nil { lock.withLock { _framesAfterChallenge += 1 } }
+            return
+        }
+
+        guard let prove = read() else { return }
+        let expected = Self.proof(server: false, endpoint: socketPath, clientNonce: clientNonce, serverNonce: serverNonce)
+        let valid = prove["client_proof"] as? String == expected.base64URLEncoded
+        lock.withLock { _clientProofValid = valid }
+        guard valid else {
+            write(["type": "session_hello_error", "code": "E_PROOF"])
+            return
+        }
+        write(["type": "session_hello_ack"])
+
+        guard let getPipe = read(), getPipe["method"] as? String == "broker/GetPipe" else { return }
+        write(["jsonrpc": "2.0", "id": 1,
+               "result": ["channel": "ch-1", "methods": mode == .signedOut ? [] : ["http.fetch"]] as [String: Any]])
+
+        while let call = read() {
+            guard call["method"] as? String == "ch-1/http.fetch",
+                  let id = call["id"] as? Int,
+                  let params = call["params"] as? [String: Any],
+                  let path = params["path"] as? String
+            else { continue }
+            lock.withLock { _paths.append(path) }
+            let fixture = switch path {
+            case WorkBuddyUsageService.summaryPath: "workbuddy-summary"
+            case WorkBuddyUsageService.paidPath: "workbuddy-paid-packages"
+            default: "workbuddy-free-packages"
+            }
+            // A notification in between, which the reader passes over.
+            write(["jsonrpc": "2.0", "method": "ch-1/event", "params": [:] as [String: Any]])
+            write(["jsonrpc": "2.0", "id": id, "result": [
+                "status": 200, "body_b64": Data(WorkBuddyTests.text(fixture).utf8).base64EncodedString(),
+            ] as [String: Any]])
+        }
+    }
+}
+
+/// WorkBuddy read through its running desktop app, and the session after it.
+@Suite("WorkBuddy desktop app", .serialized)
+struct WorkBuddyDesktopTests {
+    private func session() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [WorkBuddyStub.self]
+        return URLSession(configuration: configuration)
+    }
+
+    private func fetch(_ app: FakeWorkBuddyApp?, cookie: String? = nil) async -> ProviderUsage {
+        var context = ProfileContext(provider: .workBuddy, credential: cookie, serverAddress: nil)
+        context.sessionBrowser = .chrome
+        let discovery = app?.discovery ?? URL(fileURLWithPath: "/nonexistent/pulse/endpoint.json")
+        return await WorkBuddyUsageService.fetch(context, session: session(),
+                                                 userAgents: { _ in [WorkBuddyTests.acceptedAgent] },
+                                                 desktop: { await WorkBuddyDesktop.open(discovery: discovery, timeout: 5) },
+                                                 now: WorkBuddyTests.now)
+    }
+
+    @Test("The running app answers with its own sign-in, with no browser session at all")
+    func app() async throws {
+        let app = try FakeWorkBuddyApp(.signedIn)
+        defer { app.stop() }
+        let usage = await fetch(app)
+
+        #expect(usage.state == .live)
+        #expect(usage.origin == .desktopSession)
+        #expect(usage.plan == "标准版")
+        #expect(usage.windows.map(\.id) == ["workbuddy.credits", "workbuddy.rewards"])
+        #expect(usage.windows.first?.amounts == .init(used: 1_799.5, remaining: 4_200.5, limit: 6_000))
+        #expect(usage.windows.first?.resetsAt != nil)
+        #expect(usage.windows.last?.nextExpiry?.amount == 600.5)
+        #expect(app.paths == [WorkBuddyUsageService.summaryPath, WorkBuddyUsageService.paidPath,
+                              WorkBuddyUsageService.freePath])
+        #expect(app.ticketIDMatched == true)
+        #expect(app.clientProofValid == true)
+    }
+
+    @Test("An app that cannot prove it holds the ticket is sent nothing more, and the session is read")
+    func wrongProof() async throws {
+        let app = try FakeWorkBuddyApp(.wrongProof)
+        defer { app.stop() }
+        let usage = await fetch(app, cookie: "scenario=ok")
+
+        #expect(usage.state == .live)
+        #expect(usage.origin == .webSession)
+        #expect(usage.attempts.first == .init(route: .desktopSession, state: .unavailable(.serverError)))
+        #expect(app.framesAfterChallenge == 0)
+    }
+
+    @Test("A signed-out app with no session to fall back on asks for the app's sign-in")
+    func signedOut() async throws {
+        let app = try FakeWorkBuddyApp(.signedOut)
+        defer { app.stop() }
+        let usage = await fetch(app)
+
+        #expect(usage.state == .unavailable(.localLoginMissing))
+        #expect(usage.attempts == [.init(route: .desktopSession, state: .unavailable(.localLoginMissing))])
+        #expect(app.paths.isEmpty)
+    }
+
+    @Test("A closed app leaves no trace: the session is read, or the app or a session asked for")
+    func closed() async {
+        let usage = await fetch(nil, cookie: "scenario=ok")
+        #expect(usage.state == .live)
+        #expect(usage.attempts.map(\.route) == [.webSession])
+        let none = await fetch(nil)
+        #expect(none.state == .unavailable(.localAppClosed))
+        #expect(none.attempts.isEmpty)
+    }
+
+    @Test("Only the three billing reads are ever sent through the app")
+    func onlyBillingReads() async throws {
+        let app = try FakeWorkBuddyApp(.signedIn)
+        defer { app.stop() }
+        guard case .success(let connection) = await WorkBuddyDesktop.open(discovery: app.discovery, timeout: 5) else {
+            Issue.record("The fake app did not accept the connection")
+            return
+        }
+        defer { connection.close() }
+        let refused = await connection.post("/v2/billing/meter/daily-checkin", body: Data("{}".utf8))
+        #expect(refused == .failure(.failed(.unreadableReply)))
+        let summary = await connection.post(WorkBuddyUsageService.summaryPath, body: Data("{}".utf8))
+        #expect((try? summary.get()) != nil)
+        #expect(app.paths == [WorkBuddyUsageService.summaryPath])
+    }
+
+    @Test("A discovery file that is a link, or missing, is the app not running")
+    func discovery() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "pwb-link-\(UUID().uuidString.prefix(8))")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let real = folder.appending(path: "real.json")
+        try Data(#"{"endpoint":"/tmp/x.sock","ticket":"t"}"#.utf8).write(to: real)
+        let link = folder.appending(path: "endpoint.json")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+
+        #expect(WorkBuddyDesktop.readDiscovery(real).map(\.endpoint) == .success("/tmp/x.sock"))
+        #expect(WorkBuddyDesktop.readDiscovery(link).map(\.endpoint) == .failure(.notRunning))
+        #expect(WorkBuddyDesktop.readDiscovery(folder.appending(path: "none.json")).map(\.endpoint) == .failure(.notRunning))
     }
 }
 

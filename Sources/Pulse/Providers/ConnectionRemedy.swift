@@ -49,7 +49,7 @@ enum ConnectionRemedy: Equatable {
         case .claudeDesktopKeyRefused, .cursorKeyRefused, .unreachable, .systemProxyOff, .rateLimited,
              .serverError, .codexServerFailed, .extensionTimedOut, .extensionFailed: return .retry
         case .extensionMissing, .extensionSignedOut: return .help
-        case .sessionMissing, .sessionExpired: return .readBrowser
+        case .sessionMissing, .sessionExpired, .localAppClosed: return .readBrowser
         case .localLoginMissing, .localLoginExpired, .localAppMissing, .localQuotaUnsaved, .noPlan: return .help
         case .codexNotInstalled, .kiroNotInstalled, .kiroVersionUnsupported,
              .volcengineCLIMissing, .antigravityCLIMissing, .antigravityCLIOutdated, .noLimitsReported,

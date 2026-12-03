@@ -146,9 +146,11 @@ final class UsageStore {
         // And the remedy differs: a sign-in is not a key to paste.
         let reason: ProviderUsage.Unavailability = if account.provider == .copilot {
             .notSignedIn
-        } else if account.provider.profile?.credential == .apiKey(optional: true) {
+        } else if account.provider.profile?.credential == .apiKey(optional: true)
+                    || account.provider.profile?.asksItsApp == true {
             // The field is a second way in; the first is a login this Mac may
-            // already have, which only a fetch can find.
+            // already have, or an app that may be running, which only a fetch
+            // can find.
             .loading
         } else if account.provider.profile != nil, account.provider.readsBrowserStorage {
             .sessionMissing
@@ -238,8 +240,8 @@ final class UsageStore {
         for provider in Provider.builtIn where provider.keepsOwnCredential {
             let account = AccountKey(provider)
             guard case .unavailable(let reason) = usage[account.id]?.state,
-                  [.loading, .apiKeyMissing, .ollamaSessionMissing, .sessionMissing, .apiKeyRefused,
-                   .signedOut, .notSignedIn]
+                  [.loading, .apiKeyMissing, .ollamaSessionMissing, .sessionMissing, .localAppClosed,
+                   .apiKeyRefused, .signedOut, .notSignedIn]
                     .contains(reason)
             else { continue }
             usage[account.id] = Self.initialState(for: account)

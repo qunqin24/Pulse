@@ -94,7 +94,7 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Warp** | Pasted API key | Plan credits and add-on credits |
 | <img src="icons/windsurf.svg" width="24" height="24" alt=""> | **Windsurf** | windsurf.com's sign-in, read from a Chromium browser | Daily and weekly quota |
 | <img src="icons/xai.svg" width="24" height="24" alt=""> | **xAI API** | `TeamID:ManagementKey` pasted as one | A team's prepaid balance, as posted by xAI |
-| <img src="icons/workbuddy.svg" width="24" height="24" alt=""> | **WorkBuddy** | Your signed-in browser session (Read), sent with that browser's User-Agent; or a pasted `Cookie:` header with its `User-Agent` | Monthly credit allowance, and the reward credits inside it with their soonest expiry |
+| <img src="icons/workbuddy.svg" width="24" height="24" alt=""> | **WorkBuddy** | The WorkBuddy desktop app while it is open and signed in; otherwise your signed-in browser session (Read), sent with that browser's User-Agent, or a pasted `Cookie:` header with its `User-Agent` | Monthly credit allowance, and the reward credits inside it with their soonest expiry |
 | | **xKiro** | Pasted API key | 5-hour and weekly windows, daily free tokens and wallet |
 | | **Zed** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Edit predictions and the spending limit |
 | <img src="icons/zenmux.svg" width="24" height="24" alt=""> | **ZenMux** | Pasted management key | 5-hour and 7-day quotas, and balance |

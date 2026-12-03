@@ -768,6 +768,7 @@
 "Nothing saved on this Mac yet. Open the service's app once, then retry." = "本機還沒有儲存任何資料。請先開啟一次該服務商的 App，再重試。";
 "The app didn't save a quota Pulse can read on this Mac." = "App 沒有在本機儲存可讀的額度。";
 "Read a browser session in Settings." = "請在設定中從瀏覽器讀取登入資訊。";
+"Open the service's app, or read a browser session in Settings." = "請開啟該服務商的 App，或在設定中從瀏覽器讀取登入資訊。";
 "Sign in with this service's own app or command-line tool first." = "請先用該服務商的 App 或命令列工具登入。";
 "The browser session expired. Sign in on the website, then read it again in Settings." = "瀏覽器登入資訊已過期。請先在網站上登入，再到設定裡重新讀取。";
 "The saved login has expired. Sign in again with the service's own app or tool." = "儲存的登入已過期。請用該服務商的 App 或工具重新登入。";
@@ -864,7 +865,10 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "執行百鍊 CLI（bl），沿用它已儲存的登入。Pulse 不會讀取或儲存其中的憑證。";
 "Uses the login the Bailian CLI already saved." = "使用百鍊 CLI 儲存的登入資訊。";
 /* WorkBuddy */
-"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "從瀏覽器複製而來。如要手動貼上，先複製傳往 www.workbuddy.cn 的某個請求的 Cookie 標頭，再在後面接上同一請求的 User-Agent 標頭。加密儲存在本機。";
+"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "WorkBuddy App 已開啟並登入時可以不填。從瀏覽器複製而來。如要手動貼上，先複製傳往 www.workbuddy.cn 的某個請求的 Cookie 標頭，再在後面接上同一請求的 User-Agent 標頭。加密儲存在本機。";
+"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "WorkBuddy App 開啟時向它查詢；否則使用你在設定中匯入的瀏覽器登入資訊，匯入時可能要求瀏覽器的鑰匙圈存取權限。";
+"The WorkBuddy app, or a browser session" = "WorkBuddy App，或瀏覽器登入資訊";
+"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "App 開啟時，由它以自己的登入身分查詢；否則使用下方從瀏覽器讀取的登入資訊。";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "按下「讀取」時從瀏覽器讀取你在 open-design.ai 的登入資訊，否則讀取 Open Design 應用程式儲存在 ~/.amr 中的登入資訊。兩者都只傳送給 open-design.ai。";
 /* Nous Portal */

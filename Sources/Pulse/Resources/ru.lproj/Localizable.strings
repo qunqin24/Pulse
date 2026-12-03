@@ -768,6 +768,7 @@
 "Nothing saved on this Mac yet. Open the service's app once, then retry." = "На этом Mac пока ничего не сохранено. Откройте приложение сервиса хотя бы раз и повторите попытку.";
 "The app didn't save a quota Pulse can read on this Mac." = "Приложение не сохранило на этом Mac квоту, которую Pulse может прочитать.";
 "Read a browser session in Settings." = "Считайте сеанс браузера в настройках.";
+"Open the service's app, or read a browser session in Settings." = "Откройте приложение сервиса или считайте сеанс браузера в настройках.";
 "Sign in with this service's own app or command-line tool first." = "Сначала войдите через приложение или утилиту командной строки этого сервиса.";
 "The browser session expired. Sign in on the website, then read it again in Settings." = "Сеанс браузера истёк. Войдите на сайте, затем снова считайте сеанс в настройках.";
 "The saved login has expired. Sign in again with the service's own app or tool." = "Срок действия сохранённого входа истёк. Войдите снова через приложение или утилиту сервиса.";
@@ -864,7 +865,10 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "Запускает Bailian CLI (bl) с сохранённым в нём входом. Pulse не читает и не хранит его учётные данные.";
 "Uses the login the Bailian CLI already saved." = "Использует вход, уже сохранённый Bailian CLI.";
 /* WorkBuddy */
-"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Скопировано из браузера. Чтобы вставить вручную, скопируйте заголовок Cookie запроса к www.workbuddy.cn, а после него — заголовок User-Agent того же запроса. Хранится в зашифрованном виде на этом Mac.";
+"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Не требуется, пока приложение WorkBuddy открыто и в нём выполнен вход. Скопировано из браузера. Чтобы вставить вручную, скопируйте заголовок Cookie запроса к www.workbuddy.cn, а после него — заголовок User-Agent того же запроса. Хранится в зашифрованном виде на этом Mac.";
+"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "Пока приложение WorkBuddy открыто, данные запрашиваются через него. Иначе используется сеанс браузера, импортированный в настройках; при импорте может появиться запрос доступа к связке ключей браузера.";
+"The WorkBuddy app, or a browser session" = "Приложение WorkBuddy или сеанс браузера";
+"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "Пока приложение открыто, запрос выполняется от его учётной записи. Иначе используется сеанс, считанный из браузера ниже.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "По нажатию «Считать» берёт вход на open-design.ai из браузера, а иначе — вход, сохранённый приложением Open Design в ~/.amr. И то и другое отправляется только на open-design.ai.";
 /* Nous Portal */

@@ -444,8 +444,9 @@ struct AlertMemory: Codable, Sendable, Equatable {
              // known, and every account announcing an outage at once would
              // be a notification about a switch.
              .systemProxyOff,
-             // Nothing set up yet, for a profiled provider.
-             .sessionMissing, .localLoginMissing, .localAppMissing,
+             // Nothing set up yet, for a profiled provider; or an app it
+             // asks that is closed, like Antigravity's.
+             .sessionMissing, .localLoginMissing, .localAppMissing, .localAppClosed,
              // The app's own file holds no figures: a fact about what it
              // wrote, not about whether the service is up.
              .localQuotaUnsaved,

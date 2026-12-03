@@ -38,7 +38,7 @@ Antigravity is the exception: its session reaches the editor's language server a
 
 A service reports that failure as unreachable, so while the guard is refusing, `UsageStore` renames an `.unreachable` reading `.systemProxyOff` ("No proxy is switched on in macOS, so Pulse didn't connect."). The ring keeps its last reading, marked stale, by the ordinary cache rule. The alert rules class `.systemProxyOff` as neutral: quitting a proxy app would otherwise announce an outage on every account at once. The Network pane's line under the picker says "macOS has no proxy switched on, so Pulse isn't connecting.", read again every 3 seconds while the pane is open, because the switch changes in another app.
 
-**Not held back:** helper processes and extensions (they inherit what Follow System gives them — a choice, not a gap; switching them over would mean writing macOS's proxy into their environment), sign-in pages drawn in a web view, and Sparkle. **A VPN or a proxy app's TUN mode is not a system proxy**: it switches nothing on in these settings, so under System Proxy Only nothing is sent. Choose Follow System or No Proxy with one.
+**Not held back:** helper processes and extensions (they inherit what Follow System gives them — a choice, not a gap; switching them over would mean writing macOS's proxy into their environment), sign-in pages drawn in a web view, Sparkle, and the billing reads WorkBuddy's desktop app makes for Pulse over its local channel, which go out through the app's own network settings ([providers/workbuddy.md](providers/workbuddy.md)). **A VPN or a proxy app's TUN mode is not a system proxy**: it switches nothing on in these settings, so under System Proxy Only nothing is sent. Choose Follow System or No Proxy with one.
 
 ## Helper processes
 

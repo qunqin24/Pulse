@@ -5,8 +5,13 @@ import Foundation
 /// and, inside it, the platform reward credits (平台奖励积分), with the soonest
 /// day a reward grant still holding credits lapses.
 ///
-/// Read with the `www.workbuddy.cn` browser session the user imports, from the
-/// endpoints its **Plans & usage** page calls:
+/// **Two routes to the same endpoints.** While the desktop app runs, it makes
+/// the calls itself with its own sign-in, over its local channel
+/// (`WorkBuddyDesktop`); otherwise, or when the app is signed out, they are
+/// made with the `www.workbuddy.cn` browser session the user imports. A
+/// browser session left unused expires within a day or two (#135); the app's
+/// sign-in does not. The endpoints are the ones the **Plans & usage** page
+/// calls:
 ///
 /// - `POST /billing/meter/get-user-resource-summary` with `{}` — the packages'
 ///   totals and remainders (`data.Packages[]`), the same allowance split by
@@ -22,7 +27,8 @@ import Foundation
 ///   grant's end stands in only when the paid listing said there is no paid
 ///   cycle.
 ///   They refuse a request without the package codes (HTTP 400, code 10001),
-///   so these are the WorkBuddy 5.6.2 client's, as CodexBar sends them.
+///   so these are the WorkBuddy 5.6.2 client's, as CodexBar sends them, with
+///   the BuddyOne VIP plan a later client added (as cc-switch sends it).
 ///
 /// **The session is bound to the browser's User-Agent.** The same cookies
 /// come back 401 under any other, an older Chrome included, so the request
@@ -41,20 +47,25 @@ import Foundation
 /// its tests (MIT), not from a captured reply — and the tests say so.
 ///
 /// **Left out:** the reserved (`CycleFrozenCapacity`) figure, which has no
-/// place on the card; and the desktop app's own token under `~/.workbuddy`,
-/// which is never read.
+/// place on the card; and the desktop app's own token and login file, which
+/// are never read: the app is asked instead.
 extension ProviderProfile {
     static let workBuddy = ProviderProfile(
         displayName: "WorkBuddy",
         iconResource: "workbuddy",
         credential: .sessionCookie(host: "workbuddy.cn", cookies: ProviderProfile.wholeSession),
         accessDescription: {
-            .localized("Uses a browser session you import in Settings. Importing may ask for browser Keychain access.")
+            .localized("Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access.")
         },
         keySubtitle: {
-            .localized("Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac.")
+            .localized("Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac.")
+        },
+        soleRoute: {
+            (String.localized("The WorkBuddy app, or a browser session"),
+             String.localized("While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used."))
         },
         sendsBrowserUserAgent: true,
+        asksItsApp: true,
         setupSlug: "workbuddy",
         discoveryPaths: [".workbuddy"],
         fetch: { await WorkBuddyUsageService.fetch($0) }
@@ -67,13 +78,15 @@ enum WorkBuddyUsageService {
     static let paidPath = "/billing/meter/get-user-resource-paid-packages"
     static let freePath = "/billing/meter/get-user-resource-free-packages"
 
-    /// The package codes the WorkBuddy 5.6.2 client sends for its paid and
-    /// free listings. A package added later is not in either, and its cycle
-    /// is not considered for the reset.
+    /// The package codes the WorkBuddy client sends for its paid and free
+    /// listings: 5.6.2's, and BuddyOne VIP (`code_043`) after them. A package
+    /// added later is not in either, and its cycle is not considered for the
+    /// reset.
     static let paidPackageCodes = [
         "TCACA_code_002_AkiJS3ZHF5", "TCACA_code_005_maRGyrHhw1", "TCACA_code_003_FAnt7lcmRT",
         "TCACA_code_023_4xbGhMrE6q", "TCACA_code_026_BaESVICNoi", "TCACA_code_027_0FCGVA6vSa",
-        "TCACA_code_009_0XmEQc2xOf", "TCACA_code_038_OhvqZtiPKr", "TCACA_code_036_lupO5WgNdG",
+        "TCACA_code_043_6oIkxT7Z0S", "TCACA_code_009_0XmEQc2xOf", "TCACA_code_038_OhvqZtiPKr",
+        "TCACA_code_036_lupO5WgNdG",
     ]
     static let freePackageCodes = [
         "TCACA_code_001_PqouKr6QWV", "TCACA_code_008_cfWoLwvjU4", "TCACA_code_035_ArVxJcGDsm",
@@ -132,16 +145,98 @@ enum WorkBuddyUsageService {
         return Credential(cookie: kept, userAgent: userAgent)
     }
 
+    /// Opens the desktop app's channel; replaced in tests.
+    typealias Desktop = @Sendable () async -> Result<WorkBuddyDesktop.Connection, WorkBuddyDesktop.Failure>
+
+    /// One billing call: a route's path and its JSON body in, the reply's
+    /// `data` out.
+    typealias Post = (_ path: String, _ body: [String: Any]) async -> Result<Data, ProviderUsage.Unavailability>
+
+    /// **The desktop app first, the browser session after it.** The app
+    /// answers with its own sign-in, which neither expires with a browser's
+    /// cookies nor is bound to a User-Agent. A closed app is no failure and
+    /// leaves no trace; a signed-out or failing one is kept as an attempt, and
+    /// is the answer when there is no session to fall back on. A closed app
+    /// with no session is `.localAppClosed`, which lets the last reading stand
+    /// in, so a reader who only uses the app keeps it while the app is shut.
     static func fetch(
         _ context: ProfileContext,
         session: URLSession? = nil,
         userAgents: (BrowserCookies.Browser) -> [String] = { BrowserUserAgent.candidates(for: $0) },
+        desktop: Desktop = { await WorkBuddyDesktop.open() },
         now: Date = Date()
     ) async -> ProviderUsage {
-        guard let credential = context.trimmedCredential.flatMap(credential(from:)) else {
-            return context.unavailable(.sessionMissing)
+        var attempts: [ConnectionDiagnostic.Attempt] = []
+        var desktopReason: ProviderUsage.Unavailability?
+        switch await fetchFromApp(desktop: desktop, context: context, now: now) {
+        case .success(let usage):
+            return usage.recording(.desktopSession)
+        case .failure(.notRunning):
+            break
+        case .failure(.notSignedIn):
+            desktopReason = .localLoginMissing
+        case .failure(.failed(let reason)):
+            desktopReason = reason
         }
+        if let desktopReason { attempts.append(.init(route: .desktopSession, state: .unavailable(desktopReason))) }
 
+        guard let credential = context.trimmedCredential.flatMap(credential(from:)) else {
+            guard let desktopReason else { return context.unavailable(.localAppClosed) }
+            var failure = context.unavailable(desktopReason)
+            failure.attempts = attempts
+            return failure
+        }
+        return await fetchWithSession(credential, context: context, session: session, userAgents: userAgents, now: now)
+            .recording(.webSession, after: attempts)
+    }
+
+    /// The figures through the running app, or why not. A summary the app
+    /// fetched but could not have answered is a failure here, so the session
+    /// still gets its turn.
+    private static func fetchFromApp(
+        desktop: Desktop,
+        context: ProfileContext,
+        now: Date
+    ) async -> Result<ProviderUsage, WorkBuddyDesktop.Failure> {
+        let connection: WorkBuddyDesktop.Connection
+        switch await desktop() {
+        case .failure(let failure): return .failure(failure)
+        case .success(let value): connection = value
+        }
+        defer { connection.close() }
+        let post: Post = { path, body in
+            guard let encoded = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys) else {
+                return .failure(.unreadableReply)
+            }
+            switch await connection.post(path, body: encoded) {
+            case .success(let data): return answer(data)
+            case .failure(.failed(let reason)): return .failure(reason)
+            case .failure: return .failure(.sessionExpired)
+            }
+        }
+        guard let encoded = try? JSONSerialization.data(withJSONObject: [String: Any]()) else {
+            return .failure(.failed(.unreadableReply))
+        }
+        switch await connection.post(summaryPath, body: encoded) {
+        case .failure(let failure):
+            return .failure(failure)
+        case .success(let data):
+            switch answer(data) {
+            case .failure(let reason): return .failure(.failed(reason))
+            case .success(let summary):
+                guard let figures = Summary.read(summary) else { return .failure(.failed(.unreadableReply)) }
+                return .success(await reading(figures, post: post, context: context, now: now))
+            }
+        }
+    }
+
+    private static func fetchWithSession(
+        _ credential: Credential,
+        context: ProfileContext,
+        session: URLSession?,
+        userAgents: (BrowserCookies.Browser) -> [String],
+        now: Date
+    ) async -> ProviderUsage {
         // A pasted User-Agent is the browser's own word and is the only one
         // tried. Otherwise the session's browser's, likeliest first; with
         // neither, the request goes as Pulse and the session is refused.
@@ -164,17 +259,28 @@ enum WorkBuddyUsageService {
         }
         guard let summary else { return context.unavailable(.sessionExpired) }
         guard let figures = Summary.read(summary) else { return context.unavailable(.unreadableReply) }
+        let post: Post = { path, body in
+            await self.post(path, body: body, credential: credential, userAgent: agent, session: session)
+        }
+        return await reading(figures, post: post, context: context, now: now)
+    }
 
+    /// The summary's figures, with the reset and the rewards' expiry from the
+    /// listings, asked over whichever route answered the summary.
+    private static func reading(
+        _ figures: Summary,
+        post: Post,
+        context: ProfileContext,
+        now: Date
+    ) async -> ProviderUsage {
         // The free listing is worth asking only for what it can still tell:
         // the reset when the paid one said there is no paid cycle, or the
         // rewards' expiry.
-        let paid = await listing(paidPath, codes: paidPackageCodes, credential: credential, userAgent: agent,
-                                 session: session)
+        let paid = await listing(paidPath, codes: paidPackageCodes, post: post)
         let paidCycle = PaidCycle(paid, now: now)
         var free: [Grant]?
         if paidCycle == .none || figures.rewards != nil {
-            free = await listing(freePath, codes: freePackageCodes, credential: credential, userAgent: agent,
-                                 session: session)
+            free = await listing(freePath, codes: freePackageCodes, post: post)
         }
         let allowanceReset: Date? = switch paidCycle {
         case .resets(let at): at
@@ -235,28 +341,34 @@ enum WorkBuddyUsageService {
 
         switch await ProfileHTTP.data(for: request, refused: .sessionExpired, session: session) {
         case .failure(let reason): return .failure(reason)
-        case .success(let data):
-            guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                return .failure(.unreadableReply)
-            }
-            // A refusal the service words itself: not a session problem
-            // anyone has seen, and not a reply to read figures from.
-            guard let code = root["code"] as? NSNumber, CFGetTypeID(code) != CFBooleanGetTypeID(),
-                  code.intValue == 0
-            else {
-                return .failure(.serverError)
-            }
-            // Every route answers with an object. Anything else (`null`, a
-            // string, a list) is no reply, and is never handed to the
-            // serializer: a top-level `NSNull` or string there raises an
-            // Objective-C exception that `try?` does not catch.
-            guard let inner = root["data"] as? [String: Any], JSONSerialization.isValidJSONObject(inner),
-                  let payload = try? JSONSerialization.data(withJSONObject: inner)
-            else {
-                return .failure(.unreadableReply)
-            }
-            return .success(payload)
+        case .success(let data): return answer(data)
         }
+    }
+
+    /// A reply's `data`, re-encoded, when it is an answer: `code` 0 and an
+    /// object. The same over either route, since the app hands back the
+    /// backend's body as it came.
+    static func answer(_ data: Data) -> Result<Data, ProviderUsage.Unavailability> {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return .failure(.unreadableReply)
+        }
+        // A refusal the service words itself: not a session problem
+        // anyone has seen, and not a reply to read figures from.
+        guard let code = root["code"] as? NSNumber, CFGetTypeID(code) != CFBooleanGetTypeID(),
+              code.intValue == 0
+        else {
+            return .failure(.serverError)
+        }
+        // Every route answers with an object. Anything else (`null`, a
+        // string, a list) is no reply, and is never handed to the
+        // serializer: a top-level `NSNull` or string there raises an
+        // Objective-C exception that `try?` does not catch.
+        guard let inner = root["data"] as? [String: Any], JSONSerialization.isValidJSONObject(inner),
+              let payload = try? JSONSerialization.data(withJSONObject: inner)
+        else {
+            return .failure(.unreadableReply)
+        }
+        return .success(payload)
     }
 
     static let pageSize = 100
@@ -267,20 +379,13 @@ enum WorkBuddyUsageService {
     /// stated `TotalCount`, or one still going after `maxPages`. The soonest
     /// cycle end and the reward grants' expiry are read across the whole
     /// list, so a part of it could give a later date than the real one.
-    private static func listing(
-        _ path: String,
-        codes: [String],
-        credential: Credential,
-        userAgent: String?,
-        session: URLSession?
-    ) async -> [Grant]? {
+    private static func listing(_ path: String, codes: [String], post: Post) async -> [Grant]? {
         var grants: [Grant] = []
         var listed = 0
         for page in 1...maxPages {
             let body: [String: Any] = ["PageNumber": page, "PageSize": pageSize, "PackageCodes": codes,
                                        "Status": [0, 3]]
-            guard case .success(let data) = await post(path, body: body, credential: credential, userAgent: userAgent,
-                                                       session: session),
+            guard case .success(let data) = await post(path, body),
                   let reply = Grant.page(data)
             else { return nil }
             grants += reply.grants

@@ -768,6 +768,7 @@
 "Nothing saved on this Mac yet. Open the service's app once, then retry." = "이 Mac에 아직 저장된 정보가 없습니다. 해당 제공업체 앱을 한 번 연 뒤 다시 시도하십시오.";
 "The app didn't save a quota Pulse can read on this Mac." = "앱이 이 Mac에 Pulse가 읽을 수 있는 할당량을 저장하지 않았습니다.";
 "Read a browser session in Settings." = "설정에서 브라우저 세션을 읽어 오십시오.";
+"Open the service's app, or read a browser session in Settings." = "해당 제공업체 앱을 열거나, 설정에서 브라우저 세션을 읽어 오십시오.";
 "Sign in with this service's own app or command-line tool first." = "먼저 해당 제공업체 앱이나 명령줄 도구로 로그인하십시오.";
 "The browser session expired. Sign in on the website, then read it again in Settings." = "브라우저 세션이 만료되었습니다. 웹사이트에서 로그인한 뒤 설정에서 다시 읽어 오십시오.";
 "The saved login has expired. Sign in again with the service's own app or tool." = "저장된 로그인이 만료되었습니다. 해당 제공업체 앱이나 도구로 다시 로그인하십시오.";
@@ -864,7 +865,10 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "저장된 로그인으로 Bailian CLI(bl)를 실행합니다. Pulse는 그 자격 증명을 읽거나 저장하지 않습니다.";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI가 이미 저장해 둔 로그인을 씁니다.";
 /* WorkBuddy */
-"Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "브라우저에서 복사한 값입니다. 직접 붙여 넣으려면 www.workbuddy.cn으로 보낸 요청의 Cookie 헤더를 복사하고, 그 뒤에 같은 요청의 User-Agent 헤더를 이어 붙이세요. 이 Mac에 암호화되어 저장됩니다.";
+"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "WorkBuddy 앱이 열려 있고 로그인되어 있으면 입력하지 않아도 됩니다. 브라우저에서 복사한 값입니다. 직접 붙여 넣으려면 www.workbuddy.cn으로 보낸 요청의 Cookie 헤더를 복사하고, 그 뒤에 같은 요청의 User-Agent 헤더를 이어 붙이세요. 이 Mac에 암호화되어 저장됩니다.";
+"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "WorkBuddy 앱이 열려 있으면 앱에 조회합니다. 그렇지 않으면 설정에서 가져온 브라우저 로그인 세션을 사용하며, 가져올 때 브라우저의 키체인 접근 권한을 요청할 수 있습니다.";
+"The WorkBuddy app, or a browser session" = "WorkBuddy 앱 또는 브라우저 세션";
+"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "앱이 열려 있으면 앱 자체의 로그인으로 조회합니다. 그렇지 않으면 아래에서 브라우저로부터 읽은 세션을 씁니다.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "읽기를 누르면 브라우저에서 open-design.ai 로그인을 읽고, 없으면 Open Design 앱이 ~/.amr에 저장한 로그인을 읽습니다. 어느 쪽이든 open-design.ai에만 보냅니다.";
 /* Nous Portal */

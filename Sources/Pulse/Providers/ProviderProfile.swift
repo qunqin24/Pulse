@@ -79,6 +79,10 @@ struct ProviderProfile: Sendable {
     /// User-Agent of the browser it was signed in with, so the fetch is told
     /// which browser that is (`ProfileContext.sessionBrowser`).
     var sendsBrowserUserAgent = false
+    /// Whether the service's own desktop app is asked first while it runs,
+    /// so the credential is a second way in and an account without one
+    /// still waits for the first fetch rather than asking for it.
+    var asksItsApp = false
     /// `Docs/setup/<slug>.md`, which the in-app Setup help link opens.
     let setupSlug: String
     /// Presence-only hints for the chooser, relative to the home folder
