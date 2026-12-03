@@ -350,7 +350,7 @@ private struct MenuAccountDetail: View {
                     DailyTokensChart(days: ledger.recent(span), slots: span)
                         .frame(height: 44)
                 }
-                Text(localized: "Estimated from token counts at API prices — not your subscription bill.")
+                Text(localized: "Estimated from token counts at API prices.")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

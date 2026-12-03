@@ -24,9 +24,12 @@ struct OpenCodeConsoleGroup: View {
             SettingsGroup(String.localized("OpenCode console")) {
                 SettingsRow(
                     String.localized("Account request log"),
-                    subtitle: [message ?? (hasSession
-                        ? String.localized("Kept. The detailed card reads every request on the account with it.")
-                        : Self.hint), cardHint].compactMap { $0 }.joined(separator: " "),
+                    subtitle: Self.joined(
+                        message ?? (hasSession
+                            ? String.localized("Kept. The detailed card reads every request on the account with it.")
+                            : Self.hint),
+                        cardHint
+                    ),
                     symbol: "globe"
                 ) {
                     HStack(spacing: 8) {
@@ -118,5 +121,12 @@ struct OpenCodeConsoleGroup: View {
         hasSession = OpenCodeConsole.hasSession
         message = nil
         onSessionChange()
+    }
+
+    /// Joins two sentences without adding an extra space after a Chinese full stop (`。`).
+    private static func joined(_ first: String, _ second: String?) -> String {
+        guard let second, !second.isEmpty else { return first }
+        guard !first.isEmpty else { return second }
+        return first.hasSuffix("。") ? first + second : first + " " + second
     }
 }

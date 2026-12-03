@@ -45,7 +45,7 @@
 "Copy diagnostics" = "診断情報をコピー";
 "Not recorded" = "記録なし";
 "Read cached usage" = "キャッシュされた使用量を読む";
-"Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials." = "Pulse が保存した読み取り結果を出力します。プロバイダの元の応答ではありません。通信や認証情報へのアクセスは行いません。";
+"Prints Pulse's saved readings without fetching or opening credentials." = "Pulse が保存した読み取り結果を出力します。通信や認証情報へのアクセスは行いません。";
 "Copy command" = "コマンドをコピー";
 "Developer kit" = "開発者キット";
 "Raycast extension, tmux and shell status, and a sketchybar plugin." = "Raycast 拡張、tmux とシェルのステータス、sketchybar プラグインが含まれます。";
@@ -56,7 +56,7 @@
 "Opens this account's settings in the installed Pulse app." = "インストール済みの Pulse でこのアカウントの設定を直接開きます。";
 "Copy link" = "リンクをコピー";
 "Open from terminal" = "ターミナルから開く";
-"Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check." = "キャッシュを更新するには Pulse を起動したままにしてください。どの取得結果にも時刻が付きます。古い結果はリアルタイムの確認ではありません。";
+"Keep Pulse running to update the cache. Every reading includes its age." = "キャッシュを更新するには Pulse を起動したままにしてください。どの取得結果にも時刻が付きます。";
 "Integration files weren't found. Open the installation guide." = "連携ファイルが見つかりません。インストールガイドを開いてください。";
 "Export" = "書き出す";
 "Pulse Integrations already exists here. Choose another folder." = "この場所には既に Pulse Integrations があります。別のフォルダを選んでください。";
@@ -167,7 +167,7 @@
 "Loading…" = "読み込み中…";
 "No reading" = "データなし";
 "Share of this week's usage" = "今週の使用量の製品別内訳";
-"As Anthropic reports it. Together the shares make up the whole week; they are not shares of the limit." = "Anthropic が報告する割合です。合わせて今週の使用量全体になり、上限に対する割合ではありません。";
+"As Anthropic reports it. Together the shares make up the whole week." = "Anthropic が報告する割合です。合わせて今週の使用量全体になります。";
 "Refreshing…" = "更新中…";
 "Refresh usage" = "使用量を更新";
 "Activate to refresh usage." = "クリックすると使用量を更新します。";
@@ -337,7 +337,7 @@
 "%@ · up to date" = "%@ · 最新です";
 "Update to %@" = "%@ に更新";
 "Check automatically" = "自動で確認";
-"Every two hours. Updates are offered, never installed on their own." = "2 時間ごとに確認します。案内するだけで、勝手にインストールはしません。";
+"Checks every two hours." = "2 時間ごとに確認します。";
 "Couldn't reach the update feed." = "更新フィードに接続できませんでした。";
 "Uses the key you entered." = "入力したキーを使います。";
 "API key" = "API キー";
@@ -659,7 +659,7 @@
 "Enable a service in its settings to start monitoring." = "監視するには、そのプロバイダの設定で有効にしてください。";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "キーチェーンまたは認証情報ファイルから Claude Code のログインを読み取ります。Claude デスクトップの Cookie 保存領域を含め、キーチェーンへのアクセスを求めることがあります。";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "~/.codex/auth.json を読み取り、保存済みのログインで codex app-server を起動する場合があります。Pulse はキーチェーンへのアクセスを求めません。";
-"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "起動中のエディタのローカル言語サーバから使用量と接続トークンを読み取るか、保存済みのログインで agy CLI を起動します。Pulse はキーチェーンへのアクセスを求めません。";
+"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "起動中のエディタのローカル言語サーバと接続トークンを取得するか、保存済みのログイン情報で agy CLI を実行します。Pulse はキーチェーンへのアクセスを求めません。";
 "Reads the login saved in Cursor's local database. No Keychain prompt." = "Cursor のローカルデータベースに保存されたログインを読み取ります。キーチェーンの確認はありません。";
 "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "設定でサインインした Cursor アカウントを使います。ない場合は Cursor エディタが保存したログインを読み取ります。";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "~/.grok/auth.json に保存されたログインを読み取ります。キーチェーンの確認はありません。";
@@ -865,16 +865,17 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "保存済みのログインで Bailian CLI（bl）を実行します。Pulse はその認証情報を読み取りも保存もしません。";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI が既に保存しているログインを使います。";
 /* WorkBuddy */
-"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "WorkBuddy アプリが開いていてサインイン済みなら入力は不要です。ブラウザからコピーしたものです。手動で貼り付ける場合は、www.workbuddy.cn へのリクエストの Cookie ヘッダーをコピーし、その後ろに同じリクエストの User-Agent ヘッダーを続けてください。この Mac に暗号化して保存されます。";
+"Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac." = "WorkBuddy アプリが開いていてサインイン済みなら不要です。手動で貼り付ける場合は、Cookie の後ろに同じリクエストの User-Agent を続けます。この Mac に暗号化して保存されます。";
 "Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "WorkBuddy アプリが開いているときはアプリに問い合わせます。開いていないときは設定で読み込んだブラウザのログインセッションを使います。読み込み時にブラウザのキーチェーンへのアクセスを求めることがあります。";
-"The WorkBuddy app, or a browser session" = "WorkBuddy アプリ、またはブラウザのセッション";
-"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "アプリが開いているときは、アプリ自身のサインインで問い合わせます。開いていないときは、下でブラウザから読み取ったセッションを使います。";
+"Asks the WorkBuddy app while it is open, else uses the browser session." = "WorkBuddy アプリが開いているときはアプリに問い合わせ、開いていないときはブラウザのセッションを使います。";
+"Asks only the WorkBuddy app, with its own sign-in, while it is open." = "WorkBuddy アプリにだけ、アプリ自身のサインインで問い合わせます。アプリが開いている必要があります。";
+"Open the service's app to see usage." = "使用量を読むにはそのプロバイダの App を開いてください。";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "「読み取る」を押すとブラウザから open-design.ai のサインインを読み取り、なければ Open Design アプリが ~/.amr に保存したログインを使います。どちらも open-design.ai にだけ送ります。";
 /* Nous Portal */
 "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt." = "Hermes Agent が ~/.hermes に保存した Nous Portal のログインを読み取ります。キーチェーンの確認はありません。";
 "Hermes Agent's login" = "Hermes Agent のログイン";
-"Uses the login Hermes Agent already saved. Pulse never renews it." = "Hermes Agent が既に保存しているログインを使います。Pulse がこのログインを更新することはありません。";
+"Uses the login Hermes Agent already saved." = "Hermes Agent が既に保存しているログインを使います。";
 
 /* Hugging Face */
 "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt." = "設定で入力したトークンを使うか、hf auth login が ~/.cache/huggingface に保存したトークンを読み取ります。キーチェーンの確認はありません。";
@@ -934,7 +935,7 @@
 "Overview" = "概要";
 "Updated just now" = "たった今更新";
 "Updated %@" = "%@に更新";
-"Estimated from token counts at API prices — not your subscription bill." = "API 料金でトークン数から見積もった金額です。サブスクリプションの請求額ではありません。";
+"Estimated from token counts at API prices." = "API 料金でトークン数から見積もった金額です。";
 "Reading local records…" = "ローカルの記録を読み取り中…";
 "Usage credits" = "クレジット";
 "%@ remaining" = "残り %@";
@@ -955,7 +956,8 @@
 "Last started" = "前回の自動開始";
 "Use at your own risk" = "自己責任でご利用ください";
 "I understand the risk, turn it on" = "リスクを理解して有効にする";
-"This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that." = "これは Anthropic や OpenAI が提供する機能ではありません。使用量ウィンドウを自動で開始することは使用制限の回避とみなされ、アカウントの制限や停止につながる可能性があります。Pulse はサインイン済みのツールから短いメッセージを 1 通送るだけで、その結果アカウントに生じたいかなる影響についても責任を負いません。これを受け入れる場合のみ有効にしてください。";
+"This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account." = "これは Anthropic の機能ではありません。ウィンドウを自動で開始すると利用上限の回避とみなされ、アカウントが制限または停止されるおそれがあります。Pulse は Claude Code から短いメッセージを 1 通送るだけで、アカウントに生じる結果について責任を負いません。";
+"This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account." = "これは OpenAI の機能ではありません。ウィンドウを自動で開始すると利用上限の回避とみなされ、アカウントが制限または停止されるおそれがあります。Pulse は Codex から短いメッセージを 1 通送るだけで、アカウントに生じる結果について責任を負いません。";
 "Not started yet" = "まだ自動開始していません";
 "%@ · the command-line tool was not found" = "%@ · コマンドラインツールが見つかりません";
 "%@ · it did not go through; check the tool is signed in" = "%@ · 送信できませんでした。ツールにサインインしているか確認してください";
@@ -998,7 +1000,7 @@
 "Quota amounts" = "クォータの数値";
 "Today, 7 days and 31 days" = "今日・7 日・31 日";
 "31-day chart" = "31 日間のグラフ";
-"Needs Token spend on." = "「トークン使用量」をオンにする必要があります。";
+"Needs Token spend on." = "「ローカルの使用量記録を読み取る」をオンにする必要があります。";
 "Asks Codex's app server on every refresh." = "更新のたびに Codex の app server に問い合わせます。";
 "Turn on Today, 7 days and 31 days under Card contents to see the request log on the card." = "「カードの内容」で「今日・7 日・31 日」をオンにすると、カードにリクエスト記録が表示されます。";
 "≈ %@ tok/s · %@" = "≈ %@ tok/s · %@";
@@ -1039,6 +1041,7 @@
 
 "Period" = "期間";
 "Service status" = "サービスの状態";
+"Current status" = "現在の状態";
 "Operational" = "正常";
 "Degraded performance" = "パフォーマンス低下";
 "Partial outage" = "一部停止";
@@ -1360,9 +1363,9 @@
 "Asks Cursor with the account you signed in to." = "サインインしたアカウントで Cursor に問い合わせます。";
 
 /* Model prices you set (2026-12-02) */
-"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "この Mac の %@ のログを公開されている API 料金で換算しています。サブスクリプションのため、実際の請求額ではありません。";
+"From this Mac's %@ logs, priced at published API rates." = "この Mac の %@ のログを公開されている API 料金で換算しています。";
 "Read from local records and exports, priced at published API rates." = "ローカルの記録と書き出しから読み取り、公開されている API 料金で換算します。";
-"Usage records, estimated at published API rates—not an actual bill." = "使用記録を公開されている API 料金で概算したもので、実際の請求ではありません。";
+"Usage records, estimated at published API rates—not an actual bill." = "使用記録を公開されている API 料金で概算した金額です。";
 "Some models use prices you set." = "一部のモデルには自分で設定した価格を使っています。";
 "Price" = "価格";
 "Set a price…" = "価格を設定…";

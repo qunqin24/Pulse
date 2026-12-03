@@ -681,7 +681,7 @@ struct ReadmeScreenshotRenderTests {
         ]
         let (store, settings) = try await sampleStore([reading])
 
-        let status = ServiceStatusGroup(page: sampleStatus.page, sample: sampleStatus)
+        let status = ServiceStatusGroup(page: sampleStatus.page, sample: sampleStatus, expanded: true)
             .frame(width: 520)
         let diagnostics = ConnectionDiagnosticsView(account: account, store: store, settings: settings,
                                                    isSigningIn: false, repairMessage: nil, repair: { _ in })

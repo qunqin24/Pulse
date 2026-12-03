@@ -155,7 +155,7 @@ Days and weeks have no entry point of their own: they are reached from the windo
 
 | State | Left side | Right side |
 |---|---|---|
-| Token spend reading **off** (`needsReading`) | Icon, "The recap needs Token spend", a sentence saying it is built from this Mac's usage records read only while reading is on, and **Open Token spend** (Settings on that pane). **Nothing is switched on for the person**; switched on while the window is up, it starts reading. | Controls visible, export disabled |
+| Token spend reading **off** (`needsReading`) | Icon, "The recap needs “Read local usage records”", a sentence saying it is built from this Mac's usage records read only while reading is on, and **Open Token spend** (Settings on that pane). **Nothing is switched on for the person**; switched on while the window is up, it starts reading. | Controls visible, export disabled |
 | Reading (`loading`) | Progress through the agents (`Reading Claude Code…`, `4/12`, as in the pane), a spinner before that, and "The first read of a long history can take a minute or two." (about forty seconds on a large history; a fresh kept `SpendWarmer` scan skips it) | Export disabled |
 | Working out a period (`isBuilding`) | Small spinner. Built off the main actor, cached per period while open. Records are re-read on showing the window or choosing a period when the last read is half an hour old or from another day (`RecapWindowModel.isStale`). | |
 | **No records** | "No records for September 2026" and a line saying nothing in this Mac's records falls in the period. | Export disabled |

@@ -541,17 +541,22 @@ private final class FakeWorkBuddyApp: @unchecked Sendable {
 }
 
 /// WorkBuddy read through its running desktop app, and the session after it.
-@Suite("WorkBuddy desktop app", .serialized)
-struct WorkBuddyDesktopTests {
+/// Nested in the serialized WorkBuddy suite: both drive `WorkBuddyStub`'s
+/// shared records, and run side by side they read each other's requests.
+extension WorkBuddyTests {
+@Suite("WorkBuddy desktop app")
+struct DesktopTests {
     private func session() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [WorkBuddyStub.self]
         return URLSession(configuration: configuration)
     }
 
-    private func fetch(_ app: FakeWorkBuddyApp?, cookie: String? = nil) async -> ProviderUsage {
+    private func fetch(_ app: FakeWorkBuddyApp?, cookie: String? = nil,
+                       source: UsageSource = .automatic) async -> ProviderUsage {
         var context = ProfileContext(provider: .workBuddy, credential: cookie, serverAddress: nil)
         context.sessionBrowser = .chrome
+        context.source = source
         let discovery = app?.discovery ?? URL(fileURLWithPath: "/nonexistent/pulse/endpoint.json")
         return await WorkBuddyUsageService.fetch(context, session: session(),
                                                  userAgents: { _ in [WorkBuddyTests.acceptedAgent] },
@@ -611,6 +616,39 @@ struct WorkBuddyDesktopTests {
         #expect(none.attempts.isEmpty)
     }
 
+    @Test("Pinned to the app, the session is never sent, and a closed app asks for the app")
+    func pinnedToApp() async throws {
+        WorkBuddyStub.cookies = []
+        let closed = await fetch(nil, cookie: "scenario=ok", source: .desktopApp)
+        #expect(closed.state == .unavailable(.localAppNotRunning))
+        #expect(closed.attempts.map(\.route) == [.desktopSession])
+        #expect(WorkBuddyStub.cookies.isEmpty)
+        #expect(ConnectionRemedy.forReason(.localAppNotRunning, account: AccountKey(.workBuddy)) == .openApp("WorkBuddy"))
+
+        let signedOut = try FakeWorkBuddyApp(.signedOut)
+        defer { signedOut.stop() }
+        #expect(await fetch(signedOut, cookie: "scenario=ok", source: .desktopApp).state
+            == .unavailable(.localLoginMissing))
+        #expect(WorkBuddyStub.cookies.isEmpty)
+
+        let app = try FakeWorkBuddyApp(.signedIn)
+        defer { app.stop() }
+        let usage = await fetch(app, source: .desktopApp)
+        #expect(usage.state == .live)
+        #expect(usage.origin == .desktopSession)
+    }
+
+    @Test("Pinned to the browser session, the app is never asked")
+    func pinnedToSession() async throws {
+        let app = try FakeWorkBuddyApp(.signedIn)
+        defer { app.stop() }
+        let usage = await fetch(app, cookie: "scenario=ok", source: .browserSession)
+        #expect(usage.state == .live)
+        #expect(usage.origin == .webSession)
+        #expect(app.ticketIDMatched == nil, "the app was connected to")
+        #expect(await fetch(app, source: .browserSession).state == .unavailable(.sessionMissing))
+    }
+
     @Test("Only the three billing reads are ever sent through the app")
     func onlyBillingReads() async throws {
         let app = try FakeWorkBuddyApp(.signedIn)
@@ -641,6 +679,7 @@ struct WorkBuddyDesktopTests {
         #expect(WorkBuddyDesktop.readDiscovery(link).map(\.endpoint) == .failure(.notRunning))
         #expect(WorkBuddyDesktop.readDiscovery(folder.appending(path: "none.json")).map(\.endpoint) == .failure(.notRunning))
     }
+}
 }
 
 /// The User-Agents Pulse rebuilds from a browser's installed version.

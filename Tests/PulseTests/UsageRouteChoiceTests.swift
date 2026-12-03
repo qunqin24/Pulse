@@ -11,10 +11,10 @@ struct UsageRouteChoiceTests {
     private static let chooses: Set<Provider> = [
         .claudeCode, .codex, .antigravity, .volcengine, .devin,
         .openCodeGo, .deepSeek, .openDesign, .jetBrainsAI, .glmCoding, .commandCode,
-        .codebuff, .huggingFace, .kiloCode, .grokBot,
+        .codebuff, .huggingFace, .kiloCode, .grokBot, .workBuddy,
     ]
 
-    @Test("The fifteen providers with more than one route offer a choice, starting with Automatic")
+    @Test("The sixteen providers with more than one route offer a choice, starting with Automatic")
     func choices() {
         for provider in Provider.builtIn {
             let options = UsageSource.options(for: AccountKey(provider))

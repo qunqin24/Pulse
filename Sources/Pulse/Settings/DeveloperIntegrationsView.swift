@@ -16,7 +16,7 @@ struct DeveloperIntegrationsView: View {
             SettingsGroup(String.localized("Read cached usage")) {
                 SettingsRow(
                     "Pulse --json",
-                    subtitle: String.localized("Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials."),
+                    subtitle: String.localized("Prints Pulse's saved readings without fetching or opening credentials."),
                     symbol: "curlybraces"
                 ) {
                     Button(String.localized("Copy command")) { copy(Self.quote(executable) + " --json") }
@@ -65,7 +65,7 @@ struct DeveloperIntegrationsView: View {
                 }
             }
 
-            Text(localized: "Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check.")
+            Text(localized: "Keep Pulse running to update the cache. Every reading includes its age.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
             if let message {
                 Text(message).font(.system(size: 12)).foregroundStyle(.secondary)

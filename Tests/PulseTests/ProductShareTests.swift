@@ -85,7 +85,7 @@ struct ProductShareTests {
 ///
 ///     PULSE_PRODUCT_SHARE_PREVIEW=/tmp/share swift test --filter ProductShareRenderTests
 ///
-/// writes `share-<language>-<appearance>.png`. Nothing is checked, and
+/// writes `share-<split>-<language>-<appearance>.png`. Nothing is checked, and
 /// without the variable the test is skipped.
 @MainActor
 @Suite("Product share render", .serialized)
@@ -110,20 +110,26 @@ struct ProductShareRenderTests {
             ],
             observedAt: now.addingTimeInterval(-120), state: .live, plan: "Max 20x", creditBalance: nil
         )
-        usage.productShare = ProductShare(rows: [
-            ["display_name": "Claude Code", "percent": 94],
-            ["display_name": "Claude Duet", "percent": 6],
-        ], asOf: now)
+        // Two products, as most accounts have; four, the most drawn, with
+        // one too small to round to a whole percent.
+        let splits: [(String, [[String: Any]])] = [
+            ("two", [["display_name": "Claude Code", "percent": 94], ["display_name": "Claude Duet", "percent": 6]]),
+            ("four", [["display_name": "Claude Code", "percent": 61], ["display_name": "Chats", "percent": 22],
+                      ["display_name": "Cowork", "percent": 12], ["display_name": "Claude Duet", "percent": 0.4]]),
+        ]
 
-        for language in [AppLanguage.chineseSimplified, .english] {
-            LocalizationSource.use(language)
-            for dark in [false, true] {
-                let view = AccountLiveUsageGroup(account: account, store: store, settings: settings, reading: usage)
-                    .frame(width: 520)
-                    .padding(20)
-                    .background(Color(nsColor: .windowBackgroundColor))
-                let name = "share-\(language == .english ? "en" : "zh")-\(dark ? "dark" : "light").png"
-                try write(view, appearance: NSAppearance(named: dark ? .darkAqua : .aqua)!, to: folder.appendingPathComponent(name))
+        for (split, rows) in splits {
+            usage.productShare = ProductShare(rows: rows, asOf: now)
+            for language in [AppLanguage.chineseSimplified, .english] {
+                LocalizationSource.use(language)
+                for dark in [false, true] {
+                    let view = AccountLiveUsageGroup(account: account, store: store, settings: settings, reading: usage)
+                        .frame(width: 520)
+                        .padding(20)
+                        .background(Color(nsColor: .windowBackgroundColor))
+                    let name = "share-\(split)-\(language == .english ? "en" : "zh")-\(dark ? "dark" : "light").png"
+                    try write(view, appearance: NSAppearance(named: dark ? .darkAqua : .aqua)!, to: folder.appendingPathComponent(name))
+                }
             }
         }
     }

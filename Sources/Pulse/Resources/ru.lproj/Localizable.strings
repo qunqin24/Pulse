@@ -45,7 +45,7 @@
 "Copy diagnostics" = "Скопировать диагностику";
 "Not recorded" = "Не записано";
 "Read cached usage" = "Расход из кэша";
-"Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials." = "Выводит сохранённые показания Pulse, а не исходный ответ сервиса, не обращаясь к сервисам и учётным данным.";
+"Prints Pulse's saved readings without fetching or opening credentials." = "Выводит сохранённые показания Pulse, не обращаясь к сервисам и учётным данным.";
 "Copy command" = "Скопировать команду";
 "Developer kit" = "Набор для разработчиков";
 "Raycast extension, tmux and shell status, and a sketchybar plugin." = "Расширение для Raycast, строка состояния для tmux и оболочки, плагин для sketchybar.";
@@ -56,7 +56,7 @@
 "Opens this account's settings in the installed Pulse app." = "Открывает настройки этого аккаунта в установленном Pulse.";
 "Copy link" = "Скопировать ссылку";
 "Open from terminal" = "Открыть из терминала";
-"Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check." = "Чтобы кэш обновлялся, Pulse должен оставаться запущенным. У данных всегда указан их возраст; старые данные не заменяют свежую проверку.";
+"Keep Pulse running to update the cache. Every reading includes its age." = "Чтобы кэш обновлялся, Pulse должен оставаться запущенным. У данных всегда указан их возраст.";
 "Integration files weren't found. Open the installation guide." = "Файлы интеграции не найдены. Откройте руководство по установке.";
 "Export" = "Экспортировать";
 "Pulse Integrations already exists here. Choose another folder." = "Здесь уже есть папка «Pulse Integrations». Выберите другую папку.";
@@ -167,7 +167,7 @@
 "Loading…" = "Загрузка…";
 "No reading" = "Нет данных";
 "Share of this week's usage" = "Доли продуктов в использовании за неделю";
-"As Anthropic reports it. Together the shares make up the whole week; they are not shares of the limit." = "Так сообщает Anthropic. Вместе доли составляют всё использование за неделю; это не доли лимита.";
+"As Anthropic reports it. Together the shares make up the whole week." = "Так сообщает Anthropic. Вместе доли составляют всё использование за неделю.";
 "Refreshing…" = "Обновление…";
 "Refresh usage" = "Обновить данные";
 "Activate to refresh usage." = "Активируйте, чтобы обновить данные.";
@@ -337,7 +337,7 @@
 "%@ · up to date" = "%@ · последняя версия";
 "Update to %@" = "Обновить до %@";
 "Check automatically" = "Проверять автоматически";
-"Every two hours. Updates are offered, never installed on their own." = "Раз в два часа. Обновления только предлагаются и не устанавливаются сами.";
+"Checks every two hours." = "Проверка раз в два часа.";
 "Couldn't reach the update feed." = "Не удалось подключиться к серверу обновлений.";
 "Uses the key you entered." = "Использует введённый ключ.";
 "API key" = "Ключ API";
@@ -708,7 +708,7 @@
 "Plan credits, a top-up pack and dedicated credits are spent separately. The total can look ample while one of them is nearly gone." = "Кредиты тарифа, пакет пополнения и целевые кредиты расходуются отдельно. Общий остаток может выглядеть большим, хотя одна из частей почти исчерпана.";
 "%@: %@ credits expire" = "Из них к %1$@ сгорит %2$@";
 "All expire %@" = "Всё сгорит к %@";
-"All expire from %@, in %@ lots" = "Сгорит частями с %1$@";
+"All expire from %@, in %@ lots" = "Всё сгорит частями с %1$@ (частей: %2$@)";
 "From %@: %@ credits expire in turn" = "Из них с %1$@ сгорит частями %2$@";
 "Sign in to Qoder in a browser to see usage." = "Войдите в Qoder в браузере, чтобы видеть расход.";
 "Qoder's saved session expired. Sign in again in your browser." = "Сохранённый сеанс Qoder истёк. Войдите снова в браузере.";
@@ -865,16 +865,17 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "Запускает Bailian CLI (bl) с сохранённым в нём входом. Pulse не читает и не хранит его учётные данные.";
 "Uses the login the Bailian CLI already saved." = "Использует вход, уже сохранённый Bailian CLI.";
 /* WorkBuddy */
-"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Не требуется, пока приложение WorkBuddy открыто и в нём выполнен вход. Скопировано из браузера. Чтобы вставить вручную, скопируйте заголовок Cookie запроса к www.workbuddy.cn, а после него — заголовок User-Agent того же запроса. Хранится в зашифрованном виде на этом Mac.";
+"Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac." = "Не требуется, пока приложение WorkBuddy открыто и в нём выполнен вход. При ручной вставке добавьте после Cookie заголовок User-Agent того же запроса. Хранится в зашифрованном виде на этом Mac.";
 "Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "Пока приложение WorkBuddy открыто, данные запрашиваются через него. Иначе используется сеанс браузера, импортированный в настройках; при импорте может появиться запрос доступа к связке ключей браузера.";
-"The WorkBuddy app, or a browser session" = "Приложение WorkBuddy или сеанс браузера";
-"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "Пока приложение открыто, запрос выполняется от его учётной записи. Иначе используется сеанс, считанный из браузера ниже.";
+"Asks the WorkBuddy app while it is open, else uses the browser session." = "Пока приложение WorkBuddy открыто, данные запрашиваются через него, иначе используется сеанс браузера.";
+"Asks only the WorkBuddy app, with its own sign-in, while it is open." = "Данные запрашиваются только через приложение WorkBuddy, от его учётной записи; приложение должно быть открыто.";
+"Open the service's app to see usage." = "Откройте приложение сервиса, чтобы видеть расход.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "По нажатию «Считать» берёт вход на open-design.ai из браузера, а иначе — вход, сохранённый приложением Open Design в ~/.amr. И то и другое отправляется только на open-design.ai.";
 /* Nous Portal */
 "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt." = "Читает данные входа в Nous Portal, которые Hermes Agent сохранил в ~/.hermes. Доступ к связке ключей не запрашивается.";
 "Hermes Agent's login" = "Вход через Hermes Agent";
-"Uses the login Hermes Agent already saved. Pulse never renews it." = "Использует вход, уже сохранённый Hermes Agent. Pulse никогда его не продлевает.";
+"Uses the login Hermes Agent already saved." = "Использует вход, уже сохранённый Hermes Agent.";
 
 /* Hugging Face */
 "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt." = "Использует токен, введённый в настройках, или читает токен, который hf auth login сохранил в ~/.cache/huggingface. Доступ к связке ключей не запрашивается.";
@@ -934,7 +935,7 @@
 "Overview" = "Обзор";
 "Updated just now" = "Обновлено только что";
 "Updated %@" = "Обновлено %@";
-"Estimated from token counts at API prices — not your subscription bill." = "Оценка по числу токенов и ценам API, а не счёт за подписку.";
+"Estimated from token counts at API prices." = "Оценка по числу токенов и ценам API.";
 "Reading local records…" = "Чтение локальных записей…";
 "Usage credits" = "Кредиты";
 "%@ remaining" = "Осталось %@";
@@ -955,7 +956,8 @@
 "Last started" = "Последний запуск";
 "Use at your own risk" = "Используйте на свой риск";
 "I understand the risk, turn it on" = "Я понимаю риск, включить";
-"This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that." = "Это не функция Anthropic или OpenAI. Автоматический запуск периодов может быть расценён как обход лимитов и привести к ограничению или блокировке аккаунта. Pulse лишь отправляет одно короткое сообщение через инструмент, в котором вы уже выполнили вход, и не несёт ответственности за последствия для вашего аккаунта. Включайте функцию, только если вы с этим согласны.";
+"This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account." = "Это не функция Anthropic. Автоматический запуск окон может считаться обходом лимитов, и аккаунт могут ограничить или заблокировать. Pulse отправляет одно короткое сообщение через Claude Code и не отвечает за последствия для аккаунта.";
+"This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account." = "Это не функция OpenAI. Автоматический запуск окон может считаться обходом лимитов, и аккаунт могут ограничить или заблокировать. Pulse отправляет одно короткое сообщение через Codex и не отвечает за последствия для аккаунта.";
 "Not started yet" = "Ещё не запускался";
 "%@ · the command-line tool was not found" = "%@ · инструмент командной строки не найден";
 "%@ · it did not go through; check the tool is signed in" = "%@ · отправить не удалось; проверьте, выполнен ли вход в инструменте";
@@ -998,7 +1000,7 @@
 "Quota amounts" = "Объём квоты";
 "Today, 7 days and 31 days" = "Сегодня, 7 и 31 день";
 "31-day chart" = "График за 31 день";
-"Needs Token spend on." = "Нужно включить «Расход токенов».";
+"Needs Token spend on." = "Нужно включить «Читать локальные записи о расходе».";
 "Asks Codex's app server on every refresh." = "Спрашивает app server Codex при каждом обновлении.";
 "Turn on Today, 7 days and 31 days under Card contents to see the request log on the card." = "Включите «Сегодня, 7 и 31 день» в «Содержимом карточки», чтобы видеть журнал запросов на карточке.";
 "≈ %@ tok/s · %@" = "≈ %@ ток/с · %@";
@@ -1039,6 +1041,7 @@
 
 "Period" = "Период";
 "Service status" = "Статус сервиса";
+"Current status" = "Текущее состояние";
 "Operational" = "Работает нормально";
 "Degraded performance" = "Снижена производительность";
 "Partial outage" = "Частичный сбой";
@@ -1360,9 +1363,9 @@
 "Asks Cursor with the account you signed in to." = "Запрашивает Cursor с аккаунтом, в который вы вошли.";
 
 /* Model prices you set (2026-12-02) */
-"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "По журналам %@ на этом Mac и опубликованным ценам API. У вас подписка, так что это не списанная сумма.";
+"From this Mac's %@ logs, priced at published API rates." = "По журналам %@ на этом Mac и опубликованным ценам API.";
 "Read from local records and exports, priced at published API rates." = "Данные из локальных записей и экспортированных файлов по опубликованным ценам API.";
-"Usage records, estimated at published API rates—not an actual bill." = "Оценка по записям о расходе и опубликованным ценам API — не реальный счёт.";
+"Usage records, estimated at published API rates—not an actual bill." = "Оценка по записям о расходе и опубликованным ценам API.";
 "Some models use prices you set." = "Для некоторых моделей используются заданные вами цены.";
 "Price" = "Цена";
 "Set a price…" = "Задать цену…";

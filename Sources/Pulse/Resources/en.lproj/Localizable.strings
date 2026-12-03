@@ -12,7 +12,7 @@
 "General" = "General";
 "Appearance" = "Appearance";
 "Rings and figures" = "Rings and figures";
-"Position and behavior" = "Position and behavior";
+"Position and behavior" = "Position and behaviour";
 "Network and refresh" = "Network and refresh";
 "Figures" = "Figures";
 "Rings" = "Rings";
@@ -45,7 +45,7 @@
 "Copy diagnostics" = "Copy diagnostics";
 "Not recorded" = "Not recorded";
 "Read cached usage" = "Read cached usage";
-"Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials." = "Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials.";
+"Prints Pulse's saved readings without fetching or opening credentials." = "Prints Pulse's saved readings without fetching or opening credentials.";
 "Copy command" = "Copy command";
 "Developer kit" = "Developer kit";
 "Raycast extension, tmux and shell status, and a sketchybar plugin." = "Raycast extension, tmux and shell status, and a sketchybar plugin.";
@@ -56,7 +56,7 @@
 "Opens this account's settings in the installed Pulse app." = "Opens this account's settings in the installed Pulse app.";
 "Copy link" = "Copy link";
 "Open from terminal" = "Open from terminal";
-"Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check." = "Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check.";
+"Keep Pulse running to update the cache. Every reading includes its age." = "Keep Pulse running to update the cache. Every reading includes its age.";
 "Integration files weren't found. Open the installation guide." = "Integration files weren't found. Open the installation guide.";
 "Export" = "Export";
 "Pulse Integrations already exists here. Choose another folder." = "Pulse Integrations already exists here. Choose another folder.";
@@ -167,7 +167,7 @@
 "Loading…" = "Loading…";
 "No reading" = "No reading";
 "Share of this week's usage" = "Share of this week's usage";
-"As Anthropic reports it. Together the shares make up the whole week; they are not shares of the limit." = "As Anthropic reports it. Together the shares make up the whole week; they are not shares of the limit.";
+"As Anthropic reports it. Together the shares make up the whole week." = "As Anthropic reports it. Together the shares make up the whole week.";
 "Refreshing…" = "Refreshing…";
 "Refresh usage" = "Refresh usage";
 "Activate to refresh usage." = "Activate to refresh usage.";
@@ -337,7 +337,7 @@
 "%@ · up to date" = "%@ · up to date";
 "Update to %@" = "Update to %@";
 "Check automatically" = "Check automatically";
-"Every two hours. Updates are offered, never installed on their own." = "Every two hours. Updates are offered, never installed on their own.";
+"Checks every two hours." = "Checks every two hours.";
 "Couldn't reach the update feed." = "Couldn't reach the update feed.";
 "Uses the key you entered." = "Uses the key you entered.";
 "API key" = "API key";
@@ -738,7 +738,7 @@
 "Found" = "Found";
 "From pulse-extension.json. Pulse saves this extension's settings under it." = "From pulse-extension.json. Pulse saves this extension's settings under it.";
 "How to write an extension" = "How to write an extension";
-"Id" = "Id";
+"Id" = "ID";
 "Its id must be lowercase letters, digits, dots, dashes or underscores, 64 at most." = "Its id must be lowercase letters, digits, dots, dashes or underscores, 64 at most.";
 "Its name is empty." = "Its name is empty.";
 "Its program has to be inside its own folder." = "Its program has to be inside its own folder.";
@@ -865,16 +865,17 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials.";
 "Uses the login the Bailian CLI already saved." = "Uses the login the Bailian CLI already saved.";
 /* WorkBuddy */
-"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac.";
+"Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac." = "Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac.";
 "Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access.";
-"The WorkBuddy app, or a browser session" = "The WorkBuddy app, or a browser session";
-"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used.";
+"Asks the WorkBuddy app while it is open, else uses the browser session." = "Asks the WorkBuddy app while it is open, else uses the browser session.";
+"Asks only the WorkBuddy app, with its own sign-in, while it is open." = "Asks only the WorkBuddy app, with its own sign-in, while it is open.";
+"Open the service's app to see usage." = "Open the service's app to see usage.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai.";
 /* Nous Portal */
 "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt." = "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt.";
 "Hermes Agent's login" = "Hermes Agent's login";
-"Uses the login Hermes Agent already saved. Pulse never renews it." = "Uses the login Hermes Agent already saved. Pulse never renews it.";
+"Uses the login Hermes Agent already saved." = "Uses the login Hermes Agent already saved.";
 
 /* Hugging Face */
 "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt." = "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt.";
@@ -934,7 +935,7 @@
 "Overview" = "Overview";
 "Updated just now" = "Updated just now";
 "Updated %@" = "Updated %@";
-"Estimated from token counts at API prices — not your subscription bill." = "Estimated from token counts at API prices — not your subscription bill.";
+"Estimated from token counts at API prices." = "Estimated from token counts at API prices.";
 "Reading local records…" = "Reading local records…";
 "Usage credits" = "Credits";
 "%@ remaining" = "%@ remaining";
@@ -955,7 +956,8 @@
 "Last started" = "Last started";
 "Use at your own risk" = "Use at your own risk";
 "I understand the risk, turn it on" = "I understand the risk, turn it on";
-"This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that." = "This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that.";
+"This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account." = "This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account.";
+"This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account." = "This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account.";
 "Not started yet" = "Not started yet";
 "%@ · the command-line tool was not found" = "%@ · the command-line tool was not found";
 "%@ · it did not go through; check the tool is signed in" = "%@ · it did not go through; check the tool is signed in";
@@ -970,7 +972,7 @@
 "From %@, for the whole account." = "From %@, for the whole account.";
 "Adds the plan and when the figures were read." = "Adds the plan and when the figures were read.";
 "Adds the plan, when the figures were read and the account's usage over the last month." = "Adds the plan, when the figures were read and the account's usage over the last month.";
-"Adds the plan, when the figures were read and, with Token spend on, this Mac's recent activity." = "Adds the plan, when the figures were read and, with Token spend on, this Mac's recent activity.";
+"Adds the plan, when the figures were read and, with Token spend on, this Mac's recent activity." = "Adds the plan, when the figures were read and, with “Read local usage records” on, this Mac's recent activity.";
 "Estimated value %@ · %@ used" = "Estimated value %@ · %@ used";
 "Cache hit rate" = "Cache hit rate";
 "Models" = "Models";
@@ -998,7 +1000,7 @@
 "Quota amounts" = "Quota amounts";
 "Today, 7 days and 31 days" = "Today, 7 days and 31 days";
 "31-day chart" = "31-day chart";
-"Needs Token spend on." = "Needs Token spend on.";
+"Needs Token spend on." = "Needs “Read local usage records” on.";
 "Asks Codex's app server on every refresh." = "Asks Codex's app server on every refresh.";
 "Turn on Today, 7 days and 31 days under Card contents to see the request log on the card." = "Turn on Today, 7 days and 31 days under Card contents to see the request log on the card.";
 "≈ %@ tok/s · %@" = "≈ %@ tok/s · %@";
@@ -1039,6 +1041,7 @@
 
 "Period" = "Period";
 "Service status" = "Service status";
+"Current status" = "Current status";
 "Operational" = "Operational";
 "Degraded performance" = "Degraded performance";
 "Partial outage" = "Partial outage";
@@ -1107,7 +1110,7 @@
 "You paid" = "You paid";
 "You used" = "You used";
 "Where the money went" = "Where the money went";
-"The cache took off the API price" = "The cache took off the API price";
+"The cache took off the API price" = "API cost saved by the cache";
 "Estimated at each model's published API price. The plan price is the one you typed in Pulse." = "Estimated at each model's published API price. The plan price is the one you typed in Pulse.";
 "Figures are to date, and the plan price is prorated by the days so far." = "Figures are to date, and the plan price is prorated by the days so far.";
 "That was" = "That was";
@@ -1138,7 +1141,7 @@
 "When a recap is ready" = "When a recap is ready";
 "Last month's recap, at the start of the month. Needs Token spend reading." = "Last month's recap, at the start of the month. Needs “Read local usage records”.";
 "Your %@ recap is ready" = "Your %@ recap is ready";
-"The recap needs Token spend" = "The recap needs Token spend";
+"The recap needs Token spend" = "The recap needs “Read local usage records”";
 "Turn on Token spend reading to build it." = "Turn on “Read local usage records” to build it.";
 "Open Token spend" = "Open Token spend";
 "The records could not be read." = "The records could not be read.";
@@ -1360,9 +1363,9 @@
 "Asks Cursor with the account you signed in to." = "Asks Cursor with the account you signed in to.";
 
 /* Model prices you set (2026-12-02) */
-"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge.";
+"From this Mac's %@ logs, priced at published API rates." = "From this Mac's %@ logs, priced at published API rates.";
 "Read from local records and exports, priced at published API rates." = "Read from local records and exports, priced at published API rates.";
-"Usage records, estimated at published API rates—not an actual bill." = "Usage records, estimated at published API rates—not an actual bill.";
+"Usage records, estimated at published API rates—not an actual bill." = "Usage records, estimated at published API rates.";
 "Some models use prices you set." = "Some models use prices you set.";
 "Price" = "Price";
 "Set a price…" = "Set a price…";

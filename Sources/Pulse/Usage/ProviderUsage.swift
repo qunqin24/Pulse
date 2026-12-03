@@ -762,6 +762,9 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
         /// and no browser session has been read to ask without it. Not
         /// missing setup: a banked reading stands in until the app is back.
         case localAppClosed
+        /// The route is pinned to its own app, and the app is not running.
+        /// A banked reading stands in, as for `localAppClosed`.
+        case localAppNotRunning
         /// What its own app keeps on this Mac is there, but the app marked the
         /// figures unknown or failed instead of writing them. Not a quota
         /// without a size (`noLimitsReported`): nothing was stated at all.
@@ -836,6 +839,7 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .localLoginExpired: .localized("The saved login has expired. Sign in again with the service's own app or tool.")
             case .localAppMissing: .localized("Nothing saved on this Mac yet. Open the service's app once, then retry.")
             case .localAppClosed: .localized("Open the service's app, or read a browser session in Settings.")
+            case .localAppNotRunning: .localized("Open the service's app to see usage.")
             case .localQuotaUnsaved: .localized("The app didn't save a quota Pulse can read on this Mac.")
             case .noPlan: .localized("This account has no plan with usage limits.")
             }

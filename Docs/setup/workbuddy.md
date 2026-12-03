@@ -15,6 +15,14 @@ A WorkBuddy account, signed in to the WorkBuddy desktop app, or to a browser at 
 
 While the app is open, Pulse asks it for your credits, and the app answers with its own sign-in. Nothing needs to be read from a browser, and nothing expires. When the app is closed, Pulse uses the browser session below if you have read one; otherwise it keeps showing the last reading, marked as out of date.
 
+## Choosing where Pulse reads from
+
+**Settings → WorkBuddy → Read usage from** has three choices:
+
+- **Automatic** (the default): the app while it is open, else the browser session.
+- **Desktop app**: only the app. While it is closed, Pulse keeps the last reading and offers a button to open WorkBuddy.
+- **Browser session**: only the session read from your browser. Pulse does not connect to the app.
+
 ## With a browser session
 
 Use this when the WorkBuddy app is not on this Mac, or so Pulse can still check your credits while the app is closed. A browser session you don't use on the website expires within a day or two; read it again when Pulse says so.
@@ -43,6 +51,7 @@ Pulse can't tell which version these browsers identify as, so paste the session 
 |---|---|
 | No session found. Sign in at workbuddy.cn first. | The browser has no WorkBuddy session. Sign in, then click **Read** again. |
 | Open the service's app, or read a browser session in Settings. | The WorkBuddy app is closed and no browser session has been read. Open the app, or click **Read** under **Read from browser**. If Pulse had a reading before, it keeps showing it, marked as out of date. |
+| Open the service's app to see usage. | **Read usage from** is set to **Desktop app**, and WorkBuddy is closed. Open it, or choose **Automatic**. |
 | Sign in with this service's own app or command-line tool first. | The WorkBuddy app is open but signed out. Sign in to it, or read a browser session. |
 | The browser session expired. Sign in on the website, then read it again in Settings. | Sign in again in the same browser, then click **Read** again. If you use a browser other than Chrome, Edge, Safari or Firefox, paste the session with its User-Agent as above. |
 | The service didn't respond. / Checking too often — easing off. / The service returned an error. | A temporary network or server problem. Wait a moment and try again. |

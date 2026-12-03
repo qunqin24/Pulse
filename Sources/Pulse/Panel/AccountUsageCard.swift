@@ -363,7 +363,7 @@ struct AccountUsageCard: View {
                 // the one history here that is a bill rather than an estimate.
                 Text(localized: "From \(provider.displayName)'s request log for the whole account — every machine and every app that uses it — with what each request was charged. The log keeps 30 days.")
             } else {
-                Text(localized: "From this Mac's \(provider.displayName) logs, priced at published API rates. You are on a subscription, so this is not a charge.")
+                Text(localized: "From this Mac's \(provider.displayName) logs, priced at published API rates.")
             }
 
             if !ledger.unpricedModels.isEmpty, ledger.origin == .localTranscripts {

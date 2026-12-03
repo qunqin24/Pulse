@@ -10,7 +10,7 @@ Claude Code's weekly limit resets at a fixed hour whatever anybody does, so only
 
 ## It is not the providers' feature
 
-Off by default, per provider, in the account's pane (**Start windows automatically**). Switching it on shows a confirmation that says, in every language Pulse ships, that this is not a feature of Anthropic or OpenAI, may be treated as getting around usage limits, could get the account restricted or suspended, and that Pulse is not responsible for what happens to the account. It turns on only from that confirmation's **I understand the risk, turn it on**.
+Off by default, per provider, in the account's pane (**Start windows automatically**). Switching it on shows a confirmation that says, in every language Pulse ships, that this is not a feature of the provider's company (Anthropic on Claude Code's pane, OpenAI on Codex's; both named at once until 2026-12-03), may be treated as getting around usage limits, could get the account restricted or suspended, and that Pulse is not responsible for what happens to the account. It turns on only from that confirmation's **I understand the risk, turn it on**.
 
 It is also the one place Pulse acts rather than reads. It holds no credential for it: it runs the provider's own command-line tool, which sends as whoever that tool is signed in as — hence the first account of each provider only.
 

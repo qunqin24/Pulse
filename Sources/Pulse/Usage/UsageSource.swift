@@ -72,6 +72,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case .codex, .volcengine, .devin: [.automatic, .endpoint, .tooling]
         case .openCodeGo, .deepSeek: [.automatic, .apiKey, .browserSession]
         case .openDesign: [.automatic, .browserSession, .desktopApp]
+        case .workBuddy: [.automatic, .desktopApp, .browserSession]
         case .jetBrainsAI: [.automatic, .desktopApp, .pulseSignIn]
         case .glmCoding, .commandCode, .codebuff, .huggingFace, .kiloCode: [.automatic, .apiKey, .savedLogin]
         case .grokBot: [.automatic, .pulseSignIn, .savedLogin]
@@ -138,6 +139,10 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
             return .localized("Uses the key when it answers, else the console session.")
         case (.automatic, .openDesign):
             return .localized("Uses the browser session, else the login the Open Design app saved.")
+        case (.automatic, .workBuddy):
+            return .localized("Asks the WorkBuddy app while it is open, else uses the browser session.")
+        case (.desktopApp, .workBuddy):
+            return .localized("Asks only the WorkBuddy app, with its own sign-in, while it is open.")
         case (.automatic, .jetBrainsAI):
             return .localized("Reads the quota the IDE saved, else asks JetBrains once you sign in.")
         case (.automatic, .grokBot):

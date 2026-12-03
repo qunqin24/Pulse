@@ -58,11 +58,7 @@ extension ProviderProfile {
             .localized("Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access.")
         },
         keySubtitle: {
-            .localized("Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac.")
-        },
-        soleRoute: {
-            (String.localized("The WorkBuddy app, or a browser session"),
-             String.localized("While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used."))
+            .localized("Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac.")
         },
         sendsBrowserUserAgent: true,
         asksItsApp: true,
@@ -159,6 +155,10 @@ enum WorkBuddyUsageService {
     /// is the answer when there is no session to fall back on. A closed app
     /// with no session is `.localAppClosed`, which lets the last reading stand
     /// in, so a reader who only uses the app keeps it while the app is shut.
+    ///
+    /// **Pinned in Settings, only that route is asked**, and its failure is
+    /// its own: `.desktopApp` never sends the session, and a closed app is
+    /// `.localAppNotRunning`; `.browserSession` never connects to the app.
     static func fetch(
         _ context: ProfileContext,
         session: URLSession? = nil,
@@ -166,6 +166,26 @@ enum WorkBuddyUsageService {
         desktop: Desktop = { await WorkBuddyDesktop.open() },
         now: Date = Date()
     ) async -> ProviderUsage {
+        switch context.source {
+        case .browserSession:
+            guard let credential = context.trimmedCredential.flatMap(credential(from:)) else {
+                return context.unavailable(.sessionMissing).recording(.webSession)
+            }
+            return await fetchWithSession(credential, context: context, session: session, userAgents: userAgents,
+                                          now: now).recording(.webSession)
+        case .desktopApp:
+            let reason: ProviderUsage.Unavailability
+            switch await fetchFromApp(desktop: desktop, context: context, now: now) {
+            case .success(let usage): return usage.recording(.desktopSession)
+            case .failure(.notRunning): reason = .localAppNotRunning
+            case .failure(.notSignedIn): reason = .localLoginMissing
+            case .failure(.failed(let failure)): reason = failure
+            }
+            return context.unavailable(reason).recording(.desktopSession)
+        default:
+            break
+        }
+
         var attempts: [ConnectionDiagnostic.Attempt] = []
         var desktopReason: ProviderUsage.Unavailability?
         switch await fetchFromApp(desktop: desktop, context: context, now: now) {

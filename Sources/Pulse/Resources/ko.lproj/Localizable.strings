@@ -45,7 +45,7 @@
 "Copy diagnostics" = "진단 정보 복사";
 "Not recorded" = "기록 없음";
 "Read cached usage" = "캐시된 사용량 읽기";
-"Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials." = "Pulse가 저장한 읽기 결과를 출력하며, 제공업체의 원본 응답이 아닙니다. 요청을 보내거나 인증 정보를 열지 않습니다.";
+"Prints Pulse's saved readings without fetching or opening credentials." = "Pulse가 저장한 읽기 결과를 출력합니다. 요청을 보내거나 인증 정보를 열지 않습니다.";
 "Copy command" = "명령 복사";
 "Developer kit" = "개발자 키트";
 "Raycast extension, tmux and shell status, and a sketchybar plugin." = "Raycast 확장, tmux 및 셸 상태 표시, sketchybar 플러그인이 들어 있습니다.";
@@ -56,7 +56,7 @@
 "Opens this account's settings in the installed Pulse app." = "설치된 Pulse에서 이 계정의 설정을 바로 엽니다.";
 "Copy link" = "링크 복사";
 "Open from terminal" = "터미널에서 열기";
-"Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check." = "캐시를 갱신하려면 Pulse를 계속 실행해 두십시오. 모든 값에는 시각이 함께 표시되며, 오래된 값은 실시간 확인이 아닙니다.";
+"Keep Pulse running to update the cache. Every reading includes its age." = "캐시를 갱신하려면 Pulse를 계속 실행해 두십시오. 모든 값에는 시각이 함께 표시됩니다.";
 "Integration files weren't found. Open the installation guide." = "연동 파일을 찾을 수 없습니다. 설치 안내를 열어 보십시오.";
 "Export" = "내보내기";
 "Pulse Integrations already exists here. Choose another folder." = "이 위치에는 이미 Pulse Integrations가 있습니다. 다른 폴더를 선택하십시오.";
@@ -167,7 +167,7 @@
 "Loading…" = "읽는 중…";
 "No reading" = "데이터 없음";
 "Share of this week's usage" = "이번 주 사용량의 제품별 비율";
-"As Anthropic reports it. Together the shares make up the whole week; they are not shares of the limit." = "Anthropic이 알려 주는 비율입니다. 모두 합하면 이번 주 사용량 전체이며, 한도에 대한 비율이 아닙니다.";
+"As Anthropic reports it. Together the shares make up the whole week." = "Anthropic이 알려 주는 비율입니다. 모두 합하면 이번 주 사용량 전체입니다.";
 "Refreshing…" = "새로 고치는 중…";
 "Refresh usage" = "사용량 새로 고치기";
 "Activate to refresh usage." = "누르면 사용량을 새로 고칩니다.";
@@ -337,7 +337,7 @@
 "%@ · up to date" = "%@ · 최신 버전";
 "Update to %@" = "%@(으)로 업데이트";
 "Check automatically" = "자동으로 확인";
-"Every two hours. Updates are offered, never installed on their own." = "두 시간마다 확인합니다. 알려 주기만 하고 임의로 설치하지 않습니다.";
+"Checks every two hours." = "두 시간마다 확인합니다.";
 "Couldn't reach the update feed." = "업데이트 피드에 접속하지 못했습니다.";
 "Uses the key you entered." = "입력한 키를 씁니다.";
 "API key" = "API 키";
@@ -659,7 +659,7 @@
 "Enable a service in its settings to start monitoring." = "설정에서 제공업체를 켜면 모니터링합니다.";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "키체인 또는 인증 정보 파일에서 Claude Code의 로그인을 읽습니다. Claude 데스크탑의 쿠키 저장소를 포함해 키체인 접근 권한을 요청할 수 있습니다.";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "~/.codex/auth.json을 읽으며 저장된 로그인으로 codex app-server를 실행할 수 있습니다. Pulse는 키체인 접근 권한을 요청하지 않습니다.";
-"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "실행 중인 편집기의 로컬 언어 서버에서 사용량과 연결 토큰을 읽거나, 저장된 로그인으로 agy CLI를 실행합니다. Pulse는 키체인 접근 권한을 요청하지 않습니다.";
+"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "실행 중인 편집기의 로컬 언어 서버와 연결 토큰을 가져오거나, 저장된 로그인 정보로 agy CLI를 실행합니다. Pulse는 키체인 접근 권한을 요청하지 않습니다.";
 "Reads the login saved in Cursor's local database. No Keychain prompt." = "Cursor의 로컬 데이터베이스에 저장된 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
 "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "설정에서 로그인한 Cursor 계정을 사용합니다. 없으면 Cursor 편집기가 저장한 로그인을 읽습니다.";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "~/.grok/auth.json에 저장된 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
@@ -865,16 +865,17 @@
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "저장된 로그인으로 Bailian CLI(bl)를 실행합니다. Pulse는 그 자격 증명을 읽거나 저장하지 않습니다.";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI가 이미 저장해 둔 로그인을 씁니다.";
 /* WorkBuddy */
-"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "WorkBuddy 앱이 열려 있고 로그인되어 있으면 입력하지 않아도 됩니다. 브라우저에서 복사한 값입니다. 직접 붙여 넣으려면 www.workbuddy.cn으로 보낸 요청의 Cookie 헤더를 복사하고, 그 뒤에 같은 요청의 User-Agent 헤더를 이어 붙이세요. 이 Mac에 암호화되어 저장됩니다.";
+"Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac." = "WorkBuddy 앱이 열려 있고 로그인되어 있으면 입력하지 않아도 됩니다. 직접 붙여 넣을 때는 Cookie 뒤에 같은 요청의 User-Agent를 이어 붙이십시오. 이 Mac에 암호화되어 저장됩니다.";
 "Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "WorkBuddy 앱이 열려 있으면 앱에 조회합니다. 그렇지 않으면 설정에서 가져온 브라우저 로그인 세션을 사용하며, 가져올 때 브라우저의 키체인 접근 권한을 요청할 수 있습니다.";
-"The WorkBuddy app, or a browser session" = "WorkBuddy 앱 또는 브라우저 세션";
-"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "앱이 열려 있으면 앱 자체의 로그인으로 조회합니다. 그렇지 않으면 아래에서 브라우저로부터 읽은 세션을 씁니다.";
+"Asks the WorkBuddy app while it is open, else uses the browser session." = "WorkBuddy 앱이 열려 있으면 앱에 조회하고, 열려 있지 않으면 브라우저 세션을 씁니다.";
+"Asks only the WorkBuddy app, with its own sign-in, while it is open." = "WorkBuddy 앱에만 앱 자체의 로그인으로 조회합니다. 앱이 열려 있어야 합니다.";
+"Open the service's app to see usage." = "사용량을 보려면 해당 제공업체 앱을 여십시오.";
 /* Open Design */
 "Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "읽기를 누르면 브라우저에서 open-design.ai 로그인을 읽고, 없으면 Open Design 앱이 ~/.amr에 저장한 로그인을 읽습니다. 어느 쪽이든 open-design.ai에만 보냅니다.";
 /* Nous Portal */
 "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt." = "Hermes Agent가 ~/.hermes에 저장한 Nous Portal 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
 "Hermes Agent's login" = "Hermes Agent 로그인";
-"Uses the login Hermes Agent already saved. Pulse never renews it." = "Hermes Agent가 이미 저장해 둔 로그인을 사용합니다. Pulse는 이 로그인을 갱신하지 않습니다.";
+"Uses the login Hermes Agent already saved." = "Hermes Agent가 이미 저장해 둔 로그인을 사용합니다.";
 
 /* Hugging Face */
 "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt." = "설정에 입력한 토큰을 사용하거나 hf auth login이 ~/.cache/huggingface에 저장한 토큰을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
@@ -934,7 +935,7 @@
 "Overview" = "개요";
 "Updated just now" = "방금 업데이트됨";
 "Updated %@" = "%@ 업데이트됨";
-"Estimated from token counts at API prices — not your subscription bill." = "토큰 사용량을 API 가격으로 추정한 값이며 구독 청구액이 아닙니다.";
+"Estimated from token counts at API prices." = "토큰 사용량을 API 가격으로 추정한 값입니다.";
 "Reading local records…" = "로컬 기록을 읽는 중…";
 "Usage credits" = "크레딧";
 "%@ remaining" = "%@ 남음";
@@ -955,7 +956,8 @@
 "Last started" = "마지막 자동 시작";
 "Use at your own risk" = "본인 책임하에 사용하십시오";
 "I understand the risk, turn it on" = "위험을 이해하고 켜기";
-"This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that." = "이 기능은 Anthropic이나 OpenAI가 제공하는 기능이 아닙니다. 사용량 창을 자동으로 시작하는 것은 사용 한도 회피로 간주될 수 있으며, 계정이 제한되거나 정지될 수 있습니다. Pulse는 이미 로그인된 도구로 짧은 메시지 한 통을 보낼 뿐이며, 그로 인해 계정에 생기는 어떤 결과에도 책임지지 않습니다. 이를 받아들이는 경우에만 켜십시오.";
+"This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account." = "Anthropic이 제공하는 기능이 아닙니다. 사용 기간을 자동으로 시작하면 사용 한도를 우회하는 것으로 간주되어 계정이 제한되거나 정지될 수 있습니다. Pulse는 Claude Code로 짧은 메시지 하나를 보낼 뿐이며, 계정에 생기는 결과에 책임지지 않습니다.";
+"This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account." = "OpenAI가 제공하는 기능이 아닙니다. 사용 기간을 자동으로 시작하면 사용 한도를 우회하는 것으로 간주되어 계정이 제한되거나 정지될 수 있습니다. Pulse는 Codex로 짧은 메시지 하나를 보낼 뿐이며, 계정에 생기는 결과에 책임지지 않습니다.";
 "Not started yet" = "아직 자동 시작하지 않았습니다";
 "%@ · the command-line tool was not found" = "%@ · 명령줄 도구를 찾을 수 없습니다";
 "%@ · it did not go through; check the tool is signed in" = "%@ · 보내지 못했습니다. 도구에 로그인되어 있는지 확인하십시오";
@@ -998,7 +1000,7 @@
 "Quota amounts" = "한도 수치";
 "Today, 7 days and 31 days" = "오늘·7일·31일";
 "31-day chart" = "31일 차트";
-"Needs Token spend on." = "'토큰 사용량'을 켜야 합니다.";
+"Needs Token spend on." = "‘로컬 사용량 기록 읽기’를 켜야 합니다.";
 "Asks Codex's app server on every refresh." = "새로 고칠 때마다 Codex의 app server에 묻습니다.";
 "Turn on Today, 7 days and 31 days under Card contents to see the request log on the card." = "'카드 내용'에서 '오늘·7일·31일'을 켜면 카드에서 요청 기록을 볼 수 있습니다.";
 "≈ %@ tok/s · %@" = "≈ %@ tok/s · %@";
@@ -1039,6 +1041,7 @@
 
 "Period" = "기간";
 "Service status" = "서비스 상태";
+"Current status" = "현재 상태";
 "Operational" = "정상";
 "Degraded performance" = "성능 저하";
 "Partial outage" = "일부 장애";
@@ -1360,9 +1363,9 @@
 "Asks Cursor with the account you signed in to." = "로그인한 계정으로 Cursor에 묻습니다.";
 
 /* Model prices you set (2026-12-02) */
-"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "이 Mac의 %@ 로그를 공개된 API 요금으로 환산했습니다. 구독 요금제이므로 실제 청구액이 아닙니다.";
+"From this Mac's %@ logs, priced at published API rates." = "이 Mac의 %@ 로그를 공개된 API 요금으로 환산했습니다.";
 "Read from local records and exports, priced at published API rates." = "로컬 기록과 내보낸 파일에서 읽어, 공개된 API 요금으로 환산합니다.";
-"Usage records, estimated at published API rates—not an actual bill." = "사용 기록을 공개된 API 요금으로 추산한 값이며, 실제 청구서가 아닙니다.";
+"Usage records, estimated at published API rates—not an actual bill." = "사용 기록을 공개된 API 요금으로 추산한 금액입니다.";
 "Some models use prices you set." = "일부 모델은 직접 설정한 가격을 씁니다.";
 "Price" = "가격";
 "Set a price…" = "가격 설정…";

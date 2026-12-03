@@ -1,5 +1,5 @@
-"Runs dim usage --json with the CLI's saved login. Pulse does not read or store its credentials." = "透過 dim usage --json 讀取用量，使用 CLI 已儲存的登入。Pulse 不讀取或儲存其憑證。";
-"Uses the login saved by dim auth login." = "使用 dim auth login 儲存的登入。";
+"Runs dim usage --json with the CLI's saved login. Pulse does not read or store its credentials." = "透過 dim usage --json 讀取用量，使用 CLI 已儲存的登入資訊。Pulse 不讀取或儲存其憑證。";
+"Uses the login saved by dim auth login." = "使用 dim auth login 儲存的登入資訊。";
 
 /* Menu bar */
 "Settings…" = "設定…";
@@ -34,8 +34,8 @@
 "No completed check since launch." = "本次啟動後尚未完成檢查。";
 "Checked at" = "檢查時間";
 "Last successful reading" = "最近一次成功讀取";
-"Displayed figures" = "目前數字來源";
-"Showing a saved reading; its original source is retained." = "顯示的是已儲存的讀數，並保留它最初的讀取來源。";
+"Displayed figures" = "目前資料來源";
+"Showing a saved reading; its original source is retained." = "顯示的是已儲存的資料，並保留最初的讀取來源。";
 "Source not recorded" = "未記錄來源";
 "Route checks" = "讀取途徑檢查";
 "Next step" = "下一步";
@@ -45,32 +45,32 @@
 "Copy diagnostics" = "複製診斷資訊";
 "Not recorded" = "尚無記錄";
 "Read cached usage" = "讀取用量快取";
-"Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials." = "輸出 Pulse 已儲存的讀數，不是服務商的原始回覆；不會連網，也不存取憑證。";
+"Prints Pulse's saved readings without fetching or opening credentials." = "輸出 Pulse 已儲存的資料；不會連網，也不存取憑證。";
 "Copy command" = "複製指令";
 "Developer kit" = "開發者整合包";
-"Raycast extension, tmux and shell status, and a sketchybar plugin." = "包含 Raycast 擴充功能、tmux 和終端機裡的狀態顯示，以及 sketchybar 外掛。";
+"Raycast extension, tmux and shell status, and a sketchybar plugin." = "包含 Raycast 擴充功能、tmux 與 shell 狀態指令碼，以及 sketchybar 外掛。";
 "Export integration files…" = "匯出整合檔案…";
 "Installation guide" = "安裝指南";
 "Open an account" = "開啟帳號設定";
 "Account link" = "帳號連結";
-"Opens this account's settings in the installed Pulse app." = "在已安裝的 Pulse 中直接開啟這個帳號的設定。";
+"Opens this account's settings in the installed Pulse app." = "在 Pulse 應用程式中直接開啟這個帳號的設定。";
 "Copy link" = "複製連結";
 "Open from terminal" = "從終端機開啟";
-"Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check." = "讓 Pulse 保持執行才會更新快取。每筆讀數都附有時間，舊讀數不等於即時檢查。";
+"Keep Pulse running to update the cache. Every reading includes its age." = "讓 Pulse 保持執行才會更新快取。每筆資料都附有更新時間。";
 "Integration files weren't found. Open the installation guide." = "找不到整合檔案，請開啟安裝指南。";
 "Export" = "匯出";
-"Pulse Integrations already exists here. Choose another folder." = "這個位置已經有 Pulse Integrations，請選擇其他資料夾。";
+"Pulse Integrations already exists here. Choose another folder." = "這個位置已經有 Pulse Integrations 資料夾，請選擇其他資料夾。";
 "Integration files exported." = "整合檔案已匯出。";
 "Couldn't export integration files. Choose a writable folder." = "無法匯出整合檔案，請選擇可寫入的資料夾。";
-"Connected. Use Claude Code to send a new reading." = "已連接，使用 Claude Code 就會產生新的讀數。";
+"Connected. Use Claude Code to send a new reading." = "已連接，使用 Claude Code 就會產生新的資料。";
 "Couldn't connect the status line. Open setup help." = "無法連接狀態列，請開啟設定說明。";
 "Copied — run %@ in your terminal, then retry." = "已複製，在終端機執行 %@ 後再重試。";
 "Couldn't find %@. Open setup help." = "找不到 %@，請開啟設定說明。";
 "Couldn't open %@. Open setup help." = "無法開啟 %@，請開啟設定說明。";
 "Developer integrations" = "開發者整合";
 "Skipped: the desktop account does not match." = "已略過：桌面版登入的帳號與此帳號不一致。";
-"Reading received" = "已收到讀數";
-"Older reading received" = "收到的是舊讀數";
+"Reading received" = "已收到最新資料";
+"Older reading received" = "收到的是舊資料";
 "Desktop app session" = "桌面版 App 的登入資訊";
 "Codex app server" = "Codex app server";
 "Local language server" = "本機語言伺服器";
@@ -79,13 +79,13 @@
 
 "Floating panel" = "浮動面板";
 "Show floating panel" = "顯示浮動面板";
-"The usage rail at the edge of the screen." = "在螢幕邊緣顯示用量膠囊。";
+"The usage rail at the edge of the screen." = "在螢幕邊緣顯示浮動面板。";
 "Hide in full screen" = "全螢幕時隱藏";
 "Keep the floating panel out of full-screen apps." = "其他 App 全螢幕時隱藏浮動面板。";
 "Hide from screenshots" = "截圖時隱藏";
 "Screenshot tools that support it leave the floating panel out. Recordings and screen sharing may still show it." = "支援此設定的截圖工具不會截到浮動面板；錄影和共享螢幕時仍可能顯示。";
 "Follow the active display" = "跟隨使用中的螢幕";
-"With more than one display, the rail moves to the one the pointer is on." = "有多台螢幕時，膠囊會移到指標所在的那一台。";
+"With more than one display, the rail moves to the one the pointer is on." = "有多台螢幕時，面板會移到指標所在的那一台。";
 "Snap to screen edges" = "自動貼齊螢幕邊緣";
 "Near an edge, the rail docks and runs along it." = "拖近邊緣時貼齊並沿邊排列。";
 "Left" = "左側";
@@ -112,13 +112,13 @@
 "Figure above the ring" = "數字顯示在圓環上方";
 "Show what's left" = "顯示剩餘額度";
 "Forecast" = "用盡預測";
-"Whether each limit runs out early, on the card." = "在卡片上預估額度會不會提前用完。";
+"Whether each limit runs out early, on the card." = "在卡片上預估額度是否會提前耗盡。";
 "Counts down instead of up, figure and ring together." = "百分比與圓環都改成顯示剩餘量，而非已用量。";
 "Swaps the two, wherever the panel is." = "把百分比移到圓環上方，各種停靠位置都適用。";
 "When the panel lies across: docked to the top or bottom, or free." = "面板橫著放時顯示百分比：貼齊上方、下方，或橫向自由擺放。";
 "Bottom" = "下方";
-"Figures beside the rings" = "百分比放在圓環右邊";
-"Only when the panel lies free across. A thinner, longer panel." = "只在橫向自由擺放時生效。面板會更細、更長。";
+"Figures beside the rings" = "百分比顯示在圓環右側";
+"Only when the panel lies free across. A thinner, longer panel." = "只在橫向自由擺放時生效，面板會更細長。";
 "Drag it anywhere; near an edge it snaps on." = "可拖曳到任何位置，靠近邊緣時會自動貼齊。";
 "Right" = "右側";
 
@@ -167,7 +167,7 @@
 "Loading…" = "讀取中…";
 "No reading" = "尚無資料";
 "Share of this week's usage" = "本週各產品用量占比";
-"As Anthropic reports it. Together the shares make up the whole week; they are not shares of the limit." = "Anthropic 回報的比例。各項合起來是本週的全部用量，不是額度的占比。";
+"As Anthropic reports it. Together the shares make up the whole week." = "由 Anthropic 提供，各項之和為本週總用量。";
 "Refreshing…" = "正在重新整理…";
 "Refresh usage" = "重新讀取用量";
 "Activate to refresh usage." = "點一下即可重新讀取用量。";
@@ -193,7 +193,7 @@
 "Colour" = "顏色";
 "Coloured by how much is left." = "依剩餘量變色。";
 "A colour of your own, whatever the usage." = "固定使用你選的顏色，與用量無關。";
-"Which limit the rail's ring tracks." = "膠囊上的圓環對應哪一條額度。";
+"Which limit the rail's ring tracks." = "面板上的圓環用於顯示哪一條額度。";
 "Highest usage" = "用量最高的一條";
 "Automatic" = "自動";
 "Default browser" = "預設瀏覽器";
@@ -206,7 +206,7 @@
 "Reads your account's limits with the login Codex saved." = "用 Codex 存下的登入資訊讀取帳號額度。";
 "Reads your account's limits with the login Grok saved." = "用 Grok 存下的登入資訊讀取帳號額度。";
 "Uses whatever Claude Code last reported to its status line." = "採用 Claude Code 最近一次傳給狀態列的資料。";
-"Asks the Codex app server, which signs in on its own." = "向 Codex 的 app server 查詢，登入由它自行處理。";
+"Asks the Codex app server, which signs in on its own." = "向 Codex 的 app server 查詢，登入由該服務自行處理。";
 "Read usage from" = "用量來源";
 "Check every" = "檢查間隔";
 "How often to fetch new figures." = "多久取得一次最新用量。";
@@ -214,12 +214,12 @@
 "%@ minutes" = "%@ 分鐘";
 "The service didn't respond." = "服務沒有回應。";
 "Couldn't read the reply." = "無法解析回傳的資料。";
-"Checking too often — easing off." = "查詢太頻繁，正在放慢。";
+"Checking too often — easing off." = "查詢太頻繁，正在降低檢查頻率。";
 "The service returned an error." = "服務回傳了錯誤。";
 "1 minute" = "1 分鐘";
 
 /* Usage history */
-"Usage history" = "用量紀錄";
+"Usage history" = "用量記錄";
 "Today" = "今天";
 "All time" = "累計";
 "This month" = "本月";
@@ -236,9 +236,9 @@
 "%@ tokens" = "%@ tokens";
 "Tokens per day" = "每日 token 用量";
 "No published price for %@, so those tokens are counted but not costed." = "%@ 沒有公開價格，這部分 token 只計數、不計價。";
-"Reading logs" = "正在讀取紀錄";
-"No history yet" = "尚無紀錄";
-"Nothing has been logged on this Mac yet, so there is no history to add up." = "本機上還沒有紀錄，無從統計。";
+"Reading logs" = "正在讀取記錄";
+"No history yet" = "尚無記錄";
+"Nothing has been logged on this Mac yet, so there is no history to add up." = "本機上還沒有用量記錄，暫無可統計的資料。";
 "Token spend reading is off" = "「讀取本機用量記錄」未開啟";
 "From this Mac's usage records." = "資料來自本機用量記錄。";
 "Account total" = "帳號累計";
@@ -249,8 +249,8 @@
 "Top model" = "主力模型";
 "Estimated value" = "額度價值推算";
 "%@ used so far" = "本輪已用 %@";
-"An estimate: this Mac's spend this window, divided by the used percentage the provider reports. It reads low when the account is also used elsewhere; if the percentage rises while this Mac spends nothing, the window is no longer estimated. Windows with too little use are left out." = "推算值：本機本週期的花費除以服務商回報的已用百分比。帳號在別處也使用時會偏低；百分比上漲而本機沒有花費時，本週期停止推算。用量太少的不列出。";
-"Also used somewhere this Mac's logs can't see" = "另有這台 Mac 紀錄裡看不到的用量";
+"An estimate: this Mac's spend this window, divided by the used percentage the provider reports. It reads low when the account is also used elsewhere; if the percentage rises while this Mac spends nothing, the window is no longer estimated. Windows with too little use are left out." = "推算值：本機本週期的估算花費除以服務商回報的已用百分比。帳號在別處也有使用時結果會偏低；若百分比上升而本機未產生消費，本週期將停止推算。用量過少的週期不予列出。";
+"Also used somewhere this Mac's logs can't see" = "另有這台 Mac 記錄裡看不到的用量";
 "Not estimated" = "不推算";
 
 /* Adaptive refresh */
@@ -275,11 +275,11 @@
 "How limit bars are drawn on the card and in the menu." = "詳情卡片和選單中額度進度條的樣式。";
 "Continuous" = "連續";
 "Segmented" = "分段";
-"The rail's ends and the card's tail follow the ring's own curve." = "膠囊兩端與卡片尾部，跟隨圓環自身的弧度。";
+"The rail's ends and the card's tail follow the ring's own curve." = "面板兩端與卡片尾部跟隨圓環自身的弧度。";
 "How much air there is between the rings." = "調整圓環之間的間距。";
 "Tight" = "緊湊";
 "Loose" = "寬鬆";
-"Size of the rail on screen." = "調整膠囊的整體尺寸。";
+"Size of the rail on screen." = "調整浮動面板的整體尺寸。";
 "Small" = "小";
 "Standard" = "標準";
 "Large" = "大";
@@ -294,11 +294,11 @@
 
 /* 選單列圖示 */
 "Hide menu bar icon" = "隱藏選單列圖示";
-"Remove Pulse from the menu bar; use the panel menu or shortcut to open settings." = "從選單列移除 Pulse。要開啟設定，可用面板選單或快速鍵。";
+"Remove Pulse from the menu bar; use the panel menu or shortcut to open settings." = "從選單列移除 Pulse；可透過浮動面板選單或快速鍵開啟設定。";
 
 /* Liquid Glass */
 "Liquid Glass" = "液態玻璃";
-"Clear glass that shows what is behind the panel, instead of a solid surface." = "透出面板後方的內容，取代純色背景。";
+"Clear glass that shows what is behind the panel, instead of a solid surface." = "採用通透的玻璃效果取代純色背景，可透出面板後方的內容。";
 "Panel colour" = "面板顏色";
 "Light suits a bright screen. Not available with Liquid Glass." = "淺色適合明亮的螢幕。開啟液態玻璃時無法使用。";
 "Black" = "黑色";
@@ -309,24 +309,24 @@
 "Asks the language server Antigravity runs while it is open." = "向 Antigravity 開啟時執行的語言伺服器讀取。";
 "Reads Antigravity while it is open, else the agy CLI." = "Antigravity 開啟時直接讀取，否則透過 agy CLI 讀取。";
 "CLI" = "CLI";
-"Asks the agy CLI, using the login it already saved." = "透過 agy CLI 讀取，沿用它已儲存的登入。";
-"The agy CLI isn't installed. Install it, or choose another source in Settings." = "未安裝 agy CLI。請安裝它，或在設定中選擇其他用量來源。";
+"Asks the agy CLI, using the login it already saved." = "透過 agy CLI 讀取，沿用已儲存的登入資訊。";
+"The agy CLI isn't installed. Install it, or choose another source in Settings." = "未安裝 agy CLI。請先安裝，或在設定中選擇其他用量來源。";
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "目前版本的 agy CLI 無法回報用量，請更新到 1.1.11 或更新的版本。";
 
 /* Cursor */
 "Sign in to Cursor to see usage." = "在 Cursor 中登入後才讀得到用量。";
-"Cursor's saved login was refused. Open Cursor to renew it." = "Cursor 儲存的登入被拒絕。請開啟 Cursor 重新登入。";
+"Cursor's saved login was refused. Open Cursor to renew it." = "Cursor 儲存的登入資訊遭拒絕，請開啟 Cursor 重新登入。";
 "Sign in to Grok to see usage." = "登入 Grok 後才讀得到用量。";
-"Grok's login expired. Use Grok to renew it." = "Grok 的登入已過期，用一次 Grok 即可續期。";
+"Grok's login expired. Use Grok to renew it." = "Grok 的登入資訊已過期，使用一次 Grok 即可續期。";
 "This Cursor plan doesn't include Grok Bot." = "目前的 Cursor 方案不含 Grok Bot。";
 "Reads your account's limits with the login Cursor saved." = "使用 Cursor 儲存的登入資訊讀取帳號額度。";
-"Cursor's own login" = "Cursor 自己的登入";
-"Grok's own login" = "Grok 自己的登入";
+"Cursor's own login" = "Cursor 內建的登入資訊";
+"Grok's own login" = "Grok 內建的登入資訊";
 "Uses the login Grok's CLI already saved." = "使用 Grok CLI 儲存的登入資訊。";
-"Devin's own app" = "Devin 自己的應用程式";
+"Devin's own app" = "Devin 桌面應用程式";
 "Reads what Devin saved the last time it started." = "讀取 Devin 上次啟動時儲存的方案資訊。";
 "Asks Devin for your quota, with the token you entered." = "用你填入的 token 向 Devin 查詢額度。";
-"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "從 app.devin.ai 取得 Bearer token，空格後填組織。可不填，Pulse 會讀取 Devin 應用程式儲存的方案。加密儲存在本機。";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "填寫從 app.devin.ai 取得的 Bearer token，空一格後再填組織名稱。可不填，Pulse 會讀取 Devin 應用程式儲存的方案。加密儲存在本機。";
 "Uses the login Cursor already saved." = "使用 Cursor 儲存的登入資訊。";
 "Refresh" = "重新整理";
 "Pulse %@ is available" = "Pulse %@ 可更新";
@@ -337,7 +337,7 @@
 "%@ · up to date" = "%@ · 已是最新版";
 "Update to %@" = "更新到 %@";
 "Check automatically" = "自動檢查";
-"Every two hours. Updates are offered, never installed on their own." = "每兩小時檢查一次。只會提示，不會自行安裝。";
+"Checks every two hours." = "每兩小時檢查一次。";
 "Couldn't reach the update feed." = "無法連上更新來源。";
 "Uses the key you entered." = "使用你填入的金鑰。";
 "API key" = "API 金鑰";
@@ -347,10 +347,10 @@
 "Only %@. It will ask for the keychain." = "只從 %@ 讀取，會要求鑰匙圈授權。";
 "Starts with %@." = "先從 %@ 找起。";
 "Starts with %@. It will ask for the keychain." = "先從 %@ 找起，會要求鑰匙圈授權。";
-"Finds it in the browser you signed in with." = "在你登入時用的那個瀏覽器裡尋找。";
+"Finds it in the browser you signed in with." = "將從你登入時使用的瀏覽器中讀取。";
 "Read" = "讀取";
 "No browser cookie store was found." = "找不到任何瀏覽器的 Cookie 儲存區。";
-"macOS didn't allow Pulse to read %@'s cookies. In System Settings › Privacy & Security › Full Disk Access, turn on Pulse (if it is already on, remove it and add it again), then quit and reopen Pulse." = "macOS 不允許 Pulse 讀取 %@ 的 Cookie。請在「系統設定 › 隱私權與安全性 › 完整磁碟取用權限」中開啟 Pulse（如果已經開啟，請先移除再重新加入），然後結束並重新打開 Pulse。";
+"macOS didn't allow Pulse to read %@'s cookies. In System Settings › Privacy & Security › Full Disk Access, turn on Pulse (if it is already on, remove it and add it again), then quit and reopen Pulse." = "macOS 不允許 Pulse 讀取 %@ 的 Cookie。請在「系統設定 › 隱私權與安全性 › 完整磁碟取用權限」中啟用 Pulse（如果已經啟用，請先移除再重新加入），然後結束並重新開啟 Pulse。";
 "No Chromium browser was found." = "找不到以 Chromium 為基礎的瀏覽器。";
 "No Devin session found. Sign in at app.devin.ai first." = "找不到 Devin 的登入資訊。請先到 app.devin.ai 登入。";
 "Token and organization" = "Token 與組織";
@@ -358,9 +358,9 @@
 "No Ollama session found. Sign in at ollama.com first." = "找不到 Ollama 的登入資訊，請先到 ollama.com 登入。";
 "Copied from your browser. Stored encrypted on this Mac." = "從瀏覽器複製而來。加密儲存在本機。";
 "Add an Ollama session in Settings." = "請在設定中加入 Ollama 的登入資訊。";
-"The Ollama session expired. Sign in again and add it." = "Ollama 的登入已過期，請重新登入後再加入。";
+"The Ollama session expired. Sign in again and add it." = "Ollama 的登入資訊已過期，請重新登入後再加入。";
 "Ollama's page has changed and can no longer be read." = "Ollama 的頁面結構已改變，無法再讀取。";
-"Reads your quota from Ollama's own settings page." = "從 Ollama 自己的設定頁面讀取額度。";
+"Reads your quota from Ollama's own settings page." = "從 Ollama 官方設定頁面讀取額度。";
 "Show" = "顯示";
 "Hide" = "隱藏";
 "Save" = "儲存";
@@ -371,24 +371,24 @@
 "Last read" = "上次讀取";
 "Not yet" = "尚未讀取";
 "That key was refused. Check it in Settings." = "這個金鑰被拒絕，請在設定中檢查。";
-"Claude Code's saved login expired. Use Claude Code, or connect the status line." = "Claude Code 儲存的登入已過期。請使用一次 Claude Code，或在設定中連接狀態列。";
+"Claude Code's saved login expired. Use Claude Code, or connect the status line." = "Claude Code 儲存的登入資訊已過期。請使用一次 Claude Code，或在設定中連接狀態列。";
 "Keep reading Claude Code's usage after its login expires?" = "登入過期後仍繼續讀取 Claude Code 的用量？";
-"Claude Code's saved login lasts a few hours, and only Claude Code can renew it. Claude Code also sends your limits to the registered status line command; with Pulse as that command, usage stays current after the login expires.\n\nThis edits ~/.claude/settings.json and the status line at the bottom of your Claude Code sessions. Your existing status line keeps working, and you can disconnect in Settings." = "Claude Code 儲存的登入僅幾小時有效，且只有 Claude Code 能續期。Claude Code 也會把額度傳給已註冊的狀態列命令；Pulse 擔任該命令後，登入過期也能繼續更新用量。\n\n此操作會修改 ~/.claude/settings.json 和 Claude Code 工作階段底部的狀態列。已有的狀態列照常運作，可隨時在設定中斷開連接。";
+"Claude Code's saved login lasts a few hours, and only Claude Code can renew it. Claude Code also sends your limits to the registered status line command; with Pulse as that command, usage stays current after the login expires.\n\nThis edits ~/.claude/settings.json and the status line at the bottom of your Claude Code sessions. Your existing status line keeps working, and you can disconnect in Settings." = "Claude Code 儲存的登入資訊僅幾小時有效，且只有 Claude Code 能續期。Claude Code 也會把額度傳給已註冊的狀態列命令；由 Pulse 擔任該命令後，登入過期也能繼續更新用量。\n\n此操作會修改 ~/.claude/settings.json 和 Claude Code 工作階段底部的狀態列。已有的狀態列照常運作，可隨時在設定中中斷連接。";
 "Not now" = "以後再說";
 "Order" = "排序";
 "Add an API key in Settings." = "請在設定裡填入 API 金鑰。";
 "Devin isn't installed." = "尚未安裝 Devin。";
-"Open Devin and sign in, so it can record your plan." = "開啟 Devin 並登入，它才會記下你的方案。";
-"Add your Devin organization after the token, separated by a space." = "在 token 後面加一個空格，再填上你的 Devin 組織。";
+"Open Devin and sign in, so it can record your plan." = "請開啟 Devin 並登入，以記錄目前方案。";
+"Add your Devin organization after the token, separated by a space." = "請在 token 後空一格，再填上你的 Devin 組織名稱。";
 "Stored encrypted on this Mac." = "加密儲存在本機。";
 "From z.ai. Stored encrypted on this Mac." = "在 z.ai 取得。加密儲存在本機。";
 "%@ points" = "%@ 點";
 "From bigmodel.cn. Stored encrypted on this Mac." = "在 bigmodel.cn 取得。加密儲存在本機。";
 "From platform.minimax.io. Stored encrypted on this Mac." = "在 platform.minimax.io 取得。加密儲存在本機。";
 "From platform.minimaxi.com. Stored encrypted on this Mac." = "在 platform.minimaxi.com 取得。加密儲存在本機。";
-"From commandcode.ai. Optional — Pulse can use the login Command Code saved. Stored encrypted on this Mac." = "在 commandcode.ai 取得。可不填——Pulse 也可以使用 Command Code 儲存的登入。加密儲存在本機。";
+"From commandcode.ai. Optional — Pulse can use the login Command Code saved. Stored encrypted on this Mac." = "在 commandcode.ai 取得。可不填——Pulse 也可以使用 Command Code 儲存的登入資訊。加密儲存在本機。";
 "Couldn't connect the status line" = "無法連接狀態列";
-"~/.claude/settings.json couldn't be read, and Pulse won't overwrite a file it doesn't understand. Check it, then connect from Settings." = "無法讀取 ~/.claude/settings.json，而 Pulse 不會覆寫它看不懂的檔案。請檢查後，再到設定裡連接。";
+"~/.claude/settings.json couldn't be read, and Pulse won't overwrite a file it doesn't understand. Check it, then connect from Settings." = "無法讀取 ~/.claude/settings.json，Pulse 不會覆寫無法解析的檔案。請檢查後再到設定中連接。";
 "Move %@ up" = "把 %@ 往上移";
 "Move %@ down" = "把 %@ 往下移";
 "Not shown" = "未顯示";
@@ -406,23 +406,23 @@
 "Optional. Without it, Pulse reads the Cursor editor's login." = "可選。不登入則讀取 Cursor 編輯器的登入。";
 "JetBrains account" = "JetBrains 帳號";
 "Optional. Without it, Pulse reads only the quota the IDE saved." = "可選。不登入則只讀取 IDE 儲存的額度。";
-"The saved login has expired or was refused. Sign in again." = "儲存的登入已過期或遭拒絕，請重新登入。";
+"The saved login has expired or was refused. Sign in again." = "已儲存的登入資訊已過期或遭拒絕，請重新登入。";
 "Signed in. Pulse holds the token for this Mac." = "已登入。Pulse 在本機保存了權杖。";
 "The browser didn't come back." = "瀏覽器沒有傳回結果。";
 "Cancel" = "取消";
 "Code" = "驗證碼";
 "Copied — paste it on the page that opened." = "已複製，在開啟的頁面貼上即可。";
-"Copied. Sign in there first if asked, then paste it." = "已複製。若頁面要求登入，請先登入再貼上。";
+"Copied. Sign in there first if asked, then paste it." = "驗證碼已複製。若頁面要求登入，請先登入再貼上。";
 "Already on the page. Sign in there first if asked, then approve it." = "已經填在頁面上了。如果要求登入，請先登入，再確認授權。";
 "Copy" = "複製";
 "Open page" = "開啟頁面";
 "Sign-in" = "登入";
 "Name" = "名稱";
 "Remove account" = "移除帳號";
-"Forgets its login and takes it off the rail." = "清除它的登入資訊，並從膠囊中移除。";
-"Another gateway with its own address, key and name." = "新增另一個閘道，分別填寫它的位址、API 金鑰和名稱。";
+"Forgets its login and takes it off the rail." = "清除該帳號的登入資訊，並從面板中移除。";
+"Another gateway with its own address, key and name." = "新增另一個閘道，分別填寫其位址、API 金鑰和名稱。";
 "Add" = "新增";
-"Forgets its address and key and takes it off the rail." = "清除它的位址和 API 金鑰，並從膠囊中移除。";
+"Forgets its address and key and takes it off the rail." = "清除該閘道的位址和 API 金鑰，並從面板中移除。";
 "Remove" = "移除";
 "Couldn't save the login on this Mac." = "無法在本機儲存登入資訊。";
 "Sign in to this account again in Settings." = "請在設定中重新登入這個帳號。";
@@ -434,7 +434,7 @@
 "This page can be closed." = "這個頁面可以關閉了。";
 "Sign-in failed. You can close this page." = "登入失敗，可以關閉這個頁面。";
 "Signed in. You can close this page and go back to Pulse." = "已登入，可以關閉頁面回到 Pulse 了。";
-"Read from each provider's own account. Pulse shows the figures they report; where it has to infer one, the figure itself says so." = "數據直接取自各服務商自己的帳號。Pulse 只顯示它們提供的數字；少數需要推算的，會在數字旁註明。";
+"Read from each provider's own account. Pulse shows the figures they report; where it has to infer one, the figure itself says so." = "資料直接取自各服務商帳號。Pulse 只顯示官方提供的資料；需要推算的數值會在旁註明。";
 "Panel design inspired by Vinz's work shared on X." = "面板設計靈感來自 Vinz 在 X 上分享的作品。";
 "Open" = "開啟";
 "under 15 minutes" = "不到 15 分鐘";
@@ -450,8 +450,8 @@
 "Uses the session the Claude desktop app is signed in with." = "使用 Claude 桌面版的登入資訊。";
 "Sign in to the Claude desktop app to see usage." = "登入 Claude 桌面版後就會看到用量。";
 "Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again." = "讀取 Claude 桌面版的登入資訊需要鑰匙圈權限。按「重新整理」再次請求。";
-"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "讀取 Cursor 儲存的登入需要鑰匙圈權限。按「重新整理」再次請求。";
-"The Claude desktop app's session was refused. Open it and sign in again." = "Claude 桌面版的登入資訊被拒，請開啟它重新登入。";
+"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "讀取 Cursor 儲存的登入資訊需要鑰匙圈權限。請按「重新整理」再次請求。";
+"The Claude desktop app's session was refused. Open it and sign in again." = "Claude 桌面版的登入資訊遭拒絕，請開啟 Claude 桌面版重新登入。";
 
 /* Notifications */
 "Notifications" = "通知";
@@ -471,7 +471,7 @@
 "This limit is spent." = "這條額度已經用盡。";
 "This limit has reset." = "這條額度已經重設。";
 "Before a weekly limit resets" = "每週額度重設前";
-"1 day and 1 hour before, if some of it is left. Codex only for now." = "額度還沒用完時，在重設前 1 天和 1 小時各提醒一次。目前只支援 Codex。";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "額度尚有餘量時，在重設前 1 天和 1 小時各提醒一次。目前只支援 Codex。";
 "Before a limit reset credit expires" = "額度重設券到期前";
 "Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex 的每張額度重設券在到期前 1 天和 1 小時各提醒一次。開啟後，Pulse 每次重新整理 Codex 時都會讀取重設券。";
 "%@ left. Resets in %@, at %@." = "還剩 %1$@，%2$@後（%3$@）重設。";
@@ -486,17 +486,17 @@
 
 /* Resetting the rail order */
 "Reset order" = "重設排序";
-"Back to the order Pulse ships with." = "回到 Pulse 預設的排列。";
+"Back to the order Pulse ships with." = "恢復為 Pulse 預設的排列順序。";
 "Reset" = "重設";
 
 /* Volcengine / Volcengine Ark */
 "Install arkcli and run `arkcli auth login`, or add access keys in Settings." = "請安裝 arkcli 並執行 `arkcli auth login`，或在設定裡填入存取金鑰。";
-"arkcli isn't signed in. Run `arkcli auth login`." = "arkcli 尚未登入。請執行 `arkcli auth login`。";
+"arkcli isn't signed in. Run `arkcli auth login`." = "arkcli 尚未登入，請執行 `arkcli auth login`。";
 "Signs Volcengine's usage API with the access keys you entered." = "用你填入的存取金鑰簽署後，呼叫火山引擎的用量 API。";
-"Asks arkcli, using the login it already saved." = "透過 arkcli 讀取，沿用它已儲存的登入。";
+"Asks arkcli, using the login it already saved." = "透過 arkcli 讀取，沿用其已儲存的登入資訊。";
 "Access keys" = "存取金鑰";
 "AccessKeyID:SecretAccessKey, from Volcengine. Optional — arkcli needs none. Stored encrypted on this Mac." = "格式為 AccessKeyID:SecretAccessKey，來自火山引擎。可以不填，透過 arkcli 讀取時用不到。加密儲存在本機。";
-"Antigravity is open but didn't answer. Restarting it usually helps." = "Antigravity 開著但沒有回應，重新啟動它通常可以解決。";
+"Antigravity is open but didn't answer. Restarting it usually helps." = "Antigravity 正在執行但沒有回應，重新啟動應用程式通常可以解決。";
 
 /* The second usage ring */
 "Second limit inside the ring" = "圓環內顯示第二條額度";
@@ -504,7 +504,7 @@
 "That key works. The account has no Coding Plan running on it." = "金鑰有效，但這個帳號下沒有正在生效的 Coding Plan。";
 
 /* Usage history read from a provider's own statistics */
-"Reported by %@ for the whole account, so it covers every machine you use it on. It counts tokens only — the figures behind it cannot be turned into a cost." = "由 %@ 以整個帳號為單位回報，涵蓋你在所有裝置上的使用。只計算 token 數量，原始數據無法換算成金額。";
+"Reported by %@ for the whole account, so it covers every machine you use it on. It counts tokens only — the figures behind it cannot be turned into a cost." = "由 %@ 以整個帳號為單位回報，涵蓋你在所有裝置上的使用。只計算 token 數量，原始資料無法換算成金額。";
 "This account hasn't used anything yet, so there is nothing to chart." = "這個帳號還沒有任何用量，所以沒有可顯示的記錄。";
 "Asking %@" = "正在向 %@ 查詢";
 "Last 7 days" = "最近 7 天";
@@ -569,8 +569,8 @@
 "By kind" = "依類型";
 "Output" = "輸出";
 "Input" = "輸入";
-"Recorded input, with reported cache hits counted separately." = "依各 Agent 記錄的輸入統計；已記錄的快取命中另外列出。";
-"Recorded input, with reported cache hits counted separately. Includes %@ recorded cache writes." = "依各 Agent 記錄的輸入統計；已記錄的快取命中另外列出。其中 %@ 為已記錄的快取寫入。";
+"Recorded input, with reported cache hits counted separately." = "依各 Agent 記錄的輸入統計；已記錄的快取命中單獨統計，不計入輸入。";
+"Recorded input, with reported cache hits counted separately. Includes %@ recorded cache writes." = "依各 Agent 記錄的輸入統計；已記錄的快取命中單獨統計，不計入輸入。其中 %@ 為已記錄的快取寫入。";
 "Recorded cache hits. Unreported cache use is not estimated." = "依各 Agent 記錄的快取命中統計，沒有記錄的部分不予推估。";
 "These records carry no cache figures." = "這些記錄裡沒有快取資料。";
 "Not reported" = "未記錄";
@@ -598,7 +598,7 @@
 "Show this model's details" = "開啟這個模型的明細";
 "Token breakdown unavailable." = "沒有 token 分類明細。";
 "Hourly detail unavailable." = "沒有每小時的明細。";
-"Some records use session report dates." = "部分記錄的日期取自工作階段回報的日期。";
+"Some records use session report dates." = "部分記錄採用工作階段本身回報的日期。";
 "Counts may be incomplete." = "計數可能不完整。";
 "Some compressed records could not be read." = "部分壓縮記錄無法讀取。";
 "No usage data read" = "未讀取到用量";
@@ -609,7 +609,7 @@
 "Open settings" = "開啟設定";
 "Reaches this window with the menu bar icon out of sight." = "隱藏選單列圖示後，仍可開啟這個視窗。";
 "Show or hide the panel" = "顯示或隱藏面板";
-"Draws the usage rail, or takes it away." = "顯示用量膠囊，或把它收起來。";
+"Draws the usage rail, or takes it away." = "顯示或隱藏浮動面板。";
 "Another app is already using this combination." = "這個組合鍵已被其他應用程式佔用。";
 "Record a shortcut" = "錄製快速鍵";
 "Clear this shortcut" = "清除這個快速鍵";
@@ -659,22 +659,22 @@
 "Enable a service in its settings to start monitoring." = "在服務商的設定頁中開啟即可監控。";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "讀取 Claude Code 存在鑰匙圈或憑證檔案中的登入資訊。可能要求鑰匙圈存取權限，其中包括 Claude 桌面版的 cookie 儲存空間。";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "讀取 ~/.codex/auth.json，也可能啟動 codex app-server 使用已儲存的登入。Pulse 不會要求鑰匙圈存取權限。";
-"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "連線至執行中的編輯器，讀取本機語言伺服器的用量與連線權杖；或啟動 agy CLI，使用它已儲存的登入。Pulse 不會要求鑰匙圈存取權限。";
+"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "連線至執行中的編輯器，取得其本機語言伺服器與連線權杖；或透過 agy CLI 沿用已儲存的登入資訊。Pulse 不會要求鑰匙圈存取權限。";
 "Reads the login saved in Cursor's local database. No Keychain prompt." = "讀取 Cursor 本機資料庫中儲存的登入資訊。不會出現鑰匙圈提示。";
-"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "使用你在設定中登入的 Cursor 帳號；沒有時讀取 Cursor 編輯器儲存的登入。";
+"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "使用你在設定中登入的 Cursor 帳號；未登入時讀取 Cursor 編輯器儲存的登入資訊。";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "讀取 ~/.grok/auth.json 中儲存的登入資訊。不會出現鑰匙圈提示。";
 "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取 OpenCode 的 auth.json。不會出現鑰匙圈提示。";
 "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取本機儲存的 GLM 金鑰檔案。不會出現鑰匙圈提示。";
 "Uses a key entered in Settings, or reads ~/.commandcode/auth.json. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取 ~/.commandcode/auth.json。不會出現鑰匙圈提示。";
 "Reads Devin's web login from local Chromium browsers without a prompt; may also read the desktop app's saved plan." = "讀取本機 Chromium 瀏覽器中 Devin 網頁版的登入資訊，無需額外授權；也可能讀取桌面版儲存的方案。";
-"Runs arkcli with its saved login, or uses access keys entered in Settings. Pulse does not request Keychain access." = "啟動 arkcli 使用已儲存的登入，或使用在設定中輸入的存取金鑰。Pulse 不會要求鑰匙圈存取權限。";
+"Runs arkcli with its saved login, or uses access keys entered in Settings. Pulse does not request Keychain access." = "執行 arkcli 並沿用其已儲存的登入資訊，或使用在設定中輸入的存取金鑰。Pulse 不會要求鑰匙圈存取權限。";
 "Kiro CLI ACP" = "Kiro CLI ACP";
 "Uses Kiro CLI's signed-in session without reading its credentials." = "沿用 Kiro CLI 已登入的狀態，不讀取它的憑證。";
 "Kiro CLI isn't installed." = "尚未安裝 Kiro CLI。";
 "Update Kiro CLI to read subscription usage." = "請更新 Kiro CLI 以讀取訂閱用量。";
 "Sign in to Kiro CLI to see usage." = "請先登入 Kiro CLI 以查看用量。";
-"Runs Kiro CLI's native ACP usage method with its saved login. Pulse does not read or store Kiro credentials." = "呼叫 Kiro CLI 內建的 ACP 用量功能，沿用它已儲存的登入。Pulse 不會讀取也不會儲存 Kiro 憑證。";
-"Asks Kiro CLI over ACP, using the login it already saved." = "透過 ACP 向 Kiro CLI 查詢，沿用它已儲存的登入。";
+"Runs Kiro CLI's native ACP usage method with its saved login. Pulse does not read or store Kiro credentials." = "呼叫 Kiro CLI 內建的 ACP 用量功能，沿用其已儲存的登入資訊。Pulse 不會讀取也不會儲存 Kiro 憑證。";
+"Asks Kiro CLI over ACP, using the login it already saved." = "透過 ACP 向 Kiro CLI 查詢，沿用其已儲存的登入資訊。";
 "Uses a browser session you import in Settings. Importing may ask for browser Keychain access." = "使用你在設定中匯入的瀏覽器登入資訊。匯入時可能要求瀏覽器的鑰匙圈存取權限。";
 "Uses the GitHub login you connect in Settings. No Keychain prompt." = "使用你在設定中連結的 GitHub 登入。不會出現鑰匙圈提示。";
 "Uses only the API key you enter in Settings. No Keychain prompt." = "只使用你在設定中輸入的 API 金鑰。不會出現鑰匙圈提示。";
@@ -686,7 +686,7 @@
 "Sends the key you enter only to the server address you enter. No Keychain prompt." = "僅把你輸入的金鑰傳送到你輸入的伺服器位址。不會出現鑰匙圈提示。";
 "A group API key from your sub2api deployment. Sent only to the address above. Stored encrypted on this Mac." = "來自你的 sub2api 部署的群組 API 金鑰。僅傳送到上方的位址。加密儲存在本機。";
 "A Personal Access Token from v2ex.com. Stored encrypted on this Mac." = "在 v2ex.com 產生的個人存取權杖。加密儲存在本機。";
-"Your own deployment's address, such as https://gateway.example.com. Pulse asks it for usage and sends nothing else." = "自建閘道的位址，例如 https://gateway.example.com。Pulse 只向它查詢用量，不會送出其他任何資料。";
+"Your own deployment's address, such as https://gateway.example.com. Pulse asks it for usage and sends nothing else." = "自建閘道的位址，例如 https://gateway.example.com。Pulse 只向該位址查詢用量，不會送出其他任何資料。";
 "The same key your AI client uses for this gateway. Sent only to the address above. Stored encrypted on this Mac." = "你的 AI 用戶端連接此閘道所用的金鑰。僅傳送到上方的位址。加密儲存在本機。";
 "Credit allowance" = "點數額度";
 "Team credits" = "團隊共享點數";
@@ -695,12 +695,12 @@
 "Reward credits" = "獎勵點數";
 "Show each part of the credits" = "分項顯示點數";
 "Show credit amounts" = "顯示點數數值";
-"Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "卡片上的每一列同時顯示點數，例如 5,843 / 6,000。膠囊上仍顯示百分比。";
+"Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "卡片上的每一列同時顯示點數，例如 5,843 / 6,000。面板上仍顯示百分比。";
 "Show quota amounts" = "顯示額度數值";
-"Each row on the card also shows the amount, such as 176 / 300. The rail keeps its percentages." = "卡片上的每一列同時顯示數值，例如 176 / 300。膠囊上仍顯示百分比。";
+"Each row on the card also shows the amount, such as 176 / 300. The rail keeps its percentages." = "卡片上的每一列同時顯示數值，例如 176 / 300。面板上仍顯示百分比。";
 "No session" = "沒有登入資訊";
 "Read the session from your browser above to see the account's usage history." = "在上方從瀏覽器讀取登入資訊後，就能看到帳號的用量記錄。";
-"The whole account, editor and CLI alike. Used is before discounts and free allowances; charged is what was deducted." = "整個帳號的用量，編輯器和命令列都包括在內。大號數字是折扣和免費額度抵扣之前的點數，「消耗」是實際扣掉的點數。";
+"The whole account, editor and CLI alike. Used is before discounts and free allowances; charged is what was deducted." = "整個帳號的用量，編輯器和命令列均包含在內。大號數字為折扣與免費額度抵扣前的點數，「消耗」為實際扣除的點數。";
 "Credits used per day" = "每天的折前點數";
 "From Qoder's usage records, in credits." = "來自 Qoder 的用量記錄，單位是點數。";
 "Charged %@" = "消耗 %@";
@@ -726,10 +726,10 @@
 "No StepFun session found. Sign in at %@ first." = "找不到階躍星辰的登入資訊，請先在 %@ 登入。";
 
 /* Extensions */
-"An extension is a program you add that reports one account's usage. Pulse draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "擴充功能是你加入的程式，回報一個帳號的用量。Pulse 把其輸出畫成圓環，開啟後才執行，且不提供任何憑證。";
+"An extension is a program you add that reports one account's usage. Pulse draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "擴充功能是你加入的程式，用來回報單一帳號的用量。Pulse 會將其輸出繪製為圓環，開啟後才執行，且不提供任何憑證。";
 "Another extension already uses the id %@." = "另一個擴充功能已經在用 ID「%@」。";
 "Couldn't be used" = "無法使用";
-"Each extension is a folder of its own, holding pulse-extension.json and its program." = "每個擴充功能各自一個資料夾，裡面放 pulse-extension.json 和它的程式。";
+"Each extension is a folder of its own, holding pulse-extension.json and its program." = "每個擴充功能對應一個獨立資料夾，內含 pulse-extension.json 與可執行程式。";
 "Extension" = "擴充功能";
 "Extension program" = "擴充功能程式";
 "Extensions" = "擴充功能";
@@ -740,9 +740,9 @@
 "How to write an extension" = "如何撰寫擴充功能";
 "Id" = "ID";
 "Its id must be lowercase letters, digits, dots, dashes or underscores, 64 at most." = "ID 只能使用小寫字母、數字、句點、連字號和底線，最多 64 個字元。";
-"Its name is empty." = "名稱是空的。";
+"Its name is empty." = "名稱為空。";
 "Its program has to be inside its own folder." = "程式必須放在擴充功能自己的資料夾裡。";
-"Its program isn't there, or isn't executable." = "找不到它的程式，或者程式無法執行。";
+"Its program isn't there, or isn't executable." = "找不到對應的程式檔案，或該檔案無法執行。";
 "Look again" = "重新尋找";
 "Manage extensions" = "管理擴充功能";
 "Metrics" = "指標";
@@ -750,12 +750,12 @@
 "None yet" = "還沒有";
 "Program" = "程式";
 "Pulse reads this folder when it starts. After adding or changing an extension, look again." = "Pulse 在啟動時讀取這個資料夾。加入或修改擴充功能後，請按「重新尋找」。";
-"Runs a program from your extensions folder on the refresh schedule. Pulse passes it no credentials; what it reads and where it connects are up to the program." = "每次更新時執行擴充功能資料夾裡的這個程式。Pulse 不會交給它任何憑證；它讀取什麼、連線到哪裡，由程式自己決定。";
+"Runs a program from your extensions folder on the refresh schedule. Pulse passes it no credentials; what it reads and where it connects are up to the program." = "每次更新時執行擴充功能資料夾中的該程式。Pulse 不會傳遞任何憑證；讀取什麼內容、連線到哪裡均由程式自行決定。";
 "Show in Finder" = "在 Finder 中顯示";
 "Shown in the panel" = "已在面板中顯示";
-"Stopped if it hasn't answered by then." = "超過這個時間還沒有回傳結果，就會被停止。";
+"Stopped if it hasn't answered by then." = "逾時未回傳結果時將中止執行。";
 "The extension didn't answer in time." = "擴充功能沒有在時限內回傳結果。";
-"The extension says its login has expired." = "擴充功能回報它的登入已過期。";
+"The extension says its login has expired." = "擴充功能回報其登入資訊已過期。";
 "The extension stopped with an error." = "擴充功能執行出錯，已結束。";
 "This extension's program can't be run. Check its folder." = "無法執行這個擴充功能的程式，請檢查它的資料夾。";
 "Time limit" = "時間限制";
@@ -771,7 +771,7 @@
 "Open the service's app, or read a browser session in Settings." = "請開啟該服務商的 App，或在設定中從瀏覽器讀取登入資訊。";
 "Sign in with this service's own app or command-line tool first." = "請先用該服務商的 App 或命令列工具登入。";
 "The browser session expired. Sign in on the website, then read it again in Settings." = "瀏覽器登入資訊已過期。請先在網站上登入，再到設定裡重新讀取。";
-"The saved login has expired. Sign in again with the service's own app or tool." = "儲存的登入已過期。請用該服務商的 App 或工具重新登入。";
+"The saved login has expired. Sign in again with the service's own app or tool." = "已儲存的登入資訊已過期，請用該服務商的 App 或工具重新登入。";
 "This account has no plan with usage limits." = "這個帳號沒有附用量額度的方案。";
 
 /* ClinePass */
@@ -781,12 +781,12 @@
 "From ampcode.com/settings. Stored encrypted on this Mac." = "在 ampcode.com/settings 取得。加密儲存在本機。";
 /* Gemini */
 "Reads the login saved in ~/.gemini/oauth_creds.json. No Keychain prompt." = "讀取 ~/.gemini/oauth_creds.json 中儲存的登入資訊。不會出現鑰匙圈提示。";
-"Gemini CLI's own login" = "Gemini CLI 自己的登入資訊";
+"Gemini CLI's own login" = "Gemini CLI 內建的登入資訊";
 "Uses the login Gemini CLI already saved. Using Gemini CLI renews it." = "使用 Gemini CLI 儲存的登入資訊。使用一次 Gemini CLI 即會續期。";
 
 /* Kilo Code */
 "Uses a key entered in Settings, or reads ~/.local/share/kilo/auth.json. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取 ~/.local/share/kilo/auth.json。不會出現鑰匙圈提示。";
-"From app.kilo.ai. Optional — Pulse can use the login the Kilo CLI saved. Stored encrypted on this Mac." = "在 app.kilo.ai 取得。可不填——Pulse 也可以使用 Kilo CLI 儲存的登入。加密儲存在本機。";
+"From app.kilo.ai. Optional — Pulse can use the login the Kilo CLI saved. Stored encrypted on this Mac." = "在 app.kilo.ai 取得。可不填——Pulse 也可以使用 Kilo CLI 儲存的登入資訊。加密儲存在本機。";
 
 /* Mistral */
 /* Factory */
@@ -862,19 +862,20 @@
 
 /* Alibaba Token Plan */
 "Bailian CLI" = "百鍊 CLI";
-"Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "執行百鍊 CLI（bl），沿用它已儲存的登入。Pulse 不會讀取或儲存其中的憑證。";
-"Uses the login the Bailian CLI already saved." = "使用百鍊 CLI 儲存的登入資訊。";
+"Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "執行百鍊 CLI（bl），沿用已儲存的登入資訊。Pulse 不會讀取或儲存其中的憑證。";
+"Uses the login the Bailian CLI already saved." = "使用百鍊 CLI 已儲存的登入資訊。";
 /* WorkBuddy */
-"Optional while the WorkBuddy app is open and signed in. Copied from your browser. To paste it by hand, copy the Cookie header of a request to www.workbuddy.cn, then the User-Agent header of the same request after it. Stored encrypted on this Mac." = "WorkBuddy App 已開啟並登入時可以不填。從瀏覽器複製而來。如要手動貼上，先複製傳往 www.workbuddy.cn 的某個請求的 Cookie 標頭，再在後面接上同一請求的 User-Agent 標頭。加密儲存在本機。";
-"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "WorkBuddy App 開啟時向它查詢；否則使用你在設定中匯入的瀏覽器登入資訊，匯入時可能要求瀏覽器的鑰匙圈存取權限。";
-"The WorkBuddy app, or a browser session" = "WorkBuddy App，或瀏覽器登入資訊";
-"While the app is open, it answers with its own sign-in. Otherwise the session read from your browser below is used." = "App 開啟時，由它以自己的登入身分查詢；否則使用下方從瀏覽器讀取的登入資訊。";
+"Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac." = "WorkBuddy App 正在執行且已登入時可不填。手動貼上時，請在 Cookie 後接上同一請求的 User-Agent。加密儲存在本機。";
+"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "WorkBuddy App 開啟時向其查詢；否則使用你在設定中匯入的瀏覽器登入資訊，匯入時可能要求瀏覽器的鑰匙圈存取權限。";
+"Asks the WorkBuddy app while it is open, else uses the browser session." = "WorkBuddy App 執行時優先向其查詢，未執行時改用瀏覽器登入資訊。";
+"Asks only the WorkBuddy app, with its own sign-in, while it is open." = "只向 WorkBuddy App 查詢，使用該 App 自身的登入身分；App 需要保持開啟。";
+"Open the service's app to see usage." = "開啟該服務商的 App 才讀得到用量。";
 /* Open Design */
-"Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "按下「讀取」時從瀏覽器讀取你在 open-design.ai 的登入資訊，否則讀取 Open Design 應用程式儲存在 ~/.amr 中的登入資訊。兩者都只傳送給 open-design.ai。";
+"Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "點擊「讀取」後會優先從瀏覽器取得 open-design.ai 的登入資訊；若未讀取到，則改用 Open Design 應用程式儲存在 ~/.amr 中的登入資訊。兩者均只傳送至 open-design.ai。";
 /* Nous Portal */
 "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt." = "讀取 Hermes Agent 儲存在 ~/.hermes 中的 Nous Portal 登入資訊。不會出現鑰匙圈提示。";
 "Hermes Agent's login" = "Hermes Agent 的登入資訊";
-"Uses the login Hermes Agent already saved. Pulse never renews it." = "使用 Hermes Agent 儲存的登入資訊。Pulse 不會替它續期。";
+"Uses the login Hermes Agent already saved." = "使用 Hermes Agent 儲存的登入資訊。";
 
 /* Hugging Face */
 "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt." = "使用在設定中輸入的 token，或讀取 hf auth login 儲存在 ~/.cache/huggingface 中的 token。不會出現鑰匙圈提示。";
@@ -898,7 +899,7 @@
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取 codebuff CLI 儲存在 ~/.config/manicode 中的登入資訊。不會出現鑰匙圈提示。";
-"From codebuff.com. Optional — Pulse can use the login the codebuff CLI saved. Stored encrypted on this Mac." = "在 codebuff.com 取得。可不填——Pulse 也可以使用 codebuff CLI 儲存的登入。加密儲存在本機。";
+"From codebuff.com. Optional — Pulse can use the login the codebuff CLI saved. Stored encrypted on this Mac." = "在 codebuff.com 取得。可不填——Pulse 也可以使用 codebuff CLI 儲存的登入資訊。加密儲存在本機。";
 
 /* Venice */
 "From venice.ai's API settings. Stored encrypted on this Mac." = "在 venice.ai 的 API 設定中取得。加密儲存在本機。";
@@ -922,7 +923,7 @@
 "Not available" = "無法取得";
 "codex not found" = "找不到 codex";
 "Show usage in the menu bar" = "在選單列顯示用量";
-"A ring's mark and figure beside the icon, red past the warning line." = "在圖示旁顯示一個圓環的標誌和數字，超過警示線就變紅。";
+"A ring's mark and figure beside the icon, red past the warning line." = "在圖示旁顯示對應服務商的圖示與數值，達到提醒門檻時變紅。";
 "Usage" = "用量";
 "Menu bar shows" = "選單列顯示";
 "An account switched off falls back to the fullest ring." = "所選帳號被關閉時，改為顯示用量最高的圓環。";
@@ -930,32 +931,33 @@
 "Menu bar style" = "選單列樣式";
 "Figure" = "數字";
 "Ring" = "圓環";
-"Open %@ usage page" = "打開 %@ 用量頁";
+"Open %@ usage page" = "開啟 %@ 用量頁";
 "Overview" = "概覽";
 "Updated just now" = "剛剛更新";
 "Updated %@" = "%@ 更新";
-"Estimated from token counts at API prices — not your subscription bill." = "按 API 價格和 Token 用量估算，不是訂閱帳單。";
+"Estimated from token counts at API prices." = "按 API 價格和 token 用量估算。";
 "Reading local records…" = "正在讀取本機記錄…";
 "Usage credits" = "額度";
-"%@ remaining" = "%@ 剩餘";
+"%@ remaining" = "剩餘 %@";
 "Split" = "分項";
 "Short: day" = "日";
 "Short: week" = "週";
 "Short: month" = "月";
 "Start windows automatically" = "自動開始新視窗";
 "Start a new window" = "開始新視窗";
-"When the 5-hour window isn't counting down, sends “hi” to Haiku through Claude Code. Nothing is saved. A failure is notified once and not retried until the next reset." = "5 小時視窗沒有在倒數時，透過 Claude Code 向 Haiku 傳一則「hi」，不儲存內容。失敗會通知一次，下次重設前不再試。";
-"When the 5-hour or weekly window isn't counting down, sends “hi” to the cheapest model through Codex. Nothing is saved. A failure is notified once and not retried until the next reset." = "5 小時或每週視窗沒有在倒數時，透過 Codex 向最便宜的模型傳一則「hi」，不儲存內容。失敗會通知一次，下次重設前不再試。";
+"When the 5-hour window isn't counting down, sends “hi” to Haiku through Claude Code. Nothing is saved. A failure is notified once and not retried until the next reset." = "5 小時視窗尚未開始倒數時，透過 Claude Code 向 Haiku 傳送一則「hi」，不儲存內容。失敗會通知一次，下次重設前不再重試。";
+"When the 5-hour or weekly window isn't counting down, sends “hi” to the cheapest model through Codex. Nothing is saved. A failure is notified once and not retried until the next reset." = "5 小時或每週視窗尚未開始倒數時，透過 Codex 向最便宜的模型傳送一則「hi」，不儲存內容。失敗會通知一次，下次重設前不再重試。";
 "Couldn't start the window" = "無法開始視窗";
-"The tool didn't answer in time. No retry until the next reset." = "命令列工具沒有及時回應，下次重設前不再試。";
-"The message didn't go through; check that the tool is signed in. No retry until the next reset." = "訊息沒有送出，請確認命令列工具已登入。下次重設前不再試。";
-"The command-line tool wasn't found. No retry until the next reset." = "找不到命令列工具，下次重設前不再試。";
+"The tool didn't answer in time. No retry until the next reset." = "命令列工具沒有及時回應，下次重設前不再重試。";
+"The message didn't go through; check that the tool is signed in. No retry until the next reset." = "訊息沒有送出，請確認命令列工具已登入。下次重設前不再重試。";
+"The command-line tool wasn't found. No retry until the next reset." = "找不到命令列工具，下次重設前不再重試。";
 "Only between" = "僅在此時段";
-"Starts outside these hours wait until they begin. Shared by Claude Code and Codex." = "時段外的啟動延到時段開始。Claude Code 與 Codex 共用。";
+"Starts outside these hours wait until they begin. Shared by Claude Code and Codex." = "該時段之外的啟動請求將順延至時段開始。此設定由 Claude Code 與 Codex 共用。";
 "Last started" = "上次自動開始";
 "Use at your own risk" = "請自行承擔風險";
 "I understand the risk, turn it on" = "我了解風險，開啟";
-"This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that." = "這不是 Anthropic 或 OpenAI 的功能。自動開始用量視窗可能被視為規避用量限制，你的帳號可能因此被限制或停用。Pulse 只會透過你已登入的命令列工具傳送一則簡短訊息，由此給你的帳號帶來的任何後果，Pulse 概不負責。請確認你能接受這一點，再開啟。";
+"This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account." = "這不是 Anthropic 的功能。自動開始用量視窗可能被視為規避用量限制，帳號可能因此被限制或停權。Pulse 只透過 Claude Code 傳送一則簡短訊息，對帳號受到的影響概不負責。";
+"This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account." = "這不是 OpenAI 的功能。自動開始用量視窗可能被視為規避用量限制，帳號可能因此被限制或停權。Pulse 只透過 Codex 傳送一則簡短訊息，對帳號受到的影響概不負責。";
 "Not started yet" = "尚未自動開始";
 "%@ · the command-line tool was not found" = "%@ · 找不到命令列工具";
 "%@ · it did not go through; check the tool is signed in" = "%@ · 未能傳送，請檢查工具是否已登入";
@@ -966,11 +968,11 @@
 "7 days" = "7 天";
 "31 days" = "31 天";
 "Whole account" = "整個帳號";
-"Couldn't read the history." = "無法讀取用量紀錄。";
+"Couldn't read the history." = "無法讀取用量記錄。";
 "From %@, for the whole account." = "來自 %@，涵蓋整個帳號。";
 "Adds the plan and when the figures were read." = "加上方案名稱與數字的更新時間。";
 "Adds the plan, when the figures were read and the account's usage over the last month." = "加上方案名稱、數字的更新時間，以及整個帳號最近一個月的用量。";
-"Adds the plan, when the figures were read and, with Token spend on, this Mac's recent activity." = "加上方案名稱、數字的更新時間；開啟「Token 用量支出」後，還會顯示這台 Mac 最近的用量。";
+"Adds the plan, when the figures were read and, with Token spend on, this Mac's recent activity." = "加上方案名稱、數字的更新時間；開啟「讀取本機用量記錄」後，還會顯示這台 Mac 最近的用量。";
 "Estimated value %@ · %@ used" = "估算價值 %@ · 已用 %@";
 "Cache hit rate" = "快取命中率";
 "Models" = "模型";
@@ -990,7 +992,7 @@
 "Prompt cache (%@)" = "提示快取（%@）";
 "%@ left" = "還剩 %@";
 "Expired" = "已過期";
-"Last step's speed" = "上一步速度";
+"Last step's speed" = "最近一次輸出速度";
 "Card contents" = "卡片內容";
 "Choose what the card shows" = "選擇卡片顯示的內容";
 "%@ of %@ shown." = "已顯示 %@ 項，共 %@ 項。";
@@ -998,47 +1000,48 @@
 "Quota amounts" = "額度數值";
 "Today, 7 days and 31 days" = "今天、7 天和 31 天";
 "31-day chart" = "31 天長條圖";
-"Needs Token spend on." = "需要開啟「Token 消耗」。";
+"Needs Token spend on." = "需要開啟「讀取本機用量記錄」。";
 "Asks Codex's app server on every refresh." = "每次重新整理都會詢問 Codex 的 app server。";
 "Turn on Today, 7 days and 31 days under Card contents to see the request log on the card." = "在「卡片內容」裡開啟「今天、7 天和 31 天」，就能在卡片上看到請求記錄。";
 "≈ %@ tok/s · %@" = "≈ %@ tok/s · %@";
 "Prompt cache · %@ chats" = "提示快取 · %@ 個對話";
 "Soonest in %@" = "最早 %@ 後過期";
 "Prompt cache" = "提示快取";
-"No conversation is holding a cache" = "目前沒有對話還留著快取";
+"No conversation is holding a cache" = "目前沒有保留快取的對話";
 "Untitled conversation" = "未命名對話";
 "Codex review" = "Codex 自動審查";
 "%@ cache" = "%@ 快取";
 "Last used %@" = "最後使用 %@";
 "The latest one's cache lapsed at %@." = "最近一個對話的快取已在 %@ 過期。";
-"From Claude Code's records: a cache lasts an hour or five minutes from the last request that used it. Switching model, changing tools or compacting starts a new one. Subagents are not included." = "來自 Claude Code 的紀錄：快取保留 1 小時或 5 分鐘，從最後一次使用算起。換模型、改工具或壓縮對話會重建快取。不含子 Agent。";
+"From Claude Code's records: a cache lasts an hour or five minutes from the last request that used it. Switching model, changing tools or compacting starts a new one. Subagents are not included." = "來自 Claude Code 的記錄：快取保留 1 小時或 5 分鐘，從最後一次使用算起。換模型、改工具或壓縮對話會重建快取。不含子 Agent。";
 "Usage panel in the menu" = "選單中顯示用量面板";
 "The menu opens on an overview of every account, with a tab for each." = "選單顯示所有帳號概覽，每個帳號一個分頁。";
-"OpenCode console" = "OpenCode 控制台";
-"Account request log" = "帳號請求紀錄";
-"Kept. The detailed card reads every request on the account with it." = "已儲存。詳細卡片會用它讀取帳號的每一次請求。";
-"No OpenCode console session found. Sign in at opencode.ai first." = "找不到 OpenCode 控制台的登入資訊。請先在 opencode.ai 登入。";
+"OpenCode console" = "OpenCode 主控台";
+"Account request log" = "帳號請求記錄";
+"Kept. The detailed card reads every request on the account with it." = "已儲存。詳細卡片會據此讀取該帳號的每一次請求。";
+"No OpenCode console session found. Sign in at opencode.ai first." = "找不到 OpenCode 主控台的登入資訊。請先在 opencode.ai 登入。";
 "Costs as %@ charged them, for the whole account." = "金額為 %@ 的實際計費，涵蓋整個帳號。";
-"The console session has expired. Read it again in Settings." = "控制台登入已失效，請到設定裡重新讀取。";
-"OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this Mac." = "OpenCode 控制台保留 30 天的請求紀錄，涵蓋帳號下所有裝置和應用程式，含每次請求的花費；未設定金鑰或金鑰被拒時，也用它讀取方案額度。Pulse 只保存控制台的登入 Cookie，加密存放在本機。";
+"The console session has expired. Read it again in Settings." = "主控台登入資訊已失效，請到設定裡重新讀取。";
+"OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this Mac." = "OpenCode 主控台保留 30 天的請求記錄，涵蓋帳號下所有裝置和應用程式，含每次請求的花費；未設定金鑰或金鑰被拒時，也透過該登入資訊讀取方案額度。Pulse 只保存主控台的登入 Cookie，加密存放在本機。";
 "Read from %@ · workspace %@." = "已從 %@ 讀取 · 工作區「%@」。";
-"The console turned this session away. Sign in again at opencode.ai, then read it again." = "控制台拒絕了此登入資訊。請在 opencode.ai 重新登入後再讀取。";
-"Read from %@, but the console didn't answer. It will be tried again on the next refresh." = "已從 %@ 讀取，但控制台沒有回應，下次重新整理時會再試。";
-"Reading the account's records…" = "正在讀取帳號紀錄…";
-"From %@'s request log for the whole account — every machine and every app that uses it — with what each request was charged. The log keeps 30 days." = "來自 %@ 的帳號請求紀錄，涵蓋所有裝置和所有使用它的應用程式，金額為每次請求的實際計費。紀錄保留 30 天。";
+"The console turned this session away. Sign in again at opencode.ai, then read it again." = "主控台拒絕了此登入資訊。請在 opencode.ai 重新登入後再讀取。";
+"Read from %@, but the console didn't answer. It will be tried again on the next refresh." = "已從 %@ 讀取，但主控台沒有回應，下次重新整理時會再試。";
+"Reading the account's records…" = "正在讀取帳號記錄…";
+"From %@'s request log for the whole account — every machine and every app that uses it — with what each request was charged. The log keeps 30 days." = "來自 %@ 的帳號請求記錄，涵蓋所有裝置和所有使用它的應用程式，金額為每次請求的實際計費。記錄保留 30 天。";
 
-"From %@'s console for the whole account — every key and every machine — with what was charged, day by day. Pulse reads the last 30 days." = "來自 %@ 控制台的帳號用量，涵蓋所有金鑰和所有裝置，金額為每天的實際計費。Pulse 讀取最近 30 天。";
-"DeepSeek console" = "DeepSeek 控制台";
+"From %@'s console for the whole account — every key and every machine — with what was charged, day by day. Pulse reads the last 30 days." = "來自 %@ 主控台的帳號用量，涵蓋所有金鑰和所有裝置，金額為每天的實際計費。Pulse 讀取最近 30 天。";
+"DeepSeek console" = "DeepSeek 主控台";
 "Account usage" = "帳號用量";
-"Kept. The usage history below and the detailed card read the whole account with it." = "已儲存。下方的用量紀錄和詳細卡片會用它讀取整個帳號。";
-"DeepSeek's console usage for the account: every key and machine, by day, with what was charged. It also gives the balance when no key is set or the key is refused. Pulse keeps only the console's sign-in, encrypted on this Mac." = "DeepSeek 控制台按天記錄的帳號用量和實際計費，涵蓋所有金鑰和裝置；未設定金鑰或金鑰被拒時，也用它讀取餘額。Pulse 只保存控制台的登入資訊，加密存放在本機。";
+"Kept. The usage history below and the detailed card read the whole account with it." = "已儲存。下方的用量記錄和詳細卡片會據此讀取整個帳號的資料。";
+"DeepSeek's console usage for the account: every key and machine, by day, with what was charged. It also gives the balance when no key is set or the key is refused. Pulse keeps only the console's sign-in, encrypted on this Mac." = "DeepSeek 主控台按天記錄的帳號用量和實際計費，涵蓋所有金鑰和裝置；未設定金鑰或金鑰被拒時，也透過該登入資訊讀取餘額。Pulse 只保存主控台的登入資訊，加密儲存在本機。";
 "Reads Chrome, Edge, Brave, Arc and other Chromium browsers." = "可從 Chrome、Edge、Brave、Arc 等 Chromium 瀏覽器讀取。";
 "No Chromium browser was found. Sign in at platform.deepseek.com in Chrome, Edge, Brave or Arc." = "沒有找到 Chromium 瀏覽器。請在 Chrome、Edge、Brave 或 Arc 中登入 platform.deepseek.com。";
-"No DeepSeek console sign-in found. Sign in at platform.deepseek.com first." = "找不到 DeepSeek 控制台的登入資訊。請先在 platform.deepseek.com 登入。";
-"The console turned this sign-in away. Sign in again at platform.deepseek.com, then read it again." = "控制台拒絕了此登入資訊。請在 platform.deepseek.com 重新登入後再讀取。";
+"No DeepSeek console sign-in found. Sign in at platform.deepseek.com first." = "找不到 DeepSeek 主控台的登入資訊。請先在 platform.deepseek.com 登入。";
+"The console turned this sign-in away. Sign in again at platform.deepseek.com, then read it again." = "主控台拒絕了此登入資訊。請在 platform.deepseek.com 重新登入後再讀取。";
 
 "Period" = "時間範圍";
 "Service status" = "服務狀態";
+"Current status" = "目前狀態";
 "Operational" = "正常";
 "Degraded performance" = "效能下降";
 "Partial outage" = "部分中斷";
@@ -1054,7 +1057,7 @@
 "%@ uptime" = "可用率 %@";
 "No data" = "無資料";
 "When a service is down" = "服務發生故障時";
-"From each provider's own status page, for the providers you have switched on and only about what their accounts run on." = "以各服務商自己的狀態頁為準，只通知你已開啟的服務商，且只針對帳號實際用到的服務。";
+"From each provider's own status page, for the providers you have switched on and only about what their accounts run on." = "以各服務商官方狀態頁為準，只通知你已開啟的服務商，且只針對帳號實際用到的服務。";
 "%@ reports %@." = "%@ 公布：%@。";
 "Back to normal: %@." = "已恢復正常：%@。";
 "%@ (%@)" = "%@（%@）";
@@ -1074,8 +1077,8 @@
 "%@ of the tokens came from tools that record no time of day and are not in the hours." = "%@ 的 token 來自不記錄時間的工具，未計入按小時的統計。";
 "Records on this Mac begin on %@; days before it are not counted." = "這台 Mac 的記錄從%@開始，之前的日子不計入。";
 "The plan price is counted from %@, when records on this Mac begin." = "訂閱價格從這台 Mac 開始有記錄的%@起計算。";
-"Some work had no published price, so the money is a floor." = "部分用量沒有公開價格，金額只會偏低。";
-"Some tools' counts may be missing, so the total is a floor." = "部分工具的記錄可能不全，實際用量只會更多。";
+"Some work had no published price, so the money is a floor." = "部分用量沒有公開價格，此處的估算金額僅為下限。";
+"Some tools' counts may be missing, so the total is a floor." = "部分工具的記錄可能不全，此處的統計總量僅為下限。";
 "Project %@" = "專案 %@";
 "%@ a day on average" = "平均每天 %@";
 "Estimated at API prices" = "依 API 價格估算";
@@ -1096,19 +1099,19 @@
 "Still going · longest %@" = "還在持續 · 最長一次 %@";
 "Top projects" = "用得最多的專案";
 "In %@," = "%@，";
-"%@ AI tools coded with you." = "有 %@ 個 AI 工具和你一起寫程式。";
-"One AI tool coded with you." = "有 1 個 AI 工具和你一起寫程式。";
+"%@ AI tools coded with you." = "有 %@ 個 AI 工具與你一同寫程式。";
+"One AI tool coded with you." = "有 1 個 AI 工具與你一同寫程式。";
 "%@ more: %@" = "另有 %1$@ 個：%2$@";
-"Worked beside you" = "陪你工作的";
+"Worked beside you" = "與你協作的工具";
 "Turn the page to see what you made together" = "往後翻，看看你們一起做了什麼";
-"is your busiest hour of the day." = "是你一天裡最忙的時刻。";
-"On a plan of %@ a month, you used" = "每月 %@ 的訂閱，你用出了";
+"is your busiest hour of the day." = "是你一天中最忙碌的時段。";
+"On a plan of %@ a month, you used" = "每月 %@ 的訂閱，你用出了相當於";
 "Payback" = "回本";
 "You paid" = "你付的";
 "You used" = "你用的";
 "Where the money went" = "錢花在哪裡";
-"The cache took off the API price" = "快取讓 API 價格少了";
-"Estimated at each model's published API price. The plan price is the one you typed in Pulse." = "依各模型公布的 API 價格估算；訂閱價格是你在 Pulse 裡填寫的。";
+"The cache took off the API price" = "快取省下的 API 費用";
+"Estimated at each model's published API price. The plan price is the one you typed in Pulse." = "依各模型公開 API 價格估算；訂閱價格由你在 Pulse 裡填寫。";
 "Figures are to date, and the plan price is prorated by the days so far." = "數字截至今天，訂閱價格按已過去的天數折算。";
 "That was" = "這就是";
 "your %@." = "你的 %@。";
@@ -1128,18 +1131,18 @@
 "%@ per active day" = "活躍日平均 %@";
 "Tools" = "工具";
 "Every day of %@" = "%@的每一天";
-"Busiest %@ · %@" = "最多 %@ · %@";
+"Busiest %@ · %@" = "峰值 %@ · %@";
 
 // Recap window, entry points and notification
 "Monthly Recap" = "月報";
 "Yearly Recap" = "年報";
 "Usage recaps" = "用量報告";
-"Shareable cards for a day, a week, a month or a year, from this Mac's records." = "用這台 Mac 的本機記錄，製作可以分享的日、週、月、年卡片。";
+"Shareable cards for a day, a week, a month or a year, from this Mac's records." = "根據這台 Mac 的本機記錄，按日、週、月、年製作可分享的用量報告卡片。";
 "When a recap is ready" = "月報完成時";
 "Last month's recap, at the start of the month. Needs Token spend reading." = "每月月初提醒上月月報。需開啟「讀取本機用量記錄」。";
 "Your %@ recap is ready" = "%@ 的月報已完成";
-"The recap needs Token spend" = "月報需要先讀取本機用量記錄";
-"Turn on Token spend reading to build it." = "月報需要開啟「讀取本機用量記錄」。";
+"The recap needs Token spend" = "尚未開啟本機用量讀取";
+"Turn on Token spend reading to build it." = "製作報告需要先開啟「讀取本機用量記錄」。";
 "Open Token spend" = "開啟 Token 消耗";
 "The records could not be read." = "無法讀取用量記錄。";
 "No records for %@" = "%@ 沒有用量記錄";
@@ -1155,7 +1158,7 @@
 "Save all" = "全部儲存";
 "Copy image" = "複製圖片";
 "Share image" = "分享圖片";
-"Couldn't make the image." = "沒能製作圖片。";
+"Couldn't make the image." = "無法製作圖片。";
 "Saved" = "已儲存";
 "Save here" = "儲存到這裡";
 "Token activity" = "Token 活動";
@@ -1191,13 +1194,13 @@
 "Weekends %@" = "週末 %@";
 "%@ weekdays, used on %@ of them" = "平日 %@ 天裡用了 %@ 天";
 "%@ weekend days, used on %@ of them" = "週末 %@ 天裡用了 %@ 天";
-"Earliest start" = "最早開工";
+"Earliest start" = "最早開始";
 "The earliest hour after 5 AM with any work" = "凌晨 5 點以後最早有記錄的時刻";
-"Finishes latest" = "最晚收工";
-"One night ran past midnight" = "有 1 個晚上工作過了午夜";
-"%@ nights ran past midnight" = "有 %@ 個晚上工作過了午夜";
+"Finishes latest" = "最晚結束";
+"One night ran past midnight" = "有 1 個晚上工作到午夜之後";
+"%@ nights ran past midnight" = "有 %@ 個晚上工作到午夜之後";
 "%@ to %@" = "%1$@ 到 %2$@";
-"of your usage fell in these hours" = "的用量發生在這段時間";
+"of your usage fell in these hours" = "的用量集中在這個時段";
 "Four parts of the day" = "一天四段";
 "Small hours" = "凌晨";
 "Morning" = "上午";
@@ -1219,8 +1222,8 @@
 "Spent by day" = "每天花了多少";
 "Spent by month" = "每月花了多少";
 "Unclassified" = "未分類";
-"These records do not report this token category separately." = "來源未單獨記錄這類 token。";
-"Reported tokens without a usable category breakdown." = "來源記錄了這些 token，但沒有可用的分類明細。";
+"These records do not report this token category separately." = "原始記錄未單獨統計這類 token。";
+"Reported tokens without a usable category breakdown." = "原始記錄包含這些 token，但沒有可用的分類明細。";
 
 // Currency (Settings → General)
 "Currency" = "貨幣";
@@ -1242,13 +1245,13 @@
 // Connection diagnostics: server replies
 "Server replies" = "伺服器原始回應";
 "Copy replies" = "複製回應";
-"No reply" = "沒有回應";
-"Credentials are hidden. A reply can show an email or balance, so it stays out of shared diagnostics." = "憑證已隱藏。回覆可能含電子郵件或餘額，不放進可分享的診斷。";
+"No reply" = "無回應";
+"Credentials are hidden. A reply can show an email or balance, so it stays out of shared diagnostics." = "憑證已隱藏。回應內容可能包含電子郵件或餘額，因此不會放進可分享的診斷資訊。";
 "%@ bytes, not text" = "%@ 位元組，不是文字";
 
 // Service status: why a read failed
 "No request was made." = "沒有發出請求。";
-"The page answered, but not with anything Pulse reads for this provider." = "狀態頁有回應，但其中沒有 Pulse 能為這個服務商讀取的內容。";
+"The page answered, but not with anything Pulse reads for this provider." = "狀態頁有回應，但其中沒有 Pulse 能為該服務商讀取的內容。";
 "The page answered HTTP %@." = "狀態頁回傳了 HTTP %@。";
 
 // Recap: day and week
@@ -1280,7 +1283,7 @@
 "The plan price is the monthly price prorated by the days of this period." = "訂閱價格按這段時間的天數從月費折算。";
 "Experimental" = "實驗性功能";
 "Liquid docking" = "水滴式貼齊";
-"Parts from and snaps to edges like a drop, and lags a little while dragged." = "像水滴一樣拉開、吸附，拖移時略有延遲。";
+"Parts from and snaps to edges like a drop, and lags a little while dragged." = "像水滴一樣拉開、吸附，拖移時帶有輕微阻尼感。";
 "These features are still being tuned and may change or be removed." = "這些功能仍在調整中，日後可能改變或移除。";
 "Test notification" = "測試通知";
 "Send" = "傳送";
@@ -1320,9 +1323,9 @@
 "Shield" = "盾牌";
 "Star" = "星星";
 "Witch's hat" = "巫師帽";
-"Chosen so that neighbouring robots differ." = "自動選擇，相鄰的小機器人各不相同。";
+"Chosen so that neighbouring robots differ." = "自動選擇，使相鄰小機器人的形象各不相同。";
 "A colour of your own. The ring keeps its colour." = "使用你選擇的顏色，圓環的顏色不受影響。";
-"The provider's own colour. Where it has none, one that differs from neighbouring robots." = "使用服務商自己的品牌色；沒有品牌色的，選一個與相鄰小機器人不同的顏色。";
+"The provider's own colour. Where it has none, one that differs from neighbouring robots." = "使用服務商的品牌色；沒有品牌色的，選一個與相鄰小機器人不同的顏色。";
 "Material" = "材質";
 "Flat" = "純色";
 "Fluffy" = "毛絨";
@@ -1331,7 +1334,7 @@
 "Close" = "關閉";
 
 /* Star request: StarRequestBanner, AboutPane */
-"You have used Pulse for two weeks. If it has been useful, a star on GitHub helps others find it." = "你已使用 Pulse 兩週。如果覺得有用，歡迎在 GitHub 上按個 Star，幫助更多人找到 Pulse。";
+"You have used Pulse for two weeks. If it has been useful, a star on GitHub helps others find it." = "你已使用 Pulse 兩週。如果覺得有用，歡迎在 GitHub 上按個 Star，幫助更多人發現 Pulse。";
 "Star on GitHub" = "在 GitHub 上按 Star";
 "Support Pulse on Afdian" = "在愛發電支持 Pulse";
 "Stars help other people find Pulse." = "Star 能讓更多人發現 Pulse。";
@@ -1342,27 +1345,27 @@
 "Asks the address you enter below, with its key." = "用下方填寫的位址和金鑰讀取。";
 "Uses the session read from your browser below." = "使用下方從瀏覽器讀取的登入資訊。";
 "Uses the key you enter below." = "使用下方填入的金鑰。";
-"Saved login" = "本機已儲存的登入";
-"Sign-in in Pulse" = "Pulse 中的登入";
+"Saved login" = "本機已儲存的登入資訊";
+"Sign-in in Pulse" = "在 Pulse 中登入";
 "IDE's saved quota" = "IDE 儲存的額度";
-"Cursor editor's login" = "Cursor 編輯器的登入";
+"Cursor editor's login" = "Cursor 編輯器的登入資訊";
 "Uses the key when it answers, else the console session." = "優先用金鑰讀取，讀不到時改用主控台的登入資訊。";
-"Uses the browser session, else the login the Open Design app saved." = "優先用瀏覽器登入資訊，沒有時改用 Open Design app 儲存的登入。";
+"Uses the browser session, else the login the Open Design app saved." = "優先使用瀏覽器登入資訊，未讀取到時改用 Open Design 應用程式儲存的登入資訊。";
 "Reads the quota the IDE saved, else asks JetBrains once you sign in." = "優先讀取 IDE 儲存的額度；登入 JetBrains 帳號後，讀不到時向 JetBrains 查詢。";
-"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "優先用在 Pulse 中登入的 Cursor 帳號，沒有時改用 Cursor 編輯器的登入。";
-"Uses the key you entered, else the login saved on this Mac." = "優先用你填入的金鑰，沒有時改用本機已儲存的登入。";
+"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "優先使用在 Pulse 中登入的 Cursor 帳號，未登入時改用 Cursor 編輯器的登入資訊。";
+"Uses the key you entered, else the login saved on this Mac." = "優先使用你填入的金鑰，未填寫時改用本機已儲存的登入資訊。";
 "Uses the key you entered, or the one OpenCode saved." = "使用你填入的金鑰，或 OpenCode 儲存的金鑰。";
 "Uses only the key you entered." = "只使用你填入的金鑰。";
 "Uses the key file a GLM tool saved on this Mac." = "使用 GLM 相關工具在本機儲存的金鑰檔案。";
-"Uses the login %@ saved on this Mac." = "使用 %@ 在本機儲存的登入。";
+"Uses the login %@ saved on this Mac." = "使用 %@ 在本機儲存的登入資訊。";
 "Reads only the quota the IDE saved." = "只讀取 IDE 儲存的額度。";
 "Asks JetBrains with the account you signed in to." = "用你登入的帳號向 JetBrains 查詢。";
 "Asks Cursor with the account you signed in to." = "用你登入的帳號向 Cursor 查詢。";
 
 /* Model prices you set (2026-12-02) */
-"From this Mac's %@ logs, priced at published API rates. You are on a subscription, so this is not a charge." = "依本機 %@ 紀錄，按公開的 API 價格換算。你是訂閱方案，這不是實際扣款。";
-"Read from local records and exports, priced at published API rates." = "讀取本機的記錄與匯出檔，並以公開的 API 價格計價。";
-"Usage records, estimated at published API rates—not an actual bill." = "用量記錄依公開的 API 價格估算，不是實際帳單。";
+"From this Mac's %@ logs, priced at published API rates." = "依本機 %@ 記錄，按公開的 API 價格估算。";
+"Read from local records and exports, priced at published API rates." = "讀取本機的記錄與匯出檔，並以公開的 API 價格估算。";
+"Usage records, estimated at published API rates—not an actual bill." = "用量記錄依公開的 API 價格估算。";
 "Some models use prices you set." = "部分模型使用你設定的價格。";
 "Price" = "價格";
 "Set a price…" = "設定價格…";
@@ -1370,12 +1373,12 @@
 "Restore default" = "恢復預設";
 "Cache write" = "快取寫入";
 "US dollars per million tokens. A cache rate left empty is charged at the input rate." = "單位為美元 / 每百萬 token。快取價格留空時按輸入價格計算。";
-"Set by you. Every amount for this model uses it." = "由你設定。這個模型的所有金額都依它計算。";
+"Set by you. Every amount for this model uses it." = "由你設定。這個模型的所有金額均按此價格計算。";
 "The published rate, from models.dev." = "公開價格，來自 models.dev。";
 "The rate on the maker's own price page." = "廠商官網公布的價格。";
 "Reading prices…" = "正在讀取價格…";
 "No published price, so its tokens are counted without money. Set one to price them." = "沒有公開價格，所以只統計 token、不計金額。設定價格後即可計算金額。";
 "Optional" = "可選";
 "Prices you set" = "你設定的價格";
-"Restore every default" = "全部恢復預設";
-"Restore all" = "全部恢復";
+"Restore every default" = "將所有模型恢復為預設價格";
+"Restore all" = "全部恢復預設";

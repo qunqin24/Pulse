@@ -32,7 +32,7 @@ struct AboutPane: View {
 
                     SettingsRow(
                         String.localized("Check automatically"),
-                        subtitle: String.localized("Every two hours. Updates are offered, never installed on their own."),
+                        subtitle: String.localized("Checks every two hours."),
                         symbol: "arrow.triangle.2.circlepath"
                     ) {
                         Toggle("", isOn: Binding(

@@ -446,7 +446,7 @@ struct AlertMemory: Codable, Sendable, Equatable {
              .systemProxyOff,
              // Nothing set up yet, for a profiled provider; or an app it
              // asks that is closed, like Antigravity's.
-             .sessionMissing, .localLoginMissing, .localAppMissing, .localAppClosed,
+             .sessionMissing, .localLoginMissing, .localAppMissing, .localAppClosed, .localAppNotRunning,
              // The app's own file holds no figures: a fact about what it
              // wrote, not about whether the service is up.
              .localQuotaUnsaved,

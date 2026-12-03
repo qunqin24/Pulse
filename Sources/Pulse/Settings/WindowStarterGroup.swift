@@ -78,7 +78,12 @@ struct WindowStarterGroup: View {
             }
             Button(String.localized("Cancel"), role: .cancel) { confirmingStarter = nil }
         } message: {
-            Text(localized: "This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that.")
+            // Names the one company whose account is at stake.
+            if provider == .claudeCode {
+                Text(localized: "This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account.")
+            } else {
+                Text(localized: "This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account.")
+            }
         }
     }
 
