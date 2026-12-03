@@ -7,6 +7,32 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.18.1
+
+**中文**
+
+**改进与修复**
+
+- **WorkBuddy 从桌面应用读取积分。** WorkBuddy 应用打开并登录时，Pulse 直接向它读取，不再需要很快过期的浏览器 Cookie；在 WorkBuddy 设置的「用量来源」中可以选择自动、桌面应用或浏览器会话。感谢 [@iblueer](https://github.com/qunqin24/Pulse/issues/135) 提议。[#135](https://github.com/qunqin24/Pulse/issues/135)
+- **Claude Code 本周各产品用量占比可以显示在卡片上。** 占比改为一条分段横条加图例，在账号设置的「卡片内容」中打开「本周各产品用量占比」即可显示在卡片上。
+
+- **卡片在标题下说明数据时间。** 刚读取的数据显示更新时间，过旧的数据始终显示「数据时间」，并跟随 Pulse 设置的语言。
+- **服务状态默认折叠。** 账号设置中的服务状态只显示一行当前状态，点开后显示各组件和状态页按钮。
+- **圆角更顺滑。** 悬浮胶囊、圆形两端、刘海位置的面板和进度条都改用连续曲率圆角，卡片的小尾巴与卡片的衔接也更自然。
+- **说明文字更简洁。** 删去多处重复说明，自动开始窗口的风险确认只提当前服务商的公司。
+
+**English**
+
+**Changed and fixed**
+
+- **WorkBuddy reads credits from its desktop app.** While the WorkBuddy app is open and signed in, Pulse asks it directly, with no browser cookie that soon expires; choose Automatic, Desktop app or Browser session under Read usage from in WorkBuddy's settings. Thanks to [@iblueer](https://github.com/qunqin24/Pulse/issues/135) for proposing it. [#135](https://github.com/qunqin24/Pulse/issues/135)
+- **Claude Code's share of the week by product can show on the card.** The split is drawn as one bar with a legend, and turning on Share of this week's usage under the account's Card contents puts it on the card.
+
+- **The card says how old its figures are under its title.** A fresh reading shows when it was updated, a stale one always shows its time, in the language set in Pulse.
+- **Service status is folded.** The account's Service status shows one row with the current state, which opens to the components and the status page's buttons.
+- **Smoother corners.** The floating capsule, round ends, the notch surface and the limit bars use continuous corners, and the card's tail now meets the card smoothly.
+- **Plainer captions.** Several repeated explanations are gone, and the confirmation for starting windows automatically names only the provider's own company.
+
 ## 1.18.0
 
 **中文**
