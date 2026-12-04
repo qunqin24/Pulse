@@ -5,9 +5,10 @@ import Foundation
 
 /// WorkBuddy's local channel for programs on the same Mac (WBIPC): while the
 /// desktop app runs, it makes a billing request with its own sign-in and
-/// hands back the reply. Pulse never reads WorkBuddy's token, its key blob or
-/// its login file; since WorkBuddy 5.6.0 the token in that file is sealed with
-/// a key only the app holds, and opening it is not Pulse's to do.
+/// hands back the reply. Pulse never reads WorkBuddy's token or its key blob;
+/// since WorkBuddy 5.6.0 the token is sealed with a key only the app holds,
+/// and opening it is not Pulse's to do. Of the login file, only whether the
+/// account belongs to an enterprise is taken (`isEnterprise`, #135).
 ///
 /// **The protocol**, as cc-switch's WorkBuddy module (MIT) speaks it; no
 /// documentation of WorkBuddy's describes it, and no running app has been
@@ -28,7 +29,7 @@ import Foundation
 ///   `<channel>/http.fetch` with a method, a path and a base64 body, answered
 ///   with the status and a base64 body.
 ///
-/// **Only the three billing reads Pulse already makes are ever sent**
+/// **Only the billing reads Pulse already makes are ever sent**
 /// (`allowedPaths`): `http.fetch` would make any request as the user, and
 /// Pulse only reads.
 enum WorkBuddyDesktop {
@@ -48,7 +49,43 @@ enum WorkBuddyDesktop {
 
     static let allowedPaths: Set<String> = [
         WorkBuddyUsageService.summaryPath, WorkBuddyUsageService.paidPath, WorkBuddyUsageService.freePath,
+        WorkBuddyUsageService.enterprisePath,
     ]
+
+    /// WorkBuddy's login file and the marker it leaves on signing out, in
+    /// its shared data folder (`filePathService.sharedDataPath`).
+    static let defaultLoginFile = URL(fileURLWithPath: NSHomeDirectory())
+        .appending(path: "Library/Application Support/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info")
+
+    /// Whether the account signed in to the app belongs to an enterprise: the
+    /// login file's `account.enterpriseId`, which WorkBuddy keeps in the clear
+    /// beside the sealed token (as cc-switch reads it). **Nothing else of the
+    /// file is kept**, the id included: the answer is one yes or no. The file
+    /// is read only as a regular file of the user's own, not a link, at most
+    /// 4 MB; with the sign-out marker beside it the app ignores the file, and
+    /// so does this.
+    static func isEnterprise(loginFile: URL = defaultLoginFile) -> Bool {
+        let marker = loginFile.deletingLastPathComponent().appending(path: loginFile.lastPathComponent + ".logged-out")
+        guard !FileManager.default.fileExists(atPath: marker.path) else { return false }
+        let fd = Darwin.open(loginFile.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        defer { Darwin.close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_uid == getuid(),
+              info.st_size > 0, info.st_size <= 4 << 20
+        else { return false }
+        var data = Data(count: Int(info.st_size))
+        let read = data.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, Int(info.st_size)) }
+        guard read == Int(info.st_size),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let account = object["account"] as? [String: Any]
+        else { return false }
+        switch account["enterpriseId"] {
+        case let id as String: return !id.trimmingCharacters(in: .whitespaces).isEmpty
+        case let id as NSNumber: return CFGetTypeID(id) != CFBooleanGetTypeID()
+        default: return false
+        }
+    }
 
     static let protocolVersion = 1
     static let pipe = "wb.request"

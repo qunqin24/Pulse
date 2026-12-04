@@ -388,6 +388,58 @@ struct WorkBuddyTests {
         #expect(WorkBuddyUsageService.credential(from: "sid=abc User-Agent: Mozilla\u{7}")?.userAgent == nil)
     }
 
+    @Test("An enterprise reply: the share less what is used, in either spelling; no limit draws nothing")
+    func enterpriseReply() throws {
+        func read(_ json: String) -> WorkBuddyUsageService.Enterprise? {
+            WorkBuddyUsageService.Enterprise.read(Data(json.utf8))
+        }
+        let figures = try #require(read(#"{"credit":325.35,"limitNum":1000,"cycleEndTime":"2026-11-30 23:59:59"}"#))
+        #expect(figures.limit == 1_000 && figures.used == 325.35)
+        #expect(figures.cycleEnd == WorkBuddyUsageService.cycleEnd("2026-11-30 23:59:59"))
+        #expect(read(#"{"used_num":"10","limit_num":"50"}"#) == .init(limit: 50, used: 10, cycleEnd: nil))
+        #expect(read(#"{"limitNum":200}"#)?.used == 0)
+        #expect(read(#"{"credit":true,"limitNum":200}"#) == nil)
+        #expect(read(#"{"credit":5}"#) == nil)
+        #expect(read(#"{"credit":5,"limitNum":"lots"}"#) == nil)
+
+        let context = ProfileContext(provider: .workBuddy, credential: nil, serverAddress: nil)
+        let unlimited = try #require(read(#"{"credit":5,"limitNum":-1}"#))
+        #expect(unlimited.limit == nil)
+        #expect(WorkBuddyUsageService.reading(unlimited, context: context, now: Self.now).state == .unavailable(.noLimitsReported))
+        let over = WorkBuddyUsageService.reading(.init(limit: 100, used: 120, cycleEnd: nil), context: context, now: Self.now)
+        #expect(over.windows.first?.isExhausted == true)
+        #expect(over.windows.first?.amounts == .init(used: 120, remaining: 0, limit: 100))
+    }
+
+    @Test("The login file says enterprise only with an id, as the user's own regular file, and not once signed out")
+    func loginFile() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "pwb-login-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "workbuddy-desktop.info")
+        func write(_ json: String) throws { try Data(json.utf8).write(to: file) }
+
+        #expect(!WorkBuddyDesktop.isEnterprise(loginFile: file))
+        try write(#"{"account":{"uid":"u1","enterpriseId":"ent-1"},"auth":"sealed"}"#)
+        #expect(WorkBuddyDesktop.isEnterprise(loginFile: file))
+        try write(#"{"account":{"uid":"u1","enterpriseId":"  "},"auth":"sealed"}"#)
+        #expect(!WorkBuddyDesktop.isEnterprise(loginFile: file))
+        try write(#"{"account":{"uid":"u1"},"auth":"sealed"}"#)
+        #expect(!WorkBuddyDesktop.isEnterprise(loginFile: file))
+        try write(#"{"enterpriseId":"ent-1"}"#)
+        #expect(!WorkBuddyDesktop.isEnterprise(loginFile: file))
+
+        try write(#"{"account":{"enterpriseId":"ent-1"}}"#)
+        let marker = folder.appending(path: "workbuddy-desktop.info.logged-out")
+        try Data().write(to: marker)
+        #expect(!WorkBuddyDesktop.isEnterprise(loginFile: file))
+        try FileManager.default.removeItem(at: marker)
+
+        let link = folder.appending(path: "link.info")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        #expect(!WorkBuddyDesktop.isEnterprise(loginFile: link))
+    }
+
     @Test("Figures are decimal strings or numbers, never booleans or negatives", arguments: [
         ("500", 500.0), (" 12.5 ", 12.5), ("-1", nil), ("1e3", nil), ("", nil),
     ] as [(String, Double?)])
@@ -405,7 +457,8 @@ struct WorkBuddyTests {
 /// **Its side of the handshake is written here, not taken from WorkBuddy**, so
 /// it pins the format Pulse speaks; it does not prove WorkBuddy speaks it.
 private final class FakeWorkBuddyApp: @unchecked Sendable {
-    enum Mode { case signedIn, signedOut, wrongProof }
+    /// `enterprise`: an enterprise account, whose personal summary is empty.
+    enum Mode { case signedIn, signedOut, wrongProof, enterprise }
 
     static let ticket = "fixture-ticket"
     let discovery: URL
@@ -527,7 +580,11 @@ private final class FakeWorkBuddyApp: @unchecked Sendable {
             else { continue }
             lock.withLock { _paths.append(path) }
             let fixture = switch path {
+            case WorkBuddyUsageService.summaryPath where mode == .enterprise: "workbuddy-summary-empty"
             case WorkBuddyUsageService.summaryPath: "workbuddy-summary"
+            case WorkBuddyUsageService.enterprisePath where mode == .enterprise: "workbuddy-enterprise-usage"
+            // A personal account's enterprise route refuses, in the service's words.
+            case WorkBuddyUsageService.enterprisePath: "workbuddy-refused"
             case WorkBuddyUsageService.paidPath: "workbuddy-paid-packages"
             default: "workbuddy-free-packages"
             }
@@ -553,7 +610,7 @@ struct DesktopTests {
     }
 
     private func fetch(_ app: FakeWorkBuddyApp?, cookie: String? = nil,
-                       source: UsageSource = .automatic) async -> ProviderUsage {
+                       source: UsageSource = .automatic, enterprise: Bool = false) async -> ProviderUsage {
         var context = ProfileContext(provider: .workBuddy, credential: cookie, serverAddress: nil)
         context.sessionBrowser = .chrome
         context.source = source
@@ -561,6 +618,7 @@ struct DesktopTests {
         return await WorkBuddyUsageService.fetch(context, session: session(),
                                                  userAgents: { _ in [WorkBuddyTests.acceptedAgent] },
                                                  desktop: { await WorkBuddyDesktop.open(discovery: discovery, timeout: 5) },
+                                                 enterprise: { enterprise },
                                                  now: WorkBuddyTests.now)
     }
 
@@ -649,7 +707,34 @@ struct DesktopTests {
         #expect(await fetch(app, source: .browserSession).state == .unavailable(.sessionMissing))
     }
 
-    @Test("Only the three billing reads are ever sent through the app")
+    @Test("An enterprise account is read from its own route, named by the login file or found after an empty summary")
+    func enterprise() async throws {
+        let app = try FakeWorkBuddyApp(.enterprise)
+        defer { app.stop() }
+        let named = await fetch(app, enterprise: true)
+        #expect(named.state == .live)
+        #expect(named.origin == .desktopSession)
+        #expect(named.windows.map(\.id) == ["workbuddy.enterprise"])
+        let amounts = try #require(named.windows.first?.amounts)
+        #expect(amounts.limit == 1_000 && amounts.used == 325.35 && abs((amounts.remaining ?? 0) - 674.65) < 0.001)
+        #expect(app.paths == [WorkBuddyUsageService.enterprisePath])
+
+        let unnamed = try FakeWorkBuddyApp(.enterprise)
+        defer { unnamed.stop() }
+        let found = await fetch(unnamed)
+        #expect(found.windows.map(\.id) == ["workbuddy.enterprise"])
+        #expect(unnamed.paths == [WorkBuddyUsageService.summaryPath, WorkBuddyUsageService.enterprisePath])
+    }
+
+    @Test("A personal account with credits never asks the enterprise route")
+    func personalNeverAsksEnterprise() async throws {
+        let app = try FakeWorkBuddyApp(.signedIn)
+        defer { app.stop() }
+        _ = await fetch(app)
+        #expect(!app.paths.contains(WorkBuddyUsageService.enterprisePath))
+    }
+
+    @Test("Only the billing reads are ever sent through the app")
     func onlyBillingReads() async throws {
         let app = try FakeWorkBuddyApp(.signedIn)
         defer { app.stop() }

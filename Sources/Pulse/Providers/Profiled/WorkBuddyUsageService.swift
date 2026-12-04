@@ -46,9 +46,20 @@ import Foundation
 /// The shapes are second-hand — taken from CodexBar's WorkBuddy plugin and
 /// its tests (MIT), not from a captured reply — and the tests say so.
 ///
+/// **An enterprise account's allowance is not in any of these** (#135): the
+/// summary answers it with no packages. Its own route, asked through the app
+/// only, is `POST /v2/billing/meter/get-enterprise-user-usage` with `{}`:
+/// the account's share for the cycle (`limitNum`, `-1` for no limit), what
+/// it has used (`credit`, the reverse of the summary's remainder) and the
+/// cycle's end. It is asked when the login file says the account belongs to
+/// an enterprise (`WorkBuddyDesktop.isEnterprise`), and after a summary with
+/// nothing in it, in case the file could not say. cc-switch, opencodex and
+/// workbuddy-manager read it the same way; no reply has been seen here.
+///
 /// **Left out:** the reserved (`CycleFrozenCapacity`) figure, which has no
-/// place on the card; and the desktop app's own token and login file, which
-/// are never read: the app is asked instead.
+/// place on the card; and the desktop app's own token, which is never read:
+/// the app is asked instead. An enterprise account through the browser
+/// session, whose request would need the enterprise's id in a header.
 extension ProviderProfile {
     static let workBuddy = ProviderProfile(
         displayName: "WorkBuddy",
@@ -73,6 +84,7 @@ enum WorkBuddyUsageService {
     static let summaryPath = "/billing/meter/get-user-resource-summary"
     static let paidPath = "/billing/meter/get-user-resource-paid-packages"
     static let freePath = "/billing/meter/get-user-resource-free-packages"
+    static let enterprisePath = "/v2/billing/meter/get-enterprise-user-usage"
 
     /// The package codes the WorkBuddy client sends for its paid and free
     /// listings: 5.6.2's, and BuddyOne VIP (`code_043`) after them. A package
@@ -164,6 +176,7 @@ enum WorkBuddyUsageService {
         session: URLSession? = nil,
         userAgents: (BrowserCookies.Browser) -> [String] = { BrowserUserAgent.candidates(for: $0) },
         desktop: Desktop = { await WorkBuddyDesktop.open() },
+        enterprise: @Sendable () -> Bool = { WorkBuddyDesktop.isEnterprise() },
         now: Date = Date()
     ) async -> ProviderUsage {
         switch context.source {
@@ -175,7 +188,7 @@ enum WorkBuddyUsageService {
                                           now: now).recording(.webSession)
         case .desktopApp:
             let reason: ProviderUsage.Unavailability
-            switch await fetchFromApp(desktop: desktop, context: context, now: now) {
+            switch await fetchFromApp(desktop: desktop, enterprise: enterprise, context: context, now: now) {
             case .success(let usage): return usage.recording(.desktopSession)
             case .failure(.notRunning): reason = .localAppNotRunning
             case .failure(.notSignedIn): reason = .localLoginMissing
@@ -188,7 +201,7 @@ enum WorkBuddyUsageService {
 
         var attempts: [ConnectionDiagnostic.Attempt] = []
         var desktopReason: ProviderUsage.Unavailability?
-        switch await fetchFromApp(desktop: desktop, context: context, now: now) {
+        switch await fetchFromApp(desktop: desktop, enterprise: enterprise, context: context, now: now) {
         case .success(let usage):
             return usage.recording(.desktopSession)
         case .failure(.notRunning):
@@ -215,6 +228,7 @@ enum WorkBuddyUsageService {
     /// still gets its turn.
     private static func fetchFromApp(
         desktop: Desktop,
+        enterprise: @Sendable () -> Bool,
         context: ProfileContext,
         now: Date
     ) async -> Result<ProviderUsage, WorkBuddyDesktop.Failure> {
@@ -237,6 +251,20 @@ enum WorkBuddyUsageService {
         guard let encoded = try? JSONSerialization.data(withJSONObject: [String: Any]()) else {
             return .failure(.failed(.unreadableReply))
         }
+        // An enterprise account's allowance has a route of its own; the
+        // personal summary would answer it with nothing.
+        if enterprise() {
+            switch await connection.post(enterprisePath, body: encoded) {
+            case .failure(let failure): return .failure(failure)
+            case .success(let data):
+                switch answer(data) {
+                case .failure(let reason): return .failure(.failed(reason))
+                case .success(let reply):
+                    guard let figures = Enterprise.read(reply) else { return .failure(.failed(.unreadableReply)) }
+                    return .success(reading(figures, context: context, now: now))
+                }
+            }
+        }
         switch await connection.post(summaryPath, body: encoded) {
         case .failure(let failure):
             return .failure(failure)
@@ -245,9 +273,61 @@ enum WorkBuddyUsageService {
             case .failure(let reason): return .failure(.failed(reason))
             case .success(let summary):
                 guard let figures = Summary.read(summary) else { return .failure(.failed(.unreadableReply)) }
+                // Nothing in the summary may be an enterprise account the
+                // login file did not name; its route says so or refuses.
+                if figures.total <= 0, figures.rewards == nil,
+                   case .success(let data) = await connection.post(enterprisePath, body: encoded),
+                   case .success(let reply) = answer(data),
+                   let team = Enterprise.read(reply) {
+                    return .success(reading(team, context: context, now: now))
+                }
                 return .success(await reading(figures, post: post, context: context, now: now))
             }
         }
+    }
+
+    /// An enterprise account's share for the cycle.
+    struct Enterprise: Equatable {
+        /// Nil when the enterprise set no limit (`limitNum` -1).
+        let limit: Double?
+        let used: Double
+        let cycleEnd: Date?
+
+        /// Nil when the reply states no limit, or a figure is not one. Both
+        /// spellings WorkBuddy's client reads are taken: `limitNum` and
+        /// `credit`, `limit_num` and `used_num`.
+        static func read(_ data: Data) -> Enterprise? {
+            guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+            func field(_ names: String...) -> Any? { names.lazy.compactMap { object[$0] }.first }
+            let rawLimit: Double? = switch field("limitNum", "limit_num") {
+            case let text as String: Double(text.trimmingCharacters(in: .whitespaces))
+            case let number as NSNumber where CFGetTypeID(number) != CFBooleanGetTypeID(): number.doubleValue
+            default: nil
+            }
+            guard let rawLimit, rawLimit.isFinite else { return nil }
+            let usedField = field("credit", "used_num")
+            let used = amount(usedField)
+            // A used figure that is there and not a number is no reading.
+            if usedField != nil, !(usedField is NSNull), used == nil { return nil }
+            return Enterprise(
+                limit: rawLimit < 0 ? nil : rawLimit,
+                used: used ?? 0,
+                cycleEnd: WorkBuddyUsageService.cycleEnd(field("cycleEndTime", "cycle_end_time") as? String)
+            )
+        }
+    }
+
+    /// The enterprise's share as one allowance, reset at the cycle's end. No
+    /// limit, or a limit of nothing, draws no ring: a share of an unlimited
+    /// allowance is no fraction.
+    static func reading(_ figures: Enterprise, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+        guard let limit = figures.limit, limit > 0 else { return context.unavailable(.noLimitsReported) }
+        let remaining = max(limit - figures.used, 0)
+        var allowance = window(id: "workbuddy.enterprise", kind: .credits, total: limit, remaining: remaining,
+                               resetsAt: figures.cycleEnd.flatMap { $0 > now ? $0 : nil }, exhausts: true)
+        // Used as WorkBuddy states it, past the limit too.
+        allowance.amounts = .init(used: figures.used, remaining: remaining, limit: limit)
+        return context.reading([allowance], plan: nil, at: now)
     }
 
     private static func fetchWithSession(

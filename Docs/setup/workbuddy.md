@@ -15,6 +15,10 @@ A WorkBuddy account, signed in to the WorkBuddy desktop app, or to a browser at 
 
 While the app is open, Pulse asks it for your credits, and the app answers with its own sign-in. Nothing needs to be read from a browser, and nothing expires. When the app is closed, Pulse uses the browser session below if you have read one; otherwise it keeps showing the last reading, marked as out of date.
 
+### Enterprise accounts
+
+An enterprise (企业版) account's credits are the share your enterprise gives you for the cycle, and only the app can read them: Pulse reads them while the WorkBuddy app is open and signed in to that account. To tell an enterprise account apart, Pulse looks in WorkBuddy's login file for whether the account has an enterprise; it reads nothing else there, never the sign-in itself. A browser session shows no enterprise credits. If your enterprise set no limit, Pulse says no limits are reported.
+
 ## Choosing where Pulse reads from
 
 **Settings → WorkBuddy → Read usage from** has three choices:
