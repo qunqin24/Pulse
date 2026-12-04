@@ -7,6 +7,32 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.19.0
+
+**中文**
+
+**新功能**
+
+- **WorkBuddy 企业版额度。** 企业版账号在 WorkBuddy 应用打开并登录时，卡片显示本周期企业分配的额度和已用量。感谢 [@howcity](https://github.com/qunqin24/Pulse/issues/135) 反馈。[#135](https://github.com/qunqin24/Pulse/issues/135)
+
+**改进与修复**
+
+- **卡片默认只显示基础内容。** 没有改过卡片内容的账号默认只显示套餐和更新时间，其他内容可在账号设置的「卡片内容」中逐项打开；改过的账号和以前开启了详细卡片的账号不受影响。
+- **Antigravity 显示正确的套餐。** 升级到 Ultra 等 Google AI 套餐后，卡片不再仍显示 Pro。
+- **Claude Code 圆环不再误转。** 执行 `/compact`、`/autocompact` 或 `!` 开头的命令后，圆环不再显示为正在工作。
+
+**English**
+
+**New**
+
+- **WorkBuddy enterprise credits.** For an enterprise account, the card shows the credits the enterprise allots for the cycle and how many are used, while the WorkBuddy app is open and signed in. Thanks to [@howcity](https://github.com/qunqin24/Pulse/issues/135) for reporting it. [#135](https://github.com/qunqin24/Pulse/issues/135)
+
+**Changed and fixed**
+
+- **Cards show the basics by default.** An account whose card contents were never changed shows only the plan and the update time; turn on the rest one by one under the account's Card contents. Accounts already changed, or with the detailed card on before, keep what they show.
+- **Antigravity shows the right plan.** After an upgrade to Ultra or another Google AI plan, the card no longer says Pro.
+- **The Claude Code ring no longer spins by mistake.** Running `/compact`, `/autocompact` or a `!` command no longer shows the ring as working.
+
 ## 1.18.1
 
 **中文**
