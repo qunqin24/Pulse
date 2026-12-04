@@ -217,15 +217,18 @@ extension AppSettings {
         cardParts[account.id] = CardPart.allCases.filter(parts.contains).map(\.rawValue)
     }
 
-    /// An account nobody has changed: the whole card — what **Detailed card**
-    /// used to switch on — for every account, to be turned off part by part.
-    /// Three parts keep the switches they had, off unless somebody turned them
-    /// on: the forecast (a fourth line under every limit), Copilot's and
-    /// Qoder's amounts (some Copilot seats report them in an undocumented
-    /// unit) and Codex's reset credits (a call to its app server on every
-    /// refresh).
+    /// An account nobody has changed: the basics, the plan and the update
+    /// time, with the rest turned on part by part (the user's call,
+    /// 2026-12-04; the whole card was the default from 2026-11-27). An account
+    /// whose **Detailed card** was switched on before the list replaced it
+    /// keeps what that switch showed. Three parts keep the switches they had,
+    /// off unless somebody turned them on: the forecast (a fourth line under
+    /// every limit), Copilot's and Qoder's amounts (some Copilot seats report
+    /// them in an undocumented unit) and Codex's reset credits (a call to its
+    /// app server on every refresh).
     func defaultCardParts(for account: AccountKey) -> Set<CardPart> {
-        var parts = CardPart.detailed.union([.productShare])
+        var parts = CardPart.basic
+        if showsDetailedCard(for: account) { parts.formUnion(CardPart.detailed) }
         if showsForecast { parts.insert(.forecast) }
         if (account.provider == .copilot && copilotShowsAmounts) || (account.provider == .qoder && qoderShowsAmounts) {
             parts.insert(.amounts)

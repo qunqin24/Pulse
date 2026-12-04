@@ -31,21 +31,24 @@ struct CardPartTests {
         #expect(!CardPart.available(for: AccountKey(.qoder)).contains(.topModel))
     }
 
-    @Test("Until changed, an account shows the whole card; three parts keep their old switches")
+    @Test("Until changed, an account shows the plan and the update time; the old switches still count")
     func defaults() {
         withSettings { settings, _ in
-            #expect(settings.cardParts(for: AccountKey(.claudeCode))
-                == [.plan, .updated, .value, .productShare, .figures, .chart, .topModel, .cacheHitRate, .promptCache])
-            #expect(settings.cardParts(for: AccountKey(.copilot)).isSuperset(of: [.plan, .updated]))
-            #expect(settings.cardParts(for: AccountKey(.copilot)).isDisjoint(with: [.forecast, .amounts]))
-            #expect(settings.cardParts(for: AccountKey(.codex)).isSuperset(of: [.plan, .lastStep, .figures]))
-            #expect(!settings.cardParts(for: AccountKey(.codex)).contains(.resetCredits))
+            #expect(settings.cardParts(for: AccountKey(.claudeCode)) == [.plan, .updated])
+            #expect(settings.cardParts(for: AccountKey(.copilot)) == [.plan, .updated])
+            #expect(settings.cardParts(for: AccountKey(.codex)) == [.plan, .updated])
 
             settings.showsForecast = true
             settings.copilotShowsAmounts = true
             settings.showsCodexResetCredits = true
-            #expect(settings.cardParts(for: AccountKey(.copilot)).isSuperset(of: [.forecast, .amounts]))
+            #expect(settings.cardParts(for: AccountKey(.copilot)) == [.plan, .updated, .forecast, .amounts])
             #expect(settings.cardParts(for: AccountKey(.codex)).isSuperset(of: [.forecast, .resetCredits]))
+
+            // An account whose Detailed card was on keeps what it showed.
+            settings.setShowsDetailedCard(true, for: AccountKey(.claudeCode))
+            #expect(settings.cardParts(for: AccountKey(.claudeCode))
+                == [.plan, .updated, .forecast, .value, .figures, .chart, .topModel, .cacheHitRate, .promptCache])
+            #expect(!settings.cardParts(for: AccountKey(.codex)).contains(.figures))
         }
     }
 

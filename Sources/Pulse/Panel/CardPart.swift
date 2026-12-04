@@ -6,8 +6,9 @@ import Foundation
 ///
 /// This replaced five separate switches (global Forecast, per-account
 /// Detailed card, Copilot's and Qoder's amounts, Codex's reset credits). An
-/// account nobody has changed shows the whole card, with forecast, amounts
-/// and reset credits as those old switches said (`AppSettings.defaultCardParts`).
+/// account nobody has changed shows the plan and the update time, with
+/// forecast, amounts and reset credits as those old switches said
+/// (`AppSettings.defaultCardParts`).
 enum CardPart: String, CaseIterable, Sendable {
     case plan
     case updated
@@ -24,6 +25,9 @@ enum CardPart: String, CaseIterable, Sendable {
     case promptCache
     case lastStep
     case resetCredits
+
+    /// What an account nobody has changed shows (`AppSettings.defaultCardParts`).
+    static let basic: Set<CardPart> = [.plan, .updated]
 
     /// What the detailed card used to switch on all at once.
     static let detailed: Set<CardPart> = [
