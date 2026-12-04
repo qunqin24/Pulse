@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.19.0</title>
+            <pubDate>Fri, 04 Dec 2026 03:31:51 -0000</pubDate>
+            <sparkle:version>1.19.0</sparkle:version>
+            <sparkle:shortVersionString>1.19.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.19.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.19.0</h2><p><strong>New</strong></p><ul><li><strong>WorkBuddy enterprise credits.</strong> For an enterprise account, the card shows the credits the enterprise allots for the cycle and how many are used, while the WorkBuddy app is open and signed in. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/135">@howcity</a> for reporting it. <a href="https://github.com/qunqin24/Pulse/issues/135">#135</a></li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Cards show the basics by default.</strong> An account whose card contents were never changed shows only the plan and the update time; turn on the rest one by one under the account&#x27;s Card contents. Accounts already changed, or with the detailed card on before, keep what they show.</li><li><strong>Antigravity shows the right plan.</strong> After an upgrade to Ultra or another Google AI plan, the card no longer says Pro.</li><li><strong>The Claude Code ring no longer spins by mistake.</strong> Running <code>/compact</code>, <code>/autocompact</code> or a <code>!</code> command no longer shows the ring as working.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.19.0">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.19.0/Pulse-1.19.0.zip"
+                       length="17857321"
+                       type="application/octet-stream"
+                       sparkle:edSignature="CMPfeJsnrRa39yJOAr1uwqUaKFc2cXwyR/tKRgUMFjvJJy3515W/BqSPxrFbr1H56i6WhCN3JMDWJQDk9Ah2Ag==" />
+        </item>
+        <item>
             <title>1.18.1</title>
             <pubDate>Thu, 03 Dec 2026 13:29:52 -0000</pubDate>
             <sparkle:version>1.18.1</sparkle:version>

@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.19.0</title>
+            <pubDate>Fri, 04 Dec 2026 03:31:51 -0000</pubDate>
+            <sparkle:version>1.19.0</sparkle:version>
+            <sparkle:shortVersionString>1.19.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.19.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.19.0</h2><p><strong>新功能</strong></p><ul><li><strong>WorkBuddy 企业版额度。</strong> 企业版账号在 WorkBuddy 应用打开并登录时，卡片显示本周期企业分配的额度和已用量。感谢 <a href="https://github.com/qunqin24/Pulse/issues/135">@howcity</a> 反馈。<a href="https://github.com/qunqin24/Pulse/issues/135">#135</a></li></ul><p><strong>改进与修复</strong></p><ul><li><strong>卡片默认只显示基础内容。</strong> 没有改过卡片内容的账号默认只显示套餐和更新时间，其他内容可在账号设置的「卡片内容」中逐项打开；改过的账号和以前开启了详细卡片的账号不受影响。</li><li><strong>Antigravity 显示正确的套餐。</strong> 升级到 Ultra 等 Google AI 套餐后，卡片不再仍显示 Pro。</li><li><strong>Claude Code 圆环不再误转。</strong> 执行 <code>/compact</code>、<code>/autocompact</code> 或 <code>!</code> 开头的命令后，圆环不再显示为正在工作。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.19.0">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.19.0/Pulse-1.19.0.zip"
+                       length="17857321"
+                       type="application/octet-stream"
+                       sparkle:edSignature="CMPfeJsnrRa39yJOAr1uwqUaKFc2cXwyR/tKRgUMFjvJJy3515W/BqSPxrFbr1H56i6WhCN3JMDWJQDk9Ah2Ag==" />
+        </item>
+        <item>
             <title>1.18.1</title>
             <pubDate>Thu, 03 Dec 2026 13:29:52 -0000</pubDate>
             <sparkle:version>1.18.1</sparkle:version>
