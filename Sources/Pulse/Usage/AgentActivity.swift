@@ -308,7 +308,14 @@ enum AgentActivity {
                     // Escape leaves a user record too; read as a prompt it
                     // kept the ring turning after every interrupt.
                     if isInterruption(record) { return .finished }
+                    // A command run in Claude Code itself (`/compact`,
+                    // `/autocompact`, `!ls`) and the summary a compaction
+                    // leaves are user records no model answers.
+                    if isLocalCommand(record) || record["isCompactSummary"] as? Bool == true { return .finished }
                     return .working(.model, at: stamp(of: record))
+                case "system" where record["subtype"] as? String == "local_command":
+                    // The output of such a command, written once it has run.
+                    return .finished
                 default:
                     continue
                 }
@@ -551,6 +558,26 @@ enum AgentActivity {
         }
 
         return text.contains("[Request interrupted by user")
+    }
+
+    /// The output Claude Code writes after a command it ran without the
+    /// model: `/compact`'s "Compacted", a `!` shell command's. The command's
+    /// own record (`<command-name>`) is left alone: a skill's slash command
+    /// looks the same and the model does answer that.
+    private static func isLocalCommand(_ record: [String: Any]) -> Bool {
+        let content = (record["message"] as? [String: Any])?["content"]
+        let text: String
+        switch content {
+        case let plain as String:
+            text = plain
+        case let blocks as [[String: Any]]:
+            text = blocks.compactMap { $0["text"] as? String }.joined(separator: "\n")
+        default:
+            return false
+        }
+        let trimmed = text.drop { $0.isWhitespace }
+        return ["<local-command-stdout>", "<local-command-stderr>", "<bash-stdout>", "<bash-stderr>"]
+            .contains { trimmed.hasPrefix($0) }
     }
 
     /// When the record was written, by its own account; bookkeeping records

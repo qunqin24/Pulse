@@ -10,7 +10,7 @@ Countdown: `usedFraction ?? 0` inverted into a **full green ring** for “100% l
 
 ## Activity is not mtime
 
-A short “recently written” window stops the spinner mid-tool; a long one spins after the turn is dead. Interrupt `[Request interrupted by user]` as an ordinary prompt spun for the whole grace. Assistant records with no `stop_reason` were mostly subagents (`isSidechain`); treating them as the live turn was wrong.
+A short “recently written” window stops the spinner mid-tool; a long one spins after the turn is dead. Interrupt `[Request interrupted by user]` as an ordinary prompt spun for the whole grace. So did a command Claude Code runs itself (`/compact`, `/autocompact`, `!ls`): its output is a `system` record with subtype `local_command`, or a user record starting `<local-command-stdout>` or `<bash-stdout>`, and both end the turn, as does a compaction's summary (`isCompactSummary`); the `<command-name>` record before them does not, since a skill's slash command looks the same and the model answers it (2026-12-04). Assistant records with no `stop_reason` were mostly subagents (`isSidechain`); treating them as the live turn was wrong.
 
 Historical: 3,110 turns / 2,783 tool calls — waiting for the model median 7s, 99% inside 70s (grace 90s); waiting for a tool median 2s, writes nothing for as long as a build, 15 min extreme (grace 5 min). File mtime stays fresh from bookkeeping; grace runs from the record timestamp.
 

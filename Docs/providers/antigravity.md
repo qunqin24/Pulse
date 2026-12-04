@@ -82,7 +82,7 @@ A bucket whose `window` cannot be read is **left out rather than guessed at**. A
 
 ## Plan name
 
-Second call: `GetUserStatus`. Only `planName` is decoded. The same reply holds name and email — the user’s, no use to Pulse.
+Second call: `GetUserStatus`. Only the two plan names are decoded; the same reply holds name and email — the user’s, no use to Pulse. **`userTier.name` wins** (`AntigravityUsageService.plan(from:)`): it is the Google AI subscription, "Google AI Ultra" shown as `Ultra`. `planStatus.planInfo.planName` is the Codeium plan underneath and still said `Pro` (`TEAMS_TIER_PRO`) on an account upgraded to Ultra, measured 2026-12-04 on Antigravity 2.37 (`userTier.id` `g1-ultra-lite-tier`). It is used only when `userTier` is empty, which is what Antigravity reports for an account it could not match to a subscription.
 
 ## What was checked rather than assumed
 

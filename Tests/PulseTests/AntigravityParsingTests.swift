@@ -135,4 +135,16 @@ struct AntigravityParsingTests {
         #expect(AntigravityUsageService.environmentValue("ANTIGRAVITY_SERVER_CSRF_TOKEN", inProcessArguments: empty) == nil)
         #expect(AntigravityUsageService.environmentValue("ANTIGRAVITY_SERVER_CSRF_TOKEN", inProcessArguments: []) == nil)
     }
+
+    @Test("The plan is the Google AI tier, not the Codeium plan under it")
+    func planName() {
+        func plan(_ json: String) -> String? { AntigravityUsageService.plan(from: Data(json.utf8)) }
+        // Measured 2026-12-04 on an account upgraded to Ultra.
+        #expect(plan(#"{"userStatus":{"planStatus":{"planInfo":{"teamsTier":"TEAMS_TIER_PRO","planName":"Pro"}},"userTier":{"id":"g1-ultra-lite-tier","name":"Google AI Ultra"}}}"#) == "Ultra")
+        #expect(plan(#"{"userStatus":{"planStatus":{"planInfo":{"planName":"Pro"}},"userTier":{"id":"","name":""}}}"#) == "Pro")
+        #expect(plan(#"{"userStatus":{"planStatus":{"planInfo":{"planName":"Pro"}}}}"#) == "Pro")
+        #expect(plan(#"{"userStatus":{"userTier":{"name":"Antigravity Starter"}}}"#) == "Antigravity Starter")
+        #expect(plan(#"{"userStatus":{}}"#) == nil)
+        #expect(plan("not json") == nil)
+    }
 }

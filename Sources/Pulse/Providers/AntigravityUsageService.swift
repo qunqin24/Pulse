@@ -318,20 +318,33 @@ struct AntigravityUsageService: Sendable {
         }
     }
 
-    /// The plan's name — "Pro", and whatever the other tiers are called.
+    /// The plan's name — "Pro", "Ultra".
     ///
     /// `GetUserStatus` answers with a good deal more than this, the account's
-    /// name and email address among it. Only the plan's name is decoded: the
-    /// rest is the user's, not ours, and nothing here has any use for it.
+    /// name and email address among it. Only the plan's names are decoded:
+    /// the rest is the user's, not ours, and nothing here has any use for it.
     private static func plan(port: Int, token: String) async -> String? {
-        guard
-            case .success(let data) = await post(statusMethod, port: port, token: token),
-            let reply = try? JSONDecoder().decode(StatusReply.self, from: data),
-            let name = reply.userStatus?.planStatus?.planInfo?.planName,
-            !name.isEmpty
-        else { return nil }
+        guard case .success(let data) = await post(statusMethod, port: port, token: token) else { return nil }
+        return plan(from: data)
+    }
 
-        return name
+    /// **`userTier` first.** It is the Google AI subscription
+    /// (`g1-ultra-lite-tier`, "Google AI Ultra"); `planInfo.planName` is the
+    /// Codeium plan underneath, and it said "Pro" for an account upgraded to
+    /// Ultra (measured 2026-12-04, Antigravity 2.37). The "Google AI" before
+    /// the tier is dropped: the card already says whose plan it is. An account
+    /// Antigravity could not match to a subscription has an empty `userTier`,
+    /// and then the Codeium name is all there is.
+    static func plan(from data: Data) -> String? {
+        guard let status = (try? JSONDecoder().decode(StatusReply.self, from: data))?.userStatus else { return nil }
+        let trimmed: (String?) -> String? = { name in
+            guard let name = name?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return nil }
+            for prefix in ["Google AI ", "Google One AI "] where name.count > prefix.count && name.hasPrefix(prefix) {
+                return String(name.dropFirst(prefix.count))
+            }
+            return name
+        }
+        return trimmed(status.userTier?.name) ?? trimmed(status.planStatus?.planInfo?.planName)
     }
 
     private static func post(_ method: String, port: Int, token: String) async -> Result<Data, Failure> {
@@ -391,7 +404,11 @@ struct AntigravityUsageService: Sendable {
     private struct StatusReply: Decodable {
         struct PlanInfo: Decodable { let planName: String? }
         struct PlanStatus: Decodable { let planInfo: PlanInfo? }
-        struct UserStatus: Decodable { let planStatus: PlanStatus? }
+        struct UserTier: Decodable { let name: String? }
+        struct UserStatus: Decodable {
+            let planStatus: PlanStatus?
+            let userTier: UserTier?
+        }
 
         let userStatus: UserStatus?
     }

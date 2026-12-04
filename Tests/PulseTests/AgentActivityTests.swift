@@ -143,6 +143,58 @@ struct AgentActivityTests {
         #expect(AgentActivity.verdict(for: file, provider: .commandCode) == .finished)
     }
 
+    @Test("A command Claude Code runs itself, and a compaction, end the turn")
+    func claudeLocalCommands() throws {
+        let home = try EditorTestSupport.temporary("claude-local-command")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = home.appending(path: "session.jsonl")
+        let stamp = "2027-01-15T08:00:00.000Z"
+        let at = try #require(ISO8601DateFormatter().date(from: "2027-01-15T08:00:00Z"))
+        let finished: [String: Any] = ["type": "assistant", "timestamp": stamp,
+                                       "message": ["role": "assistant", "stop_reason": "end_turn", "content": []]]
+        func user(_ text: String, meta: Bool = false) -> [String: Any] {
+            ["type": "user", "timestamp": stamp, "isMeta": meta, "message": ["role": "user", "content": text]]
+        }
+        let caveat = user("<local-command-caveat>The command below was run directly</local-command-caveat>", meta: true)
+
+        // `/autocompact`: the command, then its output as a system record,
+        // then bookkeeping.
+        try EditorTestSupport.jsonLines([
+            finished, caveat,
+            user("<command-name>/autocompact</command-name>\n<command-args>auto all</command-args>"),
+            ["type": "system", "subtype": "local_command", "timestamp": stamp,
+             "content": "<local-command-stdout>Autocompact is on</local-command-stdout>"],
+            ["type": "custom-title", "customTitle": "x"],
+        ], to: file)
+        #expect(AgentActivity.verdict(for: file, provider: .claudeCode) == .finished)
+
+        // `/compact` while it runs is the model working; afterwards its summary
+        // and output are user records nobody answers.
+        let compacting: [[String: Any]] = [finished, caveat, user("<command-name>/compact</command-name>")]
+        try EditorTestSupport.jsonLines(compacting, to: file)
+        #expect(AgentActivity.verdict(for: file, provider: .claudeCode) == .working(.model, at: at))
+        var summary = user("This session is being continued from a previous conversation")
+        summary["isCompactSummary"] = true
+        try EditorTestSupport.jsonLines(compacting + [
+            ["type": "system", "subtype": "compact_boundary", "timestamp": stamp], summary,
+        ], to: file)
+        #expect(AgentActivity.verdict(for: file, provider: .claudeCode) == .finished)
+        try EditorTestSupport.jsonLines(compacting + [summary, user("<local-command-stdout>Compacted </local-command-stdout>")], to: file)
+        #expect(AgentActivity.verdict(for: file, provider: .claudeCode) == .finished)
+
+        // A `!` shell command.
+        try EditorTestSupport.jsonLines([
+            finished, user("<bash-input>ls</bash-input>"), user("<bash-stdout>a</bash-stdout><bash-stderr></bash-stderr>"),
+        ], to: file)
+        #expect(AgentActivity.verdict(for: file, provider: .claudeCode) == .finished)
+
+        // A prompt, and a skill's slash command, are still the model's move.
+        try EditorTestSupport.jsonLines([finished, user("fix it")], to: file)
+        #expect(AgentActivity.verdict(for: file, provider: .claudeCode) == .working(.model, at: at))
+        try EditorTestSupport.jsonLines([finished, user("<command-name>/code-review</command-name>")], to: file)
+        #expect(AgentActivity.verdict(for: file, provider: .claudeCode) == .working(.model, at: at))
+    }
+
     @Test("Command Code's checkpoint files are not sessions")
     func commandCodeCheckpointsIgnored() throws {
         let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
