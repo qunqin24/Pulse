@@ -108,7 +108,7 @@ A white arc inside the ring while that provider's agent is working (`AgentActivi
 - All live transcripts, not only the newest.
 - The monitor stops when the panel is hidden or the display sleeps, and the FSEvents stream stops with it. A stop and the next start's first read are separate tasks, so the reader orders them by the monitor's generation: a read the monitor already stopped opens nothing, and a stop older than the read that began the next observation leaves it alone; the refresh loop reads `lastWrite` rather than scanning.
 
-The arc rides the **empty ring** between icon and usage stroke, in Core Animation, not `TimelineView`; reset `spinning` on disappear. **`AppSettings.animatesRingActivity`** (on by default) gates it together with the refresh mark over the usage arc (`UsageRingView.isRefreshing`, in the provider's colour) — the same cue drawn two ways. Off, `isBusy` / `isRefreshing` are still tracked, but neither mark is drawn and the usage arc is not dimmed during a fetch.
+The arc rides the **empty ring** between icon and usage stroke, turned by a Core Animation layer (`SpinningArc`), not `TimelineView` or a SwiftUI `repeatForever`, and not drawn while the rail is collapsed. See [ui/rings-and-surface.md](ui/rings-and-surface.md). **`AppSettings.animatesRingActivity`** (on by default) gates it together with the refresh mark over the usage arc (`UsageRingView.isRefreshing`, in the provider's colour) — the same cue drawn two ways. Off, `isBusy` / `isRefreshing` are still tracked, but neither mark is drawn and the usage arc is not dimmed during a fetch.
 
 ## Countdown, rounding, colour
 
