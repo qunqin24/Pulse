@@ -2,7 +2,7 @@
 
 Service: [`GrokUsageService.swift`](../../Sources/Pulse/Providers/GrokUsageService.swift). Extra accounts: [authentication.md](authentication.md).
 
-This is the **account’s** weekly SuperGrok / xAI pool, not “Grok Build the CLI”. Grok Bot is a different bill: [grok-bot.md](grok-bot.md).
+This is the **account’s** weekly SuperGrok / xAI pool, not a pool of the Grok Build TUI’s own. Grok Bot is a different bill: [grok-bot.md](grok-bot.md).
 
 Extra accounts are supported. `keepsLocalTranscripts` is false. Primary route is named (“Grok’s own login”); an added account is not shown that row.
 
@@ -14,7 +14,7 @@ Since June 2026 a paid plan spends **one weekly pool** across every Grok product
 
 ## Primary credential
 
-Borrow the OIDC login Grok Build’s CLI stored in `~/.grok/auth.json`. Nothing is held for the primary account.
+Borrow the OIDC login the Grok Build TUI stored in `~/.grok/auth.json`. Nothing is held for the primary account.
 
 - `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` for the figures, with header `x-xai-token-auth: xai-grok-cli`.
 - `GET https://cli-chat-proxy.grok.com/v1/settings` for the plan name (`subscription_tier_display`, e.g. “SuperGrok”).
