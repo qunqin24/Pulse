@@ -7,6 +7,22 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.19.1
+
+**中文**
+
+**改进与修复**
+
+- **圆环转动时更省 CPU。** 活动标记和刷新标记改由系统绘制，标记转动时 Pulse 的 CPU 占用从约 4% 降到与空闲时相当；面板收起时不再绘制这两个标记。感谢 [@Violet-Amethyst](https://github.com/qunqin24/Pulse/issues/136) 反馈并提交修复。[#136](https://github.com/qunqin24/Pulse/issues/136) [#137](https://github.com/qunqin24/Pulse/pull/137)
+- **Cursor 改名为 Grok Build。** Cursor 已更名为 Grok Build，Pulse 中的服务商名称、提示文字和额度池名称随之更新，原有设置和登录不受影响；原来的 Grok Build 命令行工具在 Token 消耗页中改称 Grok Build TUI。[说明](https://github.com/qunqin24/Pulse/blob/main/Docs/providers/cursor.md)
+
+**English**
+
+**Changed and fixed**
+
+- **Spinning rings use less CPU.** The activity and refresh marks are now turned by the system, so while one spins Pulse uses about as much CPU as when idle, down from about 4%; neither mark is drawn while the panel is collapsed. Thanks to [@Violet-Amethyst](https://github.com/qunqin24/Pulse/issues/136) for reporting and fixing it. [#136](https://github.com/qunqin24/Pulse/issues/136) [#137](https://github.com/qunqin24/Pulse/pull/137)
+- **Cursor is now Grok Build.** Cursor has been renamed Grok Build, and Pulse now uses the new name for the provider, its messages and its model pool; existing settings and logins keep working. The former Grok Build command-line tool is listed as Grok Build TUI on the Token Spend page. [Details](https://github.com/qunqin24/Pulse/blob/main/Docs/providers/cursor.md)
+
 ## 1.19.0
 
 **中文**
