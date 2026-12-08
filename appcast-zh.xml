@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.19.1</title>
+            <pubDate>Tue, 08 Dec 2026 03:56:51 -0000</pubDate>
+            <sparkle:version>1.19.1</sparkle:version>
+            <sparkle:shortVersionString>1.19.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.19.1</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.19.1</h2><p><strong>改进与修复</strong></p><ul><li><strong>圆环转动时更省 CPU。</strong> 活动标记和刷新标记改由系统绘制，标记转动时 Pulse 的 CPU 占用从约 4% 降到与空闲时相当；面板收起时不再绘制这两个标记。感谢 <a href="https://github.com/qunqin24/Pulse/issues/136">@Violet-Amethyst</a> 反馈并提交修复。<a href="https://github.com/qunqin24/Pulse/issues/136">#136</a> <a href="https://github.com/qunqin24/Pulse/pull/137">#137</a></li><li><strong>Cursor 改名为 Grok Build。</strong> Cursor 已更名为 Grok Build，Pulse 中的服务商名称、提示文字和额度池名称随之更新，原有设置和登录不受影响；原来的 Grok Build 命令行工具在 Token 消耗页中改称 Grok Build TUI。<a href="https://github.com/qunqin24/Pulse/blob/main/Docs/providers/cursor.md">说明</a></li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.19.1">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.19.1/Pulse-1.19.1.zip"
+                       length="17860376"
+                       type="application/octet-stream"
+                       sparkle:edSignature="V8h0qwZzoeq3jb7FTgfJXkXtpi3ZcfBWc4pXuI0jGhYQWYUboSnIVQ+3oeQXOt9bk6MaqB2Gvl2SOdDp/aGzBg==" />
+        </item>
+        <item>
             <title>1.19.0</title>
             <pubDate>Fri, 04 Dec 2026 03:31:51 -0000</pubDate>
             <sparkle:version>1.19.0</sparkle:version>

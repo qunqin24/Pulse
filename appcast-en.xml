@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.19.1</title>
+            <pubDate>Tue, 08 Dec 2026 03:56:51 -0000</pubDate>
+            <sparkle:version>1.19.1</sparkle:version>
+            <sparkle:shortVersionString>1.19.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.19.1</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.19.1</h2><p><strong>Changed and fixed</strong></p><ul><li><strong>Spinning rings use less CPU.</strong> The activity and refresh marks are now turned by the system, so while one spins Pulse uses about as much CPU as when idle, down from about 4%; neither mark is drawn while the panel is collapsed. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/136">@Violet-Amethyst</a> for reporting and fixing it. <a href="https://github.com/qunqin24/Pulse/issues/136">#136</a> <a href="https://github.com/qunqin24/Pulse/pull/137">#137</a></li><li><strong>Cursor is now Grok Build.</strong> Cursor has been renamed Grok Build, and Pulse now uses the new name for the provider, its messages and its model pool; existing settings and logins keep working. The former Grok Build command-line tool is listed as Grok Build TUI on the Token Spend page. <a href="https://github.com/qunqin24/Pulse/blob/main/Docs/providers/cursor.md">Details</a></li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.19.1">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.19.1/Pulse-1.19.1.zip"
+                       length="17860376"
+                       type="application/octet-stream"
+                       sparkle:edSignature="V8h0qwZzoeq3jb7FTgfJXkXtpi3ZcfBWc4pXuI0jGhYQWYUboSnIVQ+3oeQXOt9bk6MaqB2Gvl2SOdDp/aGzBg==" />
+        </item>
+        <item>
             <title>1.19.0</title>
             <pubDate>Fri, 04 Dec 2026 03:31:51 -0000</pubDate>
             <sparkle:version>1.19.0</sparkle:version>
