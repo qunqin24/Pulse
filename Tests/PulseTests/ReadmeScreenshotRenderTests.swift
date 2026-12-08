@@ -97,7 +97,7 @@ struct ReadmeScreenshotRenderTests {
             entry(.codex, [window("primary", .fiveHour, 0.89, seconds: 18_000, resets: Date().addingTimeInterval(52 * 60))]),
             entry(.cursor, [
                 window("cursorModels", .monthly, 0.02, seconds: 30 * 86_400, resets: cursorReset,
-                       scope: "Cursor Models", reportsLength: false),
+                       scope: "Grok Build Models", reportsLength: false),
                 window("otherModels", .monthly, 0.0, seconds: 30 * 86_400, resets: cursorReset,
                        scope: "Other Models", reportsLength: false),
             ]),

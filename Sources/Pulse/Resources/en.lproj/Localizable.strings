@@ -314,20 +314,20 @@
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "This version of the agy CLI can't report usage. Update it to 1.1.11 or later.";
 
 /* Cursor */
-"Sign in to Cursor to see usage." = "Sign in to Cursor to see usage.";
-"Cursor's saved login was refused. Open Cursor to renew it." = "Cursor's saved login was refused. Open Cursor to renew it.";
+"Sign in to Grok Build to see usage." = "Sign in to Grok Build to see usage.";
+"Grok Build's saved login was refused. Open Grok Build to renew it." = "Grok Build's saved login was refused. Open Grok Build to renew it.";
 "Sign in to Grok to see usage." = "Sign in to Grok to see usage.";
 "Grok's login expired. Use Grok to renew it." = "Grok's login expired. Use Grok to renew it.";
-"This Cursor plan doesn't include Grok Bot." = "This Cursor plan doesn't include Grok Bot.";
-"Reads your account's limits with the login Cursor saved." = "Reads your account's limits with the login Cursor saved.";
-"Cursor's own login" = "Cursor's own login";
+"This Grok Build plan doesn't include Grok Bot." = "This Grok Build plan doesn't include Grok Bot.";
+"Reads your account's limits with the login Grok Build saved." = "Reads your account's limits with the login Grok Build saved.";
+"Grok Build's own login" = "Grok Build's own login";
 "Grok's own login" = "Grok's own login";
 "Uses the login Grok's CLI already saved." = "Uses the login Grok's CLI already saved.";
 "Devin's own app" = "Devin's own app";
 "Reads what Devin saved the last time it started." = "Reads what Devin saved the last time it started.";
 "Asks Devin for your quota, with the token you entered." = "Asks Devin for your quota, with the token you entered.";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac.";
-"Uses the login Cursor already saved." = "Uses the login Cursor already saved.";
+"Uses the login Grok Build already saved." = "Uses the login Grok Build already saved.";
 "Refresh" = "Refresh";
 "Pulse %@ is available" = "Pulse %@ is available";
 "Check now" = "Check now";
@@ -402,8 +402,8 @@
 "GitHub account" = "GitHub account";
 "Authorize on GitHub's page. Pulse asks only to read your profile." = "Authorize on GitHub's page. Pulse asks only to read your profile.";
 "Signed in. Pulse holds a read-only token for this Mac." = "Signed in. Pulse holds a read-only token for this Mac.";
-"Cursor account" = "Cursor account";
-"Optional. Without it, Pulse reads the Cursor editor's login." = "Optional. Without it, Pulse reads the Cursor editor's login.";
+"Grok Build account" = "Grok Build account";
+"Optional. Without it, Pulse reads the Grok Build app's login." = "Optional. Without it, Pulse reads the Grok Build app's login.";
 "JetBrains account" = "JetBrains account";
 "Optional. Without it, Pulse reads only the quota the IDE saved." = "Optional. Without it, Pulse reads only the quota the IDE saved.";
 "The saved login has expired or was refused. Sign in again." = "The saved login has expired or was refused. Sign in again.";
@@ -450,7 +450,7 @@
 "Uses the session the Claude desktop app is signed in with." = "Uses the session the Claude desktop app is signed in with.";
 "Sign in to the Claude desktop app to see usage." = "Sign in to the Claude desktop app to see usage.";
 "Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again." = "Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again.";
-"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "Pulse needs keychain access for Cursor's saved login. Refresh to ask again.";
+"Pulse needs keychain access for Grok Build's saved login. Refresh to ask again." = "Pulse needs keychain access for Grok Build's saved login. Refresh to ask again.";
 "The Claude desktop app's session was refused. Open it and sign in again." = "The Claude desktop app's session was refused. Open it and sign in again.";
 
 /* Notifications */
@@ -660,8 +660,8 @@
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage.";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access.";
 "Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access.";
-"Reads the login saved in Cursor's local database. No Keychain prompt." = "Reads the login saved in Cursor's local database. No Keychain prompt.";
-"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved.";
+"Reads the login saved in Grok Build's local database. No Keychain prompt." = "Reads the login saved in Grok Build's local database. No Keychain prompt.";
+"Uses the Grok Build account you sign in to in Settings, or the login the Grok Build app saved." = "Uses the Grok Build account you sign in to in Settings, or the login the Grok Build app saved.";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "Reads the login saved in ~/.grok/auth.json. No Keychain prompt.";
 "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt." = "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt.";
 "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt." = "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt.";
@@ -1348,11 +1348,11 @@
 "Saved login" = "Saved login";
 "Sign-in in Pulse" = "Sign-in in Pulse";
 "IDE's saved quota" = "IDE's saved quota";
-"Cursor editor's login" = "Cursor editor's login";
+"Grok Build app's login" = "Grok Build app's login";
 "Uses the key when it answers, else the console session." = "Uses the key when it answers, else the console session.";
 "Uses the browser session, else the login the Open Design app saved." = "Uses the browser session, else the login the Open Design app saved.";
 "Reads the quota the IDE saved, else asks JetBrains once you sign in." = "Reads the quota the IDE saved, else asks JetBrains once you sign in.";
-"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "Uses your Cursor sign-in in Pulse, else the Cursor editor's login.";
+"Uses your Grok Build sign-in in Pulse, else the Grok Build app's login." = "Uses your Grok Build sign-in in Pulse, else the Grok Build app's login.";
 "Uses the key you entered, else the login saved on this Mac." = "Uses the key you entered, else the login saved on this Mac.";
 "Uses the key you entered, or the one OpenCode saved." = "Uses the key you entered, or the one OpenCode saved.";
 "Uses only the key you entered." = "Uses only the key you entered.";
@@ -1360,7 +1360,7 @@
 "Uses the login %@ saved on this Mac." = "Uses the login %@ saved on this Mac.";
 "Reads only the quota the IDE saved." = "Reads only the quota the IDE saved.";
 "Asks JetBrains with the account you signed in to." = "Asks JetBrains with the account you signed in to.";
-"Asks Cursor with the account you signed in to." = "Asks Cursor with the account you signed in to.";
+"Asks Grok Build with the account you signed in to." = "Asks Grok Build with the account you signed in to.";
 
 /* Model prices you set (2026-12-02) */
 "From this Mac's %@ logs, priced at published API rates." = "From this Mac's %@ logs, priced at published API rates.";

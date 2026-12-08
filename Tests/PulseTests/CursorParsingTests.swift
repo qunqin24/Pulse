@@ -42,7 +42,7 @@ struct CursorParsingTests {
 
         #expect(windows.map(\.id) == ["cursorModels", "otherModels"])
         #expect(windows.map(\.kind) == [.monthly, .monthly])
-        #expect(windows.map(\.scope) == ["Cursor Models", "Other Models"])
+        #expect(windows.map(\.scope) == ["Grok Build Models", "Other Models"])
         #expect(windows.allSatisfy { $0.resetsAt == Self.resetDate })
         #expect(windows.allSatisfy { !$0.reportsLength })
         #expect(windows.allSatisfy { !$0.isExhausted })

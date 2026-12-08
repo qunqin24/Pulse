@@ -16,9 +16,9 @@ extension Provider {
         case .antigravity:
             .localized("Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access.")
         case .cursor:
-            .localized("Reads the login saved in Cursor's local database. No Keychain prompt.")
+            .localized("Reads the login saved in Grok Build's local database. No Keychain prompt.")
         case .grokBot:
-            .localized("Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved.")
+            .localized("Uses the Grok Build account you sign in to in Settings, or the login the Grok Build app saved.")
         case .grok:
             .localized("Reads the login saved in ~/.grok/auth.json. No Keychain prompt.")
         case .openCodeGo:

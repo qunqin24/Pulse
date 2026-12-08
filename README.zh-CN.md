@@ -5,7 +5,7 @@
 <h1 align="center">Pulse</h1>
 
 <p align="center">
-  <b>不用挨个打开用量页面，就知道 Claude Code、Codex、Cursor 还剩多少额度。</b><br>
+  <b>不用挨个打开用量页面，就知道 Claude Code、Codex、Grok Build 还剩多少额度。</b><br>
   免费开源的 macOS 小工具，贴在屏幕边上，所有 AI 编程额度一眼看完。
 </p>
 
@@ -32,7 +32,7 @@
   <img src="Docs/images/glass.webp" height="360" alt="液态玻璃效果下的同一个面板">
 </p>
 
-- **84 个服务，一眼看完**——Claude Code、Codex、Cursor、GitHub Copilot、Antigravity、Kiro、Grok、DeepSeek、Kimi Code 等等，每个都有自己的圆环。
+- **84 个服务，一眼看完**——Claude Code、Codex、Grok Build（原 Cursor）、GitHub Copilot、Antigravity、Kiro、Grok、DeepSeek、Kimi Code 等等，每个都有自己的圆环。
 - **没有 Pulse 账号，也没有 Pulse 服务器**——直接用你已有的登录，不回传任何东西。
 - **只显示真实数字**——每个用量百分比都是服务商自己报告的。少数估算会明确标出；服务商没给数字时，Pulse 会直说，不去猜。
 - **原生、安静**——用 Swift 和 SwiftUI 写成，macOS 26 上是液态玻璃。可以停靠在左边、右边、顶部，或底部程序坞旁边，闲置时收成一条细线，也可以只待在菜单栏里。

@@ -172,7 +172,8 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
         // A fork of OpenCode, down to the database schema — which is why one
         // reader serves both.
         case .kiloCLI: "Kilo CLI"
-        case .grok: "Grok Build"
+        // The terminal product, renamed when Cursor took the Grok Build name.
+        case .grok: "Grok Build TUI"
         case .kimiCLI: "Kimi CLI"
         // **"Devin", not "Devin CLI".** The store is `.../devin/cli/sessions.db`,
         // but that `cli` is Devin's own directory layout, not a product
@@ -231,7 +232,7 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
         case .fx: "FX"
         case .lmStudio: "LM Studio"
         case .reasonix: "Reasonix"
-        case .cursor: "Cursor"
+        case .cursor: "Grok Build"
         // Qualified, and the qualifier is the whole difference: this one is
         // fed by a Tokscale export of the IDE cache, not by Antigravity's own
         // store. Nothing appears under it until that export exists.

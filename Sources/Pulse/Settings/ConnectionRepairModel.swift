@@ -64,10 +64,10 @@ final class ConnectionRepairModel {
             SettingsClipboard.copy(command)
             messages[account.id] = String.localized("Copied — run \(command) in your terminal, then retry.")
         case .openApp(let name):
-            let candidates = [
-                URL.applicationDirectory.appending(path: "\(name).app"),
-                URL.homeDirectory.appending(path: "Applications/\(name).app")
-            ]
+            let candidates = ConnectionRemedy.bundleNames(for: name).flatMap { bundle in [
+                URL.applicationDirectory.appending(path: "\(bundle).app"),
+                URL.homeDirectory.appending(path: "Applications/\(bundle).app")
+            ] }
             guard let app = candidates.first(where: { FileManager.default.fileExists(atPath: $0.path) }) else {
                 messages[account.id] = String.localized("Couldn't find \(name). Open setup help.")
                 return

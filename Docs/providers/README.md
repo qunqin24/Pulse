@@ -16,7 +16,7 @@ Accounts the stored rail does not mention are appended **in name order** (`AppSe
 | `.codex` | [Codex](codex.md) | `openai` | Borrow `~/.codex/auth.json`; Pulse OAuth for extras | yes | endpoint / app-server | yes | `~/.codex` exists |
 | `.kiro` | [Kiro](kiro.md) | `kiro` | Borrow Kiro CLI login through ACP | no | native ACP | no | Kiro CLI data or app exists |
 | `.antigravity` | [Antigravity](antigravity.md) | `antigravity` | Loopback language server while the app is open, else the `agy` CLI’s own login | no | automatic / CLI / desktop app | no | `Antigravity.app` |
-| `.cursor` | [Cursor](cursor.md) | `cursor` | Cookie built from the editor’s stored token | no (deliberate) | one, named | no | Cursor `state.vscdb` exists |
+| `.cursor` | [Grok Build](cursor.md) (formerly Cursor) | `cursor` | Cookie built from the editor’s stored token | no (deliberate) | one, named | no | Cursor `state.vscdb` exists |
 | `.openCodeGo` | [OpenCode Go](opencode-go.md) | `opencode` | Pasted key, else OpenCode’s `auth.json`; the console's browser session as a second credential (limits without a key, and the request log) | no | pasted / found key | no | OpenCode `auth.json` exists |
 | `.kimiCode` | [Kimi Code](kimi-code.md) | `kimi` | Pasted key | no | pasted key | no | none — stays off until switched on |
 | `.ollamaCloud` | [Ollama Cloud](ollama-cloud.md) | `ollama` | Browser session cookie (not an API key) | no | session | no | none |
@@ -197,7 +197,7 @@ Keys are read once per launch, not per refresh (`UsageStore.loadAPIKeys`).
 | WorkBuddy | *Desktop app* (`.desktopApp`, the running app over its local channel), *Browser session* | the app while it runs and is signed in, else the session ([workbuddy.md](workbuddy.md)) |
 | JetBrains AI | *IDE's saved quota* (`.desktopApp`), *JetBrains account* (`.pulseSignIn`) | a current file, else JetBrains when signed in |
 | GLM Coding, Command Code, Codebuff, Hugging Face, Kilo Code | *API key*, *Saved login* (`.savedLogin`; GLM: the key file a GLM tool wrote) | the pasted key, else the saved login |
-| Grok Bot | *Cursor account* (`.pulseSignIn`), *Cursor editor's login* (`.savedLogin`) | Pulse's sign-in, else the editor's login |
+| Grok Bot | *Grok Build account* (`.pulseSignIn`), *Grok Build app's login* (`.savedLogin`) | Pulse's sign-in, else the editor's login |
 
 Pinned, a route is asked alone and a missing credential is its own reason: `.apiKeyMissing`, `.sessionMissing`, `.localLoginMissing`, `.notSignedIn`, or `.localAppNotRunning` for an app that is asked and closed (its remedy opens the app by the provider's name). Hand-written services take `fetch(source:)`; profiled ones read `ProfileContext.source` (`pastedForRoute`, `allowsSavedLogin`, `missingCredential`). `UsageRouteChoiceTests`.
 

@@ -12,9 +12,9 @@ Pulse shows the figures each service reports, and every percentage comes from th
 | <img src="icons/openai.svg" width="24" height="24" alt=""> | **Codex** | Client usage endpoint; fallback to `codex app-server` | Reads local Codex credentials directly |
 | <img src="icons/kiro.svg" width="24" height="24" alt=""> | **Kiro** | Native Kiro CLI ACP usage method | Uses Kiro's signed-in CLI session; Pulse never reads or stores Kiro credentials ([details](providers/kiro.md)) |
 | <img src="icons/antigravity.svg" width="24" height="24" alt=""> | **Antigravity** | Local Language Server (LSP), or the `agy` CLI | The editor's language server while it runs, otherwise Google's `agy` CLI; Automatic, CLI or Desktop app in Settings |
-| <img src="icons/cursor.svg" width="24" height="24" alt=""> | **Cursor** | Cursor account usage summary and dashboard API | Shows the Cursor Models and Other Models pools, or the weekly limit on a weekly plan, from the existing editor login |
-| <img src="icons/grok.svg" width="24" height="24" alt=""> | **Grok** | Grok Build CLI proxy (`cli-chat-proxy.grok.com`) | Single unified weekly pool shared across all Grok products |
-| <img src="icons/xai.svg" width="24" height="24" alt=""> | **Grok Bot** | Cursor dashboard API | The xAI quota included with Cursor subscriptions |
+| <img src="icons/cursor.svg" width="24" height="24" alt=""> | **Grok Build** (formerly Cursor) | Grok Build account usage summary and dashboard API | Shows the Grok Build Models and Other Models pools, or the weekly limit on a weekly plan, from the desktop app's existing login |
+| <img src="icons/grok.svg" width="24" height="24" alt=""> | **Grok** | Grok Build TUI proxy (`cli-chat-proxy.grok.com`) | Single unified weekly pool shared across all Grok products |
+| <img src="icons/xai.svg" width="24" height="24" alt=""> | **Grok Bot** | Grok Build dashboard API | The xAI quota included with Grok Build (formerly Cursor) subscriptions |
 | <img src="icons/github.svg" width="24" height="24" alt=""> | **GitHub Copilot** | GitHub Device Code authentication | Requests the `read:user` scope alone |
 | <img src="icons/opencode.svg" width="24" height="24" alt=""> | **OpenCode Go** | API key or existing OpenCode CLI credentials; or the console's signed-in browser session | The console session also brings the account's request log — every machine and app, with what each request cost — to the detailed card |
 | <img src="icons/kimi.svg" width="24" height="24" alt=""> | **Kimi Code** | Direct API key | Configured via Settings |
@@ -110,11 +110,11 @@ Token spend reads what each client leaves on this Mac — logs, databases and ex
 | <img src="icons/openai.svg" width="24" height="24" alt=""> | **Codex** | `~/.codex/sessions/`, `~/.codex/archived_sessions/` | Codex |
 | <img src="icons/opencode.svg" width="24" height="24" alt=""> | **OpenCode** | `~/.local/share/opencode/opencode.db` | OpenCode Go |
 | <img src="icons/kilocode.svg" width="24" height="24" alt=""> | **Kilo CLI** | `~/.local/share/kilo/kilo.db` | Kilo Code |
-| <img src="icons/grok.svg" width="24" height="24" alt=""> | **Grok Build** | `~/.grok/sessions/` | Grok |
+| <img src="icons/grok.svg" width="24" height="24" alt=""> | **Grok Build TUI** | `~/.grok/sessions/` | Grok |
 | <img src="icons/kimi.svg" width="24" height="24" alt=""> | **Kimi CLI** | `~/.kimi/sessions/` | Kimi Code |
 | <img src="icons/devin.svg" width="24" height="24" alt=""> | **Devin** | `~/.local/share/devin/cli/sessions.db` | Devin |
 | <img src="icons/devin.svg" width="24" height="24" alt=""> | **Devin Desktop** | `~/Library/Application Support/Devin/User/acp-events/` | Devin |
-| <img src="icons/cursor.svg" width="24" height="24" alt=""> | **Cursor** | `~/.config/tokscale/cursor-cache/` † | Cursor |
+| <img src="icons/cursor.svg" width="24" height="24" alt=""> | **Grok Build** | `~/.config/tokscale/cursor-cache/` † | Grok Build |
 | <img src="icons/github.svg" width="24" height="24" alt=""> | **GitHub Copilot** | `~/.copilot/otel/`, `~/.copilot/data.db`, VS Code `workspaceStorage/*/chatSessions/` | GitHub Copilot |
 | <img src="icons/kiro.svg" width="24" height="24" alt=""> | **Kiro** | `~/.kiro/sessions/cli/` | Kiro |
 | <img src="icons/antigravity.svg" width="24" height="24" alt=""> | **Antigravity CLI** | `~/.gemini/antigravity-cli/conversations/` | Antigravity |

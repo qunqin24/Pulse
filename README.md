@@ -5,7 +5,7 @@
 <h1 align="center">Pulse</h1>
 
 <p align="center">
-  <b>Know how much Claude Code, Codex and Cursor you have left — without opening a single usage page.</b><br>
+  <b>Know how much Claude Code, Codex and Grok Build you have left — without opening a single usage page.</b><br>
   A free, open-source macOS monitor that sits on the edge of your screen and shows every AI coding limit at a glance.
 </p>
 
@@ -32,7 +32,7 @@
   <img src="Docs/images/glass.webp" height="360" alt="The same panel on Liquid Glass">
 </p>
 
-- **Eighty-four services at a glance** — Claude Code, Codex, Cursor, GitHub Copilot, Antigravity, Kiro, Grok, DeepSeek, Kimi Code and many more, each as its own ring.
+- **Eighty-four services at a glance** — Claude Code, Codex, Grok Build (formerly Cursor), GitHub Copilot, Antigravity, Kiro, Grok, DeepSeek, Kimi Code and many more, each as its own ring.
 - **No Pulse account, no Pulse server** — it uses the logins you already have, and nothing is sent back.
 - **Real numbers only** — every usage percentage is the one the service itself reported. The few estimates are marked as such, and where a service reports nothing, Pulse says so instead of guessing.
 - **Native and quiet** — Swift and SwiftUI, Liquid Glass on macOS 26. Dock it left, right, along the top or along the bottom beside the Dock, let it fold to a sliver when idle, or keep it in the menu bar.

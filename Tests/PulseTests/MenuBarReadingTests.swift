@@ -159,7 +159,7 @@ struct MenuBarReadingTests {
         let reading = MenuBarReading.of(codex, usage: live(codex, [timed(.weekly, 0.08)]), pinned: nil, warningAt: 0.8)
         #expect(reading.split.count == 1)
         let scoped = MenuBarReading.of(cursor, usage: live(cursor, [
-            timed(.monthly, 0.1, scope: "Cursor Models"), timed(.monthly, 0.2, scope: "Other Models"),
+            timed(.monthly, 0.1, scope: "Grok Build Models"), timed(.monthly, 0.2, scope: "Other Models"),
         ]), pinned: nil, warningAt: 0.8)
         #expect(scoped.split.isEmpty)
     }

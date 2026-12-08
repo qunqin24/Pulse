@@ -314,20 +314,20 @@
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "このバージョンの agy CLI は使用量を報告できません。1.1.11 以降に更新してください。";
 
 /* Cursor */
-"Sign in to Cursor to see usage." = "使用量を読むには Cursor にサインインしてください。";
-"Cursor's saved login was refused. Open Cursor to renew it." = "Cursor が保存したログインが拒否されました。Cursor を開いて入り直してください。";
+"Sign in to Grok Build to see usage." = "使用量を読むには Grok Build にサインインしてください。";
+"Grok Build's saved login was refused. Open Grok Build to renew it." = "Grok Build が保存したログインが拒否されました。Grok Build を開いて入り直してください。";
 "Sign in to Grok to see usage." = "使用量を読むには Grok にサインインしてください。";
 "Grok's login expired. Use Grok to renew it." = "Grok のログインが期限切れです。Grok を一度使うと更新されます。";
-"This Cursor plan doesn't include Grok Bot." = "この Cursor プランには Grok Bot が含まれていません。";
-"Reads your account's limits with the login Cursor saved." = "Cursor が保存したログインでアカウントの上限を読みます。";
-"Cursor's own login" = "Cursor 自身のログイン";
+"This Grok Build plan doesn't include Grok Bot." = "この Grok Build プランには Grok Bot が含まれていません。";
+"Reads your account's limits with the login Grok Build saved." = "Grok Build が保存したログインでアカウントの上限を読みます。";
+"Grok Build's own login" = "Grok Build 自身のログイン";
 "Grok's own login" = "Grok 自身のログイン";
 "Uses the login Grok's CLI already saved." = "Grok の CLI が既に保存しているログインを使います。";
 "Devin's own app" = "Devin 自身の App";
 "Reads what Devin saved the last time it started." = "Devin が前回の起動時に保存したプラン情報を読みます。";
 "Asks Devin for your quota, with the token you entered." = "入力したトークンで Devin に残量を問い合わせます。";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "app.devin.ai の Bearer トークン、スペース、組織名の順です。省略すると Devin の App が保存した内容を読みます。この Mac に暗号化して保存されます。";
-"Uses the login Cursor already saved." = "Cursor が既に保存しているログインを使います。";
+"Uses the login Grok Build already saved." = "Grok Build が既に保存しているログインを使います。";
 "Refresh" = "更新";
 "Pulse %@ is available" = "Pulse %@ が利用できます";
 "Check now" = "今すぐ確認";
@@ -402,8 +402,8 @@
 "GitHub account" = "GitHub アカウント";
 "Authorize on GitHub's page. Pulse asks only to read your profile." = "GitHub のページで承認します。求めるのはプロフィールの読み取りだけです。";
 "Signed in. Pulse holds a read-only token for this Mac." = "サインイン済みです。Pulse はこの Mac に読み取り専用のトークンを保持します。";
-"Cursor account" = "Cursor アカウント";
-"Optional. Without it, Pulse reads the Cursor editor's login." = "任意です。サインインしない場合は Cursor エディタのログインを読み取ります。";
+"Grok Build account" = "Grok Build アカウント";
+"Optional. Without it, Pulse reads the Grok Build app's login." = "任意です。サインインしない場合は Grok Build アプリのログインを読み取ります。";
 "JetBrains account" = "JetBrains アカウント";
 "Optional. Without it, Pulse reads only the quota the IDE saved." = "任意です。サインインしない場合は IDE が保存した利用枠だけを読み取ります。";
 "The saved login has expired or was refused. Sign in again." = "保存されたログインの有効期限が切れたか、拒否されました。もう一度サインインしてください。";
@@ -450,7 +450,7 @@
 "Uses the session the Claude desktop app is signed in with." = "Claude デスクトップ App がサインインしているセッションを使います。";
 "Sign in to the Claude desktop app to see usage." = "Claude デスクトップ App にサインインすると使用量が表示されます。";
 "Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again." = "Claude デスクトップ App のセッションを読むにはキーチェーンの許可が必要です。更新すると再度確認します。";
-"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "Cursor の保存済みログインを読むにはキーチェーンの許可が必要です。更新すると再度確認します。";
+"Pulse needs keychain access for Grok Build's saved login. Refresh to ask again." = "Grok Build の保存済みログインを読むにはキーチェーンの許可が必要です。更新すると再度確認します。";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Claude デスクトップ App のセッションが拒否されました。App を開いてサインインし直してください。";
 
 /* Notifications */
@@ -660,8 +660,8 @@
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "キーチェーンまたは認証情報ファイルから Claude Code のログインを読み取ります。Claude デスクトップの Cookie 保存領域を含め、キーチェーンへのアクセスを求めることがあります。";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "~/.codex/auth.json を読み取り、保存済みのログインで codex app-server を起動する場合があります。Pulse はキーチェーンへのアクセスを求めません。";
 "Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "起動中のエディタのローカル言語サーバと接続トークンを取得するか、保存済みのログイン情報で agy CLI を実行します。Pulse はキーチェーンへのアクセスを求めません。";
-"Reads the login saved in Cursor's local database. No Keychain prompt." = "Cursor のローカルデータベースに保存されたログインを読み取ります。キーチェーンの確認はありません。";
-"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "設定でサインインした Cursor アカウントを使います。ない場合は Cursor エディタが保存したログインを読み取ります。";
+"Reads the login saved in Grok Build's local database. No Keychain prompt." = "Grok Build のローカルデータベースに保存されたログインを読み取ります。キーチェーンの確認はありません。";
+"Uses the Grok Build account you sign in to in Settings, or the login the Grok Build app saved." = "設定でサインインした Grok Build アカウントを使います。ない場合は Grok Build アプリが保存したログインを読み取ります。";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "~/.grok/auth.json に保存されたログインを読み取ります。キーチェーンの確認はありません。";
 "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt." = "設定で入力したキーを使うか、OpenCode の auth.json を読み取ります。キーチェーンの確認はありません。";
 "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt." = "設定で入力したキーを使うか、保存済みの GLM キーファイルを読み取ります。キーチェーンの確認はありません。";
@@ -1348,11 +1348,11 @@
 "Saved login" = "この Mac に保存されたログイン";
 "Sign-in in Pulse" = "Pulse でのサインイン";
 "IDE's saved quota" = "IDE が保存した利用枠";
-"Cursor editor's login" = "Cursor エディタのログイン";
+"Grok Build app's login" = "Grok Build アプリのログイン";
 "Uses the key when it answers, else the console session." = "まずキーで読み取り、応答がないときはコンソールのセッションを使います。";
 "Uses the browser session, else the login the Open Design app saved." = "まずブラウザのセッションを使い、ないときは Open Design App が保存したログインを使います。";
 "Reads the quota the IDE saved, else asks JetBrains once you sign in." = "まず IDE が保存した利用枠を読み、ないときはサインイン後に JetBrains に問い合わせます。";
-"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "まず Pulse でサインインした Cursor アカウントを使い、ないときは Cursor エディタのログインを使います。";
+"Uses your Grok Build sign-in in Pulse, else the Grok Build app's login." = "まず Pulse でサインインした Grok Build アカウントを使い、ないときは Grok Build アプリのログインを使います。";
 "Uses the key you entered, else the login saved on this Mac." = "まず入力したキーを使い、ないときはこの Mac に保存されたログインを使います。";
 "Uses the key you entered, or the one OpenCode saved." = "入力したキー、または OpenCode が保存したキーを使います。";
 "Uses only the key you entered." = "入力したキーだけを使います。";
@@ -1360,7 +1360,7 @@
 "Uses the login %@ saved on this Mac." = "%@ がこの Mac に保存したログインを使います。";
 "Reads only the quota the IDE saved." = "IDE が保存した利用枠だけを読み取ります。";
 "Asks JetBrains with the account you signed in to." = "サインインしたアカウントで JetBrains に問い合わせます。";
-"Asks Cursor with the account you signed in to." = "サインインしたアカウントで Cursor に問い合わせます。";
+"Asks Grok Build with the account you signed in to." = "サインインしたアカウントで Grok Build に問い合わせます。";
 
 /* Model prices you set (2026-12-02) */
 "From this Mac's %@ logs, priced at published API rates." = "この Mac の %@ のログを公開されている API 料金で換算しています。";

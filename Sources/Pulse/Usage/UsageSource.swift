@@ -124,8 +124,8 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case (.tooling, .antigravity): .localized("CLI")
         case (.desktopApp, .jetBrainsAI): .localized("IDE's saved quota")
         case (.pulseSignIn, .jetBrainsAI): .localized("JetBrains account")
-        case (.pulseSignIn, .grokBot): .localized("Cursor account")
-        case (.savedLogin, .grokBot): .localized("Cursor editor's login")
+        case (.pulseSignIn, .grokBot): .localized("Grok Build account")
+        case (.savedLogin, .grokBot): .localized("Grok Build app's login")
         default: title
         }
     }
@@ -146,7 +146,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case (.automatic, .jetBrainsAI):
             return .localized("Reads the quota the IDE saved, else asks JetBrains once you sign in.")
         case (.automatic, .grokBot):
-            return .localized("Uses your Cursor sign-in in Pulse, else the Cursor editor's login.")
+            return .localized("Uses your Grok Build sign-in in Pulse, else the Grok Build app's login.")
         case (.automatic, .glmCoding), (.automatic, .commandCode), (.automatic, .codebuff),
              (.automatic, .huggingFace), (.automatic, .kiloCode):
             return .localized("Uses the key you entered, else the login saved on this Mac.")
@@ -159,7 +159,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case (.savedLogin, .glmCoding):
             return .localized("Uses the key file a GLM tool saved on this Mac.")
         case (.savedLogin, .grokBot):
-            return .localized("Reads your account's limits with the login Cursor saved.")
+            return .localized("Reads your account's limits with the login Grok Build saved.")
         case (.savedLogin, _), (.desktopApp, .openDesign):
             return .localized("Uses the login \(name) saved on this Mac.")
         case (.desktopApp, .jetBrainsAI):
@@ -167,7 +167,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case (.pulseSignIn, .jetBrainsAI):
             return .localized("Asks JetBrains with the account you signed in to.")
         case (.pulseSignIn, .grokBot):
-            return .localized("Asks Cursor with the account you signed in to.")
+            return .localized("Asks Grok Build with the account you signed in to.")
         default:
             return nil
         }
@@ -228,7 +228,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
         case (_, .grokBot):
             // Never shown: one route, and it borrows the login Cursor stored,
             // since Grok Bot is billed against that account.
-            .localized("Reads your account's limits with the login Cursor saved.")
+            .localized("Reads your account's limits with the login Grok Build saved.")
         case (_, .grok):
             // Never shown: one route, and it borrows the login Grok's own CLI
             // stored, exactly as Cursor's does.
@@ -255,7 +255,7 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
             .localized("Asks the language server Antigravity runs while it is open.")
         case (_, .cursor):
             // Never shown, for the same reason: one route.
-            .localized("Reads your account's limits with the login Cursor saved.")
+            .localized("Reads your account's limits with the login Grok Build saved.")
         case (.apiKey, _), (.browserSession, _), (.savedLogin, _), (.pulseSignIn, _):
             // Never shown: `options(for:)` offers these only to providers
             // `pickedRouteDetail` answers.

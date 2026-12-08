@@ -35,7 +35,7 @@ enum ConnectionRemedy: Equatable {
         case .grokSignInRequired, .grokLoginExpired: return .copyCommand("grok")
         case .volcengineSignInRequired: return .copyCommand("arkcli auth login")
         case .claudeDesktopNotSignedIn, .claudeDesktopSessionExpired: return .openApp("Claude")
-        case .cursorSignInRequired, .cursorLoginExpired: return .openApp("Cursor")
+        case .cursorSignInRequired, .cursorLoginExpired: return .openApp("Grok Build")
         case .antigravityNotRunning, .antigravityNotAnswering: return .openApp("Antigravity")
         case .localAppNotRunning: return .openApp(account.provider.displayName)
         // Both remedies are the same: start the app.
@@ -79,6 +79,13 @@ enum ConnectionRemedy: Equatable {
     /// The user's setup page, not the provider's developer doc: where the key
     /// comes from and where it goes. One page per link — the two providers
     /// that share a service share a page too.
+    /// The bundles an `.openApp` name may be installed as. Cursor became the
+    /// Grok Build desktop app on 30 November 2026, and an install not yet
+    /// updated is still `Cursor.app`.
+    static func bundleNames(for app: String) -> [String] {
+        app == "Grok Build" ? ["Grok Build", "Cursor"] : [app]
+    }
+
     static func helpURL(for provider: Provider) -> URL {
         // Not a setup page: what an extension has to print, which is what
         // anyone looking at a failing one needs.

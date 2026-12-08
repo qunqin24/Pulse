@@ -322,7 +322,7 @@ struct AccountConnectionGroup: View {
         let loginLapsed = hasLogin && Self.isSignedOut(store.usage[account.id])
         let jetBrains = provider == .jetBrainsAI
         return SettingsRow(
-            jetBrains ? String.localized("JetBrains account") : String.localized("Cursor account"),
+            jetBrains ? String.localized("JetBrains account") : String.localized("Grok Build account"),
             subtitle: signIn.primaryError(provider)
                 ?? (loginLapsed
                     ? String.localized("The saved login has expired or was refused. Sign in again.")
@@ -330,7 +330,7 @@ struct AccountConnectionGroup: View {
                     ? String.localized("Signed in. Pulse holds the token for this Mac.")
                     : jetBrains
                     ? String.localized("Optional. Without it, Pulse reads only the quota the IDE saved.")
-                    : String.localized("Optional. Without it, Pulse reads the Cursor editor's login.")),
+                    : String.localized("Optional. Without it, Pulse reads the Grok Build app's login.")),
             symbol: "person.crop.circle"
         ) {
             if signIn.isSigningInPrimary(provider) {

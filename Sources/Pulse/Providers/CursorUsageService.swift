@@ -148,7 +148,7 @@ struct CursorUsageService: Sendable {
             let used: Double?
             let limit: Double?
             let remaining: Double?
-            /// The page's "Cursor Models · Includes Cursor Grok and Composer".
+            /// The page's "Grok Build Models" (formerly "Cursor Models").
             let autoPercentUsed: Double?
             /// The page's "Other Models".
             let apiPercentUsed: Double?
@@ -265,7 +265,7 @@ struct CursorUsageService: Sendable {
         var found: [UsageWindow] = []
 
         // In the account page's order and names.
-        if let pool = pool(plan?.autoPercentUsed, id: "cursorModels", scope: "Cursor Models",
+        if let pool = pool(plan?.autoPercentUsed, id: "cursorModels", scope: "Grok Build Models",
                            resets: resets, length: length) {
             found.append(pool)
         }

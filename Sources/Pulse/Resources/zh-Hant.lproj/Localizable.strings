@@ -314,20 +314,20 @@
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "目前版本的 agy CLI 無法回報用量，請更新到 1.1.11 或更新的版本。";
 
 /* Cursor */
-"Sign in to Cursor to see usage." = "在 Cursor 中登入後才讀得到用量。";
-"Cursor's saved login was refused. Open Cursor to renew it." = "Cursor 儲存的登入資訊遭拒絕，請開啟 Cursor 重新登入。";
+"Sign in to Grok Build to see usage." = "在 Grok Build 中登入後才讀得到用量。";
+"Grok Build's saved login was refused. Open Grok Build to renew it." = "Grok Build 儲存的登入資訊遭拒絕，請開啟 Grok Build 重新登入。";
 "Sign in to Grok to see usage." = "登入 Grok 後才讀得到用量。";
 "Grok's login expired. Use Grok to renew it." = "Grok 的登入資訊已過期，使用一次 Grok 即可續期。";
-"This Cursor plan doesn't include Grok Bot." = "目前的 Cursor 方案不含 Grok Bot。";
-"Reads your account's limits with the login Cursor saved." = "使用 Cursor 儲存的登入資訊讀取帳號額度。";
-"Cursor's own login" = "Cursor 內建的登入資訊";
+"This Grok Build plan doesn't include Grok Bot." = "目前的 Grok Build 方案不含 Grok Bot。";
+"Reads your account's limits with the login Grok Build saved." = "使用 Grok Build 儲存的登入資訊讀取帳號額度。";
+"Grok Build's own login" = "Grok Build 內建的登入資訊";
 "Grok's own login" = "Grok 內建的登入資訊";
 "Uses the login Grok's CLI already saved." = "使用 Grok CLI 儲存的登入資訊。";
 "Devin's own app" = "Devin 桌面應用程式";
 "Reads what Devin saved the last time it started." = "讀取 Devin 上次啟動時儲存的方案資訊。";
 "Asks Devin for your quota, with the token you entered." = "用你填入的 token 向 Devin 查詢額度。";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "填寫從 app.devin.ai 取得的 Bearer token，空一格後再填組織名稱。可不填，Pulse 會讀取 Devin 應用程式儲存的方案。加密儲存在本機。";
-"Uses the login Cursor already saved." = "使用 Cursor 儲存的登入資訊。";
+"Uses the login Grok Build already saved." = "使用 Grok Build 儲存的登入資訊。";
 "Refresh" = "重新整理";
 "Pulse %@ is available" = "Pulse %@ 可更新";
 "Check now" = "立即檢查";
@@ -402,8 +402,8 @@
 "GitHub account" = "GitHub 帳號";
 "Authorize on GitHub's page. Pulse asks only to read your profile." = "在 GitHub 頁面授權，只讀取個人資料。";
 "Signed in. Pulse holds a read-only token for this Mac." = "已登入。Pulse 在本機保存了一個唯讀權杖。";
-"Cursor account" = "Cursor 帳號";
-"Optional. Without it, Pulse reads the Cursor editor's login." = "可選。不登入則讀取 Cursor 編輯器的登入。";
+"Grok Build account" = "Grok Build 帳號";
+"Optional. Without it, Pulse reads the Grok Build app's login." = "可選。不登入則讀取 Grok Build 應用程式的登入。";
 "JetBrains account" = "JetBrains 帳號";
 "Optional. Without it, Pulse reads only the quota the IDE saved." = "可選。不登入則只讀取 IDE 儲存的額度。";
 "The saved login has expired or was refused. Sign in again." = "已儲存的登入資訊已過期或遭拒絕，請重新登入。";
@@ -450,7 +450,7 @@
 "Uses the session the Claude desktop app is signed in with." = "使用 Claude 桌面版的登入資訊。";
 "Sign in to the Claude desktop app to see usage." = "登入 Claude 桌面版後就會看到用量。";
 "Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again." = "讀取 Claude 桌面版的登入資訊需要鑰匙圈權限。按「重新整理」再次請求。";
-"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "讀取 Cursor 儲存的登入資訊需要鑰匙圈權限。請按「重新整理」再次請求。";
+"Pulse needs keychain access for Grok Build's saved login. Refresh to ask again." = "讀取 Grok Build 儲存的登入資訊需要鑰匙圈權限。請按「重新整理」再次請求。";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Claude 桌面版的登入資訊遭拒絕，請開啟 Claude 桌面版重新登入。";
 
 /* Notifications */
@@ -660,8 +660,8 @@
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "讀取 Claude Code 存在鑰匙圈或憑證檔案中的登入資訊。可能要求鑰匙圈存取權限，其中包括 Claude 桌面版的 cookie 儲存空間。";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "讀取 ~/.codex/auth.json，也可能啟動 codex app-server 使用已儲存的登入。Pulse 不會要求鑰匙圈存取權限。";
 "Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "連線至執行中的編輯器，取得其本機語言伺服器與連線權杖；或透過 agy CLI 沿用已儲存的登入資訊。Pulse 不會要求鑰匙圈存取權限。";
-"Reads the login saved in Cursor's local database. No Keychain prompt." = "讀取 Cursor 本機資料庫中儲存的登入資訊。不會出現鑰匙圈提示。";
-"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "使用你在設定中登入的 Cursor 帳號；未登入時讀取 Cursor 編輯器儲存的登入資訊。";
+"Reads the login saved in Grok Build's local database. No Keychain prompt." = "讀取 Grok Build 本機資料庫中儲存的登入資訊。不會出現鑰匙圈提示。";
+"Uses the Grok Build account you sign in to in Settings, or the login the Grok Build app saved." = "使用你在設定中登入的 Grok Build 帳號；未登入時讀取 Grok Build 應用程式儲存的登入資訊。";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "讀取 ~/.grok/auth.json 中儲存的登入資訊。不會出現鑰匙圈提示。";
 "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取 OpenCode 的 auth.json。不會出現鑰匙圈提示。";
 "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt." = "使用在設定中輸入的金鑰，或讀取本機儲存的 GLM 金鑰檔案。不會出現鑰匙圈提示。";
@@ -1348,11 +1348,11 @@
 "Saved login" = "本機已儲存的登入資訊";
 "Sign-in in Pulse" = "在 Pulse 中登入";
 "IDE's saved quota" = "IDE 儲存的額度";
-"Cursor editor's login" = "Cursor 編輯器的登入資訊";
+"Grok Build app's login" = "Grok Build 應用程式的登入資訊";
 "Uses the key when it answers, else the console session." = "優先用金鑰讀取，讀不到時改用主控台的登入資訊。";
 "Uses the browser session, else the login the Open Design app saved." = "優先使用瀏覽器登入資訊，未讀取到時改用 Open Design 應用程式儲存的登入資訊。";
 "Reads the quota the IDE saved, else asks JetBrains once you sign in." = "優先讀取 IDE 儲存的額度；登入 JetBrains 帳號後，讀不到時向 JetBrains 查詢。";
-"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "優先使用在 Pulse 中登入的 Cursor 帳號，未登入時改用 Cursor 編輯器的登入資訊。";
+"Uses your Grok Build sign-in in Pulse, else the Grok Build app's login." = "優先使用在 Pulse 中登入的 Grok Build 帳號，未登入時改用 Grok Build 應用程式的登入資訊。";
 "Uses the key you entered, else the login saved on this Mac." = "優先使用你填入的金鑰，未填寫時改用本機已儲存的登入資訊。";
 "Uses the key you entered, or the one OpenCode saved." = "使用你填入的金鑰，或 OpenCode 儲存的金鑰。";
 "Uses only the key you entered." = "只使用你填入的金鑰。";
@@ -1360,7 +1360,7 @@
 "Uses the login %@ saved on this Mac." = "使用 %@ 在本機儲存的登入資訊。";
 "Reads only the quota the IDE saved." = "只讀取 IDE 儲存的額度。";
 "Asks JetBrains with the account you signed in to." = "用你登入的帳號向 JetBrains 查詢。";
-"Asks Cursor with the account you signed in to." = "用你登入的帳號向 Cursor 查詢。";
+"Asks Grok Build with the account you signed in to." = "用你登入的帳號向 Grok Build 查詢。";
 
 /* Model prices you set (2026-12-02) */
 "From this Mac's %@ logs, priced at published API rates." = "依本機 %@ 記錄，按公開的 API 價格估算。";

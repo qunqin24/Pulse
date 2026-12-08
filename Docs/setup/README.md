@@ -18,7 +18,7 @@ One page per provider: where its key or login comes from, and where it goes in P
 - [Codebuff](codebuff.md)
 - [Codex](codex.md)
 - [Command Code](command-code.md)
-- [Cursor](cursor.md)
+- [Grok Build (formerly Cursor)](cursor.md)
 - [DeepInfra](deepinfra.md)
 - [DeepSeek](deepseek.md)
 - [Devin](devin.md)

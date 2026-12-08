@@ -181,7 +181,9 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
         case .codex: "Codex"
         case .kiro: "Kiro"
         case .antigravity: "Antigravity"
-        case .cursor: "Cursor"
+        // Cursor became the Grok Build desktop app on 30 November 2026. The
+        // raw value, settings keys and `--json` id stay `cursor`.
+        case .cursor: "Grok Build"
         case .openCodeGo: "OpenCode Go"
         case .kimiCode: "Kimi Code"
         case .ollamaCloud: "Ollama Cloud"
@@ -448,8 +450,8 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
         guard let written = handWritten else { return profile?.soleRoute?() }
         return switch written {
         case .cursor:
-            (String.localized("Cursor's own login"),
-             String.localized("Uses the login Cursor already saved."))
+            (String.localized("Grok Build's own login"),
+             String.localized("Uses the login Grok Build already saved."))
         case .grok:
             (String.localized("Grok's own login"),
              String.localized("Uses the login Grok's CLI already saved."))

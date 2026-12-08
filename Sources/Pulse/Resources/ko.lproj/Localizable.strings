@@ -314,20 +314,20 @@
 "This version of the agy CLI can't report usage. Update it to 1.1.11 or later." = "이 버전의 agy CLI는 사용량을 알려 주지 않습니다. 1.1.11 이상으로 업데이트하세요.";
 
 /* Cursor */
-"Sign in to Cursor to see usage." = "사용량을 보려면 Cursor에 로그인하십시오.";
-"Cursor's saved login was refused. Open Cursor to renew it." = "Cursor가 저장한 로그인이 거부되었습니다. Cursor를 열어 다시 로그인하십시오.";
+"Sign in to Grok Build to see usage." = "사용량을 보려면 Grok Build에 로그인하십시오.";
+"Grok Build's saved login was refused. Open Grok Build to renew it." = "Grok Build가 저장한 로그인이 거부되었습니다. Grok Build를 열어 다시 로그인하십시오.";
 "Sign in to Grok to see usage." = "사용량을 보려면 Grok에 로그인하십시오.";
 "Grok's login expired. Use Grok to renew it." = "Grok 로그인이 만료되었습니다. Grok을 한 번 쓰면 갱신됩니다.";
-"This Cursor plan doesn't include Grok Bot." = "현재 Cursor 요금제에는 Grok Bot이 포함되어 있지 않습니다.";
-"Reads your account's limits with the login Cursor saved." = "Cursor가 저장한 로그인으로 계정 한도를 읽습니다.";
-"Cursor's own login" = "Cursor 자체 로그인";
+"This Grok Build plan doesn't include Grok Bot." = "현재 Grok Build 요금제에는 Grok Bot이 포함되어 있지 않습니다.";
+"Reads your account's limits with the login Grok Build saved." = "Grok Build가 저장한 로그인으로 계정 한도를 읽습니다.";
+"Grok Build's own login" = "Grok Build 자체 로그인";
 "Grok's own login" = "Grok 자체 로그인";
 "Uses the login Grok's CLI already saved." = "Grok CLI가 이미 저장해 둔 로그인을 씁니다.";
 "Devin's own app" = "Devin 자체 앱";
 "Reads what Devin saved the last time it started." = "Devin이 지난번 실행할 때 저장한 요금제 정보를 읽습니다.";
 "Asks Devin for your quota, with the token you entered." = "입력한 토큰으로 Devin에 잔여량을 물어봅니다.";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "app.devin.ai의 Bearer 토큰, 공백, 조직 이름 순입니다. 비워 두면 Devin 앱이 저장한 내용을 읽습니다. 이 Mac에 암호화되어 저장됩니다.";
-"Uses the login Cursor already saved." = "Cursor가 이미 저장해 둔 로그인을 씁니다.";
+"Uses the login Grok Build already saved." = "Grok Build가 이미 저장해 둔 로그인을 씁니다.";
 "Refresh" = "새로 고치기";
 "Pulse %@ is available" = "Pulse %@을(를) 사용할 수 있습니다";
 "Check now" = "지금 확인";
@@ -402,8 +402,8 @@
 "GitHub account" = "GitHub 계정";
 "Authorize on GitHub's page. Pulse asks only to read your profile." = "GitHub 페이지에서 승인합니다. 프로필 읽기 권한만 요청합니다.";
 "Signed in. Pulse holds a read-only token for this Mac." = "로그인되었습니다. Pulse는 이 Mac에 읽기 전용 토큰을 보관합니다.";
-"Cursor account" = "Cursor 계정";
-"Optional. Without it, Pulse reads the Cursor editor's login." = "선택 사항입니다. 로그인하지 않으면 Cursor 편집기의 로그인을 읽습니다.";
+"Grok Build account" = "Grok Build 계정";
+"Optional. Without it, Pulse reads the Grok Build app's login." = "선택 사항입니다. 로그인하지 않으면 Grok Build 앱의 로그인을 읽습니다.";
 "JetBrains account" = "JetBrains 계정";
 "Optional. Without it, Pulse reads only the quota the IDE saved." = "선택 사항입니다. 로그인하지 않으면 IDE가 저장한 한도만 읽습니다.";
 "The saved login has expired or was refused. Sign in again." = "저장된 로그인이 만료되었거나 거부되었습니다. 다시 로그인하세요.";
@@ -450,7 +450,7 @@
 "Uses the session the Claude desktop app is signed in with." = "Claude 데스크탑 앱이 로그인한 세션을 씁니다.";
 "Sign in to the Claude desktop app to see usage." = "Claude 데스크탑 앱에 로그인하면 사용량이 표시됩니다.";
 "Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again." = "Claude 데스크탑 앱 세션을 읽으려면 키체인 권한이 필요합니다. 새로 고치면 다시 묻습니다.";
-"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "Cursor에 저장된 로그인을 읽으려면 키체인 권한이 필요합니다. 새로 고치면 다시 묻습니다.";
+"Pulse needs keychain access for Grok Build's saved login. Refresh to ask again." = "Grok Build에 저장된 로그인을 읽으려면 키체인 권한이 필요합니다. 새로 고치면 다시 묻습니다.";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Claude 데스크탑 앱의 세션이 거부되었습니다. 앱을 열고 다시 로그인하십시오.";
 
 /* Notifications */
@@ -660,8 +660,8 @@
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "키체인 또는 인증 정보 파일에서 Claude Code의 로그인을 읽습니다. Claude 데스크탑의 쿠키 저장소를 포함해 키체인 접근 권한을 요청할 수 있습니다.";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "~/.codex/auth.json을 읽으며 저장된 로그인으로 codex app-server를 실행할 수 있습니다. Pulse는 키체인 접근 권한을 요청하지 않습니다.";
 "Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "실행 중인 편집기의 로컬 언어 서버와 연결 토큰을 가져오거나, 저장된 로그인 정보로 agy CLI를 실행합니다. Pulse는 키체인 접근 권한을 요청하지 않습니다.";
-"Reads the login saved in Cursor's local database. No Keychain prompt." = "Cursor의 로컬 데이터베이스에 저장된 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
-"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "설정에서 로그인한 Cursor 계정을 사용합니다. 없으면 Cursor 편집기가 저장한 로그인을 읽습니다.";
+"Reads the login saved in Grok Build's local database. No Keychain prompt." = "Grok Build의 로컬 데이터베이스에 저장된 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
+"Uses the Grok Build account you sign in to in Settings, or the login the Grok Build app saved." = "설정에서 로그인한 Grok Build 계정을 사용합니다. 없으면 Grok Build 앱가 저장한 로그인을 읽습니다.";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "~/.grok/auth.json에 저장된 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
 "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt." = "설정에 입력한 키를 사용하거나 OpenCode의 auth.json을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
 "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt." = "설정에 입력한 키를 사용하거나 저장된 GLM 키 파일을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
@@ -1348,11 +1348,11 @@
 "Saved login" = "이 Mac에 저장된 로그인";
 "Sign-in in Pulse" = "Pulse의 로그인";
 "IDE's saved quota" = "IDE가 저장한 한도";
-"Cursor editor's login" = "Cursor 편집기의 로그인";
+"Grok Build app's login" = "Grok Build 앱의 로그인";
 "Uses the key when it answers, else the console session." = "먼저 키로 읽고, 응답이 없으면 콘솔 세션을 씁니다.";
 "Uses the browser session, else the login the Open Design app saved." = "먼저 브라우저 세션을 쓰고, 없으면 Open Design 앱이 저장한 로그인을 씁니다.";
 "Reads the quota the IDE saved, else asks JetBrains once you sign in." = "먼저 IDE가 저장한 한도를 읽고, 없으면 로그인한 뒤 JetBrains에 묻습니다.";
-"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "먼저 Pulse에서 로그인한 Cursor 계정을 쓰고, 없으면 Cursor 편집기의 로그인을 씁니다.";
+"Uses your Grok Build sign-in in Pulse, else the Grok Build app's login." = "먼저 Pulse에서 로그인한 Grok Build 계정을 쓰고, 없으면 Grok Build 앱의 로그인을 씁니다.";
 "Uses the key you entered, else the login saved on this Mac." = "먼저 입력한 키를 쓰고, 없으면 이 Mac에 저장된 로그인을 씁니다.";
 "Uses the key you entered, or the one OpenCode saved." = "입력한 키나 OpenCode가 저장한 키를 씁니다.";
 "Uses only the key you entered." = "입력한 키만 씁니다.";
@@ -1360,7 +1360,7 @@
 "Uses the login %@ saved on this Mac." = "이 Mac에 저장된 %@ 로그인을 씁니다.";
 "Reads only the quota the IDE saved." = "IDE가 저장한 한도만 읽습니다.";
 "Asks JetBrains with the account you signed in to." = "로그인한 계정으로 JetBrains에 묻습니다.";
-"Asks Cursor with the account you signed in to." = "로그인한 계정으로 Cursor에 묻습니다.";
+"Asks Grok Build with the account you signed in to." = "로그인한 계정으로 Grok Build에 묻습니다.";
 
 /* Model prices you set (2026-12-02) */
 "From this Mac's %@ logs, priced at published API rates." = "이 Mac의 %@ 로그를 공개된 API 요금으로 환산했습니다.";

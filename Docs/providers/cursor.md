@@ -1,10 +1,12 @@
-# Cursor
+# Grok Build (formerly Cursor)
+
+**Name.** Cursor became the Grok Build desktop app on 30 November 2026 ([announcement](https://grok.com/news/cursor-is-now-grok-build)); the old Grok Build CLI became the *Grok Build TUI*, which the Grok ring and the Token Spend reader `~/.grok/sessions` (now titled "Grok Build TUI") still cover. Pulse shows `.cursor` as **Grok Build** everywhere a reader sees it, and calls the included-models pool **Grok Build Models**, the name Grok's help pages give it. Nothing saved or machine-read changed: the raw value and `--json` id `cursor`, the window ids (`cursorModels`), settings keys, the app's own paths (`~/Library/Application Support/Cursor`), the keychain item `Cursor Safe Storage`, hosts and the status page. *Open Grok Build* opens `Grok Build.app`, else `Cursor.app` for a copy not yet updated (`ConnectionRemedy.bundleNames`).
 
 Service: [`CursorUsageService.swift`](../../Sources/Pulse/Providers/CursorUsageService.swift). Login: [`CursorAppLogin.swift`](../../Sources/Pulse/Auth/CursorAppLogin.swift).
 
 Extra accounts are **not** supported, and that is not an oversight. The same Cursor web sign-in Grok Bot uses would work, but Cursor’s usage summary is read from the **editor’s** stored login and a second account has no editor behind it. Grok Bot needs nothing but the token.
 
-`keepsLocalTranscripts` is false. One named route: “Cursor’s own login”.
+`keepsLocalTranscripts` is false. One named route: “Grok Build’s own login”.
 
 ## Credential
 

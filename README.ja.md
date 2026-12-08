@@ -5,7 +5,7 @@
 <h1 align="center">Pulse</h1>
 
 <p align="center">
-  <b>使用量のページを開かなくても、Claude Code・Codex・Cursor の残りがわかる。</b><br>
+  <b>使用量のページを開かなくても、Claude Code・Codex・Grok Build の残りがわかる。</b><br>
   画面の端に置いておくだけで、AI コーディングの利用枠がひと目でわかる、無料・オープンソースの macOS アプリ。
 </p>
 
@@ -32,7 +32,7 @@
   <img src="Docs/images/glass.webp" height="360" alt="Liquid Glass で表示した同じパネル">
 </p>
 
-- **84 のサービスをひと目で**——Claude Code、Codex、Cursor、GitHub Copilot、Antigravity、Kiro、Grok、DeepSeek、Kimi Code など。それぞれに専用のリングがあります。
+- **84 のサービスをひと目で**——Claude Code、Codex、Grok Build（旧 Cursor）、GitHub Copilot、Antigravity、Kiro、Grok、DeepSeek、Kimi Code など。それぞれに専用のリングがあります。
 - **Pulse のアカウントもサーバーもなし**——いまお使いのログインをそのまま使い、何も送り返しません。
 - **表示するのは実際の数字だけ**——使用率はすべてサービス自身が報告した値です。数少ない推定値にはそう明記し、サービスが数字を出さないときは、推測せずにそのことを表示します。
 - **ネイティブで控えめ**——Swift と SwiftUI 製で、macOS 26 では Liquid Glass。画面の左・右・上、または下の Dock の横に寄せられ、使っていないときは細い線に畳まれます。メニューバーだけで使うこともできます。

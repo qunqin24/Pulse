@@ -111,7 +111,7 @@ A **provider** is something Pulse draws a ring for: it reports a quota, has a se
 
 ## Which agents, and on what evidence
 
-The catalogue recognizes **54 sources**. Seven — Claude Code, Codex, OpenCode, Kilo CLI, Grok Build, Kimi CLI and Devin CLI — were read on a real machine with real work and keep their existing readers. The other 47 use reader families checked only against original synthetic stores; their observations, prerequisites and limits are in [token-spend-sources.md](token-spend-sources.md).
+The catalogue recognizes **54 sources**. Seven — Claude Code, Codex, OpenCode, Kilo CLI, Grok Build TUI, Kimi CLI and Devin CLI — were read on a real machine with real work and keep their existing readers. The other 47 use reader families checked only against original synthetic stores; their observations, prerequisites and limits are in [token-spend-sources.md](token-spend-sources.md).
 
 **That distinction is the admission rule.** A second-hand format spec pins a shape against change; it does not prove the shape, and a wrong guess fails silently as a wrong number. Every added reader therefore follows the same discipline: a store that reports no tokens contributes no record (never a zero), an estimate is not shown as usage, and a source that needs an export says so.
 

@@ -1,14 +1,14 @@
 # Set up Grok in Pulse
 
-Pulse shows your account's weekly Grok pool — the single allowance a SuperGrok or X Premium+ plan spends across Grok chat, Imagine, voice, the API, and Grok Build (the coding CLI). This is not the same as Grok Bot, which is a separate allowance billed through Cursor — see [Grok Bot setup](grok-bot.md) for that.
+Pulse shows your account's weekly Grok pool — the single allowance a SuperGrok or X Premium+ plan spends across Grok chat, Imagine, voice, the API, and the Grok Build TUI (the terminal app). This is not the same as Grok Bot, which is a separate allowance billed through Grok Build (formerly Cursor) — see [Grok Bot setup](grok-bot.md) for that.
 
 ## What you need
 
-A SuperGrok, SuperGrok Plus, SuperGrok Heavy, or X Premium+ subscription, and the Grok Build CLI installed and signed in on this Mac.
+A SuperGrok, SuperGrok Plus, SuperGrok Heavy, or X Premium+ subscription, and the Grok Build TUI installed and signed in on this Mac.
 
 ## Steps
 
-1. Install Grok Build if you haven't already: `curl -fsSL https://x.ai/cli/install.sh | bash` (or `npm install -g @xai-official/grok`).
+1. Install the Grok Build TUI if you haven't already: `curl -fsSL https://x.ai/cli/install.sh | bash` (or `npm install -g @xai-official/grok`).
 2. Run `grok login` in Terminal. It opens your browser to sign in with your xAI/X account, then stores the login at `~/.grok/auth.json`.
 3. In Pulse, go to Settings → Grok and turn on "Show in panel". There is nothing to paste: Pulse reads the login the CLI just saved. The "Read usage from" row will say "Grok's own login".
 4. Refresh Pulse (or wait for its next automatic check). A ring for Grok fills in on the Pulse panel with your weekly usage.
@@ -32,4 +32,4 @@ If you use more than one Grok account, go to Settings → Grok, and click "Add a
 
 ## What Pulse reads
 
-For your main account, Pulse reads the login the Grok Build CLI already saved at `~/.grok/auth.json` on this Mac — it doesn't store a copy. For any extra accounts you add, Pulse keeps its own sign-in, encrypted on this Mac, separate from the CLI's.
+For your main account, Pulse reads the login the Grok Build TUI already saved at `~/.grok/auth.json` on this Mac — it doesn't store a copy. For any extra accounts you add, Pulse keeps its own sign-in, encrypted on this Mac, separate from the CLI's.
