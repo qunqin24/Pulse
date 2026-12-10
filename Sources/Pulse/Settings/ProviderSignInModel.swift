@@ -121,7 +121,7 @@ final class ProviderSignInModel {
         credentialModel.savedKey = ""
         githubError = nil
         store.loadAPIKeys()
-        store.refresh(account)
+        store.resetReading(for: account)
     }
 
     /// GitHub's device flow, for Copilot's quota.
@@ -157,7 +157,7 @@ final class ProviderSignInModel {
                     credentialModel.savedKey = token
                 }
                 store.loadAPIKeys()
-                store.refresh(AccountKey(.copilot))
+                store.resetReading(for: AccountKey(.copilot))
             } catch let failure as GitHubDeviceLogin.Failure {
                 if !Task.isCancelled { githubError = failure.message }
             } catch is CancellationError {
@@ -239,6 +239,8 @@ final class ProviderSignInModel {
                 }
                 if Self.primarySignIns.contains(provider), added == AccountKey(provider) {
                     primaryLogins.insert(provider)
+                }
+                if existing != nil || added.isPrimary {
                     store.resetReading(for: added)
                 } else {
                     store.refresh(added)

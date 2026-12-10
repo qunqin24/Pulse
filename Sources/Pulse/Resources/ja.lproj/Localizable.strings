@@ -1382,3 +1382,14 @@
 "Prices you set" = "自分で設定した価格";
 "Restore every default" = "すべてデフォルトに戻す";
 "Restore all" = "すべて戻す";
+
+/* Quota usage curve (#138) */
+"Usage curve" = "使用量の推移";
+"Current window" = "現在の期間";
+"Limit" = "上限";
+"Waiting for another reading…" = "次の読み取りを待っています…";
+"At least two readings are needed to draw a curve." = "推移を描くには2回以上の読み取りが必要です。";
+"Started at %@ left" = "開始時 残り %@";
+"Started at %@ used" = "開始時 %@ 使用";
+"From %@ left to %@ left." = "残り %@ から残り %@ まで。";
+"From %@ used to %@ used." = "%@ 使用から %@ 使用まで。";

@@ -84,6 +84,8 @@ final class UsageStore {
     /// abandoned pass put 5% back. Every write checks this first.
     private var generation = 0
     private var currentPass = 0
+    /// Slots whose credential or site changed after this pass captured its fetches.
+    private var invalidatedAccounts = Set<AccountKey>()
     /// When hovering last forced a refresh, and how long before it may again.
     private var lastLookRefresh: Date?
     private static let lookCooldown: TimeInterval = 30
@@ -103,6 +105,10 @@ final class UsageStore {
     /// Watches live readings for a limit turning over, so the rail's mark can
     /// celebrate one. Independent of the alert rules; see `ResetWatch`.
     private let resetWatch = ResetWatch()
+    /// Time-series samples of reported quota percentages (#138). Memory-only by
+    /// default so tests and previews never write the user's file; the app hands
+    /// in `QuotaHistory.shared`.
+    let quotaHistory: QuotaHistory
     /// Whether a limit is being spent where this Mac's logs cannot see, which
     /// takes the value estimate off it. The app's own; previews and tests
     /// pass none, so they neither read the real transcripts nor write the file.
@@ -113,10 +119,12 @@ final class UsageStore {
     ///   - cache: where readings are reconciled and banked.
     ///   - clock: the time the pass watchdog and the pacing are measured by.
     init(settings: AppSettings, alerts: UsageAlerts? = nil, activity: AgentActivityMonitor = AgentActivityMonitor(),
-         elsewhere: ElsewhereWatch? = nil, services: (any UsageServiceFactory)? = nil,
-         cache: UsageCache = .shared, clock: @escaping () -> Date = Date.init) {
+         quotaHistory: QuotaHistory? = nil, elsewhere: ElsewhereWatch? = nil,
+         services: (any UsageServiceFactory)? = nil, cache: UsageCache = .shared,
+         clock: @escaping () -> Date = Date.init) {
         self.settings = settings
         self.activity = activity
+        self.quotaHistory = quotaHistory ?? QuotaHistory(file: nil)
         self.elsewhere = elsewhere
         networkProxy = settings.networkProxy
         sites = Self.sites(in: settings)
@@ -369,11 +377,17 @@ final class UsageStore {
         let now = Self.sites(in: settings)
         let moved = Set(now.keys.filter { now[$0] != sites[$0] })
         sites = now
+        let movedAccounts = settings.allAccounts.filter { moved.contains($0.provider) }
+        for account in movedAccounts {
+            invalidateReading(for: account)
+        }
         let stale = settings.shownAccounts.filter { moved.contains($0.provider) }
-        for account in stale { usage[account.id] = .unavailable(account, reason: .loading) }
+        for account in stale {
+            usage[account.id] = .unavailable(account, reason: .loading)
+        }
         loadAPIKeys()
         updateActivityMonitor()
-        guard proxyChanged || !stale.isEmpty else {
+        guard proxyChanged || !movedAccounts.isEmpty else {
             refresh()
             return
         }
@@ -383,7 +397,7 @@ final class UsageStore {
         // is made by a child carrying the new proxy. A moved site's kept
         // reading goes first, so the pass cannot fall back to it.
         Task { [weak self, appServer, cache] in
-            for account in stale { await cache.forget(account) }
+            for account in movedAccounts { await cache.forget(account) }
             if proxyChanged { await appServer.shutDown() }
             self?.refresh()
         }
@@ -447,6 +461,7 @@ final class UsageStore {
         refreshingAccount = nil
         generation += 1
         currentPass = generation
+        invalidatedAccounts.removeAll()
         let pass = generation
 
         let previous = usage
@@ -502,6 +517,8 @@ final class UsageStore {
             // the comparison (Devin's moves once never shortened the interval).
             var results: [BatchResult] = []
             for (account, raw) in zip(asked, rawPrimaries) {
+                guard pass == self.currentPass else { return }
+                guard !self.invalidatedAccounts.contains(account) else { continue }
                 let answer = await self.settle(raw)
                 results.append(BatchResult(provider: account.provider, raw: answer.raw, fetched: answer.fetched))
             }
@@ -514,14 +531,19 @@ final class UsageStore {
             // to be disowned, and it once wrote into `usage` with no check.
             var fetchedExtras: [(String, ProviderUsage, ProviderUsage)] = []
             for (account, fetch) in extras {
+                guard pass == self.currentPass else { return }
+                guard !self.invalidatedAccounts.contains(account) else { continue }
                 let raw = await fetch()
                 guard pass == self.currentPass else { return }
+                guard !self.invalidatedAccounts.contains(account) else { continue }
                 let answer = await self.settle(raw)
                 fetchedExtras.append((account.id, answer.fetched, answer.raw))
             }
             let extensionReadings = await Self.fetchTogether(extensions)
             guard pass == self.currentPass else { return }
             for (account, reading) in zip(extensionAccounts, extensionReadings) {
+                guard pass == self.currentPass else { return }
+                guard !self.invalidatedAccounts.contains(account) else { continue }
                 let answer = await self.settle(reading)
                 fetchedExtras.append((account.id, answer.fetched, answer.raw))
             }
@@ -561,11 +583,17 @@ final class UsageStore {
         }
     }
 
+    private func invalidateReading(for account: AccountKey) {
+        invalidatedAccounts.insert(account)
+        quotaHistory.forget(account)
+    }
+
     /// Clears any banked reading for `account` before refreshing it, used when
     /// switching or signing out of a credential source so an older account's
     /// figures cannot stand in while the new login is fetched.
     func resetReading(for account: AccountKey) {
         if account.isPrimary { starterReadings[account.provider] = nil }
+        invalidateReading(for: account)
         if settings.isEnabled(account) {
             usage[account.id] = .unavailable(account, reason: .loading)
         }
@@ -582,6 +610,7 @@ final class UsageStore {
     func forgetRemoved(_ account: AccountKey) {
         usage[account.id] = nil
         diagnostics[account.id] = nil
+        invalidateReading(for: account)
         Task { [cache] in await cache.forget(account) }
     }
 
@@ -615,6 +644,7 @@ final class UsageStore {
         refreshingAccount = account
         generation += 1
         currentPass = generation
+        invalidatedAccounts.removeAll()
         let pass = generation
 
         let previous = usage[account.id]
@@ -626,12 +656,15 @@ final class UsageStore {
 
             guard pass == self.currentPass else { return }
 
-            let answer = await self.settle(raw)
-            guard pass == self.currentPass else { return }
-            self.commit(answer.fetched, raw: answer.raw, for: account.id)
-
-            if previous?.windows != answer.fetched.windows {
-                self.signals.lastChange = self.clock()
+            if !self.invalidatedAccounts.contains(account) {
+                let answer = await self.settle(raw)
+                guard pass == self.currentPass else { return }
+                if !self.invalidatedAccounts.contains(account) {
+                    self.commit(answer.fetched, raw: answer.raw, for: account.id)
+                    if previous?.windows != answer.fetched.windows {
+                        self.signals.lastChange = self.clock()
+                    }
+                }
             }
 
             // A local/status-line read can finish within one frame. Keep the
@@ -753,6 +786,7 @@ final class UsageStore {
     private func commit(_ fetched: ProviderUsage, raw: ProviderUsage, for id: String) {
         // The replies belong to the diagnostics, not to the table every view
         // of the panel reads.
+        guard let account = AccountKey(id: id), !invalidatedAccounts.contains(account) else { return }
         var fetched = fetched
         fetched.responses = []
         usage[id] = fetched
@@ -760,14 +794,14 @@ final class UsageStore {
             raw: raw.recordingSoleRoute(), displayed: fetched,
             previous: diagnostics[id], now: clock()
         )
-        guard let account = AccountKey(id: id) else { return }
         if account.isPrimary, WindowPrimer.providers.contains(account.provider) {
             starterReadings[account.provider] = LiveWindows(raw, at: clock())
         }
         // Before the alert rules, and regardless of whether they are on: the
         // mark's celebration is not a notification.
-        resetWatch.observe(fetched, as: account)
-        elsewhere?.observe(fetched, as: account)
+        resetWatch.observe(fetched, as: account, now: clock())
+        quotaHistory.observe(fetched, as: account, now: clock())
+        elsewhere?.observe(fetched, as: account, now: clock())
         guard let alerts else { return }
         // Both: the panel shows the reconciled reading, and the alert rules
         // need the answer the service actually gave — `reconciled` swaps a

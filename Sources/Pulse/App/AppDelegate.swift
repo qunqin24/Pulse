@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Not private: the settings pane reports a combination the window server
     /// refused.
     let shortcuts = GlobalShortcutMonitor()
-    private lazy var store = UsageStore(settings: settings, alerts: alerts, elsewhere: .shared)
+    private lazy var store = UsageStore(settings: settings, alerts: alerts, quotaHistory: .shared, elsewhere: .shared)
     private lazy var spendWarmer = SpendWarmer(settings: settings)
     private lazy var rateKeeper = ExchangeRateKeeper(settings: settings)
     /// Which tab the menu bar's menu last had open, kept between openings.
@@ -128,6 +128,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 showProviderSelection(providers: settings.suggestedProviders, isInitial: false)
             }
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        store.quotaHistory.flush()
     }
 
     /// The Dock's Quit closes Pulse's windows rather than Pulse (`DockQuit`);

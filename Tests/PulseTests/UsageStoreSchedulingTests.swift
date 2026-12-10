@@ -200,6 +200,35 @@ struct UsageStoreSchedulingTests {
         #expect(store.usage(for: extra.key).state == .live)
     }
 
+    @Test("Replacing an extra login discards old samples and a late reply from either refresh path",
+          arguments: [true, false])
+    func replacedLogin(fullPass: Bool) async throws {
+        let extra = ExtraAccount(provider: .codex, slot: "second", label: "Second")
+        let gate = Gate()
+        let services = FakeServices { account, count in
+            if account == extra.key, count == 1 { await gate.wait() }
+            return Self.reading(account, used: count == 1 ? 0.8 : 0.2)
+        }
+        let store = makeStore(services, extra: extra)
+        defer { store.stop() }
+        let old = Self.reading(extra.key, used: 0.7)
+        let window = try #require(old.windows.first)
+        func amounts() -> [Double] {
+            store.quotaHistory.series(for: extra.key, window: window, span: .week).points.map(\.usedFraction)
+        }
+        store.quotaHistory.observe(old, as: extra.key)
+        #expect(amounts() == [0.7])
+        if fullPass { store.refresh() } else { store.refresh(extra.key) }
+        await until("old credentials in flight") { services.asks.accounts.contains(extra.key) }
+        store.resetReading(for: extra.key)
+        #expect(amounts().isEmpty)
+        await gate.open()
+        await until("replacement refresh") {
+            services.asks.all.filter { $0 == extra.key }.count == 2 && !store.isRefreshing
+        }
+        #expect(amounts() == [0.2])
+    }
+
     @Test("A pass asked for while one is in flight is not run alongside it, and runs once after")
     func passInFlightIsNotDoubled() async {
         let gate = Gate()

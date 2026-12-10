@@ -38,6 +38,7 @@ On the card, the window's name has the top row to itself; spent and reset pair o
 Each part is switched on per account under **Card contents** (`CardPart`, `AppSettings.cardParts(for:)`; [settings.md](settings.md#provider-panes)), and the card draws only those. Together they add to the compact card:
 
 - the plan beside the title and "Updated …" under it (live readings only);
+- **Usage curve** (`CardPart.usageCurve`, off by default; #138): a compact static 0–100% curve (`QuotaCurvePlot`, `DetailCardLayout.quotaCurveHeight`) synced with the limit and span chosen in the account's Settings **Usage curve** card (`AppSettings.resolvedQuotaCurveWindow`, `AppSettings.quotaCurveSpan`; defaulting to the ring's tracked headline limit and the current cycle), naming that limit when the card lists more than one, or "Waiting for another reading…" until two timestamps exist in the chosen span;
 - Claude Code's **Share of this week's usage** under the limits: the Settings bar and legend at the card's size ([../providers/claude-code.md](../providers/claude-code.md));
 
 **How old the figures are is said in one place, the header's second line** (2026-12-03, the user's call). A live reading says "Updated …" there where **Update time** is on; a stale one says "As of …" there always, a little brighter, whatever the card shows. It used to be a footnote among the rows, which read as belonging to whatever row came last (`UsageDetailCard.timeLine`).

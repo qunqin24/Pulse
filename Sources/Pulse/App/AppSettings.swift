@@ -326,6 +326,20 @@ final class AppSettings {
         didSet { cardPartsChanged(from: oldValue) }
     }
 
+    /// Which limit window an account's usage curve shows in Settings and on the
+    /// floating card, by account id (`UsageWindow.id`); absent follows the
+    /// ring's headline window.
+    var quotaCurveWindows: [String: String] = [:] {
+        didSet { quotaCurveWindowsChanged(from: oldValue) }
+    }
+
+    /// Which time span an account's usage curve shows in Settings and on the
+    /// floating card, by account id (`QuotaCurveSpan` raw value); absent is
+    /// `.currentWindow`.
+    var quotaCurveSpans: [String: String] = [:] {
+        didSet { quotaCurveSpansChanged(from: oldValue) }
+    }
+
     /// The accounts whose ring draws an Open Bot Avatar figure in place of the
     /// provider's mark, by account id. Off for every account until chosen.
     ///

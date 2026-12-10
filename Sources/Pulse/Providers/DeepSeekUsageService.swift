@@ -221,7 +221,7 @@ struct DeepSeekUsageService: Sendable {
     ) -> [UsageWindow] {
         // DeepSeek's own word on whether it can still pay for a call marks it spent.
         BalanceRing.window(
-            balance: purse.total, basis: basis, budget: budget, peak: peak,
+            balance: purse.total, currency: purse.currency, basis: basis, budget: budget, peak: peak,
             isExhausted: isAvailable == false
         ).map { [$0] } ?? []
     }

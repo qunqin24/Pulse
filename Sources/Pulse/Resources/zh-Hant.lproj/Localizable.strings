@@ -1382,3 +1382,14 @@
 "Prices you set" = "你設定的價格";
 "Restore every default" = "將所有模型恢復為預設價格";
 "Restore all" = "全部恢復預設";
+
+/* Quota usage curve (#138) */
+"Usage curve" = "額度使用曲線";
+"Current window" = "本輪週期";
+"Limit" = "額度";
+"Waiting for another reading…" = "等待下一次讀數…";
+"At least two readings are needed to draw a curve." = "至少需要兩次讀數才能繪製曲線。";
+"Started at %@ left" = "起點剩餘 %@";
+"Started at %@ used" = "起點已用 %@";
+"From %@ left to %@ left." = "剩餘量從 %@ 到 %@。";
+"From %@ used to %@ used." = "已用量從 %@ 到 %@。";

@@ -19,27 +19,28 @@ enum BalanceRing {
     /// set low can reach 100% with money still in the account.
     static func window(
         balance: Double,
+        currency: String,
         basis: BalanceBasis,
         budget: Double?,
         peak: Double,
         isExhausted: Bool
     ) -> UsageWindow? {
-        let measured: (fraction: Double, estimate: UsageWindow.Estimate)? = switch basis {
+        let measured: (fraction: Double, estimate: UsageWindow.Estimate, denominator: Double)? = switch basis {
         case .balanceOnly:
             nil
         case .sinceTopUp:
-            DeepSeekBaseline.usedFraction(balance: balance, peak: peak).map { ($0, .sinceTopUp) }
+            DeepSeekBaseline.usedFraction(balance: balance, peak: peak).map { ($0, .sinceTopUp, peak) }
         case .budget:
             // Finite, not merely positive: an infinite denominator makes the
             // fraction NaN, which the clamps propagate rather than catch.
             budget.flatMap { budget in
                 budget.isFinite && budget > 0
-                    ? (min(max((budget - balance) / budget, 0), 1), .yourBudget)
+                    ? (min(max((budget - balance) / budget, 0), 1), .yourBudget, budget)
                     : nil
             }
         }
         guard let measured else { return nil }
-        return UsageWindow(
+        var window = UsageWindow(
             id: "balance",
             kind: .balance,
             scope: nil,
@@ -50,6 +51,8 @@ enum BalanceRing {
             estimate: measured.estimate,
             isExhausted: isExhausted
         )
+        window.balanceDenominator = .init(amount: measured.denominator, currency: currency)
+        return window
     }
 
     /// A live reading of money and nothing else, with the ring its basis gives
@@ -76,7 +79,7 @@ enum BalanceRing {
         // (DeepSeek's `is_available`), and none reaches here, so a balance
         // ring rises to 99% and says no more — see `UsageAlerts.step`.
         guard let window = window(
-            balance: money.amount, basis: basis, budget: budget, peak: mark.peak,
+            balance: money.amount, currency: money.currency, basis: basis, budget: budget, peak: mark.peak,
             isExhausted: false
         ) else { return usage }
         var ringed = usage

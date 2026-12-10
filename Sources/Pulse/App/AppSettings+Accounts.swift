@@ -291,6 +291,8 @@ extension AppSettings {
         balanceBudgets[account.id] = nil
         detailedCards.remove(account.id)
         cardParts[account.id] = nil
+        quotaCurveWindows[account.id] = nil
+        quotaCurveSpans[account.id] = nil
         robotAccounts.remove(account.id)
         robotColours[account.id] = nil
         robotFigures[account.id] = nil

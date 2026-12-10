@@ -22,28 +22,38 @@ struct ModelTrendCharts: View {
                 HStack(spacing: 0) {
                     card(String.localized("Tokens/s"),
                          figure: model.averageSpeed.map { String.localized("Average \(Self.speed($0))") },
-                         values: model.trend.map(\.tokensPerSecond), tint: .orange)
+                         values: model.trend.map(\.tokensPerSecond), tint: .orange, format: Self.speed)
                     Divider()
                     card(String.localized("First token"),
                          figure: model.averageFirstToken.map { String.localized("Average \(Self.seconds($0))") },
-                         values: model.trend.map(\.firstToken), tint: .purple)
+                         values: model.trend.map(\.firstToken), tint: .purple, format: Self.seconds)
                 }
                 Divider()
                 HStack(spacing: 0) {
                     card(String.localized("Cache hit rate"),
                          figure: model.cacheHitRate.map { String.localized("Average \(Self.percent($0))") },
-                         values: model.trend.map(\.cacheHitRate), tint: .teal)
+                         values: model.trend.map(\.cacheHitRate), tint: .teal, format: Self.hoverPercent)
                     Divider()
                     card(String.localized("Usage"),
                          figure: String.localized("\(TokenCount.short(model.tokens)) tokens"),
-                         values: model.trend.map { $0.tokens.map(Double.init) }, tint: .blue, fromZero: true)
+                         values: model.trend.map { $0.tokens.map(Double.init) }, tint: .blue,
+                         fromZero: true, format: Self.tokens)
                 }
             }
         }
     }
 
-    private func card(_ title: String, figure: String?, values: [Double?], tint: Color, fromZero: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private func card(
+        _ title: String,
+        figure: String?,
+        values: [Double?],
+        tint: Color,
+        fromZero: Bool = false,
+        format: @escaping (Double) -> String
+    ) -> some View {
+        let dates = model.trend.map(\.start)
+        let isHourly = model.trendIsHourly
+        return VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
             Text(verbatim: figure ?? " ")
@@ -52,8 +62,15 @@ struct ModelTrendCharts: View {
                 .monospacedDigit()
 
             if values.contains(where: { $0 != nil }) {
-                TrendLine(values: values, tint: tint, fromZero: fromZero)
-                    .frame(height: 90)
+                TrendLine(
+                    values: values,
+                    dates: dates,
+                    isHourly: isHourly,
+                    tint: tint,
+                    fromZero: fromZero,
+                    format: format
+                )
+                .frame(height: 90)
             } else {
                 Text(localized: "Not enough data in this span.")
                     .font(.system(size: 12))
@@ -80,12 +97,26 @@ struct ModelTrendCharts: View {
             : date.formatted(.dateTime.month(.abbreviated).day().locale(LocalizationSource.locale))
     }
 
+    static func hoverTitle(_ date: Date, isHourly: Bool) -> String {
+        guard isHourly else { return SpendFormat.chartDate(date) }
+        let formatter = DateFormatter()
+        formatter.locale = LocalizationSource.locale
+        formatter.setLocalizedDateFormatFromTemplate("MMMdjmm")
+        return formatter.string(from: date)
+    }
+
     static func speed(_ value: Double) -> String { "\(Int(value.rounded())) tok/s" }
     static func seconds(_ value: TimeInterval) -> String {
         String.localized("\(value.formatted(.number.precision(.fractionLength(1)).locale(LocalizationSource.locale))) s")
     }
     static func percent(_ value: Double) -> String {
         value.formatted(.percent.precision(.fractionLength(0)).locale(LocalizationSource.locale))
+    }
+    static func hoverPercent(_ value: Double) -> String {
+        value.formatted(.percent.precision(.fractionLength(0...1)).locale(LocalizationSource.locale))
+    }
+    static func tokens(_ value: Double) -> String {
+        ChartTooltipCard.tokensText(Int(value.rounded()))
     }
 }
 
@@ -98,21 +129,18 @@ struct ModelTrendCharts: View {
 /// moves between 80 and 110 tok/s reads as moving — from zero it was a flat
 /// line pressed against the top. `fromZero` keeps zero at the bottom, for the
 /// tokens, where a quiet day is a real zero.
-private struct TrendLine: View {
+struct TrendLine: View {
     let values: [Double?]
+    let dates: [Date]
+    let isHourly: Bool
     let tint: Color
     var fromZero = false
+    let format: (Double) -> String
 
     var body: some View {
         GeometryReader { proxy in
-            let measured = values.enumerated().compactMap { index, value in value.map { (index, $0) } }
-            let range = Self.range(measured.map(\.1), fromZero: fromZero)
-            let points = measured.map { index, value in
-                CGPoint(
-                    x: values.count > 1 ? proxy.size.width * CGFloat(index) / CGFloat(values.count - 1) : proxy.size.width / 2,
-                    y: proxy.size.height * (1 - CGFloat((value - range.lowerBound) / (range.upperBound - range.lowerBound)))
-                )
-            }
+            let placed = Self.placedPoints(values: values, in: proxy.size, fromZero: fromZero)
+            let points = placed.map(\.location)
 
             ZStack {
                 Self.smooth(points)
@@ -123,6 +151,38 @@ private struct TrendLine: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                ChartHoverOverlay(samples: placed.compactMap { entry in
+                    guard dates.indices.contains(entry.index) else { return nil }
+                    return ChartHoverOverlay.Sample(
+                        x: entry.location.x,
+                        y: entry.location.y,
+                        title: ModelTrendCharts.hoverTitle(dates[entry.index], isHourly: isHourly),
+                        value: format(entry.value),
+                        tint: tint
+                    )
+                })
+            }
+        }
+    }
+
+    struct PlacedPoint: Equatable {
+        let index: Int
+        let value: Double
+        let location: CGPoint
+    }
+
+    static func placedPoints(values: [Double?], in size: CGSize, fromZero: Bool) -> [PlacedPoint] {
+        let measured = values.enumerated().compactMap { index, value in value.map { (index, $0) } }
+        let range = Self.range(measured.map(\.1), fromZero: fromZero)
+        let span = range.upperBound - range.lowerBound
+        return measured.map { index, value in
+            let point = CGPoint(
+                x: values.count > 1 ? size.width * CGFloat(index) / CGFloat(values.count - 1) : size.width / 2,
+                y: span > 0 ? size.height * (1 - CGFloat((value - range.lowerBound) / span)) : size.height / 2
+            )
+            return PlacedPoint(index: index, value: value, location: point)
         }
     }
 

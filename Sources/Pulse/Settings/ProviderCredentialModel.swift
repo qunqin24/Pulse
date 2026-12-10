@@ -72,7 +72,7 @@ final class ProviderCredentialModel {
         savedKey = ""
         sessionMessage = nil
         store.loadAPIKeys()
-        store.refresh(account)
+        store.resetReading(for: account)
     }
 
     /// A profiled provider's site changed. Each site keeps its own session,
@@ -200,9 +200,7 @@ final class ProviderCredentialModel {
                 let saved = scoped && !found.cookies.isEmpty
                     ? ImportedSession(browser: found.browser, cookies: found.cookies).encoded() ?? found.header
                     : found.header
-                guard APIKeyStore.setKey(saved, for: account.provider, slot: slot) else { return }
-                store.loadAPIKeys()
-                store.refresh(account)
+                guard saveCredential(saved, for: account, slot: slot) else { return }
                 // The keychain dialog may outlive the pane that opened it.
                 if navigation.pane == .account(account) {
                     apiKey = ImportedSession.shown(saved)
@@ -270,7 +268,7 @@ final class ProviderCredentialModel {
                     )
                 }.value
                 guard let found, let credential = ProviderProfile.storageCredential(from: found.values, keys: keys),
-                      APIKeyStore.setKey(credential, for: account.provider, slot: settings.keySlot(for: account))
+                      saveCredential(credential, for: account, slot: settings.keySlot(for: account))
                 else {
                     if navigation.pane == .account(account) {
                         let host = URL(string: origin)?.host() ?? origin
@@ -278,8 +276,6 @@ final class ProviderCredentialModel {
                     }
                     return
                 }
-                store.loadAPIKeys()
-                store.refresh(account)
                 if navigation.pane == .account(account) {
                     apiKey = credential
                     savedKey = credential
@@ -322,15 +318,22 @@ final class ProviderCredentialModel {
         sessionReadID = nil
         // Only call it saved if it was. Otherwise the Save button greys out
         // over a key that never reached disk.
-        guard APIKeyStore.setKey(apiKey, for: account.provider, slot: settings.keySlot(for: account)) else { return }
+        guard saveCredential(apiKey, for: account, slot: settings.keySlot(for: account)) else { return }
         savedKey = apiKey
-        // The store keeps keys for the life of the launch, so it has to be
-        // told; otherwise the key is saved and nothing uses it until restart.
-        store.loadAPIKeys()
-        // And a key is only worth entering if something tries it now.
-        store.refresh(account)
         // Including the history, which otherwise keeps saying there is no key
         // until the pane is left and come back to.
         Task { [self] in await history.load() }
+    }
+
+    private func saveCredential(_ credential: String, for account: AccountKey, slot: String?) -> Bool {
+        let previous = APIKeyStore.key(for: account.provider, slot: slot) ?? ""
+        guard APIKeyStore.setKey(credential, for: account.provider, slot: slot) else { return false }
+        store.loadAPIKeys()
+        if previous == credential.trimmingCharacters(in: .whitespacesAndNewlines) {
+            store.refresh(account)
+        } else {
+            store.resetReading(for: account)
+        }
+        return true
     }
 }

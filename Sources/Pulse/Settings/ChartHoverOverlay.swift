@@ -10,14 +10,40 @@ import SwiftUI
 struct ChartHoverOverlay: View {
     struct Sample: Equatable {
         let x: CGFloat
-        let title: String
-        /// The figure, already worded: "1.2M tokens", "320 ms".
-        let value: String
+        var y: CGFloat? = nil
+        private enum Readout: Equatable {
+            case text(String, String)
+            case quota(QuotaHistory.Point, remaining: Bool)
+        }
 
-        init(x: CGFloat, title: String, value: String) {
+        private let readout: Readout
+        var tint: Color? = nil
+
+        @MainActor var labels: (title: String, value: String) {
+            switch readout {
+            case let .text(title, value):
+                return (title, value)
+            case let .quota(point, remaining):
+                let percent = point.percentText(remaining: remaining)
+                let value = remaining
+                    ? String.localized("\(percent) Left")
+                    : String.localized("\(percent) Used")
+                return (QuotaCurvePlot.timeText(point.at), value)
+            }
+        }
+
+        init(x: CGFloat, y: CGFloat? = nil, title: String, value: String, tint: Color? = nil) {
             self.x = x
-            self.title = title
-            self.value = value
+            self.y = y
+            self.tint = tint
+            readout = .text(title, value)
+        }
+
+        init(location: CGPoint, quota: QuotaHistory.Point, remaining: Bool, tint: Color) {
+            x = location.x
+            y = location.y
+            self.tint = tint
+            readout = .quota(quota, remaining: remaining)
         }
 
         init(x: CGFloat, title: String, tokens: Int) {
@@ -42,13 +68,24 @@ struct ChartHoverOverlay: View {
                             .frame(width: 1)
                             .offset(x: sample.x - 0.5)
 
-                        Circle()
-                            .fill(.tint)
-                            .frame(width: 4, height: 4)
-                            .position(x: sample.x, y: max(proxy.size.height - 2, 2))
+                        if let y = sample.y {
+                            Circle()
+                                .fill(sample.tint ?? .accentColor)
+                                .frame(width: 8, height: 8)
+                                .overlay {
+                                    Circle().strokeBorder(.background, lineWidth: 1.5)
+                                }
+                                .position(x: sample.x, y: y)
+                        } else {
+                            Circle()
+                                .fill(sample.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint))
+                                .frame(width: 4, height: 4)
+                                .position(x: sample.x, y: max(proxy.size.height - 2, 2))
+                        }
 
                         TooltipPlacement(anchorX: sample.x) {
-                            ChartTooltipCard(title: sample.title, value: sample.value)
+                            let labels = sample.labels
+                            ChartTooltipCard(title: labels.title, value: labels.value)
                         }
                     }
                     // A tooltip must not become a new hover target under the

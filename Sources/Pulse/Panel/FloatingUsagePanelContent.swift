@@ -95,6 +95,7 @@ struct FloatingUsagePanelContent: View {
                             showsAmounts: settings.cardParts(for: selected.account).contains(.amounts),
                             resetCredits: selected.account == AccountKey(.codex) ? store.codexResetCredits : nil,
                             parts: settings.cardParts(for: selected.account),
+                            quotaCurve: selectedQuotaCurve,
                             spend: showsSpend(for: selected.account)
                                 ? cardLedgers.spend(for: selected.account.provider) : nil,
                             qoderCredits: selected.provider == .qoder ? cardLedgers.qoderCredits : nil,
@@ -304,6 +305,22 @@ struct FloatingUsagePanelContent: View {
 
     private var selectedUsage: ProviderUsage? {
         entries.first { $0.id == selectedSlot }?.usage
+    }
+
+    private var selectedQuotaCurve: UsageDetailCard.QuotaCurve? {
+        guard let entry = entries.first(where: { $0.id == selectedSlot }),
+              settings.cardParts(for: entry.usage.account).contains(.usageCurve),
+              let window = settings.resolvedQuotaCurveWindow(in: entry.usage, fallback: entry.headline)
+        else { return nil }
+        let span = settings.quotaCurveSpan(for: entry.usage.account)
+        let series = store.quotaHistory.series(
+            for: entry.usage.account,
+            window: window,
+            span: span,
+            scope: entry.usage.sourceScope,
+            requiresScopeMatch: entry.usage.requiresScopeMatch
+        )
+        return .init(window: window, span: span, series: series)
     }
 
     /// The card's heading. A split account's rings each name their group, so

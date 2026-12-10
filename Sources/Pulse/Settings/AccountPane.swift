@@ -61,12 +61,14 @@ struct AccountPane: View {
                     GatewayAccountsGroup(account: account, store: store, settings: settings, navigation: navigation)
                 } else {
                     AccountsGroup(
-                        account: account, settings: settings,
+                        account: account, store: store, settings: settings,
                         signIn: flows.signIn, navigation: navigation
                     )
                 }
 
                 AccountLiveUsageGroup(account: account, store: store, settings: settings)
+
+                AccountQuotaCurveGroup(account: account, store: store, settings: settings)
 
                 if provider == .pulseExtension {
                     ExtensionMetricsGroup(account: account, store: store, settings: settings)

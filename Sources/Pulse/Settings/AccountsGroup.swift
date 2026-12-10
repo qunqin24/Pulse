@@ -11,6 +11,7 @@ import SwiftUI
 /// would be a control that cannot do anything.
 struct AccountsGroup: View {
     let account: AccountKey
+    let store: UsageStore
     let settings: AppSettings
     let signIn: ProviderSignInModel
     let navigation: SettingsNavigation
@@ -91,6 +92,7 @@ struct AccountsGroup: View {
                         Button(String.localized("Remove"), role: .destructive) {
                             AccountCredentialStore.set(nil, for: account)
                             settings.removeAccount(account)
+                            store.forgetRemoved(account)
                             navigation.pane = .appearance
                         }
                     }

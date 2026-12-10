@@ -36,6 +36,8 @@ extension AppSettings.Key {
     static let usageBarStyle = "settings.usageBarStyle"
     static let detailedCards = "settings.detailedCards"
     static let cardParts = "settings.cardParts"
+    static let quotaCurveWindows = "settings.quotaCurveWindows"
+    static let quotaCurveSpans = "settings.quotaCurveSpans"
     static let usesGlass = "settings.usesGlass"
     static let glassTransparency = "settings.glassTransparency"
     static let usesLightPanel = "settings.usesLightPanel"
@@ -197,6 +199,51 @@ extension AppSettings {
         if drivesPanelMetrics { applyCardBudget() }
         defaults.set(cardParts, forKey: Key.cardParts)
         onLayoutChange?()
+    }
+
+    func quotaCurveWindowsChanged(from old: [String: String]) {
+        guard quotaCurveWindows != old else { return }
+        defaults.set(quotaCurveWindows, forKey: Key.quotaCurveWindows)
+        onLayoutChange?()
+    }
+
+    func quotaCurveSpansChanged(from old: [String: String]) {
+        guard quotaCurveSpans != old else { return }
+        defaults.set(quotaCurveSpans, forKey: Key.quotaCurveSpans)
+        onLayoutChange?()
+    }
+
+    func quotaCurveWindow(for account: AccountKey) -> String? {
+        quotaCurveWindows[account.id]
+    }
+
+    func setQuotaCurveWindow(_ windowID: String?, for account: AccountKey) {
+        var updated = quotaCurveWindows
+        updated[account.id] = windowID
+        quotaCurveWindows = updated
+    }
+
+    func quotaCurveSpan(for account: AccountKey) -> QuotaCurveSpan {
+        quotaCurveSpans[account.id].flatMap(QuotaCurveSpan.init(rawValue:)) ?? .default
+    }
+
+    func setQuotaCurveSpan(_ span: QuotaCurveSpan, for account: AccountKey) {
+        var updated = quotaCurveSpans
+        updated[account.id] = span == .default ? nil : span.rawValue
+        quotaCurveSpans = updated
+    }
+
+    /// Which limit an account's usage curve draws, shared by Settings and the
+    /// floating card: the window chosen in Settings when `usage` carries it,
+    /// otherwise `fallback` (the ring's headline window).
+    func resolvedQuotaCurveWindow(in usage: ProviderUsage, fallback: UsageWindow? = nil) -> UsageWindow? {
+        if let chosen = quotaCurveWindow(for: usage.account),
+           let match = usage.windows.first(where: { $0.id == chosen }) {
+            return match
+        }
+        return fallback
+            ?? usage.headlineWindow(preferring: pinnedWindow(for: usage.account))
+            ?? usage.windows.first
     }
 
     /// What this account's card shows: its own list once changed, else the
@@ -450,6 +497,8 @@ extension AppSettings {
     func restorePanel(from defaults: UserDefaults) {
         detailedCards = Set(defaults.stringArray(forKey: Key.detailedCards) ?? [])
         cardParts = defaults.dictionary(forKey: Key.cardParts) as? [String: [String]] ?? [:]
+        quotaCurveWindows = defaults.dictionary(forKey: Key.quotaCurveWindows) as? [String: String] ?? [:]
+        quotaCurveSpans = defaults.dictionary(forKey: Key.quotaCurveSpans) as? [String: String] ?? [:]
         robotAccounts = Set(defaults.stringArray(forKey: Key.robotAccounts) ?? [])
         robotColours = defaults.dictionary(forKey: Key.robotColours) as? [String: String] ?? [:]
         robotFigures = defaults.dictionary(forKey: Key.robotFigures) as? [String: String] ?? [:]

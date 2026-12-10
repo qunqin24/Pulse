@@ -1382,3 +1382,14 @@
 "Prices you set" = "직접 설정한 가격";
 "Restore every default" = "모두 기본값으로 복원";
 "Restore all" = "모두 복원";
+
+/* Quota usage curve (#138) */
+"Usage curve" = "사용량 추이";
+"Current window" = "이번 주기";
+"Limit" = "한도";
+"Waiting for another reading…" = "다음 측정값을 기다리는 중…";
+"At least two readings are needed to draw a curve." = "추이를 그리려면 두 번 이상의 측정값이 필요합니다.";
+"Started at %@ left" = "시작 시 %@ 남음";
+"Started at %@ used" = "시작 시 %@ 사용";
+"From %@ left to %@ left." = "%@ 남음에서 %@ 남음까지.";
+"From %@ used to %@ used." = "%@ 사용에서 %@ 사용까지.";

@@ -108,4 +108,22 @@ struct ModelTrendTests {
         #expect(model.trend.compactMap(\.tokens).reduce(0, +) == 7)
         #expect(model.trend.last?.tokens == 7)
     }
+
+    @Test("Hover placement includes only measured points at their real slots and formats each metric")
+    @MainActor
+    func hoverSamplesSkipUnmeasuredSlots() {
+        let placed = TrendLine.placedPoints(
+            values: [80, nil, nil, 110, 95],
+            in: CGSize(width: 200, height: 90),
+            fromZero: false
+        )
+        #expect(placed.map(\.index) == [0, 3, 4])
+        #expect(placed.map(\.location.x) == [0, 150, 200])
+
+        let locale = LocalizationSource.locale
+        #expect(ModelTrendCharts.speed(99.4) == "99 tok/s")
+        #expect(ModelTrendCharts.hoverPercent(0.9924) == 0.992.formatted(.percent.precision(.fractionLength(1)).locale(locale)))
+        #expect(ModelTrendCharts.hoverPercent(1.0) == 1.0.formatted(.percent.precision(.fractionLength(0)).locale(locale)))
+        #expect(ModelTrendCharts.tokens(152_000_000) == String.localized("\(TokenCount.short(152_000_000)) tokens"))
+    }
 }

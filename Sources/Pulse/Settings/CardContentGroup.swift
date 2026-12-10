@@ -67,7 +67,7 @@ struct CardContentGroup: View {
             return String.localized("Needs Token spend on.")
         case .resetCredits:
             return String.localized("Asks Codex's app server on every refresh.")
-        case .plan, .updated, .forecast, .amounts, .productShare:
+        case .plan, .updated, .forecast, .usageCurve, .amounts, .productShare:
             return nil
         }
     }

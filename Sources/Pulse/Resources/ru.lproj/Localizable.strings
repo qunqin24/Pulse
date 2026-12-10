@@ -1382,3 +1382,14 @@
 "Prices you set" = "Заданные вами цены";
 "Restore every default" = "Вернуть все цены по умолчанию";
 "Restore all" = "Вернуть все";
+
+/* Quota usage curve (#138) */
+"Usage curve" = "График использования";
+"Current window" = "Текущий период";
+"Limit" = "Лимит";
+"Waiting for another reading…" = "Ожидание следующего замера…";
+"At least two readings are needed to draw a curve." = "Для построения графика нужно хотя бы два замера.";
+"Started at %@ left" = "В начале осталось %@";
+"Started at %@ used" = "В начале использовано %@";
+"From %@ left to %@ left." = "Остаток: от %@ до %@.";
+"From %@ used to %@ used." = "Использовано: от %@ до %@.";

@@ -91,6 +91,7 @@ enum DetailCardLayout {
     static var figuresHeight: CGFloat { unpricedFiguresHeight + 2 * PanelMetrics.scale + figureLabelHeight }
     static var unpricedFiguresHeight: CGFloat { figureLabelHeight + 2 * PanelMetrics.scale + figureValueHeight }
     static var chartHeight: CGFloat { 30 * PanelMetrics.scale }
+    static var quotaCurveHeight: CGFloat { 36 * PanelMetrics.scale }
 
     /// How many of an extension's metrics may draw their series on the card (issue
     /// #80). A trend is a limit row's height, so four beside a few limits would run
@@ -124,6 +125,12 @@ enum DetailCardLayout {
 }
 
 struct UsageDetailCard: View {
+    struct QuotaCurve: Equatable {
+        let window: UsageWindow
+        var span: QuotaCurveSpan = .currentWindow
+        let series: QuotaHistory.Series
+    }
+
     var usesGlass: Bool = false
     let usage: ProviderUsage
     /// What this account is called: the provider's own name for the first account,
@@ -144,6 +151,9 @@ struct UsageDetailCard: View {
     /// What this account's card shows beyond its limits, as chosen in
     /// Settings (`AppSettings.cardParts(for:)`).
     var parts: Set<CardPart> = []
+    /// The chosen limit and time-span samples (#138), synced with Settings when
+    /// `CardPart.usageCurve` is switched on for this account.
+    var quotaCurve: QuotaCurve? = nil
     /// What this Mac's records say about the account, for the detailed card.
     /// Nil draws no section: Token spend is off, or this account keeps no
     /// records here.
@@ -346,6 +356,16 @@ struct UsageDetailCard: View {
         VStack(alignment: .leading, spacing: DetailCardLayout.contentSpacing) {
             ForEach(usage.windows) { window in
                 quotaRow(window)
+            }
+
+            if parts.contains(.usageCurve), let quotaCurve {
+                QuotaCurveCardRow(
+                    curve: quotaCurve,
+                    namesWindow: usage.windows.count > 1,
+                    showsRemaining: showsRemaining,
+                    warningAt: warningThreshold
+                )
+                .transition(Self.rowTransition)
             }
 
             // Under the limits it is a share of, with its own heading, never
@@ -1202,6 +1222,69 @@ private struct ValueRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(value)
+    }
+}
+
+/// The account's chosen limit and span (#138), drawn statically at the card's
+/// scale; Settings carries the pickers and per-point hover readout.
+private struct QuotaCurveCardRow: View {
+    let curve: UsageDetailCard.QuotaCurve
+    let namesWindow: Bool
+    let showsRemaining: Bool
+    let warningAt: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(localized: "Usage curve")
+                    .foregroundStyle(.primary)
+                    .fixedSize()
+                if namesWindow {
+                    Spacer(minLength: 0)
+                    Text(verbatim: curve.window.name)
+                        .foregroundStyle(.primary.opacity(0.45))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+            .font(.system(size: DetailCardLayout.rowFontSize, weight: .regular, design: .rounded))
+
+            if curve.series.isDrawable,
+               let domain = curve.series.domain {
+                QuotaCurvePlot(
+                    series: curve.series,
+                    showsRemaining: showsRemaining,
+                    accent: curve.window.tint(warningAt: warningAt),
+                    lineWidth: 1.5 * PanelMetrics.scale,
+                    gridSteps: [0, 0.5, 1],
+                    gridOpacity: 0.14
+                )
+                .frame(height: DetailCardLayout.quotaCurveHeight)
+
+                HStack {
+                    Text(verbatim: QuotaCurvePlot.axisTime(domain.lowerBound, span: curve.span))
+                    Spacer(minLength: 8)
+                    Text(verbatim: QuotaCurvePlot.axisTime(domain.upperBound, span: curve.span))
+                }
+                .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .regular, design: .rounded))
+                .foregroundStyle(.primary.opacity(0.45))
+                .monospacedDigit()
+                .frame(height: DetailCardLayout.footnoteHeight)
+            } else {
+                Text(localized: "Waiting for another reading…")
+                    .font(.system(size: DetailCardLayout.rowFontSize, weight: .regular, design: .rounded))
+                    .foregroundStyle(.primary.opacity(0.45))
+                    .lineLimit(1)
+                    .frame(height: DetailCardLayout.rowTextLineHeight, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            namesWindow
+                ? "\(String.localized("Usage curve")), \(curve.window.name)"
+                : String.localized("Usage curve")
+        )
+        .accessibilityValue(QuotaCurvePlot.accessibilitySummary(of: curve.series, showsRemaining: showsRemaining))
     }
 }
 

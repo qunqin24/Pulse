@@ -17,7 +17,7 @@ struct CardPartTests {
     @Test("Only what an account can show is offered")
     func available() {
         let claude = Set(CardPart.available(for: AccountKey(.claudeCode)))
-        #expect(claude.isSuperset(of: [.plan, .updated, .forecast, .productShare, .figures, .chart, .topModel, .cacheHitRate, .promptCache]))
+        #expect(claude.isSuperset(of: [.plan, .updated, .forecast, .usageCurve, .productShare, .figures, .chart, .topModel, .cacheHitRate, .promptCache]))
         #expect(CardPart.available(for: AccountKey(.claudeCode, slot: "work")).contains(.productShare))
         #expect(!CardPart.available(for: AccountKey(.codex)).contains(.productShare))
         #expect(!claude.contains(.lastStep) && !claude.contains(.resetCredits) && !claude.contains(.amounts))
@@ -26,7 +26,7 @@ struct CardPartTests {
         #expect(!codex.contains(.promptCache))
         // An added account's records are not its own: no history, no Codex extras.
         let added = Set(CardPart.available(for: AccountKey(.codex, slot: "work")))
-        #expect(added == [.plan, .updated, .forecast])
+        #expect(added == [.plan, .updated, .forecast, .usageCurve])
         #expect(Set(CardPart.available(for: AccountKey(.qoder))).isSuperset(of: [.amounts, .figures, .chart]))
         #expect(!CardPart.available(for: AccountKey(.qoder)).contains(.topModel))
     }

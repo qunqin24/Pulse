@@ -13,6 +13,7 @@ enum CardPart: String, CaseIterable, Sendable {
     case plan
     case updated
     case forecast
+    case usageCurve
     case value
     case amounts
     /// Claude Code's split of the week between its products (`ProductShare`),
@@ -41,7 +42,7 @@ enum CardPart: String, CaseIterable, Sendable {
     /// The parts that make the card taller than its limits: the panel's
     /// frame is worked out before SwiftUI lays anything out, so any account
     /// showing one of these budgets the detailed height for all.
-    static let tall: Set<CardPart> = detailed.union([.productShare])
+    static let tall: Set<CardPart> = detailed.union([.productShare, .usageCurve])
 
     /// The parts this account can show at all — a switch for something that
     /// can never appear is worse than none.
@@ -53,7 +54,7 @@ enum CardPart: String, CaseIterable, Sendable {
         let qoder = account == AccountKey(.qoder)
         return allCases.filter { part in
             switch part {
-            case .plan, .updated, .forecast: true
+            case .plan, .updated, .forecast, .usageCurve: true
             // Priced from this Mac's ledger, for the providers whose value
             // can be estimated (`UsageDetailCard.estimatesValue`).
             case .value: history && UsageDetailCard.estimatesValue(for: provider)
@@ -73,6 +74,7 @@ enum CardPart: String, CaseIterable, Sendable {
         case .plan: "creditcard"
         case .updated: "clock"
         case .forecast: "chart.line.uptrend.xyaxis"
+        case .usageCurve: "chart.xyaxis.line"
         case .value: "dollarsign.circle"
         case .amounts: "number"
         case .productShare: "rectangle.split.3x1"
@@ -91,6 +93,7 @@ enum CardPart: String, CaseIterable, Sendable {
         case .plan: .localized("Plan")
         case .updated: .localized("Update time")
         case .forecast: .localized("Forecast")
+        case .usageCurve: .localized("Usage curve")
         case .value: .localized("Estimated value")
         case .amounts: .localized("Quota amounts")
         case .productShare: .localized("Share of this week's usage")

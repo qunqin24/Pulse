@@ -1382,3 +1382,14 @@
 "Prices you set" = "Prices you set";
 "Restore every default" = "Restore every default";
 "Restore all" = "Restore all";
+
+/* Quota usage curve (#138) */
+"Usage curve" = "Usage curve";
+"Current window" = "Current window";
+"Limit" = "Limit";
+"Waiting for another reading…" = "Waiting for another reading…";
+"At least two readings are needed to draw a curve." = "At least two readings are needed to draw a curve.";
+"Started at %@ left" = "Started at %@ left";
+"Started at %@ used" = "Started at %@ used";
+"From %@ left to %@ left." = "From %@ left to %@ left.";
+"From %@ used to %@ used." = "From %@ used to %@ used.";

@@ -176,6 +176,12 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         }
     }
 
+    struct BalanceDenominator: Equatable, Codable, Sendable {
+        let amount: Double
+        let currency: String
+    }
+
+    var balanceDenominator: BalanceDenominator?
     var estimate: Estimate?
 
     /// The soonest a part of this allowance **stops existing**, as the
@@ -312,6 +318,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         reportsExhaustion = try container.decodeIfPresent(Bool.self, forKey: .reportsExhaustion) ?? false
         nextExpiry = try container.decodeIfPresent(Expiry.self, forKey: .nextExpiry)
         amounts = try container.decodeIfPresent(Amounts.self, forKey: .amounts)
+        balanceDenominator = try container.decodeIfPresent(BalanceDenominator.self, forKey: .balanceDenominator)
         label = try container.decodeIfPresent(String.self, forKey: .label)
 
         if let estimate = try container.decodeIfPresent(Estimate.self, forKey: .estimate) {
@@ -336,6 +343,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         try container.encode(windowSeconds, forKey: .windowSeconds)
         try container.encodeIfPresent(resetsAt, forKey: .resetsAt)
         try container.encode(reportsLength, forKey: .reportsLength)
+        try container.encodeIfPresent(balanceDenominator, forKey: .balanceDenominator)
         try container.encodeIfPresent(estimate, forKey: .estimate)
         try container.encode(isExhausted, forKey: .isExhausted)
         if reportsExhaustion { try container.encode(true, forKey: .reportsExhaustion) }
@@ -345,6 +353,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case balanceDenominator
         case id, cycleID, kind, scope, usedFraction, windowSeconds, resetsAt
         case reportsLength, isExhausted, reportsExhaustion, estimate, nextExpiry, amounts, label
         /// Written by 1.0.9 and earlier. Read, never written.
@@ -477,6 +486,18 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
     /// one end where a point is the whole message.
     func percentValue(remaining: Bool = false) -> Int {
         Self.figure(remaining ? remainingFraction : usedFraction)
+    }
+
+    /// Formats a raw `usedFraction` with the same endpoint-preserving rounding
+    /// as `percentText(remaining:)`, so historical samples match live bars.
+    static func percentValue(usedFraction: Double, remaining: Bool = false) -> Int {
+        guard usedFraction.isFinite else { return 0 }
+        let target = remaining ? min(max(1 - usedFraction, 0), 1) : usedFraction
+        return figure(target)
+    }
+
+    static func percentText(usedFraction: Double, remaining: Bool = false) -> String {
+        "\(percentValue(usedFraction: usedFraction, remaining: remaining))%"
     }
 
     /// The same reading counted from the other end, when the user has asked to

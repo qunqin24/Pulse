@@ -32,6 +32,8 @@ struct AppSettingsRemoveAccountTests {
             settings.balanceBases[kept.id] = nil
             settings.balanceBudgets[kept.id] = nil
             settings.detailedCards.remove(kept.id)
+            settings.quotaCurveWindows[kept.id] = nil
+            settings.quotaCurveSpans[kept.id] = nil
             settings.robotAccounts.remove(kept.id)
             settings.robotColours[kept.id] = nil
             settings.robotFigures[kept.id] = nil
@@ -50,6 +52,8 @@ struct AppSettingsRemoveAccountTests {
             settings.setBalanceBasis(.budget, for: account)
             settings.setBalanceBudget(20, for: account)
             settings.setShowsDetailedCard(true, for: account)
+            settings.setQuotaCurveWindow("fiveHour", for: account)
+            settings.setQuotaCurveSpan(.day, for: account)
             settings.setShowsRobot(true, for: account)
             settings.setRobotColour(.blue, for: account)
             settings.setRobotFigure("cat", for: account)
@@ -75,6 +79,8 @@ struct AppSettingsRemoveAccountTests {
         #expect(settings.balanceBases[removed.id] == nil)
         #expect(settings.balanceBudgets[removed.id] == nil)
         #expect(!settings.detailedCards.contains(removed.id))
+        #expect(settings.quotaCurveWindows[removed.id] == nil)
+        #expect(settings.quotaCurveSpans[removed.id] == nil)
         #expect(!settings.robotAccounts.contains(removed.id))
         #expect(settings.robotColours[removed.id] == nil)
         #expect(settings.robotFigures[removed.id] == nil)
@@ -92,6 +98,8 @@ struct AppSettingsRemoveAccountTests {
         #expect(settings.balanceBasis(for: removed) == .default)
         #expect(settings.balanceBudget(for: removed) == nil)
         #expect(!settings.showsDetailedCard(for: removed))
+        #expect(settings.quotaCurveWindow(for: removed) == nil)
+        #expect(settings.quotaCurveSpan(for: removed) == .currentWindow)
         #expect(!settings.showsRobot(for: removed))
         #expect(settings.robotMaterial(for: removed) == .flat)
 
@@ -106,6 +114,8 @@ struct AppSettingsRemoveAccountTests {
         #expect(settings.balanceBudget(for: kept) == 20)
         #expect(settings.splitAccounts.contains(kept.id))
         #expect(settings.showsRobot(for: kept))
+        #expect(settings.quotaCurveWindow(for: kept) == "fiveHour")
+        #expect(settings.quotaCurveSpan(for: kept) == .day)
         #expect(settings.robotColour(for: kept) != nil)
         #expect(settings.robotFigure(for: kept) == "cat")
         #expect(settings.robotMaterial(for: kept) == .fluffy)
