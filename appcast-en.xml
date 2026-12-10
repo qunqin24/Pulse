@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.20.0</title>
+            <pubDate>Thu, 10 Dec 2026 05:57:47 -0000</pubDate>
+            <sparkle:version>1.20.0</sparkle:version>
+            <sparkle:shortVersionString>1.20.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.20.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.20.0</h2><p><strong>New</strong></p><ul><li><strong>Usage curve.</strong> View how any reported limit changed over the current window, 24 hours or 7 days in the account&#x27;s settings, and point at the chart to read each sample&#x27;s time and percentage; turn on Usage curve under the account&#x27;s Card contents to show the same limit and span on the floating card. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/138">@kimiyeah001</a> for proposing it. <a href="https://github.com/qunqin24/Pulse/issues/138">#138</a></li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Hover readouts on model trend charts.</strong> Open any model in Token spend and point at the Tokens/s, First token, Cache hit rate or Usage chart under Trends to read the date or time and figure for each measured point.</li><li><strong>Replacing credentials clears old readings.</strong> Saving a different API key, importing a new browser session or signing in again clears the previous account&#x27;s cached figures and usage curve at once, and discards any in-flight reply from the old login.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.20.0">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.20.0/Pulse-1.20.0.zip"
+                       length="18117095"
+                       type="application/octet-stream"
+                       sparkle:edSignature="yzS7ifuc8p9pBvM7kd3l5/VIgrweVgiVFxXHuDxWuLRuGDh9M9os9gaZe0fnHMoXLAeleBvOUewB5mbKBmB2Dg==" />
+        </item>
+        <item>
             <title>1.19.1</title>
             <pubDate>Tue, 08 Dec 2026 03:56:51 -0000</pubDate>
             <sparkle:version>1.19.1</sparkle:version>

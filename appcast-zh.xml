@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.20.0</title>
+            <pubDate>Thu, 10 Dec 2026 05:57:47 -0000</pubDate>
+            <sparkle:version>1.20.0</sparkle:version>
+            <sparkle:shortVersionString>1.20.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.20.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.20.0</h2><p><strong>新功能</strong></p><ul><li><strong>额度使用曲线。</strong> 在账号设置中按本轮周期、24 小时或 7 天查看任一限额的变化曲线，指针移到图上显示各次读数的时间和百分比；在账号设置的「卡片内容」中打开「额度使用曲线」，悬浮卡片会同步显示所选限额和时间范围的曲线。感谢 <a href="https://github.com/qunqin24/Pulse/issues/138">@kimiyeah001</a> 提议。<a href="https://github.com/qunqin24/Pulse/issues/138">#138</a></li></ul><p><strong>改进与修复</strong></p><ul><li><strong>模型趋势图显示悬停读数。</strong> 在 Token 消耗中打开任一模型，指针移到「趋势」下的 <code>token/秒</code>、首字延迟、缓存命中率和用量折线图上，即可查看对应日期或时刻的数值。</li><li><strong>更换凭据后清理旧账号数据。</strong> 修改 API 密钥、重新导入浏览器会话或重新登录时，立即清除旧账号的缓存读数与额度曲线，并忽略正在途中的旧请求结果。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.20.0">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.20.0/Pulse-1.20.0.zip"
+                       length="18117095"
+                       type="application/octet-stream"
+                       sparkle:edSignature="yzS7ifuc8p9pBvM7kd3l5/VIgrweVgiVFxXHuDxWuLRuGDh9M9os9gaZe0fnHMoXLAeleBvOUewB5mbKBmB2Dg==" />
+        </item>
+        <item>
             <title>1.19.1</title>
             <pubDate>Tue, 08 Dec 2026 03:56:51 -0000</pubDate>
             <sparkle:version>1.19.1</sparkle:version>
