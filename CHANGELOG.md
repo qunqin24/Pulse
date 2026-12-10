@@ -7,6 +7,30 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.20.0
+
+**中文**
+
+**新功能**
+
+- **额度使用曲线。** 在账号设置中按本轮周期、24 小时或 7 天查看任一限额的变化曲线，指针移到图上显示各次读数的时间和百分比；在账号设置的「卡片内容」中打开「额度使用曲线」，悬浮卡片会同步显示所选限额和时间范围的曲线。感谢 [@kimiyeah001](https://github.com/qunqin24/Pulse/issues/138) 提议。[#138](https://github.com/qunqin24/Pulse/issues/138)
+
+**改进与修复**
+
+- **模型趋势图显示悬停读数。** 在 Token 消耗中打开任一模型，指针移到「趋势」下的 `token/秒`、首字延迟、缓存命中率和用量折线图上，即可查看对应日期或时刻的数值。
+- **更换凭据后清理旧账号数据。** 修改 API 密钥、重新导入浏览器会话或重新登录时，立即清除旧账号的缓存读数与额度曲线，并忽略正在途中的旧请求结果。
+
+**English**
+
+**New**
+
+- **Usage curve.** View how any reported limit changed over the current window, 24 hours or 7 days in the account's settings, and point at the chart to read each sample's time and percentage; turn on Usage curve under the account's Card contents to show the same limit and span on the floating card. Thanks to [@kimiyeah001](https://github.com/qunqin24/Pulse/issues/138) for proposing it. [#138](https://github.com/qunqin24/Pulse/issues/138)
+
+**Changed and fixed**
+
+- **Hover readouts on model trend charts.** Open any model in Token spend and point at the Tokens/s, First token, Cache hit rate or Usage chart under Trends to read the date or time and figure for each measured point.
+- **Replacing credentials clears old readings.** Saving a different API key, importing a new browser session or signing in again clears the previous account's cached figures and usage curve at once, and discards any in-flight reply from the old login.
+
 ## 1.19.1
 
 **中文**
