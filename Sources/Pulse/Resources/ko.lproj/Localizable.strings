@@ -897,6 +897,9 @@
 "%@ credits" = "%@ 크레딧";
 "%@ credits, %@ reserved" = "%1$@ 크레딧 (보류 %2$@)";
 
+/* Meshy */
+"From the API Keys page on meshy.ai. Stored encrypted on this Mac." = "meshy.ai의 API Keys 페이지에서 발급받습니다. 이 Mac에 암호화되어 저장됩니다.";
+
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "설정에 입력한 키를 사용하거나 codebuff CLI가 ~/.config/manicode에 저장한 로그인을 읽습니다. 키체인 확인 창은 표시되지 않습니다.";
 "From codebuff.com. Optional — Pulse can use the login the codebuff CLI saved. Stored encrypted on this Mac." = "codebuff.com에서 발급받습니다. 비워 두어도 되며, 그러면 codebuff CLI가 저장한 로그인을 Pulse가 씁니다. 이 Mac에 암호화되어 저장됩니다.";

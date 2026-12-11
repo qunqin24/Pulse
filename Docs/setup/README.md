@@ -43,6 +43,7 @@ One page per provider: where its key or login comes from, and where it goes in P
 - [LLM API Key Proxy](llm-proxy.md)
 - [LongCat](longcat.md)
 - [Manus](manus.md)
+- [Meshy](meshy.md)
 - [MiniMax](minimax.md)
 - [Mistral](mistral.md)
 - [Moonshot](moonshot.md)

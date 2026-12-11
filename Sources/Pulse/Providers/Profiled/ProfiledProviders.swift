@@ -67,6 +67,7 @@ extension Provider {
         case .workBuddy: .workBuddy
         case .helmcode: .helmcode
         case .siliconFlowChina: .siliconFlowChina
+        case .meshy: .meshy
         default: nil
         }
     }

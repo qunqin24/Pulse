@@ -35,6 +35,7 @@ renderer reads its arcs):
 - `Sources/Pulse/Resources/lmstudio.svg`
 - `Sources/Pulse/Resources/longcat.svg`
 - `Sources/Pulse/Resources/manus.svg`
+- `Sources/Pulse/Resources/meshy.svg` (1.107.0)
 - `Sources/Pulse/Resources/minimax.svg`
 - `Sources/Pulse/Resources/mistral.svg`
 - `Sources/Pulse/Resources/moonshot.svg`
