@@ -1,0 +1,1 @@
+{"type":"authentication_error","code":"api_key_missing","message":"Missing API key. Create one at https://www.meshy.ai/developers/keys?utm_source=api&utm_medium=api_key_missing","doc_url":"https://docs.meshy.ai/en/api/authentication"}

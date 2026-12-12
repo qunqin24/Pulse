@@ -897,6 +897,9 @@
 "%@ credits" = "%@ 积分";
 "%@ credits, %@ reserved" = "%1$@ 积分（冻结 %2$@）";
 
+/* Meshy */
+"From the API Keys page on meshy.ai. Stored encrypted on this Mac." = "在 meshy.ai 的 API Keys 页面获取。加密保存在本机。";
+
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "使用在设置里填入的 key，或读取 codebuff CLI 保存在 ~/.config/manicode 里的登录信息。无需钥匙串授权。";
 "From codebuff.com. Optional — Pulse can use the login the codebuff CLI saved. Stored encrypted on this Mac." = "在 codebuff.com 获取。可不填——Pulse 也可以使用 codebuff CLI 保存的登录信息。加密保存在本机。";

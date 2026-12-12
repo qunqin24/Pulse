@@ -68,6 +68,7 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **LLM API Key Proxy** | Pasted key; self-hosted gateway address you enter | Quota groups by upstream |
 | <img src="icons/longcat.svg" width="24" height="24" alt=""> | **LongCat** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Token pack allowance and fuel packs |
 | <img src="icons/manus.svg" width="24" height="24" alt=""> | **Manus** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Daily and monthly credits |
+| <img src="icons/meshy.svg" width="24" height="24" alt=""> | **Meshy** | Pasted API key | API credits the key can spend |
 | <img src="icons/mistral.svg" width="24" height="24" alt=""> | **Mistral** | Your signed-in browser session (Read), or a pasted `Cookie:` header | API and Vibe monthly allowances, and available credit |
 | <img src="icons/moonshot.svg" width="24" height="24" alt=""> | **Moonshot** | Pasted API key | Kimi Open Platform balance, USD or CNY |
 | | **Neuralwatt** | Pasted API key | kWh subscription, spending allowance and balance |
