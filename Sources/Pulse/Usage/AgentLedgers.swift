@@ -38,7 +38,17 @@ actor AgentLedgers {
         let total: Int
     }
 
+    /// A kept ledger already includes its archive. Reuse it only while both
+    /// disk files, all source inputs, prices and the calendar zone still match.
+    fileprivate struct Validation: Equatable, Sendable {
+        let input: AgentCache.Stamp
+        let cache: FileCache.Stamp
+        let archive: FileCache.Stamp?
+        let zone: TimeZone
+    }
+
     struct Snapshot: Sendable {
+        fileprivate var validations: [SpendAgent: Validation] = [:]
         var ledgers: [SpendAgent: UsageLedger] = [:]
         var notes: [SpendAgent: [String]] = [:]
     }
@@ -52,6 +62,7 @@ actor AgentLedgers {
     /// kind of thing. Dropped the moment Token spend is switched off.
     private var kept: (snapshot: Snapshot, at: Date)?
 
+    private var messageIndexes: [SpendAgent: OpenCodeStore.Index] = [:]
     private let home: URL
     private let environment: [String: String]
     private let cacheDirectory: URL?
@@ -79,7 +90,10 @@ actor AgentLedgers {
     func keptSnapshot() -> (snapshot: Snapshot, at: Date)? { kept }
 
     /// Lets the kept scan go — Token spend was switched off.
-    func forget() { kept = nil }
+    func forget() {
+        kept = nil
+        messageIndexes.removeAll()
+    }
 
     /// Runs in the caller's task: cancelling the pane propagates into the
     /// synchronous file/row loops. No detached worker can outlive that task.
@@ -92,6 +106,7 @@ actor AgentLedgers {
         let prices = await prices()
         try Task.checkCancellation()
         let present = SpendAgent.present(home: home, environment: environment)
+        let rates = AgentCache.priceFingerprint(prices)
         var result = Snapshot()
         for (index, agent) in present.enumerated() {
             try Task.checkCancellation()
@@ -100,16 +115,17 @@ actor AgentLedgers {
 
             if let provider = agent.provider {
                 // Revalidate per-file stamps on each visit; unchanged transcripts
-                // are still served by that reader's disk cache.
+                // can reuse the ledger already in memory.
                 result.ledgers[agent] = await transcriptReader.ledger(for: provider, refresh: true, prices: prices)
                 // Codex's archived rollouts that did not decode.
                 let notes = await transcriptReader.notes(for: provider)
                 if !notes.isEmpty { result.notes[agent] = notes }
             } else {
                 let read = try autoreleasepool {
-                    try readCached(agent, prices: prices, refresh: refresh)
+                    try readCached(agent, prices: prices, refresh: refresh, rates: rates)
                 }
                 result.ledgers[agent] = read.ledger
+                result.validations[agent] = read.validation
                 if !read.notes.isEmpty { result.notes[agent] = read.notes }
             }
             try Task.checkCancellation()
@@ -156,26 +172,51 @@ actor AgentLedgers {
         return read?.ledger ?? .empty
     }
 
-    private func readCached(_ agent: SpendAgent, prices: [String: ModelPrice], refresh: Bool, provider: String? = nil) throws -> ReadResult {
-        let before = Self.stamp(agent, home: home, environment: environment, prices: prices)
+    private func readCached(
+        _ agent: SpendAgent, prices: [String: ModelPrice], refresh: Bool,
+        provider: String? = nil, rates: String? = nil
+    ) throws -> ReadResult {
+        let rates = rates ?? AgentCache.priceFingerprint(prices)
+        let before = Self.stamp(agent, home: home, environment: environment, rates: rates)
         try Task.checkCancellation()
         let file = cacheDirectory.map { AgentCache.file(for: agent, directory: $0, view: provider.map { "provider-\($0)" }) }
+        func validation() -> Validation? {
+            guard provider == nil, let before, let cache = FileCache.Stamp(file ?? AgentCache.file(for: agent)) else {
+                return nil
+            }
+            let archive = archiveDirectory.flatMap { FileCache.Stamp(AgentArchive.file(for: agent, directory: $0)) }
+            return Validation(input: before, cache: cache, archive: archive, zone: .current)
+        }
+        if !refresh, let key = kept?.snapshot.validations[agent], key == validation(),
+           let ledger = kept?.snapshot.ledgers[agent] {
+            return ReadResult(ledger: ledger, notes: [], validation: key)
+        }
         let saved = AgentCache.load(agent, at: file)
         if !refresh, let before, let saved, saved.stamp == before {
             try Task.checkCancellation()
             if provider != nil {
                 return ReadResult(ledger: saved.ledger, notes: [])
             }
-            return ReadResult(ledger: kept(saved.ledger, stable: true, agent: agent, prices: prices), notes: [])
+            let merged = kept(saved.ledger, stable: true, agent: agent, prices: prices)
+            return ReadResult(ledger: merged, notes: [], validation: validation())
         }
 
-        let outcome = Self.read(agent, prices: prices, home: home, environment: environment, provider: provider)
+        let outcome: ReadResult
+        if (agent == .openCode || agent == .kiloCLI), let store = agent.stores(home: home, environment: environment).first {
+            if refresh { messageIndexes[agent] = nil }
+            let ledger = OpenCodeStore.ledger(at: store, prices: prices, vendor: agent.priceVendor,
+                                              index: &messageIndexes[agent, default: .init()])
+            outcome = ReadResult(ledger: ledger, notes: [])
+        } else {
+            outcome = Self.read(agent, prices: prices, home: home, environment: environment, provider: provider)
+        }
         try Task.checkCancellation()
-        let after = Self.stamp(agent, home: home, environment: environment, prices: prices)
+        let after = Self.stamp(agent, home: home, environment: environment, rates: rates)
         try Task.checkCancellation()
         let stable = Self.canPersist(notes: outcome.notes, before: before, after: after)
-        if stable, let before {
-            AgentCache.save(outcome.ledger, stamp: before, for: agent, at: file)
+        var reusable = stable
+        if stable, let before, saved?.stamp != before || saved?.ledger != outcome.ledger {
+            reusable = AgentCache.save(outcome.ledger, stamp: before, for: agent, at: file)
         }
         if provider != nil {
             // A view is not the agent's history: the archive belongs to the
@@ -185,7 +226,7 @@ actor AgentLedgers {
         // The cache this read replaces was itself a stable read: what it held
         // and this one does not is what the store has deleted since.
         let ledger = kept(outcome.ledger, previous: saved?.ledger, stable: stable, agent: agent, prices: prices)
-        return ReadResult(ledger: ledger, notes: outcome.notes)
+        return ReadResult(ledger: ledger, notes: outcome.notes, validation: reusable ? validation() : nil)
     }
 
     /// Where an agent's kept history lives (`AgentArchive`): the cache folder
@@ -231,20 +272,21 @@ actor AgentLedgers {
         _ agent: SpendAgent,
         home: URL,
         environment: [String: String],
-        prices: [String: ModelPrice]
+        rates: String
     ) -> AgentCache.Stamp? {
         let stores = agent.stores(home: home, environment: environment)
         guard !stores.isEmpty else { return nil }
-        return AgentCache.stamp(
-            for: stores, prices: prices,
-            excludingRootDirectories: [.codeBuddy, .workBuddy].contains(agent) ? ["binaries"] : []
+        let source = AgentCache.sourceFingerprint(
+            of: stores, excludingRootDirectories: [.codeBuddy, .workBuddy].contains(agent) ? ["binaries"] : []
         )
+        return AgentCache.Stamp(source: source, prices: rates)
     }
 
     /// One agent's read: the ledger it produced, and any limit the reader met.
     struct ReadResult: Sendable {
         let ledger: UsageLedger
         let notes: [String]
+        fileprivate var validation: Validation? = nil
     }
 
     // Internal so fixture tests exercise the production dispatch, including

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import CryptoKit
 
 /// Tokens of each kind, which is what a price list needs to become money.
 struct TokenTally: Codable, Sendable, Equatable {
@@ -781,6 +782,13 @@ actor UsageLedgerReader {
     private typealias Buckets = [String: [String: TokenTally]]
 
     private var cached: [Provider: UsageLedger] = [:]
+    private struct Inputs: Equatable {
+        let logs: [String: FileCache.Stamp]
+        let base, delta, archive: FileCache.Stamp?
+        let prices: [String: ModelPrice]
+        let zone: TimeZone
+    }
+    private var validated: [Provider: Inputs] = [:]
     private let home: URL
     private let cacheDirectory: URL?
     /// Compressed rollouts that did not decode, by path: the stamp they had
@@ -809,15 +817,35 @@ actor UsageLedgerReader {
         guard !Task.isCancelled else { return .empty }
         if !refresh, let cached = cached[provider] { return cached }
 
-        let scanned = scan(provider)
-        guard !Task.isCancelled else { return .empty }
         let prices: [String: ModelPrice]
         if let suppliedPrices { prices = suppliedPrices }
         else { prices = await ModelPrices.shared.prices() }
         guard !Task.isCancelled else { return .empty }
+        parsedBytes = 0
+        let roots = Self.roots(for: provider, home: home)
+        var listed: [String: (file: URL, stamp: FileCache.Stamp)] = [:]
+        for file in Self.logFiles(in: roots, compressed: provider == .codex) {
+            guard let stamp = FileCache.Stamp(file) else { continue }
+            listed[file.path] = (file, stamp)
+        }
+        guard !Task.isCancelled else { return .empty }
+        let logs = listed.mapValues(\.stamp)
+        func inputs() -> Inputs {
+            let cache = FileCache.file(for: provider, directory: cacheDirectory)
+            let archive = TranscriptArchive.file(for: provider, directory: cacheDirectory)
+            return Inputs(logs: logs, base: FileCache.Stamp(cache),
+                          delta: FileCache.Stamp(cache.appendingPathExtension("delta")),
+                          archive: FileCache.Stamp(archive), prices: prices, zone: .current)
+        }
+        let before = inputs()
+        if let existing = cached[provider], validated[provider] == before { return existing }
+        let scanned = scan(provider, roots: roots, listed: listed)
+        guard !Task.isCancelled else { return .empty }
         var ledger = Self.priced(scanned.buckets, with: prices, calendar: .current, timings: scanned.timings)
         ledger.sessions = sessions(scanned.files, provider: provider, prices: prices)
         guard !Task.isCancelled else { return .empty }
+        let after = inputs()
+        validated[provider] = after.base != nil && scanned.reusable ? after : nil
         cached[provider] = ledger
         return ledger
     }
@@ -985,9 +1013,11 @@ actor UsageLedgerReader {
     }
 
     private func scan(
-        _ provider: Provider
-    ) -> (buckets: Buckets, timings: [String: [String: ReplyTiming]], files: [String: FileCache.Entry]) {
-        var cache = FileCache.load(for: provider, directory: cacheDirectory)
+        _ provider: Provider, roots: [URL], listed input: [String: (file: URL, stamp: FileCache.Stamp)]
+    ) -> (buckets: Buckets, timings: [String: [String: ReplyTiming]], files: [String: FileCache.Entry], reusable: Bool) {
+        var listed = input
+        var delta = FileCache.Delta()
+        var cache = FileCache.load(for: provider, directory: cacheDirectory, delta: &delta)
         // Nil when the archive is there and cannot be read: nothing is moved
         // into it, and the files it would have kept stay in the cache instead.
         // **Off for a reader pointed at another home without its own cache
@@ -1002,14 +1032,7 @@ actor UsageLedgerReader {
         var timings: [String: [String: ReplyTiming]] = [:]
         var fresh: [String: FileCache.Entry] = [:]
         var names: Set<String> = []
-        var changed = false
-
-        let roots = Self.roots(for: provider, home: home)
-        var listed: [String: (file: URL, stamp: FileCache.Stamp)] = [:]
-        for file in Self.logFiles(in: roots, compressed: provider == .codex) {
-            guard let stamp = FileCache.Stamp(file) else { continue }
-            listed[file.path] = (file, stamp)
-        }
+        var changed: Set<String> = []
         // A compressed rollout that did not decode is not tried again until
         // it changes. It is no copy of its rollout meanwhile: it is not read,
         // and its name is not taken for a live one, so an earlier copy's
@@ -1028,8 +1051,9 @@ actor UsageLedgerReader {
             let plain = Self.onePerRollout(listed.filter { !Self.isCompressed($0.key) }) { $0.stamp.size }
             listed = listed.filter { Self.isCompressed($0.key) || plain[$0.key] != nil }
         }
+        cursors = cursors.filter { $0.value.provider != provider || listed[$0.key] != nil }
         for (key, (file, stamp)) in listed {
-            guard !Task.isCancelled else { return ([:], [:], [:]) }
+            guard !Task.isCancelled else { return ([:], [:], [:], false) }
 
             // A log file is rewritten only by being appended to, so size and
             // modification date together are enough to know nothing changed.
@@ -1041,9 +1065,9 @@ actor UsageLedgerReader {
             } else {
                 let read = autoreleasepool { () -> Result<Scanned, DSHZstdDecoder.Failure> in
                     Self.isCompressed(key) ? parseCompressed(file, provider: provider)
-                        : .success(parse(file, provider: provider))
+                        : .success(parseGrowing(file, provider: provider, stamp: stamp, previous: known?.stamp))
                 }
-                guard !Task.isCancelled else { return ([:], [:], [:]) }
+                guard !Task.isCancelled else { return ([:], [:], [:], false) }
                 guard case let .success(scanned) = read else {
                     // Counted nowhere. What an earlier, readable version of
                     // the file counted stays in the cache, to be kept as gone.
@@ -1051,7 +1075,7 @@ actor UsageLedgerReader {
                     if let known { cache.files[key] = known }
                     continue
                 }
-                changed = true
+                changed.insert(key)
                 fresh[key] = FileCache.Entry(
                     stamp: stamp, days: scanned.days, title: scanned.title, cwd: scanned.cwd,
                     isReview: scanned.isReview ? true : nil,
@@ -1134,7 +1158,7 @@ actor UsageLedgerReader {
         var totals: Set<String> = []
         var counted: [String: FileCache.Entry] = [:]
         for (key, entry, _, fork) in ordered {
-            guard !Task.isCancelled else { return ([:], [:], [:]) }
+            guard !Task.isCancelled else { return ([:], [:], [:], false) }
             let keeping = archive != nil && gone[key] != nil
             var days = entry.days
             // A fork's lines carry the instant it was made, not when its work
@@ -1179,7 +1203,7 @@ actor UsageLedgerReader {
 
         // What was kept before this scan, added as it was counted.
         for (path, file) in kept {
-            guard !Task.isCancelled else { return ([:], [:], [:]) }
+            guard !Task.isCancelled else { return ([:], [:], [:], false) }
             counted[path] = FileCache.Entry(
                 stamp: FileCache.Stamp(size: 0, modified: 0), days: file.days, title: file.title, cwd: file.cwd,
                 isReview: file.isReview, timings: file.timings
@@ -1192,14 +1216,18 @@ actor UsageLedgerReader {
         // Repricing unchanged transcripts does not change either file or
         // warrant a write.
         let keptSafely = !archives || !archiveChanged || archive?.save(for: provider, directory: cacheDirectory) == true
-        if changed || !cache.files.isEmpty || cache.isFromJSON {
+        var reusable = archive != nil && keptSafely
+        if !changed.isEmpty || !cache.files.isEmpty || cache.isFromJSON {
+            let compact = !cache.files.isEmpty || cache.isFromJSON
             cache.files = fresh
             if archive == nil || !keptSafely { cache.files.merge(gone) { live, _ in live } }
-            cache.save(for: provider, directory: cacheDirectory)
+            delta.paths.formUnion(changed)
+            let saved = cache.save(for: provider, directory: cacheDirectory, delta: compact ? nil : delta)
+            reusable = reusable && saved
         }
         // The sessions are cut from the counted entries, so a resumed
         // conversation's row holds only what was done in it.
-        return (buckets, timings, counted)
+        return (buckets, timings, counted, reusable)
     }
 
     /// One file's counted quarter-hours and timings, added to the provider's.
@@ -1433,7 +1461,7 @@ actor UsageLedgerReader {
         for root in roots {
             guard let walker = FileManager.default.enumerator(
                 at: root,
-                includingPropertiesForKeys: [.isRegularFileKey],
+                includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey],
                 options: [.skipsHiddenFiles, .skipsPackageDescendants]
             ) else { continue }
 
@@ -1522,6 +1550,65 @@ actor UsageLedgerReader {
         /// twice, the window starter's "hi" — and neither is a copy.
         var runningTotal: String?
         var fromFork: Bool?
+    }
+
+    /// The same parser handles the first pass and later appends. Keep a small
+    /// working set of unfinished parser states, never raw transcript bytes.
+    private struct Cursor {
+        var scanned = Scanned()
+        var claude = ReplyClock()
+        var codex = CodexReplyClock()
+        var model: String?
+        var previous: [String: Int]?
+        var lastCountSlot: String?
+        var forked = false
+        var replaying = false
+        var session = UUID().uuidString
+        var headed = false
+    }
+
+    private struct Checkpoint {
+        let provider: Provider
+        let stamp: FileCache.Stamp
+        let boundary: TranscriptBoundary
+        let cursor: Cursor
+    }
+
+    private var cursors: [String: Checkpoint] = [:]
+    /// Logical JSONL bytes consumed by the last scan, for I/O regression tests.
+    private(set) var parsedBytes = 0
+
+    private func parseGrowing(
+        _ file: URL, provider: Provider, stamp: FileCache.Stamp, previous: FileCache.Stamp?
+    ) -> Scanned {
+        var cursor = Cursor()
+        var start = 0
+        if let old = cursors.removeValue(forKey: file.path), old.provider == provider,
+           previous == old.stamp, stamp.size > old.stamp.size, stamp.modified >= old.stamp.modified,
+           TranscriptBoundary(file, length: old.stamp.size) == old.boundary {
+            start = old.stamp.size
+            cursor = old.cursor
+        }
+        let progress = LogLines.Progress(start: start)
+        let lines = LogLines(at: file, progress: progress)
+        let result = provider == .codex ? parseCodex(lines, cursor: &cursor) : parseClaudeCode(lines, cursor: &cursor)
+        parsedBytes += progress.bytes
+        guard !Task.isCancelled else { return Scanned() }
+        // A writer can keep appending while we read. The next scan will see
+        // a different stamp. Never resume past the size actually validated.
+        if progress.bytes > stamp.size - start { return result }
+        if progress.bytes < stamp.size - start { return parse(file, provider: provider) }
+        if progress.newline, stamp.size >= 256 * 1024,
+           cursors.count < 8 || cursors.values.contains(where: { $0.stamp.modified <= stamp.modified }),
+           cursor.scanned.replies.count + cursor.scanned.runningTotals.count <= 10_000,
+           let boundary = TranscriptBoundary(file, length: stamp.size),
+           FileCache.Stamp(URL(fileURLWithPath: file.path)) == stamp {
+            if cursors.count >= 8, let oldest = cursors.min(by: { $0.value.stamp.modified < $1.value.stamp.modified }) {
+                cursors[oldest.key] = nil
+            }
+            cursors[file.path] = Checkpoint(provider: provider, stamp: stamp, boundary: boundary, cursor: cursor)
+        }
+        return result
     }
 
     // Internal for the on-disk streaming/cancellation regression fixtures.
@@ -1690,16 +1777,21 @@ actor UsageLedgerReader {
     }
 
     private func parseClaudeCode(_ lines: LogLines) -> Scanned {
-        var scanned = Scanned()
-        var days: [String: [String: TokenTally]] = [:]
+        var cursor = Cursor()
+        return parseClaudeCode(lines, cursor: &cursor)
+    }
+
+    private func parseClaudeCode(_ lines: LogLines, cursor: inout Cursor) -> Scanned {
+        var scanned = cursor.scanned
+        var days = scanned.days
         // **A reply is written over several lines**, one per content block,
         // each carrying the usage so far — the output count climbs to the
         // last. Kept by message id with the last line's counts, which also
         // absorbs the repeats retries write within a file; copies in other
         // files are `scan`'s to drop (`ScannedReply`). Keeping the first
         // line's, as this did, missed about a quarter of the output.
-        var replies: [String: ScannedReply] = [:]
-        var clock = ReplyClock()
+        var replies = scanned.replies
+        var clock = cursor.claude
 
         lines.forEachLine { line in
             // A request goes out on the user's message or the last tool
@@ -1783,6 +1875,12 @@ actor UsageLedgerReader {
                 .map { $0.doubleValue / 1000 }
             clock.reply(id, model: model, slot: placed, output: tally.output, at: at, streamed: streamed)
         }
+        // Finish a copy for display. A later content block can still update
+        // the last reply and its timing when the transcript grows.
+        cursor.claude = clock
+        cursor.scanned = scanned
+        cursor.scanned.days = days
+        cursor.scanned.replies = replies
         clock.finish()
 
         for (id, timing) in clock.timings { replies[id]?.timing = timing }
@@ -1866,20 +1964,25 @@ actor UsageLedgerReader {
     /// kept by the running total it brought the session to (`ScannedReply`) so
     /// `scan` counts a reading copied into another file once.
     private func parseCodex(_ lines: LogLines) -> Scanned {
-        var scanned = Scanned()
-        var days: [String: [String: TokenTally]] = [:]
-        var replies: [String: ScannedReply] = [:]
-        var runningTotals: [String] = []
-        var model: String?
-        var previous: [String: Int]?
-        var clock = CodexReplyClock()
-        var lastCountSlot: String?
-        var forked = false
-        var replaying = false
+        var cursor = Cursor()
+        return parseCodex(lines, cursor: &cursor)
+    }
+
+    private func parseCodex(_ lines: LogLines, cursor: inout Cursor) -> Scanned {
+        var scanned = cursor.scanned
+        var days = scanned.days
+        var replies = scanned.replies
+        var runningTotals = scanned.runningTotals
+        var model = cursor.model
+        var previous = cursor.previous
+        var clock = cursor.codex
+        var lastCountSlot = cursor.lastCountSlot
+        var forked = cursor.forked
+        var replaying = cursor.replaying
         // Which session a reading belongs to. A rollout with no header gets
         // one of its own, so it is never taken for another file's.
-        var session = UUID().uuidString
-        var headed = false
+        var session = cursor.session
+        var headed = cursor.headed
 
         lines.forEachLine { line in
             // The rollout's own header is its first; any later one is history.
@@ -2028,6 +2131,15 @@ actor UsageLedgerReader {
         scanned.replies = replies
         scanned.runningTotals = runningTotals
         scanned.timings = clock.timings
+        cursor.scanned = scanned
+        cursor.codex = clock
+        cursor.model = model
+        cursor.previous = previous
+        cursor.lastCountSlot = lastCountSlot
+        cursor.forked = forked
+        cursor.replaying = replaying
+        cursor.session = session
+        cursor.headed = headed
         return scanned
     }
 
@@ -2223,11 +2335,33 @@ struct FileCache: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey { case files }
 
+    /// A large base stays immutable while a few sessions grow. One atomic
+    /// sidecar contains all overrides since that base, bound to its digest.
+    struct Delta {
+        var digest = Data()
+        var baseSize = 0
+        var paths: Set<String> = []
+    }
+
     static func load(for provider: Provider, directory: URL?) -> FileCache {
-        if let data = try? Data(contentsOf: file(for: provider, directory: directory)) {
-            // A file that does not read is no cache, as a JSON file that did
-            // not decode was: the transcripts are read again.
-            return (try? TranscriptCacheCodec.decode(data)) ?? FileCache()
+        var delta = Delta()
+        return load(for: provider, directory: directory, delta: &delta)
+    }
+
+    static func load(for provider: Provider, directory: URL?, delta: inout Delta) -> FileCache {
+        let base = file(for: provider, directory: directory)
+        if let data = try? Data(contentsOf: base, options: .mappedIfSafe) {
+            guard var cache = try? TranscriptCacheCodec.decode(data) else { return FileCache() }
+            guard data.count >= 1024 * 1024 else { return cache }
+            delta.digest = Data(SHA256.hash(data: data))
+            delta.baseSize = data.count
+            if let patch = try? Data(contentsOf: base.appendingPathExtension("delta")),
+               patch.starts(with: delta.digest),
+               let updates = try? TranscriptCacheCodec.decode(patch.dropFirst(delta.digest.count)) {
+                delta.paths = Set(updates.files.keys)
+                cache.files.merge(updates.files) { _, new in new }
+            }
+            return cache
         }
         guard
             let data = try? Data(contentsOf: jsonFile(for: provider, directory: directory)),
@@ -2237,15 +2371,26 @@ struct FileCache: Codable, Equatable {
         return cache
     }
 
-    func save(for provider: Provider, directory: URL?) {
-        guard !Task.isCancelled else { return }
+    @discardableResult
+    func save(for provider: Provider, directory: URL?, delta: Delta? = nil) -> Bool {
+        guard !Task.isCancelled else { return false }
         if directory == nil { PulseStorage.prepare() }
+        let base = Self.file(for: provider, directory: directory)
+        let sidecar = base.appendingPathExtension("delta")
+        if let delta, delta.baseSize > 0, !delta.paths.isEmpty {
+            var updates = FileCache()
+            for path in delta.paths { updates.files[path] = files[path] }
+            let patch = delta.digest + TranscriptCacheCodec.encode(updates)
+            if patch.count < delta.baseSize / 4 {
+                guard !Task.isCancelled else { return false }
+                return (try? patch.write(to: sidecar, options: .atomic)) != nil
+            }
+        }
         let data = TranscriptCacheCodec.encode(self)
-        guard !Task.isCancelled else { return }
-        guard (try? data.write(to: Self.file(for: provider, directory: directory), options: .atomic)) != nil
-        else { return }
-        // Only once the bytes are down: until then the JSON is the cache.
+        guard !Task.isCancelled, (try? data.write(to: base, options: .atomic)) != nil else { return false }
+        try? FileManager.default.removeItem(at: sidecar)
         try? FileManager.default.removeItem(at: Self.jsonFile(for: provider, directory: directory))
+        return true
     }
 
     /// The JSON file of the same number, from before `TranscriptCacheCodec`.
@@ -2253,7 +2398,7 @@ struct FileCache: Codable, Equatable {
         file(for: provider, directory: directory).deletingPathExtension().appendingPathExtension("json")
     }
 
-    private static func file(for provider: Provider, directory: URL?) -> URL {
+    static func file(for provider: Provider, directory: URL?) -> URL {
         // The `2` is the bucket format. Quarter-hours replaced whole days, and
         // an old file's keys would parse as nothing at all — silently, which
         // is the worst way for a cache to be wrong.
@@ -2389,5 +2534,25 @@ enum SlotDates {
             calendars[zone.identifier] = calendar
             return calendar
         }
+    }
+}
+
+/// Rollouts are append-only. Reject replacements and common truncate/rewrite
+/// cases by checking the inode and both edges of the previously parsed prefix.
+private struct TranscriptBoundary: Equatable {
+    let inode: UInt64
+    let digest: SHA256.Digest
+
+    init?(_ file: URL, length: Int) {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        var info = stat()
+        guard fstat(handle.fileDescriptor, &info) == 0, info.st_size >= length else { return nil }
+        inode = info.st_ino
+        let edge = 4096
+        guard length >= edge, let head = try? handle.read(upToCount: edge), head.count == edge,
+              (try? handle.seek(toOffset: UInt64(length - edge))) != nil,
+              let tail = try? handle.read(upToCount: edge), tail.count == edge else { return nil }
+        digest = SHA256.hash(data: head + tail)
     }
 }

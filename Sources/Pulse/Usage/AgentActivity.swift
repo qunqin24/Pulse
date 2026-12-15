@@ -600,9 +600,8 @@ enum AgentActivity {
 
         let size = (try? handle.seekToEnd()) ?? 0
         let start = size > UInt64(limit) ? size - UInt64(limit) : 0
-        try? handle.seek(toOffset: start)
-
-        guard let data = try? handle.readToEnd() else { return [] }
+        guard (try? handle.seek(toOffset: start)) != nil,
+              let data = try? handle.read(upToCount: limit) else { return [] }
         var lines = Array(LogLines(data: data))
 
         if start > 0, !lines.isEmpty { lines.removeFirst() }

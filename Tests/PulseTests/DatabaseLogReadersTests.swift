@@ -616,6 +616,64 @@ struct DatabaseLogReadersTests {
         #expect(record.isPartial)
     }
 
+    @Test("Private ACP conversations join the CLI ledger and invalidate its cache (#140)")
+    func antigravityACP() throws {
+        let home = try Self.temporary("acp")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let cli = home.appending(path: ".gemini/antigravity-cli")
+        let profile = String(repeating: "a", count: 64)
+        let acp = home.appending(path: ".t3/userdata/providers/antigravity/\(profile)/antigravity-acp")
+        func store(_ directory: URL, _ id: String, _ model: String) throws {
+            let trajectory = Self.fieldLength(2, Self.timestampBytes(seconds: 1_789_372_800))
+            let usage = Self.fieldVarint(2, 100) + Self.fieldString(11, "response")
+            let generation = Self.fieldLength(1, Self.fieldString(19, model) + Self.fieldLength(4, usage))
+            try Self.sqlite(at: directory.appending(path: "conversations/\(id).db"), [
+                "CREATE TABLE trajectory_metadata_blob (data BLOB)",
+                "CREATE TABLE gen_metadata (idx INTEGER, data BLOB)",
+                "CREATE TABLE steps (metadata BLOB, step_type INTEGER)",
+                "INSERT INTO trajectory_metadata_blob VALUES (\(Self.hex(trajectory)))",
+                "INSERT INTO gen_metadata VALUES (0, \(Self.hex(generation)))",
+            ])
+        }
+        func roots() -> [URL] { SpendAgent.antigravityCLI.stores(home: home, environment: [:]) }
+        try store(cli, "old", "gemini-3.8-flash-n")
+        let before = AgentCache.sourceFingerprint(of: roots())
+        try store(acp, "new", "gemini-4-neon")
+        let after = AgentCache.sourceFingerprint(of: roots())
+        #expect(before != after)
+        try store(acp, "old", "gemini-3.8-flash-n")
+        try store(home.appending(path: ".gemini/antigravity-acp"), "another", "gemini-4-hydrogen")
+        let beforeTitle = AgentCache.sourceFingerprint(of: roots())
+        try Self.write("title:\"ACP session\"", to: acp.appending(path: "annotations/new.pbtxt"))
+        #expect(beforeTitle != AgentCache.sourceFingerprint(of: roots()))
+        let records = AntigravityCLIReader.records(roots: roots())
+        #expect(Set(records.map(\.model)) == ["gemini-3.8-flash-n", "gemini-4-neon", "gemini-4-hydrogen"])
+        let ledger = AgentLedgers.read(.antigravityCLI, prices: [:], home: home, environment: [:]).ledger
+        #expect(ledger.sessions.count == 3)
+        #expect(ledger.sessions.reduce(0) { $0 + $1.tokens } == 300)
+        #expect(ledger.sessions.contains { $0.title == "ACP session" })
+        #expect(SpendAgent.antigravityIDE.stores(home: home, environment: [:]).isEmpty)
+    }
+
+    @Test("Custom ACP folders work alone, and aliases never duplicate CLI or IDE usage")
+    func antigravityACPLinks() throws {
+        let home = try Self.temporary("acp-custom")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let manager = FileManager.default
+        let imports = home.appending(path: "Library/Application Support/Pulse/UsageImports/antigravity-cli")
+        try manager.createDirectory(at: imports, withIntermediateDirectories: true)
+        let custom = home.appending(path: "Private Host/custom data")
+        let ide = home.appending(path: ".gemini/antigravity-ide")
+        for directory in [custom, ide] {
+            try manager.createDirectory(at: directory.appending(path: "conversations"), withIntermediateDirectories: true)
+        }
+        for (name, destination) in [("one", custom), ("two", custom), ("editor", ide)] {
+            try manager.createSymbolicLink(at: imports.appending(path: name), withDestinationURL: destination)
+        }
+        let stores = SpendAgent.antigravityCLI.stores(home: home, environment: [:])
+        #expect(stores.map(\.path) == [custom.appending(path: "conversations").resolvingSymlinksInPath().path])
+    }
+
     @Test("Antigravity's Pro routing id is resolved by its label, not by the file's other model (#90)")
     func antigravityProRoutingLabel() throws {
         let home = try Self.temporary("antigravity-pro")
@@ -973,7 +1031,7 @@ struct AntigravityRootsTests {
             .map(\.path)
     }
 
-    @Test("The CLI reads its own folder and only its own")
+    @Test("Without ACP profiles the CLI reads only the default CLI folder")
     func cli() {
         // Its conversations, and where their titles are (fingerprinted, not
         // read as conversations).

@@ -42,6 +42,23 @@ struct UsageCacheTests {
     /// An hour out, so nothing here trips the reset filter by accident.
     private static var soon: Date { Date().addingTimeInterval(3_600) }
 
+    @Test("An identical observation is not written twice, but a newer timestamp is banked")
+    func duplicateObservation() async throws {
+        let file = URL.temporaryDirectory.appending(path: "PulseReading-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = UsageCache(file: file)
+        let windows = [Self.window(used: 0.4, resetsAt: Self.soon)]
+        let at = Date().addingTimeInterval(-10)
+        let reading = Self.live(windows, at: at)
+        _ = await cache.reconciled(reading)
+        let sentinel = Date(timeIntervalSince1970: 1_000_000)
+        try FileManager.default.setAttributes([.modificationDate: sentinel], ofItemAtPath: file.path)
+        _ = await cache.reconciled(reading)
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date == sentinel)
+        _ = await cache.reconciled(Self.live(windows, at: at.addingTimeInterval(5)))
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date != sentinel)
+    }
+
     @Test("A live reading is handed back as it is, and banked")
     func liveIsStored() async {
         let cache = Self.cache()

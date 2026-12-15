@@ -33,12 +33,23 @@ struct LogLines: Sequence {
     /// And so can a whole stream: past this much decoded output the read stops.
     static let maxCompressedBytes = 4 * 1024 * 1024 * 1024
 
+    /// One plain-file read. The ledger only resumes from a fully consumed,
+    /// newline-terminated file. Short reads and partial records are retried.
+    final class Progress {
+        let start: Int
+        fileprivate(set) var bytes = 0
+        fileprivate(set) var newline = false
+        init(start: Int) { self.start = start }
+    }
+
+    private var progress: Progress?
     private let file: URL?
     private let data: Data?
     private let chunkSize: Int
     private let outcome: Outcome?
 
-    init(at file: URL, chunkSize: Int = 64 * 1024) {
+    init(at file: URL, chunkSize: Int = 64 * 1024, progress: Progress? = nil) {
+        self.progress = progress
         self.file = file
         self.data = nil
         self.chunkSize = Swift.max(1, chunkSize)
@@ -63,7 +74,7 @@ struct LogLines: Sequence {
         self.outcome = outcome
     }
 
-    func makeIterator() -> Iterator { Iterator(file: file, data: data, chunkSize: chunkSize, outcome: outcome) }
+    func makeIterator() -> Iterator { Iterator(file: file, data: data, chunkSize: chunkSize, outcome: outcome, progress: progress) }
 
     func forEachLine(_ body: (Data) -> Void) {
         for line in self { autoreleasepool { body(line) } }
@@ -77,12 +88,19 @@ struct LogLines: Sequence {
         private var offset: Int
         private let chunkSize: Int
 
-        init(file: URL?, data: Data?, chunkSize: Int, outcome: Outcome?) {
+        private let progress: Progress?
+
+        init(file: URL?, data: Data?, chunkSize: Int, outcome: Outcome?, progress: Progress?) {
+            self.progress = progress
             handle = Task.isCancelled ? nil : file.flatMap { try? FileHandle(forReadingFrom: $0) }
             chunk = data ?? Data()
             offset = chunk.startIndex
             self.chunkSize = chunkSize
             self.outcome = outcome
+            if let progress, progress.start > 0 {
+                do { try handle?.seek(toOffset: UInt64(progress.start)) }
+                catch { close() }
+            }
             guard let outcome, !Task.isCancelled else { return }
             guard let handle else {
                 outcome.fail(DSHZstdDecoder.Failure.corrupt("the file could not be opened"))
@@ -141,6 +159,8 @@ struct LogLines: Sequence {
                     if outcome?.failure != nil { return nil }
                     return line.isEmpty ? nil : line
                 }
+                progress?.bytes += bytes.count
+                progress?.newline = bytes.last == 0x0a
                 chunk = bytes
                 offset = chunk.startIndex
             }

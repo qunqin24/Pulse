@@ -42,7 +42,7 @@ actor UsageCache {
         self.file = file
     }
 
-    private struct Stored: Codable {
+    private struct Stored: Codable, Equatable {
         let windows: [UsageWindow]
         let observedAt: Date
         let plan: String?
@@ -69,7 +69,7 @@ actor UsageCache {
 
     /// `ProviderUsage.CreditAmount` is not `Codable` — nothing else needs it to
     /// be — so this is its shape on disk.
-    private struct CreditAmountStored: Codable {
+    private struct CreditAmountStored: Codable, Equatable {
         let amount: Double
         let currency: String
     }
@@ -242,7 +242,7 @@ actor UsageCache {
 
     private func store(_ usage: ProviderUsage) {
         var all = load()
-        all[usage.account.id] = Stored(
+        let next = Stored(
             windows: usage.windows,
             observedAt: usage.observedAt ?? Date(),
             plan: usage.plan,
@@ -255,6 +255,9 @@ actor UsageCache {
             origin: usage.origin,
             scope: usage.sourceScope
         )
+        // Push and app-cache routes can return the very same observation.
+        guard all[usage.account.id] != next || retryWrite else { return }
+        all[usage.account.id] = next
         readings = all
         write(all)
     }
@@ -309,9 +312,13 @@ actor UsageCache {
         return decoded
     }
 
+    private var retryWrite = false
+
     private func write(_ all: [String: Stored]) {
         PulseStorage.prepare()
-        guard let data = try? JSONEncoder().encode(all) else { return }
-        try? data.write(to: file, options: .atomic)
+        do {
+            try JSONEncoder().encode(all).write(to: file, options: .atomic)
+            retryWrite = false
+        } catch { retryWrite = true }
     }
 }

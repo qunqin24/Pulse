@@ -365,11 +365,15 @@ final class QuotaHistory {
         }
     }
 
-    /// All commits in one main-actor turn share one immutable snapshot.
+    /// Results from one refresh arrive on different turns. Batch them for
+    /// up to a second without delaying the graph or an explicit flush.
     private func persist() {
         guard file != nil, !writeScheduled else { return }
         writeScheduled = true
-        Task { enqueuePendingWrite() }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            self?.enqueuePendingWrite()
+        }
     }
 
     private func enqueuePendingWrite() {

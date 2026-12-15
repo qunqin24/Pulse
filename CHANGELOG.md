@@ -7,6 +7,30 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.21.0
+
+**中文**
+
+**新功能**
+
+- **支持 Meshy。** 在「设置 → Meshy」中填入 API 密钥，即可查看账号的可用积分。感谢 [@ChenZiHong-Gavin](https://github.com/ChenZiHong-Gavin) 贡献。[#139](https://github.com/qunqin24/Pulse/pull/139)
+
+**改进与修复**
+
+- **补全 Antigravity 的 Token 统计。** Pulse 现在会自动读取 T3 Code 独立保存的 Antigravity ACP 会话，打开「Token 消耗」重新扫描即可查看。[#140](https://github.com/qunqin24/Pulse/issues/140)
+- **减少后台磁盘读写。** 更新 Token 账本时，Pulse 会复用已统计的 OpenCode 和 Kilo CLI 消息，按需读取 Codex 和 Claude Code 长会话的新增内容，并减少大型缓存的整份重写。
+
+**English**
+
+**New**
+
+- **Meshy support.** Add your API key in Settings → Meshy to see how many credits you can spend. Thanks to [@ChenZiHong-Gavin](https://github.com/ChenZiHong-Gavin) for the contribution. [#139](https://github.com/qunqin24/Pulse/pull/139)
+
+**Improvements and fixes**
+
+- **Missing Antigravity sessions.** Pulse now finds Antigravity ACP sessions that T3 Code stores separately. Open Token spend and click Rescan to include them. [#140](https://github.com/qunqin24/Pulse/issues/140)
+- **Less background disk activity.** Pulse reuses counts for unchanged OpenCode and Kilo CLI messages, reads new entries in long Codex and Claude Code sessions when possible, and writes smaller updates to large caches.
+
 ## 1.20.0
 
 **中文**

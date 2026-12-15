@@ -360,13 +360,14 @@ enum AgentCache {
     ///
     /// `at` mirrors `load`: nil is the real cache location, and an injected URL
     /// lets a test exercise this exact mapping without touching that cache.
+    @discardableResult
     static func save(
         _ ledger: UsageLedger,
         stamp: Stamp,
         for agent: SpendAgent,
         at url: URL? = nil
-    ) {
-        guard !Task.isCancelled else { return }
+    ) -> Bool {
+        guard !Task.isCancelled else { return false }
         let stored = StoredLedger(
             origin: ledger.origin,
             hasAggregateTiming: ledger.hasAggregateTiming,
@@ -389,11 +390,11 @@ enum AgentCache {
             }
         )
 
-        guard let data = try? JSONEncoder().encode(Saved(version: version, stamp: stamp, ledger: stored)) else { return }
-        guard !Task.isCancelled else { return }
+        guard let data = try? JSONEncoder().encode(Saved(version: version, stamp: stamp, ledger: stored)) else { return false }
+        guard !Task.isCancelled else { return false }
         let destination = url ?? file(for: agent)
         if url == nil { PulseStorage.prepare() }
-        try? data.write(to: destination, options: .atomic)
+        return (try? data.write(to: destination, options: .atomic)) != nil
     }
 
     static func file(for agent: SpendAgent, directory: URL = PulseStorage.directory, view: String? = nil) -> URL {

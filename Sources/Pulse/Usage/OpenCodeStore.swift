@@ -39,14 +39,53 @@ import SQLite3
 /// **Reasoning tokens are counted as output**, which is where every price list
 /// bills them and where the two CLIs' own counts already put them.
 enum OpenCodeStore {
-    static func ledger(at file: URL, prices: [String: ModelPrice], vendor: String? = nil) -> UsageLedger {
-        var handle: OpaquePointer?
-        guard sqlite3_open_v2(file.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
-            sqlite3_close(handle)
-            return .empty
+    /// Owned by AgentLedgers. Only normalized counters survive a scan, never
+    /// message bodies. A nil count also remembers a non-billable row.
+    struct Index {
+        fileprivate struct Key: Hashable {
+            let modern: Bool
+            let id: String
+            let session: String
+            let created, updated, bytes: Int64
         }
-        defer { sqlite3_close(handle) }
+        fileprivate struct Entry { let usage: Usage? }
+        fileprivate var inode: UInt64?
+        fileprivate var rows: [Key: Entry] = [:]
+        private(set) var bytesFetched = 0
+        fileprivate mutating func fetched(_ count: Int) { bytesFetched += count }
+    }
 
+    fileprivate struct Usage {
+        let model: String
+        let at: Date
+        let tally: TokenTally
+    }
+
+    static func ledger(at file: URL, prices: [String: ModelPrice], vendor: String? = nil) -> UsageLedger {
+        var index = Index()
+        return ledger(at: file, prices: prices, vendor: vendor, index: &index)
+    }
+
+    static func ledger(
+        at file: URL, prices: [String: ModelPrice], vendor: String? = nil, index: inout Index
+    ) -> UsageLedger {
+        AgentSQLite.read(at: file) { handle in
+            // Read the metadata and the selected bodies in the same snapshot.
+            guard sqlite3_exec(handle, "BEGIN", nil, nil, nil) == SQLITE_OK else { return .empty }
+            defer { sqlite3_exec(handle, "ROLLBACK", nil, nil, nil) }
+            let inode = (try? FileManager.default.attributesOfItem(atPath: file.path)[.systemFileNumber] as? NSNumber)?.uint64Value
+            var next = Index(inode: inode)
+            let old = inode != nil && index.inode == inode ? index : Index()
+            let ledger = build(handle, file: file, prices: prices, vendor: vendor, old: old, next: &next)
+            if !Task.isCancelled { index = next }
+            return ledger
+        } ?? .empty
+    }
+
+    private static func build(
+        _ handle: OpaquePointer, file: URL, prices: [String: ModelPrice], vendor: String?,
+        old: Index, next: inout Index
+    ) -> UsageLedger {
         let sessions = Self.sessions(handle)
 
         var buckets: [String: [String: TokenTally]] = [:]
@@ -57,41 +96,10 @@ enum OpenCodeStore {
         var sessionSlots: [String: [String: (tokens: Int, cost: Double, unpriced: Int)]] = [:]
         let calendar = Calendar.current
 
-        var seen: Set<String> = []
         var lookup = ModelPriceLookup(prices)
-        let rows: (OpaquePointer?) -> Void = { statement in
-            guard
-                let sessionText = sqlite3_column_text(statement, 1),
-                let dataText = sqlite3_column_text(statement, 2)
-            else { return }
-            // A row without an id (a store with no `id` column) cannot have
-            // been copied, so it is never a repeat.
-            if let idText = sqlite3_column_text(statement, 0),
-               !seen.insert(String(cString: idText)).inserted { return }
-
-            let session = String(cString: sessionText)
-            let json = Data(String(cString: dataText).utf8)
-            guard
-                let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
-                // OpenCode 2 states the role in its own column, selected as
-                // the fourth; OpenCode 1 in the message.
-                (sqlite3_column_text(statement, 3).map { String(cString: $0) } ?? root["role"] as? String) == "assistant",
-                let model = root["modelID"] as? String ?? (root["model"] as? [String: Any])?["id"] as? String,
-                let counts = root["tokens"] as? [String: Any],
-                let at = Self.date(in: root)
-            else { return }
-
-            let cache = counts["cache"] as? [String: Any] ?? [:]
-            let tally = TokenTally(
-                input: Self.int(counts["input"]),
-                cacheWrite: Self.int(cache["write"]),
-                cacheRead: Self.int(cache["read"]),
-                // Only OpenCode 1's `message` rows (no `type` column) are old
-                // enough to have no total.
-                output: Self.output(counts, int: Self.int, totallessFolded: sqlite3_column_text(statement, 3) == nil)
-            )
-            guard tally.total > 0 else { return }
-
+        var seen: Set<String> = []
+        func count(_ session: String, _ usage: Usage) {
+            let (model, at, tally) = (usage.model, usage.at, usage.tally)
             let price = lookup.price(for: model, vendor: vendor)
             let cost = price.map { tally.cost(at: $0) } ?? 0
             let unpriced = price == nil ? tally.total : 0
@@ -115,9 +123,9 @@ enum OpenCodeStore {
                 perSession[session] = (tally, cost, unpriced, at, at)
             }
         }
-        Self.each(handle, "SELECT id, session_id, data, type FROM session_message WHERE type = 'assistant'", rows)
-        let hasIDs = Self.columns(handle, "message").contains("id")
-        Self.each(handle, "SELECT \(hasIDs ? "id" : "NULL"), session_id, data, NULL FROM message", rows)
+        for modern in [true, false] {
+            readMessages(handle, modern: modern, old: old, next: &next, seen: &seen, count: count)
+        }
 
         guard !buckets.isEmpty else { return .empty }
 
@@ -141,6 +149,70 @@ enum OpenCodeStore {
             .sorted { $0.end > $1.end }
 
         return ledger
+    }
+
+    /// SQLite can answer octet_length from the record header, skipping the
+    /// overflow pages that hold large JSON bodies. Fall back on older stores
+    /// (and older SQLite) without a usable row revision or rowid.
+    private static func readMessages(
+        _ db: OpaquePointer, modern: Bool, old: Index, next: inout Index,
+        seen: inout Set<String>, count: (String, Usage) -> Void
+    ) {
+        let table = modern ? "session_message" : "message"
+        let filter = modern ? " WHERE type = 'assistant'" : ""
+        let fields = columns(db, table)
+        guard fields.contains("data") else { return }
+        let id = fields.contains("id") ? "id" : "NULL"
+        var body: OpaquePointer?
+        defer { sqlite3_finalize(body) }
+        let indexed = sqlite3_libversion_number() >= 3_043_000
+            && fields.isSuperset(of: ["id", "time_created", "time_updated"])
+            && sqlite3_prepare_v2(db, "SELECT data FROM \(table) WHERE rowid=?", -1, &body, nil) == SQLITE_OK
+        let projection = indexed ? "rowid, time_created, time_updated, octet_length(data)" : "data"
+        AgentSQLite.each(db, sql: "SELECT \(id), session_id, \(projection) FROM \(table)\(filter)") { row in
+            guard let session = AgentSQLite.text(row, column: 1) else { return }
+            let message = AgentSQLite.text(row, column: 0)
+            if let message, seen.contains(message) { return }
+            let usage: Usage?
+            if indexed, let body {
+                let updated = sqlite3_column_int64(row, 4)
+                let key = message.map { Index.Key(
+                    modern: modern, id: $0, session: session, created: sqlite3_column_int64(row, 3),
+                    updated: updated, bytes: sqlite3_column_int64(row, 5)
+                ) }
+                if let key, let hit = old.rows[key] {
+                    usage = hit.usage
+                } else {
+                    sqlite3_reset(body)
+                    sqlite3_bind_int64(body, 1, sqlite3_column_int64(row, 2))
+                    guard sqlite3_step(body) == SQLITE_ROW, let data = AgentSQLite.data(body, column: 0) else { return }
+                    next.fetched(data.count)
+                    usage = decode(data, modern: modern)
+                }
+                if let key, updated > 0, next.rows.count < 50_000 {
+                    next.rows[key] = Index.Entry(usage: usage)
+                }
+            } else {
+                guard let data = AgentSQLite.data(row, column: 2) else { return }
+                next.fetched(data.count)
+                usage = decode(data, modern: modern)
+            }
+            if let message { seen.insert(message) }
+            if let usage { count(session, usage) }
+        }
+    }
+
+    private static func decode(_ json: Data, modern: Bool) -> Usage? {
+        guard let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              modern || root["role"] as? String == "assistant",
+              let model = root["modelID"] as? String ?? (root["model"] as? [String: Any])?["id"] as? String,
+              let counts = root["tokens"] as? [String: Any], let at = date(in: root) else { return nil }
+        let cache = counts["cache"] as? [String: Any] ?? [:]
+        let tally = TokenTally(
+            input: int(counts["input"]), cacheWrite: int(cache["write"]), cacheRead: int(cache["read"]),
+            output: output(counts, int: int, totallessFolded: !modern)
+        )
+        return tally.total > 0 ? Usage(model: model, at: at, tally: tally) : nil
     }
 
     private struct Session {

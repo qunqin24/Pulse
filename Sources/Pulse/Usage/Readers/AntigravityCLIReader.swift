@@ -2,7 +2,7 @@
 import Foundation
 
 /// Antigravity CLI's conversations, one SQLite database per conversation under
-/// `<GEMINI_CLI_HOME or ~/.gemini>/antigravity-cli/conversations/`.
+/// the client's `conversations/` folder, including private ACP profiles.
 ///
 /// The token data is in protobuf blobs, and no `.proto` ships with the CLI.
 /// This reader therefore carries its **own** minimal protobuf wire decoder —
@@ -33,18 +33,43 @@ import Foundation
 /// **aggregate**, because a session anchor is not the moment of the turn. A
 /// file modification date is never used.
 enum AntigravityCLIReader {
-    /// **The CLI and the IDE are two clients, and are never added together.**
-    ///
-    /// They write the same one-SQLite-per-conversation store into sibling
-    /// folders under the same root, so one reader serves both — but each folder
-    /// belongs to a different product, and a reader that pooled them would put
-    /// one number on screen for two things the reader uses separately.
-    ///
-    /// The format spec named `antigravity-cli` alone, which is why the IDE went
-    /// unread: measured on a Mac with the IDE installed, that folder was absent
-    /// while `antigravity/conversations` held 38 readable generations. The
-    /// spec's path is kept rather than repointed, since it is presumably right
-    /// for whatever writes it; a root that does not exist yields no records.
+    /// ACP hosts can pass `agy acp --gemini-dir <profile> --app-data-dir <name>`.
+    /// Only inspect known profile locations and directories linked by the user.
+    /// Do not walk a host's state tree or open its settings or logs.
+    private static func acpDirectories(home: URL, root: URL, environment: [String: String]) -> [URL] {
+        func children(_ directory: URL) -> [URL] {
+            (try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
+            )) ?? []
+        }
+
+        var directories = [root.appending(path: "antigravity-acp")]
+        if let profile = DatabaseReaderSupport.environment("GEMINI_HOME", environment) {
+            directories.append(DatabaseReaderSupport.directory(profile).appending(path: "antigravity-acp"))
+        }
+
+        // T3 Code keys each profile by the SHA-256 of its provider instance id.
+        let t3 = DatabaseReaderSupport.environment("T3CODE_HOME", environment)
+            .map(DatabaseReaderSupport.directory) ?? home.appending(path: ".t3")
+        for state in ["userdata", "dev"] {
+            let profiles = t3.appending(path: "\(state)/providers/antigravity")
+            for profile in children(profiles) {
+                let key = profile.lastPathComponent
+                guard key.count == 64, key.allSatisfy(\.isHexDigit) else { continue }
+                directories.append(profile.appending(path: "antigravity-acp"))
+            }
+        }
+
+        let linked = CapturedUsageReaders.importRoot(home: home, client: "antigravity-cli")
+        directories += children(linked)
+        return directories.filter { directory in
+            var folder: ObjCBool = false
+            return FileManager.default.fileExists(
+                atPath: directory.appending(path: "conversations").path, isDirectory: &folder
+            ) && folder.boolValue
+        }.sorted { $0.path < $1.path }
+    }
+
     static func inputs(client: String, home: URL, environment: [String: String]) -> [URL] {
         let root: URL
         if let value = DatabaseReaderSupport.environment("GEMINI_CLI_HOME", environment) {
@@ -53,11 +78,22 @@ enum AntigravityCLIReader {
             root = home.appending(path: ".gemini", directoryHint: .isDirectory)
         }
 
-        let folders: [String] = switch client {
-        // Both IDE layouts: `antigravity` is what the current one writes,
-        // `antigravity-ide` is the other spelling seen beside it.
-        case "antigravity-ide": ["antigravity", "antigravity-ide"]
-        default: ["antigravity-cli"]
+        let ide = ["antigravity", "antigravity-ide"].map { root.appending(path: $0, directoryHint: .isDirectory) }
+        var directories: [URL]
+        if client == "antigravity-ide" {
+            directories = ide
+        } else {
+            let cli = root.appending(path: "antigravity-cli", directoryHint: .isDirectory)
+            let extra = acpDirectories(home: home, root: root, environment: environment)
+            directories = [cli]
+            if !extra.isEmpty {
+                // A link to an IDE store must never move its usage into the CLI.
+                var seen = Set((ide + [cli]).map { $0.resolvingSymlinksInPath().path })
+                for directory in extra {
+                    let resolved = directory.resolvingSymlinksInPath()
+                    if seen.insert(resolved.path).inserted { directories.append(resolved) }
+                }
+            }
         }
 
         // **And where the titles are**, so the cache stamp moves when only a
@@ -65,8 +101,7 @@ enum AntigravityCLIReader {
         // Read for the stamp only: `records(roots:)` takes conversations
         // from the `conversations` folders alone. The list is a WAL database,
         // so its `-wal` is where a new title lands first.
-        return folders.flatMap { folder -> [URL] in
-            let client = root.appending(path: folder, directoryHint: .isDirectory)
+        return directories.flatMap { client -> [URL] in
             return [
                 client.appending(path: "conversations", directoryHint: .isDirectory),
                 client.appending(path: "conversation_summaries.db"),

@@ -72,7 +72,7 @@ Pi-shaped JSONL: a session header, assistant `message` records, and a `usage` ob
 | `kiro` | `~/.kiro/sessions/cli/*.json` + sibling `*.jsonl` | only explicit `input_token_count`/`output_token_count` are real; estimate-only variants are not read | spec |
 | `crush` | `projects.json` registry (XDG/`CRUSH_GLOBAL_DATA`) + each projected `crush.db` | **cost only** — no token records, by design | spec |
 | `unsloth` | `$UNSLOTH_STUDIO_HOME` else `~/.unsloth/studio/studio.db` | real | spec |
-| `antigravity-cli` | `$GEMINI_CLI_HOME` else `~/.gemini`, `antigravity-cli/conversations/*.db` | real; `#1` is not counted and `#9.#10` is never decoded into a time; every record is partial | spec |
+| `antigravity-cli` | `$GEMINI_CLI_HOME` else `~/.gemini`, `antigravity-cli/conversations/*.db` plus [ACP profiles](#antigravity-acp-profiles) | real; `#1` is not counted and `#9.#10` is never decoded into a time; every record is partial | spec |
 | `antigravity-ide` | the same root, `antigravity/conversations/*.db` and `antigravity-ide/conversations/*.db` | as `antigravity-cli` — same store shape, same reader, same partial rule | spec |
 | `micode` | `<xdg_data>/mimocode/mimocode*.db`, plus the Orca hook sandbox copy under `~/Library/Application Support/orca/` | real | spec |
 | `devin-desktop` | `~/Library/Application Support/Devin/User/acp-events/*.ndjson`, `~/.config/devin/User/acp-events` | NDJSON counters; the native DB resolves identity and excludes counted-session mirrors, but does not establish Desktop presence | spec |
@@ -81,6 +81,22 @@ Pi-shaped JSONL: a session header, assistant `message` records, and a `usage` ob
 - **Antigravity** counts only fields with an observed meaning (`#2`, `#5`, `#9`, `#10`, with `#9 + #10` the output contract counted once). The near-constant `#1` is not counted (its "fixed system prompt" reading is reverse-engineered, not established), and the unknown `#9.#10` bytes are never turned into a time; a turn with no proven timestamp falls back to the conversation's created-at and is marked aggregate. Every record is partial because no whole-usage total reconciles the counted fields.
 - **Antigravity CLI and IDE are two clients sharing one reader, never one client reading both**: the same store shape written by different products, so pooling them would put one figure on screen for two things. The spec named only `antigravity-cli/conversations`, which is not where the IDE writes (historical, one Mac with the IDE: that folder was absent while `antigravity/conversations` held 38 readable generations, 3.3M tokens of `gemini-3.8-flash`). The spec's path is kept, a missing root yields no records, and `AntigravityRootsTests` pins that the two share no root. **`gemini-default` and `gemini-pro-default` are routing tiers, not models** (#90): neither has a price, so the row's display label resolves them through a verified table (`labelTable`: the three Gemini 3.5 Flash efforts, and "Gemini 3.1 Pro (High)" → `gemini-3.1-pro-preview-high`, observed on one Mac 2026-10-18), before the file's single named model — a Pro row beside a Flash one was otherwise priced as the Flash. An unknown label stays unpriced.
 - **Antigravity's titles are read from beside `conversations/`** (`AntigravityCLIReader.titles(beside:)`, 2026-12-02): the conversation databases carry none, so every session used to be listed under its folder's name. The title is `conversation_summaries.db`'s `title`, else the `title:"…"` line of `annotations/<id>.pbtxt` (protobuf text format, non-ASCII as octal bytes). A subagent's conversation (empty title, `parent_conversation_id` set) is **folded into its top-level conversation's row**, as Claude Code's subagent transcripts are: its records carry that conversation's id and title, so one task with a dozen subagents is one row, tokens and money summed (`AntigravityCLIReader.Conversations`). A parent the list does not know leaves the subagent its own row. No title anywhere leaves the project name, as before. `conversation_summaries.db`, its `-wal` and `annotations/` are among the client's inputs so a title written later moves the cache stamp; `records(roots:)` reads conversations from the `conversations` folders alone. Measured on the IDE's store: 20 of 21 conversations titled. `AntigravityTitleTests`.
+
+### Antigravity ACP profiles
+
+`agy acp --help` (1.5.27) lists `--gemini-dir` and `--app-data-dir`, also spelled `--gemini_dir` and `--app_data_dir`. A host can choose its own profile and application directory. [T3 Code's launcher](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/antigravityAuthSupport.ts) passes the profile as the first argument and `antigravity-acp` as the second. The default CLI directory can therefore contain only old conversations ([#140](https://github.com/qunqin24/Pulse/issues/140)).
+
+Pulse includes existing `antigravity-acp/conversations` folders under the Gemini root, under `GEMINI_HOME` when set for Pulse, and under each T3 Code profile. T3 Code profiles live in `~/.t3/userdata/providers/antigravity/<instance hash>` or the corresponding `dev` tree. Pulse uses `T3CODE_HOME` in place of `~/.t3` when set in its environment. Each profile contributes the same conversation, title and cache inputs as the CLI. The ledger counts each conversation and response id pair once across stores. The IDE remains separate.
+
+For another host, find the path after `ACP app data directory:` in its log. Use the directory containing `conversations/`. Replace the example path below, choose a distinct link name for each host, then rescan Token spend.
+
+```sh
+imports="$HOME/Library/Application Support/Pulse/UsageImports/antigravity-cli"
+mkdir -p "$imports"
+ln -s "/path/to/antigravity-acp" "$imports/my-host"
+```
+
+Removing the link stops future scans of that location. Pulse does not search the entire home directory or read ACP logs, login files or settings to locate profiles.
 
 ## Group D — per-product stores (`StructuredLogReaders`)
 

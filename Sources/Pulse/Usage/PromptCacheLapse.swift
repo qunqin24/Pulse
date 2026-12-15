@@ -110,16 +110,20 @@ enum ClaudePromptCache {
         let files = mainSessions(home: home)
         let recent = files.filter { now.timeIntervalSince($0.modified) <= PromptCacheLapse.hour + 60 }
 
+        let newest = files.max { $0.modified < $1.modified }
+        var lastLapsed: PromptCacheLapse?
         var live: [PromptCacheSession] = []
         for file in recent {
-            guard let session = session(at: file.url), session.lapse.expiresAt > now else { continue }
+            guard let session = session(at: file.url) else { continue }
+            if file.url == newest?.url { lastLapsed = session.lapse }
+            guard session.lapse.expiresAt > now else { continue }
             live.append(session)
         }
         live.sort { $0.lapse.expiresAt < $1.lapse.expiresAt }
         guard live.isEmpty else { return PromptCacheReading(live: live, lastLapsed: nil) }
 
-        let newest = files.max { $0.modified < $1.modified }
-        return PromptCacheReading(live: [], lastLapsed: newest.flatMap { session(at: $0.url) }?.lapse)
+        if recent.isEmpty, let newest { lastLapsed = session(at: newest.url)?.lapse }
+        return PromptCacheReading(live: [], lastLapsed: lastLapsed)
     }
 
     private static func mainSessions(home: URL) -> [(url: URL, modified: Date)] {
@@ -151,8 +155,8 @@ enum ClaudePromptCache {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         guard let size = try? handle.seekToEnd() else { return nil }
-        try? handle.seek(toOffset: size > UInt64(tailBytes) ? size - UInt64(tailBytes) : 0)
-        guard let tailData = try? handle.readToEnd() else { return nil }
+        guard (try? handle.seek(toOffset: size > UInt64(tailBytes) ? size - UInt64(tailBytes) : 0)) != nil,
+              let tailData = try? handle.read(upToCount: tailBytes) else { return nil }
         let tail = String(decoding: tailData, as: UTF8.self)
         guard let lapse = lapse(inTail: tail) else { return nil }
 
