@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.21.1</title>
+            <pubDate>Tue, 15 Dec 2026 03:46:07 -0000</pubDate>
+            <sparkle:version>1.21.1</sparkle:version>
+            <sparkle:shortVersionString>1.21.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.21.1</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.21.1</h2><p><strong>New</strong></p><ul><li><strong>Meshy support.</strong> Add your API key in Settings → Meshy to see how many credits you can spend. Thanks to <a href="https://github.com/ChenZiHong-Gavin">@ChenZiHong-Gavin</a> for the contribution. <a href="https://github.com/qunqin24/Pulse/pull/139">#139</a></li></ul><p><strong>Improvements and fixes</strong></p><ul><li><strong>Missing Antigravity sessions.</strong> Pulse now finds Antigravity ACP sessions that T3 Code stores separately. Open Token spend and click Rescan to include them. <a href="https://github.com/qunqin24/Pulse/issues/140">#140</a></li><li><strong>Less background disk activity.</strong> Pulse reuses counts for unchanged OpenCode and Kilo CLI messages, reads new entries in long Codex and Claude Code sessions when possible, and writes smaller updates to large caches.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.21.1">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.21.1/Pulse-1.21.1.zip"
+                       length="18247629"
+                       type="application/octet-stream"
+                       sparkle:edSignature="dA1MJLxvkLlHwuguunQ9NRPe29MR5PvndLGjQvutttCN7tWf5W48xMsgOPcZaUxRXW/8Codhc0H02bxqplhrCg==" />
+        </item>
+        <item>
             <title>1.20.0</title>
             <pubDate>Thu, 10 Dec 2026 05:57:47 -0000</pubDate>
             <sparkle:version>1.20.0</sparkle:version>
