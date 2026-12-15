@@ -187,6 +187,7 @@ Synthetic stores, fixed clocks and UTC calendars; not live-client validation. [t
 | `SpendSpanPreferenceTests` | The pane opens on a week by default; spans round-trip; an unoffered stored value falls back to the week. |
 | `TokenActivityTests`, `TokenActivityPreferenceTests` | The year-long series: at most 53 week columns (never 54 in a leap year); after today undrawn, before the first record an `unrecorded` placeholder, never a count; a DST start (Cairo) keeps day keys; colour steps are quartiles of working days; the view round-trips, unknown opens Daily. [token-spend.md](token-spend.md#token-activity) |
 | `SpendReadingTests` | Default-off; streaming boundaries; JSONL/SQLite cancellation and restart; WorkBuddy binary exclusions; disk-cache revalidation; Codex forks count only their own work. |
+| `AgentLedgers.Snapshot` fixtures | The explicit initializer takes ledgers and notes. The reader alone supplies private validation stamps, so test targets on the release toolchain can construct snapshots without access to those stamps. |
 | `SpendReadStateTests` | Snapshot reuse, retention, release when disabled, rescan, retry, and fences against stale task completion. |
 | `KeptSpendScanTests` | The last finished scan is kept until forgotten. |
 | `LogLinesTests` | Exact streaming bytes across 1-byte to 64 KiB chunks, odd encodings, unterminated lines, slices and line lifetime. [token-spend.md](token-spend.md#read-memory-and-workbuddy) |

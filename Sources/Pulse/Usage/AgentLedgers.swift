@@ -51,6 +51,11 @@ actor AgentLedgers {
         fileprivate var validations: [SpendAgent: Validation] = [:]
         var ledgers: [SpendAgent: UsageLedger] = [:]
         var notes: [SpendAgent: [String]] = [:]
+
+        init(ledgers: [SpendAgent: UsageLedger] = [:], notes: [SpendAgent: [String]] = [:]) {
+            self.ledgers = ledgers
+            self.notes = notes
+        }
     }
 
     /// The last finished scan, kept while Token spend is on so the pane opens
