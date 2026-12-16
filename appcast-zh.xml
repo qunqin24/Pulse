@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.22.0</title>
+            <pubDate>Wed, 16 Dec 2026 03:53:56 -0000</pubDate>
+            <sparkle:version>1.22.0</sparkle:version>
+            <sparkle:shortVersionString>1.22.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.22.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.22.0</h2><p><strong>新功能</strong></p><ul><li><strong>自动发现 Orca 会话。</strong> 在「Token 消耗」中点「重新扫描」，即可在 Antigravity CLI 下查看 Orca 保存的本机 ACP 会话用量，迁移时重复的回复只计一次。<a href="https://github.com/qunqin24/Pulse/issues/141">#141</a></li><li><strong>自定义 Antigravity ACP 会话文件夹。</strong> 开启「读取本机用量记录」后，可在「设置 → Antigravity」或「Token 消耗」的 Antigravity IDE、CLI 详情页添加会话文件夹或多个会话共用的父目录。<a href="https://github.com/qunqin24/Pulse/blob/v1.22.0/Docs/token-spend-sources.md#antigravity-acp-profiles">设置指南</a></li></ul><p><strong>改进与修复</strong></p><ul><li><strong>扩展 ACP 会话扫描范围。</strong> Pulse 会检查 OpenClaw 和 TriliumNext 的本机会话目录，使用 Paperclip 本地 Runner 时可添加 <code>acpx</code> 文件夹。<a href="https://github.com/qunqin24/Pulse/blob/v1.22.0/Docs/token-spend-sources.md#antigravity-acp-profiles">支持的目录</a></li><li><strong>单色线性图标。</strong> 设置等界面采用枯白设计的 <a href="https://icons.kubai.design/zh/">Kubai Icons</a>，指针悬停时播放动效，并遵循系统的「减弱动态效果」设置。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.22.0">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.22.0/Pulse-1.22.0.zip"
+                       length="20816538"
+                       type="application/octet-stream"
+                       sparkle:edSignature="GxC2GqXE1Aw76Ln9TF1vOLwRYJ5VXwIKXpoVwitojk6lfRE6UQQq/5cUow3P492waWidyvcFXOi9Xi8oFr+iAw==" />
+        </item>
+        <item>
             <title>1.21.1</title>
             <pubDate>Tue, 15 Dec 2026 03:46:07 -0000</pubDate>
             <sparkle:version>1.21.1</sparkle:version>
