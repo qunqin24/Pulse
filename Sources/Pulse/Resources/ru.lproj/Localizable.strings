@@ -130,6 +130,7 @@
 "Usage data" = "Данные о расходе";
 "Source code" = "Исходный код";
 "Credits" = "Благодарности";
+"Line icons and hover animations by Kubai, available under the MIT License." = "Контурные значки и анимацию при наведении создал Kubai. Они доступны по лицензии MIT.";
 "Provider marks from github.com/lobehub/lobe-icons." = "Логотипы сервисов — из github.com/lobehub/lobe-icons.";
 
 "Language" = "Язык";
@@ -1396,3 +1397,13 @@
 "Started at %@ used" = "В начале использовано %@";
 "From %@ left to %@ left." = "Остаток: от %@ до %@.";
 "From %@ used to %@ used." = "Использовано: от %@ до %@.";
+
+/* Antigravity ACP */
+"Antigravity ACP folders" = "Папки сеансов Antigravity ACP";
+"Add missing sessions here. ACP usage counts toward Antigravity CLI." = "Добавьте папку с недостающими сеансами. Расход ACP учитывается в Antigravity CLI.";
+"Add Folder…" = "Добавить папку…";
+"Stop scanning this folder. Files on disk and previously recorded usage are kept." = "Прекратить сканирование папки. Файлы и история расхода сохранятся.";
+"Choose a conversations folder, its parent, or a folder containing separate chats. For Paperclip, choose acpx." = "Выберите папку conversations, её родительскую папку или папку с каталогами отдельных чатов. Для Paperclip выберите acpx.";
+"No conversations folder found. Choose a folder with local Antigravity sessions." = "Папка conversations не найдена. Выберите папку с локальными сеансами Antigravity.";
+"This folder is already on the list." = "Эта папка уже есть в списке.";
+"Pulse couldn’t read or save the folder list." = "Pulse не удалось прочитать или сохранить список папок.";

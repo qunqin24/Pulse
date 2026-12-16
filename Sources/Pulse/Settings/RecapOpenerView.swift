@@ -310,8 +310,7 @@ struct RecapOpenerView: View {
                     .foregroundStyle(Color(recap: 0x55554F))
                     .lineLimit(2)
                 Spacer(minLength: 16)
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 32, weight: .regular))
+                PulseIcon(symbol: .arrowRight, size: 32)
             }
             .padding(.top, 22)
         }

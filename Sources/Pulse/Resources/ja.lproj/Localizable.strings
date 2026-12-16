@@ -130,6 +130,7 @@
 "Usage data" = "使用量データ";
 "Source code" = "ソースコード";
 "Credits" = "クレジット";
+"Line icons and hover animations by Kubai, available under the MIT License." = "線画アイコンとホバー時のアニメーションは Kubai 氏の作品です。MIT ライセンスで提供されています。";
 "Provider marks from github.com/lobehub/lobe-icons." = "プロバイダのマークは github.com/lobehub/lobe-icons より。";
 
 "Language" = "言語";
@@ -1396,3 +1397,13 @@
 "Started at %@ used" = "開始時 %@ 使用";
 "From %@ left to %@ left." = "残り %@ から残り %@ まで。";
 "From %@ used to %@ used." = "%@ 使用から %@ 使用まで。";
+
+/* Antigravity ACP */
+"Antigravity ACP folders" = "Antigravity ACP のセッションフォルダ";
+"Add missing sessions here. ACP usage counts toward Antigravity CLI." = "自動検出されなかったセッションのフォルダを追加できます。ACP の使用量は Antigravity CLI に集計されます。";
+"Add Folder…" = "フォルダを追加…";
+"Stop scanning this folder. Files on disk and previously recorded usage are kept." = "このフォルダのスキャンを停止します。ファイルと記録済みの使用量は残ります。";
+"Choose a conversations folder, its parent, or a folder containing separate chats. For Paperclip, choose acpx." = "conversations フォルダ、その親フォルダ、またはチャットごとのフォルダをまとめた場所を選択してください。Paperclip では acpx を選択します。";
+"No conversations folder found. Choose a folder with local Antigravity sessions." = "conversations フォルダが見つかりません。この Mac にある Antigravity セッションの保存先を選択してください。";
+"This folder is already on the list." = "このフォルダはすでに追加されています。";
+"Pulse couldn’t read or save the folder list." = "フォルダの一覧を読み込むか保存することができませんでした。";

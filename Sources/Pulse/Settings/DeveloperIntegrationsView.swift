@@ -17,7 +17,7 @@ struct DeveloperIntegrationsView: View {
                 SettingsRow(
                     "Pulse --json",
                     subtitle: String.localized("Prints Pulse's saved readings without fetching or opening credentials."),
-                    symbol: "curlybraces"
+                    symbol: .braces
                 ) {
                     Button(String.localized("Copy command")) { copy(Self.quote(executable) + " --json") }
                 }
@@ -25,12 +25,12 @@ struct DeveloperIntegrationsView: View {
                 SettingsRow(
                     String.localized("Developer kit"),
                     subtitle: String.localized("Raycast extension, tmux and shell status, and a sketchybar plugin."),
-                    symbol: "square.stack.3d.up"
+                    symbol: .layers
                 ) {
                     Button(String.localized("Export integration files…"), action: exportKit)
                 }
                 SettingsRowDivider()
-                SettingsRow(String.localized("Installation guide"), symbol: "book") {
+                SettingsRow(String.localized("Installation guide"), symbol: .bookOpen) {
                     Link(destination: URL(string: "https://github.com/qunqin24/Pulse/blob/main/Docs/integrations.md")!) {
                         Text(localized: "Open")
                     }
@@ -38,7 +38,7 @@ struct DeveloperIntegrationsView: View {
             }
 
             SettingsGroup(String.localized("Open an account")) {
-                SettingsRow(String.localized("Account"), symbol: "person.crop.circle") {
+                SettingsRow(String.localized("Account"), symbol: .userRound) {
                     Picker(String.localized("Account"), selection: $selectedAccount) {
                         ForEach(settings.orderedAccounts) { account in
                             Text(settings.label(for: account)).tag(account)
@@ -51,14 +51,14 @@ struct DeveloperIntegrationsView: View {
                 SettingsRow(
                     String.localized("Account link"),
                     subtitle: String.localized("Opens this account's settings in the installed Pulse app."),
-                    symbol: "link"
+                    symbol: .link
                 ) {
                     Button(String.localized("Copy link")) {
                         copy(PulseLink.account(selectedAccount).url.absoluteString)
                     }
                 }
                 SettingsRowDivider()
-                SettingsRow(String.localized("Open from terminal"), symbol: "terminal") {
+                SettingsRow(String.localized("Open from terminal"), symbol: .terminal) {
                     Button(String.localized("Copy command")) {
                         copy("open " + Self.quote(PulseLink.account(selectedAccount).url.absoluteString))
                     }

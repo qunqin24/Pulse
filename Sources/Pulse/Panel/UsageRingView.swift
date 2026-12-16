@@ -390,9 +390,8 @@ struct LobeIconView: View {
                     .renderingMode(image.isTemplate ? .template : .original)
                     .scaledToFit()
             } else {
-                Image(systemName: "questionmark")
-                    .resizable()
-                    .scaledToFit()
+                PulseIcon(symbol: .questionMark, size: size)
+                    .allowsHitTesting(false)
                     .opacity(0.5)
             }
         }

@@ -64,6 +64,8 @@ The standard — no script checks any of this, it is a read-through job, done on
 
 ## Resources
 
+Interface icons use [KubaiIcons](https://github.com/kubai087/kubai-icons-swift) through `App/PulseIcon.swift`. Use `PulseIcon` with a typed `PulseSymbol` for settings rows and compact controls. The monochrome outline follows the current appearance and plays on hover. AppKit menu items use static templates. Keep the package resource bundle and MIT notice in the packaged app.
+
 `Sources/Pulse/Resources` holds provider marks as SVG (Lobe Icons, monochrome). `LobeIconView` / `LobeIconStore` loads them via `Bundle.module` as **template images with no colour of their own**. `width="1em"` makes `NSImage` report 1×1; the store assigns an explicit size.
 
 The package resource bundle must land in `Contents/Resources` in a real app (`Bundle.module` looks through `Bundle.main.resourceURL`). Leave it out and the app runs, silently in English, with no marks. [releasing.md](releasing.md).

@@ -69,22 +69,22 @@ enum CardPart: String, CaseIterable, Sendable {
         }
     }
 
-    var symbol: String {
+    var symbol: PulseSymbol {
         switch self {
-        case .plan: "creditcard"
-        case .updated: "clock"
-        case .forecast: "chart.line.uptrend.xyaxis"
-        case .usageCurve: "chart.xyaxis.line"
-        case .value: "dollarsign.circle"
-        case .amounts: "number"
-        case .productShare: "rectangle.split.3x1"
-        case .figures: "calendar"
-        case .chart: "chart.bar"
-        case .topModel: "cpu"
-        case .cacheHitRate: "arrow.triangle.2.circlepath"
-        case .promptCache: "timer"
-        case .lastStep: "speedometer"
-        case .resetCredits: "arrow.counterclockwise.circle"
+        case .plan: .creditCard
+        case .updated: .clock
+        case .forecast: .chartArea
+        case .usageCurve: .chartLine
+        case .value: .currencyDollar
+        case .amounts: .hash
+        case .productShare: .columns
+        case .figures: .calendar
+        case .chart: .chartBar
+        case .topModel: .cpu
+        case .cacheHitRate: .sync
+        case .promptCache: .timer
+        case .lastStep: .gauge
+        case .resetCredits: .history
         }
     }
 

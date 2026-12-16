@@ -33,43 +33,6 @@ import Foundation
 /// **aggregate**, because a session anchor is not the moment of the turn. A
 /// file modification date is never used.
 enum AntigravityCLIReader {
-    /// ACP hosts can pass `agy acp --gemini-dir <profile> --app-data-dir <name>`.
-    /// Only inspect known profile locations and directories linked by the user.
-    /// Do not walk a host's state tree or open its settings or logs.
-    private static func acpDirectories(home: URL, root: URL, environment: [String: String]) -> [URL] {
-        func children(_ directory: URL) -> [URL] {
-            (try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
-            )) ?? []
-        }
-
-        var directories = [root.appending(path: "antigravity-acp")]
-        if let profile = DatabaseReaderSupport.environment("GEMINI_HOME", environment) {
-            directories.append(DatabaseReaderSupport.directory(profile).appending(path: "antigravity-acp"))
-        }
-
-        // T3 Code keys each profile by the SHA-256 of its provider instance id.
-        let t3 = DatabaseReaderSupport.environment("T3CODE_HOME", environment)
-            .map(DatabaseReaderSupport.directory) ?? home.appending(path: ".t3")
-        for state in ["userdata", "dev"] {
-            let profiles = t3.appending(path: "\(state)/providers/antigravity")
-            for profile in children(profiles) {
-                let key = profile.lastPathComponent
-                guard key.count == 64, key.allSatisfy(\.isHexDigit) else { continue }
-                directories.append(profile.appending(path: "antigravity-acp"))
-            }
-        }
-
-        let linked = CapturedUsageReaders.importRoot(home: home, client: "antigravity-cli")
-        directories += children(linked)
-        return directories.filter { directory in
-            var folder: ObjCBool = false
-            return FileManager.default.fileExists(
-                atPath: directory.appending(path: "conversations").path, isDirectory: &folder
-            ) && folder.boolValue
-        }.sorted { $0.path < $1.path }
-    }
-
     static func inputs(client: String, home: URL, environment: [String: String]) -> [URL] {
         let root: URL
         if let value = DatabaseReaderSupport.environment("GEMINI_CLI_HOME", environment) {
@@ -84,7 +47,7 @@ enum AntigravityCLIReader {
             directories = ide
         } else {
             let cli = root.appending(path: "antigravity-cli", directoryHint: .isDirectory)
-            let extra = acpDirectories(home: home, root: root, environment: environment)
+            let extra = AntigravityFolders.discover(home: home, root: root, environment: environment)
             directories = [cli]
             if !extra.isEmpty {
                 // A link to an IDE store must never move its usage into the CLI.

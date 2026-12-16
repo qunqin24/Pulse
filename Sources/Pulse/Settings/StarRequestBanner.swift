@@ -11,9 +11,7 @@ struct StarRequestBanner: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "star.fill")
-                .font(.system(size: 15))
-                .foregroundStyle(.yellow)
+            PulseIcon(symbol: .star, size: 20)
                 .accessibilityHidden(true)
 
             Text(localized: "You have used Pulse for two weeks. If it has been useful, a star on GitHub helps others find it.")
@@ -27,9 +25,7 @@ struct StarRequestBanner: View {
             }
 
             Button(action: dismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                PulseIcon(symbol: .x, size: 13, color: .secondary)
             }
             .buttonStyle(.borderless)
             .help(String.localized("Close"))

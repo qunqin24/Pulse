@@ -130,6 +130,7 @@
 "Usage data" = "用量数据";
 "Source code" = "源代码";
 "Credits" = "致谢";
+"Line icons and hover animations by Kubai, available under the MIT License." = "界面中的线性图标和悬停动效由枯白（Kubai）设计，采用 MIT 许可证。";
 "Provider marks from github.com/lobehub/lobe-icons." = "服务商图标来自 github.com/lobehub/lobe-icons。";
 
 "Language" = "语言";
@@ -1396,3 +1397,13 @@
 "Started at %@ used" = "起点已用 %@";
 "From %@ left to %@ left." = "剩余量从 %@ 到 %@。";
 "From %@ used to %@ used." = "已用量从 %@ 到 %@。";
+
+/* Antigravity ACP */
+"Antigravity ACP folders" = "Antigravity ACP 会话文件夹";
+"Add missing sessions here. ACP usage counts toward Antigravity CLI." = "在这里添加未自动识别的会话文件夹。ACP 用量计入 Antigravity CLI。";
+"Add Folder…" = "添加文件夹…";
+"Stop scanning this folder. Files on disk and previously recorded usage are kept." = "停止扫描此文件夹，保留原文件和已记录的用量。";
+"Choose a conversations folder, its parent, or a folder containing separate chats. For Paperclip, choose acpx." = "请选择 conversations 文件夹、它的上一级文件夹，或包含多个会话文件夹的目录。使用 Paperclip 时请选择 acpx 文件夹。";
+"No conversations folder found. Choose a folder with local Antigravity sessions." = "未找到 conversations 文件夹。请选择存有本机 Antigravity 会话的文件夹。";
+"This folder is already on the list." = "此文件夹已在列表中。";
+"Pulse couldn’t read or save the folder list." = "Pulse 无法读取或保存文件夹列表。";

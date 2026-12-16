@@ -26,7 +26,7 @@ struct AccountsGroup: View {
                         // The one thing someone should know before they start:
                         // whose name is on the page that opens.
                         subtitle: String.localized("Opens the provider's own sign-in page."),
-                        symbol: account.isPrimary ? "plus.circle" : "person.crop.circle"
+                        symbol: account.isPrimary ? .circlePlus : .userRound
                     ) {
                         // One sign-in at a time, and its Cancel, code and
                         // error belong to the provider it was started for:
@@ -60,7 +60,7 @@ struct AccountsGroup: View {
                             subtitle: devicePrompt.prefilled
                                 ? String.localized("Already on the page. Sign in there first if asked, then approve it.")
                                 : String.localized("Copied. Sign in there first if asked, then paste it."),
-                            symbol: "number"
+                            symbol: .hash
                         ) {
                             HStack(spacing: 10) {
                                 Text(devicePrompt.userCode)
@@ -78,7 +78,7 @@ struct AccountsGroup: View {
 
                     if let message = signIn.accountsRowError(for: account) {
                         SettingsRowDivider()
-                        SettingsRow(String.localized("Sign-in"), subtitle: message, symbol: "exclamationmark.triangle") { EmptyView() }
+                        SettingsRow(String.localized("Sign-in"), subtitle: message, symbol: .triangleAlert) { EmptyView() }
                     }
                 }
                 if !account.isPrimary {
@@ -87,7 +87,7 @@ struct AccountsGroup: View {
                     SettingsRow(
                         String.localized("Remove account"),
                         subtitle: String.localized("Forgets its login and takes it off the rail."),
-                        symbol: "trash"
+                        symbol: .trash
                     ) {
                         Button(String.localized("Remove"), role: .destructive) {
                             AccountCredentialStore.set(nil, for: account)

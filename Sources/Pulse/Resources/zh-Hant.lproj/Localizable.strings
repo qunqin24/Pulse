@@ -130,6 +130,7 @@
 "Usage data" = "用量資料";
 "Source code" = "原始碼";
 "Credits" = "致謝";
+"Line icons and hover animations by Kubai, available under the MIT License." = "介面中的線條圖示與游標移入時的動畫由枯白（Kubai）設計，採用 MIT 授權條款。";
 "Provider marks from github.com/lobehub/lobe-icons." = "服務商圖示來自 github.com/lobehub/lobe-icons。";
 
 "Language" = "語言";
@@ -1396,3 +1397,13 @@
 "Started at %@ used" = "起點已用 %@";
 "From %@ left to %@ left." = "剩餘量從 %@ 到 %@。";
 "From %@ used to %@ used." = "已用量從 %@ 到 %@。";
+
+/* Antigravity ACP */
+"Antigravity ACP folders" = "Antigravity ACP 對話資料夾";
+"Add missing sessions here. ACP usage counts toward Antigravity CLI." = "在此加入未自動找到的對話資料夾。ACP 用量會計入 Antigravity CLI。";
+"Add Folder…" = "加入資料夾…";
+"Stop scanning this folder. Files on disk and previously recorded usage are kept." = "停止掃描此資料夾，保留原始檔案與已記錄的用量。";
+"Choose a conversations folder, its parent, or a folder containing separate chats. For Paperclip, choose acpx." = "請選取 conversations 資料夾、上層資料夾或包含多個對話資料夾的目錄。使用 Paperclip 時請選取 acpx 資料夾。";
+"No conversations folder found. Choose a folder with local Antigravity sessions." = "找不到 conversations 資料夾。請選取存有本機 Antigravity 對話的資料夾。";
+"This folder is already on the list." = "此資料夾已在列表中。";
+"Pulse couldn’t read or save the folder list." = "Pulse 無法讀取或儲存資料夾列表。";

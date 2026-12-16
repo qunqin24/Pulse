@@ -20,7 +20,7 @@ struct GeneralPane: View {
                 SettingsRow(
                     String.localized("Open at login"),
                     subtitle: loginSubtitle,
-                    symbol: "power"
+                    symbol: .power
                 ) {
                     Toggle("", isOn: Binding(
                         get: {
@@ -41,7 +41,7 @@ struct GeneralPane: View {
                 SettingsRow(
                     String.localized("Show Dock icon while Settings or a recap is open"),
                     subtitle: String.localized("So these windows can be found again with the Dock or ⌘-Tab; the icon goes when they close."),
-                    symbol: "dock.rectangle"
+                    symbol: .dock
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.showsDockIconInSettings },
@@ -56,7 +56,7 @@ struct GeneralPane: View {
                 SettingsRow(
                     String.localized("Hide menu bar icon"),
                     subtitle: String.localized("Remove Pulse from the menu bar; use the panel menu or shortcut to open settings."),
-                    symbol: "menubar.rectangle"
+                    symbol: .appWindow
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.hidesMenuBarIcon },
@@ -88,7 +88,7 @@ struct GeneralPane: View {
                 SettingsRow(
                     String.localized("Show usage in the menu bar"),
                     subtitle: String.localized("A ring's mark and figure beside the icon, red past the warning line."),
-                    symbol: "percent"
+                    symbol: .badgePercent
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.showsUsageInMenuBar },
@@ -107,7 +107,7 @@ struct GeneralPane: View {
                     SettingsRow(
                         String.localized("Menu bar shows"),
                         subtitle: String.localized("An account switched off falls back to the fullest ring."),
-                        symbol: "scope"
+                        symbol: .focus
                     ) {
                         Picker("", selection: Binding(
                             // An account taken off the rail reads as the
@@ -130,7 +130,7 @@ struct GeneralPane: View {
 
                     SettingsRowDivider()
 
-                    SettingsRow(String.localized("Menu bar style"), symbol: "paintbrush") {
+                    SettingsRow(String.localized("Menu bar style"), symbol: .paintbrush) {
                         Picker("", selection: Binding(
                             get: { settings.menuBarStyle },
                             set: { settings.menuBarStyle = $0 }
@@ -153,7 +153,7 @@ struct GeneralPane: View {
                 SettingsRow(
                     String.localized("Usage panel in the menu"),
                     subtitle: String.localized("The menu opens on an overview of every account, with a tab for each."),
-                    symbol: "list.bullet.rectangle"
+                    symbol: .listView
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.showsMenuDashboard },
@@ -172,7 +172,7 @@ struct GeneralPane: View {
                         for: .openSettings,
                         when: String.localized("Reaches this window with the menu bar icon out of sight.")
                     ),
-                    symbol: "keyboard"
+                    symbol: .keyboard
                 ) {
                     ShortcutField(shortcut: settings.openSettingsShortcut) { shortcut in
                         settings.openSettingsShortcut = shortcut
@@ -188,7 +188,7 @@ struct GeneralPane: View {
                         for: .togglePanel,
                         when: String.localized("Draws the usage rail, or takes it away.")
                     ),
-                    symbol: "keyboard"
+                    symbol: .keyboard
                 ) {
                     ShortcutField(shortcut: settings.togglePanelShortcut) { shortcut in
                         settings.togglePanelShortcut = shortcut
@@ -201,7 +201,7 @@ struct GeneralPane: View {
                 SettingsRow(
                     String.localized("Interface language"),
                     subtitle: String.localized("Takes effect right away."),
-                    symbol: "globe"
+                    symbol: .globe
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.language },

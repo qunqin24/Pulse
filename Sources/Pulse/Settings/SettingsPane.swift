@@ -62,22 +62,22 @@ enum SettingsPane: Hashable {
         }
     }
 
-    /// Only meaningful for the panes drawn with an SF Symbol; provider panes
+    /// Only meaningful for the panes drawn with a Kubai icon; provider panes
     /// use the provider's own mark instead.
-    var symbol: String {
+    var symbol: PulseSymbol {
         switch self {
-        case .appearance: "paintpalette"
-        case .rings: "circle.dashed"
-        case .placement: "rectangle.righthalf.inset.filled"
-        case .general: "slider.horizontal.3"
-        case .notifications: "bell"
-        case .network: "network"
-        case .experimental: "flask"
-        case .spend: "chart.bar"
-        case .account: "square.stack.3d.up"
-        case .about: "info.circle"
-        case .integrations: "terminal"
-        case .extensions: "puzzlepiece.extension"
+        case .appearance: .palette
+        case .rings: .circleDashed
+        case .placement: .splitView
+        case .general: .sliders
+        case .notifications: .bell
+        case .network: .network
+        case .experimental: .flask
+        case .spend: .chartBar
+        case .account: .layers
+        case .about: .info
+        case .integrations: .terminal
+        case .extensions: .puzzle
         }
     }
 
@@ -111,7 +111,11 @@ enum SettingsPane: Hashable {
             [.localized("Extensions"), .localized("Look again")]
         case .experimental:
             [.localized("Liquid docking")]
-        case .account, .spend, .about, .integrations:
+        case .spend:
+            [.localized("Read local usage records"), .localized("Usage recaps")]
+        case .account(let account) where account.provider == .antigravity && account.isPrimary:
+            [.localized("Antigravity ACP folders")]
+        case .account, .about, .integrations:
             []
         }
     }

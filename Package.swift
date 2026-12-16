@@ -14,6 +14,7 @@ let package = Package(
         .executable(name: "Pulse", targets: ["Pulse"])
     ],
     dependencies: [
+        .package(url: "https://github.com/kubai087/kubai-icons-swift", exact: "0.24.2"),
         // In-place updates. Sparkle needs its framework embedded in the app
         // bundle, which Scripts/bundle.sh does — a bare `swift run` build
         // links against it but has nowhere to put it, so the updater is
@@ -25,6 +26,7 @@ let package = Package(
             name: "Pulse",
             dependencies: [
                 .product(name: "Sparkle", package: "Sparkle"),
+                .product(name: "KubaiIcons", package: "kubai-icons-swift"),
                 "CZstd"
             ],
             path: "Sources/Pulse",

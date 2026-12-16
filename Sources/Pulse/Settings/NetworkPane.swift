@@ -24,7 +24,7 @@ struct NetworkPane: View {
                 SettingsRow(
                     String.localized("Check every"),
                     subtitle: refreshSubtitle,
-                    symbol: "arrow.clockwise"
+                    symbol: .rotateCw
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.refreshInterval },
@@ -43,7 +43,7 @@ struct NetworkPane: View {
                 SettingsRow(
                     String.localized("Proxy"),
                     subtitle: proxySubtitle,
-                    symbol: "network"
+                    symbol: .network
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.networkProxy.mode },
@@ -68,7 +68,7 @@ struct NetworkPane: View {
                 if settings.networkProxy.mode == .manual {
                     SettingsRowDivider()
 
-                    SettingsRow(String.localized("Type"), symbol: "tag") {
+                    SettingsRow(String.localized("Type"), symbol: .tag) {
                         Picker("", selection: Binding(
                             get: { settings.networkProxy.kind },
                             set: { kind in
@@ -93,7 +93,7 @@ struct NetworkPane: View {
                         subtitle: proxyHostInvalid
                             ? String.localized("Enter a host.")
                             : String.localized("The proxy server's name or address."),
-                        symbol: "server.rack"
+                        symbol: .serverRack
                     ) {
                         TextField("", text: $proxyHost, prompt: Text(verbatim: "127.0.0.1"))
                             .textFieldStyle(.roundedBorder)
@@ -109,7 +109,7 @@ struct NetworkPane: View {
                         subtitle: proxyPortInvalid
                             ? String.localized("Enter a whole number from 1 to 65535.")
                             : String.localized("A number from 1 to 65535."),
-                        symbol: "number"
+                        symbol: .hash
                     ) {
                         TextField("", text: $proxyPort, prompt: Text(verbatim: "7897"))
                             .textFieldStyle(.roundedBorder)

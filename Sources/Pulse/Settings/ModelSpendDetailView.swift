@@ -264,8 +264,7 @@ struct ModelSpendDetailView: View {
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 if sort == column {
-                    Image(systemName: ascending ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 7, weight: .bold))
+                    PulseIcon(symbol: ascending ? .chevronUp : .chevronDown, size: 10)
                 }
             }
             .font(.system(size: 10, weight: sort == column ? .semibold : .regular))

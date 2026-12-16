@@ -88,7 +88,7 @@ cp "$BUILT/Pulse" "$APP/Contents/MacOS/Pulse"
 # The package's resource bundle carries the provider marks and both .lproj
 # folders. `Bundle.module` looks in the main bundle's Resources, so this is
 # where it has to land — the app is silently English with no icons without it.
-cp -R "$BUILT/Pulse_Pulse.bundle" "$APP/Contents/Resources/"
+cp -R "$BUILT/Pulse_Pulse.bundle" "$BUILT/KubaiIcons_KubaiIcons.bundle" "$APP/Contents/Resources/"
 # The icon is an Icon Composer document, compiled the way Xcode would: an
 # Assets.car that macOS 26 draws as Liquid Glass — light, dark, clear and
 # tinted — and an AppIcon.icns that actool flattens for the systems before it.
@@ -120,7 +120,7 @@ if [ ! -f "$NOTICES" ]; then
     echo "$NOTICES is missing; the bundle would ship without its third-party licences." >&2
     exit 1
 fi
-for section in "## Lobe Icons" "## Sparkle" "## Zstandard"; do
+for section in "## Kubai Icons" "## Lobe Icons" "## Sparkle" "## Zstandard"; do
     if ! grep -qxF "$section" "$NOTICES" 2>/dev/null; then
         echo "$NOTICES has no '$section' section; the bundle would ship without that licence." >&2
         exit 1

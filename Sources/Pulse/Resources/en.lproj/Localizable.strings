@@ -130,6 +130,7 @@
 "Usage data" = "Usage data";
 "Source code" = "Source code";
 "Credits" = "Credits";
+"Line icons and hover animations by Kubai, available under the MIT License." = "Line icons and hover animations by Kubai, available under the MIT License.";
 "Provider marks from github.com/lobehub/lobe-icons." = "Provider marks from github.com/lobehub/lobe-icons.";
 
 "Language" = "Language";
@@ -1396,3 +1397,13 @@
 "Started at %@ used" = "Started at %@ used";
 "From %@ left to %@ left." = "From %@ left to %@ left.";
 "From %@ used to %@ used." = "From %@ used to %@ used.";
+
+/* Antigravity ACP */
+"Antigravity ACP folders" = "Antigravity ACP folders";
+"Add missing sessions here. ACP usage counts toward Antigravity CLI." = "Add missing sessions here. ACP usage counts toward Antigravity CLI.";
+"Add Folder…" = "Add Folder…";
+"Stop scanning this folder. Files on disk and previously recorded usage are kept." = "Stop scanning this folder. Files on disk and previously recorded usage are kept.";
+"Choose a conversations folder, its parent, or a folder containing separate chats. For Paperclip, choose acpx." = "Choose a conversations folder, its parent, or a folder containing separate chats. For Paperclip, choose acpx.";
+"No conversations folder found. Choose a folder with local Antigravity sessions." = "No conversations folder found. Choose a folder with local Antigravity sessions.";
+"This folder is already on the list." = "This folder is already on the list.";
+"Pulse couldn’t read or save the folder list." = "Pulse couldn’t read or save the folder list.";

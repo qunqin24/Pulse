@@ -26,7 +26,7 @@ struct DeepSeekConsoleGroup: View {
                     subtitle: message ?? (hasSession
                         ? String.localized("Kept. The usage history below and the detailed card read the whole account with it.")
                         : Self.hint),
-                    symbol: "globe"
+                    symbol: .globe
                 ) {
                     HStack(spacing: 8) {
                         if isReading { ProgressView().controlSize(.small) }

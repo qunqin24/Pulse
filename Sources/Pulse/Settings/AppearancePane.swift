@@ -16,7 +16,7 @@ struct AppearancePane: View {
                 SettingsRow(
                     String.localized("Size"),
                     subtitle: String.localized("Size of the rail on screen."),
-                    symbol: "textformat.size"
+                    symbol: .textSize
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.panelSize },
@@ -37,7 +37,7 @@ struct AppearancePane: View {
                 SettingsRow(
                     String.localized("Spacing"),
                     subtitle: String.localized("How much air there is between the rings."),
-                    symbol: "arrow.left.and.right"
+                    symbol: .arrowLeftRight
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.railSpacing },
@@ -58,7 +58,7 @@ struct AppearancePane: View {
                 SettingsRow(
                     String.localized("Round ends"),
                     subtitle: String.localized("The rail's ends follow the ring's own curve."),
-                    symbol: "capsule"
+                    symbol: .pill
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.usesRoundEnds },
@@ -76,7 +76,7 @@ struct AppearancePane: View {
                 SettingsRow(
                     String.localized("Progress bars"),
                     subtitle: String.localized("How limit bars are drawn on the card and in the menu."),
-                    symbol: "chart.bar"
+                    symbol: .chartBar
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.usageBarStyle },
@@ -99,7 +99,7 @@ struct AppearancePane: View {
                 SettingsRow(
                     String.localized("Panel colour"),
                     subtitle: String.localized("Light suits a bright screen. Not available with Liquid Glass."),
-                    symbol: "paintpalette"
+                    symbol: .palette
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.usesLightPanel },
@@ -119,7 +119,7 @@ struct AppearancePane: View {
                 SettingsRow(
                     String.localized("Liquid Glass"),
                     subtitle: glassSubtitle,
-                    symbol: "drop"
+                    symbol: .droplet
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.usesGlass },
@@ -138,7 +138,7 @@ struct AppearancePane: View {
                     SettingsRow(
                         String.localized("Transparency"),
                         subtitle: String.localized("Clearer to the right; the text turns black, which is hard to read over dark windows."),
-                        symbol: "circle.lefthalf.filled"
+                        symbol: .appearance
                     ) {
                         Slider(
                             value: Binding(
@@ -158,7 +158,7 @@ struct AppearancePane: View {
                 SettingsRow(
                     String.localized("Ring activity animation"),
                     subtitle: String.localized("The turning mark for a working CLI or a reading being fetched. Off leaves the ring still."),
-                    symbol: "circle.dashed"
+                    symbol: .loader
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.animatesRingActivity },

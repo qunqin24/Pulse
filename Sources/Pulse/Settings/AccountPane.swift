@@ -12,6 +12,7 @@ struct AccountPane: View {
     let navigation: SettingsNavigation
     let history: AccountHistoryModel
     let flows: AccountFlows
+    let requestSpendRescan: @MainActor () -> Void
     /// For the connection card, which scrolls itself into view when a remedy
     /// names one of its fields.
     let scroll: ScrollViewProxy
@@ -102,11 +103,11 @@ struct AccountPane: View {
             // OpenCode Go's request log is behind the console's session, a
             // second credential beside the key.
             if provider == .openCodeGo, account.isPrimary, settings.isEnabled(account) {
-                OpenCodeConsoleGroup(store: store, settings: settings) { history.consoleRevision += 1 }
+                OpenCodeConsoleGroup(store: store, settings: settings) { history.sourceRevision += 1 }
             }
             // DeepSeek's usage is behind its console's sign-in in the same way.
             if provider == .deepSeek, account.isPrimary, settings.isEnabled(account) {
-                DeepSeekConsoleGroup(store: store, settings: settings) { history.consoleRevision += 1 }
+                DeepSeekConsoleGroup(store: store, settings: settings) { history.sourceRevision += 1 }
             }
 
             // Qoder keeps no history on this Mac; the account's own records
@@ -135,6 +136,15 @@ struct AccountPane: View {
                     account: account, history: history, settings: settings,
                     openTokenSpend: { navigation.open(.spend) }
                 )
+
+                if provider == .antigravity, settings.readsTokenSpend {
+                    SettingsGroup {
+                        AntigravityFolderRows {
+                            history.sourceRevision += 1
+                            requestSpendRescan()
+                        }
+                    }
+                }
             }
         }
         .onChange(of: "\(account.id)|\(settings.isEnabled(account))", initial: true) { _, _ in

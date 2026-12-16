@@ -24,7 +24,7 @@ struct AccountHistoryGroup: View {
                 SettingsRow(
                     String.localized("Token spend reading is off"),
                     subtitle: String.localized("From this Mac's usage records."),
-                    symbol: "arrow.up.right.square"
+                    symbol: .externalLink
                 ) {
                     Button(String.localized("Open Token spend"), action: openTokenSpend)
                 }

@@ -73,9 +73,7 @@ struct ConnectionDiagnosticsView: View {
     }
 
     private var chevron: some View {
-        Image(systemName: "chevron.right")
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.tertiary)
+        PulseIcon(symbol: .chevronRight, size: 13, color: .secondary.opacity(0.55))
             .rotationEffect(.degrees(expanded ? 90 : 0))
     }
 

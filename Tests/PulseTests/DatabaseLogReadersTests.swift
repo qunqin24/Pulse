@@ -616,6 +616,19 @@ struct DatabaseLogReadersTests {
         #expect(record.isPartial)
     }
 
+    private static func acpStore(_ directory: URL, _ id: String, _ model: String) throws {
+        let trajectory = Self.fieldLength(2, Self.timestampBytes(seconds: 1_789_372_800))
+        let usage = Self.fieldVarint(2, 100) + Self.fieldString(11, "response")
+        let generation = Self.fieldLength(1, Self.fieldString(19, model) + Self.fieldLength(4, usage))
+        try Self.sqlite(at: directory.appending(path: "conversations/\(id).db"), [
+            "CREATE TABLE trajectory_metadata_blob (data BLOB)",
+            "CREATE TABLE gen_metadata (idx INTEGER, data BLOB)",
+            "CREATE TABLE steps (metadata BLOB, step_type INTEGER)",
+            "INSERT INTO trajectory_metadata_blob VALUES (\(Self.hex(trajectory)))",
+            "INSERT INTO gen_metadata VALUES (0, \(Self.hex(generation)))",
+        ])
+    }
+
     @Test("Private ACP conversations join the CLI ledger and invalidate its cache (#140)")
     func antigravityACP() throws {
         let home = try Self.temporary("acp")
@@ -623,26 +636,14 @@ struct DatabaseLogReadersTests {
         let cli = home.appending(path: ".gemini/antigravity-cli")
         let profile = String(repeating: "a", count: 64)
         let acp = home.appending(path: ".t3/userdata/providers/antigravity/\(profile)/antigravity-acp")
-        func store(_ directory: URL, _ id: String, _ model: String) throws {
-            let trajectory = Self.fieldLength(2, Self.timestampBytes(seconds: 1_789_372_800))
-            let usage = Self.fieldVarint(2, 100) + Self.fieldString(11, "response")
-            let generation = Self.fieldLength(1, Self.fieldString(19, model) + Self.fieldLength(4, usage))
-            try Self.sqlite(at: directory.appending(path: "conversations/\(id).db"), [
-                "CREATE TABLE trajectory_metadata_blob (data BLOB)",
-                "CREATE TABLE gen_metadata (idx INTEGER, data BLOB)",
-                "CREATE TABLE steps (metadata BLOB, step_type INTEGER)",
-                "INSERT INTO trajectory_metadata_blob VALUES (\(Self.hex(trajectory)))",
-                "INSERT INTO gen_metadata VALUES (0, \(Self.hex(generation)))",
-            ])
-        }
         func roots() -> [URL] { SpendAgent.antigravityCLI.stores(home: home, environment: [:]) }
-        try store(cli, "old", "gemini-3.8-flash-n")
+        try Self.acpStore(cli, "old", "gemini-3.8-flash-n")
         let before = AgentCache.sourceFingerprint(of: roots())
-        try store(acp, "new", "gemini-4-neon")
+        try Self.acpStore(acp, "new", "gemini-4-neon")
         let after = AgentCache.sourceFingerprint(of: roots())
         #expect(before != after)
-        try store(acp, "old", "gemini-3.8-flash-n")
-        try store(home.appending(path: ".gemini/antigravity-acp"), "another", "gemini-4-hydrogen")
+        try Self.acpStore(acp, "old", "gemini-3.8-flash-n")
+        try Self.acpStore(home.appending(path: ".gemini/antigravity-acp"), "another", "gemini-4-hydrogen")
         let beforeTitle = AgentCache.sourceFingerprint(of: roots())
         try Self.write("title:\"ACP session\"", to: acp.appending(path: "annotations/new.pbtxt"))
         #expect(beforeTitle != AgentCache.sourceFingerprint(of: roots()))
@@ -653,6 +654,128 @@ struct DatabaseLogReadersTests {
         #expect(ledger.sessions.reduce(0) { $0 + $1.tokens } == 300)
         #expect(ledger.sessions.contains { $0.title == "ACP session" })
         #expect(SpendAgent.antigravityIDE.stores(home: home, environment: [:]).isEmpty)
+    }
+
+    @Test("Orca and a linked ACP parent discover new slots on the next scan (#141)")
+    func antigravitySlots() async throws {
+        let home = try Self.temporary("acp-slots")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let orca = home.appending(path: "Library/Application Support/orca/agy-sessions")
+        let custom = home.appending(path: "Other Host/Chats")
+        let imports = home.appending(path: "Library/Application Support/Pulse/UsageImports/antigravity-cli")
+        let cli = home.appending(path: ".gemini/antigravity-cli")
+        let manager = FileManager.default
+        try manager.createDirectory(at: imports, withIntermediateDirectories: true)
+        let reader = AgentLedgers(home: home, environment: [:], cacheDirectory: home, prices: { [:] })
+
+        let first = orca.appending(path: "first")
+        try Self.acpStore(first, "a", "gemini-4-neon")
+        try Self.write("title:\"Orca chat\"", to: first.appending(path: "annotations/a.pbtxt"))
+        let initial = try #require(try await reader.scan().ledgers[.antigravityCLI])
+        #expect(initial.allTime.tokens == 100)
+        #expect(initial.sessions.first?.title == "Orca chat")
+
+        // The same conversation can be present in the source during migration.
+        try Self.acpStore(cli, "a", "gemini-4-neon")
+        try Self.acpStore(orca.appending(path: "second"), "b", "gemini-4-hydrogen")
+        try Self.acpStore(custom.appending(path: "slot 1"), "c", "gemini-4-neon")
+        try Self.acpStore(custom.appending(path: "nested/too-deep"), "ignored", "unused")
+        try Self.acpStore(orca.appending(path: "other/too-deep"), "hidden", "unused")
+        try Self.write("not a folder", to: orca.appending(path: "invalid/conversations"))
+        for (name, target) in [("custom", custom), ("duplicate", orca), ("direct", first)] {
+            try manager.createSymbolicLink(at: imports.appending(path: name), withDestinationURL: target)
+        }
+        let second = try #require(try await reader.scan().ledgers[.antigravityCLI])
+        #expect(second.sessions.count == 3)
+        #expect(second.allTime.tokens == 300)
+        let roots = SpendAgent.antigravityCLI.stores(home: home, environment: [:])
+        #expect(roots.filter { $0.lastPathComponent == "conversations" }.count == 4)
+        #expect(SpendAgent.antigravityIDE.stores(home: home, environment: [:]).isEmpty)
+
+        try Self.acpStore(custom.appending(path: "slot 2"), "d", "gemini-4-hydrogen")
+        try manager.removeItem(at: cli)
+        let refreshed = try #require(try await reader.scan(refresh: true).ledgers[.antigravityCLI])
+        #expect(refreshed.allTime.tokens == 400)
+        #expect(refreshed.sessions.count == 4)
+    }
+
+    @Test("OpenClaw, Trilium and standalone ACP profiles use the CLI reader without scanning other host data")
+    func hostProfiles() throws {
+        let home = try Self.temporary("acp-hosts")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let claw = "acpx/agy-contained/gemini/antigravity-cli"
+        let trilium = "antigravity-agent/home/antigravity-acp"
+        let paths = [
+            ".openclaw/\(claw)", "trilium-data/\(trilium)", "Library/Application Support/trilium-data/\(trilium)",
+            ".gemini/antigravity-acp", "custom claw/\(claw)", "notes/\(trilium)", "standalone/antigravity-acp",
+            ".openclaw-dev/\(claw)", ".openclaw/other", "unrelated/antigravity-acp",
+        ]
+        for (index, path) in paths.enumerated() {
+            try Self.acpStore(home.appending(path: path), "id-\(index)", "model-\(index)")
+        }
+        func models(_ environment: [String: String]) -> Set<String> {
+            let roots = SpendAgent.antigravityCLI.stores(home: home, environment: environment)
+            return Set(AntigravityCLIReader.records(roots: roots).map(\.model))
+        }
+        #expect(models([:]) == ["model-0", "model-1", "model-2", "model-3"])
+        #expect(models(["OPENCLAW_PROFILE": "dev"]) == ["model-7", "model-1", "model-2", "model-3"])
+        #expect(models([
+            "OPENCLAW_STATE_DIR": home.appending(path: "custom claw").path,
+            "TRILIUM_DATA_DIR": "~/notes", "GEMINI_HOME": home.appending(path: "standalone").path,
+        ]) == ["model-3", "model-4", "model-5", "model-6"])
+        #expect(SpendAgent.antigravityIDE.stores(home: home, environment: [:]).isEmpty)
+    }
+
+    @Test("Paperclip's configured state and selected acpx folder share a single set of conversation databases")
+    func paperclipACP() async throws {
+        let home = try Self.temporary("paperclip")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let state = home.appending(path: "Runner State")
+        let acpx = state.appending(path: "acpx")
+        let prefix = "antigravity-home/antigravity-acp"
+        try Self.acpStore(acpx.appending(path: "chat-001/\(prefix)"), "a", "gemini")
+        try Self.acpStore(acpx.appending(path: "chat-002/\(prefix)"), "b", "gemini")
+        try Self.acpStore(acpx.appending(path: "chat-003/another-home"), "other", "unused")
+        let environment = ["PAPERCLIP_RUNNER_HARNESS_STATE_DIR": state.path]
+        let agent = SpendAgent.antigravityCLI
+        #expect(agent.stores(home: home, environment: [:]).isEmpty)
+        #expect(agent.stores(home: home, environment: environment).count == 2)
+        let store = AntigravityFolderStore(home: home)
+        _ = try await store.folders(.add(acpx))
+        #expect(agent.stores(home: home, environment: environment).count == 2)
+        let ledger = AgentLedgers.read(agent, prices: [:], home: home, environment: [:]).ledger
+        #expect(ledger.allTime.tokens == 200)
+    }
+
+    @Test("Folder selection survives reopening, rejects aliases and removes only the saved path")
+    func selectedFolders() async throws {
+        let home = try Self.temporary("selected")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let profile = home.appending(path: "Custom profile")
+        let parent = home.appending(path: "Other chats")
+        let conversations = profile.appending(path: "conversations")
+        try Self.acpStore(profile, "first", "gemini")
+        try Self.acpStore(parent.appending(path: "one"), "other", "gemini")
+        let store = AntigravityFolderStore(home: home)
+        let first = try await store.folders(.add(conversations))
+        #expect(first.map(\.path) == [profile.resolvingSymlinksInPath().path])
+        let alias = home.appending(path: "alias")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: profile)
+        await #expect(throws: AntigravityFolderStore.Failure.duplicate) { try await store.folders(.add(alias)) }
+        await #expect(throws: AntigravityFolderStore.Failure.noProfiles) {
+            try await store.folders(.add(home.appending(path: "missing")))
+        }
+        _ = try await store.folders(.add(parent))
+        let reopened = AntigravityFolderStore(home: home)
+        let paths = try await reopened.folders()
+        #expect(paths.count == 2)
+        let agent = SpendAgent.antigravityCLI
+        #expect(agent.stores(home: home, environment: [:]).count == 2)
+        _ = try await reopened.folders(.remove(paths[0]))
+        #expect(agent.stores(home: home, environment: [:]).count == 1)
+        #expect(FileManager.default.fileExists(atPath: conversations.appending(path: "first.db").path))
+        try Self.acpStore(parent.appending(path: "two"), "second", "gemini")
+        #expect(agent.stores(home: home, environment: [:]).count == 2)
     }
 
     @Test("Custom ACP folders work alone, and aliases never duplicate CLI or IDE usage")

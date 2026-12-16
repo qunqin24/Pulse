@@ -251,10 +251,7 @@ extension MenuBarReading {
     @MainActor
     static func markImage(for account: AccountKey, size: CGFloat, icons: ExtensionIcons? = nil) -> NSImage? {
         guard let source = icons?.image(for: account) ?? LobeIconStore.image(for: account.provider) else {
-            let fallback = NSImage(systemSymbolName: "chart.pie.fill", accessibilityDescription: nil)
-            fallback?.size = NSSize(width: size, height: size)
-            fallback?.isTemplate = true
-            return fallback
+            return PulseIcon.template(.chartPie, size: size)
         }
         let mark = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             let scale = min(rect.width / source.size.width, rect.height / source.size.height)

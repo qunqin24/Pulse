@@ -55,7 +55,7 @@ struct ModelPriceGroup: View {
                 String.localized("Per million tokens"),
                 subtitle: (userPrice ?? defaultRate.map { CustomModelPrice($0.price) })
                     .map { "\(Self.rates($0))\n\(source)" } ?? source,
-                symbol: "dollarsign.circle"
+                symbol: .currencyDollar
             ) {
                 HStack(spacing: 8) {
                     if !editing {
@@ -183,7 +183,7 @@ struct CustomPricesGroup: View {
                 SettingsGroup(String.localized("Prices you set")) {
                     ForEach(Array(custom.keys.sorted().enumerated()), id: \.element) { index, id in
                         if index > 0 { SettingsRowDivider() }
-                        SettingsRow(id, subtitle: custom[id].map(ModelPriceGroup.rates), symbol: "dollarsign.circle") {
+                        SettingsRow(id, subtitle: custom[id].map(ModelPriceGroup.rates), symbol: .currencyDollar) {
                             Button(String.localized("Restore default")) {
                                 CustomModelPrices.set(nil, for: [id])
                                 custom = CustomModelPrices.load()

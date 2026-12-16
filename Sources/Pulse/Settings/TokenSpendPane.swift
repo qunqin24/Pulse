@@ -17,7 +17,7 @@ struct TokenSpendPane: View {
                 SettingsRow(
                     String.localized("Read local usage records"),
                     subtitle: String.localized("When enabled, scans local records and exports."),
-                    symbol: "doc.text.magnifyingglass"
+                    symbol: .fileSearch
                 ) {
                     Toggle(String.localized("Read local usage records"), isOn: Binding(
                         get: { settings.readsTokenSpend },
@@ -28,7 +28,7 @@ struct TokenSpendPane: View {
                 }
                 if settings.readsTokenSpend, model.isScanningSpend, let progress = model.spendProgress {
                     SettingsRowDivider()
-                    SettingsRow(String.localized("Reading \(progress.agent.displayName)…"), symbol: "hourglass") {
+                    SettingsRow(String.localized("Reading \(progress.agent.displayName)…"), symbol: .hourglass) {
                         Text(verbatim: "\(progress.index + 1)/\(progress.total)")
                             .monospacedDigit()
                     }
@@ -38,7 +38,7 @@ struct TokenSpendPane: View {
                     SettingsRow(
                         String.localized("Usage recaps"),
                         subtitle: String.localized("Shareable cards for a day, a week, a month or a year, from this Mac's records."),
-                        symbol: "rectangle.stack"
+                        symbol: .layers
                     ) {
                         // One way in. The window switches between day, week,
                         // month and year itself; a button for each period
@@ -80,7 +80,10 @@ struct TokenSpendPane: View {
         }
         // A model opened under one agent means nothing under another,
         // so changing the agent drops back out of the model.
-        .onChange(of: model.spendFocus) { _, _ in model.selectedModel = nil }
+        .onChange(of: model.spendFocus) { _, agent in
+            model.selectedModel = nil
+            if agent != nil { scroll.scrollTo("agentHeader", anchor: .top) }
+        }
         .onChange(of: model.selectedModel) { old, new in
             // Entering the detail drops the reader to the top, or they
             // land in the middle of it when the model row was well down

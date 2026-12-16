@@ -7,6 +7,32 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.22.0
+
+**中文**
+
+**新功能**
+
+- **自动发现 Orca 会话。** 在「Token 消耗」中点「重新扫描」，即可在 Antigravity CLI 下查看 Orca 保存的本机 ACP 会话用量，迁移时重复的回复只计一次。[#141](https://github.com/qunqin24/Pulse/issues/141)
+- **自定义 Antigravity ACP 会话文件夹。** 开启「读取本机用量记录」后，可在「设置 → Antigravity」或「Token 消耗」的 Antigravity IDE、CLI 详情页添加会话文件夹或多个会话共用的父目录。[设置指南](https://github.com/qunqin24/Pulse/blob/v1.22.0/Docs/token-spend-sources.md#antigravity-acp-profiles)
+
+**改进与修复**
+
+- **扩展 ACP 会话扫描范围。** Pulse 会检查 OpenClaw 和 TriliumNext 的本机会话目录，使用 Paperclip 本地 Runner 时可添加 `acpx` 文件夹。[支持的目录](https://github.com/qunqin24/Pulse/blob/v1.22.0/Docs/token-spend-sources.md#antigravity-acp-profiles)
+- **单色线性图标。** 设置等界面采用枯白设计的 [Kubai Icons](https://icons.kubai.design/zh/)，指针悬停时播放动效，并遵循系统的「减弱动态效果」设置。
+
+**English**
+
+**New**
+
+- **Orca session discovery.** Click Rescan in Token spend to see local Orca ACP sessions under Antigravity CLI. Pulse counts replies copied during migration only once. [#141](https://github.com/qunqin24/Pulse/issues/141)
+- **Custom Antigravity ACP folders.** With Read local usage records on, add a session folder or a parent folder for multiple chats in Settings → Antigravity or from the Antigravity IDE or CLI details in Token spend. [Setup guide](https://github.com/qunqin24/Pulse/blob/v1.22.0/Docs/token-spend-sources.md#antigravity-acp-profiles)
+
+**Improvements and fixes**
+
+- **More local ACP sources.** Pulse checks OpenClaw and TriliumNext session folders and lets you add the `acpx` folder of a local Paperclip Runner. [Supported folders](https://github.com/qunqin24/Pulse/blob/v1.22.0/Docs/token-spend-sources.md#antigravity-acp-profiles)
+- **Monochrome line icons.** Settings and other controls now use [Kubai Icons](https://icons.kubai.design/) with hover animations that respect Reduce Motion.
+
 ## 1.21.1
 
 **中文**

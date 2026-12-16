@@ -21,7 +21,7 @@ struct GatewayAccountsGroup: View {
                 SettingsRow(
                     String.localized("Add another account"),
                     subtitle: String.localized("Another gateway with its own address, key and name."),
-                    symbol: "plus.circle"
+                    symbol: .circlePlus
                 ) {
                     Button(String.localized("Add")) {
                         guard let added = settings.addGatewayAccount(account.provider) else { return }
@@ -32,7 +32,7 @@ struct GatewayAccountsGroup: View {
                 SettingsRow(
                     String.localized("Remove account"),
                     subtitle: String.localized("Forgets its address and key and takes it off the rail."),
-                    symbol: "trash"
+                    symbol: .trash
                 ) {
                     Button(String.localized("Remove"), role: .destructive) {
                         guard settings.removeGatewayAccount(account) else { return }

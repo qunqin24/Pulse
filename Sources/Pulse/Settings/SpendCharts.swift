@@ -503,7 +503,7 @@ struct SpendPageFooter: View {
             Button {
                 page = max(current - 1, 0)
             } label: {
-                Label(String.localized("Previous page"), systemImage: "chevron.left")
+                Label { Text(localized: "Previous page") } icon: { PulseIcon(symbol: .chevronLeft) }
                     .labelStyle(.iconOnly)
             }
             .disabled(current == 0)
@@ -511,7 +511,7 @@ struct SpendPageFooter: View {
             Button {
                 page = min(current + 1, pages - 1)
             } label: {
-                Label(String.localized("Next page"), systemImage: "chevron.right")
+                Label { Text(localized: "Next page") } icon: { PulseIcon(symbol: .chevronRight) }
                     .labelStyle(.iconOnly)
             }
             .disabled(current >= pages - 1)

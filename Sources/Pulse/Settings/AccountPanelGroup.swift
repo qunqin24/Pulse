@@ -12,7 +12,7 @@ struct AccountPanelGroup: View {
 
     var body: some View {
         SettingsGroup(String.localized("Panel")) {
-            SettingsRow(String.localized("Show in panel"), symbol: "eye") {
+            SettingsRow(String.localized("Show in panel"), symbol: .eye) {
                 Toggle("", isOn: Binding(
                     get: { settings.isEnabled(account) },
                     set: { settings.setEnabled($0, for: account) }
@@ -29,7 +29,7 @@ struct AccountPanelGroup: View {
             if provider != .pulseExtension {
                 SettingsRowDivider()
 
-                SettingsRow(String.localized("Name"), symbol: "tag") {
+                SettingsRow(String.localized("Name"), symbol: .tag) {
                     TextField("", text: Binding(
                         get: { settings.givenName(for: account) },
                         set: { settings.rename(account, to: $0) }
@@ -72,7 +72,7 @@ struct AccountPanelGroup: View {
                 SettingsRow(
                     String.localized("Show each part of the credits"),
                     subtitle: String.localized("Plan credits, a top-up pack and dedicated credits are spent separately. The total can look ample while one of them is nearly gone."),
-                    symbol: "chart.pie"
+                    symbol: .chartPie
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.qoderShowsParts },
@@ -94,7 +94,7 @@ struct AccountPanelGroup: View {
                 subtitle: settings.ringTint(for: account) == nil
                     ? String.localized("Coloured by how much is left.")
                     : String.localized("A colour of your own, whatever the usage."),
-                symbol: "paintpalette"
+                symbol: .palette
             ) {
                 Picker("", selection: Binding(
                     get: { settings.ringTint(for: account) != nil },
@@ -121,7 +121,7 @@ struct AccountPanelGroup: View {
                 SettingsRow(
                     String.localized("Colour"),
                     subtitle: chosen.hexString,
-                    symbol: "eyedropper"
+                    symbol: .pipette
                 ) {
                     ColorPicker(
                         "",
@@ -145,7 +145,7 @@ struct AccountPanelGroup: View {
             SettingsRow(
                 String.localized("Robot in the ring"),
                 subtitle: String.localized("Replaces the provider's mark and shows what this account is doing. The figures are Open Bot Avatar by Dominik Scholz."),
-                symbol: "theatermasks"
+                symbol: .bot
             ) {
                 Toggle("", isOn: Binding(
                     get: { settings.showsRobot(for: account) },
@@ -172,7 +172,7 @@ struct AccountPanelGroup: View {
             subtitle: settings.robotColour(for: account) == nil
                 ? String.localized("The provider's own colour. Where it has none, one that differs from neighbouring robots.")
                 : String.localized("A colour of your own. The ring keeps its colour."),
-            symbol: "paintpalette"
+            symbol: .palette
         ) {
             Picker("", selection: Binding(
                 get: { settings.robotColour(for: account) != nil },
@@ -195,7 +195,7 @@ struct AccountPanelGroup: View {
         if let chosen = settings.robotColour(for: account) {
             SettingsRowDivider()
 
-            SettingsRow(String.localized("Colour"), subtitle: chosen.hexString, symbol: "eyedropper") {
+            SettingsRow(String.localized("Colour"), subtitle: chosen.hexString, symbol: .pipette) {
                 ColorPicker(
                     "",
                     selection: Binding(
@@ -215,7 +215,7 @@ struct AccountPanelGroup: View {
             subtitle: settings.robotFigure(for: account) == nil
                 ? String.localized("Chosen so that neighbouring robots differ.")
                 : String.localized("Every figure shows the same states."),
-            symbol: "face.smiling"
+            symbol: .smile
         ) {
             Picker("", selection: Binding(
                 get: { settings.robotFigure(for: account) },
@@ -236,7 +236,7 @@ struct AccountPanelGroup: View {
 
         SettingsRow(
             String.localized("Material"),
-            symbol: "circle.hexagongrid"
+            symbol: .grid
         ) {
             Picker("", selection: Binding(
                 get: { settings.robotMaterial(for: account) },
@@ -264,7 +264,7 @@ struct AccountPanelGroup: View {
         return SettingsRow(
             String.localized("Ring shows"),
             subtitle: String.localized("Which limit the rail's ring tracks."),
-            symbol: "circle.dashed"
+            symbol: .loader
         ) {
             Picker("", selection: Binding(
                 get: {
@@ -295,7 +295,7 @@ struct AccountPanelGroup: View {
         SettingsRow(
             String.localized("A ring for each model group"),
             subtitle: String.localized("One ring per model group."),
-            symbol: "circle.grid.2x1"
+            symbol: .toggle
         ) {
             Toggle("", isOn: Binding(
                 get: { settings.isSplit(account) },
@@ -316,7 +316,7 @@ struct AccountPanelGroup: View {
             subtitle: shows
                 ? String.localized("Shown on the panel.")
                 : String.localized("Not shown on the panel."),
-            symbol: "circle.dashed"
+            symbol: .loader
         ) {
             Toggle("", isOn: Binding(
                 get: { shows },

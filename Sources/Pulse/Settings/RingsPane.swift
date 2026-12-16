@@ -11,7 +11,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Percentages at the side"),
                     subtitle: String.localized("The figure under each ring, docked left or right."),
-                    symbol: "sidebar.left"
+                    symbol: .sidebar
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.sideRailShowsPercentages },
@@ -27,7 +27,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Percentages across"),
                     subtitle: String.localized("When the panel lies across: docked to the top or bottom, or free."),
-                    symbol: "rectangle.split.3x1"
+                    symbol: .columns
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.topRailShowsPercentages },
@@ -43,7 +43,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Figures beside the rings"),
                     subtitle: String.localized("Only when the panel lies free across. A thinner, longer panel."),
-                    symbol: "textformat.123"
+                    symbol: .binary
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.freeAcrossFiguresBeside },
@@ -59,7 +59,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Figure above the ring"),
                     subtitle: String.localized("Swaps the two, wherever the panel is."),
-                    symbol: "arrow.up.arrow.down"
+                    symbol: .arrowUpDown
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.labelAboveRing },
@@ -79,7 +79,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Show what's left"),
                     subtitle: String.localized("Counts down instead of up, figure and ring together."),
-                    symbol: "hourglass"
+                    symbol: .hourglass
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.showsRemaining },
@@ -96,7 +96,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Second limit inside the ring"),
                     subtitle: String.localized("An inner ring for the next-fullest limit."),
-                    symbol: "circle.circle"
+                    symbol: .chartDonut
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.showsSecondRing },
@@ -112,7 +112,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Time until reset"),
                     subtitle: String.localized("A second arc outside each ring, showing progress through the current window."),
-                    symbol: "clock"
+                    symbol: .clock
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.showsWindowClock },
@@ -128,7 +128,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Time ring direction"),
                     subtitle: String.localized("The outer arc fills with time elapsed or empties with time left."),
-                    symbol: "arrow.left.arrow.right"
+                    symbol: .arrowLeftRight
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.windowClockDirection },
@@ -149,7 +149,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Turn red at"),
                     subtitle: String.localized("Where a ring turns from amber to red. A spent limit is always red."),
-                    symbol: "exclamationmark.triangle"
+                    symbol: .triangleAlert
                 ) {
                     Picker(String.localized("Turn red at"), selection: Binding(
                         get: { settings.warningThreshold },
@@ -169,7 +169,7 @@ struct RingsPane: View {
                 SettingsRow(
                     String.localized("Alert colour when docked"),
                     subtitle: String.localized("When off, the collapsed rail shows no alert colour."),
-                    symbol: "paintpalette"
+                    symbol: .palette
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.dockShowsAlertColor },

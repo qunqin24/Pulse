@@ -147,7 +147,8 @@ struct SettingsView: View {
                         case .account(let account):
                             AccountPane(
                                 account: account, store: store, settings: settings, alerts: alerts,
-                                navigation: navigation, history: history, flows: flows, scroll: proxy
+                                navigation: navigation, history: history, flows: flows,
+                                requestSpendRescan: { spend.spendRescan += 1 }, scroll: proxy
                             )
                         case .spend:
                             TokenSpendPane(settings: settings, model: spend, openRecap: openRecap, scroll: proxy)
@@ -189,8 +190,9 @@ struct SettingsView: View {
                     Button {
                         navigation.goBack(where: exists)
                     } label: {
-                        Image(systemName: "chevron.left")
+                        PulseIcon(symbol: .chevronLeft, size: 18)
                     }
+                    .accessibilityLabel(String.localized("Back"))
                     .help(String.localized("Back"))
                     .keyboardShortcut("[", modifiers: .command)
                     .disabled(navigation.back.isEmpty)
@@ -198,8 +200,9 @@ struct SettingsView: View {
                     Button {
                         navigation.goForward(where: exists)
                     } label: {
-                        Image(systemName: "chevron.right")
+                        PulseIcon(symbol: .chevronRight, size: 18)
                     }
+                    .accessibilityLabel(String.localized("Forward"))
                     .help(String.localized("Forward"))
                     .keyboardShortcut("]", modifiers: .command)
                     .disabled(navigation.forward.isEmpty)

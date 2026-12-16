@@ -30,7 +30,7 @@ struct OpenCodeConsoleGroup: View {
                             : Self.hint),
                         cardHint
                     ),
-                    symbol: "globe"
+                    symbol: .globe
                 ) {
                     HStack(spacing: 8) {
                         if isReading { ProgressView().controlSize(.small) }

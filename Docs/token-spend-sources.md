@@ -88,12 +88,27 @@ Pi-shaped JSONL: a session header, assistant `message` records, and a `usage` ob
 
 Pulse includes existing `antigravity-acp/conversations` folders under the Gemini root, under `GEMINI_HOME` when set for Pulse, and under each T3 Code profile. T3 Code profiles live in `~/.t3/userdata/providers/antigravity/<instance hash>` or the corresponding `dev` tree. Pulse uses `T3CODE_HOME` in place of `~/.t3` when set in its environment. Each profile contributes the same conversation, title and cache inputs as the CLI. The ledger counts each conversation and response id pair once across stores. The IDE remains separate.
 
-For another host, find the path after `ACP app data directory:` in its log. Use the directory containing `conversations/`. Replace the example path below, choose a distinct link name for each host, then rescan Token spend.
+[Orca](https://github.com/stablyai/orca/blob/6983f84fe27d659e6e95f02f9cb515cf9914dad1/src/main/antigravity/antigravity-session-store.ts#L128-L145) gives each chat its own data directory ([#141](https://github.com/qunqin24/Pulse/issues/141)). Pulse checks `~/Library/Application Support/orca/agy-sessions/*/conversations/` on each scan. Newly created chats appear under Antigravity CLI. A conversation copied during migration counts once even while both copies exist.
+
+Pulse also checks the following locations for local Antigravity databases. Each profile must contain a `conversations/` directory. Overrides only apply when visible to Pulse itself. The host may set variables for its child processes alone.
+
+| Host | Profile location |
+| --- | --- |
+| [Standalone ACP server](https://github.com/google-antigravity/antigravity-cli/issues/1554) | `~/.gemini/antigravity-acp` or `$GEMINI_HOME/antigravity-acp`, independent of a custom CLI root |
+| [OpenClaw contained launches](https://github.com/openclaw/openclaw/blob/main/extensions/acpx/src/agy-contained.ts#L253-L271) | `<state>/acpx/agy-contained/gemini/antigravity-cli`. The default state is `~/.openclaw`. Pulse also handles `OPENCLAW_HOME`, `OPENCLAW_PROFILE` and an explicit `OPENCLAW_STATE_DIR`. |
+| [TriliumNext](https://github.com/TriliumNext/Trilium/blob/main/apps/server/src/services/llm/providers/antigravity_agent.ts#L397-L400) | `<data>/antigravity-agent/home/antigravity-acp`. Pulse uses `TRILIUM_DATA_DIR` when set, otherwise checks both [macOS layouts](https://github.com/TriliumNext/Trilium/blob/main/apps/server/src/services/data_dir.ts), `~/trilium-data` and `~/Library/Application Support/trilium-data`. |
+| [Paperclip local Runner](https://github.com/paperclipai/paperclip/tree/master/packages/paperclip-runner#harness-state-directory) | `<state>/acpx/<session>/antigravity-home/antigravity-acp`. Select the **acpx** folder inside the Runner runtime or harness state directory. Pulse also checks `$PAPERCLIP_RUNNER_HARNESS_STATE_DIR/acpx` when set. |
+
+These layouts come from upstream source and reports. Tests use synthetic SQLite stores. A remote runner or a temporary profile removed before Pulse scans it leaves no local database to read.
+
+**Adding another location.** In Settings → Token spend, turn on **Read local usage records**, then open **Settings → Antigravity** and choose **Add Folder…** below **Usage history**. You can also open **Token spend → By agent → Antigravity IDE** or **Antigravity CLI** and use **Add Folder…** there. Both views manage the same list. ACP usage always counts toward Antigravity CLI. Select `conversations`, the profile containing it or a parent with one subfolder per chat. At least one conversation folder must already exist. Pulse saves just the selected paths in `~/Library/Application Support/Pulse/antigravity-folders.json`. Token spend rescans immediately when edited there, or on the next visit after changes in account settings. Removing a path leaves both the original files and archived usage intact. Other routes to the same folder, including automatic discovery, continue to work.
+
+**Manual links.** You can also link either the profile containing `conversations/` or the parent containing the individual chat directories. A single link to the parent covers future chats. Pulse uses a direct profile first. Otherwise it checks only the immediate, non-hidden children for `conversations/`. Replace the example path below with your host's directory, choose a distinct link name for each host, then rescan Token spend.
 
 ```sh
 imports="$HOME/Library/Application Support/Pulse/UsageImports/antigravity-cli"
 mkdir -p "$imports"
-ln -s "/path/to/antigravity-acp" "$imports/my-host"
+ln -s "/path/to/host/chat-directories" "$imports/my-host"
 ```
 
 Removing the link stops future scans of that location. Pulse does not search the entire home directory or read ACP logs, login files or settings to locate profiles.

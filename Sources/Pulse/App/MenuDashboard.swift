@@ -77,8 +77,7 @@ struct MenuDashboard: View {
         let labelled = accounts.count <= 5
         return HStack(spacing: 2) {
             tab(id: nil, label: String.localized("Overview"), labelled: labelled) {
-                Image(systemName: "square.grid.2x2")
-                    .font(.system(size: 13, weight: .medium))
+                PulseIcon(symbol: .grid, size: 15)
             }
             ForEach(accounts, id: \.id) { account in
                 tab(id: account.id, label: settings.label(for: account), labelled: labelled) {

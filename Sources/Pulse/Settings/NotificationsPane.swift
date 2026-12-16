@@ -16,7 +16,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("Warn at"),
                     subtitle: alertsSubtitle,
-                    symbol: "exclamationmark.triangle"
+                    symbol: .triangleAlert
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.alertThreshold },
@@ -43,7 +43,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("When a limit comes back"),
                     subtitle: String.localized("Only for one you were warned about."),
-                    symbol: "checkmark.circle"
+                    symbol: .circleCheck
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsOnReset },
@@ -68,7 +68,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("When a reading stops arriving"),
                     subtitle: String.localized("After several failed checks in a row, once per outage."),
-                    symbol: "wifi.exclamationmark"
+                    symbol: .wifiOff
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsOnFailure },
@@ -91,7 +91,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("Before a weekly limit resets"),
                     subtitle: String.localized("1 day and 1 hour before, if some of it is left. Codex only for now."),
-                    symbol: "hourglass"
+                    symbol: .hourglass
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsBeforeWeeklyReset },
@@ -114,7 +114,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("Before a limit reset credit expires"),
                     subtitle: String.localized("Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh."),
-                    symbol: "arrow.counterclockwise.circle"
+                    symbol: .history
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsBeforeCreditExpiry },
@@ -139,7 +139,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("When a service is down"),
                     subtitle: String.localized("From each provider's own status page, for the providers you have switched on and only about what their accounts run on."),
-                    symbol: "exclamationmark.icloud"
+                    symbol: .serverCrash
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsOnOutage },
@@ -165,7 +165,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("When a recap is ready"),
                     subtitle: String.localized("Last month's recap, at the start of the month. Needs Token spend reading."),
-                    symbol: "calendar"
+                    symbol: .calendar
                 ) {
                     // The request and the first check follow from the setting
                     // itself (`AppSettings.onRecapAlertChange`).
@@ -186,7 +186,7 @@ struct NotificationsPane: View {
                 SettingsRow(
                     String.localized("Test notification"),
                     subtitle: testSubtitle,
-                    symbol: "bell"
+                    symbol: .bell
                 ) {
                     Button(String.localized("Send")) {
                         isSendingTest = true

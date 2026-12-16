@@ -8,7 +8,7 @@ struct AboutPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             SettingsGroup {
-                SettingsRow(String.localized("Version"), subtitle: updateSubtitle, symbol: "info.circle") {
+                SettingsRow(String.localized("Version"), subtitle: updateSubtitle, symbol: .info) {
                     if update.canCheck {
                         // Sparkle puts up its own window with whatever it
                         // finds, so this is the same button either way — there
@@ -33,7 +33,7 @@ struct AboutPane: View {
                     SettingsRow(
                         String.localized("Check automatically"),
                         subtitle: String.localized("Checks every two hours."),
-                        symbol: "arrow.triangle.2.circlepath"
+                        symbol: .sync
                     ) {
                         Toggle("", isOn: Binding(
                             get: { update.checksAutomatically },
@@ -49,7 +49,7 @@ struct AboutPane: View {
                 SettingsRow(
                     String.localized("Usage data"),
                     subtitle: String.localized("Read from each provider's own account. Pulse shows the figures they report; where it has to infer one, the figure itself says so."),
-                    symbol: "gauge.with.dots.needle.50percent"
+                    symbol: .gauge
                 ) {
                     EmptyView()
                 }
@@ -76,7 +76,7 @@ struct AboutPane: View {
                 SettingsRow(
                     String.localized("Star on GitHub"),
                     subtitle: String.localized("Stars help other people find Pulse."),
-                    symbol: "star"
+                    symbol: .star
                 ) {
                     Button(String.localized("Open")) {
                         NSWorkspace.shared.open(StarRequest.repository)
@@ -90,7 +90,7 @@ struct AboutPane: View {
                 SettingsRow(
                     String.localized("Support Pulse on Afdian"),
                     subtitle: "afdian.com/a/qunqin",
-                    symbol: "heart"
+                    symbol: .heart
                 ) {
                     Button(String.localized("Open")) {
                         NSWorkspace.shared.open(Self.afdian)
@@ -102,7 +102,7 @@ struct AboutPane: View {
                 SettingsRow(
                     "Vinz (@hivinz_)",
                     subtitle: String.localized("Panel design inspired by Vinz's work shared on X."),
-                    symbol: "paintbrush.pointed"
+                    symbol: .paintbrush
                 ) {
                     Button(String.localized("Open")) {
                         NSWorkspace.shared.open(
@@ -114,9 +114,22 @@ struct AboutPane: View {
                 SettingsRowDivider()
 
                 SettingsRow(
+                    "Kubai Icons",
+                    subtitle: String.localized("Line icons and hover animations by Kubai, available under the MIT License."),
+                    symbol: .penTool
+                ) {
+                    Button(String.localized("Open")) {
+                        let chinese = LocalizationSource.locale.language.languageCode == .chinese
+                        NSWorkspace.shared.open(URL(string: chinese ? "https://icons.kubai.design/zh/" : "https://icons.kubai.design/")!)
+                    }
+                }
+
+                SettingsRowDivider()
+
+                SettingsRow(
                     "Lobe Icons",
                     subtitle: String.localized("Provider marks from github.com/lobehub/lobe-icons."),
-                    symbol: "square.grid.2x2"
+                    symbol: .layoutDashboard
                 ) {
                     EmptyView()
                 }
@@ -129,7 +142,7 @@ struct AboutPane: View {
                 SettingsRow(
                     "Open Bot Avatar",
                     subtitle: String.localized("The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is; the fur is drawn by a Metal port of its renderer."),
-                    symbol: "theatermasks"
+                    symbol: .bot
                 ) {
                     Button(String.localized("Open")) {
                         NSWorkspace.shared.open(URL(string: "https://github.com/DominikScholz/open-bot-avatar")!)

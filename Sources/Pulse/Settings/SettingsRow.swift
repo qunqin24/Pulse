@@ -56,10 +56,10 @@ struct SettingsRow<Control: View>: View {
     /// The account the row stands for, drawn with its own mark — an
     /// extension's icon included. Takes the place of `icon`.
     let account: AccountKey?
-    /// An SF Symbol before the title, for a row that stands for no product:
-    /// About's version, updates and links. Drawn in the same 15pt column as
+    /// A Kubai icon before the title, for a row that stands for no product:
+    /// About's version, updates and links. Drawn in the same 20pt column as
     /// a mark, so titles line up whichever a row has.
-    let symbol: String?
+    let symbol: PulseSymbol?
     let controlBelow: Bool
     @ViewBuilder let control: Control
 
@@ -68,7 +68,7 @@ struct SettingsRow<Control: View>: View {
         subtitle: String? = nil,
         icon: String? = nil,
         account: AccountKey? = nil,
-        symbol: String? = nil,
+        symbol: PulseSymbol? = nil,
         controlBelow: Bool = false,
         @ViewBuilder control: () -> Control
     ) {
@@ -105,17 +105,11 @@ struct SettingsRow<Control: View>: View {
     private var label: some View {
         HStack(alignment: .center, spacing: 16) {
             if let account {
-                LobeIconView(account: account, size: 15)
+                LobeIconView(account: account, size: 15).frame(width: 20)
             } else if let icon {
-                LobeIconView(resource: icon, size: 15)
+                LobeIconView(resource: icon, size: 15).frame(width: 20)
             } else if let symbol {
-                // Outline, always: a dark appearance otherwise picked the
-                // filled variant for some symbols and not others.
-                Image(systemName: symbol)
-                    .symbolVariant(.none)
-                    .font(.system(size: 13))
-                    .frame(width: 15, height: 15)
-                    .accessibilityHidden(true)
+                PulseIcon(symbol: symbol, size: 18).frame(width: 20)
             }
 
             VStack(alignment: .leading, spacing: 3) {

@@ -22,7 +22,7 @@ struct QoderSiteRow: View {
         SettingsRow(
             String.localized("Site"),
             subtitle: String.localized("Where you signed in. Changing it clears the session."),
-            symbol: "globe.asia.australia"
+            symbol: .globe
         ) {
             Picker("", selection: Binding(
                 get: { settings.qoderSite },
@@ -57,7 +57,7 @@ struct MiniMaxSiteRow: View {
         SettingsRow(
             String.localized("Site"),
             subtitle: String.localized("Where your key is from. Each site has its own."),
-            symbol: "globe.asia.australia"
+            symbol: .globe
         ) {
             Picker("", selection: Binding(
                 get: { settings.minimaxSite },
@@ -90,7 +90,7 @@ struct StepFunSiteRow: View {
         SettingsRow(
             String.localized("Site"),
             subtitle: String.localized("Where you signed in. Changing it clears the session."),
-            symbol: "globe.asia.australia"
+            symbol: .globe
         ) {
             Picker("", selection: Binding(
                 get: { settings.stepFunSite },
@@ -128,7 +128,7 @@ struct ProfileSiteRow: View {
         SettingsRow(
             String.localized("Site"),
             subtitle: String.localized("Where you signed in. Each site keeps its own session."),
-            symbol: "globe.asia.australia"
+            symbol: .globe
         ) {
             Picker("", selection: Binding(
                 get: { settings.profileSite(for: account.provider)?.id ?? "" },
@@ -168,7 +168,7 @@ struct ServerAddressRow: View {
             subtitle: fields.serverAddressInvalid
                 ? String.localized("The address needs https://, unless the server is on your own network.")
                 : String.localized("Your own deployment's address, such as https://gateway.example.com. Pulse asks it for usage and sends nothing else."),
-            symbol: "server.rack"
+            symbol: .serverRack
         ) {
             HStack(spacing: 8) {
                 TextField("", text: $fields.serverAddress)
@@ -199,7 +199,7 @@ struct BalanceBasisRow: View {
         SettingsRow(
             String.localized("Ring measures"),
             subtitle: Self.balanceBasisSubtitle(settings.balanceBasis(for: account)),
-            symbol: "ruler"
+            symbol: .ruler
         ) {
             Picker("", selection: Binding(
                 get: { settings.balanceBasis(for: account) },
@@ -239,7 +239,7 @@ struct BalanceBudgetRow: View {
         SettingsRow(
             String.localized("Full tank"),
             subtitle: String.localized("The balance the ring counts as full."),
-            symbol: "fuelpump"
+            symbol: .fuel
         ) {
             HStack(spacing: 8) {
                 TextField("", text: $fields.balanceBudgetText)
@@ -263,7 +263,7 @@ struct LowBalanceRow: View {
         SettingsRow(
             String.localized("Warn below"),
             subtitle: String.localized("Notify once when the balance falls under this. Blank for never."),
-            symbol: "bell"
+            symbol: .bell
         ) {
             HStack(spacing: 8) {
                 TextField("", text: $fields.lowBalance)

@@ -35,9 +35,8 @@ final class AccountHistoryModel {
     /// other than the most recent one.
     var historyReads: [Provider: ZaiUsageService.HistoryRead] = [:]
     var codexAccount: CodexAccountUsage?
-    /// Bumped when OpenCode Go's console session is read or removed, which
-    /// changes whether the pane has a history to show — and asks for it.
-    var consoleRevision = 0
+    /// Reload history when a console session or the local ACP folders change.
+    var sourceRevision = 0
     var loadingHistory: Provider?
     var historyReadID = UUID()
 
@@ -56,7 +55,7 @@ final class AccountHistoryModel {
         // Other agents' records are read only with Token spend on, so turning
         // it on is what fills the pane.
         let agents = if case .agents = account.provider.cardHistory { settings.readsTokenSpend } else { false }
-        return "\(account.id)|\(settings.isEnabled(account))|\(consoleRevision)|\(read)|\(currency)|\(agents)"
+        return "\(account.id)|\(settings.isEnabled(account))|\(sourceRevision)|\(read)|\(currency)|\(agents)"
     }
 
     func load() async {

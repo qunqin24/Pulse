@@ -78,6 +78,25 @@ struct SpendReadStateTests {
         #expect(!reopened.refresh, "A new window/enabling may still use the disk cache")
     }
 
+    @Test("An ACP folder change belongs to Antigravity and queues one scan when returning to Token spend")
+    func folderChange() throws {
+        let title = String.localized("Antigravity ACP folders")
+        #expect(SettingsPane.account(AccountKey(.antigravity)).searchTerms.contains(title))
+        #expect(!SettingsPane.spend.searchTerms.contains(title))
+        #expect(!SettingsPane.account(AccountKey(.codex)).searchTerms.contains(title))
+
+        var state = SpendReadState()
+        let initial = try scan(state.prepare(request()))
+        state.complete(snapshot(), for: initial.id)
+        state.finish(initial.id)
+        #expect(state.prepare(request(selected: false, rescan: 1)) == .retain)
+        let updated = try scan(state.prepare(request(rescan: 1)))
+        #expect(updated.refresh)
+        state.complete(snapshot(tokens: 200), for: updated.id)
+        state.finish(updated.id)
+        #expect(state.prepare(request(rescan: 1)) == .retain)
+    }
+
     @Test("Rescan releases the old detail and forces exactly one new read")
     func explicitRescan() throws {
         var state = SpendReadState()

@@ -24,7 +24,7 @@ struct ExtensionsSettingsView: View {
                 SettingsRow(
                     String.localized("Extensions folder"),
                     subtitle: Self.displayPath(ExtensionCatalog.folder),
-                    symbol: "puzzlepiece.extension"
+                    symbol: .puzzle
                 ) {
                     Button(String.localized("Show in Finder"), action: showFolder)
                 }
@@ -32,12 +32,12 @@ struct ExtensionsSettingsView: View {
                 SettingsRow(
                     String.localized("Look again"),
                     subtitle: String.localized("Pulse reads this folder when it starts. After adding or changing an extension, look again."),
-                    symbol: "arrow.clockwise"
+                    symbol: .rotateCw
                 ) {
                     Button(String.localized("Look again")) { settings.rescanExtensions() }
                 }
                 SettingsRowDivider()
-                SettingsRow(String.localized("How to write an extension"), symbol: "book") {
+                SettingsRow(String.localized("How to write an extension"), symbol: .bookOpen) {
                     Link(destination: Self.guideURL) {
                         Text(localized: "Open")
                     }
@@ -111,7 +111,7 @@ struct ExtensionProgramGroup: View {
             SettingsRow(
                 String.localized("Program"),
                 subtitle: ExtensionsSettingsView.displayPath(pulseExtension.executable),
-                symbol: "terminal"
+                symbol: .terminal
             ) {
                 Button(String.localized("Show in Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([pulseExtension.executable])
@@ -121,7 +121,7 @@ struct ExtensionProgramGroup: View {
             SettingsRow(
                 String.localized("Time limit"),
                 subtitle: String.localized("Stopped if it hasn't answered by then."),
-                symbol: "timer"
+                symbol: .timer
             ) {
                 Text(localized: "\(String(Int(pulseExtension.timeout))) seconds")
                     .foregroundStyle(.secondary)
@@ -130,7 +130,7 @@ struct ExtensionProgramGroup: View {
             SettingsRow(
                 String.localized("Id"),
                 subtitle: String.localized("From pulse-extension.json. Pulse saves this extension's settings under it."),
-                symbol: "number"
+                symbol: .hash
             ) {
                 Text(verbatim: pulseExtension.id)
                     .foregroundStyle(.secondary)

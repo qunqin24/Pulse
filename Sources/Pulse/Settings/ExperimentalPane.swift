@@ -11,7 +11,7 @@ struct ExperimentalPane: View {
                 SettingsRow(
                     String.localized("Liquid docking"),
                     subtitle: String.localized("Parts from and snaps to edges like a drop, and lags a little while dragged."),
-                    symbol: "flask"
+                    symbol: .flask
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.liquidDocking },

@@ -20,7 +20,7 @@ struct WindowStarterGroup: View {
                 subtitle: provider == .claudeCode
                     ? String.localized("When the 5-hour window isn't counting down, sends “hi” to Haiku through Claude Code. Nothing is saved. A failure is notified once and not retried until the next reset.")
                     : String.localized("When the 5-hour or weekly window isn't counting down, sends “hi” to the cheapest model through Codex. Nothing is saved. A failure is notified once and not retried until the next reset."),
-                symbol: "play.circle"
+                symbol: .play
             ) {
                 Toggle("", isOn: Binding(
                     get: { settings.primesWindows(for: provider) },
@@ -38,7 +38,7 @@ struct WindowStarterGroup: View {
                 SettingsRow(
                     String.localized("Only between"),
                     subtitle: String.localized("Starts outside these hours wait until they begin. Shared by Claude Code and Codex."),
-                    symbol: "clock"
+                    symbol: .clock
                 ) {
                     HStack(spacing: 6) {
                         hourPicker(Binding(
@@ -55,7 +55,7 @@ struct WindowStarterGroup: View {
 
                 SettingsRowDivider()
 
-                SettingsRow(String.localized("Last started"), symbol: "clock.arrow.circlepath") {
+                SettingsRow(String.localized("Last started"), symbol: .history) {
                     Text(verbatim: Self.primerStatus(settings.lastPrimerRun(for: provider)))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)

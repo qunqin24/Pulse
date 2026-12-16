@@ -85,14 +85,19 @@ struct TokenSpendView: View {
             if let modelFocus {
                 modelHeader(modelFocus)
             } else if let focus {
-                agentHeader(focus)
+                agentHeader(focus).id("agentHeader")
+                if focus == .antigravityIDE || focus == .antigravityCLI {
+                    SettingsGroup {
+                        AntigravityFolderRows { refresh() }
+                    }
+                }
             }
 
             SettingsGroup(String.localized("Span")) {
                 SettingsRow(
                     String.localized("Counting"),
                     subtitle: String.localized("Read from local records and exports, priced at published API rates."),
-                    symbol: "calendar"
+                    symbol: .calendar
                 ) {
                     HStack(spacing: 8) {
                         Picker("", selection: $span) {
@@ -117,7 +122,7 @@ struct TokenSpendView: View {
 
                 if span == .custom {
                     SettingsRowDivider()
-                    SettingsRow(String.localized("Dates"), symbol: "calendar.badge.clock") {
+                    SettingsRow(String.localized("Dates"), symbol: .calendarClock) {
                         customDatePickers
                     }
                 }
@@ -215,8 +220,7 @@ struct TokenSpendView: View {
             focus = nil
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 11, weight: .semibold))
+                PulseIcon(symbol: .chevronLeft, size: 13)
                 Text(localized: "All agents")
                     .font(.system(size: 12))
                 Text(verbatim: "·")
@@ -251,8 +255,7 @@ struct TokenSpendView: View {
             modelFocus = nil
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 11, weight: .semibold))
+                PulseIcon(symbol: .chevronLeft, size: 13)
                 Text(back)
                     .font(.system(size: 12))
                 Text(verbatim: "·")
@@ -262,8 +265,7 @@ struct TokenSpendView: View {
                 if let icon = RecapVendorMark.resource(forModel: name) {
                     LobeIconView(resource: icon, size: 13)
                 } else {
-                    Image(systemName: "cpu")
-                        .font(.system(size: 11))
+                    PulseIcon(symbol: .cpu, size: 13)
                         .accessibilityHidden(true)
                 }
                 Text(name)
@@ -577,8 +579,7 @@ struct TokenSpendView: View {
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 if sort == column {
-                    Image(systemName: ascending ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 7, weight: .bold))
+                    PulseIcon(symbol: ascending ? .chevronUp : .chevronDown, size: 10)
                 }
             }
             .font(.system(size: 10, weight: sort == column ? .semibold : .regular))
@@ -744,9 +745,7 @@ struct TokenSpendView: View {
                             .font(.system(size: 12))
                             .frame(width: 76, alignment: .trailing)
 
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                            PulseIcon(symbol: .chevronRight, size: 13, color: .secondary.opacity(0.55))
                         }
                     }
                     // A button's label does not take clicks where the row's
@@ -789,7 +788,7 @@ struct TokenSpendView: View {
                         // plain chip, never another company's mark, and keeps
                         // its title level with the rest.
                         icon: RecapVendorMark.resource(forModel: model.name),
-                        symbol: "cpu"
+                        symbol: .cpu
                     ) {
                         HStack(spacing: 10) {
                             ShareBar(share: model.share)
@@ -809,9 +808,7 @@ struct TokenSpendView: View {
                             }
                             .frame(width: 92, alignment: .trailing)
 
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                            PulseIcon(symbol: .chevronRight, size: 13, color: .secondary.opacity(0.55))
                         }
                     }
                     // A button's label does not take clicks where the row's own
@@ -833,9 +830,7 @@ struct TokenSpendView: View {
                     SettingsRow(showAllModels
                         ? String.localized("Show fewer")
                         : String.localized("Show all models")) {
-                        Image(systemName: showAllModels ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.tertiary)
+                        PulseIcon(symbol: showAllModels ? .chevronUp : .chevronDown, size: 13, color: .secondary.opacity(0.55))
                     }
                     .contentShape(.rect)
                 }

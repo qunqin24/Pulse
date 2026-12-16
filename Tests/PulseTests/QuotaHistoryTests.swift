@@ -322,10 +322,10 @@ struct QuotaHistoryTests {
         #expect(UsageWindow.percentText(usedFraction: 0.004, remaining: true) == "99%")
         #expect(UsageWindow.percentText(usedFraction: 0.996, remaining: true) == "1%")
 
-        // CardPart.usageCurve is off by default, budgets tall card room, and carries a valid SF Symbol.
+        // CardPart.usageCurve is off by default, budgets tall card room, and uses the Kubai line chart.
         #expect(!CardPart.basic.contains(.usageCurve))
         #expect(CardPart.tall.contains(.usageCurve))
-        #expect(NSImage(systemSymbolName: CardPart.usageCurve.symbol, accessibilityDescription: nil) != nil)
+        #expect(CardPart.usageCurve.symbol == .chartLine)
     }
 
     @Test("Settings and floating card share the chosen curve limit and span, with persistence and split fallback")

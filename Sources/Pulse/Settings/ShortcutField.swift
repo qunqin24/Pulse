@@ -56,8 +56,7 @@ struct ShortcutField: View {
                 stop()
                 onChange(nil)
             } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
+                PulseIcon(symbol: .circleX, size: 16, color: .secondary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String.localized("Clear this shortcut"))

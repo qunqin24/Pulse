@@ -64,7 +64,7 @@ struct AccountConnectionGroup: View {
                 SettingsRow(
                     String.localized("Read usage from"),
                     subtitle: source.detail(for: account.provider),
-                    symbol: "point.3.connected.trianglepath.dotted"
+                    symbol: .gitBranch
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.source(for: account) },
@@ -88,7 +88,7 @@ struct AccountConnectionGroup: View {
                     .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
                 }
             } else if account.isPrimary, let route = account.provider.statedRoute {
-                SettingsRow(String.localized("Read usage from"), subtitle: route.note, symbol: "point.3.connected.trianglepath.dotted") {
+                SettingsRow(String.localized("Read usage from"), subtitle: route.note, symbol: .gitBranch) {
                     Text(route.name)
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
@@ -111,7 +111,7 @@ struct AccountConnectionGroup: View {
                         ?? (credentials.savedKey.isEmpty
                             ? String.localized("Authorize on GitHub's page. Pulse asks only to read your profile.")
                             : String.localized("Signed in. Pulse holds a read-only token for this Mac.")),
-                    symbol: "person.crop.circle"
+                    symbol: .userRound
                 ) {
                     if signIn.githubTask != nil {
                         Button(String.localized("Cancel")) { signIn.endGitHubSignIn() }
@@ -130,7 +130,7 @@ struct AccountConnectionGroup: View {
                     SettingsRow(
                         String.localized("Code"),
                         subtitle: String.localized("Copied — paste it on the page that opened."),
-                        symbol: "number"
+                        symbol: .hash
                     ) {
                         HStack(spacing: 10) {
                             Text(githubPrompt.userCode)
@@ -210,7 +210,7 @@ struct AccountConnectionGroup: View {
                                 ? String.localized("Token and organization")
                                 : String.localized("API key"),
                     subtitle: Self.keySubtitle(for: account.provider, minimaxSite: settings.minimaxSite),
-                    symbol: "key"
+                    symbol: .keyRound
                 ) {
                     HStack(spacing: 8) {
                         Group {
@@ -230,7 +230,7 @@ struct AccountConnectionGroup: View {
                         Button {
                             credentials.revealsKey.toggle()
                         } label: {
-                            Image(systemName: credentials.revealsKey ? "eye.slash" : "eye")
+                            PulseIcon(symbol: credentials.revealsKey ? .eyeOff : .eye, size: 16)
                                 .frame(width: 16)
                         }
                         .help(credentials.revealsKey ? String.localized("Hide") : String.localized("Show"))
@@ -256,7 +256,7 @@ struct AccountConnectionGroup: View {
                         // appears is the difference between a step and a scare.
                         subtitle: credentials.sessionMessage
                             ?? Self.browserHint(settings.sessionBrowser(for: account), for: account.provider),
-                        symbol: "globe"
+                        symbol: .globe
                     ) {
                         HStack(spacing: 8) {
                             Picker("", selection: Binding(
@@ -331,7 +331,7 @@ struct AccountConnectionGroup: View {
                     : jetBrains
                     ? String.localized("Optional. Without it, Pulse reads only the quota the IDE saved.")
                     : String.localized("Optional. Without it, Pulse reads the Grok Build app's login.")),
-            symbol: "person.crop.circle"
+            symbol: .userRound
         ) {
             if signIn.isSigningInPrimary(provider) {
                 Button(String.localized("Cancel")) { signIn.cancelSignIn() }

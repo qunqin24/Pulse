@@ -354,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refreshItem() -> NSMenuItem {
         let refresh = NSMenuItem(title: .localized("Refresh"), action: #selector(refreshAll), keyEquivalent: "r")
         refresh.target = self
-        refresh.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
+        refresh.image = PulseIcon.template(.rotateCw)
         return refresh
     }
 
@@ -383,7 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let page = NSMenuItem(title: "", action: #selector(openUsagePage(_:)), keyEquivalent: "")
         page.target = self
-        page.image = NSImage(systemSymbolName: "safari", accessibilityDescription: nil)
+        page.image = PulseIcon.template(.compass)
         menu.addItem(page)
 
         menu.addItem(refreshItem())

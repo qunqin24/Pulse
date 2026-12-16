@@ -23,7 +23,7 @@ struct CurrencySettingsGroup: View {
             SettingsRow(
                 String.localized("Show estimates in"),
                 subtitle: String.localized("For amounts estimated from API prices. Balances a provider reports keep its currency."),
-                symbol: "dollarsign.circle"
+                symbol: .currencyDollar
             ) {
                 Picker("", selection: Binding(
                     get: { settings.displayCurrency },
@@ -40,7 +40,7 @@ struct CurrencySettingsGroup: View {
             if currency != .usd {
                 SettingsRowDivider()
 
-                SettingsRow(String.localized("Exchange rate"), subtitle: rateSubtitle, symbol: "banknote") {
+                SettingsRow(String.localized("Exchange rate"), subtitle: rateSubtitle, symbol: .banknote) {
                     HStack(spacing: 6) {
                         Text(verbatim: "1 USD =")
                             .foregroundStyle(.secondary)
@@ -56,7 +56,7 @@ struct CurrencySettingsGroup: View {
 
                 SettingsRowDivider()
 
-                SettingsRow(String.localized("Rate source"), symbol: "link") {
+                SettingsRow(String.localized("Rate source"), symbol: .link) {
                     Link(destination: ExchangeRates.attribution) {
                         Text(verbatim: "Rates By Exchange Rate API")
                     }

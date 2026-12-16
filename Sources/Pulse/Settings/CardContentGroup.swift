@@ -26,11 +26,9 @@ struct CardContentGroup: View {
                 SettingsRow(
                     String.localized("Choose what the card shows"),
                     subtitle: String.localized("\("\(shown.count)") of \("\(parts.count)") shown."),
-                    symbol: "slider.horizontal.3"
+                    symbol: .sliders
                 ) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.tertiary)
+                    PulseIcon(symbol: .chevronRight, size: 13, color: .secondary.opacity(0.55))
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
                 .contentShape(.rect)

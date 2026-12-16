@@ -50,7 +50,7 @@ struct RecapWindowView: View {
         switch model.phase {
         case .needsReading:
             message(
-                symbol: "chart.bar",
+                symbol: .chartBar,
                 title: String.localized("The recap needs Token spend"),
                 detail: String.localized("Turn on Token spend reading to build it."),
                 action: (String.localized("Open Token spend"), openTokenSpend)
@@ -59,7 +59,7 @@ struct RecapWindowView: View {
             loading
         case .failed:
             message(
-                symbol: "exclamationmark.triangle",
+                symbol: .triangleAlert,
                 title: String.localized("The records could not be read."),
                 detail: nil,
                 action: (String.localized("Retry"), { model.start() })
@@ -71,7 +71,7 @@ struct RecapWindowView: View {
                 ProgressView().controlSize(.small)
             } else {
                 message(
-                    symbol: "tray",
+                    symbol: .inbox,
                     title: String.localized("No records for \(model.period.title)"),
                     detail: String.localized("Nothing in this Mac's usage records falls in this period."),
                     action: nil
@@ -81,12 +81,10 @@ struct RecapWindowView: View {
     }
 
     private func message(
-        symbol: String, title: String, detail: String?, action: (title: String, run: () -> Void)?
+        symbol: PulseSymbol, title: String, detail: String?, action: (title: String, run: () -> Void)?
     ) -> some View {
         VStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.secondary)
+            PulseIcon(symbol: symbol, size: 36)
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
                 .multilineTextAlignment(.center)
@@ -141,7 +139,7 @@ struct RecapWindowView: View {
         let index = deck.cards.firstIndex(of: current) ?? 0
         return VStack(spacing: 12) {
             HStack(spacing: 6) {
-                pagerButton("chevron.left", label: String.localized("Previous page"), enabled: index > 0) {
+                pagerButton(.chevronLeft, label: String.localized("Previous page"), enabled: index > 0) {
                     model.step(-1, in: deck)
                 }
 
@@ -157,7 +155,7 @@ struct RecapWindowView: View {
                         .frame(width: geometry.size.width, height: geometry.size.height)
                 }
 
-                pagerButton("chevron.right", label: String.localized("Next page"), enabled: index < deck.cards.count - 1) {
+                pagerButton(.chevronRight, label: String.localized("Next page"), enabled: index < deck.cards.count - 1) {
                     model.step(1, in: deck)
                 }
             }
@@ -182,10 +180,9 @@ struct RecapWindowView: View {
         .padding(.vertical, 18)
     }
 
-    private func pagerButton(_ symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func pagerButton(_ symbol: PulseSymbol, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
+            PulseIcon(symbol: symbol, size: 17)
                 .frame(width: 28, height: 40)
                 .contentShape(.rect)
         }
@@ -225,8 +222,8 @@ struct RecapWindowView: View {
                     .labelsHidden()
                     .accessibilityLabel(String.localized("Period"))
 
-                    periodStepButton("chevron.left", label: String.localized("Earlier"), direction: -1)
-                    periodStepButton("chevron.right", label: String.localized("Later"), direction: 1)
+                    periodStepButton(.chevronLeft, label: String.localized("Earlier"), direction: -1)
+                    periodStepButton(.chevronRight, label: String.localized("Later"), direction: 1)
                 }
             }
 
@@ -306,10 +303,9 @@ struct RecapWindowView: View {
 
     private var hasDeck: Bool { model.deck.map { !$0.cards.isEmpty } ?? false }
 
-    private func periodStepButton(_ symbol: String, label: String, direction: Int) -> some View {
+    private func periodStepButton(_ symbol: PulseSymbol, label: String, direction: Int) -> some View {
         Button { model.stepPeriod(direction) } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
+            PulseIcon(symbol: symbol, size: 14)
                 .frame(width: 14, height: 14)
         }
         .disabled(model.neighbour(direction) == nil)
