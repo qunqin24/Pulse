@@ -7,6 +7,20 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.22.1
+
+**中文**
+
+**改进与修复**
+
+- **设置窗口切换更快。** 在设置窗口左侧快速点击菜单时，「通用」页和需要读取浏览器登录的服务商页不再明显延迟。
+
+**English**
+
+**Improvements and fixes**
+
+- **Faster pane switching in Settings.** General and the panes of providers that read a browser sign-in now open without a noticeable delay when you click through the sidebar.
+
 ## 1.22.0
 
 **中文**
