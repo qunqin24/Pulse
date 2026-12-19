@@ -11,8 +11,10 @@ struct GeneralPane: View {
     let shortcuts: GlobalShortcutMonitor
 
     /// Login-item state lives with the system, not in `AppSettings`, so it is
-    /// read back rather than stored — and nudged when it changes.
-    @State private var loginGeneration = 0
+    /// read back rather than stored: off the main thread, as the pane opens,
+    /// after a change, and when Pulse comes back to the front — which is how
+    /// an approval given in System Settings arrives (`LoginItem.refreshState`).
+    @State private var login = LoginItem.lastKnown
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -23,17 +25,21 @@ struct GeneralPane: View {
                     symbol: .power
                 ) {
                     Toggle("", isOn: Binding(
-                        get: {
-                            _ = loginGeneration
-                            return LoginItem.isEnabled
-                        },
+                        get: { (login ?? .off) != .off },
                         set: {
                             LoginItem.setEnabled($0)
-                            loginGeneration += 1
+                            login = $0 ? .on : .off
+                            Task { login = await LoginItem.refreshState() }
                         }
                     ))
                     .labelsHidden()
                     .toggleStyle(.switch)
+                    // Not a guess while the system has not answered yet.
+                    .disabled(login == nil)
+                }
+                .task { login = await LoginItem.refreshState() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    Task { login = await LoginItem.refreshState() }
                 }
 
                 SettingsRowDivider()
@@ -237,12 +243,10 @@ struct GeneralPane: View {
     /// The login item's state is the system's to hold, so this says what the
     /// system actually reports rather than what was asked for.
     private var loginSubtitle: String {
-        _ = loginGeneration
-
-        return switch LoginItem.state {
+        switch login {
         case .needsApproval:
             .localized("Waiting for approval in System Settings › General › Login Items.")
-        case .on, .off:
+        case .on, .off, nil:
             .localized("Start Pulse automatically when you log in.")
         }
     }

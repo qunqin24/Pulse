@@ -42,6 +42,24 @@ enum LoginItem {
 
     static var isEnabled: Bool { state != .off }
 
+    /// The state as last read, for Settings to draw at once.
+    @MainActor private(set) static var lastKnown: State?
+
+    /// `state`, read off the main thread, and kept as `lastKnown`.
+    ///
+    /// **Never read `state` from a view's body.** `SMAppService.status` is a
+    /// synchronous round trip to `smd`: measured 2026-12-19 at 50–150 ms each
+    /// time, and the General pane asked twice per render, so every visit to it
+    /// held the main thread for about 200 ms and clicks in the sidebar went
+    /// unanswered.
+    @MainActor
+    @discardableResult
+    static func refreshState() async -> State {
+        let state = await Task.detached(priority: .userInitiated) { Self.state }.value
+        lastKnown = state
+        return state
+    }
+
     @discardableResult
     static func setEnabled(_ enabled: Bool) -> Bool {
         guard usesAppService else {

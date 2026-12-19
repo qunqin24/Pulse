@@ -83,6 +83,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // switching it off stays off.
         LoginItem.applyDefaultOnFirstRun()
         LoginItem.repairPathIfNeeded()
+        // So Settings opens on the real state rather than waiting for it.
+        Task { await LoginItem.refreshState() }
 
         update.checkIfDue()
         rateKeeper.start()

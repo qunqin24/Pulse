@@ -24,6 +24,9 @@ struct AccountConnectionGroup: View {
 
     @FocusState private var credentialFocused: Bool
     @FocusState private var addressFocused: Bool
+    /// The browser menu's entries, found off the main thread (`BrowserChoices`).
+    /// `nil` until the first look.
+    @State private var browsers: BrowserChoices?
 
     /// Whether the latest reading says the stored login no longer works.
     static func isSignedOut(_ usage: ProviderUsage?) -> Bool {
@@ -44,6 +47,10 @@ struct AccountConnectionGroup: View {
                 .onChange(of: repairs.addressFocusRequest) {
                     scroll.scrollTo("connection", anchor: .top)
                     addressFocused = true
+                }
+                .task(id: account.provider) {
+                    guard account.provider.readsBrowserStorage else { return }
+                    browsers = await BrowserChoices.read(sessionCookie: account.provider.usesSessionCookie)
                 }
         }
     }
@@ -255,7 +262,7 @@ struct AccountConnectionGroup: View {
                         // keychain, and being told a second before the dialog
                         // appears is the difference between a step and a scare.
                         subtitle: credentials.sessionMessage
-                            ?? Self.browserHint(settings.sessionBrowser(for: account), for: account.provider),
+                            ?? Self.browserHint(settings.sessionBrowser(for: account), choices: browsers, for: account.provider),
                         symbol: .globe
                     ) {
                         HStack(spacing: 8) {
@@ -266,7 +273,7 @@ struct AccountConnectionGroup: View {
                                     credentials.sessionMessage = nil
                                 }
                             )) {
-                                Text(Self.defaultBrowserLabel(for: account.provider)).tag(BrowserCookies.Browser?.none)
+                                Text(Self.defaultBrowserLabel(browsers)).tag(BrowserCookies.Browser?.none)
 
                                 // Only what is actually installed. A browser
                                 // that isn't there is a choice that can only
@@ -274,9 +281,10 @@ struct AccountConnectionGroup: View {
                                 // Devin's is in a LevelDB, which only the
                                 // Chromium browsers keep — offering Safari or
                                 // Firefox there is a choice that cannot work.
-                                ForEach(account.provider.usesSessionCookie
-                                    ? BrowserCookies.present()
-                                    : ChromiumLocalStorage.present()) { browser in
+                                // Until the first look, the chosen browser
+                                // alone, so the selection has a tag to match.
+                                ForEach(browsers?.installed
+                                    ?? [settings.sessionBrowser(for: account)].compactMap { $0 }) { browser in
                                     Text(browser.name).tag(BrowserCookies.Browser?.some(browser))
                                 }
                             }
@@ -437,11 +445,16 @@ struct AccountConnectionGroup: View {
 
     /// Names the browser about to be opened, and warns when opening it will
     /// ask for the keychain.
-    private static func browserHint(_ chosen: BrowserCookies.Browser?, for provider: Provider) -> String {
+    private static func browserHint(
+        _ chosen: BrowserCookies.Browser?, choices: BrowserChoices?, for provider: Provider
+    ) -> String? {
+        // Nothing to say about the default until it has been looked up.
+        guard chosen != nil || choices != nil else { return nil }
+
         // A `localStorage` entry is not encrypted, so nothing is ever asked
         // for and the hint must not say it might be.
         guard provider.usesSessionCookie else {
-            guard let browser = chosen ?? defaultBrowser(for: provider) else {
+            guard let browser = chosen ?? choices?.preferred else {
                 return String.localized("Pulse can't read your default browser. Choose a browser from the list.")
             }
             return String.localized("Only \(browser.name).")
@@ -451,7 +464,7 @@ struct AccountConnectionGroup: View {
         // failure is reported rather than answered from a browser the user
         // never signed in to. That is the same bargain `UsageSource` makes.
         // Default browser is one browser too: the rest are not tried.
-        guard let browser = chosen ?? defaultBrowser(for: provider) else {
+        guard let browser = chosen ?? choices?.preferred else {
             return String.localized("Pulse can't read your default browser. Choose a browser from the list.")
         }
         return browser.promptsForKeychain
@@ -459,19 +472,31 @@ struct AccountConnectionGroup: View {
             : String.localized("Only \(browser.name).")
     }
 
-    /// This Mac's default browser, when Pulse can read this provider's
-    /// sign-in from it: any browser for a cookie, a Chromium one for Devin's
-    /// `localStorage`.
-    private static func defaultBrowser(for provider: Provider) -> BrowserCookies.Browser? {
-        BrowserCookies.defaultOnly(
-            among: provider.usesSessionCookie ? BrowserCookies.present() : ChromiumLocalStorage.present()
-        ).first
-    }
-
     /// The first entry of the browser menu: "Default browser", with its name
     /// when Pulse can read it.
-    private static func defaultBrowserLabel(for provider: Provider) -> String {
-        guard let browser = defaultBrowser(for: provider) else { return String.localized("Default browser") }
+    private static func defaultBrowserLabel(_ choices: BrowserChoices?) -> String {
+        guard let browser = choices?.preferred else { return String.localized("Default browser") }
         return String.localized("Default browser (\(browser.name))")
+    }
+}
+
+/// What the "Read from browser" menu offers: the browsers installed, and this
+/// Mac's default when Pulse can read this provider's sign-in from it — any
+/// browser for a cookie, a Chromium one for Devin's `localStorage`.
+///
+/// **Read once per pane, off the main thread, never in `body`.** Finding them
+/// lists every browser's profile folders and asks Launch Services for the
+/// default; the body asked three times, and runs again on every reading the
+/// store publishes. Measured 2026-12-19: 60–110 ms of main thread per visit to
+/// a pane with this row, enough that clicks in the sidebar went unanswered.
+struct BrowserChoices: Equatable, Sendable {
+    var installed: [BrowserCookies.Browser]
+    var preferred: BrowserCookies.Browser?
+
+    static func read(sessionCookie: Bool) async -> BrowserChoices {
+        await Task.detached(priority: .userInitiated) {
+            let installed = sessionCookie ? BrowserCookies.present() : ChromiumLocalStorage.present()
+            return BrowserChoices(installed: installed, preferred: BrowserCookies.defaultOnly(among: installed).first)
+        }.value
     }
 }
