@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.22.1</title>
+            <pubDate>Sat, 19 Dec 2026 07:37:20 -0000</pubDate>
+            <sparkle:version>1.22.1</sparkle:version>
+            <sparkle:shortVersionString>1.22.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.22.1</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.22.1</h2><p><strong>Improvements and fixes</strong></p><ul><li><strong>Faster pane switching in Settings.</strong> General and the panes of providers that read a browser sign-in now open without a noticeable delay when you click through the sidebar.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.22.1">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.22.1/Pulse-1.22.1.zip"
+                       length="20855757"
+                       type="application/octet-stream"
+                       sparkle:edSignature="J2G3G033LUXIRnbBOkopSZ8+16IqGT+KueYx2jKXHrLKKvrjZxNCxx+aHKv7GeE4/MDcGKcvHMdl2KHwvu+/Cw==" />
+        </item>
+        <item>
             <title>1.22.0</title>
             <pubDate>Wed, 16 Dec 2026 03:53:56 -0000</pubDate>
             <sparkle:version>1.22.0</sparkle:version>
