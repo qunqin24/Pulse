@@ -1,41 +1,97 @@
 {
-  "description": "A 429 is rate limited",
-  "input": {
-    "account": "openCodeGo",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "apiKey"
+  "description" : "A 429 is rate limited",
+  "input" : {
+    "account" : "openCodeGo",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "provider": "openCodeGo",
-  "steps": [
+  "provider" : "openCodeGo",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Authorization": "Bearer <<KEY>>"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "method": "GET",
-            "url": "https://opencode.ai/zen/go/v1/usage"
+            "method" : "GET",
+            "url" : "https://opencode.ai/zen/go/v1/usage"
           },
-          "response": {
-            "body": {
-              "text": ""
+          "response" : {
+            "body" : {
+              "text" : ""
             },
-            "headers": {},
-            "status": 429
+            "headers" : {
+
+            },
+            "status" : 429
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/zen/go/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "rateLimited"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "OpenCodeGoParsingTests.entitlementIsNoPlan"
   ]
 }

@@ -1,42 +1,99 @@
 {
-  "description": "Easing off is not taken for a refusal",
-  "input": {
-    "account": "openAIPlatform",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "Easing off is not taken for a refusal",
+  "input" : {
+    "account" : "openAIPlatform",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "openAIPlatform",
-  "steps": [
+  "provider" : "openAIPlatform",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "method": "GET",
-            "url": "https://api.openai.com/v1/dashboard/billing/credit_grants"
+            "method" : "GET",
+            "url" : "https://api.openai.com/v1/dashboard/billing/credit_grants"
           },
-          "response": {
-            "body": {
-              "text": ""
+          "response" : {
+            "body" : {
+              "text" : ""
             },
-            "headers": {},
-            "status": 429
+            "headers" : {
+
+            },
+            "status" : 429
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.openai.com/v1/dashboard/billing/credit_grants"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openAIPlatform",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "rateLimited"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "OpenAIPlatformTests.rateLimited"
   ]
 }
