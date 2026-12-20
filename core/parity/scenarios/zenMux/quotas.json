@@ -1,0 +1,67 @@
+{
+  "description" : "两项滚动额度按服务商给出的比例读取，余额不可用时额度照常显示",
+  "input" : {
+    "account" : "zenMux",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "zenMux",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/subscription/detail"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "zenmux-subscription-detail.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/payg/balance"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 401
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests" : [
+    "ZenMuxTests.quotas"
+  ]
+}

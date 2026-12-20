@@ -1,0 +1,73 @@
+{
+  "description" : "欠费余额保持负数，币种统一成大写",
+  "input" : {
+    "account" : "zenMux",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "zenMux",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/subscription/detail"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "zenmux-subscription-detail.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/payg/balance"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "success" : true,
+                "data" : {
+                  "currency" : "usd",
+                  "total_credits" : -12.34
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests" : [
+    "ZenMuxTests.balanceEdges"
+  ]
+}

@@ -2,3 +2,4 @@
 pub mod aixy;
 pub mod lite_llm;
 pub mod moonshot;
+pub mod zen_mux;
