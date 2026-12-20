@@ -1,0 +1,22 @@
+{
+  "provider": "devin",
+  "description": "没有粘贴凭据时不请求，端点路线记录一次不可用尝试",
+  "swiftTests": [],
+  "input": {
+    "account": "devin",
+    "credential": null,
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}
