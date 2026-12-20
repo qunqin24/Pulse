@@ -34,8 +34,9 @@ jobs:
       # CFBundleShortVersionString, which is read from that file. Mismatched,
       # every installed copy would be told forever that an update is waiting.
       - name: Tag and VERSION must agree
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
           TAG="${TAG#v}"
           FILE="$(tr -d '[:space:]' < VERSION)"
           echo "tag=$TAG  VERSION=$FILE"
@@ -100,8 +101,7 @@ jobs:
       # would rather have an archive.
       - name: Package
         run: |
-          ./Scripts/dmg.sh
-          ./Scripts/bundle.sh --zip
+          ./Scripts/dmg.sh --zip
           ls -lh build.noindex/
 
       - name: Release notes
@@ -118,6 +118,17 @@ jobs:
           # anchors, the upgrade line, the install block in each language and
           # the compare link now all come out of `changelog.py`.
           Scripts/changelog.py "$VERSION" --release-notes > notes.md
+
+      # Check signing before publishing the download: a missing
+      # key or a failed signing attempt must not leave a public release with
+      # no Sparkle entry. check-release.sh reuses check-bundle.sh and also
+      # verifies both artifacts; for a stable version it tries signing the ZIP
+      # without writing appcast.xml. A pre-release is validated the same way
+      # but skips the Sparkle part because the feed is not updated.
+      - name: Preflight release
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: ./Scripts/check-release.sh "$VERSION"
 
       - name: Publish
         id: publish

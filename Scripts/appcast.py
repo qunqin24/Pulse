@@ -5,10 +5,11 @@ Sparkle will not install an archive that isn't signed by the EdDSA key whose
 public half is in the app's Info.plist, so the signature written here is what
 makes updating safe without an Apple Developer ID. The private half never
 touches the repository: it lives in the SPARKLE_PRIVATE_KEY secret and reaches
-`sign_update` through the environment.
+`sign_update` on standard input.
 
 Usage:
     Scripts/appcast.py <version> <path-to-zip> <download-url>
+    Scripts/appcast.py --preflight <path-to-zip>  # check signing without changing the feed
     Scripts/appcast.py --notes <version>     # rewrite one item's notes only
 
 **One language in the update window.** The changelog entry is written in
@@ -65,8 +66,9 @@ SKELETON = """<?xml version="1.0" encoding="utf-8"?>
 
 
 def sign(archive: Path) -> tuple[str, str]:
-    """The archive's EdDSA signature and length, from Sparkle's own tool."""
-    tools = list((ROOT / ".build" / "artifacts").rglob("sign_update"))
+    """Sign with Sparkle, then verify the bytes and signature before use."""
+    tools = sorted(tool for tool in (ROOT / ".build" / "artifacts").rglob("sign_update")
+                   if "old_dsa_scripts" not in tool.parts and tool.is_file() and os.access(tool, os.X_OK))
     if not tools:
         sys.exit("sign_update not found — run `swift build` first so Sparkle's tools are fetched.")
 
@@ -85,9 +87,11 @@ def sign(archive: Path) -> tuple[str, str]:
         command += ["--ed-key-file", "-"]
     command.append(str(archive))
 
+    child_env = {k: v for k, v in os.environ.items() if k != "SPARKLE_PRIVATE_KEY"}
     result = subprocess.run(
         command,
         input=key + "\n" if key else None,
+        env=child_env,
         capture_output=True,
         text=True,
     )
@@ -102,6 +106,15 @@ def sign(archive: Path) -> tuple[str, str]:
     )
     signature = parts["sparkle:edSignature"].strip('"')
     length = parts["length"].strip('"')
+    if not signature or length != str(archive.stat().st_size):
+        sys.exit("sign_update returned an empty signature or an incorrect archive length.")
+    verified = subprocess.run(
+        ["swift", str(ROOT / "Scripts/verify-update.swift"), str(archive), signature,
+         str(ROOT / "Scripts/sparkle-public-key.txt")],
+        env=child_env,
+    )
+    if verified.returncode:
+        sys.exit("Sparkle update verification failed.")
     return signature, length
 
 
@@ -284,6 +297,11 @@ def rewrite_notes(version: str) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--preflight":
+        if not os.environ.get("SPARKLE_PRIVATE_KEY", "").strip():
+            sys.exit("Stable releases require SPARKLE_PRIVATE_KEY.")
+        sign(Path(sys.argv[2]))
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--notes":
         rewrite_notes(sys.argv[2])
         return

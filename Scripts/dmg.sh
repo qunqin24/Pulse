@@ -9,6 +9,7 @@
 # nobody downloading a zip ever sees, so they are printed on the window itself.
 #
 #   ./Scripts/dmg.sh
+#   ./Scripts/dmg.sh --zip   also archive the same signed app for Sparkle
 #
 # Replace Scripts/dmg-background.tiff to change how the window looks. It must
 # stay 660x420 points (the file carries a 1x and a 2x representation); the icon
@@ -32,7 +33,11 @@ STAGING="build.noindex/dmg"
 WRITABLE="build.noindex/pulse-rw.dmg"
 FINAL="build.noindex/Pulse-$VERSION.dmg"
 
-./Scripts/bundle.sh
+if [ "${1:-}" = "--zip" ]; then
+    ./Scripts/bundle.sh --zip
+else
+    ./Scripts/bundle.sh
+fi
 
 echo "Staging the disk image…"
 rm -rf "$STAGING" "$WRITABLE" "$FINAL"
@@ -51,12 +56,13 @@ fi
 hdiutil create -srcfolder "$STAGING" -volname "$VOLUME" -fs HFS+ \
     -format UDRW -ov "$WRITABLE" -quiet
 
-MOUNT="/Volumes/$VOLUME"
-hdiutil attach "$WRITABLE" -mountpoint "$MOUNT" -nobrowse -quiet
-
 if [ -f "$STAGING/.DS_Store" ]; then
     echo "Using the captured window layout."
-elif ! osascript <<APPLESCRIPT
+else
+    MOUNT="/Volumes/$VOLUME"
+    hdiutil attach "$WRITABLE" -mountpoint "$MOUNT" -nobrowse -quiet
+    trap 'hdiutil detach "$MOUNT" -quiet' EXIT
+    if ! osascript <<APPLESCRIPT
 tell application "Finder"
     tell disk "$VOLUME"
         open
@@ -80,19 +86,18 @@ tell application "Finder"
     end tell
 end tell
 APPLESCRIPT
-then
-    echo "  (Finder wouldn't take the layout — the image is still usable)"
-fi
+    then
+        echo "  (Finder wouldn't take the layout — the image is still usable)"
+    fi
 
-# Capturing it back out is what makes the next build — and every CI build —
-# able to skip Finder entirely.
-if [ "$RELAYOUT" = "--relayout" ] && [ -f "$MOUNT/.DS_Store" ]; then
-    cp "$MOUNT/.DS_Store" "Scripts/dmg-DS_Store"
-    echo "→ Scripts/dmg-DS_Store (commit this)"
+    if [ "$RELAYOUT" = "--relayout" ] && [ -f "$MOUNT/.DS_Store" ]; then
+        cp "$MOUNT/.DS_Store" "Scripts/dmg-DS_Store"
+        echo "→ Scripts/dmg-DS_Store (commit this)"
+    fi
+    sync
+    hdiutil detach "$MOUNT" -quiet
+    trap - EXIT
 fi
-
-sync
-hdiutil detach "$MOUNT" -quiet
 
 echo "Compressing…"
 hdiutil convert "$WRITABLE" -format UDZO -imagekey zlib-level=9 -o "$FINAL" -quiet

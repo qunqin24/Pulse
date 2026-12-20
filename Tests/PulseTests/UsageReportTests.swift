@@ -77,6 +77,57 @@ struct UsageReportTests {
         #expect(list[0]["headline"] == nil)
     }
 
+    @Test("Balances keep their units through offline fallback and JSON export")
+    func serviceUnits() async throws {
+        func context(_ provider: Provider) -> ProfileContext {
+            ProfileContext(provider: provider, credential: nil, serverAddress: nil)
+        }
+        let examples: [(ProviderUsage, ProviderUsage.UnitBalance)] = [
+            (MeshyUsageService.reading(from: Data(#"{"balance":0}"#.utf8), context: context(.meshy)),
+             .init(amount: 0, unit: "credits")),
+            (TripoUsageService.reading(from: Data(#"{"code":0,"data":{"balance":23.75,"frozen":1.5}}"#.utf8),
+                                       context: context(.tripo)),
+             .init(amount: 23.75, unit: "credits", reserved: 1.5)),
+            (HyperUsageService.reading(from: Data(#"{"balance":7.125}"#.utf8), context: context(.hyper)),
+             .init(amount: 7.125, unit: "HC")),
+            (PoeUsageService.reading(from: Data(#"{"current_point_balance":"250"}"#.utf8), context: context(.poe)),
+             .init(amount: 250, unit: "points")),
+        ]
+        for (reading, expected) in examples {
+            let file = URL.temporaryDirectory.appending(path: "unit-balance-\(UUID()).json")
+            defer { try? FileManager.default.removeItem(at: file) }
+            let account = reading.account
+            #expect(reading.unitBalance == expected)
+            #expect(reading.creditBalance != nil)
+            _ = await UsageCache(file: file).reconciled(reading)
+            var cache = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: [String: Any]])
+            // A cached translation in another language, simulated without
+            // changing the process-wide language under concurrent tests.
+            cache[account.id]?["creditBalance"] = "previous language"
+            try JSONSerialization.data(withJSONObject: cache).write(to: file)
+            let restored = await UsageCache(file: file).reconciled(.unavailable(account, reason: .unreachable))
+            #expect(restored.state == .stale)
+            #expect(restored.unitBalance == expected)
+            #expect(restored.creditRemaining == nil)
+            #expect(restored.windows.isEmpty)
+            #expect(restored.creditBalance == reading.creditBalance)
+            let rail = AppSettings.StoredRail(accounts: [account], labels: [:], pinnedWindows: [:])
+            let root = try Self.object(rail: rail, readings: [account.id: restored])
+            let row = try Self.accounts(root)[0]
+            #expect(row["creditBalance"] as? String == reading.creditBalance)
+            let value = try #require(row["unitBalance"] as? [String: Any])
+            #expect(value["unit"] as? String == expected.unit)
+            #expect(value["amount"] as? Double == expected.amount)
+            #expect(value["reserved"] as? Double == expected.reserved)
+            #expect(value.keys.contains("reserved") == (expected.reserved != nil))
+            cache[account.id]?["unitBalance"] = nil
+            try JSONSerialization.data(withJSONObject: cache).write(to: file)
+            let legacy = await UsageCache(file: file).lastReading(for: account)
+            #expect(legacy?.creditBalance == "previous language")
+            #expect(legacy?.unitBalance == nil)
+        }
+    }
+
     @Test("The figure matches the one the ring shows")
     func percentagesFollowTheDisplayRule() throws {
         let account = AccountKey(.cursor)

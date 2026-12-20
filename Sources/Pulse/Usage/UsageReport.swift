@@ -9,8 +9,8 @@ import Foundation
 /// acceptable. Each account carries `observedAt` and `ageSeconds` so the
 /// consumer decides what is too old.
 ///
-/// The output is a **contract**, so nothing in it is translated: `kind` is a
-/// stable token, not the localized window name. See
+/// Machine-readable tokens such as `kind` and `unitBalance.unit` are stable.
+/// `creditBalance` remains display text for older consumers. See
 /// [Docs/json-output.md](../../Docs/json-output.md).
 enum UsageReport {
     static let modeArgument = "--json"
@@ -20,6 +20,9 @@ enum UsageReport {
         // The cache is an actor and `main()` is not async; a semaphore is
         // simpler than `dispatchMain()`, which never returns.
         let rail = AppSettings.storedRail()
+        // The command bypasses GUI startup. Honour the selected language for
+        // display fields without restoring or writing any other preference.
+        LocalizationSource.use(UserDefaults.standard.settingsChoice(AppSettings.Key.language) ?? .system)
         let readings = UnsafeBox<[String: ProviderUsage]>([:])
         let done = DispatchSemaphore(value: 0)
 
@@ -80,6 +83,7 @@ enum UsageReport {
         let label: String
         let plan: String?
         let creditBalance: String?
+        let unitBalance: ProviderUsage.UnitBalance?
         let observedAt: Date?
         let ageSeconds: Int?
         let source: String?
@@ -105,8 +109,9 @@ enum UsageReport {
             self.label = label ?? account.provider.displayName
             plan = reading?.plan
             creditBalance = reading?.creditBalance
+            unitBalance = reading?.unitBalance
             observedAt = reading?.observedAt
-            ageSeconds = reading?.observedAt.map { Int(generatedAt.timeIntervalSince($0).rounded()) }
+            ageSeconds = reading?.observedAt.flatMap { Int(exactly: generatedAt.timeIntervalSince($0).rounded()) }
             source = reading?.origin?.rawValue
             settingsURL = PulseLink.account(account).url
             windows = (reading?.windows ?? []).map(Window.init)

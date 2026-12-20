@@ -23,9 +23,10 @@ It **reads and never writes**. `AppSettings.storedRail()` exists for this: `rest
 Window names are localized in the app and would change under a script's feet, so `UsageWindow.name` is **not a field**. What is there instead:
 
 - `kind` — a flat token: `fiveHour`, `daily`, `weekly`, `monthly`, `spend`, `balance`, `messages`, `topUp`, `credits`, `sharedCredits`, `planCredits`, `dedicatedCredits`, `rewardCredits`, or `other:<seconds>`. `messages` is an allowance counted in messages rather than in time ([providers/devin.md](providers/devin.md)): no window, no reset, `reportsLength` false. `balance` is prepaid credit, which is **not a limit**: it never turns over, so `reportsLength` is false and `resetsAt` is null on those rows ([providers/deepseek.md](providers/deepseek.md)). `topUp` is an additional allowance with a size the provider states. V2EX's top-up has no expiry or reset ([providers/v2ex.md](providers/v2ex.md)); DimAgent's add-on buckets carry their reported expiry, with no reset ([providers/dimagent.md](providers/dimagent.md)). Only a provider's own exhaustion signal may call an allowance spent. `credits` is an allowance counted in the provider's own credits and `sharedCredits` a team's pool of them, reported beside it and never summed with it ([providers/qoder.md](providers/qoder.md)): each carries the provider's reset where it states one, and `reportsLength` false. `planCredits` is the subscription allowance, including DimAgent's independently reported bucket. Qoder exposes `planCredits`, `dedicatedCredits` and `topUp` when "Show each part of the credits" is on. `UsageWindow.Kind` is `Codable`, but its synthesised form is an object with an associated value in it; fine on disk, awkward in a `jq` filter.
-- `scope`, `name` — product names, the same in every language.
+- `scope` — a product or model-group name, the same in every language; absent when the limit is not scoped.
+- `name` — the provider's product name, the same in every language. For an added account it is still the provider's product name (for example `Claude Code`), and for an extension it is `Extension`. Use `label`, not `name`, to display an account.
 - `estimated` / `estimatedFrom` — true where the provider said how much of an allowance is **left** and never how large it is, so the denominator behind `usedFraction` was inferred; `estimatedFrom` is a stable token saying which inference — `planPrice` ([providers/command-code.md](providers/command-code.md)), `sinceTopUp` or `yourBudget` ([providers/deepseek.md](providers/deepseek.md)). The wording that marks it on screen is localized; neither of these is, which is why they are not folded into `scope`.
-- `label` — the user's own name for an account (a first account's too, once given one; #125), theirs to have written in any language; an extension's name from its manifest. On a **window**, `label` is an extension's own name for that limit — absent for every built-in provider, whose limits are named by `kind`. See [extensions.md](extensions.md). An extension's `metrics[]` carry its own `label` and `unit` the same way.
+- `label` — on an account, always present: the user's own name for it (a first account's too, once given one; #125), an extension's name from its manifest, or the provider's product name (`name`) when no name was given. It is the row name shown in Pulse and the name accounts sort by, including accounts that a stored order does not mention. On a **window**, `label` is an extension's own name for that limit — optional, and absent for every built-in provider, whose limits are named by `kind`. See [extensions.md](extensions.md). An extension's `metrics[]` carry its own `label` and `unit` the same way.
 
 ## Shape
 
@@ -35,10 +36,14 @@ accounts[]
   id                   "claudeCode", "claudeCode#<slot>" for an added account,
                        "extension#<id>" for an extension
   provider             the Provider case; "extension" for every extension
-  name                 the product's name
-  label                the user's name for it; absent for a first account nobody named
+  name                 the product's name; "Extension" for every extension
+  label                always present: the user's name when given, an
+                       extension's manifest name, otherwise the provider's name
   plan                 when the provider names one
-  creditBalance        when the provider reports one
+  creditBalance        display text when the provider reports a balance
+  unitBalance{}        optional non-monetary balance, unrounded
+    amount, unit       available amount; credits (Meshy, Tripo), points (Poe), HC (Hyper)
+    reserved           Tripo credits held for tasks, when positive
   observedAt           when this reading was taken, absent when there is none
   ageSeconds           generatedAt − observedAt
   source               actual origin of the saved reading, absent for older caches
@@ -64,9 +69,13 @@ accounts[]
     history[]          { t, v }, oldest first; absent when it gave none
 ```
 
+`accounts[]` is in rail order, the same order the panel draws: the stored order when the user arranged the rail, otherwise sorted by each account's display `label` (with the account id breaking ties). Accounts missing from a stored order follow it in that same name order.
+
 `headline` repeats a window from `windows` on purpose: the common case is one number in a status line, and making every consumer re-implement "which limit matters" — the fullest, unless one is pinned — is how they end up disagreeing with the ring.
 
 `usedPercent` carries the display rule, so anything used never reads 0% and not quite full never reads 100%. `UsageWindow.percentValue` is the one copy of it; `percentText` is that plus a `%`.
+
+Use `unitBalance` for arithmetic when present. The unit is stable across languages. `amount` is already spendable; do not subtract `reserved` again. Older caches contain only `creditBalance`, which Pulse displays verbatim until the next reading.
 
 `source` is a stable token: `endpoint`, `statusLine`, `desktopSession`, `appServer`, `kiroACP`, `languageServer`, `webSession`, `arkCLI`, `antigravityCLI`, `appCache`, or `extension`. It describes where the saved figures came from, not the user's current route preference or the outcome of a later failed check. Old cache files carry no source; Pulse does not reconstruct one from today's settings. Consumers should tolerate future source tokens.
 
@@ -76,14 +85,14 @@ accounts[]
 
 ```bash
 # every account, one line each
-Pulse --json | jq -r '.accounts[] | "\(.name) \(.headline.usedPercent // "–")%"'
+Pulse --json | jq -r '.accounts[] | "\(.label) \(.headline.usedPercent // "–")%"'
 
 # the limit closest to biting, across everything
-Pulse --json | jq -r '[.accounts[] | select(.headline) | {n:.name, p:.headline.usedPercent}]
+Pulse --json | jq -r '[.accounts[] | select(.headline) | {n:.label, p:.headline.usedPercent}]
                       | max_by(.p) | "\(.n) \(.p)%"'
 
 # anything whose figures have gone stale
-Pulse --json | jq -r '.accounts[] | select((.ageSeconds // 1e9) > 1800) | .name'
+Pulse --json | jq -r '.accounts[] | select((.ageSeconds // 1e9) > 1800) | .label'
 ```
 
 ## Adding a field

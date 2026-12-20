@@ -58,9 +58,9 @@ fi
 echo "  SDK $SDK_VERSION"
 
 # Both architectures, so the same download runs on Apple Silicon and Intel.
-swift build -c release --arch arm64 --arch x86_64
+swift build -c release --product Pulse --arch arm64 --arch x86_64
 
-BUILT="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+BUILT="$(swift build -c release --product Pulse --arch arm64 --arch x86_64 --show-bin-path)"
 
 for arch in arm64 x86_64; do
     stamped="$(otool -arch "$arch" -l "$BUILT/Pulse" \
@@ -224,15 +224,13 @@ PLIST
 # Inside out: a nested bundle signed after its container invalidates the
 # container's signature, and Sparkle brings several of them (XPC services and
 # its own updater app).
-codesign --force --deep --sign - "$APP/Contents/Frameworks/Sparkle.framework" 2>/dev/null || true
-codesign --force --deep --sign - "$APP" 2>/dev/null || echo "  (ad-hoc signing skipped)"
+codesign --force --deep --sign - "$APP/Contents/Frameworks/Sparkle.framework"
+codesign --force --deep --sign - "$APP"
 
 # Read back from the finished bundle, after signing, as the SDK stamp is: what
-# is zipped and put on the DMG is this folder.
-if ! cmp -s "$NOTICES" "$APP/Contents/Resources/$NOTICES"; then
-    echo "$APP has no current $NOTICES in Contents/Resources." >&2
-    exit 1
-fi
+# is zipped and put on the DMG is this folder. The check is shared with CI and
+# release preflight so there is one definition of a shippable bundle.
+./Scripts/check-bundle.sh "$APP"
 
 echo "→ $APP"
 

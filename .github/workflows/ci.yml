@@ -40,6 +40,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Toolchain
         run: |
           swift --version
@@ -85,30 +89,24 @@ jobs:
       - name: Tests
         run: swift test
 
+      # The Raycast consumer/shell formatter and the update mirror Worker are
+      # tested outside swift test. Run both here so a regression cannot ship.
+      - name: Integration and mirror tests
+        run: node --experimental-strip-types --test Integrations/raycast/tests/report.mjs Scripts/update-mirror/worker.test.mjs
+
+      - name: Offline release tests
+        run: python3 Scripts/test-release.py
+
       # Proves the thing that actually ships can be assembled, not just that
       # the sources compile.
       - name: Assemble Pulse.app
         run: ./Scripts/bundle.sh
 
+      # One shared finished-product check, also run by bundle.sh and the
+      # release preflight: versions, resources, both slices' Frameworks rpath,
+      # Sparkle public key and strict codesign verification.
       - name: Check the bundle
-        run: |
-          APP="build.noindex/Pulse.app"
-          test -x "$APP/Contents/MacOS/Pulse"
-          test -d "$APP/Contents/Resources/Pulse_Pulse.bundle"
-          test -f "$APP/Contents/Resources/AppIcon.icns"
-          test "$(defaults read "$PWD/$APP/Contents/Info.plist" LSUIElement)" = "1"
-          # CFBundle resolves Bundle.module's language against the *main*
-          # bundle. Lose these and a Chinese Mac gets an English app, with a
-          # green build and every string still shipped. Read with -o - : a
-          # bare `plutil -extract` rewrites the file it was asked to read.
-          # Every language, not just the first one added: a .lproj that ships
-          # without being declared here is a translation nobody ever sees.
-          for language in en zh-Hans zh-Hant ja ko ru; do
-            plutil -extract CFBundleLocalizations json -o - "$APP/Contents/Info.plist" | grep -q "\"$language\""
-            # Case-insensitively: SwiftPM has lowercased these folder names in
-            # the past and does not on the current toolchain, and which way it
-            # went is not what this is checking.
-            find "$APP/Contents/Resources/Pulse_Pulse.bundle/Contents/Resources" -iname "$language.lproj" | grep -q .
-          done
-          echo "Version: $(defaults read "$PWD/$APP/Contents/Info.plist" CFBundleShortVersionString)"
-          echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/Pulse")"
+        run: ./Scripts/check-bundle.sh
+
+      - name: Offline JSON report in all six languages
+        run: python3 Scripts/test-report.py

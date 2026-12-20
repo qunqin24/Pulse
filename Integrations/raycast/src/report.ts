@@ -2,6 +2,7 @@ export interface UsageWindow {
   id: string;
   kind: string;
   scope?: string;
+  label?: string;
   usedPercent: number;
   exhausted: boolean;
   estimated: boolean;
@@ -62,7 +63,8 @@ export function parseReport(text: string): Report {
     for (const window of account.windows) {
       if (!object(window) || typeof window.id !== "string" || typeof window.kind !== "string" ||
           !percent(window.usedPercent) || typeof window.exhausted !== "boolean" || typeof window.estimated !== "boolean" ||
-          !optionalString(window.scope) || !optionalString(window.estimatedFrom) || !optionalDate(window.resetsAt)) {
+          !optionalString(window.scope) || !optionalString(window.label) ||
+          !optionalString(window.estimatedFrom) || !optionalDate(window.resetsAt)) {
         throw new Error("Invalid Pulse window");
       }
     }
@@ -88,12 +90,30 @@ export function age(account: Account, now = Date.now()): string {
   return `Read ${Math.floor(seconds / 3600)}h ago`;
 }
 
+function otherWindowName(kind: string): string {
+  const match = /^other:(\d+)$/.exec(kind);
+  if (!match) return "Other limit";
+  const seconds = Number(match[1]);
+  if (!Number.isSafeInteger(seconds) || seconds === 0) return "Other limit";
+  if (seconds % 86_400 === 0) return `${seconds / 86_400}-day limit`;
+  if (seconds % 3_600 === 0) return `${seconds / 3_600}-hour limit`;
+  if (seconds % 60 === 0) return `${seconds / 60}-minute limit`;
+  return `${seconds}-second limit`;
+}
+
 export function windowName(window: UsageWindow): string {
+  // An extension's own name for its limit wins over the generic kind label.
+  if (window.label?.trim()) return window.label;
   const names: Record<string, string> = {
-    fiveHour: "5-hour limit", weekly: "Weekly limit", spend: "Spend limit",
-    balance: "Balance", monthly: "Monthly limit",
+    fiveHour: "5-hour limit", daily: "Daily limit", weekly: "Weekly limit",
+    monthly: "Monthly limit", spend: "Spend limit", balance: "Balance",
+    messages: "Message allowance", topUp: "Top-up pack",
+    credits: "Credit allowance", sharedCredits: "Team credits",
+    planCredits: "Plan credits", dedicatedCredits: "Dedicated credits",
+    rewardCredits: "Reward credits",
   };
-  return [names[window.kind] ?? "Other limit", window.scope].filter(Boolean).join(" · ");
+  const base = Object.hasOwn(names, window.kind) ? names[window.kind] : otherWindowName(window.kind);
+  return [base, window.scope].filter(Boolean).join(" · ");
 }
 
 export function resetText(value?: string, now = Date.now()): string {
