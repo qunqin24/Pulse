@@ -72,7 +72,7 @@ enum TypeSafeUsageService {
 
     private static let cache = ActionCache()
 
-    static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = Date()) async -> ProviderUsage {
+    static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = ProviderInputs.current.now()) async -> ProviderUsage {
         guard let cookie = context.trimmedCredential.map(cookieHeader), !cookie.isEmpty
         else { return context.unavailable(.sessionMissing) }
 
@@ -204,7 +204,7 @@ enum TypeSafeUsageService {
         return text.substring(with: match.range(at: 1))
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         let body = String(decoding: data, as: UTF8.self)
         if isLoginLanding(body) { return context.unavailable(.sessionExpired) }
 

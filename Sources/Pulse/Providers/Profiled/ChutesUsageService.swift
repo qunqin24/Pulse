@@ -63,7 +63,7 @@ enum ChutesUsageService {
     private static let percentUsedKeys = ["percentused", "usagepercent", "usedpercent"]
     private static let resetKeys = ["resetat", "resetsat", "nextresetat", "renewsat", "periodend", "currentperiodend", "windowend"]
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data), let root = object as? [String: Any] else {
             return context.unavailable(.unreadableReply)
         }

@@ -220,7 +220,7 @@ enum OpenCodeConsole {
     ///
     /// A record whose counts are negative or overflow is the console's error,
     /// not usage: it is skipped, never counted as some number of tokens.
-    static func ledger(from items: [Item], now: Date = Date(), calendar: Calendar = .current) -> UsageLedger {
+    static func ledger(from items: [Item], now: Date = ProviderInputs.current.now(), calendar: Calendar = .current) -> UsageLedger {
         let start = calendar.startOfDay(for: now.addingTimeInterval(-span))
         let go = items.filter {
             $0.product == "go" && $0.date >= start && $0.date <= now && $0.tally.checkedTotal != nil

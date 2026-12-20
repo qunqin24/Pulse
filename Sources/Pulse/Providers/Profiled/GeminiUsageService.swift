@@ -41,9 +41,9 @@ enum GeminiUsageService {
 
     static func fetch(
         _ context: ProfileContext,
-        home: URL = URL(fileURLWithPath: NSHomeDirectory()),
+        home: URL = URL(fileURLWithPath: ProviderInputs.current.home()),
         session: URLSession? = nil,
-        now: Date = Date()
+        now: Date = ProviderInputs.current.now()
     ) async -> ProviderUsage {
         let folder = home.appendingPathComponent(".gemini", isDirectory: true)
 
@@ -104,7 +104,7 @@ enum GeminiUsageService {
     /// The access token in Gemini CLI's credentials, or why it can't be used.
     /// `expiry_date` is in milliseconds. A token past it is not sent: Google
     /// would refuse it, and renewing it is the CLI's business.
-    static func accessToken(from data: Data, now: Date = Date()) -> Result<String, ProviderUsage.Unavailability> {
+    static func accessToken(from data: Data, now: Date = ProviderInputs.current.now()) -> Result<String, ProviderUsage.Unavailability> {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return .failure(.localLoginMissing)
         }
@@ -182,7 +182,7 @@ enum GeminiUsageService {
     /// Its Gemini CLI quotas are published as daily ones, so the row is named
     /// daily and sorted as a day — but the length is not claimed, and no
     /// elapsed arc is drawn from it.
-    static func reading(from data: Data, context: ProfileContext, plan: String? = nil, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, plan: String? = nil, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data), let buckets = reply.buckets else {
             return context.unavailable(.unreadableReply)
         }

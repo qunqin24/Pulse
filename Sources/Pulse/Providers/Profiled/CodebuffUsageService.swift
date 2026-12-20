@@ -36,7 +36,7 @@ enum CodebuffUsageService {
 
     static func fetch(
         _ context: ProfileContext,
-        home: URL = URL(fileURLWithPath: NSHomeDirectory()),
+        home: URL = URL(fileURLWithPath: ProviderInputs.current.home()),
         session: URLSession? = nil
     ) async -> ProviderUsage {
         // The pasted key first: it is the one somebody chose on purpose.
@@ -88,7 +88,7 @@ enum CodebuffUsageService {
         return nil
     }
 
-    static func reading(usage: Data, subscription: Data?, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(usage: Data, subscription: Data?, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: usage) as? [String: Any]
         else { return context.unavailable(.unreadableReply) }
 

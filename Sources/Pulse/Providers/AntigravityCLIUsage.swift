@@ -44,7 +44,7 @@ extension AntigravityUsageService {
     /// **Then the copies Gemini.app keeps**: it carries Antigravity with no
     /// language server, so someone with only Gemini.app has only its CLI
     /// (#106). Last, so a deliberately installed CLI is asked first.
-    static func locateCLI(home: String = NSHomeDirectory(),
+    static func locateCLI(home: String = ProviderInputs.current.home(),
                           geminiApp: URL? = installedGeminiApp(),
                           isExecutable: (String) -> Bool = FileManager.default.isExecutableFile(atPath:)) -> URL? {
         CommandLocator.locate("agy") ?? geminiAppCLI(home: home, app: geminiApp, isExecutable: isExecutable)
@@ -167,7 +167,7 @@ extension AntigravityUsageService {
     /// The CLI is a fallback whose failures do not say why (network or never
     /// signed in); reporting one would notify someone who installed `agy`,
     /// never used it and closed the editor. The attempt is still recorded.
-    static func weigh(server: ProviderUsage, cli: CLIAnswer, now: Date = Date()) -> ProviderUsage {
+    static func weigh(server: ProviderUsage, cli: CLIAnswer, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         switch cli {
         case .windows(let windows):
             return ProviderUsage(
@@ -200,7 +200,7 @@ extension AntigravityUsageService {
     /// When the CLI is the only route (Settings → *Read usage from* → *CLI*),
     /// every failure is reported as itself; a pinned route failing quietly is a
     /// setting that lies.
-    static func cliOnly(_ cli: CLIAnswer, now: Date = Date()) -> ProviderUsage {
+    static func cliOnly(_ cli: CLIAnswer, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         switch cli {
         case .windows:
             return weigh(server: .unavailable(.antigravity, reason: .loading), cli: cli, now: now)

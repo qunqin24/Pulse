@@ -95,7 +95,7 @@ struct Sub2APIUsageService: Sendable {
         return ProviderUsage(
             account: account,
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: reply.planName.flatMap { $0.isEmpty ? nil : $0 },
             creditBalance: wallet.map(Self.money),

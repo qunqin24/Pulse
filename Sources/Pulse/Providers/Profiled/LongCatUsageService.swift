@@ -140,7 +140,7 @@ enum LongCatUsageService {
     /// not asked or not answered.
     static func reading(
         packs: [String: Any]?, tokenUsage: [String: Any]?, fuel: [String: Any]?,
-        context: ProfileContext, now: Date = Date()
+        context: ProfileContext, now: Date = ProviderInputs.current.now()
     ) -> ProviderUsage {
         var windows: [UsageWindow] = []
 

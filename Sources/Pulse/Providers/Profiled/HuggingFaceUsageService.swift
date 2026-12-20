@@ -39,7 +39,7 @@ enum HuggingFaceUsageService {
 
     static func fetch(
         _ context: ProfileContext,
-        home: URL = URL(fileURLWithPath: NSHomeDirectory()),
+        home: URL = URL(fileURLWithPath: ProviderInputs.current.home()),
         session: URLSession? = nil
     ) async -> ProviderUsage {
         // The pasted token first: it is the one somebody chose on purpose.
@@ -75,7 +75,7 @@ enum HuggingFaceUsageService {
         return token.isEmpty ? nil : token
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return context.unavailable(.unreadableReply) }
 

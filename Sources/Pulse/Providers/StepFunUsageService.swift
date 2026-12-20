@@ -341,7 +341,7 @@ struct StepFunUsageService: Sendable {
         }
         do {
             let snapshot = try await client.fetch(cookie: cookie, site: site)
-            let now = Date()
+            let now = ProviderInputs.current.now()
             let windows = Self.windows(from: snapshot, at: now)
             guard !windows.isEmpty else { return .unavailable(.stepFun, reason: .stepFunNoPlan) }
             return .init(account: AccountKey(.stepFun),

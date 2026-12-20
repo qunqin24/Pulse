@@ -73,7 +73,7 @@ enum XAIAPIUsageService {
         let total: Total?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let raw = reply.total?.val?.trimmingCharacters(in: .whitespaces),
               raw.range(of: #"^-?\d+(\.\d+)?$"#, options: .regularExpression) != nil,

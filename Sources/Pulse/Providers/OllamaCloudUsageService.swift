@@ -10,7 +10,7 @@ struct OllamaCloudUsageService: Sendable {
         }
         do {
             let snapshot = try await OllamaCloudClient().fetch(cookie: cookie)
-            return .init(account: AccountKey(.ollamaCloud), windows: Self.windows(from: snapshot), observedAt: Date(), state: .live, plan: nil, creditBalance: nil)
+            return .init(account: AccountKey(.ollamaCloud), windows: Self.windows(from: snapshot), observedAt: ProviderInputs.current.now(), state: .live, plan: nil, creditBalance: nil)
         } catch let error as OllamaCloudError {
             return .unavailable(.ollamaCloud, reason: Self.reason(for: error))
         } catch {

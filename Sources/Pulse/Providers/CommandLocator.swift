@@ -49,7 +49,7 @@ enum CommandLocator {
         let fileManager = FileManager.default
         return candidates(
             name,
-            home: NSHomeDirectory(),
+            home: ProviderInputs.current.home(),
             path: ProcessInfo.processInfo.environment["PATH"],
             extra: extra,
             versions: { (try? fileManager.contentsOfDirectory(atPath: $0))?.sorted() ?? [] }

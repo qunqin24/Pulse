@@ -340,7 +340,7 @@ struct XiaomiMiMoUsageService: Sendable {
     /// (#82): money and no allowance, like an API account, so it gets a
     /// `BalanceRing` (through `UsageStore.ringed`): no denominator until one is
     /// chosen. With neither plan nor balance it says so, not 0%.
-    static func reading(from snapshot: XiaomiMiMoSnapshot, at now: Date = Date()) -> ProviderUsage {
+    static func reading(from snapshot: XiaomiMiMoSnapshot, at now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let plan = snapshot.plan else {
             guard let balance = snapshot.balance, let currency = snapshot.currency else {
                 return .unavailable(.xiaomiMiMo, reason: .xiaomiNoCodingPlan)

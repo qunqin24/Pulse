@@ -58,7 +58,7 @@ enum JetBrainsAIUsageService {
 
     static func fetch(
         _ context: ProfileContext,
-        home: URL = URL(fileURLWithPath: NSHomeDirectory()),
+        home: URL = URL(fileURLWithPath: ProviderInputs.current.home()),
         storedLogin: @Sendable () -> AccountCredentialStore.StoredLogin = {
             AccountCredentialStore.storedLogin(for: JetBrainsLogin.account)
         },
@@ -88,7 +88,7 @@ enum JetBrainsAIUsageService {
         storedLogin: AccountCredentialStore.StoredLogin,
         context: ProfileContext,
         online: (AccountCredentials, ProfileContext) async -> ProviderUsage,
-        now: Date = Date()
+        now: Date = ProviderInputs.current.now()
     ) async -> ProviderUsage {
         // Pinned in Settings: `.desktopApp` is the IDE's file alone, as it
         // stands; `.pulseSignIn` asks JetBrains alone.
@@ -140,7 +140,7 @@ enum JetBrainsAIUsageService {
         return candidates.max { modified($0) < modified($1) }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let document = try? XMLDocument(data: data) else { return context.unavailable(.unreadableReply) }
         func option(_ name: String) -> [String: Any]? {
             let path = "//component[@name='AIAssistantQuotaManager2']/option[@name='\(name)']/@value"

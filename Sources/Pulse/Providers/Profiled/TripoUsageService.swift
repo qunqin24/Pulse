@@ -57,7 +57,7 @@ enum TripoUsageService {
         let data: Balance?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data), let code = reply.code
         else { return context.unavailable(.unreadableReply) }
         guard code == 0 else { return context.unavailable(.serverError) }

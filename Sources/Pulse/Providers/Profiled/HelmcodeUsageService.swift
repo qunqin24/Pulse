@@ -71,7 +71,7 @@ enum HelmcodeUsageService {
         site.id == "nanBuilders" ? "nan.builders" : "helmcode.com"
     }
 
-    static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = Date()) async -> ProviderUsage {
+    static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = ProviderInputs.current.now()) async -> ProviderUsage {
         let site = context.site ?? ProviderProfile.helmcodeSites[0]
         let domain = domain(of: site)
         guard let saved = context.trimmedCredential,
@@ -186,7 +186,7 @@ enum HelmcodeUsageService {
         }
     }
 
-    static func reading(_ credits: Credits, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(_ credits: Credits, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         // An allowance of nothing is no allowance to measure against.
         guard credits.allowance > 0 else { return context.unavailable(.noLimitsReported) }
 
@@ -240,7 +240,7 @@ enum HelmcodeUsageService {
         return premium.boolValue
     }
 
-    static func reading(quota data: Data, premium: Bool, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(quota data: Data, premium: Bool, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let quota = try? JSONDecoder().decode(Quota.self, from: data) else {
             return context.unavailable(.unreadableReply)
         }

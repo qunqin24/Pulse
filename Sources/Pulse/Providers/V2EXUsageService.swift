@@ -69,7 +69,7 @@ struct V2EXUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.v2ex),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: nil,
             creditBalance: nil,

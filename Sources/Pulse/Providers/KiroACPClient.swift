@@ -95,7 +95,7 @@ actor KiroACPClient {
     }
 
     private static func locateKiro() -> URL? {
-        let home = NSHomeDirectory()
+        let home = ProviderInputs.current.home()
         var candidates: [String] = []
         if let path = ProcessInfo.processInfo.environment["PATH"] {
             candidates += path.split(separator: ":").map { "\($0)/kiro-cli" }

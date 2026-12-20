@@ -80,7 +80,7 @@ enum NeuralwattUsageService {
         return decoder
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? decoder.decode(Reply.self, from: data),
               let balance = reply.balance
         else { return context.unavailable(.unreadableReply) }

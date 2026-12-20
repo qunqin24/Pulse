@@ -132,7 +132,7 @@ struct GrokBotUsageService: Sendable {
         return ProviderUsage(
             account: account,
             windows: [window],
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: reply.grokPlanLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
                 .nilWhenEmpty,

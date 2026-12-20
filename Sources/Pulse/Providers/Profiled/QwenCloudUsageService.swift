@@ -72,7 +72,7 @@ enum QwenCloudUsageService {
         guard case .success(let subscription) = await ask(
             subscriptionAPI, data: ["commodityCode": commodityCode], token: token, cookie: cookie, session: http
         ), let plan = planName(from: subscription) else { return found }
-        return context.reading(found.windows, plan: plan, at: found.observedAt ?? Date())
+        return context.reading(found.windows, plan: plan, at: found.observedAt ?? ProviderInputs.current.now())
     }
 
     /// Its own session: no cookie jar, so nothing the console sets is kept or
@@ -240,7 +240,7 @@ enum QwenCloudUsageService {
         }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data),
               let tree = AlibabaConsoleJSON.expanded(object) as? [String: Any]
         else {

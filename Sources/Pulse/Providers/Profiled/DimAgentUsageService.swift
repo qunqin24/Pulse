@@ -23,7 +23,7 @@ extension ProviderProfile {
 enum DimAgentUsageService {
     static func fetch(_ context: ProfileContext) async -> ProviderUsage {
         guard let binary = CommandLocator.locate("dim", extra: [
-            NSHomeDirectory() + "/.local/share/mise/shims/dim"
+            ProviderInputs.current.home() + "/.local/share/mise/shims/dim"
         ]) else { return context.unavailable(.localAppMissing) }
         switch await BoundedProcess.run(
             binary, ["usage", "--json"],
@@ -39,7 +39,7 @@ enum DimAgentUsageService {
     }
 
     static func environment(for binary: URL, inherited: [String: String] = BoundedProcess.inheritedEnvironment,
-                            home: String = NSHomeDirectory()) -> [String: String] {
+                            home: String = ProviderInputs.current.home()) -> [String: String] {
         let allowed: Set<String> = ["HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR",
                                     "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
                                     "http_proxy", "https_proxy", "all_proxy", "no_proxy"]
@@ -101,7 +101,7 @@ enum DimAgentUsageService {
         let period_end: String?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
             return context.unavailable(.unreadableReply)
         }

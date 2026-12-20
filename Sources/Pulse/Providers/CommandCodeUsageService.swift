@@ -107,7 +107,7 @@ struct CommandCodeUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.commandCode),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: Self.planName(subscription?.data?.planId ?? credits.credits?.planId),
             creditBalance: Self.balance(credits),
@@ -118,7 +118,7 @@ struct CommandCodeUsageService: Sendable {
     /// Only the production file: `auth.staging.json` and `auth.local.json` are
     /// not credentials for the service Pulse reports on.
     static func storedKey() -> String? {
-        let url = URL(fileURLWithPath: NSHomeDirectory())
+        let url = URL(fileURLWithPath: ProviderInputs.current.home())
             .appending(path: ".commandcode/auth.json")
 
         guard

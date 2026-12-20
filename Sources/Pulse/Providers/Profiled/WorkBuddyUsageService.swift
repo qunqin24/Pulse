@@ -178,7 +178,7 @@ enum WorkBuddyUsageService {
         userAgents: (BrowserCookies.Browser) -> [String] = { BrowserUserAgent.candidates(for: $0) },
         desktop: Desktop = { await WorkBuddyDesktop.open() },
         enterprise: @Sendable () -> Bool = { WorkBuddyDesktop.isEnterprise() },
-        now: Date = Date()
+        now: Date = ProviderInputs.current.now()
     ) async -> ProviderUsage {
         switch context.source {
         case .browserSession:
@@ -321,7 +321,7 @@ enum WorkBuddyUsageService {
     /// The enterprise's share as one allowance, reset at the cycle's end. No
     /// limit, or a limit of nothing, draws no ring: a share of an unlimited
     /// allowance is no fraction.
-    static func reading(_ figures: Enterprise, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(_ figures: Enterprise, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let limit = figures.limit, limit > 0 else { return context.unavailable(.noLimitsReported) }
         let remaining = max(limit - figures.used, 0)
         var allowance = window(id: "workbuddy.enterprise", kind: .credits, total: limit, remaining: remaining,
@@ -589,7 +589,7 @@ enum WorkBuddyUsageService {
         reset: Date?,
         rewardGrants: [Grant],
         context: ProfileContext,
-        now: Date = Date()
+        now: Date = ProviderInputs.current.now()
     ) -> ProviderUsage {
         var windows: [UsageWindow] = []
         if figures.total > 0 {

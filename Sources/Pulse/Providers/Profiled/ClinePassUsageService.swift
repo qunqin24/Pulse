@@ -59,7 +59,7 @@ enum ClinePassUsageService {
         "monthly": (.monthly, 30 * 86_400, false),
     ]
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               reply.success == true,
               let limits = reply.data?.limits

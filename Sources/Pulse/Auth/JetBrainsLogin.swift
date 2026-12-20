@@ -164,7 +164,7 @@ enum JetBrainsLogin {
 
     /// A token reply as a login, or nil when it is not one. A first sign-in
     /// must carry a refresh token; a renewal may leave it out.
-    static func credentials(from json: [String: Any], previous: AccountCredentials?, now: Date = Date()) -> AccountCredentials? {
+    static func credentials(from json: [String: Any], previous: AccountCredentials?, now: Date = ProviderInputs.current.now()) -> AccountCredentials? {
         guard let access = json["access_token"] as? String, !access.isEmpty,
               let lifetime = (json["expires_in"] as? NSNumber)?.doubleValue, lifetime > 0
         else { return nil }

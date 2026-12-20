@@ -42,7 +42,7 @@ struct ZaiUsageService: Sendable {
     /// was reported as a refused key.
     static func storedKey(for provider: Provider) -> String? {
         guard provider == .glmCoding else { return nil }
-        let home = URL(fileURLWithPath: NSHomeDirectory())
+        let home = URL(fileURLWithPath: ProviderInputs.current.home())
         let candidates = [
             ".coding-relay/glm-api-key",
             ".config/bigmodel/api_key",
@@ -116,7 +116,7 @@ struct ZaiUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(provider),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: reply.data?.planLabel,
             creditBalance: nil
@@ -328,7 +328,7 @@ extension ZaiUsageService {
         // Both callers have resolved the selected route with historyKey.
         guard let key = enteredKey, !key.isEmpty else { return .notConfigured }
 
-        let now = Date()
+        let now = ProviderInputs.current.now()
         var request = URLRequest(url: Self.statisticsURL(from: now, days: Self.historyDays, host: host))
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")

@@ -83,7 +83,7 @@ enum TrustedRouterUsageService {
         let data: Key?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data), let key = reply.data
         else { return context.unavailable(.unreadableReply) }
         // A negative amount is not one TrustedRouter writes.

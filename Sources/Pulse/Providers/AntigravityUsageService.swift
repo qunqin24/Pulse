@@ -90,7 +90,7 @@ struct AntigravityUsageService: Sendable {
                     return ProviderUsage(
                         account: AccountKey(.antigravity),
                         windows: windows,
-                        observedAt: Date(),
+                        observedAt: ProviderInputs.current.now(),
                         state: .live,
                         // A second call, because the quota reply doesn't name
                         // the plan. Its absence is not worth failing over.

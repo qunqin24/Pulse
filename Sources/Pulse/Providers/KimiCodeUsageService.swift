@@ -59,7 +59,7 @@ struct KimiCodeUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.kimiCode),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: Self.planName(reply.user?.membership?.level),
             // `totalQuota` is empty and `parallel.limit` is concurrency, not a balance.

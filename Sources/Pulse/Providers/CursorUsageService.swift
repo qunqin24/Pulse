@@ -86,7 +86,7 @@ struct CursorUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.cursor),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: Self.planName(reply.membershipType),
             creditBalance: Self.remaining(reply)

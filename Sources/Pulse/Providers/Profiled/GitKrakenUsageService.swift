@@ -78,7 +78,7 @@ enum GitKrakenUsageService {
         let data: Payload?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let payload = reply.data,
               payload.used != nil

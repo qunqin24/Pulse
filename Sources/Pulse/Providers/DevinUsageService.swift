@@ -79,7 +79,7 @@ struct DevinUsageService: Sendable {
         credential: Credential? = nil,
         store: URL? = nil,
         endpoint: (@Sendable (Credential) async -> ProviderUsage)? = nil,
-        clock: @escaping @Sendable () -> Date = { Date() },
+        clock: @escaping @Sendable () -> Date = { ProviderInputs.current.now() },
         searchesBrowser: Bool = true
     ) {
         self.enteredKey = enteredKey
@@ -462,7 +462,7 @@ struct DevinUsageService: Sendable {
                 return scoped(ProviderUsage(
                     account: AccountKey(.devin),
                     windows: windows,
-                    observedAt: Date(),
+                    observedAt: ProviderInputs.current.now(),
                     state: .live,
                     // Only the reply's own plan name: the saved row names no
                     // organization, so borrowing its plan would be the same
@@ -617,7 +617,7 @@ struct DevinUsageService: Sendable {
     }
 
     private static func defaultSupportDirectory() -> URL? {
-        let support = URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support")
+        let support = URL(fileURLWithPath: ProviderInputs.current.home()).appending(path: "Library/Application Support")
         let manager = FileManager.default
 
         return supportDirectoryNames

@@ -49,7 +49,7 @@ enum CursorAppLogin {
     }
 
     private static var database: URL {
-        URL(fileURLWithPath: NSHomeDirectory())
+        URL(fileURLWithPath: ProviderInputs.current.home())
             .appending(path: "Library/Application Support/Cursor/User/globalStorage/state.vscdb")
     }
 
@@ -123,7 +123,7 @@ enum CursorAppLogin {
             let claims = claims(in: token),
             let subject = claims["sub"] as? String,
             let expiry = number(claims["exp"]),
-            Date(timeIntervalSince1970: expiry).timeIntervalSinceNow > expiryHeadroom,
+            Date(timeIntervalSince1970: expiry).timeIntervalSince(ProviderInputs.current.now()) > expiryHeadroom,
             // "auth0|user_abc" — the account id is the half after the bar, and
             // a subject with no bar in it is already the id.
             let account = subject.split(separator: "|").last.map(String.init),

@@ -31,7 +31,7 @@ enum ClaudeDesktopSession {
     /// Plain Application Support, not a container: no Full Disk Access needed,
     /// unlike Safari. The keychain is needed, and that prompts.
     static var supportDirectory: URL {
-        URL(fileURLWithPath: NSHomeDirectory())
+        URL(fileURLWithPath: ProviderInputs.current.home())
             .appending(path: "Library/Application Support/Claude")
     }
 
@@ -379,12 +379,12 @@ enum ClaudeDesktopSession {
         /// something else, not stale.
         func cached(for active: String?) -> Identity? {
             guard let stored, stored.active == active else { return nil }
-            guard Date().timeIntervalSince(stored.at) < Self.freshFor else { return nil }
+            guard ProviderInputs.current.now().timeIntervalSince(stored.at) < Self.freshFor else { return nil }
             return stored.identity
         }
 
         func remember(_ identity: Identity, seenActive active: String?) {
-            stored = (identity, active, Date())
+            stored = (identity, active, ProviderInputs.current.now())
         }
 
         /// Independent of cache age: who it is does not go stale on a plan's clock.

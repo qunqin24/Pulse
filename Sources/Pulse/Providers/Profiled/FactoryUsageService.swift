@@ -186,7 +186,7 @@ enum FactoryUsageService {
     /// The newer billing's reading, or nil when this account is not on it and
     /// the older route should be asked instead.
     static func limitsReading(from data: Data, plan: String?, context: ProfileContext,
-                              now: Date = Date()) -> ProviderUsage? {
+                              now: Date = ProviderInputs.current.now()) -> ProviderUsage? {
         guard let reply = try? JSONDecoder().decode(Limits.self, from: data),
               reply.usesTokenRateLimitsBilling == true,
               let pools = reply.limits
@@ -280,7 +280,7 @@ enum FactoryUsageService {
     private static let unlimited = 1e12
 
     static func allowanceReading(from data: Data, plan: String?, context: ProfileContext,
-                                 now: Date = Date()) -> ProviderUsage {
+                                 now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Usage.self, from: data),
               let period = reply.usage
         else { return context.unavailable(.unreadableReply) }

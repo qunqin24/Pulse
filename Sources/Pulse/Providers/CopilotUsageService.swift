@@ -52,7 +52,7 @@ struct CopilotUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.copilot),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: Self.planName(root["copilot_plan"] as? String),
             creditBalance: nil

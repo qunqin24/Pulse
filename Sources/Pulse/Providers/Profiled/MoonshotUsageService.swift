@@ -58,15 +58,17 @@ enum MoonshotUsageService {
     }
 
     /// The host each key was last accepted by, for this launch only.
-    private actor Accepted {
-        var regions: [String: Region] = [:]
+    actor Accepted {
+        private var regions: [String: Region] = [:]
         func region(for key: String) -> Region? { regions[key] }
         func remember(_ region: Region, for key: String) { regions[key] = region }
     }
 
     private static let accepted = Accepted()
 
-    static func fetch(_ context: ProfileContext, session: URLSession? = nil) async -> ProviderUsage {
+    static func fetch(
+        _ context: ProfileContext, session: URLSession? = nil, accepted: Accepted = Self.accepted
+    ) async -> ProviderUsage {
         guard let key = context.trimmedCredential else { return context.unavailable(.apiKeyMissing) }
 
         // The host that took this key last time first, then the other.
@@ -101,7 +103,7 @@ enum MoonshotUsageService {
         let data: Balance?
     }
 
-    static func reading(from data: Data, region: Region, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, region: Region, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let code = reply.code, let status = reply.status
         else { return context.unavailable(.unreadableReply) }

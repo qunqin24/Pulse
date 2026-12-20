@@ -247,7 +247,7 @@ enum DeepSeekConsole {
         ]
     }
 
-    static func ledger(token: String, currency: String?, now: Date = Date()) async -> OpenCodeConsole.Read {
+    static func ledger(token: String, currency: String?, now: Date = ProviderInputs.current.now()) async -> OpenCodeConsole.Read {
         guard let query = range(endingAt: now) else { return .failed }
         async let amount = get("/api/v0/usage/by_api_key/amount", query: query, token: token, as: Amount.self)
         async let cost = get("/api/v0/usage/by_api_key/cost", query: query, token: token, as: Cost.self)
@@ -398,7 +398,7 @@ actor DeepSeekConsoleHistory {
     private var last: (token: String, currency: String?, at: Date, read: OpenCodeConsole.Read)?
     private var running: (token: String, currency: String?, task: Task<OpenCodeConsole.Read, Never>)?
 
-    func ledger(token: String, currency: String?, now: Date = Date()) async -> OpenCodeConsole.Read {
+    func ledger(token: String, currency: String?, now: Date = ProviderInputs.current.now()) async -> OpenCodeConsole.Read {
         // Any outcome, so a refused token is not re-asked on every settings change.
         if let last, last.token == token, last.currency == currency, now.timeIntervalSince(last.at) < Self.freshFor {
             return last.read
@@ -410,7 +410,7 @@ actor DeepSeekConsoleHistory {
         let read = await task.value
         guard running?.task == task else { return read }
         running = nil
-        last = (token, currency, Date(), read)
+        last = (token, currency, ProviderInputs.current.now(), read)
         return read
     }
 

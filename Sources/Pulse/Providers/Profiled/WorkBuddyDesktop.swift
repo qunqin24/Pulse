@@ -44,8 +44,10 @@ enum WorkBuddyDesktop {
         case failed(ProviderUsage.Unavailability)
     }
 
-    static let defaultDiscovery = URL(fileURLWithPath: NSHomeDirectory())
-        .appending(path: ".workbuddy/wbipc/endpoint.json")
+    static var defaultDiscovery: URL {
+        URL(fileURLWithPath: ProviderInputs.current.home())
+            .appending(path: ".workbuddy/wbipc/endpoint.json")
+    }
 
     static let allowedPaths: Set<String> = [
         WorkBuddyUsageService.summaryPath, WorkBuddyUsageService.paidPath, WorkBuddyUsageService.freePath,
@@ -54,8 +56,10 @@ enum WorkBuddyDesktop {
 
     /// WorkBuddy's login file and the marker it leaves on signing out, in
     /// its shared data folder (`filePathService.sharedDataPath`).
-    static let defaultLoginFile = URL(fileURLWithPath: NSHomeDirectory())
-        .appending(path: "Library/Application Support/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info")
+    static var defaultLoginFile: URL {
+        URL(fileURLWithPath: ProviderInputs.current.home())
+            .appending(path: "Library/Application Support/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info")
+    }
 
     /// Whether the account signed in to the app belongs to an enterprise: the
     /// login file's `account.enterpriseId`, which WorkBuddy keeps in the clear

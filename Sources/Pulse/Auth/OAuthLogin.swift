@@ -637,7 +637,7 @@ enum OAuthLogin {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await NetworkSession.shared.data(for: request)
+            (data, response) = try await (ProviderInputs.current.session ?? NetworkSession.shared).data(for: request)
         } catch {
             // Cancellation is not the service failing to answer: reported as one,
             // Cancel wrote an error into a pane the user had just cleared.
@@ -678,7 +678,7 @@ enum OAuthLogin {
         return AccountCredentials(
             accessToken: access,
             refreshToken: json["refresh_token"] as? String ?? "",
-            expiresAt: Date().addingTimeInterval(lifetime),
+            expiresAt: ProviderInputs.current.now().addingTimeInterval(lifetime),
             accountName: accountName(in: json),
             accountID: accountID(in: access)
         )

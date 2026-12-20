@@ -116,7 +116,7 @@ enum ManusUsageService {
         let availableCredits: Credits?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         let envelope = try? JSONDecoder().decode(Envelope.self, from: data)
         let bare = try? JSONDecoder().decode(Credits.self, from: data)
         guard let credits = [envelope?.data, envelope?.result, envelope?.response, envelope?.availableCredits, bare]

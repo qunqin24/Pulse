@@ -135,7 +135,7 @@ enum AlibabaCodingPlanUsageService {
         }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         switch answer(from: data, context: context, now: now) {
         case .usage(let usage): usage
         case .askOtherSite(let reason), .final(let reason): context.unavailable(reason)
@@ -162,7 +162,7 @@ enum AlibabaCodingPlanUsageService {
         "perWeekTotalQuota", "perBillMonthUsedQuota", "perBillMonthTotalQuota",
     ]
 
-    static func answer(from data: Data, context: ProfileContext, now: Date = Date()) -> Answer {
+    static func answer(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> Answer {
         guard let object = try? JSONSerialization.jsonObject(with: data),
               let tree = AlibabaConsoleJSON.expanded(object) as? [String: Any]
         else { return .final(.unreadableReply) }

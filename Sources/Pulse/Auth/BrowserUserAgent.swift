@@ -65,7 +65,7 @@ enum BrowserUserAgent {
         case .firefox: bundle = "Firefox.app"
         case .brave, .vivaldi, .arc, .egoLite: return nil
         }
-        let folders = ["/Applications", NSHomeDirectory() + "/Applications"]
+        let folders = ["/Applications", ProviderInputs.current.home() + "/Applications"]
         for folder in folders {
             let plist = URL(fileURLWithPath: folder).appending(path: bundle).appending(path: "Contents/Info.plist")
             guard

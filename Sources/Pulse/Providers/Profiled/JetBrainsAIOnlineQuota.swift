@@ -56,7 +56,7 @@ enum JetBrainsAIOnlineQuota {
     static func usage(
         login stored: AccountCredentials,
         context: ProfileContext,
-        now: Date = Date(),
+        now: Date = ProviderInputs.current.now(),
         send: Send = JetBrainsLogin.liveSend,
         keep: @Sendable (AccountCredentials) -> Void = { AccountCredentialStore.renewed($0, for: JetBrainsLogin.account) }
     ) async -> ProviderUsage {

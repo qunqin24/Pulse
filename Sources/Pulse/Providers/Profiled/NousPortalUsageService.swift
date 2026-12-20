@@ -48,8 +48,8 @@ enum NousPortalUsageService {
 
     static func fetch(
         _ context: ProfileContext,
-        home: URL = URL(fileURLWithPath: NSHomeDirectory()),
-        now: Date = Date(),
+        home: URL = URL(fileURLWithPath: ProviderInputs.current.home()),
+        now: Date = ProviderInputs.current.now(),
         session: URLSession? = nil
     ) async -> ProviderUsage {
         let login: StoredLogin
@@ -183,7 +183,7 @@ enum NousPortalUsageService {
         }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return context.unavailable(.unreadableReply) }
         if let error = root["error"], !(error is NSNull) { return context.unavailable(.serverError) }

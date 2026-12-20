@@ -187,7 +187,7 @@ struct QoderCreditDays: Equatable, Sendable {
 
     /// `begin_at` decides the day, in the reader's calendar. A record from
     /// before `from` (returned for overlapping the window) is not counted.
-    init(records: [QoderClient.HistoryReply.Record], from: Date, now: Date = Date(),
+    init(records: [QoderClient.HistoryReply.Record], from: Date, now: Date = ProviderInputs.current.now(),
          calendar: Calendar = .current) {
         var used: [Date: Double] = [:]
         var charged: [Date: Double] = [:]
@@ -274,7 +274,7 @@ struct QoderClient: Sendable {
     /// shape, a record with no start or credit figure, or paging still pointing
     /// on at `historyPageLimit`. A partial sum would read as a quiet month. No
     /// records at all is a month of zeroes.
-    func fetchCreditDays(cookie: String, site: QoderSite, now: Date = Date(),
+    func fetchCreditDays(cookie: String, site: QoderSite, now: Date = ProviderInputs.current.now(),
                          calendar: Calendar = .current) async -> QoderCreditDays? {
         guard let header = try? QoderCookie.normalize(cookie),
               let from = calendar.date(byAdding: .day, value: -(QoderCreditDays.span - 1),
@@ -550,7 +550,7 @@ struct QoderUsageService: Sendable {
         }
         do {
             let snapshot = try await client.fetch(cookie: cookie, site: site)
-            let now = Date()
+            let now = ProviderInputs.current.now()
             let windows = Self.windows(from: snapshot, at: now, showsParts: showsParts)
             guard !windows.isEmpty else { return .unavailable(.qoder, reason: .qoderNoCredits) }
             return .init(account: AccountKey(.qoder),

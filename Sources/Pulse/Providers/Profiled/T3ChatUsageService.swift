@@ -64,7 +64,7 @@ enum T3ChatUsageService {
         }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let text = String(data: data, encoding: .utf8),
               let customer = text.split(whereSeparator: \.isNewline).lazy
                 .compactMap({ try? JSONSerialization.jsonObject(with: Data($0.utf8)) })

@@ -79,7 +79,7 @@ enum V0UsageService {
         let data: Payload?
     }
 
-    static func reading(billing: Data, rateLimit: Data? = nil, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(billing: Data, rateLimit: Data? = nil, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let kind = try? JSONDecoder().decode(Billing.self, from: billing) else {
             return context.unavailable(.unreadableReply)
         }

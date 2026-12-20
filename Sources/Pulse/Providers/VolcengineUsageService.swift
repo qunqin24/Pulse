@@ -111,7 +111,7 @@ struct VolcengineUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.volcengine),
             windows: windows,
-            observedAt: Self.observedAt(from: reply) ?? Date(),
+            observedAt: Self.observedAt(from: reply) ?? ProviderInputs.current.now(),
             state: .live,
             plan: nil,
             creditBalance: nil
@@ -121,7 +121,7 @@ struct VolcengineUsageService: Sendable {
     /// A GUI app inherits almost no `PATH` (as in `CodexAppServer.locateCodex`).
     /// `ARKCLI_PATH` first.
     static func locateArkcli() -> URL? {
-        let home = NSHomeDirectory()
+        let home = ProviderInputs.current.home()
         var candidates: [String] = []
 
         if let override = ProcessInfo.processInfo.environment["ARKCLI_PATH"], !override.isEmpty {
@@ -214,7 +214,7 @@ struct VolcengineUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.volcengine),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: nil,
             creditBalance: nil
@@ -236,7 +236,7 @@ struct VolcengineUsageService: Sendable {
             body: body,
             contentType: "application/x-www-form-urlencoded; charset=utf-8",
             credentials: credentials,
-            date: Date()
+            date: ProviderInputs.current.now()
         ) {
             request.setValue(value, forHTTPHeaderField: field)
         }

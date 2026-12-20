@@ -65,7 +65,7 @@ actor OpenCodeConsoleHistory {
         var checkedThrough: Date?
     }
 
-    func ledger(cookie: String, now: Date = Date(), progress: Progress? = nil) async -> OpenCodeConsole.Read {
+    func ledger(cookie: String, now: Date = ProviderInputs.current.now(), progress: Progress? = nil) async -> OpenCodeConsole.Read {
         let observer = UUID()
         if let progress { observers[observer] = Observer(cookie: cookie, receive: progress) }
         defer { observers[observer] = nil }

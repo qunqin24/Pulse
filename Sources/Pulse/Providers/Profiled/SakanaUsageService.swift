@@ -100,7 +100,7 @@ enum SakanaUsageService {
         from page: Data,
         payAsYouGo: Data? = nil,
         context: ProfileContext,
-        now: Date = Date()
+        now: Date = ProviderInputs.current.now()
     ) -> ProviderUsage {
         guard let html = String(data: page, encoding: .utf8), !html.isEmpty else {
             return context.unavailable(.unreadableReply)

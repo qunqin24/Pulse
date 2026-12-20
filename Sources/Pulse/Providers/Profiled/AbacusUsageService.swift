@@ -109,7 +109,7 @@ enum AbacusUsageService {
         let currentTier: String?
     }
 
-    static func reading(points data: Data, billing: Data?, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(points data: Data, billing: Data?, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         let points: Points
         switch payload(Points.self, from: data) {
         case .failure(let reason): return context.unavailable(reason)

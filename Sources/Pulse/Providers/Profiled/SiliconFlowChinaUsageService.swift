@@ -66,7 +66,7 @@ enum SiliconFlowChinaUsageService {
     /// What the China platform prices in. The reply names none.
     static let currency = "CNY"
 
-    static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = Date()) async -> ProviderUsage {
+    static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = ProviderInputs.current.now()) async -> ProviderUsage {
         guard let cookie = context.trimmedCredential.flatMap(cookieHeader) else {
             return context.unavailable(.sessionMissing)
         }
@@ -138,7 +138,7 @@ enum SiliconFlowChinaUsageService {
     /// `{ code, data: { financialInfo: { balance, available, recharged,
     /// used } } }`. Any other code is the service saying no; a balance that
     /// is not an integer string is unreadable, never zero.
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let code = root["code"] as? NSNumber, CFGetTypeID(code) != CFBooleanGetTypeID()
         else { return context.unavailable(.unreadableReply) }

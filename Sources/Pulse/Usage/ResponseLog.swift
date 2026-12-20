@@ -93,7 +93,7 @@ enum ResponseLog {
         return String.localized("The page answered HTTP \(String(status)).")
     }
 
-    static func record(_ request: URLRequest, response: URLResponse?, data: Data?, error: (any Error)?, at date: Date = Date()) {
+    static func record(_ request: URLRequest, response: URLResponse?, data: Data?, error: (any Error)?, at date: Date = ProviderInputs.current.now()) {
         guard let collector else { return }
         collector.append(entry(request, response: response, data: data, error: error, at: date))
     }
@@ -266,10 +266,11 @@ extension URLSession {
     /// `data(for:delegate:)`, with the reply kept for the connection
     /// diagnostics while an account's check is running (`ResponseLog`).
     func recordedData(
-        for request: URLRequest, delegate: (any URLSessionTaskDelegate)? = nil
+        for request: URLRequest, delegate: (any URLSessionTaskDelegate)? = nil,
+        transport: URLSession? = ProviderInputs.current.session
     ) async throws -> (Data, URLResponse) {
         do {
-            let (data, response) = try await data(for: request, delegate: delegate)
+            let (data, response) = try await (transport ?? self).data(for: request, delegate: delegate)
             ResponseLog.record(request, response: response, data: data, error: nil)
             return (data, response)
         } catch {

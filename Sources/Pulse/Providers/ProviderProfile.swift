@@ -288,7 +288,7 @@ extension ProfileContext {
         creditBalance: String? = nil,
         unitBalance: ProviderUsage.UnitBalance? = nil,
         creditRemaining: ProviderUsage.CreditAmount? = nil,
-        at now: Date = Date()
+        at now: Date = ProviderInputs.current.now()
     ) -> ProviderUsage {
         ProviderUsage(
             account: account,

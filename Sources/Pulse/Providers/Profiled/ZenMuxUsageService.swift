@@ -80,7 +80,7 @@ enum ZenMuxUsageService {
         return decoder
     }
 
-    static func reading(from data: Data, balance: Data? = nil, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, balance: Data? = nil, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? decoder.decode(Envelope<Subscription>.self, from: data),
               reply.success == true,
               let detail = reply.data

@@ -152,7 +152,7 @@ enum WindsurfUsageService {
         return reader.isComplete ? status : nil
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let status = planStatus(from: data) else { return context.unavailable(.unreadableReply) }
 
         // Proto3 does not write a zero, so a quota at 0% remaining and a

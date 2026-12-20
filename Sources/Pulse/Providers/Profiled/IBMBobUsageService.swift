@@ -181,7 +181,7 @@ enum IBMBobUsageService {
         }
     }
 
-    static func reading(_ teams: [Team], context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(_ teams: [Team], context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard !teams.isEmpty else { return context.unavailable(.noPlan) }
         let plans = Array(Set(teams.compactMap { $0.plan?.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty })).sorted()

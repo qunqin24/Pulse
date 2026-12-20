@@ -59,7 +59,7 @@ enum PoeUsageService {
         }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let points = reply.points, points.isFinite
         else { return context.unavailable(.unreadableReply) }

@@ -84,7 +84,7 @@ enum SiliconFlowUsageService {
     private static let invalidToken = 30014
     private static let success = 20000
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data), let code = reply.code
         else { return context.unavailable(.unreadableReply) }
         if code == invalidToken { return context.unavailable(.apiKeyRefused) }

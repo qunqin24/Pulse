@@ -267,7 +267,7 @@ enum MistralUsageService {
     /// Mistral bills a subscription by the month, and the allowances reset
     /// with it; the month's length is not a stated one, so it only sorts.
     static func reading(_ allowances: Allowances, credit: ProviderUsage.CreditAmount?, context: ProfileContext,
-                        now: Date = Date()) -> ProviderUsage {
+                        now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         let windows = [("api", "API", allowances.api), ("vibe", "Vibe", allowances.vibe)]
             .compactMap { id, scope, allowance -> UsageWindow? in
                 guard let allowance else { return nil }

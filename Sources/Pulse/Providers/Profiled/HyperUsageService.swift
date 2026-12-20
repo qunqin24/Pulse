@@ -44,7 +44,7 @@ enum HyperUsageService {
 
     private struct Reply: Decodable { let balance: Double? }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let balance = reply.balance, balance.isFinite, balance >= 0
         else { return context.unavailable(.unreadableReply) }

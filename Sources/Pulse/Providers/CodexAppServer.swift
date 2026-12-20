@@ -228,7 +228,7 @@ actor CodexAppServer {
         // ChatGPT and Codex apps answer to this one (checked on ChatGPT 26.917).
         let installed = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.openai.codex")
         return candidates(
-            home: NSHomeDirectory(),
+            home: ProviderInputs.current.home(),
             path: ProcessInfo.processInfo.environment["PATH"],
             app: installed,
             versions: { (try? fileManager.contentsOfDirectory(atPath: $0))?.sorted() ?? [] }

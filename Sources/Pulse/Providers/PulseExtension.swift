@@ -372,7 +372,7 @@ enum ExtensionReport {
         let windowSeconds: Int?
     }
 
-    static func reading(from data: Data, for account: AccountKey, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, for account: AccountKey, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let report = try? JSONDecoder().decode(Report.self, from: data),
               report.schemaVersion == ExtensionCatalog.schemaVersion
         else { return .unavailable(account, reason: .unreadableReply) }

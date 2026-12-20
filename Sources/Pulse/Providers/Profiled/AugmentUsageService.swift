@@ -79,7 +79,7 @@ enum AugmentUsageService {
     }
 
     static func reading(credits: Data, subscription: Data?, context: ProfileContext,
-                        now: Date = Date()) -> ProviderUsage {
+                        now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         // Not a dictionary of figures — an HTML sign-in page served with a
         // 200, say — is not a reply this can read.
         guard (try? JSONSerialization.jsonObject(with: credits)) is [String: Any],

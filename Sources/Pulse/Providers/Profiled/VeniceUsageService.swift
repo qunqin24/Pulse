@@ -64,7 +64,7 @@ enum VeniceUsageService {
         }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let canConsume = root["canConsume"] as? NSNumber, CFGetTypeID(canConsume) == CFBooleanGetTypeID(),
               let balances = root["balances"] as? [String: Any]

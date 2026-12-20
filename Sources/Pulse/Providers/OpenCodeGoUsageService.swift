@@ -78,7 +78,7 @@ struct OpenCodeGoUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.openCodeGo),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             // Limits only: no plan name or balance, none invented.
             plan: nil,
@@ -113,7 +113,7 @@ struct OpenCodeGoUsageService: Sendable {
     }
 
     static func storedKey() -> String? {
-        let url = URL(fileURLWithPath: NSHomeDirectory())
+        let url = URL(fileURLWithPath: ProviderInputs.current.home())
             .appending(path: ".local/share/opencode/auth.json")
 
         guard
@@ -164,7 +164,7 @@ struct OpenCodeGoUsageService: Sendable {
         var usage = ProviderUsage(
             account: AccountKey(.openCodeGo),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: status.product == "go" ? "Go" : nil,
             creditBalance: nil

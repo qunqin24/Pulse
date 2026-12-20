@@ -52,7 +52,7 @@ enum KiloCodeUsageService {
 
     static func fetch(
         _ context: ProfileContext,
-        home: URL = URL(fileURLWithPath: NSHomeDirectory()),
+        home: URL = URL(fileURLWithPath: ProviderInputs.current.home()),
         session: URLSession? = nil
     ) async -> ProviderUsage {
         // A pasted key first; the CLI's login only when there is none. Each
@@ -95,7 +95,7 @@ enum KiloCodeUsageService {
         from data: Data,
         context: ProfileContext,
         refused: ProviderUsage.Unavailability = .apiKeyRefused,
-        now: Date = Date()
+        now: Date = ProviderInputs.current.now()
     ) -> ProviderUsage {
         guard let entries = batch(from: data),
               entries.contains(where: { $0?["result"] != nil || $0?["error"] != nil })

@@ -62,7 +62,7 @@ enum AmpUsageService {
         let error: Failure?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
             return context.unavailable(.unreadableReply)
         }
@@ -78,7 +78,7 @@ enum AmpUsageService {
 
     /// The lines Amp prints, one at a time. A line this build doesn't know
     /// is skipped, never guessed at.
-    static func reading(text: String, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(text: String, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         let lines = clean(text).split(whereSeparator: \.isNewline).map(String.init)
         var windows: [UsageWindow] = []
         var plan: String?

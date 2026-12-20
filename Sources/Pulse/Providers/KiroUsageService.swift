@@ -38,7 +38,7 @@ struct KiroUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.kiro),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: payload.planName,
             creditBalance: nil

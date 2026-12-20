@@ -104,7 +104,7 @@ struct MiniMaxUsageService: Sendable {
         return .success(ProviderUsage(
             account: AccountKey(provider),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: Self.first(payload, of: [
                 "current_subscribe_title", "plan_name", "combo_title", "current_plan_title",

@@ -131,7 +131,7 @@ struct NewAPIUsageService: Sendable {
             account: account,
             // **None, ever**; see the note above.
             windows: [],
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: status.reply?.data?.systemName.flatMap { $0.isEmpty ? nil : $0 },
             creditBalance: Self.money(wallet),

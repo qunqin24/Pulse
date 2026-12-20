@@ -41,7 +41,7 @@ enum OpenAIPlatformUsageService {
 
     /// One day of the organization's costs, asked for only to learn whether
     /// the key is an Admin key. The figures are not read.
-    static func costsProbe(now: Date = Date()) -> URL {
+    static func costsProbe(now: Date = ProviderInputs.current.now()) -> URL {
         let start = Int(now.timeIntervalSince1970) - 86_400
         return URL(string: "https://api.openai.com/v1/organization/costs?start_time=\(start)&limit=1")!
     }
@@ -86,7 +86,7 @@ enum OpenAIPlatformUsageService {
     /// platform bills in one.
     static let currency = "USD"
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               reply.totalGranted != nil || reply.totalUsed != nil || reply.totalAvailable != nil
         else { return context.unavailable(.unreadableReply) }

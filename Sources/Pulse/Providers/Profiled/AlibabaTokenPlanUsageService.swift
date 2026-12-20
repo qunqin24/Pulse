@@ -73,7 +73,7 @@ enum AlibabaTokenPlanUsageService {
     /// A GUI app inherits almost no `PATH`, so the usual install locations are
     /// checked by hand, as `VolcengineUsageService.locateArkcli` does.
     static func locateCLI() -> URL? {
-        let home = NSHomeDirectory()
+        let home = ProviderInputs.current.home()
         var candidates: [String] = []
         if let path = ProcessInfo.processInfo.environment["PATH"] {
             candidates += path.split(separator: ":").map { "\($0)/bl" }
@@ -136,7 +136,7 @@ enum AlibabaTokenPlanUsageService {
         return phrases.contains(where: text.contains) ? .localLoginExpired : .unreadableReply
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data),
               let tree = AlibabaConsoleJSON.expanded(object) as? [String: Any]
         else { return context.unavailable(.unreadableReply) }

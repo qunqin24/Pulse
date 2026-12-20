@@ -26,7 +26,7 @@ import Foundation
 /// about six hours and only the CLI renews it, so an aged-out login is
 /// reported rather than worked around.
 struct GrokUsageService: Sendable {
-    var authFile: URL = URL(fileURLWithPath: NSHomeDirectory())
+    var authFile: URL = URL(fileURLWithPath: ProviderInputs.current.home())
         .appending(path: ".grok/auth.json")
 
     var billingEndpoint = URL(string: "https://cli-chat-proxy.grok.com/v1/billing?format=credits")!
@@ -75,7 +75,7 @@ struct GrokUsageService: Sendable {
         return ProviderUsage(
             account: account,
             windows: [window],
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: await plan(token: token),
             // `prepaidBalance` and `onDemandCap` have an unnamed unit, and the
@@ -164,7 +164,7 @@ struct GrokUsageService: Sendable {
         // An omitted percentage is a dropped zero, but only inside a running
         // period; an ended one says nothing about the next, and 0% would show
         // an empty pool as full.
-        let now = Date()
+        let now = ProviderInputs.current.now()
         guard let percent = config.creditUsagePercent ?? ((start...end).contains(now) ? 0 : nil) else {
             return nil
         }
@@ -226,7 +226,7 @@ struct GrokUsageService: Sendable {
                 if best == nil { best = (token, .distantPast) }
                 continue
             }
-            guard expiry > Date() else { continue }
+            guard expiry > ProviderInputs.current.now() else { continue }
             if best == nil || expiry > best!.expiry { best = (token, expiry) }
         }
 

@@ -14,7 +14,7 @@ import Foundation
 struct CodexUsageService: Sendable {
     let server: CodexAppServer
 
-    var authFile: URL = URL(fileURLWithPath: NSHomeDirectory())
+    var authFile: URL = URL(fileURLWithPath: ProviderInputs.current.home())
         .appending(path: ".codex/auth.json")
 
     var endpoint = URL(string: "https://chatgpt.com/backend-api/wham/usage")!
@@ -164,7 +164,7 @@ struct CodexUsageService: Sendable {
         return ProviderUsage(
             account: account,
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: windows.isEmpty ? .unavailable(.noLimitsReported) : .live,
             plan: (root["plan_type"] as? String).map(planName),
             creditBalance: creditBalance(root["credits"] as? [String: Any])
@@ -289,7 +289,7 @@ struct CodexUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.codex),
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: windows.isEmpty ? .unavailable(.noLimitsReported) : .live,
             plan: plan.map(planName),
             creditBalance: credits

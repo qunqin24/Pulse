@@ -122,7 +122,7 @@ enum OpenDesignUsageService {
 
     static func fetch(
         _ context: ProfileContext,
-        home: URL = URL(fileURLWithPath: NSHomeDirectory()),
+        home: URL = URL(fileURLWithPath: ProviderInputs.current.home()),
         session: URLSession? = nil
     ) async -> ProviderUsage {
         // The browser session first: it was read on purpose, and it is the
@@ -255,7 +255,7 @@ enum OpenDesignUsageService {
     /// read) or as `codingPlan` beside `balanceUsd` (the daemon's). A window
     /// is named by its length, as Open Design's own panels name it; a length
     /// Pulse has no kind for is left off.
-    static func codingPlanReading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func codingPlanReading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return context.unavailable(.unreadableReply) }
         let plan = root["codingPlan"] as? [String: Any] ?? root
@@ -297,7 +297,7 @@ enum OpenDesignUsageService {
         }
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return context.unavailable(.unreadableReply) }
 

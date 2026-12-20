@@ -88,7 +88,7 @@ enum PerplexityUsageService {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let grants = field(object, "credit_grants", "creditGrants") as? [[String: Any]]
         else { return context.unavailable(.unreadableReply) }

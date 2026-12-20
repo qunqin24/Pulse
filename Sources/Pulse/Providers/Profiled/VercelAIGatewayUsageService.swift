@@ -44,7 +44,7 @@ enum VercelAIGatewayUsageService {
         let balance: String?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let text = reply.balance?.trimmingCharacters(in: .whitespaces),
               let amount = Double(text), amount.isFinite

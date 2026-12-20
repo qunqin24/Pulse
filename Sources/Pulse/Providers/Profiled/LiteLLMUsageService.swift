@@ -147,7 +147,7 @@ enum LiteLLMUsageService {
         return Identity(user: named(info.userId), team: named(info.teamId))
     }
 
-    static func reading(userInfo data: Data, identity: Identity, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(userInfo data: Data, identity: Identity, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? decoder.decode(UserInfo.self, from: data),
               let user = reply.userInfo
         else { return context.unavailable(.unreadableReply) }
@@ -169,7 +169,7 @@ enum LiteLLMUsageService {
         return context.reading(windows, at: now)
     }
 
-    static func reading(teamInfo data: Data, identity: Identity, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(teamInfo data: Data, identity: Identity, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? decoder.decode(TeamInfo.self, from: data),
               let team = reply.teamInfo
         else { return context.unavailable(.unreadableReply) }

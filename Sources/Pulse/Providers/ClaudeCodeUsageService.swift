@@ -15,7 +15,7 @@ import Foundation
 struct ClaudeCodeUsageService: Sendable {
     var keychainService = "Claude Code-credentials"
 
-    var credentialsFile: URL = URL(fileURLWithPath: NSHomeDirectory())
+    var credentialsFile: URL = URL(fileURLWithPath: ProviderInputs.current.home())
         .appending(path: ".claude/.credentials.json")
 
     var endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
@@ -214,11 +214,11 @@ struct ClaudeCodeUsageService: Sendable {
     private static let keychainLock = NSLock()
     nonisolated(unsafe) private static var keychainPausedUntil: Date?
 
-    private static func keychainPaused(now: Date = Date()) -> Bool {
+    private static func keychainPaused(now: Date = ProviderInputs.current.now()) -> Bool {
         keychainLock.withLock { keychainPausedUntil.map { now < $0 } ?? false }
     }
 
-    private static func pauseKeychain(now: Date = Date()) {
+    private static func pauseKeychain(now: Date = ProviderInputs.current.now()) {
         keychainLock.withLock { keychainPausedUntil = now.addingTimeInterval(keychainPause) }
     }
 
@@ -236,7 +236,7 @@ struct ClaudeCodeUsageService: Sendable {
         // Expiry is in milliseconds. Nothing renews the token, so an expired
         // one counts as absent rather than costing a 401.
         if let expiresAt = number(oauth["expiresAt"]),
-           Date(timeIntervalSince1970: expiresAt / 1000) <= Date() {
+           Date(timeIntervalSince1970: expiresAt / 1000) <= ProviderInputs.current.now() {
             return nil
         }
 
@@ -274,7 +274,7 @@ struct ClaudeCodeUsageService: Sendable {
 
         func plan(for account: AccountKey, login: UUID, token: String) -> String? {
             guard let entry = entries[account], entry.id == login, entry.tokenTag == token.hashValue else { return nil }
-            if entry.asking || entry.checked.map({ Date().timeIntervalSince($0) < Self.freshFor }) == true {
+            if entry.asking || entry.checked.map({ ProviderInputs.current.now().timeIntervalSince($0) < Self.freshFor }) == true {
                 return entry.name
             }
             entries[account]?.asking = true
@@ -283,7 +283,7 @@ struct ClaudeCodeUsageService: Sendable {
                 let profile = await fetch(token: token)
                 guard entries[account]?.id == login else { return }
                 entries[account]?.name = profile?.name
-                entries[account]?.checked = Date()
+                entries[account]?.checked = ProviderInputs.current.now()
                 entries[account]?.asking = false
                 if let profile { ClaudeAccountIdentity.remember(profile.identity, for: account) }
             }
@@ -383,7 +383,7 @@ struct ClaudeCodeUsageService: Sendable {
         var usage = ProviderUsage(
             account: account,
             windows: windows,
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: windows.isEmpty ? .unavailable(.noLimitsReported) : .live,
             plan: plan,
             creditBalance: nil
@@ -469,7 +469,7 @@ struct ClaudeCodeUsageService: Sendable {
         guard !windows.isEmpty else { return nil }
 
         let captured = (root["capturedAt"] as? Double).map { Date(timeIntervalSince1970: $0) }
-        let age = captured.map { Date().timeIntervalSince($0) } ?? .infinity
+        let age = captured.map { ProviderInputs.current.now().timeIntervalSince($0) } ?? .infinity
 
         return ProviderUsage(
             account: AccountKey(.claudeCode),
@@ -496,7 +496,7 @@ struct ClaudeCodeUsageService: Sendable {
     /// five-hour window that reset long ago; with an "as of" line it would
     /// still read as a limit you are inside. `UsageCache` has this rule; this
     /// route is the other source of old readings.
-    private static func capturedWindows(from limits: [String: Any], now: Date = Date()) -> [UsageWindow] {
+    private static func capturedWindows(from limits: [String: Any], now: Date = ProviderInputs.current.now()) -> [UsageWindow] {
         let known: [(key: String, kind: UsageWindow.Kind, seconds: Int)] = [
             ("five_hour", .fiveHour, 5 * 3600),
             ("seven_day", .weekly, 7 * 86_400),

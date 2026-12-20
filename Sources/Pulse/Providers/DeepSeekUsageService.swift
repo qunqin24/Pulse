@@ -116,7 +116,7 @@ struct DeepSeekUsageService: Sendable {
         return ProviderUsage(
             account: AccountKey(.deepSeek),
             windows: [],
-            observedAt: Date(),
+            observedAt: ProviderInputs.current.now(),
             state: .live,
             plan: nil,
             creditBalance: Self.balance(purse),

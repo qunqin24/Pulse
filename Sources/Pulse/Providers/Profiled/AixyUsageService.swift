@@ -115,7 +115,7 @@ enum AixyUsageService {
         "lifetime": (.spend, 365 * 86_400, false),
     ]
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? decoder.decode(Reply.self, from: data),
               reply.object == "key.usage", reply.currency == "USD",
               let keyID = reply.key?.id,

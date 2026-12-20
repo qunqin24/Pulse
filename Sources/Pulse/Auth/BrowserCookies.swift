@@ -295,7 +295,7 @@ enum BrowserCookies {
         }
     }
 
-    private static var home: URL { URL(fileURLWithPath: NSHomeDirectory()) }
+    private static var home: URL { URL(fileURLWithPath: ProviderInputs.current.home()) }
 
     private static var firefoxRoot: URL { home.appending(path: "Library/Application Support/Firefox/Profiles") }
 

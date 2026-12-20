@@ -52,7 +52,7 @@ enum AtlasCloudUsageService {
         let available: Available?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               reply.object == "balance", reply.scope == "account",
               let text = reply.available?.value?.trimmingCharacters(in: .whitespaces),

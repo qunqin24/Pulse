@@ -170,7 +170,7 @@ enum ZoomMateUsageService {
         let data: Payload?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let status = reply.data?.creditStatus
         else { return context.unavailable(.unreadableReply) }

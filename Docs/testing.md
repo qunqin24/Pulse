@@ -293,6 +293,12 @@ A local pass does not prove CI will compile. The `macos-26` runner's Swift is ol
 
 ## Conventions
 
+**Provider inputs are scoped to one Swift task.** Use `ProviderInputs.$current.withValue`
+around a read to supply a test session, clock and scratch home. Provider HTTP
+reads use `recordedData`, including sessions with custom delegates. Construct
+file-based readers inside the scope. Process deadlines still use real time.
+Give each Moonshot scenario its own `Accepted` instance and reuse it across steps.
+
 **The executable target is tested directly** (`@testable import Pulse`, allowed since Swift 5.5). Pulse is one app; splitting it into two targets for the test runner would be a refactor for its own sake.
 
 **A symbol may be `internal` instead of `private` so a test can reach it**; its comment says so and says not to tidy it back (`AntigravityUsageService.Reply`, `windows(from:)`).
