@@ -1,0 +1,22 @@
+{
+  "provider": "xaiAPI",
+  "description": "A credential with no team and key separator sends no request",
+  "swiftTests": ["XAIAPITests.missing"],
+  "input": {
+    "account": "xaiAPI",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}
