@@ -1,0 +1,53 @@
+{
+  "provider": "v0",
+  "description": "A billing reply with no billing type cannot be read",
+  "swiftTests": ["V0Tests.unreadable"],
+  "input": {
+    "account": "v0",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.v0.dev/v1/user/billing",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "{\"data\":{\"limit\":1,\"remaining\":1}}" }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.v0.dev/v1/rate-limits",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "v0-rate-limits.json" }
+          }
+        }
+      ]
+    }
+  ]
+}

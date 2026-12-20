@@ -3,3 +3,4 @@ pub mod deep_infra;
 pub mod eleven_labs;
 pub mod lite_llm;
 pub mod moonshot;
+pub mod v0;

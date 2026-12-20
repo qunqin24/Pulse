@@ -1,0 +1,53 @@
+{
+  "provider": "v0",
+  "description": "Token billing and the rate limit are read as size less remainder, sorted shortest first",
+  "swiftTests": ["V0Tests.tokenBilling"],
+  "input": {
+    "account": "v0",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.v0.dev/v1/user/billing",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "v0-billing-token.json" }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.v0.dev/v1/rate-limits",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "v0-rate-limits.json" }
+          }
+        }
+      ]
+    }
+  ]
+}

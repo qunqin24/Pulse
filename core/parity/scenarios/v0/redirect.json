@@ -1,0 +1,38 @@
+{
+  "provider": "v0",
+  "description": "A redirect on billing is not followed and reads as a refused key",
+  "swiftTests": [],
+  "input": {
+    "account": "v0",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.v0.dev/v1/user/billing",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 302,
+            "headers": {},
+            "body": { "text": "" }
+          }
+        }
+      ]
+    }
+  ]
+}
