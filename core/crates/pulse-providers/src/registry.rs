@@ -6,6 +6,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::chutes::Chutes,
     &providers::copilot::Copilot,
     &providers::git_kraken::GitKraken,
+    &providers::grok_bot::GrokBot,
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,
     &providers::v2ex::V2ex,

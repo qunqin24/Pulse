@@ -3,6 +3,7 @@ pub mod amp;
 pub mod chutes;
 pub mod copilot;
 pub mod git_kraken;
+pub mod grok_bot;
 pub mod lite_llm;
 pub mod moonshot;
 pub mod v2ex;

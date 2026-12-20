@@ -1,0 +1,22 @@
+{
+  "description": "没有保存的登录报告已退出且不发请求",
+  "input": {
+    "account": "grokBot",
+    "credential": null,
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "grokBot",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ],
+  "swiftTests": []
+}
