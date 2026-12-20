@@ -4,3 +4,4 @@ pub mod lite_llm;
 pub mod moonshot;
 pub mod neuralwatt;
 pub mod synthetic;
+pub mod trusted_router;

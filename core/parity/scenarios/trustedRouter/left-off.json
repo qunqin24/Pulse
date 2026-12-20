@@ -1,0 +1,47 @@
+{
+  "provider": "trustedRouter",
+  "description": "限额为零或没有剩余量时不画行",
+  "swiftTests": ["TrustedRouterTests.leftOff"],
+  "input": {
+    "account": "trustedRouter",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.trustedrouter.com/v1/key",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "data": {
+                  "limit_microdollars": 0,
+                  "limit_remaining_microdollars": 0,
+                  "limit_weekly_microdollars": 2000000,
+                  "limit_weekly_remaining_microdollars": null
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

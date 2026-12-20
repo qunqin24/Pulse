@@ -1,0 +1,45 @@
+{
+  "provider": "trustedRouter",
+  "description": "微美元写成小数时回复无法读取",
+  "swiftTests": ["TrustedRouterTests.unreadable"],
+  "input": {
+    "account": "trustedRouter",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.trustedrouter.com/v1/key",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "data": {
+                  "limit_microdollars": 1.5,
+                  "limit_remaining_microdollars": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
