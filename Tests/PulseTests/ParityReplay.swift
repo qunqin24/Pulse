@@ -63,13 +63,17 @@ enum ParityData {
         return a == b
     }
 
+    // JSONSerialization does not preserve dictionary order across test processes.
+    static func recordedBody(_ data: Data, _ contentType: String?) throws -> Data {
+        guard contentType?.lowercased().split(separator: ";").first == "application/json" else { return data }
+        return try json(JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed))
+    }
+
     static func sameBody(_ a: Data?, _ b: Data?, _ contentType: String?) throws -> Bool {
         guard let a, let b else { return a == b }
         switch contentType?.lowercased().split(separator: ";").first {
         case "application/json":
-            let left = try JSONSerialization.jsonObject(with: a, options: .fragmentsAllowed)
-            let right = try JSONSerialization.jsonObject(with: b, options: .fragmentsAllowed)
-            return try json(left) == json(right)
+            return try recordedBody(a, contentType) == recordedBody(b, contentType)
         case "application/x-www-form-urlencoded":
             return params(String(decoding: a, as: UTF8.self)) == params(String(decoding: b, as: UTF8.self))
         default: return a == b
@@ -161,7 +165,8 @@ final class ParityReplay: URLProtocol, @unchecked Sendable {
         var actual: ParityObject = ["method": method, "url": ParityData.masked(url.absoluteString),
                                     "headers": headers, "body": NSNull()]
         if let body {
-            guard let text = String(data: body, encoding: .utf8) else { throw ParityFailure.body }
+            let recorded = try ParityData.recordedBody(body, request.value(forHTTPHeaderField: "Content-Type"))
+            guard let text = String(data: recorded, encoding: .utf8) else { throw ParityFailure.body }
             actual["body"] = ["text": ParityData.masked(text)]
         }
         tape.sent.append(actual)

@@ -103,6 +103,8 @@ PULSE_PARITY=export swift test --filter ParityExport
 
 所以 `exchanges` 由执行者根据 Swift 代码和 Swift 测试写出，再由导出器核实；`expected` 完全由导出器写。
 
+离线回放固定系统版本为 `15.4.1`，按 UTC 日界归并同日到期的额度。Warp 的请求头和请求体都要核对版本。Swift 导出时将 JSON 请求体按键排序，确保不同进程导出的结果一致；其他类型的请求体保留原文。实际运行的 Mac 版仍取本机系统版本和日历。
+
 只检查不写入（CI 用）：
 
 ```bash
