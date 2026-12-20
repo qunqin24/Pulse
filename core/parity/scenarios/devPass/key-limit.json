@@ -1,0 +1,50 @@
+{
+  "provider": "devPass",
+  "description": "密钥自己的消费上限按全部历史花费画，没有周期和重置",
+  "swiftTests": [
+    "DevPassTests.keyLimit"
+  ],
+  "input": {
+    "account": "devPass",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.llmgateway.io/v1/key",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "data": {
+                  "devPlan": "none",
+                  "usage": "12.5",
+                  "limit": "50"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

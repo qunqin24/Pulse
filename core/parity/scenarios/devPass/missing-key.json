@@ -1,0 +1,24 @@
+{
+  "provider": "devPass",
+  "description": "未配置密钥不发请求",
+  "swiftTests": [
+    "DevPassTests.missingKey"
+  ],
+  "input": {
+    "account": "devPass",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

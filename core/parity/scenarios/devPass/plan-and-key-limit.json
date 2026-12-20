@@ -1,0 +1,53 @@
+{
+  "provider": "devPass",
+  "description": "套餐额度与密钥上限同时存在时三者按固定顺序列出",
+  "swiftTests": [],
+  "input": {
+    "account": "devPass",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.llmgateway.io/v1/key",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "data": {
+                  "devPlan": "pro",
+                  "usage": "10",
+                  "limit": "40",
+                  "devPlanCreditsUsed": "25",
+                  "devPlanCreditsLimit": "237",
+                  "devPlanPremiumCreditsUsed": "5",
+                  "devPlanPremiumWeeklyLimit": "35.55",
+                  "devPlanPremiumWeekResetsAt": "2026-10-01T12:00:00Z"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
