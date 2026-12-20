@@ -1,0 +1,23 @@
+{
+  "description": "旧计费回答不是 JSON 时无法读取",
+  "input": {"account": "factory", "credential": "<<KEY>>", "files": {}, "home": "/home/user", "now": "2026-06-20T08:00:00.000Z", "serverAddress": null, "settings": {}, "site": null, "source": "automatic"},
+  "provider": "factory",
+  "steps": [{
+    "advance": 0,
+    "exchanges": [
+      {
+        "request": {"method": "GET", "url": "https://api.factory.ai/api/app/auth/me", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
+        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"fixture": "factory-auth-me.json"}}
+      },
+      {
+        "request": {"method": "GET", "url": "https://api.factory.ai/api/billing/limits", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
+        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"json": {"usesTokenRateLimitsBilling": false}}}
+      },
+      {
+        "request": {"method": "GET", "url": "https://api.factory.ai/api/organization/subscription/usage?useCache=true&userId=user_123", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
+        "response": {"status": 200, "headers": {"Content-Type": "text/plain"}, "body": {"text": "not json"}}
+      }
+    ]
+  }],
+  "swiftTests": ["FactoryTests.unreadable"]
+}

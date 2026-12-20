@@ -1,0 +1,19 @@
+{
+  "description": "新版计费的额度窗口与额外余额一次读出",
+  "input": {"account": "factory", "credential": "<<KEY>>", "files": {}, "home": "/home/user", "now": "2026-06-20T08:00:00.000Z", "serverAddress": null, "settings": {}, "site": null, "source": "automatic"},
+  "provider": "factory",
+  "steps": [{
+    "advance": 0,
+    "exchanges": [
+      {
+        "request": {"method": "GET", "url": "https://api.factory.ai/api/app/auth/me", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
+        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"fixture": "factory-auth-me.json"}}
+      },
+      {
+        "request": {"method": "GET", "url": "https://api.factory.ai/api/billing/limits", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
+        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"fixture": "factory-billing-limits.json"}}
+      }
+    ]
+  }],
+  "swiftTests": ["FactoryTests.account", "FactoryTests.tokenRateLimits", "FactoryTests.resets", "FactoryTests.extraUsage"]
+}
