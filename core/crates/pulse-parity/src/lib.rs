@@ -87,6 +87,8 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
                 .collect::<Check<_>>()?,
         ));
         let env = Env {
+            os_version: "15.4.1".into(),
+            app_version: "0".into(),
             http: http.clone(),
             clock: clock.clone(),
             memo: memo.clone(),

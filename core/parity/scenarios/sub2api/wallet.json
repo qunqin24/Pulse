@@ -1,38 +1,105 @@
 {
-  "provider": "sub2api",
-  "description": "钱包分组只报告金额，不画百分比",
-  "swiftTests": ["Sub2APIParsingTests.walletReportsMoneyAndNoWindows"],
-  "input": {
-    "account": "sub2api",
-    "credential": "<<KEY>>",
-    "serverAddress": "<<ADDRESS>>",
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "钱包分组只报告金额，不画百分比",
+  "input" : {
+    "account" : "sub2api",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "sub2api",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/v1/usage",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/usage"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "fixture": "sub2api-wallet.json" }
+          "response" : {
+            "body" : {
+              "fixture" : "sub2api-wallet.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "sub2api",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 16.335382880000001,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "钱包余额",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "Sub2APIParsingTests.walletReportsMoneyAndNoWindows"
   ]
 }

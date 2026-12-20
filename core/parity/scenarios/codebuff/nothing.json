@@ -1,62 +1,194 @@
 {
-  "provider": "codebuff",
-  "description": "没有任何读数或负数时报告没有额度",
-  "swiftTests": ["CodebuffTests.nothing"],
-  "input": {
-    "account": "codebuff",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "apiKey",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有任何读数或负数时报告没有额度",
+  "input" : {
+    "account" : "codebuff",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "steps": [
+  "provider" : "codebuff",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://www.codebuff.com/api/v1/usage",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "body" : {
+              "text" : "{\"fingerprintId\":\"pulse-usage\"}"
             },
-            "body": { "text": "{\"fingerprintId\":\"pulse-usage\"}" }
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://www.codebuff.com/api/v1/usage"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "json": {} }
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"fingerprintId\":\"pulse-usage\"}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://www.codebuff.com/api/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codebuff",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://www.codebuff.com/api/v1/usage",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "body" : {
+              "text" : "{\"fingerprintId\":\"pulse-usage\"}"
             },
-            "body": { "text": "{\"fingerprintId\":\"pulse-usage\"}" }
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://www.codebuff.com/api/v1/usage"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "json": { "usage": -1, "quota": -5, "remainingBalance": -2 } }
+          "response" : {
+            "body" : {
+              "json" : {
+                "quota" : -5,
+                "remainingBalance" : -2,
+                "usage" : -1
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"fingerprintId\":\"pulse-usage\"}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://www.codebuff.com/api/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codebuff",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "CodebuffTests.nothing"
   ]
 }

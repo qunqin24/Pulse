@@ -1,53 +1,340 @@
 {
-  "provider": "bifrost",
-  "description": "Bifrost 写出的各种时长与固定周期的下一次重置",
-  "swiftTests": ["BifrostTests.durations"],
-  "input": {
-    "account": "bifrost",
-    "credential": "<<KEY>>",
-    "serverAddress": "<<ADDRESS>>",
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-06-10T12:30:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "Bifrost 写出的各种时长与固定周期的下一次重置",
+  "input" : {
+    "account" : "bifrost",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-10T12:30:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "bifrost",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": {
-                "is_active": true,
-                "budgets": [
-                  { "id": "d30m", "max_limit": 2, "current_usage": 1, "reset_duration": "30m", "last_reset": "2026-06-10T12:20:00Z" },
-                  { "id": "d5h", "max_limit": 2, "current_usage": 1, "reset_duration": "5h", "last_reset": "2026-06-10T12:00:00Z" },
-                  { "id": "d24h", "max_limit": 2, "current_usage": 1, "reset_duration": "24h", "last_reset": "2026-06-10T12:00:00Z" },
-                  { "id": "d7d", "max_limit": 2, "current_usage": 1, "reset_duration": "7d", "last_reset": "2026-06-10T12:00:00Z" },
-                  { "id": "d2w", "max_limit": 2, "current_usage": 1, "reset_duration": "2w", "last_reset": "2026-06-10T12:00:00Z" },
-                  { "id": "d1M", "max_limit": 2, "current_usage": 1, "reset_duration": "1M", "last_reset": "2026-06-10T12:00:00Z" },
-                  { "id": "d2M", "max_limit": 2, "current_usage": 1, "reset_duration": "2M", "last_reset": "2026-06-10T12:00:00Z" },
-                  { "id": "d1Q", "max_limit": 2, "current_usage": 1, "reset_duration": "1Q", "last_reset": "2026-06-10T12:00:00Z" },
-                  { "id": "d1Y", "max_limit": 2, "current_usage": 1, "reset_duration": "1Y", "last_reset": "2026-06-10T12:00:00Z" }
-                ]
+          "response" : {
+            "body" : {
+              "json" : {
+                "budgets" : [
+                  {
+                    "current_usage" : 1,
+                    "id" : "d30m",
+                    "last_reset" : "2026-06-10T12:20:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "30m"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d5h",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "5h"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d24h",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "24h"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d7d",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "7d"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d2w",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "2w"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d1M",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "1M"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d2M",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "2M"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d1Q",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "1Q"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "d1Y",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 2,
+                    "reset_duration" : "1Y"
+                  }
+                ],
+                "is_active" : true
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-06-10T12:30:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d30m",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-06-10T12:50:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 1800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d5h",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-06-10T17:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d24h",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-06-11T12:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 86400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d7d",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d2w",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 1209600
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 1209600
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d1M",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d2M",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 5184000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d1Q",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 7776000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.d1Y",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 31536000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "BifrostTests.durations"
   ]
 }

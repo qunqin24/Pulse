@@ -1,35 +1,163 @@
 {
-  "provider": "newAPI",
-  "description": "裸域名补全 HTTPS，失败也记录来源",
-  "swiftTests": ["GatewayAddressTests.bareHostBecomesHTTPS"],
-  "input": {
-    "account": "newAPI",
-    "credential": "<<KEY>>",
-    "serverAddress": "<<BARE_ADDRESS>>",
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "裸域名补全 HTTPS，失败也记录来源",
+  "input" : {
+    "account" : "newAPI",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : "<<BARE_ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "newAPI",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 503, "headers": {}, "body": { "json": {} } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/subscription"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 503
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 503, "headers": {}, "body": { "json": {} } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 503
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
-          "response": { "status": 503, "headers": {}, "body": { "json": {} } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 503
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/subscription"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "newAPI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "GatewayAddressTests.bareHostBecomesHTTPS"
   ]
 }

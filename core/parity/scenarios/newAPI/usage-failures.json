@@ -1,103 +1,689 @@
 {
-  "provider": "newAPI",
-  "description": "补充：用量请求的失败与无法解析的回复",
-  "swiftTests": [],
-  "input": {
-    "account": "newAPI",
-    "credential": "<<KEY>>",
-    "serverAddress": "<<ADDRESS>>",
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "补充：用量请求的失败与无法解析的回复",
+  "input" : {
+    "account" : "newAPI",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "newAPI",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/subscription"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-subscription.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 401, "headers": {}, "body": { "json": {} } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 401
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-status-usd.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-status-usd.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/subscription"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "newAPI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/subscription"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-subscription.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 429, "headers": {}, "body": { "json": {} } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 429
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-status-usd.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-status-usd.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/subscription"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "newAPI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "rateLimited"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/subscription"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-subscription.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 500, "headers": {}, "body": { "json": {} } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-status-usd.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-status-usd.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/subscription"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "newAPI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/subscription"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-subscription.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "error": "unreachable" }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/usage"
+          },
+          "response" : {
+            "error" : "unreachable"
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-status-usd.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-status-usd.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/subscription"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "newAPI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/subscription"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-subscription.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "text": "not json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/dashboard/billing/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "not json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         },
         {
-          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
-          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-status-usd.json" } }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "newapi-status-usd.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/subscription"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/dashboard/billing/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "newAPI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

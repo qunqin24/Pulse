@@ -1,50 +1,179 @@
 {
-  "provider": "sub2api",
-  "description": "限流标签写出的时长、无窗口的其余情况与耗尽的判定",
-  "swiftTests": ["Sub2APIParsingTests.windowLabelsAreParsed", "Sub2APIParsingTests.spentComesFromTheProvider", "Sub2APIParsingTests.absentLimitProducesNoWindow"],
-  "input": {
-    "account": "sub2api",
-    "credential": "<<KEY>>",
-    "serverAddress": "<<ADDRESS>>",
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "限流标签写出的时长、无窗口的其余情况与耗尽的判定",
+  "input" : {
+    "account" : "sub2api",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "sub2api",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/v1/usage",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/v1/usage"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": {
-                "isValid": true,
-                "rate_limits": [
-                  { "window": "3h", "limit": 100, "used": 10, "remaining": 0, "reset_at": "2026-05-20T11:00:00Z" },
-                  { "window": "1D", "limit": 100, "used": 200, "reset_at": "2026-05-21T00:00:00Z" },
-                  { "window": "30m", "limit": 100, "used": 10 },
-                  { "window": "week", "limit": 100, "used": 10 },
-                  { "window": "0h", "limit": 100, "used": 10 }
-                ],
-                "quota": { "limit": 0, "used": 5, "remaining": 0 }
+          "response" : {
+            "body" : {
+              "json" : {
+                "isValid" : true,
+                "quota" : {
+                  "limit" : 0,
+                  "remaining" : 0,
+                  "used" : 5
+                },
+                "rate_limits" : [
+                  {
+                    "limit" : 100,
+                    "remaining" : 0,
+                    "reset_at" : "2026-05-20T11:00:00Z",
+                    "used" : 10,
+                    "window" : "3h"
+                  },
+                  {
+                    "limit" : 100,
+                    "reset_at" : "2026-05-21T00:00:00Z",
+                    "used" : 200,
+                    "window" : "1D"
+                  },
+                  {
+                    "limit" : 100,
+                    "used" : 10,
+                    "window" : "30m"
+                  },
+                  {
+                    "limit" : 100,
+                    "used" : 10,
+                    "window" : "week"
+                  },
+                  {
+                    "limit" : 100,
+                    "used" : 10,
+                    "window" : "0h"
+                  }
+                ]
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "<<ADDRESS>>/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "sub2api",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "rate.3h",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 10800
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-05-20T11:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 10800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "rate.1d",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-05-21T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 86400
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "Sub2APIParsingTests.windowLabelsAreParsed",
+    "Sub2APIParsingTests.spentComesFromTheProvider",
+    "Sub2APIParsingTests.absentLimitProducesNoWindow"
   ]
 }

@@ -1,114 +1,500 @@
 {
-  "provider": "bifrost",
-  "description": "补充：连接失败与各类状态码",
-  "swiftTests": [],
-  "input": {
-    "account": "bifrost",
-    "credential": "<<KEY>>",
-    "serverAddress": "<<ADDRESS>>",
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-06-10T12:30:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "补充：连接失败与各类状态码",
+  "input" : {
+    "account" : "bifrost",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-10T12:30:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "bifrost",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": { "error": "unreachable" }
+          "response" : {
+            "error" : "unreachable"
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": { "status": 401, "headers": {}, "body": { "json": {} } }
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 401
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": { "status": 302, "headers": {}, "body": { "json": {} } }
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 302
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": { "status": 429, "headers": {}, "body": { "json": {} } }
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 429
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "rateLimited"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": { "status": 500, "headers": {}, "body": { "json": {} } }
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": { "status": 204, "headers": {}, "body": { "text": "" } }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 204
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

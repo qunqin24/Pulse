@@ -1,46 +1,119 @@
 {
-  "provider": "bifrost",
-  "description": "负数、缺少上限或缺少标识的预算被忽略，剩下的为空则没有额度",
-  "swiftTests": ["BifrostTests.noFigures"],
-  "input": {
-    "account": "bifrost",
-    "credential": "<<KEY>>",
-    "serverAddress": "<<ADDRESS>>",
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-06-10T12:30:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "负数、缺少上限或缺少标识的预算被忽略，剩下的为空则没有额度",
+  "input" : {
+    "account" : "bifrost",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-10T12:30:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "bifrost",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
-            "headers": {
-              "Accept": "application/json",
-              "x-bf-vk": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": {
-                "budgets": [
-                  { "id": "a", "max_limit": 10, "current_usage": -1 },
-                  { "id": "b", "current_usage": 1 },
-                  { "max_limit": 5, "current_usage": 1 }
+          "response" : {
+            "body" : {
+              "json" : {
+                "budgets" : [
+                  {
+                    "current_usage" : -1,
+                    "id" : "a",
+                    "max_limit" : 10
+                  },
+                  {
+                    "current_usage" : 1,
+                    "id" : "b"
+                  },
+                  {
+                    "current_usage" : 1,
+                    "max_limit" : 5
+                  }
                 ]
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "BifrostTests.noFigures"
   ]
 }
