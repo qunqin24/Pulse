@@ -4,6 +4,7 @@ use pulse_model::ProviderId;
 pub static ALL: &[&dyn UsageProvider] = &[
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,
+    &providers::synthetic::Synthetic,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {

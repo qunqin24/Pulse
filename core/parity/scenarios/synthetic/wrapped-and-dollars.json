@@ -1,0 +1,47 @@
+{
+  "provider": "synthetic",
+  "description": "额度可以放在 data 下，周额度可以只报美元金额",
+  "swiftTests": ["SyntheticTests.wrappedAndDollars"],
+  "input": {
+    "account": "synthetic",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.synthetic.new/v2/quotas",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "data": {
+                  "weeklyTokenLimit": {
+                    "maxCredits": "$36.00",
+                    "remainingCredits": "$27.00"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

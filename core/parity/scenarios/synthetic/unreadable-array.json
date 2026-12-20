@@ -1,0 +1,38 @@
+{
+  "provider": "synthetic",
+  "description": "顶层不是对象的回复无法读取",
+  "swiftTests": ["SyntheticTests.unreadable"],
+  "input": {
+    "account": "synthetic",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.synthetic.new/v2/quotas",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": [1, 2] }
+          }
+        }
+      ]
+    }
+  ]
+}

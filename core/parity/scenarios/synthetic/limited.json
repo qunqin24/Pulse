@@ -1,0 +1,46 @@
+{
+  "provider": "synthetic",
+  "description": "服务商标记 limited 的额度视为用完",
+  "swiftTests": ["SyntheticTests.limited"],
+  "input": {
+    "account": "synthetic",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.synthetic.new/v2/quotas",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "rollingFiveHourLimit": {
+                  "remaining": 700,
+                  "max": 750,
+                  "limited": true
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

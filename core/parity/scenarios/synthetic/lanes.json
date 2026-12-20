@@ -1,0 +1,38 @@
+{
+  "provider": "synthetic",
+  "description": "三条命名额度按报告读数，最短的排在最前",
+  "swiftTests": ["SyntheticTests.lanes"],
+  "input": {
+    "account": "synthetic",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.synthetic.new/v2/quotas",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "synthetic-quotas.json" }
+          }
+        }
+      ]
+    }
+  ]
+}
