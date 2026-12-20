@@ -6,12 +6,10 @@ struct NetworkPane: View {
     let store: UsageStore
     let settings: AppSettings
 
-    /// Manual proxy fields are committed as one valid endpoint rather than on
-    /// every keystroke.
-    @State private var proxyHost = ""
-    @State private var proxyPort = ""
-    @State private var proxyHostInvalid = false
-    @State private var proxyPortInvalid = false
+    /// The mode, type, host and port being edited. They commit together only
+    /// once the draft is complete and valid; an incomplete draft leaves the
+    /// policy already in use alone.
+    @State private var proxy = NetworkProxyDraft(.default)
     private enum ProxyField: Hashable { case host, port }
     /// macOS's proxy switch, read again every few seconds while the pane is
     /// open: it changes in another app, which tells Pulse nothing.
@@ -46,14 +44,10 @@ struct NetworkPane: View {
                     symbol: .network
                 ) {
                     Picker("", selection: Binding(
-                        get: { settings.networkProxy.mode },
+                        get: { proxy.mode },
                         set: { mode in
-                            var proxy = settings.networkProxy
-                            proxy.mode = mode
-                            settings.networkProxy = proxy
-                            if mode != .manual {
-                                proxyHostInvalid = false
-                                proxyPortInvalid = false
+                            if let updated = proxy.selectMode(mode, over: settings.networkProxy) {
+                                settings.networkProxy = updated
                             }
                         }
                     )) {
@@ -65,16 +59,16 @@ struct NetworkPane: View {
                     .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
                 }
 
-                if settings.networkProxy.mode == .manual {
+                if proxy.mode == .manual {
                     SettingsRowDivider()
 
                     SettingsRow(String.localized("Type"), symbol: .tag) {
                         Picker("", selection: Binding(
-                            get: { settings.networkProxy.kind },
+                            get: { proxy.kind },
                             set: { kind in
-                                var proxy = settings.networkProxy
-                                proxy.kind = kind
-                                settings.networkProxy = proxy
+                                if let updated = proxy.selectKind(kind, over: settings.networkProxy) {
+                                    settings.networkProxy = updated
+                                }
                             }
                         )) {
                             ForEach(NetworkProxyKind.allCases) { kind in
@@ -90,41 +84,41 @@ struct NetworkPane: View {
 
                     SettingsRow(
                         String.localized("Host"),
-                        subtitle: proxyHostInvalid
+                        subtitle: proxy.hostInvalid
                             ? String.localized("Enter a host.")
                             : String.localized("The proxy server's name or address."),
                         symbol: .serverRack
                     ) {
-                        TextField("", text: $proxyHost, prompt: Text(verbatim: "127.0.0.1"))
+                        TextField("", text: $proxy.host, prompt: Text(verbatim: "127.0.0.1"))
                             .textFieldStyle(.roundedBorder)
                             .frame(width: SettingsLayout.controlWidth)
                             .focused($proxyField, equals: .host)
-                            .onSubmit { saveManualProxy() }
+                            .onSubmit { commitManualProxy() }
                     }
 
                     SettingsRowDivider()
 
                     SettingsRow(
                         String.localized("Port"),
-                        subtitle: proxyPortInvalid
+                        subtitle: proxy.portInvalid
                             ? String.localized("Enter a whole number from 1 to 65535.")
                             : String.localized("A number from 1 to 65535."),
                         symbol: .hash
                     ) {
-                        TextField("", text: $proxyPort, prompt: Text(verbatim: "7897"))
+                        TextField("", text: $proxy.port, prompt: Text(verbatim: "7897"))
                             .textFieldStyle(.roundedBorder)
                             .frame(width: SettingsLayout.controlWidth)
                             .focused($proxyField, equals: .port)
-                            .onSubmit { saveManualProxy() }
+                            .onSubmit { commitManualProxy() }
                     }
                 }
             }
         }
         .onAppear {
-            proxyHost = settings.networkProxy.host
-            proxyPort = settings.networkProxy.port.map(String.init) ?? ""
-            proxyHostInvalid = false
-            proxyPortInvalid = false
+            proxy = NetworkProxyDraft(settings.networkProxy)
+        }
+        .onDisappear {
+            commitManualProxy()
         }
         .task {
             while !Task.isCancelled {
@@ -134,8 +128,10 @@ struct NetworkPane: View {
             }
         }
         .onChange(of: proxyField) { previous, current in
-            guard previous != nil, previous != current else { return }
-            saveManualProxy()
+            // Moving from the new host to the port still being edited must
+            // not send requests through the new host and the old port.
+            guard previous != nil, current == nil else { return }
+            commitManualProxy()
         }
     }
 
@@ -150,21 +146,13 @@ struct NetworkPane: View {
         return mode.explanation
     }
 
-    /// Host and port become one setting only after both fields are valid. The
-    /// text remains as typed on refusal so the row can explain what to fix.
-    private func saveManualProxy() {
-        let host = NetworkProxySettings.validHost(proxyHost)
-        let port = NetworkProxySettings.validPort(proxyPort)
-        proxyHostInvalid = host == nil
-        proxyPortInvalid = port == nil
-        guard let host, let port else { return }
-
-        var proxy = settings.networkProxy
-        proxy.host = host
-        proxy.port = port
-        settings.networkProxy = proxy
-        proxyHost = host
-        proxyPort = String(port)
+    /// The whole manual draft becomes one setting only after both fields are
+    /// valid. The text remains as typed on refusal so the row can explain what
+    /// to fix, and the policy already in use stays unchanged.
+    private func commitManualProxy() {
+        if let updated = proxy.commitManual(over: settings.networkProxy) {
+            settings.networkProxy = updated
+        }
     }
 
     /// On automatic the cadence is decided at each tick, so the setting says

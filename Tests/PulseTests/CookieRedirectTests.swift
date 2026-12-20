@@ -36,13 +36,39 @@ private final class RedirectingStub: URLProtocol, @unchecked Sendable {
 @Suite("Session cookies and redirects", .serialized)
 struct CookieRedirectTests {
     private static func session() -> URLSession {
-        let configuration = URLSessionConfiguration.ephemeral
+        let configuration = NetworkSession.sharedConfiguration(for: .default)
+        configuration.urlCache = nil
         configuration.protocolClasses = [RedirectingStub.self]
         return URLSession(configuration: configuration)
     }
 
     private static func leaked() -> Bool {
         RedirectingStub.seen.contains { $0.host == "elsewhere.example" }
+    }
+
+    @Test("Shared sessions never accept or supply automatic cookies, including after a proxy change")
+    func sharedCookiePolicy() {
+        let configurations = NetworkProxyMode.allCases.map {
+            NetworkSession.sharedConfiguration(for: .init(mode: $0, kind: .http, host: "localhost", port: 8080))
+        }
+        for configuration in configurations + [NetworkSession.shared.configuration] {
+            #expect(configuration.httpCookieStorage == nil)
+            #expect(!configuration.httpShouldSetCookies)
+            #expect(configuration.httpCookieAcceptPolicy == .never)
+            #expect(configuration.protocolClasses?.first == ProxyGuard.self)
+        }
+    }
+
+    @Test("Qoder sends the supplied cookie only to its own history endpoint")
+    func qoderHistory() async {
+        RedirectingStub.seen = []
+        var client = QoderClient()
+        client.session = Self.session()
+        let days = await client.fetchCreditDays(cookie: "login_token=fixture", site: .international)
+        #expect(days == nil)
+        #expect(RedirectingStub.seen.count == 1)
+        #expect(RedirectingStub.seen.first?.cookie == "login_token=fixture")
+        #expect(!Self.leaked())
     }
 
     @Test("Qoder's session stays on Qoder's host")
