@@ -1,0 +1,42 @@
+{
+  "provider": "xaiAPI",
+  "description": "Scientific notation is not a cent amount",
+  "swiftTests": [],
+  "input": {
+    "account": "xaiAPI",
+    "credential": "<<TEAM>>:<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://management-api.x.ai/v1/billing/teams/<<TEAM>>/prepaid/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "{\"total\":{\"val\":\"1e3\"}}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
