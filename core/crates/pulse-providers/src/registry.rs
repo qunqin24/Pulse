@@ -8,7 +8,9 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::cline_pass::ClinePass,
     &providers::codebuff::Codebuff,
     &providers::command_code::CommandCode,
+    &providers::deep_infra::DeepInfra,
     &providers::devin::Devin,
+    &providers::eleven_labs::ElevenLabs,
     &providers::hyper::Hyper,
     &providers::lite_llm::LiteLLM,
     &providers::llm_proxy::LLMProxy,
@@ -20,8 +22,11 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::poe::Poe,
     &providers::sub2api::Sub2API,
     &providers::tripo::Tripo,
+    &providers::v0::V0,
     &providers::venice::Venice,
     &providers::vercel_ai_gateway::VercelAIGateway,
+    &providers::volcengine::Volcengine,
+    &providers::xai_api::XaiAPI,
     &providers::xkiro::XKiro,
 ];
 
