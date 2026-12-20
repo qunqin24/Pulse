@@ -18,5 +18,7 @@
       "exchanges": []
     }
   ],
-  "swiftTests": []
+  "swiftTests": [
+    "GrokBotParsingTests.invalidStoredWebLoginDoesNotFallBackToCursor"
+  ]
 }

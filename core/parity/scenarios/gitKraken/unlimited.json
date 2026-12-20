@@ -21,7 +21,8 @@
             "headers": {
               "Accept": "application/json",
               "Authorization": "Bearer <<KEY>>",
-              "Client-Name": "Pulse"
+              "Client-Name": "Pulse",
+              "Client-Version": "0"
             },
             "method": "GET",
             "url": "https://api.gitkraken.dev/v1/ai-tasks/usage"

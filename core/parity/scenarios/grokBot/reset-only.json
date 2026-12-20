@@ -1,0 +1,55 @@
+{
+  "description": "只有重置时间时七天只作排序键且没有时钟长度",
+  "input": {
+    "account": "grokBot",
+    "credential": "<<SESSION>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "grokBot",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "body": {
+              "text": "{}"
+            },
+            "headers": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin": "https://cursor.com"
+            },
+            "method": "POST",
+            "url": "https://cursor.com/api/dashboard/get-sand-usage-status"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "usagePercent": 30,
+                "hasNonZeroIncludedLimit": true,
+                "includedLimitZero": false,
+                "usesPooledEnterpriseAllowance": false,
+                "nextResetTimestampUtc": "2026-01-08T00:00:00Z"
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "GrokBotParsingTests.oneStampIsNoLength"
+  ]
+}
