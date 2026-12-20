@@ -268,8 +268,15 @@ struct WindowPrimerTests {
         rig.settings.setPrimesWindows(false, for: .codex)
         rig.settings.setPrimesWindows(true, for: .codex)
         await settle()
+        // Fired again until it sends, as the app's timer does: one fire can
+        // land while the refresh after the late return is still settling.
+        await until("the fresh authorization to send") {
+            if launcher.starts.count < 2 { rig.primer.fire() }
+            return launcher.starts == [.codex, .codex]
+        }
         rig.primer.fire()
-        await until("the fresh authorization to send") { launcher.starts == [.codex, .codex] }
+        await settle()
+        #expect(launcher.starts == [.codex, .codex], "The fresh authorization sends once")
     }
 
     @Test("An attempt already launched records its late result while the switch is off")

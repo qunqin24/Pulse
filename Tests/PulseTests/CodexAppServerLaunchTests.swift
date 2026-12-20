@@ -12,6 +12,13 @@ import Testing
 /// logs its arguments and answers every request, so no real CLI is needed.
 @Suite("Codex app server launch")
 struct CodexAppServerLaunchTests {
+    /// The stand-ins that exit at once leave Pulse writing `initialize` into a
+    /// closed pipe. The app ignores SIGPIPE process-wide (`AppDelegate`); the
+    /// test runner does not, and on a slow CI machine the signal killed it.
+    init() {
+        signal(SIGPIPE, SIG_IGN)
+    }
+
     private enum Behaviour {
         case answers
         /// An older CLI: exits at once when given `-c`.
