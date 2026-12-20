@@ -299,6 +299,12 @@ reads use `recordedData`, including sessions with custom delegates. Construct
 file-based readers inside the scope. Process deadlines still use real time.
 Give each Moonshot scenario its own `Accepted` instance and reuse it across steps.
 
+`PULSE_PARITY=export swift test --filter ParityExport` writes the Swift readings,
+actual requests (listed headers only) and launch memo into `core/parity/scenarios`.
+Use `PULSE_PARITY=check` to compare without writing. Only synthetic inputs are
+allowed. The test uses a private URL protocol and a temporary home. Its route
+allowlist excludes browser discovery, subprocesses and saved logins.
+
 **The executable target is tested directly** (`@testable import Pulse`, allowed since Swift 5.5). Pulse is one app; splitting it into two targets for the test runner would be a refactor for its own sake.
 
 **A symbol may be `internal` instead of `private` so a test can reach it**; its comment says so and says not to tidy it back (`AntigravityUsageService.Reply`, `windows(from:)`).
