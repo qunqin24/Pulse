@@ -350,11 +350,9 @@ fn fixed_seconds(text: &str) -> Option<i64> {
         } else if let Some(tail) = rest.strip_prefix('m') {
             rest = tail;
             60.0
-        } else if let Some(tail) = rest.strip_prefix('s') {
-            rest = tail;
-            1.0
         } else {
-            return None;
+            rest = rest.strip_prefix('s')?;
+            1.0
         };
         total += value * multiplier;
         matched = true;
