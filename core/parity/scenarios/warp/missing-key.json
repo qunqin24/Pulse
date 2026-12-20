@@ -1,0 +1,22 @@
+{
+  "provider": "warp",
+  "description": "没有密钥时不请求",
+  "swiftTests": ["WarpTests.missingKey"],
+  "input": {
+    "account": "warp",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}
