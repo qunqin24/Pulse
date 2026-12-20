@@ -1,0 +1,38 @@
+{
+  "provider": "bifrost",
+  "description": "虚拟密钥的预算按已用与上限读出，最短周期在前",
+  "swiftTests": ["BifrostTests.budgets", "BifrostTests.resets", "BifrostTests.leftOff"],
+  "input": {
+    "account": "bifrost",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-06-10T12:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "bifrost-quota.json" }
+          }
+        }
+      ]
+    }
+  ]
+}

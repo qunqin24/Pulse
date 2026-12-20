@@ -1,0 +1,53 @@
+{
+  "provider": "bifrost",
+  "description": "Bifrost 写出的各种时长与固定周期的下一次重置",
+  "swiftTests": ["BifrostTests.durations"],
+  "input": {
+    "account": "bifrost",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-06-10T12:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "is_active": true,
+                "budgets": [
+                  { "id": "d30m", "max_limit": 2, "current_usage": 1, "reset_duration": "30m", "last_reset": "2026-06-10T12:20:00Z" },
+                  { "id": "d5h", "max_limit": 2, "current_usage": 1, "reset_duration": "5h", "last_reset": "2026-06-10T12:00:00Z" },
+                  { "id": "d24h", "max_limit": 2, "current_usage": 1, "reset_duration": "24h", "last_reset": "2026-06-10T12:00:00Z" },
+                  { "id": "d7d", "max_limit": 2, "current_usage": 1, "reset_duration": "7d", "last_reset": "2026-06-10T12:00:00Z" },
+                  { "id": "d2w", "max_limit": 2, "current_usage": 1, "reset_duration": "2w", "last_reset": "2026-06-10T12:00:00Z" },
+                  { "id": "d1M", "max_limit": 2, "current_usage": 1, "reset_duration": "1M", "last_reset": "2026-06-10T12:00:00Z" },
+                  { "id": "d2M", "max_limit": 2, "current_usage": 1, "reset_duration": "2M", "last_reset": "2026-06-10T12:00:00Z" },
+                  { "id": "d1Q", "max_limit": 2, "current_usage": 1, "reset_duration": "1Q", "last_reset": "2026-06-10T12:00:00Z" },
+                  { "id": "d1Y", "max_limit": 2, "current_usage": 1, "reset_duration": "1Y", "last_reset": "2026-06-10T12:00:00Z" }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "provider": "bifrost",
+  "description": "停用的密钥没有任何预算时按拒绝处理，启用但没有预算则报告没有额度",
+  "swiftTests": ["BifrostTests.inactive"],
+  "input": {
+    "account": "bifrost",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-06-10T12:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "is_active": false } }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "is_active": true } }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "is_active": false,
+                "budgets": [
+                  { "id": "a", "max_limit": 10, "current_usage": 1, "reset_duration": "1d" }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

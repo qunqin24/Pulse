@@ -1,0 +1,98 @@
+{
+  "provider": "bifrost",
+  "description": "补充：字段类型错误时整份回复无法读取",
+  "swiftTests": [],
+  "input": {
+    "account": "bifrost",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-06-10T12:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "budgets": "nope" } }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "is_active": "yes" } }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "budgets": [{ "id": 1 }] } }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "provider_configs": [{ "provider": "openai", "budgets": [{ "max_limit": "10" }] }] } }
+          }
+        }
+      ]
+    }
+  ]
+}

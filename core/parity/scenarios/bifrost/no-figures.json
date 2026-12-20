@@ -1,0 +1,46 @@
+{
+  "provider": "bifrost",
+  "description": "负数、缺少上限或缺少标识的预算被忽略，剩下的为空则没有额度",
+  "swiftTests": ["BifrostTests.noFigures"],
+  "input": {
+    "account": "bifrost",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-06-10T12:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "budgets": [
+                  { "id": "a", "max_limit": 10, "current_usage": -1 },
+                  { "id": "b", "current_usage": 1 },
+                  { "max_limit": 5, "current_usage": 1 }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

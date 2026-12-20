@@ -1,0 +1,22 @@
+{
+  "provider": "bifrost",
+  "description": "拒绝公网明文地址",
+  "swiftTests": ["BifrostTests.credentials"],
+  "input": {
+    "account": "bifrost",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<HTTP_ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-06-10T12:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

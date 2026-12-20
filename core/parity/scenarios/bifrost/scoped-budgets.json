@@ -1,0 +1,52 @@
+{
+  "provider": "bifrost",
+  "description": "补充：上游与模型预算的作用域、标识前缀和临时提额",
+  "swiftTests": [],
+  "input": {
+    "account": "bifrost",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-06-10T12:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/api/governance/virtual-keys/quota",
+            "headers": {
+              "Accept": "application/json",
+              "x-bf-vk": "<<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "is_active": true,
+                "budgets": [
+                  { "id": "r1", "max_limit": 5, "current_usage": 1, "reset_duration": "1h", "last_reset": "2026-06-10T12:00:00Z", "override_amount": 5, "override_mode": "cycles", "override_cycles_remaining": 2 }
+                ],
+                "provider_configs": [
+                  { "provider": " openai ", "budgets": [{ "id": " p1 ", "max_limit": 10, "current_usage": 5, "reset_duration": "30m", "last_reset": "2026-06-10T12:20:00Z" }] }
+                ],
+                "model_configs": [
+                  { "provider": "anthropic", "budgets": [{ "id": "m1", "max_limit": 10, "current_usage": 2, "reset_duration": "2h", "override_amount": 10, "override_mode": "forever" }] },
+                  { "provider": "fallback", "model_name": " gemini ", "budgets": [{ "id": "m2", "max_limit": 10, "current_usage": 4, "reset_duration": "3h", "override_amount": 10, "override_mode": "cycles", "override_cycles_remaining": 0 }] }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
