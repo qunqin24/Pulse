@@ -1,0 +1,24 @@
+{
+  "provider": "poe",
+  "description": "没有密钥时不请求",
+  "swiftTests": [
+    "PoeTests.missingKey"
+  ],
+  "input": {
+    "account": "poe",
+    "credential": null,
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

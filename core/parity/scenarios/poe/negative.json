@@ -1,0 +1,44 @@
+{
+  "provider": "poe",
+  "description": "负积分仍是有限读数",
+  "swiftTests": [],
+  "input": {
+    "account": "poe",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.poe.com/usage/current_balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "current_point_balance": -5
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
