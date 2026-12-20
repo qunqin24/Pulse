@@ -1,0 +1,46 @@
+{
+  "provider": "zai",
+  "description": "信封没有代码和消息是服务错误",
+  "swiftTests": [
+    "ZaiErrorTests.notEverythingIsTheKey"
+  ],
+  "input": {
+    "account": "zai",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.z.ai/api/monitor/usage/quota/limit",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "success": false
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

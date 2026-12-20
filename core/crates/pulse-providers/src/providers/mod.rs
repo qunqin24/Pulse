@@ -2,3 +2,4 @@
 pub mod lite_llm;
 pub mod moonshot;
 pub mod silicon_flow;
+pub mod zai;
