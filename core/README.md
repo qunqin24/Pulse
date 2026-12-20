@@ -6,3 +6,8 @@ The Swift package and release scripts do not depend on Cargo.
 
 Build checks the workspace on Linux, Windows and macOS. For a temporary branch,
 use `gh workflow run ci.yml --ref <branch> -f core_only=true` to run just the core checks.
+
+`pulse-model` mirrors Swift's `ProviderUsage` and `UsageWindow`. Pass the clock
+and the local day function explicitly. Serialize dates at UTC millisecond precision.
+Keep formatted balance text in the shell: `hasBalance` preserves the presence of
+Swift's display value, independently of the optional numeric amounts.
