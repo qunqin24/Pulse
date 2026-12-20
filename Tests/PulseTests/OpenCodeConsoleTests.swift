@@ -77,6 +77,21 @@ struct OpenCodeConsoleTests {
         #expect(abs(ledger.spend(since: now.addingTimeInterval(-90 * 60)).cost - 0.002) < 1e-9)
     }
 
+    @Test func aNegativeCountIsSkippedNotCounted() throws {
+        // Two requests in the same quarter-hour: the bad one used to become
+        // Int.max and the second addition trapped.
+        let ledger = OpenCodeConsole.ledger(from: [
+            item("bad", hoursAgo: 1, input: -5, cost: nil),
+            item("a", hoursAgo: 1, cost: 0.002),
+            item("b", hoursAgo: 1, cost: 0.003),
+        ], now: now, calendar: calendar)
+
+        let today = try #require(ledger.days.last)
+        #expect(today.tokens == 2 * 1020)
+        #expect(today.unpricedTokens == 0)
+        #expect(ledger.spend(since: now.addingTimeInterval(-90 * 60)).tokens == 2 * 1020)
+    }
+
     private func page(_ ids: [String], next: String?) -> OpenCodeConsole.PageResult {
         .page(OpenCodeConsole.Page(items: ids.map { item($0, hoursAgo: 1) }, nextCursor: next))
     }

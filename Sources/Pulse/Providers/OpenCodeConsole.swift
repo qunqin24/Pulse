@@ -217,9 +217,14 @@ enum OpenCodeConsole {
 
     /// **Go only**: the console logs every product, but the ring is the Go
     /// plan's. Gaps are closed; quarter-hours serve the value estimate.
+    ///
+    /// A record whose counts are negative or overflow is the console's error,
+    /// not usage: it is skipped, never counted as some number of tokens.
     static func ledger(from items: [Item], now: Date = Date(), calendar: Calendar = .current) -> UsageLedger {
         let start = calendar.startOfDay(for: now.addingTimeInterval(-span))
-        let go = items.filter { $0.product == "go" && $0.date >= start && $0.date <= now }
+        let go = items.filter {
+            $0.product == "go" && $0.date >= start && $0.date <= now && $0.tally.checkedTotal != nil
+        }
 
         var byDay: [Date: [Item]] = [:]
         var bySlot: [Date: (tokens: Int, cost: Double, unpriced: Int, models: [String: TokenTally])] = [:]
@@ -230,10 +235,10 @@ enum OpenCodeConsole {
             let slot = Date(timeIntervalSince1970: (item.date.timeIntervalSince1970 / quarter).rounded(.down) * quarter)
             var entry = bySlot[slot] ?? (0, 0, 0, [:])
             let tally = item.tally
-            entry.tokens += tally.total
+            entry.tokens = addingTokens(entry.tokens, tally.total)
             entry.cost += item.cost ?? 0
             if item.cost == nil, tally.total > 0 {
-                entry.unpriced += tally.total
+                entry.unpriced = addingTokens(entry.unpriced, tally.total)
                 if let model = item.model { unpricedModels.insert(model) }
             }
             if let model = item.model { entry.models[model] = (entry.models[model] ?? TokenTally()) + tally }
@@ -254,9 +259,9 @@ enum OpenCodeConsole {
                 let kinds = item.tally
                 tally = tally + kinds
                 cost += item.cost ?? 0
-                if item.cost == nil { unpriced += kinds.total }
+                if item.cost == nil { unpriced = addingTokens(unpriced, kinds.total) }
                 if let model = item.model {
-                    models[model, default: 0] += kinds.total
+                    models[model] = addingTokens(models[model] ?? 0, kinds.total)
                     modelTallies[model] = (modelTallies[model] ?? TokenTally()) + kinds
                 }
             }
