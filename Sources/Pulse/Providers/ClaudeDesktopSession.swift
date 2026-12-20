@@ -118,7 +118,7 @@ enum ClaudeDesktopSession {
     /// A revoked grant costs one surprise prompt: the read fails, the flag is
     /// cleared, nothing asks again.
     static func attemptIfAlreadyPermitted(
-        for account: AccountKey, hasCLILogin: Bool
+        for account: AccountKey
     ) async -> (usage: ProviderUsage, compatible: Bool)? {
         guard wasPermitted, isAvailable else { return nil }
 
@@ -130,10 +130,9 @@ enum ClaudeDesktopSession {
 
         // **The two apps can be signed in as different people**, and this ring
         // is the CLI account's; substituting silently would put one person's
-        // limits under another's name. An old profile with uncertain ownership
-        // also needs confirmation. A pinned `.desktopApp` skips this.
+        // limits under another's name. A pinned `.desktopApp` skips this.
         guard let seen = await Known.shared.lastFingerprint(),
-              ClaudeAccountIdentity.maySubstitute(seen, hasCLILogin: hasCLILogin)
+              ClaudeAccountIdentity.maySubstitute(seen)
         else { return (usage, false) }
 
         return (usage, true)

@@ -76,7 +76,7 @@ struct ClaudeAccountIdentityTests {
         #expect(actual.organizations == ["org-1"])
     }
 
-    @Test("An old shared profile cannot authorize a CLI fallback until the CLI confirms its identity")
+    @Test("after an upgrade the old record is ignored, and the fallback stays available until the CLI's profile answers")
     func upgrade() throws {
         let (defaults, cleanup) = TestDefaults.make("ClaudeLegacyIdentity")
         defer { cleanup() }
@@ -85,8 +85,9 @@ struct ClaudeAccountIdentityTests {
         let primary = ClaudeAccountIdentity.Fingerprint(accounts: ["cli"])
         defaults.set(try JSONEncoder().encode(other), forKey: oldKey)
         #expect(ClaudeAccountIdentity.remembered(defaults: defaults) == nil)
-        #expect(!ClaudeAccountIdentity.maySubstitute(other, hasCLILogin: true, defaults: defaults))
-        #expect(ClaudeAccountIdentity.maySubstitute(other, hasCLILogin: false, defaults: defaults))
+        // Unknown, with or without a CLI login: the fallback is not withheld.
+        #expect(ClaudeAccountIdentity.maySubstitute(other, defaults: defaults))
+        #expect(ClaudeAccountIdentity.maySubstitute(primary, defaults: defaults))
         ClaudeAccountIdentity.remember(primary, for: AccountKey(.claudeCode), defaults: defaults)
         #expect(defaults.data(forKey: oldKey) == nil)
         #expect(ClaudeAccountIdentity.maySubstitute(primary, defaults: defaults))

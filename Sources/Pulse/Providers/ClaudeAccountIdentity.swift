@@ -15,8 +15,10 @@ import Foundation
 ///
 /// **Unknown means yes.** Someone who works only in the desktop app may never
 /// have had a working CLI token on this Mac, and refusing the route until one
-/// appeared would withhold it from exactly the person it was built for. A
-/// legacy record alongside a CLI login needs confirmation after upgrade.
+/// appeared would withhold it from exactly the person it was built for. The
+/// same holds after an upgrade: the record older builds wrote is not trusted
+/// (it may be an added account's), so until the CLI's own profile answers
+/// again the question is unknown, and the fallback stays available.
 ///
 /// **Like is compared with like.** Which of account id, email and
 /// organisation id a reply carries has changed before. Flattened into one set,
@@ -98,8 +100,8 @@ enum ClaudeAccountIdentity {
         return try? JSONDecoder().decode(Fingerprint.self, from: data)
     }
 
-    // Older builds also wrote added accounts into this preference. Its
-    // presence cannot tell us whose profile was last to finish.
+    // Older builds also wrote added accounts into this preference, so it is
+    // never read: it may be someone else's. The next primary profile removes it.
     private static let legacyKey = "claudeCode.accountFingerprint"
     private static let key = "claudeCode.primaryAccountFingerprint"
 
@@ -119,14 +121,10 @@ enum ClaudeAccountIdentity {
     }
 
     /// Whether a desktop reading may stand in for the CLI's account.
-    static func maySubstitute(
-        _ desktop: Fingerprint, hasCLILogin: Bool = true, defaults: UserDefaults = .standard
-    ) -> Bool {
-        guard let known = remembered(defaults: defaults) else {
-            // A desktop-only installation needs no CLI confirmation. With a
-            // CLI login and a legacy record, wait for its own profile first.
-            return !hasCLILogin || defaults.data(forKey: legacyKey) == nil
-        }
+    static func maySubstitute(_ desktop: Fingerprint, defaults: UserDefaults = .standard) -> Bool {
+        // Nothing remembered (desktop-only use, or an upgrade that has not yet
+        // seen the CLI's profile) is unknown, and unknown means yes.
+        guard let known = remembered(defaults: defaults) else { return true }
         return compare(known, desktop) != .different
     }
 }

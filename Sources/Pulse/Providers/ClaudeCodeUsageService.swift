@@ -97,7 +97,7 @@ struct ClaudeCodeUsageService: Sendable {
             // figures with a refresh button that did nothing. Live outranks
             // captured. Silent only; see `attemptIfAlreadyPermitted`.
             if let desktop = await ClaudeDesktopSession.attemptIfAlreadyPermitted(
-                for: AccountKey(.claudeCode), hasCLILogin: hadCredentials
+                for: AccountKey(.claudeCode)
             ) {
                 if desktop.compatible, case .live = desktop.usage.state {
                     return desktop.usage.recording(.desktopSession, after: attempts)

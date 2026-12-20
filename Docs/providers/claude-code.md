@@ -41,7 +41,7 @@ The saved CLI token expires in hours and **nothing here renews it**. An unusable
 
 The plan is cached per account for six hours, including failures. A changed token starts a fresh lookup. A process-local tag and request ID keep a late profile from overwriting its replacement. Only the primary account’s profile can update `ClaudeAccountIdentity`: the CLI token has usually expired by the time the desktop route needs to check the identity. The comparison uses the first identifier present on both sides, in order: account ID, email, then organisation ID. Two members of the same team with different account IDs cannot stand in for one another.
 
-Older builds could save an added account’s profile as the CLI identity. When this legacy record and a CLI login are both present, automatic desktop fallback waits for the primary CLI profile to confirm the identity. That successful lookup replaces the legacy record. Desktop-only use and an explicitly selected Desktop route remain available.
+Older builds could save an added account’s profile as the CLI identity, so that record is never read. After an upgrade the identity is unknown until the primary CLI profile answers again, and unknown permits the automatic desktop fallback, even while the CLI token is expired. The first successful lookup removes the old record, and from then on a different account refuses the fallback as usual.
 
 ## Status line
 
