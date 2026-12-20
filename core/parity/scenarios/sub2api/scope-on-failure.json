@@ -1,0 +1,34 @@
+{
+  "provider": "sub2api",
+  "description": "裸域名补全 HTTPS，失败也记录来源",
+  "swiftTests": ["GatewayAddressTests.bareHostBecomesHTTPS"],
+  "input": {
+    "account": "sub2api",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<BARE_ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": { "status": 503, "headers": {}, "body": { "json": {} } }
+        }
+      ]
+    }
+  ]
+}

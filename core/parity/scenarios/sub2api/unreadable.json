@@ -1,0 +1,78 @@
+{
+  "provider": "sub2api",
+  "description": "无法解析的回复按不可读处理",
+  "swiftTests": [],
+  "input": {
+    "account": "sub2api",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "not json" }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": [] }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "isValid": "yes" } }
+          }
+        }
+      ]
+    }
+  ]
+}

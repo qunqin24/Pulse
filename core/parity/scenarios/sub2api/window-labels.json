@@ -1,0 +1,50 @@
+{
+  "provider": "sub2api",
+  "description": "限流标签写出的时长、无窗口的其余情况与耗尽的判定",
+  "swiftTests": ["Sub2APIParsingTests.windowLabelsAreParsed", "Sub2APIParsingTests.spentComesFromTheProvider", "Sub2APIParsingTests.absentLimitProducesNoWindow"],
+  "input": {
+    "account": "sub2api",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "isValid": true,
+                "rate_limits": [
+                  { "window": "3h", "limit": 100, "used": 10, "remaining": 0, "reset_at": "2026-05-20T11:00:00Z" },
+                  { "window": "1D", "limit": 100, "used": 200, "reset_at": "2026-05-21T00:00:00Z" },
+                  { "window": "30m", "limit": 100, "used": 10 },
+                  { "window": "week", "limit": 100, "used": 10 },
+                  { "window": "0h", "limit": 100, "used": 10 }
+                ],
+                "quota": { "limit": 0, "used": 5, "remaining": 0 }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

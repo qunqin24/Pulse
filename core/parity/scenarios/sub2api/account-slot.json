@@ -1,0 +1,22 @@
+{
+  "provider": "sub2api",
+  "description": "增补账号的读数归在它自己的槽位",
+  "swiftTests": ["GatewayAccountsTests.readingsCarryTheAccount"],
+  "input": {
+    "account": "sub2api#work",
+    "credential": null,
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

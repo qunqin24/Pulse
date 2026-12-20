@@ -5,6 +5,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::bifrost::Bifrost,
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,
+    &providers::sub2api::Sub2API,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {
