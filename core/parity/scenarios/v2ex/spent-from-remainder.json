@@ -1,0 +1,125 @@
+{
+  "description" : "用完由服务商报告的剩余量决定，缺少剩余量不算用完",
+  "input" : {
+    "account" : "v2ex",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "v2ex",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "result" : {
+                  "active" : true,
+                  "period_end" : 1758546000,
+                  "remaining_tokens" : 0,
+                  "total_tokens" : 100,
+                  "used_tokens" : 100
+                },
+                "success" : true
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "v2ex",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "window",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2025-09-22T13:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

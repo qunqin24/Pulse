@@ -1,0 +1,146 @@
+{
+  "description" : "用余额和上限也读出比例，小于 1 的百分比不当作分数",
+  "input" : {
+    "account" : "chutes",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "chutes",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.chutes.ai/users/me/subscription_usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : {
+                  "fourHour" : {
+                    "percent_used" : 0.5
+                  },
+                  "monthly" : {
+                    "limit" : 1000,
+                    "remaining" : 600
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.chutes.ai/users/me/subscription_usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "chutes",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "chutes.rolling",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 14400
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.0050000000000000001,
+              "windowSeconds" : 14400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "chutes.monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "ChutesTests.remainderAndPercent"
+  ]
+}

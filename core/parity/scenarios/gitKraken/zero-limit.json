@@ -1,0 +1,108 @@
+{
+  "description" : "零上限没有比例可画",
+  "input" : {
+    "account" : "gitKraken",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "gitKraken",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Client-Name" : "Pulse",
+              "Client-Version" : "0"
+            },
+            "method" : "GET",
+            "url" : "https://api.gitkraken.dev/v1/ai-tasks/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : {
+                  "limit" : 0,
+                  "used" : 10
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Client-Name" : "Pulse",
+              "Client-Version" : "0"
+            },
+            "method" : "GET",
+            "url" : "https://api.gitkraken.dev/v1/ai-tasks/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "gitKraken",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "description" : "剩余超过上限视为没有使用，不是负数",
+  "input" : {
+    "account" : "amp",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "amp",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "method" : "userDisplayBalanceInfo",
+                "params" : {
+
+                }
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "ok" : true,
+                "result" : {
+                  "displayText" : "Amp Example Tier: agent usage $1,100 of $1,000 remaining - resets upon renewal in 1 month"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"method\":\"userDisplayBalanceInfo\",\"params\":{}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "amp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Example",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "amp.agent",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AmpTests.overfull"
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "description" : "缺少 ok 字段无法读取",
+  "input" : {
+    "account" : "amp",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "amp",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "method" : "userDisplayBalanceInfo",
+                "params" : {
+
+                }
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "result" : {
+                  "displayText" : "Amp Free: 61% remaining today"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"method\":\"userDisplayBalanceInfo\",\"params\":{}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "amp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AmpTests.unreadable"
+  ]
+}

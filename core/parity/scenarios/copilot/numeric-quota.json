@@ -1,0 +1,138 @@
+{
+  "description" : "数量使用报告中的剩余量，不使用四舍五入的百分比或 credits_used",
+  "input" : {
+    "account" : "copilot",
+    "credential" : "<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "copilot",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "token <<TOKEN>>",
+              "Editor-Plugin-Version" : "copilot-chat/0.26.7",
+              "Editor-Version" : "vscode/1.96.2",
+              "X-Github-Api-Version" : "2025-04-01"
+            },
+            "method" : "GET",
+            "url" : "https://api.github.com/copilot_internal/user"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "quota_reset_date_utc" : "2026-10-01T00:00:00Z",
+                "quota_snapshots" : {
+                  "premium_interactions" : {
+                    "credits_used" : 500,
+                    "entitlement" : 200,
+                    "percent_remaining" : 36,
+                    "quota_remaining" : 72.599999999999994,
+                    "remaining" : 72
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "token <<TOKEN>>",
+              "Editor-Plugin-Version" : "copilot-chat/0.26.7",
+              "Editor-Version" : "vscode/1.96.2",
+              "X-Github-Api-Version" : "2025-04-01"
+            },
+            "method" : "GET",
+            "url" : "https://api.github.com/copilot_internal/user"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "copilot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 200,
+                "remaining" : 72.599999999999994,
+                "used" : 127.40000000000001
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "copilot.premium_interactions",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : "Premium requests",
+              "usedFraction" : 0.64000000000000001,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

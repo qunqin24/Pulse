@@ -1,0 +1,139 @@
+{
+  "description" : "个人额度和组织共享池各按已用和上限读取",
+  "input" : {
+    "account" : "gitKraken",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "gitKraken",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Client-Name" : "Pulse",
+              "Client-Version" : "0"
+            },
+            "method" : "GET",
+            "url" : "https://api.gitkraken.dev/v1/ai-tasks/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "gitkraken-usage.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Client-Name" : "Pulse",
+              "Client-Version" : "0"
+            },
+            "method" : "GET",
+            "url" : "https://api.gitkraken.dev/v1/ai-tasks/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "gitKraken",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "gitkraken.personal",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-07-05T22:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.29999999999999999,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "gitkraken.organization",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "sharedCredits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-07-05T22:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.29999999999999999,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "GitKrakenTests.credits"
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "description" : "没有 has_quota 标志时丢弃占位配额，保留用完的配额，纯日期重置时间仍可解析",
+  "input" : {
+    "account" : "copilot",
+    "credential" : "<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "copilot",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "token <<TOKEN>>",
+              "Editor-Plugin-Version" : "copilot-chat/0.26.7",
+              "Editor-Version" : "vscode/1.96.2",
+              "X-Github-Api-Version" : "2025-04-01"
+            },
+            "method" : "GET",
+            "url" : "https://api.github.com/copilot_internal/user"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "copilot-older-shape.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "token <<TOKEN>>",
+              "Editor-Plugin-Version" : "copilot-chat/0.26.7",
+              "Editor-Version" : "vscode/1.96.2",
+              "X-Github-Api-Version" : "2025-04-01"
+            },
+            "method" : "GET",
+            "url" : "https://api.github.com/copilot_internal/user"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "copilot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Individual",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 2000,
+                "remaining" : 0,
+                "used" : 2000
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "copilot.completions",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : "Completions",
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "CopilotParsingTests.olderShapeWithoutHasQuotaFlag"
+  ]
+}
