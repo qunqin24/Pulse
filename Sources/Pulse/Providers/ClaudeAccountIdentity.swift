@@ -15,8 +15,8 @@ import Foundation
 ///
 /// **Unknown means yes.** Someone who works only in the desktop app may never
 /// have had a working CLI token on this Mac, and refusing the route until one
-/// appeared would withhold it from exactly the person it was built for. Only
-/// a comparison that comes out *wrong* stops the reading.
+/// appeared would withhold it from exactly the person it was built for. A
+/// legacy record alongside a CLI login needs confirmation after upgrade.
 ///
 /// **Like is compared with like.** Which of account id, email and
 /// organisation id a reply carries has changed before. Flattened into one set,
@@ -78,40 +78,55 @@ enum ClaudeAccountIdentity {
 
     /// Remembered across launches: the token it came from expires in hours,
     /// while the question it answers can be asked days later.
-    static func remember(_ fingerprint: Fingerprint) {
-        guard !fingerprint.isEmpty else { return }
+    ///
+    /// Only the CLI's own account may set it: an added account goes through
+    /// the same profile endpoint with a token Pulse holds, and its identity
+    /// must not replace who the CLI is signed in as.
+    static func remember(
+        _ fingerprint: Fingerprint,
+        for account: AccountKey,
+        defaults: UserDefaults = .standard
+    ) {
+        guard account == AccountKey(.claudeCode), !fingerprint.isEmpty else { return }
         guard let data = try? JSONEncoder().encode(fingerprint) else { return }
-        UserDefaults.standard.set(data, forKey: key)
+        defaults.set(data, forKey: key)
+        defaults.removeObject(forKey: legacyKey)
     }
 
-    static var remembered: Fingerprint? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+    static func remembered(defaults: UserDefaults = .standard) -> Fingerprint? {
+        guard let data = defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(Fingerprint.self, from: data)
     }
 
-    private static let key = "claudeCode.accountFingerprint"
+    // Older builds also wrote added accounts into this preference. Its
+    // presence cannot tell us whose profile was last to finish.
+    private static let legacyKey = "claudeCode.accountFingerprint"
+    private static let key = "claudeCode.primaryAccountFingerprint"
 
     static func compare(_ one: Fingerprint, _ other: Fingerprint) -> Verdict {
         let pairs = [
             (one.accounts, other.accounts),
-            (one.organizations, other.organizations),
             (one.emails, other.emails),
+            (one.organizations, other.organizations),
         ]
 
-        var comparable = false
+        // A team can include two different people. Where both replies name
+        // the person, a shared organisation cannot override that comparison.
         for (left, right) in pairs where !left.isEmpty && !right.isEmpty {
-            comparable = true
-            // One kind agreeing settles it: a person whose desktop app is in a
-            // different organisation of their own is still that person.
-            if !left.isDisjoint(with: right) { return .same }
+            return left.isDisjoint(with: right) ? .different : .same
         }
-
-        return comparable ? .different : .unknown
+        return .unknown
     }
 
     /// Whether a desktop reading may stand in for the CLI's account.
-    static func maySubstitute(_ desktop: Fingerprint) -> Bool {
-        guard let known = remembered else { return true }
+    static func maySubstitute(
+        _ desktop: Fingerprint, hasCLILogin: Bool = true, defaults: UserDefaults = .standard
+    ) -> Bool {
+        guard let known = remembered(defaults: defaults) else {
+            // A desktop-only installation needs no CLI confirmation. With a
+            // CLI login and a legacy record, wait for its own profile first.
+            return !hasCLILogin || defaults.data(forKey: legacyKey) == nil
+        }
         return compare(known, desktop) != .different
     }
 }

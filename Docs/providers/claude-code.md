@@ -39,7 +39,9 @@ The saved CLI token expires in hours and **nothing here renews it**. An unusable
 
 `GET /api/oauth/profile` — the usage reply does not carry a plan, which is why this provider once showed no plan while every other one did. Prefer `subscription_type`; otherwise `organization.rate_limit_tier`, where the **multiplier** lives (`default_claude_max_5x` → “Max 5x”). Unfamiliar values are tidied and passed through, not blanked.
 
-Only plan-shaped fields are read. The same reply carries name, email, organisation identifiers — the user’s, no use to Pulse. Cached for six hours; a failure is cached too so the plan can never cost the usage reading a retry every pass. The same reply seeds `ClaudeAccountIdentity` with a fingerprint of whoever this token belongs to, because by the time the desktop route needs that question the CLI token has usually expired.
+The plan is cached per account for six hours, including failures. A changed token starts a fresh lookup. A process-local tag and request ID keep a late profile from overwriting its replacement. Only the primary account’s profile can update `ClaudeAccountIdentity`: the CLI token has usually expired by the time the desktop route needs to check the identity. The comparison uses the first identifier present on both sides, in order: account ID, email, then organisation ID. Two members of the same team with different account IDs cannot stand in for one another.
+
+Older builds could save an added account’s profile as the CLI identity. When this legacy record and a CLI login are both present, automatic desktop fallback waits for the primary CLI profile to confirm the identity. That successful lookup replaces the legacy record. Desktop-only use and an explicitly selected Desktop route remain available.
 
 ## Status line
 
@@ -67,7 +69,7 @@ After provider selection (or at launch for an existing enabled choice), if Claud
 
 ## Added accounts
 
-`fetch(account:token:)` goes straight over HTTP with the token Pulse holds. Status-line capture and the desktop session belong to whichever account the CLI or desktop app is signed in to, which for an added account is not this one. `UsageSource.options(for:)` leaves `.desktopApp` off an added account’s picker.
+`fetch(account:token:)` goes straight over HTTP with the token Pulse holds. Status-line capture, the desktop session and `ClaudeAccountIdentity`’s remembered fingerprint belong to whichever account the CLI or desktop app is signed in to, which for an added account is not this one; added accounts’ plan lookups leave the fingerprint unchanged. `UsageSource.options(for:)` leaves `.desktopApp` off an added account’s picker.
 
 OAuth scopes and loopback behaviour: [authentication.md](authentication.md).
 

@@ -96,7 +96,9 @@ struct ClaudeCodeUsageService: Sendable {
             // never renders a status line, so the panel sat on yesterday's
             // figures with a refresh button that did nothing. Live outranks
             // captured. Silent only; see `attemptIfAlreadyPermitted`.
-            if let desktop = await ClaudeDesktopSession.attemptIfAlreadyPermitted(for: AccountKey(.claudeCode)) {
+            if let desktop = await ClaudeDesktopSession.attemptIfAlreadyPermitted(
+                for: AccountKey(.claudeCode), hasCLILogin: hadCredentials
+            ) {
                 if desktop.compatible, case .live = desktop.usage.state {
                     return desktop.usage.recording(.desktopSession, after: attempts)
                 }
@@ -120,6 +122,7 @@ struct ClaudeCodeUsageService: Sendable {
     }
 
     private func fetchOverHTTP(token: String, for account: AccountKey) async -> HTTPOutcome {
+        let login = await ClaudePlan.shared.login(for: account, token: token)
         var request = URLRequest(url: endpoint)
         request.timeoutInterval = 20
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -141,8 +144,7 @@ struct ClaudeCodeUsageService: Sendable {
                     // the already-parsed usage reading for 3.2s against a slow
                     // reply, at every launch and every six hours per account.
                     // The plan comes from the cache; a miss fills in next pass.
-                    let plan = await ClaudePlan.shared.cached(for: account)
-                    await ClaudePlan.shared.refreshIfStale(for: account, token: token)
+                    let plan = await ClaudePlan.shared.plan(for: account, login: login, token: token)
                     return .success(Self.parse(root, for: account, plan: plan))
                 case 401, 403:
                     return .needsFreshCredentials
@@ -243,41 +245,52 @@ struct ClaudeCodeUsageService: Sendable {
 
     /// The plan's name, which the usage reply does not carry. **A second
     /// request**, `GET /api/oauth/profile`, asked rarely since a subscription
-    /// changes far less often than the refresh loop runs. Only plan-shaped
-    /// fields are read, not the account's name, email or organisation ids.
+    /// changes far less often than the refresh loop runs. The CLI account's
+    /// reply also supplies the identity used for desktop fallback.
     actor ClaudePlan {
         static let shared = ClaudePlan()
 
-        /// A handful of requests a day, yet an upgrade shows up the same session.
+        /// A token change refreshes the profile sooner than this limit.
         private static let freshFor: TimeInterval = 6 * 3600
 
-        private var known: [String: (name: String?, at: Date)] = [:]
-        private var asking: Set<String> = []
+        private struct Entry {
+            let id = UUID()
+            let tokenTag: Int
+            var name: String?
+            var checked: Date?
+            var asking = false
+        }
+        private var entries: [AccountKey: Entry] = [:]
 
-        func cached(for account: AccountKey) -> String? { known[account.id]?.name }
-
-        func refreshIfStale(for account: AccountKey, token: String) {
-            if let seen = known[account.id], Date().timeIntervalSince(seen.at) < Self.freshFor {
-                return
-            }
-            // Claimed before the request, so a second pass does not send another.
-            guard !asking.contains(account.id) else { return }
-            asking.insert(account.id)
-
-            Task { [weak self] in
-                guard let self else { return }
-                let fetched = await self.fetch(token: token)
-                await self.remember(fetched, for: account)
-            }
+        /// Capture before the usage request. A later login in the same slot
+        /// supersedes both the usage request's profile lookup and its result.
+        func login(for account: AccountKey, token: String) -> UUID {
+            let tag = token.hashValue
+            if let entry = entries[account], entry.tokenTag == tag { return entry.id }
+            let entry = Entry(tokenTag: tag)
+            entries[account] = entry
+            return entry.id
         }
 
-        private func remember(_ name: String?, for account: AccountKey) {
-            // A failure is remembered too: the plan is a nicety, no retry every pass.
-            known[account.id] = (name, Date())
-            asking.remove(account.id)
+        func plan(for account: AccountKey, login: UUID, token: String) -> String? {
+            guard let entry = entries[account], entry.id == login, entry.tokenTag == token.hashValue else { return nil }
+            if entry.asking || entry.checked.map({ Date().timeIntervalSince($0) < Self.freshFor }) == true {
+                return entry.name
+            }
+            entries[account]?.asking = true
+            Task {
+                guard entries[account]?.id == login else { return }
+                let profile = await fetch(token: token)
+                guard entries[account]?.id == login else { return }
+                entries[account]?.name = profile?.name
+                entries[account]?.checked = Date()
+                entries[account]?.asking = false
+                if let profile { ClaudeAccountIdentity.remember(profile.identity, for: account) }
+            }
+            return entry.name
         }
 
-        private func fetch(token: String) async -> String? {
+        private func fetch(token: String) async -> (name: String?, identity: ClaudeAccountIdentity.Fingerprint)? {
             var request = URLRequest(url: URL(string: "https://api.anthropic.com/api/oauth/profile")!)
             request.timeoutInterval = 15
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -290,12 +303,7 @@ struct ClaudeCodeUsageService: Sendable {
                   let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             else { return nil }
 
-            // The one moment this can be asked: by the time the desktop route
-            // needs the CLI's account, the token has expired. See
-            // `ClaudeAccountIdentity`.
-            ClaudeAccountIdentity.remember(ClaudeAccountIdentity.fingerprint(fromProfile: root))
-
-            return planName(from: root)
+            return (planName(from: root), ClaudeAccountIdentity.fingerprint(fromProfile: root))
         }
 
         /// `subscription_type` first where present; otherwise `rate_limit_tier`,
