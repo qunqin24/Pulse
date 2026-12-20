@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.22.2</title>
+            <pubDate>Sun, 20 Dec 2026 08:42:52 -0000</pubDate>
+            <sparkle:version>1.22.2</sparkle:version>
+            <sparkle:shortVersionString>1.22.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.22.2</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.22.2</h2><p><strong>Improvements and fixes</strong></p><ul><li><strong>Less network traffic from Codex.</strong> The helper Pulse starts to read Codex limits no longer downloads the plugin directory; plugins in the Codex app and CLI are unaffected.</li><li><strong>Fixed a crash with OpenCode Go.</strong> Pulse skips an OpenCode Go console record with a negative token count instead of quitting.</li><li><strong>Invalid usage records are no longer counted.</strong> Local entries with negative or out-of-range token counts are skipped and the affected totals are marked incomplete; the first launch after updating rereads local records once.</li><li><strong>More accurate Claude Code accounts.</strong> Different accounts in the same organization are no longer treated as one, and after updating Pulse still falls back to the Claude desktop app when the CLI sign-in has expired.</li><li><strong>Custom proxies apply once complete.</strong> In Settings → Network and refresh, a custom proxy is saved only when its host and port are valid; until then Pulse uses System Proxy Only.</li><li><strong>Settings changes refresh only the affected account.</strong> Changing an account&#x27;s site or route refreshes only that account and clears its old reading and alerts.</li><li><strong>Turning off automatic windows cancels pending attempts.</strong> After Start a new window is turned off, an attempt that has not started the CLI yet is cancelled.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.22.2">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.22.2/Pulse-1.22.2.zip"
+                       length="21052041"
+                       type="application/octet-stream"
+                       sparkle:edSignature="1PvSjxuZwXikKr91tgbmz9X8+iO/9aIvVnbH3ygWI5gOzXBNR5cd9MnyWBThGP7ATZhpRMRSbE+ACGldmjfJBg==" />
+        </item>
+        <item>
             <title>1.22.1</title>
             <pubDate>Sat, 19 Dec 2026 07:37:20 -0000</pubDate>
             <sparkle:version>1.22.1</sparkle:version>
