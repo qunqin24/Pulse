@@ -1,55 +1,134 @@
 {
-  "provider": "volcengine",
-  "description": "When both requests cannot connect the result is unreachable",
-  "swiftTests": [],
-  "input": {
-    "account": "volcengine",
-    "credential": "<<KEY>>:<<KEY2>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "endpoint",
-    "settings": {},
-    "now": "2026-09-07T09:30:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "When both requests cannot connect the result is unreachable",
+  "input" : {
+    "account" : "volcengine",
+    "credential" : "<<KEY>>:<<KEY2>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-07T09:30:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "endpoint"
   },
-  "steps": [
+  "provider" : "volcengine",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01",
-            "headers": {
-              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
-              "Host": "open.volcengineapi.com",
-              "X-Date": "20260907T093000Z",
-              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              "Authorization": "<<SIGNATURE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=0bf18a2c80f2ebcbb29ff053d691fe7efccf964dbc4e9f9aa2e12b52a59c08fd",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
+            },
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01"
           },
-          "response": {
-            "error": "unreachable"
+          "response" : {
+            "error" : "unreachable"
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01",
-            "headers": {
-              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
-              "Host": "open.volcengineapi.com",
-              "X-Date": "20260907T093000Z",
-              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              "Authorization": "<<SIGNATURE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=4e0454e0378426c5d59e873d70076f97053dda9756143ee8981a22785ab52d91",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
+            },
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01"
           },
-          "response": {
-            "error": "unreachable"
+          "response" : {
+            "error" : "unreachable"
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=0bf18a2c80f2ebcbb29ff053d691fe7efccf964dbc4e9f9aa2e12b52a59c08fd",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
+            },
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=4e0454e0378426c5d59e873d70076f97053dda9756143ee8981a22785ab52d91",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
+            },
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "volcengine",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreachable"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

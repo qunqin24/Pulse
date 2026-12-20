@@ -1,69 +1,150 @@
 {
-  "provider": "volcengine",
-  "description": "A null QuotaUsage is empty, and an empty agent failure is no limits",
-  "swiftTests": [],
-  "input": {
-    "account": "volcengine",
-    "credential": "<<KEY>>:<<KEY2>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "endpoint",
-    "settings": {},
-    "now": "2026-09-07T09:30:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "A null QuotaUsage is empty, and an empty agent failure is no limits",
+  "input" : {
+    "account" : "volcengine",
+    "credential" : "<<KEY>>:<<KEY2>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-07T09:30:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "endpoint"
   },
-  "steps": [
+  "provider" : "volcengine",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01",
-            "headers": {
-              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
-              "Host": "open.volcengineapi.com",
-              "X-Date": "20260907T093000Z",
-              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              "Authorization": "<<SIGNATURE>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=0bf18a2c80f2ebcbb29ff053d691fe7efccf964dbc4e9f9aa2e12b52a59c08fd",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
             },
-            "body": {
-              "json": {
-                "Result": {
-                  "QuotaUsage": null
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "Result" : {
+                  "QuotaUsage" : null
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01",
-            "headers": {
-              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
-              "Host": "open.volcengineapi.com",
-              "X-Date": "20260907T093000Z",
-              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              "Authorization": "<<SIGNATURE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=4e0454e0378426c5d59e873d70076f97053dda9756143ee8981a22785ab52d91",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
+            },
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01"
           },
-          "response": {
-            "status": 500,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=0bf18a2c80f2ebcbb29ff053d691fe7efccf964dbc4e9f9aa2e12b52a59c08fd",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
+            },
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "HMAC-SHA256 Credential=<<KEY>>/20260907/cn-beijing/ark/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=4e0454e0378426c5d59e873d70076f97053dda9756143ee8981a22785ab52d91",
+              "Content-Type" : "application/x-www-form-urlencoded; charset=utf-8",
+              "Host" : "open.volcengineapi.com",
+              "X-Content-Sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "X-Date" : "20260907T093000Z"
+            },
+            "method" : "GET",
+            "url" : "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "volcengine",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "noLimitsReported"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

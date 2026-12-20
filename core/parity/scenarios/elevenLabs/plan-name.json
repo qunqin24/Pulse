@@ -1,38 +1,116 @@
 {
-  "provider": "elevenLabs",
-  "description": "An exhausted allowance keeps its reported fraction, and a zero reset is no reset",
-  "swiftTests": ["ElevenLabsTests.plan"],
-  "input": {
-    "account": "elevenLabs",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "An exhausted allowance keeps its reported fraction, and a zero reset is no reset",
+  "input" : {
+    "account" : "elevenLabs",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "elevenLabs",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.elevenlabs.io/v1/user/subscription",
-            "headers": {
-              "Accept": "application/json",
-              "xi-api-key": "<<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "xi-api-key" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.elevenlabs.io/v1/user/subscription"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "text": "{\"tier\":\"growing_business\",\"character_count\":120000,\"character_limit\":100000,\"next_character_count_reset_unix\":0}" }
+          "response" : {
+            "body" : {
+              "text" : "{\"tier\":\"growing_business\",\"character_count\":120000,\"character_limit\":100000,\"next_character_count_reset_unix\":0}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "xi-api-key" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.elevenlabs.io/v1/user/subscription"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "elevenLabs",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Growing Business",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "elevenlabs.characters",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 1.2,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ElevenLabsTests.plan"
   ]
 }

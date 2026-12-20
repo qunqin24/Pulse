@@ -1,44 +1,101 @@
 {
-  "provider": "xaiAPI",
-  "description": "The inverted cent ledger is read as dollars left, with no ring",
-  "swiftTests": [
-    "XAIAPITests.balance"
-  ],
-  "input": {
-    "account": "xaiAPI",
-    "credential": "<<TEAM>>:<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "The inverted cent ledger is read as dollars left, with no ring",
+  "input" : {
+    "account" : "xaiAPI",
+    "credential" : "<<TEAM>>:<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "xaiAPI",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://management-api.x.ai/v1/billing/teams/<<TEAM>>/prepaid/balance",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "fixture": "xai-api-prepaid-balance.json"
-            }
+            "method" : "GET",
+            "url" : "https://management-api.x.ai/v1/billing/teams/<<TEAM>>/prepaid/balance"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "xai-api-prepaid-balance.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://management-api.x.ai/v1/billing/teams/<<TEAM>>/prepaid/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "xaiAPI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 12.34,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "XAIAPITests.balance"
   ]
 }

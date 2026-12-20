@@ -8,4 +8,9 @@ struct ProviderInputs: Sendable {
     var session: URLSession? = nil
     var now: @Sendable () -> Date = { Date() }
     var home: @Sendable () -> String = { NSHomeDirectory() }
+    var osVersion: @Sendable () -> OperatingSystemVersion = { ProcessInfo.processInfo.operatingSystemVersion }
+    var calendar: @Sendable () -> Calendar = { .current }
+    var appVersion: @Sendable () -> String = {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    }
 }

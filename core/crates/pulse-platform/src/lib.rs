@@ -49,6 +49,7 @@ pub trait Http: Send + Sync {
 #[async_trait]
 pub trait Clock: Send + Sync {
     fn now(&self) -> Instant;
+    fn local_day(&self, at: Instant) -> chrono::NaiveDate;
     async fn sleep(&self, delay: Duration);
 }
 pub trait Files: Send + Sync {
@@ -96,6 +97,8 @@ pub trait LaunchMemo: Send + Sync {
     fn set(&self, key: &str, value: Option<String>);
 }
 pub struct Env {
+    pub os_version: String,
+    pub app_version: String,
     pub http: Arc<dyn Http>,
     pub clock: Arc<dyn Clock>,
     pub files: Arc<dyn Files>,
