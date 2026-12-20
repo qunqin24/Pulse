@@ -13,6 +13,7 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [features.md](features.md) | Every feature in full, the long form of the README's list (English) |
 | [supported-services.md](supported-services.md) | The 85 providers and how each is read, and the Token spend sources, as the README used to list them (English) |
 | [architecture.md](architecture.md) | App shell, settings state, first-run / offer-once, login item, defaults domain |
+| [rust-core/README.md](rust-core/README.md) | Plan, not current behaviour: moving the readers to a Rust core shared with Windows — phases, parity with Swift, work packages, the briefs for the lead and the implementers (Chinese) |
 | [networking.md](networking.md) | System/manual proxy boundary, URLSession coverage, helper environment, Sparkle exception |
 | [refresh-and-data.md](refresh-and-data.md) | Refresh loop, cache, connection diagnostics and server replies, activity, ledger, forecast, estimate, currency, chart hover |
 | [token-spend.md](token-spend.md) | Token spend pane: agents read, model drill-down, pricing, what may be said about the figures |

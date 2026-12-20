@@ -19,5 +19,6 @@ A decision records a reason, not proof the measurement still holds — a local p
 | [bot-mark-removed.md](bot-mark-removed.md) — why the animated mark was removed, what a replacement had to be, and the CX ArtLab robot and then Open Bot Avatar's figures that replaced it | [../ui/rings-and-surface.md](../ui/rings-and-surface.md) |
 | [settings-window-title-bar.md](settings-window-title-bar.md) — how System Settings' title bar was matched, and every variant that missed | [../architecture.md](../architecture.md) |
 | [bundled-zstd-decoder.md](bundled-zstd-decoder.md) — why zstd's decoder is compiled in instead of loaded from the Mac | [../token-spend-sources.md](../token-spend-sources.md#compression) |
+| [rust-core.md](rust-core.md) — why the readers move to a Rust core shared with a Windows version, and how parity with Swift is proven | [../rust-core/README.md](../rust-core/README.md) |
 
 When the *reason* changes, edit the decision. When only the current fact changes (counts, intervals), edit the topic doc.
