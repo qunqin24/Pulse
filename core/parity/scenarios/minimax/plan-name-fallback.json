@@ -1,0 +1,139 @@
+{
+  "description" : "套餐名取第一个非空字段且零积分不显示余额",
+  "input" : {
+    "account" : "minimax",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "international",
+    "source" : "automatic"
+  },
+  "provider" : "minimax",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/token_plan/remains"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "base_resp" : {
+                  "status_code" : 0
+                },
+                "data" : {
+                  "combo_title" : "  ",
+                  "current_plan_title" : "Coding Plan",
+                  "model_remains" : [
+                    {
+                      "current_interval_remaining_percent" : 10,
+                      "end_time" : 1767243600000,
+                      "model_name" : "general",
+                      "start_time" : 1767225600000
+                    }
+                  ],
+                  "plan_name" : "",
+                  "points_balance" : "0"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/token_plan/remains"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "minimax",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Coding Plan",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://api.minimax.io",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "minimax.general.interval",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-01-01T05:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.90000000000000002,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "MiniMaxParsingTests.planNameIsFirstFieldThatCarriesOne",
+    "MiniMaxParsingTests.zeroOrAbsentBalanceDrawsNothing"
+  ]
+}

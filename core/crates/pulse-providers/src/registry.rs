@@ -11,15 +11,19 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::deep_infra::DeepInfra,
     &providers::devin::Devin,
     &providers::eleven_labs::ElevenLabs,
+    &providers::glm_coding::GlmCoding,
+    &providers::hugging_face::HuggingFace,
     &providers::hyper::Hyper,
     &providers::lite_llm::LiteLLM,
     &providers::llm_proxy::LLMProxy,
     &providers::meshy::Meshy,
+    &providers::minimax::MiniMax,
     &providers::moonshot::Moonshot,
     &providers::new_api::NewAPI,
     &providers::open_ai_platform::OpenAIPlatform,
     &providers::open_code_go::OpenCodeGo,
     &providers::poe::Poe,
+    &providers::silicon_flow::SiliconFlow,
     &providers::sub2api::Sub2API,
     &providers::tripo::Tripo,
     &providers::v0::V0,
@@ -28,6 +32,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::volcengine::Volcengine,
     &providers::xai_api::XaiAPI,
     &providers::xkiro::XKiro,
+    &providers::zai::Zai,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {
