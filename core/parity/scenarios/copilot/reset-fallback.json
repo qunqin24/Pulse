@@ -1,0 +1,59 @@
+{
+  "description": "UTC 重置时间无法解析时退回纯日期重置时间",
+  "input": {
+    "account": "copilot",
+    "credential": "<<TOKEN>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "copilot",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "token <<TOKEN>>",
+              "Editor-Plugin-Version": "copilot-chat/0.26.7",
+              "Editor-Version": "vscode/1.96.2",
+              "X-Github-Api-Version": "2025-04-01"
+            },
+            "method": "GET",
+            "url": "https://api.github.com/copilot_internal/user"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "copilot_plan": "MysteryPlan",
+                "quota_reset_date_utc": "not a date",
+                "quota_reset_date": "2026-10-01",
+                "quota_snapshots": {
+                  "chat": {
+                    "has_quota": true,
+                    "unlimited": false,
+                    "entitlement": 200,
+                    "remaining": 100,
+                    "percent_remaining": 50,
+                    "overage_permitted": false
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": []
+}

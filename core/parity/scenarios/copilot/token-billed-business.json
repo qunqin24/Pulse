@@ -1,0 +1,47 @@
+{
+  "description": "按令牌计费的 Business 席位保留已用完的高级配额和数量",
+  "input": {
+    "account": "copilot",
+    "credential": "<<TOKEN>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "copilot",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "token <<TOKEN>>",
+              "Editor-Plugin-Version": "copilot-chat/0.26.7",
+              "Editor-Version": "vscode/1.96.2",
+              "X-Github-Api-Version": "2025-04-01"
+            },
+            "method": "GET",
+            "url": "https://api.github.com/copilot_internal/user"
+          },
+          "response": {
+            "body": {
+              "fixture": "copilot-business-token-billing.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "CopilotParsingTests.tokenBilledBusinessSeat"
+  ]
+}
