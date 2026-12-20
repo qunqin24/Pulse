@@ -1,0 +1,49 @@
+{
+  "provider": "glmCoding",
+  "description": "大陆站读取额度、窗口与等级",
+  "swiftTests": [
+    "ZaiQuotaTests.twoWindows",
+    "ZaiQuotaTests.durations",
+    "ZaiQuotaTests.freshPlanIsZero",
+    "ZaiQuotaTests.resetTimes",
+    "ZaiQuotaTests.planName",
+    "ZaiQuotaTests.idsAreUnique"
+  ],
+  "input": {
+    "account": "glmCoding",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.bigmodel.cn/api/monitor/usage/quota/limit",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "glm-coding-plan-quota.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

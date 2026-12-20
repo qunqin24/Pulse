@@ -1,0 +1,48 @@
+{
+  "provider": "glmCoding",
+  "description": "英文无套餐信息是未订阅",
+  "swiftTests": [
+    "ZaiErrorTests.noCodingPlan"
+  ],
+  "input": {
+    "account": "glmCoding",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.bigmodel.cn/api/monitor/usage/quota/limit",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "success": false,
+                "code": 500,
+                "msg": "user has no coding plan"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

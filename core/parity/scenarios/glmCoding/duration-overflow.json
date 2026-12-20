@@ -1,0 +1,63 @@
+{
+  "provider": "glmCoding",
+  "description": "溢出的限额被丢弃而保留有效限额",
+  "swiftTests": [
+    "DurationOverflowTests.zai"
+  ],
+  "input": {
+    "account": "glmCoding",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.bigmodel.cn/api/monitor/usage/quota/limit",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "success": true,
+                "code": 200,
+                "data": {
+                  "limits": [
+                    {
+                      "type": "TOKENS_LIMIT",
+                      "unit": 1,
+                      "number": 9223372036854775807,
+                      "percentage": 10
+                    },
+                    {
+                      "type": "TOKENS_LIMIT",
+                      "unit": 3,
+                      "number": 5,
+                      "percentage": 10
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

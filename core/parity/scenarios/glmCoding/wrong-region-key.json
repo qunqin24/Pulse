@@ -1,0 +1,48 @@
+{
+  "provider": "glmCoding",
+  "description": "国际站密钥被大陆站拒绝",
+  "swiftTests": [
+    "ZaiErrorTests.wrongRegionKey"
+  ],
+  "input": {
+    "account": "glmCoding",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.bigmodel.cn/api/monitor/usage/quota/limit",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "success": false,
+                "code": 1000,
+                "msg": "身份验证失败。"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
