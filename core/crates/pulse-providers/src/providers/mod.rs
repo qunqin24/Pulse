@@ -1,4 +1,5 @@
 //! One module per provider, in alphabetical order.
 pub mod atlas_cloud;
+pub mod hyper;
 pub mod lite_llm;
 pub mod moonshot;

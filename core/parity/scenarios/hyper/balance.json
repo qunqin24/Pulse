@@ -1,0 +1,44 @@
+{
+  "provider": "hyper",
+  "description": "Hypercredit 余额显示为 HC，不生成圆环",
+  "swiftTests": [
+    "HyperTests.balance"
+  ],
+  "input": {
+    "account": "hyper",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://hyper.charm.land/v1/credits",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "hyper-credits.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
