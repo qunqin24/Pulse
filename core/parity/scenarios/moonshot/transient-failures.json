@@ -1,0 +1,324 @@
+{
+  "description" : "限流、服务异常、断网均不换站",
+  "input" : {
+    "account" : "moonshot",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "moonshot",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 429
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "moonshot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "rateLimited"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 503
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "moonshot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          },
+          "response" : {
+            "error" : "unreachable"
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "moonshot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 400
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.moonshot.ai/v1/users/me/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "moonshot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

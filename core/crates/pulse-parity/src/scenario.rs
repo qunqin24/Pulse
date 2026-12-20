@@ -12,7 +12,10 @@ use std::{
 };
 
 pub type Check<T> = Result<T, String>;
-const SAMPLES: [(&str, &str); 9] = [
+const SAMPLES: [(&str, &str); 12] = [
+    ("<<BARE_ADDRESS>>", "gateway.invalid/v1"),
+    ("<<BLANK>>", " "),
+    ("<<EMPTY>>", ""),
     ("<<KEY>>", "test-key-0001"),
     ("<<KEY2>>", "test-key-0002"),
     ("<<TOKEN>>", "test-token-0001"),
@@ -75,11 +78,26 @@ impl Input {
     pub fn credential(&self) -> Check<Option<String>> {
         placeholder(
             &self.credential,
-            &["<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>"],
+            &[
+                "<<KEY>>",
+                "<<KEY2>>",
+                "<<TOKEN>>",
+                "<<COOKIE>>",
+                "<<EMPTY>>",
+            ],
         )
     }
     pub fn address(&self) -> Check<Option<String>> {
-        placeholder(&self.server_address, &["<<ADDRESS>>", "<<HTTP_ADDRESS>>"])
+        placeholder(
+            &self.server_address,
+            &[
+                "<<ADDRESS>>",
+                "<<HTTP_ADDRESS>>",
+                "<<BARE_ADDRESS>>",
+                "<<EMPTY>>",
+                "<<BLANK>>",
+            ],
+        )
     }
     pub fn files(&self, fixtures: &Path) -> Check<MemoryFiles> {
         let mut files = MemoryFiles::default();

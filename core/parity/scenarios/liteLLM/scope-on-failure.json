@@ -1,0 +1,105 @@
+{
+  "description" : "裸域名补全 HTTPS，失败也记录来源",
+  "input" : {
+    "account" : "liteLLM",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : "<<BARE_ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "liteLLM",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/key/info"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 503
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/key/info"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "liteLLM",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "ProviderProfileContractTests.stampsSourceScope"
+  ]
+}

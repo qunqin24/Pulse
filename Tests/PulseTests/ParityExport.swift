@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import Pulse
@@ -61,8 +62,8 @@ import Testing
                   let files = input["files"] as? [String: ParityObject],
                   (input["processes"] as? [Any] ?? []).isEmpty,
                   var steps = scenario["steps"] as? [ParityObject], !steps.isEmpty else { throw ParityFailure.input }
-            let key = try placeholder(input["credential"], allowed: ["<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>"])
-            let address = try placeholder(input["serverAddress"], allowed: ["<<ADDRESS>>", "<<HTTP_ADDRESS>>"])
+            let key = try placeholder(input["credential"], allowed: ["<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>", "<<EMPTY>>"])
+            let address = try placeholder(input["serverAddress"], allowed: ["<<ADDRESS>>", "<<HTTP_ADDRESS>>", "<<BARE_ADDRESS>>", "<<BLANK>>", "<<EMPTY>>"])
             let siteID = input["site"] as? String
             let site = provider.profile?.sites.first { $0.id == siteID }
             guard siteID == nil || site != nil || provider == .minimax else { throw ParityFailure.input }
@@ -101,7 +102,8 @@ import Testing
                 let requests = try ParityReplay.finish()
                 var memo: [String: String] = [:]
                 if provider == .moonshot, let key, let region = await accepted.region(for: key) {
-                    memo["moonshot.region"] = region == .china ? "china" : "international"
+                    let id = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+                    memo["moonshot.region.\(id)"] = region == .china ? "china" : "international"
                 }
                 let result: ParityObject = ["usage": ParityUsage.encode(usage), "requests": requests,
                                              "processes": [], "memo": memo]

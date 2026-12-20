@@ -13,6 +13,7 @@ enum ParityData {
         "<<COOKIE>>": "test-cookie-0001", "<<ADDRESS>>": "https://gateway.invalid/v1",
         "<<HTTP_ADDRESS>>": "http://gateway.invalid", "<<USER>>": "test-user-0001",
         "<<TEAM>>": "test-team-0001", "<<OTHER>>": "test-other-0001",
+        "<<BARE_ADDRESS>>": "gateway.invalid/v1", "<<BLANK>>": " ", "<<EMPTY>>": "",
     ]
 
     static func expand(_ text: String) -> String {
@@ -20,7 +21,9 @@ enum ParityData {
     }
 
     static func masked(_ text: String) -> String {
-        substitutions.reduce(text) { $0.replacingOccurrences(of: $1.value, with: $1.key) }
+        substitutions.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+            .sorted { $0.value.count > $1.value.count }
+            .reduce(text) { $0.replacingOccurrences(of: $1.value, with: $1.key) }
     }
 
     static func json(_ value: Any) throws -> Data {

@@ -22,3 +22,19 @@ reported by position and field only; never print a request or response.
 the repository root on macOS to check their Swift origin. Only the Swift test
 with `PULSE_PARITY=export` may write results. The Rust runner refuses missing
 expectations, unknown providers and registered providers without scenarios.
+
+## Reference scenarios
+
+| Provider | Swift coverage | Additional checks |
+| --- | --- | --- |
+| `moonshot` | All eight `MoonshotTests` methods | Redirects, outages, region changes, remembering a host before decoding |
+| `liteLLM` | All nine `LiteLLMTests` methods, `DurationOverflowTests.liteLLM`, `ProviderProfileContractTests.stampsSourceScope` | Two-stage HTTP errors, absent identity, mixed valid and invalid budgets |
+
+`swiftTests` maps each test to its inputs, including individual arguments spread
+over several steps. Empty lists mark additional coverage. Gateway address and
+billing rules also have Rust tests. Settings persistence, balance rings and cache
+reconciliation are outside these provider reads.
+
+The two providers share `profile_http` for bearer requests, status mapping and
+key fingerprints. `gateway` checks typed addresses and scopes readings to the
+server and key. The replay command does not have a live transport.

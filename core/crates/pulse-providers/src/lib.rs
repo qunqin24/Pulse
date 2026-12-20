@@ -9,6 +9,8 @@
         clippy::indexing_slicing
     )
 )]
+mod gateway;
+mod profile_http;
 mod providers;
 pub mod registry;
 use async_trait::async_trait;

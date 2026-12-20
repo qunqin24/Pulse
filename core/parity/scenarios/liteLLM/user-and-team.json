@@ -1,0 +1,196 @@
+{
+  "description" : "仅列出对应团队和用户，团队排在前面",
+  "input" : {
+    "account" : "liteLLM",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "liteLLM",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/key/info"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "info" : {
+                  "team_id" : "<<TEAM>>",
+                  "user_id" : "<<USER>>"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/user/info?user_id=<<USER>>"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "teams" : [
+                  {
+                    "max_budget" : 5,
+                    "spend" : 4,
+                    "team_id" : "<<OTHER>>"
+                  },
+                  {
+                    "budget_duration" : "7d",
+                    "budget_reset_at" : "2026-06-15T00:00:00Z",
+                    "max_budget" : 1000,
+                    "spend" : 215.3245658499998,
+                    "team_id" : "<<TEAM>>"
+                  }
+                ],
+                "user_id" : "<<USER>>",
+                "user_info" : {
+                  "budget_reset_at" : null,
+                  "max_budget" : 300,
+                  "spend" : 212.35371624999979,
+                  "user_id" : "<<USER>>"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/key/info"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/user/info?user_id=<<USER>>"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "liteLLM",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "litellm.team",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "sharedCredits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-06-15T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.21532456584999979,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "litellm.user",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.70784572083333264,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "LiteLLMTests.identity",
+    "LiteLLMTests.userAndTeam",
+    "LiteLLMTests.scope"
+  ]
+}
