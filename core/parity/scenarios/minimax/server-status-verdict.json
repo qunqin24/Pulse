@@ -1,75 +1,147 @@
 {
-  "provider": "minimax",
-  "description": "其他非零状态码是服务错误",
-  "swiftTests": [
-    "MiniMaxParsingTests.status1004IsCredentialOthersAreServerError"
-  ],
-  "input": {
-    "account": "minimax",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": "international",
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "其他非零状态码是服务错误",
+  "input" : {
+    "account" : "minimax",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "international",
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "minimax",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.minimax.io/v1/token_plan/remains",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "base_resp": {
-                  "status_code": 2013,
-                  "status_msg": "internal error"
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/token_plan/remains"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "base_resp" : {
+                  "status_code" : 2013,
+                  "status_msg" : "internal error"
                 },
-                "data": {}
+                "data" : {
+
+                }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.minimax.io/v1/api/openplatform/coding_plan/remains",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "base_resp": {
-                  "status_code": 2013,
-                  "status_msg": "internal error"
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/api/openplatform/coding_plan/remains"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "base_resp" : {
+                  "status_code" : 2013,
+                  "status_msg" : "internal error"
                 },
-                "data": {}
+                "data" : {
+
+                }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/token_plan/remains"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/api/openplatform/coding_plan/remains"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "minimax",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://api.minimax.io",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "MiniMaxParsingTests.status1004IsCredentialOthersAreServerError"
   ]
 }

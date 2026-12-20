@@ -1,48 +1,103 @@
 {
-  "provider": "zai",
-  "description": "1001 是缺少授权头的被拒",
-  "swiftTests": [
-    "ZaiErrorTests.missingHeader"
-  ],
-  "input": {
-    "account": "zai",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "1001 是缺少授权头的被拒",
+  "input" : {
+    "account" : "zai",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "zai",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.z.ai/api/monitor/usage/quota/limit",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "success": false,
-                "code": 1001,
-                "msg": "Header中未收到Authorization参数，无法进行身份验证。"
+            "method" : "GET",
+            "url" : "https://api.z.ai/api/monitor/usage/quota/limit"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 1001,
+                "msg" : "Header中未收到Authorization参数，无法进行身份验证。",
+                "success" : false
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.z.ai/api/monitor/usage/quota/limit"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "zai",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ZaiErrorTests.missingHeader"
   ]
 }

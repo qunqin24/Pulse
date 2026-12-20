@@ -1,63 +1,135 @@
 {
-  "provider": "glmCoding",
-  "description": "溢出的限额被丢弃而保留有效限额",
-  "swiftTests": [
-    "DurationOverflowTests.zai"
-  ],
-  "input": {
-    "account": "glmCoding",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "apiKey",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "溢出的限额被丢弃而保留有效限额",
+  "input" : {
+    "account" : "glmCoding",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "steps": [
+  "provider" : "glmCoding",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://open.bigmodel.cn/api/monitor/usage/quota/limit",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "success": true,
-                "code": 200,
-                "data": {
-                  "limits": [
+            "method" : "GET",
+            "url" : "https://open.bigmodel.cn/api/monitor/usage/quota/limit"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 200,
+                "data" : {
+                  "limits" : [
                     {
-                      "type": "TOKENS_LIMIT",
-                      "unit": 1,
-                      "number": 9223372036854775807,
-                      "percentage": 10
+                      "number" : 9223372036854775807,
+                      "percentage" : 10,
+                      "type" : "TOKENS_LIMIT",
+                      "unit" : 1
                     },
                     {
-                      "type": "TOKENS_LIMIT",
-                      "unit": 3,
-                      "number": 5,
-                      "percentage": 10
+                      "number" : 5,
+                      "percentage" : 10,
+                      "type" : "TOKENS_LIMIT",
+                      "unit" : 3
                     }
                   ]
-                }
+                },
+                "success" : true
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://open.bigmodel.cn/api/monitor/usage/quota/limit"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "glmCoding",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "glmCoding.TOKENS_LIMIT.3-5.1",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "DurationOverflowTests.zai"
   ]
 }

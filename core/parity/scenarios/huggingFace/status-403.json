@@ -1,44 +1,99 @@
 {
-  "provider": "huggingFace",
-  "description": "HTTP 403 的分类",
-  "swiftTests": [
-    "HuggingFaceTests.statuses"
-  ],
-  "input": {
-    "account": "huggingFace",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "apiKey",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "HTTP 403 的分类",
+  "input" : {
+    "account" : "huggingFace",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "steps": [
+  "provider" : "huggingFace",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://huggingface.co/api/spaces/zero-gpu/quota",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 403,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "text": ""
-            }
+            "method" : "GET",
+            "url" : "https://huggingface.co/api/spaces/zero-gpu/quota"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 403
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://huggingface.co/api/spaces/zero-gpu/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "huggingFace",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "HuggingFaceTests.statuses"
   ]
 }

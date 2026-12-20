@@ -1,48 +1,120 @@
 {
-  "provider": "huggingFace",
-  "description": "Unix 秒重置时间与用尽标记",
-  "swiftTests": [
-    "HuggingFaceTests.unixReset"
-  ],
-  "input": {
-    "account": "huggingFace",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "apiKey",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "Unix 秒重置时间与用尽标记",
+  "input" : {
+    "account" : "huggingFace",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "steps": [
+  "provider" : "huggingFace",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://huggingface.co/api/spaces/zero-gpu/quota",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "base": 600,
-                "current": 0,
-                "resetsAt": 1756663200
+            "method" : "GET",
+            "url" : "https://huggingface.co/api/spaces/zero-gpu/quota"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "base" : 600,
+                "current" : 0,
+                "resetsAt" : 1756663200
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://huggingface.co/api/spaces/zero-gpu/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "huggingFace",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "huggingface.zeroGPU",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2025-08-31T18:00:00.000Z",
+              "scope" : "ZeroGPU",
+              "usedFraction" : 1,
+              "windowSeconds" : 86400
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "HuggingFaceTests.unixReset"
   ]
 }

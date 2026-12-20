@@ -1,24 +1,73 @@
 {
-  "provider": "huggingFace",
-  "description": "没有粘贴令牌时不请求",
-  "swiftTests": [
-    "HuggingFaceTests.missing"
-  ],
-  "input": {
-    "account": "huggingFace",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "apiKey",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有粘贴令牌时不请求",
+  "input" : {
+    "account" : "huggingFace",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "steps": [
+  "provider" : "huggingFace",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": []
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "huggingFace",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "HuggingFaceTests.missing"
   ]
 }

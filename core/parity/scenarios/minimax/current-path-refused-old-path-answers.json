@@ -1,61 +1,148 @@
 {
-  "provider": "minimax",
-  "description": "当前路径 401 后仍尝试旧路径并成功",
-  "swiftTests": [],
-  "input": {
-    "account": "minimax",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": "international",
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "当前路径 401 后仍尝试旧路径并成功",
+  "input" : {
+    "account" : "minimax",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "international",
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "minimax",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.minimax.io/v1/token_plan/remains",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 401,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "text": ""
-            }
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/token_plan/remains"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 401
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.minimax.io/v1/api/openplatform/coding_plan/remains",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "fixture": "minimax-old-endpoint-unwrapped.json"
-            }
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/api/openplatform/coding_plan/remains"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "minimax-old-endpoint-unwrapped.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/token_plan/remains"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.minimax.io/v1/api/openplatform/coding_plan/remains"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "minimax",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://api.minimax.io",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "minimax.abab6.5.interval",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-01-01T05:00:00.000Z",
+              "scope" : "abab6.5",
+              "usedFraction" : 0.20000000000000001,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

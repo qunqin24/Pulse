@@ -1,37 +1,98 @@
 {
-  "provider": "siliconFlow",
-  "description": "200 中的无效令牌代码就是密钥被拒",
-  "swiftTests": ["SiliconFlowTests.invalidToken"],
-  "input": {
-    "account": "siliconFlow",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "200 中的无效令牌代码就是密钥被拒",
+  "input" : {
+    "account" : "siliconFlow",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "siliconFlow",
+  "steps" : [
     {
-      "exchanges": [
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.siliconflow.com/v1/user/info",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.siliconflow.com/v1/user/info"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "fixture": "siliconflow-invalid-token.json" }
+          "response" : {
+            "body" : {
+              "fixture" : "siliconflow-invalid-token.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.siliconflow.com/v1/user/info"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "siliconFlow",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "SiliconFlowTests.invalidToken"
   ]
 }

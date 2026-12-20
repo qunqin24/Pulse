@@ -7,7 +7,10 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::lite_llm::LiteLLM,
     &providers::minimax::MiniMax,
     &providers::moonshot::Moonshot,
+    &providers::open_ai_platform::OpenAIPlatform,
+    &providers::open_code_go::OpenCodeGo,
     &providers::silicon_flow::SiliconFlow,
+    &providers::venice::Venice,
     &providers::zai::Zai,
 ];
 

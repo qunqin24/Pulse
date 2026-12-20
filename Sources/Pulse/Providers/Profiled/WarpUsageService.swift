@@ -58,8 +58,7 @@ enum WarpUsageService {
         }
     }
 
-    static func request(key: String) -> URLRequest {
-        let version = ProcessInfo.processInfo.operatingSystemVersion
+    static func request(key: String, version: OperatingSystemVersion = ProviderInputs.current.osVersion()) -> URLRequest {
         let os = "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
         var request = ProfileHTTP.bearer(endpoint, token: key)
         request.httpMethod = "POST"
@@ -118,7 +117,8 @@ enum WarpUsageService {
         let errors: [Failure]?
     }
 
-    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
+    static func reading(from data: Data, context: ProfileContext, now: Date = ProviderInputs.current.now(),
+                        calendar: Calendar = ProviderInputs.current.calendar()) -> ProviderUsage {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
             return context.unavailable(.unreadableReply)
         }
@@ -169,7 +169,7 @@ enum WarpUsageService {
             )
             pack.nextExpiry = UsageWindow.Expiry.soonest(
                 of: grants.compactMap { grant in grant.expires.map { (grant.left, $0) } },
-                after: now
+                after: now, calendar: calendar
             )
             windows.append(pack)
         }
