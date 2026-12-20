@@ -1,0 +1,38 @@
+{
+  "provider": "ibmBob",
+  "description": "密钥看不到任何订阅时没有可用套餐",
+  "swiftTests": ["IBMBobTests.noSubscription"],
+  "input": {
+    "account": "ibmBob",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.us-east.bob.ibm.com/admin/v1/profile",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Apikey <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "instances": [] } }
+          }
+        }
+      ]
+    }
+  ]
+}

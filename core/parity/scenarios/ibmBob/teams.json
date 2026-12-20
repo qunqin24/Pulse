@@ -1,0 +1,72 @@
+{
+  "provider": "ibmBob",
+  "description": "按每个团队所在地区读取 Bobcoins 用量和预算",
+  "swiftTests": ["IBMBobTests.teams"],
+  "input": {
+    "account": "ibmBob",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.us-east.bob.ibm.com/admin/v1/profile",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Apikey <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "ibm-bob-profile.json" }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.us-east.bob.ibm.com/admin/v1/teams/team-one/users/user-one",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Apikey <<KEY>>",
+              "x-instance-id": "instance-one",
+              "x-team-id": "team-one"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "usage": 10 } }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.eu-de.bob.ibm.com/admin/v1/teams/team-two/users/user-two",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Apikey <<KEY>>",
+              "x-instance-id": "instance-two",
+              "x-team-id": "team-two"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "usage": 25, "budget_limit": 160 } }
+          }
+        }
+      ]
+    }
+  ]
+}
