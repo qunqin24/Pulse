@@ -1,0 +1,38 @@
+{
+  "provider": "neuralwatt",
+  "description": "订阅 kWh、密钥额度和预付余额分别读取",
+  "swiftTests": ["NeuralwattTests.quota"],
+  "input": {
+    "account": "neuralwatt",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.neuralwatt.com/v1/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "neuralwatt-quota.json" }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "provider": "neuralwatt",
+  "description": "限流、服务端错误和无法连接各自返回原因",
+  "swiftTests": [],
+  "input": {
+    "account": "neuralwatt",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.neuralwatt.com/v1/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": { "status": 429, "headers": {}, "body": { "text": "" } }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.neuralwatt.com/v1/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": { "status": 503, "headers": {}, "body": { "text": "" } }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.neuralwatt.com/v1/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": { "error": "unreachable" }
+        }
+      ]
+    }
+  ]
+}

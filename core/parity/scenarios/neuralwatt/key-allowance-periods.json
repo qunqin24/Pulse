@@ -1,0 +1,72 @@
+{
+  "provider": "neuralwatt",
+  "description": "密钥额度的日周期和周周期声明长度",
+  "swiftTests": [],
+  "input": {
+    "account": "neuralwatt",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.neuralwatt.com/v1/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "balance": { "credits_remaining_usd": 5 },
+                "key": {
+                  "allowance": { "limit_usd": 40, "spent_usd": 10, "period": "daily" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.neuralwatt.com/v1/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "balance": { "credits_remaining_usd": 5 },
+                "key": {
+                  "allowance": { "limit_usd": 40, "spent_usd": 10, "period": "week" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
