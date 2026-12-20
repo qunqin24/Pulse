@@ -1,0 +1,78 @@
+{
+  "provider": "llmProxy",
+  "description": "格式错误的配额组不拖垮其余上游",
+  "swiftTests": ["LLMProxyTests.malformedGroups"],
+  "input": {
+    "account": "llmProxy",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/quota-stats",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "providers": { "a": { "quota_groups": "nope" }, "b": { "quota_groups": [{ "remaining_percent": 90 }] } } } }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/quota-stats",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "providers": { "a": { "quota_groups": { "g": { "remaining_percent": "90" } } } } } }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/quota-stats",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "providers": { "a": "nope" } } }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "provider": "llmProxy",
+  "description": "每个配额组单独一行，按上游与组名限定作用域，请求与费用不计",
+  "swiftTests": ["LLMProxyTests.groups", "LLMProxyTests.spendLeftOff"],
+  "input": {
+    "account": "llmProxy",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/quota-stats",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "llm-proxy-quota-stats.json" }
+          }
+        }
+      ]
+    }
+  ]
+}

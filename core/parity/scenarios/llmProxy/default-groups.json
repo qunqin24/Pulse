@@ -1,0 +1,43 @@
+{
+  "provider": "llmProxy",
+  "description": "补充：分组键名排序、default 组与边界比例",
+  "swiftTests": [],
+  "input": {
+    "account": "llmProxy",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/quota-stats", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "providers": {
+                  "b": {
+                    "quota_groups": {
+                      "z": { "remaining_percent": 100 },
+                      "default": { "remaining_percent": 50, "reset_time": "2026-05-18T12:00:00Z" }
+                    }
+                  },
+                  "a": { "quota_groups": {} }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

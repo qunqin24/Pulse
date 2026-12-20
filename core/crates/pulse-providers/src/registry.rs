@@ -4,6 +4,7 @@ use pulse_model::ProviderId;
 pub static ALL: &[&dyn UsageProvider] = &[
     &providers::bifrost::Bifrost,
     &providers::lite_llm::LiteLLM,
+    &providers::llm_proxy::LLMProxy,
     &providers::moonshot::Moonshot,
     &providers::new_api::NewAPI,
     &providers::sub2api::Sub2API,

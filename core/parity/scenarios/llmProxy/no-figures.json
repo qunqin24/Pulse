@@ -1,0 +1,38 @@
+{
+  "provider": "llmProxy",
+  "description": "剩余比例越界或缺失时忽略，全部忽略则报告没有额度",
+  "swiftTests": ["LLMProxyTests.noFigures"],
+  "input": {
+    "account": "llmProxy",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://gateway.invalid/v1/quota-stats",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "providers": { "a": { "quota_groups": [{ "remaining_percent": -1 }, { "remaining_percent": 150 }, {}] }, "b": {} } } }
+          }
+        }
+      ]
+    }
+  ]
+}
