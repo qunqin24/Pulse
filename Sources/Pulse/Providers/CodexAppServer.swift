@@ -27,6 +27,23 @@ actor CodexAppServer {
     private var buffer = Data()
     private let executable: URL?
     private let requestTimeout: Duration
+    /// Set once a helper started with `arguments` died before answering
+    /// `initialize`: a CLI that rejects the override gets the plain command
+    /// for the rest of this run.
+    private var plainOnly = false
+
+    /// **Plugins off, for this helper only.** With plugins on, Codex's app
+    /// server warms the plugin marketplace at startup, and 0.145.0 downloads
+    /// the entire global directory each time (about 25,000 plugins, 127 pages,
+    /// 221 MB cached) without checking the cache it already wrote. Pulse asks
+    /// only for rate limits, models and usage, none of which needs plugins.
+    ///
+    /// `-c features.plugins=false`, not `--disable plugins`: the flag is newer
+    /// and refuses a feature name it does not know, while a config key it does
+    /// not know is only logged. Nothing is written to `~/.codex/config.toml`,
+    /// and the CLI and desktop app keep their plugins.
+    static let arguments = ["-c", "features.plugins=false", "app-server"]
+    static let plainArguments = ["app-server"]
 
     init(executable: URL? = nil, requestTimeout: Duration = .seconds(20)) {
         self.executable = executable
@@ -92,9 +109,38 @@ actor CodexAppServer {
 
         guard let executable = executable ?? Self.locateCodex() else { throw Failure.executableNotFound }
 
+        if plainOnly {
+            try await start(executable, arguments: Self.plainArguments)
+            return
+        }
+        do {
+            try await start(executable, arguments: Self.arguments)
+        } catch OverrideRefused.exited {
+            // Only a plain start that then works says the override was the
+            // problem (an older CLI); a helper that fails either way keeps it.
+            shutDown()
+            try await start(executable, arguments: Self.plainArguments)
+            plainOnly = true
+        }
+    }
+
+    /// The helper exited on its own, with a failure status, before answering
+    /// `initialize`: what a CLI does with arguments it rejects. Not a helper
+    /// Pulse closed, nor one that ended cleanly after replying in part.
+    private enum OverrideRefused: Error { case exited }
+
+    private static func exitedWithFailure(_ process: Process) async -> Bool {
+        // EOF can reach the reader a moment before the exit is reaped.
+        for _ in 0..<50 where process.isRunning {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return !process.isRunning && process.terminationReason == .exit && process.terminationStatus != 0
+    }
+
+    private func start(_ executable: URL, arguments: [String]) async throws {
         let process = Process()
         process.executableURL = executable
-        process.arguments = ["app-server"]
+        process.arguments = arguments
         process.environment = Self.environment(for: executable, over: BoundedProcess.inheritedEnvironment)
 
         let input = Pipe(), output = Pipe()
@@ -115,10 +161,15 @@ actor CodexAppServer {
         self.process = process
         self.stdin = input.fileHandleForWriting
 
-        _ = try await send(
-            method: "initialize",
-            params: ["clientInfo": ["name": "Pulse", "title": "Pulse", "version": "0.1"]]
-        )
+        do {
+            _ = try await send(
+                method: "initialize",
+                params: ["clientInfo": ["name": "Pulse", "title": "Pulse", "version": "0.1"]]
+            )
+        } catch Failure.startFailed where arguments == Self.arguments {
+            if await Self.exitedWithFailure(process) { throw OverrideRefused.exited }
+            throw Failure.startFailed
+        }
         notify(method: "initialized")
     }
 
