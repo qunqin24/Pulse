@@ -1,0 +1,91 @@
+{
+  "description" : "同类预算中取最接近上限的一项，字符串金额按小数读取",
+  "input" : {
+    "account" : "aixy",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "aixy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.aixy-gateway.com/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "object" : "key.usage",
+                "currency" : "USD",
+                "key" : {
+                  "id" : "k",
+                  "project_id" : "p"
+                },
+                "budgets" : [
+                  {
+                    "id" : "a",
+                    "interval" : "weekly",
+                    "enforcement" : "hard",
+                    "limit_usd" : 10,
+                    "applies_to" : [
+                      {
+                        "api_key_id" : "k",
+                        "project_id" : "p"
+                      }
+                    ],
+                    "availability" : {
+                      "status" : "available",
+                      "spent_usd" : 1,
+                      "reserved_usd" : 0
+                    }
+                  },
+                  {
+                    "id" : "b",
+                    "interval" : "weekly",
+                    "enforcement" : "hard",
+                    "limit_usd" : 10,
+                    "applies_to" : [
+                      {
+                        "api_key_id" : "k",
+                        "project_id" : "p"
+                      }
+                    ],
+                    "availability" : {
+                      "status" : "available",
+                      "spent_usd" : 6,
+                      "reserved_usd" : "1.5"
+                    }
+                  }
+                ]
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests" : [
+    "AixyTests.nearest"
+  ]
+}

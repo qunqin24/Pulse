@@ -1,0 +1,30 @@
+{
+  "description" : "空密钥不发请求",
+  "input" : {
+    "account" : "aixy",
+    "credential" : "<<EMPTY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "aixy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ]
+    }
+  ],
+  "swiftTests" : [
+    "AixyTests.missingKey"
+  ]
+}

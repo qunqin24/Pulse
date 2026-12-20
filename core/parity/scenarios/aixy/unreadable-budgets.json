@@ -1,0 +1,48 @@
+{
+  "description" : "缺少预算列表的回答无法读取",
+  "input" : {
+    "account" : "aixy",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "aixy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.aixy-gateway.com/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"object\":\"key.usage\",\"currency\":\"USD\",\"key\":{\"id\":\"k\"}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests" : [
+    "AixyTests.unreadable"
+  ]
+}

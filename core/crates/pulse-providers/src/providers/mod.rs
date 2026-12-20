@@ -1,3 +1,4 @@
 //! One module per provider, in alphabetical order.
+pub mod aixy;
 pub mod lite_llm;
 pub mod moonshot;

@@ -1,0 +1,48 @@
+{
+  "description" : "每个周期取约束最紧的一项：硬预算先于监控预算，同周期取最接近上限者",
+  "input" : {
+    "account" : "aixy",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "aixy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.aixy-gateway.com/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "aixy-usage.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests" : [
+    "AixyTests.budgets"
+  ]
+}

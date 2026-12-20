@@ -1,0 +1,70 @@
+{
+  "description" : "终身预算即使回答带重置时间也不报告重置",
+  "input" : {
+    "account" : "aixy",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "aixy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.aixy-gateway.com/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "object" : "key.usage",
+                "currency" : "USD",
+                "key" : {
+                  "id" : "k"
+                },
+                "budgets" : [
+                  {
+                    "id" : "b_life",
+                    "interval" : "lifetime",
+                    "enforcement" : "monitor",
+                    "limit_usd" : 100,
+                    "applies_to" : [
+                      {
+                        "api_key_id" : "k"
+                      }
+                    ],
+                    "spend_status" : "available",
+                    "spend_usd" : 25,
+                    "resets_at" : "2026-07-01T00:00:00Z"
+                  }
+                ]
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

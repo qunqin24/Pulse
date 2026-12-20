@@ -1,0 +1,69 @@
+{
+  "description" : "不认识的强制方式不显示",
+  "input" : {
+    "account" : "aixy",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "aixy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.aixy-gateway.com/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "object" : "key.usage",
+                "currency" : "USD",
+                "key" : {
+                  "id" : "k"
+                },
+                "budgets" : [
+                  {
+                    "id" : "b_soft",
+                    "interval" : "daily",
+                    "enforcement" : "soft",
+                    "limit_usd" : 10,
+                    "applies_to" : [
+                      {
+                        "api_key_id" : "k"
+                      }
+                    ],
+                    "spend_status" : "available",
+                    "spend_usd" : 5
+                  }
+                ]
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
