@@ -1,0 +1,194 @@
+{
+  "provider": "atlasCloud",
+  "description": "非账户余额、非数字金额、非三位货币或非 JSON 回复都不可读",
+  "swiftTests": [
+    "AtlasCloudTests.unreadable"
+  ],
+  "input": {
+    "account": "atlasCloud",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "not json"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "object": "balance",
+                "scope": "team",
+                "available": {
+                  "value": "1",
+                  "currency": "usd"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "object": "balance",
+                "scope": "account",
+                "available": {
+                  "value": "lots",
+                  "currency": "usd"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "object": "balance",
+                "scope": "account",
+                "available": {
+                  "value": "1",
+                  "currency": "dollars"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "object": "balance",
+                "scope": "account",
+                "available": {
+                  "value": 1,
+                  "currency": "usd"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "object": "list"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

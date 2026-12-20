@@ -1,0 +1,24 @@
+{
+  "provider": "atlasCloud",
+  "description": "空密钥不发请求",
+  "swiftTests": [
+    "AtlasCloudTests.missingKey"
+  ],
+  "input": {
+    "account": "atlasCloud",
+    "credential": "<<EMPTY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

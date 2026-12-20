@@ -1,0 +1,51 @@
+{
+  "provider": "atlasCloud",
+  "description": "负余额作为欠款保留",
+  "swiftTests": [
+    "AtlasCloudTests.negative"
+  ],
+  "input": {
+    "account": "atlasCloud",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "object": "balance",
+                "scope": "account",
+                "available": {
+                  "value": "-3.25",
+                  "currency": "usd"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "provider": "atlasCloud",
+  "description": "账户余额以美元显示",
+  "swiftTests": [
+    "AtlasCloudTests.balance"
+  ],
+  "input": {
+    "account": "atlasCloud",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.atlascloud.ai/public/v1/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "atlas-cloud-balance.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
