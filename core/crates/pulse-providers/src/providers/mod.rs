@@ -5,3 +5,4 @@ pub mod lite_llm;
 pub mod moonshot;
 pub mod tripo;
 pub mod vercel_ai_gateway;
+pub mod xkiro;

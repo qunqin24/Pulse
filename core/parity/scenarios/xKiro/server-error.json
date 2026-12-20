@@ -1,0 +1,38 @@
+{
+  "description": "500 报告服务商错误",
+  "provider": "xKiro",
+  "swiftTests": [],
+  "input": {
+    "account": "xKiro",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-09-24T10:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.xkiro.com/v1/usage",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 500,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "" }
+          }
+        }
+      ]
+    }
+  ]
+}

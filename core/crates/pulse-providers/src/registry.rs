@@ -8,6 +8,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::moonshot::Moonshot,
     &providers::tripo::Tripo,
     &providers::vercel_ai_gateway::VercelAIGateway,
+    &providers::xkiro::XKiro,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {

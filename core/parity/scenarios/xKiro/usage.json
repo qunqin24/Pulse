@@ -1,0 +1,38 @@
+{
+  "description": "套餐窗口、每日免费额度和钱包按上报值读取",
+  "provider": "xKiro",
+  "swiftTests": ["XKiroTests.usage", "XKiroTests.freeTokenReset"],
+  "input": {
+    "account": "xKiro",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-09-24T10:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.xkiro.com/v1/usage",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "xkiro-usage.json" }
+          }
+        }
+      ]
+    }
+  ]
+}

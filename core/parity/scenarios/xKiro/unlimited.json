@@ -1,0 +1,38 @@
+{
+  "description": "无限每日额度不画窗口，仅有钱包仍是读数",
+  "provider": "xKiro",
+  "swiftTests": ["XKiroTests.unlimited"],
+  "input": {
+    "account": "xKiro",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-09-24T10:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.xkiro.com/v1/usage",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "{\"object\":\"usage\",\"plan\":null,\"windows\":[],\"free_tokens\":{\"used_today\":5,\"limit_per_day\":null},\"wallet\":{\"balance_usd\":\"4.812300\"}}" }
+          }
+        }
+      ]
+    }
+  ]
+}
