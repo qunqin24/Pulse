@@ -12,7 +12,7 @@ use std::{
 };
 
 pub type Check<T> = Result<T, String>;
-const SAMPLES: [(&str, &str); 12] = [
+const SAMPLES: &[(&str, &str)] = &[
     ("<<BARE_ADDRESS>>", "gateway.invalid/v1"),
     ("<<BLANK>>", " "),
     ("<<EMPTY>>", ""),
@@ -25,6 +25,11 @@ const SAMPLES: [(&str, &str); 12] = [
     ("<<USER>>", "test-user-0001"),
     ("<<TEAM>>", "test-team-0001"),
     ("<<OTHER>>", "test-other-0001"),
+    ("<<ORG>>", "org_test0001"),
+    (
+        "<<SESSION>>",
+        "sample.eyJzdWIiOiJ0ZXN0LXVzZXItMDAwMSIsImV4cCI6MjA1MTIyMjQwMH0.invalid",
+    ),
 ];
 pub fn expand(text: &str) -> String {
     SAMPLES
@@ -83,6 +88,11 @@ impl Input {
                 "<<KEY2>>",
                 "<<TOKEN>>",
                 "<<COOKIE>>",
+                "<<SESSION>>",
+                "<<TOKEN>> <<ORG>>",
+                "<<TOKEN>> <<TEAM>>",
+                "<<TEAM>>:<<KEY>>",
+                "<<KEY>>:<<KEY2>>",
                 "<<EMPTY>>",
             ],
         )

@@ -1,55 +1,131 @@
 {
-  "description": "只有重置时间时七天只作排序键且没有时钟长度",
-  "input": {
-    "account": "grokBot",
-    "credential": "<<SESSION>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "只有重置时间时七天只作排序键且没有时钟长度",
+  "input" : {
+    "account" : "grokBot",
+    "credential" : "<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "grokBot",
-  "steps": [
+  "provider" : "grokBot",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "body": {
-              "text": "{}"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "headers": {
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Origin": "https://cursor.com"
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
             },
-            "method": "POST",
-            "url": "https://cursor.com/api/dashboard/get-sand-usage-status"
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-sand-usage-status"
           },
-          "response": {
-            "body": {
-              "json": {
-                "usagePercent": 30,
-                "hasNonZeroIncludedLimit": true,
-                "includedLimitZero": false,
-                "usesPooledEnterpriseAllowance": false,
-                "nextResetTimestampUtc": "2026-01-08T00:00:00Z"
+          "response" : {
+            "body" : {
+              "json" : {
+                "hasNonZeroIncludedLimit" : true,
+                "includedLimitZero" : false,
+                "nextResetTimestampUtc" : "2026-01-08T00:00:00Z",
+                "usagePercent" : 30,
+                "usesPooledEnterpriseAllowance" : false
               }
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-sand-usage-status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "grokBot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "grokBot",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-01-08T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.29999999999999999,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "GrokBotParsingTests.oneStampIsNoLength"
   ]
 }

@@ -1,42 +1,101 @@
 {
-  "description": "429 视为请求过于频繁",
-  "input": {
-    "account": "v2ex",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "429 视为请求过于频繁",
+  "input" : {
+    "account" : "v2ex",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "v2ex",
-  "steps": [
+  "provider" : "v2ex",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "method": "GET",
-            "url": "https://edge.v2ex.com/api/v2/chat/quota"
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
           },
-          "response": {
-            "body": {
-              "json": {}
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 429
+            "status" : 429
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "v2ex",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "rateLimited"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": []
+  "swiftTests" : [
+
+  ]
 }

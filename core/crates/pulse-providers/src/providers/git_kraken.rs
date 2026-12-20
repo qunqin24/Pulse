@@ -145,7 +145,9 @@ impl UsageProvider for GitKraken {
         };
         let mut request = profile_http::bearer(ENDPOINT, token);
         request.headers.insert("Client-Name".into(), "Pulse".into());
-        request.headers.insert("Client-Version".into(), "0".into());
+        request
+            .headers
+            .insert("Client-Version".into(), ctx.env.app_version.clone());
         let result = ctx
             .env
             .http

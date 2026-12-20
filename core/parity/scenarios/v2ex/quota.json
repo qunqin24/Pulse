@@ -1,44 +1,135 @@
 {
-  "description": "运行中的窗口报告重置和长度，额外用量包是第二个额度",
-  "input": {
-    "account": "v2ex",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "运行中的窗口报告重置和长度，额外用量包是第二个额度",
+  "input" : {
+    "account" : "v2ex",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "v2ex",
-  "steps": [
+  "provider" : "v2ex",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "method": "GET",
-            "url": "https://edge.v2ex.com/api/v2/chat/quota"
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
           },
-          "response": {
-            "body": {
-              "fixture": "v2ex-quota.json"
+          "response" : {
+            "body" : {
+              "fixture" : "v2ex-quota.json"
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "v2ex",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2025-09-22T13:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "extra",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "topUp"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.0029080833333333333,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "V2EXParsingTests.activeWindowHasAClock",
     "V2EXParsingTests.extraPackIsItsOwnWindow",
     "V2EXParsingTests.topUpNeverReadsAsAReset"

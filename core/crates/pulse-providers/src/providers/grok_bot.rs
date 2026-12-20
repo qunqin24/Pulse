@@ -117,10 +117,7 @@ fn session_cookie(token: &str, now: Instant) -> Option<String> {
     if remaining.is_nan() || remaining <= EXPIRY_HEADROOM {
         return None;
     }
-    let account = subject.split('|').filter(|part| !part.is_empty()).last()?;
-    if account.is_empty() {
-        return None;
-    }
+    let account = subject.rsplit('|').find(|part| !part.is_empty())?;
     Some(format!("WorkosCursorSessionToken={account}%3A%3A{token}"))
 }
 

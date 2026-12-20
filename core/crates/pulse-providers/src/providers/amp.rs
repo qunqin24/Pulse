@@ -57,15 +57,13 @@ fn capture(chars: &[char]) -> String {
 }
 
 fn starts_ci(chars: &[char], pos: usize, literal: &str) -> bool {
-    let mut at = pos;
-    for expected in literal.chars() {
+    for (at, expected) in (pos..).zip(literal.chars()) {
         let Some(actual) = chars.get(at) else {
             return false;
         };
         if !actual.eq_ignore_ascii_case(&expected) {
             return false;
         }
-        at += 1;
     }
     true
 }

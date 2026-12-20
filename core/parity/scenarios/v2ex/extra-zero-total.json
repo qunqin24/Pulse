@@ -1,56 +1,130 @@
 {
-  "description": "买了包但包的总量为零时不画第二个窗口",
-  "input": {
-    "account": "v2ex",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "买了包但包的总量为零时不画第二个窗口",
+  "input" : {
+    "account" : "v2ex",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "v2ex",
-  "steps": [
+  "provider" : "v2ex",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "method": "GET",
-            "url": "https://edge.v2ex.com/api/v2/chat/quota"
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
           },
-          "response": {
-            "body": {
-              "json": {
-                "success": true,
-                "result": {
-                  "active": false,
-                  "total_tokens": 100,
-                  "used_tokens": 10,
-                  "package": 0,
-                  "extra_usage": {
-                    "pack_count": 1,
-                    "total_tokens": 0,
-                    "used_tokens": 0,
-                    "remaining_tokens": 0
-                  }
-                }
+          "response" : {
+            "body" : {
+              "json" : {
+                "result" : {
+                  "active" : false,
+                  "extra_usage" : {
+                    "pack_count" : 1,
+                    "remaining_tokens" : 0,
+                    "total_tokens" : 0,
+                    "used_tokens" : 0
+                  },
+                  "package" : 0,
+                  "total_tokens" : 100,
+                  "used_tokens" : 10
+                },
+                "success" : true
               }
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://edge.v2ex.com/api/v2/chat/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "v2ex",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": []
+  "swiftTests" : [
+
+  ]
 }

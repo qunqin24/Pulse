@@ -1,53 +1,112 @@
 {
-  "description": "使用组织共享池的席位同样报告未包含",
-  "input": {
-    "account": "grokBot",
-    "credential": "<<SESSION>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "使用组织共享池的席位同样报告未包含",
+  "input" : {
+    "account" : "grokBot",
+    "credential" : "<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "grokBot",
-  "steps": [
+  "provider" : "grokBot",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "body": {
-              "text": "{}"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "headers": {
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Origin": "https://cursor.com"
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
             },
-            "method": "POST",
-            "url": "https://cursor.com/api/dashboard/get-sand-usage-status"
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-sand-usage-status"
           },
-          "response": {
-            "body": {
-              "json": {
-                "usagePercent": 0,
-                "usesPooledEnterpriseAllowance": true,
-                "hasNonZeroIncludedLimit": true
+          "response" : {
+            "body" : {
+              "json" : {
+                "hasNonZeroIncludedLimit" : true,
+                "usagePercent" : 0,
+                "usesPooledEnterpriseAllowance" : true
               }
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-sand-usage-status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "grokBot",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "grokBotNotIncluded"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "GrokBotParsingTests.pooledEnterpriseAllowanceIsNotIncluded"
   ]
 }

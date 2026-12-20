@@ -1,56 +1,118 @@
 {
-  "description": "上限为零的窗口被跳过，旁边显示的余额仍然保留",
-  "input": {
-    "account": "amp",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "上限为零的窗口被跳过，旁边显示的余额仍然保留",
+  "input" : {
+    "account" : "amp",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "amp",
-  "steps": [
+  "provider" : "amp",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
-            },
-            "method": "POST",
-            "url": "https://ampcode.com/api/internal?userDisplayBalanceInfo",
-            "body": {
-              "json": {
-                "method": "userDisplayBalanceInfo",
-                "params": {}
-              }
-            }
-          },
-          "response": {
-            "body": {
-              "json": {
-                "ok": true,
-                "result": {
-                  "displayText": "Amp Megawatt Tier: agent usage $0 of $0 remaining - resets upon renewal in 27 days\nIndividual credits: $12 remaining"
+          "request" : {
+            "body" : {
+              "json" : {
+                "method" : "userDisplayBalanceInfo",
+                "params" : {
+
                 }
               }
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "ok" : true,
+                "result" : {
+                  "displayText" : "Amp Megawatt Tier: agent usage $0 of $0 remaining - resets upon renewal in 27 days\nIndividual credits: $12 remaining"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"method\":\"userDisplayBalanceInfo\",\"params\":{}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "amp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 12,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Megawatt",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "AmpTests.noLimit"
   ]
 }

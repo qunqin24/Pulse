@@ -1,54 +1,133 @@
 {
-  "description": "续期区间里无效的日期不产生重置时间",
-  "input": {
-    "account": "amp",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "续期区间里无效的日期不产生重置时间",
+  "input" : {
+    "account" : "amp",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "amp",
-  "steps": [
+  "provider" : "amp",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
-            },
-            "method": "POST",
-            "url": "https://ampcode.com/api/internal?userDisplayBalanceInfo",
-            "body": {
-              "json": {
-                "method": "userDisplayBalanceInfo",
-                "params": {}
-              }
-            }
-          },
-          "response": {
-            "body": {
-              "json": {
-                "ok": true,
-                "result": {
-                  "displayText": "Amp Example Tier: agent usage $3 of $20 remaining - period 2026-02-30 to 2026-03-01"
+          "request" : {
+            "body" : {
+              "json" : {
+                "method" : "userDisplayBalanceInfo",
+                "params" : {
+
                 }
               }
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "ok" : true,
+                "result" : {
+                  "displayText" : "Amp Example Tier: agent usage $3 of $20 remaining - period 2026-02-30 to 2026-03-01"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"method\":\"userDisplayBalanceInfo\",\"params\":{}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://ampcode.com/api/internal?userDisplayBalanceInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "amp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Example",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "amp.agent",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.84999999999999998,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": []
+  "swiftTests" : [
+
+  ]
 }
