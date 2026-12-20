@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import os
 
 /// Sends one "hi" through a provider's own command-line tool, so a usage
 /// window that only starts counting at the first message starts now.
@@ -75,7 +76,10 @@ enum WindowStarter {
         return light.flatMap(id)
     }
 
-    static func start(_ provider: Provider) async -> Outcome {
+    /// Nil means authorization ended before the send, so there is no attempt
+    /// to record. A CLI already started may have sent even if we cancel now.
+    static func start(_ provider: Provider, hours: PrimerHours) async -> Outcome? {
+        guard !Task.isCancelled, hours.contains(Date()) else { return nil }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         switch provider {
         case .claudeCode:
@@ -83,7 +87,7 @@ enum WindowStarter {
             guard let claude = CommandLocator.locate("claude", extra: ["\(home)/.claude/local/claude"]) else {
                 return .toolMissing
             }
-            let outcome = await run(claude, claudeArguments())
+            guard let outcome = await run(claude, claudeArguments(), hours: hours) else { return nil }
             removeEmptyClaudeProject(home: home)
             return outcome
         case .codex:
@@ -91,7 +95,7 @@ enum WindowStarter {
             let server = CodexAppServer(executable: codex)
             let model = (try? await server.models()).flatMap(cheapestCodexModel(in:))
             await server.shutDown()
-            return await run(codex, codexArguments(model: model, folder: folder))
+            return await run(codex, codexArguments(model: model, folder: folder), hours: hours)
         default:
             return .failed
         }
@@ -117,18 +121,26 @@ enum WindowStarter {
         try? fileManager.removeItem(at: project)
     }
 
-    private static func run(_ binary: URL, _ arguments: [String]) async -> Outcome {
-        let result = await BoundedProcess.run(
-            binary,
-            arguments,
-            environment: BoundedProcess.environment(leading: binary, over: BoundedProcess.inheritedEnvironment),
-            currentDirectory: folder,
-            deadline: deadline,
-            outputCeiling: 64 * 1024
-        )
+    private static func run(_ binary: URL, _ arguments: [String], hours: PrimerHours) async -> Outcome? {
+        // Looking up the Codex model can suspend across a switch change.
+        guard !Task.isCancelled, hours.contains(Date()) else { return nil }
+        let revoked = OSAllocatedUnfairLock(initialState: false)
+        let result = await withTaskCancellationHandler {
+            await BoundedProcess.run(
+                binary,
+                arguments,
+                environment: BoundedProcess.environment(leading: binary, over: BoundedProcess.inheritedEnvironment),
+                currentDirectory: folder,
+                deadline: deadline,
+                outputCeiling: 64 * 1024,
+                mayStart: { hours.contains(Date()) && !revoked.withLock { $0 } }
+            )
+        } onCancel: {
+            revoked.withLock { $0 = true }
+        }
         switch result {
         case .success: return .sent
-        case .failure(.couldNotStart): return .toolMissing
+        case .failure(.couldNotStart): return Task.isCancelled || !hours.contains(Date()) ? nil : .toolMissing
         case .failure(.timedOut): return .timedOut
         case .failure(.exited): return .failed
         }

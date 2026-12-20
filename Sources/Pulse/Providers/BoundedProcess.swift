@@ -71,7 +71,8 @@ enum BoundedProcess {
         environment: [String: String]?,
         currentDirectory: URL? = nil,
         deadline: TimeInterval,
-        outputCeiling: Int
+        outputCeiling: Int,
+        mayStart: @escaping @Sendable () -> Bool = { true }
     ) async -> Result<Data, Failure> {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
@@ -80,7 +81,8 @@ enum BoundedProcess {
                     environment: environment,
                     currentDirectory: currentDirectory,
                     deadline: deadline,
-                    outputCeiling: outputCeiling
+                    outputCeiling: outputCeiling,
+                    mayStart: mayStart
                 ))
             }
         }
@@ -92,7 +94,8 @@ enum BoundedProcess {
         environment: [String: String]?,
         currentDirectory: URL?,
         deadline: TimeInterval,
-        outputCeiling: Int
+        outputCeiling: Int,
+        mayStart: @Sendable () -> Bool
     ) -> Result<Data, Failure> {
         let process = Process()
         process.executableURL = binary
@@ -117,6 +120,9 @@ enum BoundedProcess {
         process.terminationHandler = { _ in exited.signal() }
 
         do {
+            // The caller may have revoked permission while this block was
+            // waiting on the dispatch queue. Check at the launch boundary.
+            guard mayStart() else { return .failure(.couldNotStart) }
             try process.run()
         } catch {
             return .failure(.couldNotStart)

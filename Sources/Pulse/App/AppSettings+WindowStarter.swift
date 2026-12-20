@@ -21,10 +21,16 @@ extension AppSettings {
     func primedProvidersChanged(from old: Set<String>) {
         guard primedProviders != old else { return }
         defaults.set(Array(primedProviders), forKey: Key.primedProviders)
+        for id in old.subtracting(primedProviders) {
+            if let provider = Provider(rawValue: id) { onPrimerDisarm?(provider) }
+        }
     }
 
     func primerHoursChanged(from old: PrimerHours) {
         guard primerHours != old else { return }
+        if !primerHours.contains(Date()) {
+            for provider in WindowPrimer.providers { onPrimerDisarm?(provider) }
+        }
         defaults.set(primerHours.start, forKey: Key.primerStart)
         defaults.set(primerHours.end, forKey: Key.primerEnd)
     }
@@ -66,11 +72,20 @@ extension AppSettings {
         return (Date(timeIntervalSince1970: time), outcome)
     }
 
-    func recordPrimerRun(for provider: Provider, outcome: WindowStarter.Outcome, at date: Date) {
+    func recordPrimerRun(for provider: Provider, outcome: WindowStarter.Outcome, at date: Date,
+                         coversCurrentAuthorization: Bool = false) {
         primerRunTimes[provider.rawValue] = date.timeIntervalSince1970
         primerRunOutcomes[provider.rawValue] = outcome.rawValue
         defaults.set(primerRunTimes, forKey: Key.primerRunTimes)
         defaults.set(primerRunOutcomes, forKey: Key.primerRunOutcomes)
+        // A real attempt that finished after re-arming still covers this
+        // window, including after relaunch. Preserve its actual start time.
+        if coversCurrentAuthorization, primesWindows(for: provider),
+           var armed = defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double],
+           let stamp = armed[provider.rawValue], stamp > date.timeIntervalSince1970 {
+            armed[provider.rawValue] = date.timeIntervalSince1970
+            defaults.set(armed, forKey: Key.primerArmedAt)
+        }
     }
 
     /// Only the provider, limit row and dates survive a relaunch.

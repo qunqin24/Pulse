@@ -21,6 +21,283 @@ struct WindowPrimerTests {
         UsageWindow(id: "w", kind: kind, scope: scope, usedFraction: 0, windowSeconds: 18_000, resetsAt: resets)
     }
 
+    /// A launcher that records calls and can hold a real attempt open across
+    /// switch changes. No tool is ever run.
+    @MainActor
+    private final class FakePrimerLauncher {
+        final class CancelFlag: @unchecked Sendable {
+            private let lock = NSLock()
+            private var marked = false
+            func mark() { lock.withLock { marked = true } }
+            var isSet: Bool { lock.withLock { marked } }
+        }
+
+        actor Gate {
+            private var open = false
+            private var waiters: [CheckedContinuation<Void, Never>] = []
+
+            func wait() async {
+                if open { return }
+                await withCheckedContinuation { waiters.append($0) }
+            }
+
+            func openGate() {
+                open = true
+                waiters.forEach { $0.resume() }
+                waiters.removeAll()
+            }
+        }
+
+        var starts: [Provider] = []
+        var outcomes: [Provider: WindowStarter.Outcome] = [:]
+        var gate: Gate?
+        let cancelled = CancelFlag()
+        private(set) var cancelledAtReturn: [Bool] = []
+
+        func start(_ provider: Provider) async -> WindowStarter.Outcome {
+            starts.append(provider)
+            if let gate {
+                await withTaskCancellationHandler {
+                    await gate.wait()
+                } onCancel: {
+                    cancelled.mark()
+                }
+            }
+            cancelledAtReturn.append(Task.isCancelled)
+            return outcomes[provider] ?? .sent
+        }
+    }
+
+    /// Answers every fetch with a live, idle Codex five-hour window.
+    @MainActor
+    private final class FakePrimerService: UsageServiceFactory {
+        let windows: [UsageWindow]
+
+        init(windows: [UsageWindow]) {
+            self.windows = windows
+        }
+
+        func storedKey(for provider: Provider) -> String? { nil }
+
+        func fetch(for account: AccountKey, key: String?) -> UsageFetch {
+            let windows = windows
+            return {
+                ProviderUsage(account: account, windows: windows, observedAt: Date(),
+                              state: .live, plan: nil, creditBalance: nil)
+            }
+        }
+    }
+
+    @MainActor
+    private final class PrimerRig {
+        let defaults: UserDefaults
+        let settings: AppSettings
+        let store: UsageStore
+        let primer: WindowPrimer
+        private let scratch: URL
+        private let cleanupDefaults: () -> Void
+
+        init(defaults: UserDefaults, cleanupDefaults: @escaping () -> Void, scratch: URL,
+             settings: AppSettings, store: UsageStore, primer: WindowPrimer) {
+            self.defaults = defaults
+            self.cleanupDefaults = cleanupDefaults
+            self.scratch = scratch
+            self.settings = settings
+            self.store = store
+            self.primer = primer
+        }
+
+        func stop() {
+            store.stop()
+            cleanupDefaults()
+            try? FileManager.default.removeItem(at: scratch)
+        }
+    }
+
+    @MainActor
+    private func makeRig(_ label: String, launcher: FakePrimerLauncher) async -> PrimerRig {
+        let (defaults, cleanupDefaults) = TestDefaults.make(label)
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PulseTests.\(label).\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let settings = AppSettings(
+            enabledAccounts: [Provider.codex.rawValue, Provider.kiro.rawValue],
+            readsTokenSpend: false,
+            defaults: defaults
+        )
+        settings.primerHours = PrimerHours(start: 0, end: 0)
+        settings.setPrimesWindows(true, for: .codex)
+        let alerts = UsageAlerts(
+            settings: settings,
+            file: scratch.appendingPathComponent("alerts.json"),
+            outageFile: scratch.appendingPathComponent("outages.json"),
+            reminderFile: scratch.appendingPathComponent("reminders.json")
+        )
+        let idle = UsageWindow(
+            id: "five_hour", kind: .fiveHour, scope: nil, usedFraction: 0,
+            windowSeconds: 18_000, resetsAt: Date(timeIntervalSince1970: 0)
+        )
+        let service = FakePrimerService(windows: [idle])
+        let store = UsageStore(
+            settings: settings,
+            services: service,
+            cache: UsageCache(file: scratch.appendingPathComponent("cache.json")),
+            clock: { Date() }
+        )
+        let primer = WindowPrimer(
+            store: store, settings: settings, alerts: alerts,
+            launch: { await launcher.start($0) }
+        )
+        store.refresh()
+        for _ in 0..<300 {
+            if store.rawLiveWindows(for: .codex) != nil, !store.isRefreshing { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        primer.start()
+        return PrimerRig(defaults: defaults, cleanupDefaults: cleanupDefaults, scratch: scratch,
+                         settings: settings, store: store, primer: primer)
+    }
+
+    @MainActor
+    private func until(_ what: String, _ condition: () -> Bool) async {
+        for _ in 0..<300 {
+            if condition() { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        Issue.record("Timed out waiting for \(what)")
+    }
+
+    @MainActor
+    private func settle() async {
+        try? await Task.sleep(for: .milliseconds(150))
+    }
+
+    @Test("Switching off invalidates a queued send before it reaches the launcher")
+    @MainActor
+    func switchOffInvalidatesQueuedSend() async {
+        let launcher = FakePrimerLauncher()
+        let rig = await makeRig("WindowPrimerQueueOff", launcher: launcher)
+        defer { rig.stop() }
+
+        rig.primer.fire()
+        rig.settings.setPrimesWindows(false, for: .codex)
+        await settle()
+
+        #expect(launcher.starts.isEmpty)
+        #expect(rig.settings.lastPrimerRun(for: .codex) == nil)
+    }
+
+    @Test("Disabling an account revokes the queued send even across a quick re-enable", arguments: [false, true])
+    @MainActor
+    func disabledAccountInvalidatesQueuedSend(reenable: Bool) async {
+        let launcher = FakePrimerLauncher()
+        let rig = await makeRig("WindowPrimerAccountOff", launcher: launcher)
+        defer { rig.stop() }
+
+        rig.primer.fire()
+        rig.settings.setEnabled(false, for: AccountKey(.codex))
+        #expect(!rig.settings.isEnabled(AccountKey(.codex)))
+        if reenable { rig.settings.setEnabled(true, for: AccountKey(.codex)) }
+        await settle()
+
+        #expect(launcher.starts.isEmpty)
+        #expect(rig.settings.lastPrimerRun(for: .codex) == nil)
+    }
+
+    @Test("A quick off and on invalidates the old queued send; the new authorization sends once")
+    @MainActor
+    func quickReopenInvalidatesOldQueue() async {
+        let launcher = FakePrimerLauncher()
+        let rig = await makeRig("WindowPrimerQuickReopen", launcher: launcher)
+        defer { rig.stop() }
+
+        rig.primer.fire()
+        rig.settings.setPrimesWindows(false, for: .codex)
+        rig.settings.setPrimesWindows(true, for: .codex)
+        await settle()
+
+        #expect(launcher.starts.isEmpty)
+
+        rig.primer.fire()
+        await until("the new authorization to send") { launcher.starts == [.codex] }
+        await settle()
+        #expect(launcher.starts == [.codex])
+        #expect(rig.settings.lastPrimerRun(for: .codex)?.outcome == .sent)
+
+        rig.primer.fire()
+        await settle()
+        #expect(launcher.starts == [.codex])
+    }
+
+    @Test("A delayed return after off and on is recorded once and does not start the window again")
+    @MainActor
+    func delayedReturnAfterReopenDoesNotDuplicate() async {
+        let launcher = FakePrimerLauncher()
+        let gate = FakePrimerLauncher.Gate()
+        launcher.gate = gate
+        let rig = await makeRig("WindowPrimerDelayedReturn", launcher: launcher)
+        defer { rig.stop() }
+
+        rig.primer.fire()
+        await until("the attempt to reach the launcher") { launcher.starts == [.codex] }
+
+        rig.settings.setPrimesWindows(false, for: .codex)
+        await settle()
+        #expect(launcher.cancelled.isSet, "The in-flight task is cancelled on switch-off")
+
+        rig.settings.setPrimesWindows(true, for: .codex)
+        await settle()
+        rig.primer.fire()
+        await settle()
+        #expect(launcher.starts == [.codex], "The old attempt still blocks a new one while it runs")
+
+        await gate.openGate()
+        await until("the delayed result to be recorded") {
+            rig.settings.lastPrimerRun(for: .codex)?.outcome == .sent
+        }
+        await settle()
+
+        #expect(launcher.cancelledAtReturn == [true])
+        let restored = AppSettings.restoredSettings(from: rig.defaults, detected: [], scan: .init())
+        #expect(restored.governingPrimerRun(for: .codex)?.outcome == .sent)
+
+        rig.primer.fire()
+        await settle()
+        #expect(launcher.starts == [.codex], "A late return must not start the idle window again")
+
+        rig.settings.setPrimesWindows(false, for: .codex)
+        rig.settings.setPrimesWindows(true, for: .codex)
+        await settle()
+        rig.primer.fire()
+        await until("the fresh authorization to send") { launcher.starts == [.codex, .codex] }
+    }
+
+    @Test("An attempt already launched records its late result while the switch is off")
+    @MainActor
+    func delayedReturnWhileOffRecordsAttempt() async {
+        let launcher = FakePrimerLauncher()
+        let gate = FakePrimerLauncher.Gate()
+        launcher.gate = gate
+        launcher.outcomes[.codex] = .failed
+        let rig = await makeRig("WindowPrimerLateOff", launcher: launcher)
+        defer { rig.stop() }
+
+        rig.primer.fire()
+        await until("the attempt to reach the launcher") { launcher.starts == [.codex] }
+
+        rig.settings.setPrimesWindows(false, for: .codex)
+        await settle()
+        await gate.openGate()
+        await until("the late result to be recorded") {
+            rig.settings.lastPrimerRun(for: .codex)?.outcome == .failed
+        }
+
+        #expect(rig.settings.primerRunTimes["codex"] != nil)
+        rig.primer.fire()
+        await settle()
+        #expect(launcher.starts == [.codex])
+    }
+
     @Test("An idle-only start held for hours asks for a fresh reading; a known reset does not")
     func freshReading() {
         // Read idle at midnight, held to 07:00 by the allowed hours.

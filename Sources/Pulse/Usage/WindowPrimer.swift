@@ -30,12 +30,17 @@ struct PrimerHours: Equatable, Sendable {
 /// due or a live reading shows a window waiting for its first message.
 @MainActor
 final class WindowPrimer {
+    typealias Launch = @MainActor (Provider) async -> WindowStarter.Outcome?
+    typealias Run = (date: Date, outcome: WindowStarter.Outcome)
+
     private let store: UsageStore
     private let settings: AppSettings
     private let alerts: UsageAlerts
+    private let launch: Launch
     private var timer: Timer?
     private var generation = 0
-    private var inFlight: Set<Provider> = []
+    /// Keep the slot occupied until even a cancelled launcher has returned.
+    private var attempts: [Provider: Task<Void, Never>] = [:]
     /// When a fresh read was asked for, per provider (`idleFreshness`).
     private var refreshing: [Provider: Date] = [:]
     private var windows: [String: WindowState]
@@ -59,8 +64,6 @@ final class WindowPrimer {
         guard let receivedAt else { return true }
         return now.timeIntervalSince(receivedAt) > idleFreshness
     }
-    typealias Run = (date: Date, outcome: WindowStarter.Outcome)
-
     /// Evidence that this window had a countdown. A reset date alone cannot
     /// tell us whether the countdown was seen before or after the last send.
     struct Reset: Equatable, Codable {
@@ -136,16 +139,26 @@ final class WindowPrimer {
         }
     }
 
-    init(store: UsageStore, settings: AppSettings, alerts: UsageAlerts) {
+    init(store: UsageStore, settings: AppSettings, alerts: UsageAlerts, launch: Launch? = nil) {
         self.store = store
         self.settings = settings
         self.alerts = alerts
+        self.launch = launch ?? { provider in await WindowStarter.start(provider, hours: settings.primerHours) }
         let saved = settings.rememberedPrimerResets
         savedResets = saved
         windows = saved.mapValues { WindowState(reset: $0) }
     }
 
     func start() {
+        settings.onPrimerDisarm = { [weak self] provider in
+            guard let self else { return }
+            self.attempts[provider]?.cancel()
+            self.refreshing[provider] = nil
+            if !self.starting.contains(provider) {
+                self.windows = Self.kept(self.windows, starting: Set(self.starting))
+                self.saveResets()
+            }
+        }
         observe()
     }
 
@@ -243,8 +256,9 @@ final class WindowPrimer {
 
     private func schedule() {
         timer?.invalidate()
+        timer = nil
         let now = Date()
-        let times = starting.filter { !inFlight.contains($0) }.compactMap { provider -> Date? in
+        let times = starting.filter { attempts[$0] == nil }.compactMap { provider -> Date? in
             guard let soonest = starts(for: provider, now: now).values.min() else { return nil }
             // Waiting on a fresh read: its answer re-runs this through the
             // observation; the timer only covers a read that never comes.
@@ -268,11 +282,13 @@ final class WindowPrimer {
         return !due.isEmpty
     }
 
-    private func fire() {
+    /// Internal rather than private so tests can stand in for the timer and
+    /// drive the send path without waiting five seconds.
+    func fire() {
         // A fetch or switch change can land before the observation task runs.
         record()
         let now = Date()
-        for provider in starting where !inFlight.contains(provider) {
+        for provider in starting where attempts[provider] == nil {
             let times = starts(for: provider, now: now)
             let due = times.filter { $0.value <= now }
             guard !due.isEmpty else { continue }
@@ -289,21 +305,27 @@ final class WindowPrimer {
             }
             refreshing[provider] = nil
             guard Self.takeDue(times, at: now, from: &windows) else { continue }
-            inFlight.insert(provider)
-            // Stamped with when it began, not when it ended: a sibling window
-            // that resets during a two-minute attempt is a later reset, and
-            // must not be taken for one the attempt already covered.
-            let startedAt = now
-            Task { @MainActor in
-                let outcome = await WindowStarter.start(provider)
-                self.inFlight.remove(provider)
-                self.settings.recordPrimerRun(for: provider, outcome: outcome, at: startedAt)
+            attempts[provider] = Task { @MainActor in
+                defer {
+                    self.attempts[provider] = nil
+                    self.record()
+                    self.schedule()
+                }
+                let startedAt = Date()
+                guard !Task.isCancelled, self.starting.contains(provider),
+                      self.settings.primerHours.contains(startedAt),
+                      let outcome = await self.launch(provider) else { return }
+                // Use the start time so a sibling reset during the attempt
+                // still gets its turn. A late reply covers the current window.
+                self.settings.recordPrimerRun(for: provider, outcome: outcome, at: startedAt,
+                                              coversCurrentAuthorization: true)
+                guard !Task.isCancelled else { return }
                 self.alerts.postWindowStarterFailure(for: provider, outcome: outcome)
                 self.store.refresh(AccountKey(provider))
-                self.schedule()
             }
         }
         saveResets()
         schedule()
     }
+
 }
