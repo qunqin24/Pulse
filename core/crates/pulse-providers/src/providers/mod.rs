@@ -4,4 +4,5 @@ pub mod eleven_labs;
 pub mod lite_llm;
 pub mod moonshot;
 pub mod v0;
+pub mod volcengine;
 pub mod xai_api;

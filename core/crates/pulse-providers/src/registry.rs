@@ -7,6 +7,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,
     &providers::v0::V0,
+    &providers::volcengine::Volcengine,
     &providers::xai_api::XaiAPI,
 ];
 
