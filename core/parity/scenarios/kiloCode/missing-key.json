@@ -1,0 +1,22 @@
+{
+  "provider": "kiloCode",
+  "description": "密钥路线没有密钥时不请求",
+  "swiftTests": ["KiloCodeTests.missingCredential"],
+  "input": {
+    "account": "kiloCode",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}
