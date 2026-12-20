@@ -1,0 +1,63 @@
+{
+  "provider": "volcengine",
+  "description": "Coding rateLimited is the first authoritative refusal",
+  "swiftTests": [],
+  "input": {
+    "account": "volcengine",
+    "credential": "<<KEY>>:<<KEY2>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "endpoint",
+    "settings": {},
+    "now": "2026-09-07T09:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+              "Host": "open.volcengineapi.com",
+              "X-Date": "20260907T093000Z",
+              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "Authorization": "<<SIGNATURE>>"
+            }
+          },
+          "response": {
+            "status": 429,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+              "Host": "open.volcengineapi.com",
+              "X-Date": "20260907T093000Z",
+              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "Authorization": "<<SIGNATURE>>"
+            }
+          },
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

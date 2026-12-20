@@ -1,0 +1,120 @@
+{
+  "provider": "volcengine",
+  "description": "Coding aliases, clamping and millisecond resets; agent skips zero quota and reads monthly",
+  "swiftTests": [],
+  "input": {
+    "account": "volcengine",
+    "credential": "<<KEY>>:<<KEY2>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "endpoint",
+    "settings": {},
+    "now": "2026-09-07T09:30:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+              "Host": "open.volcengineapi.com",
+              "X-Date": "20260907T093000Z",
+              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "Authorization": "<<SIGNATURE>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "Result": {
+                  "QuotaUsage": [
+                    {
+                      "Level": "monthly",
+                      "Percent": 150,
+                      "ResetTimestamp": 1789085506
+                    },
+                    {
+                      "Level": "5h",
+                      "Percent": -10,
+                      "ResetTimestamp": 0
+                    },
+                    {
+                      "Level": "Week",
+                      "Percent": 25,
+                      "ResetTimestamp": 1788780000000
+                    },
+                    {
+                      "Level": "session",
+                      "Percent": 50,
+                      "ResetTimestamp": 1788780000
+                    },
+                    {
+                      "Level": "fortnightly",
+                      "Percent": 99,
+                      "ResetTimestamp": 1789085506
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://open.volcengineapi.com/?Action=GetAFPUsage&Version=2024-01-01",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+              "Host": "open.volcengineapi.com",
+              "X-Date": "20260907T093000Z",
+              "X-Content-Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "Authorization": "<<SIGNATURE>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "Result": {
+                  "AFPFiveHour": {
+                    "Quota": 100,
+                    "Used": 150,
+                    "ResetTime": 1788780000000
+                  },
+                  "AFPWeekly": {
+                    "Quota": 0,
+                    "Used": 5,
+                    "ResetTime": 1789085506
+                  },
+                  "AFPMonthly": {
+                    "Quota": 200,
+                    "Used": 50,
+                    "ResetTime": 0
+                  },
+                  "AFPDaily": {
+                    "Quota": 500,
+                    "Used": 100,
+                    "ResetTime": 1788800000
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
