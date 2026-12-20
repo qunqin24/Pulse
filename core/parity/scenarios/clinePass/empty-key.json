@@ -1,0 +1,22 @@
+{
+  "description": "空白密钥不请求",
+  "provider": "clinePass",
+  "swiftTests": ["ClinePassTests.missingKey"],
+  "input": {
+    "account": "clinePass",
+    "credential": "<<EMPTY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

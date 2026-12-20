@@ -1,0 +1,38 @@
+{
+  "description": "data 缺少 limits 字段时无法读取",
+  "provider": "clinePass",
+  "swiftTests": ["ClinePassTests.unreadable"],
+  "input": {
+    "account": "clinePass",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.cline.bot/api/v1/users/me/plan/usage-limits",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "{\"success\":true,\"data\":{}}" }
+          }
+        }
+      ]
+    }
+  ]
+}
