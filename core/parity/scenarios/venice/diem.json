@@ -1,0 +1,44 @@
+{
+  "description": "A DIEM account shows its DIEM balance",
+  "input": {
+    "account": "venice",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "venice",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.venice.ai/api/v1/billing/balance"
+          },
+          "response": {
+            "body": {
+              "text": "{\"canConsume\":true,\"consumptionCurrency\":\"DIEM\",\"balances\":{\"diem\":\"90.50\",\"usd\":\"25.75\"},\"diemEpochAllocation\":\"100.0\"}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "VeniceTests.diem"
+  ]
+}

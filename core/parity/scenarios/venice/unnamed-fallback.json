@@ -1,0 +1,68 @@
+{
+  "description": "Without a currency named, dollars come before DIEM",
+  "input": {
+    "account": "venice",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "venice",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.venice.ai/api/v1/billing/balance"
+          },
+          "response": {
+            "body": {
+              "text": "{\"canConsume\":true,\"consumptionCurrency\":\"BUNDLED_CREDITS\",\"balances\":{\"diem\":50,\"usd\":10}}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.venice.ai/api/v1/billing/balance"
+          },
+          "response": {
+            "body": {
+              "text": "{\"canConsume\":true,\"balances\":{\"diem\":50,\"usd\":null}}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "VeniceTests.unnamed"
+  ]
+}

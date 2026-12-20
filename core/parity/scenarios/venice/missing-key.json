@@ -1,0 +1,24 @@
+{
+  "description": "No key is asked for, not sent",
+  "input": {
+    "account": "venice",
+    "credential": null,
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "venice",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ],
+  "swiftTests": [
+    "VeniceTests.missingKey"
+  ]
+}
