@@ -1,0 +1,38 @@
+{
+  "description": "零余额是正常读数",
+  "provider": "vercelAIGateway",
+  "swiftTests": ["VercelAIGatewayTests.edges"],
+  "input": {
+    "account": "vercelAIGateway",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://ai-gateway.vercel.sh/v1/credits",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "{\"balance\":\"0\",\"total_used\":\"1\"}" }
+          }
+        }
+      ]
+    }
+  ]
+}

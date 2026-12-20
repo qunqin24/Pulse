@@ -1,0 +1,38 @@
+{
+  "description": "缺少 balance 的回复无法读取",
+  "provider": "vercelAIGateway",
+  "swiftTests": ["VercelAIGatewayTests.unreadable"],
+  "input": {
+    "account": "vercelAIGateway",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://ai-gateway.vercel.sh/v1/credits",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "{\"total_used\":\"4.50\"}" }
+          }
+        }
+      ]
+    }
+  ]
+}

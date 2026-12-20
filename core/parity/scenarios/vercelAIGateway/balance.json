@@ -1,0 +1,38 @@
+{
+  "description": "美元余额按上报的十进制字符串读取，不产生窗口",
+  "provider": "vercelAIGateway",
+  "swiftTests": ["VercelAIGatewayTests.balance"],
+  "input": {
+    "account": "vercelAIGateway",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://ai-gateway.vercel.sh/v1/credits",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "vercel-ai-gateway-credits.json" }
+          }
+        }
+      ]
+    }
+  ]
+}
