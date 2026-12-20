@@ -1,0 +1,24 @@
+{
+  "description": "没有令牌时不发请求",
+  "input": {
+    "account": "gitKraken",
+    "credential": null,
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "gitKraken",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ],
+  "swiftTests": [
+    "GitKrakenTests.missingToken"
+  ]
+}

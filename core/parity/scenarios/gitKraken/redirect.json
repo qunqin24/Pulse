@@ -1,0 +1,43 @@
+{
+  "description": "重定向视为令牌被拒绝",
+  "input": {
+    "account": "gitKraken",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "gitKraken",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "Client-Name": "Pulse"
+            },
+            "method": "GET",
+            "url": "https://api.gitkraken.dev/v1/ai-tasks/usage"
+          },
+          "response": {
+            "body": {
+              "json": {}
+            },
+            "headers": {
+              "Location": "https://example.invalid"
+            },
+            "status": 302
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": []
+}
