@@ -1,0 +1,636 @@
+{
+  "description" : "非 JSON、非对象、无关对象、无数值字段和布尔百分比都不可读",
+  "input" : {
+    "account" : "devin",
+    "credential" : "<<TOKEN>> <<TEAM>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "endpoint"
+  },
+  "provider" : "devin",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<html>"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "not json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "[]"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "detail" : "Not Found"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "daily_percentage" : "2",
+                "weekly_percentage" : "1"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "daily_percentage" : true,
+                "weekly_percentage" : false
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "DevinParsingTests.anUnrelatedReplyIsRefused"
+  ]
+}

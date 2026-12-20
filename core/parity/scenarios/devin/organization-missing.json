@@ -1,0 +1,84 @@
+{
+  "description" : "只有令牌没有组织时不请求，来源仍按令牌指纹标记",
+  "input" : {
+    "account" : "devin",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "endpoint"
+  },
+  "provider" : "devin",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "devinOrganizationMissing"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : null,
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "devinOrganizationMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "DevinParsingTests.organizationIsSeparateFromTheToken"
+  ]
+}
