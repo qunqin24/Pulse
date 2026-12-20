@@ -52,6 +52,14 @@ async fn isolated_platform() {
     let clock = FixedClock::new(Instant::UNIX_EPOCH);
     clock.sleep(Duration::from_secs(1)).await;
     assert_eq!(clock.now().timestamp(), 1);
+    assert_eq!(
+        clock.local_day(clock.now()),
+        Instant::UNIX_EPOCH.date_naive()
+    );
+    assert_ne!(
+        clock.local_day(clock.now()),
+        clock.local_day(clock.now() + Duration::from_secs(86_400))
+    );
     let mut files = MemoryFiles::default();
     files.0.insert("/home/a/b".into(), (vec![], clock.now()));
     assert!(files.exists(Path::new("/home/a")));

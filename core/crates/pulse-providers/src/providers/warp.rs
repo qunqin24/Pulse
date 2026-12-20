@@ -4,7 +4,7 @@ use pulse_model::{
     AccountKey, Expiry, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageSource, UsageWindow,
 };
-use pulse_platform::Request;
+use pulse_platform::{Clock, Request};
 use serde::Deserialize;
 
 pub struct Warp;
@@ -29,11 +29,6 @@ static META: ProviderMeta = ProviderMeta {
 
 const ENDPOINT: &str = "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo";
 const QUERY: &str = "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}";
-
-// The macOS version in Warp's client headers and body is the host's
-// ProcessInfo version on Swift. Env has no host-version capability yet; the
-// port is parked on this constant until the platform supplies one.
-const HOST_OS_VERSION: &str = "0.0.0";
 
 #[derive(Deserialize)]
 struct Reply {
@@ -139,7 +134,8 @@ fn request(key: &str, os_version: &str) -> Request {
     request
 }
 
-fn reading(body: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
+fn reading(body: &[u8], account: AccountKey, clock: &dyn Clock) -> ProviderUsage {
+    let now = clock.now();
     let Ok(reply) = serde_json::from_slice::<Reply>(body) else {
         return ProviderUsage::unavailable(account, Unavailability::UnreadableReply);
     };
@@ -229,7 +225,7 @@ fn reading(body: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
             .iter()
             .filter_map(|grant| grant.2.map(|at| (grant.1, at)))
             .collect();
-        pack.next_expiry = Expiry::soonest(&parts, now, |at| at.date_naive());
+        pack.next_expiry = Expiry::soonest(&parts, now, |at| clock.local_day(at));
         windows.push(pack);
     }
     if windows.is_empty() {
@@ -252,11 +248,11 @@ impl UsageProvider for Warp {
         let result = ctx
             .env
             .http
-            .send(request(key, HOST_OS_VERSION))
+            .send(request(key, &ctx.env.os_version))
             .await
             .and_then(|reply| profile_http::classify(reply, Unavailability::ApiKeyRefused));
         match result {
-            Ok(body) => reading(&body, ctx.account, ctx.env.clock.now()),
+            Ok(body) => reading(&body, ctx.account, ctx.env.clock.as_ref()),
             Err(reason) => ProviderUsage::unavailable(ctx.account, reason),
         }
     }
@@ -270,8 +266,8 @@ mod tests {
         AccountKey::primary(ProviderId::Warp)
     }
 
-    fn now() -> Instant {
-        parse_date(Some("2026-09-25T00:00:00Z")).unwrap_or_default()
+    fn clock() -> pulse_platform::replay::FixedClock {
+        pulse_platform::replay::FixedClock::new(parse_date(Some("2026-09-25T00:00:00Z")).unwrap())
     }
 
     // WarpTests.credits
@@ -279,7 +275,7 @@ mod tests {
     fn credits() {
         let body =
             include_bytes!("../../../../../Tests/PulseTests/Fixtures/warp-request-limit.json");
-        let usage = reading(body, key(), now());
+        let usage = reading(body, key(), &clock());
         assert_eq!(usage.state, State::Live);
         assert_eq!(
             usage.windows.iter().map(|w| w.kind).collect::<Vec<_>>(),
@@ -305,7 +301,7 @@ mod tests {
     fn unlimited() {
         let body = br#"{"data":{"user":{"__typename":"UserOutput","user":{"requestLimitInfo":{"isUnlimited":true,"requestLimit":0,"requestsUsedSinceLastRefresh":12}}}}}"#;
         assert_eq!(
-            reading(body, key(), now()).state,
+            reading(body, key(), &clock()).state,
             State::Unavailable {
                 reason: Unavailability::NoLimitsReported
             }
@@ -321,7 +317,7 @@ mod tests {
             &br#"{"data":{"user":{"user":{"requestLimitInfo":{"requestLimit":100}}}}}"#[..],
         ] {
             assert_eq!(
-                reading(body, key(), now()).state,
+                reading(body, key(), &clock()).state,
                 State::Unavailable {
                     reason: Unavailability::NoLimitsReported
                 }
@@ -338,7 +334,7 @@ mod tests {
             &br#"{"data":{"user":{"__typename":"UserFacingError"}}}"#[..],
         ] {
             assert_eq!(
-                reading(body, key(), now()).state,
+                reading(body, key(), &clock()).state,
                 State::Unavailable {
                     reason: Unavailability::UnreadableReply
                 }
@@ -351,7 +347,7 @@ mod tests {
     fn graphql_errors() {
         let body = br#"{"errors":[{"message":"Something went wrong"}],"data":null}"#;
         assert_eq!(
-            reading(body, key(), now()).state,
+            reading(body, key(), &clock()).state,
             State::Unavailable {
                 reason: Unavailability::ServerError
             }

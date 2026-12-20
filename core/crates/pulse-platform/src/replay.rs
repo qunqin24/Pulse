@@ -146,6 +146,9 @@ impl Clock for FixedClock {
     fn now(&self) -> Instant {
         *locked(&self.0)
     }
+    fn local_day(&self, at: Instant) -> chrono::NaiveDate {
+        at.date_naive()
+    }
     async fn sleep(&self, delay: Duration) {
         if let Ok(d) = TimeDelta::from_std(delay) {
             self.advance(d);

@@ -1,150 +1,345 @@
 {
-  "description": "重定向、未授权和禁止访问都返回密钥被拒绝",
-  "input": {
-    "account": "warp",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+  "description" : "重定向、未授权和禁止访问都返回密钥被拒绝",
+  "input" : {
+    "account" : "warp",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "provider": "warp",
-  "steps": [
+  "provider" : "warp",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "body": {
-              "json": {
-                "operationName": "GetRequestLimitInfo",
-                "query": "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}",
-                "variables": {
-                  "requestContext": {
-                    "clientContext": {},
-                    "osContext": {
-                      "category": "macOS",
-                      "name": "macOS",
-                      "version": "15.4.1"
+          "request" : {
+            "body" : {
+              "json" : {
+                "operationName" : "GetRequestLimitInfo",
+                "query" : "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}",
+                "variables" : {
+                  "requestContext" : {
+                    "clientContext" : {
+
+                    },
+                    "osContext" : {
+                      "category" : "macOS",
+                      "name" : "macOS",
+                      "version" : "15.4.1"
                     }
                   }
                 }
               }
             },
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json",
-              "User-Agent": "Warp/1.0",
-              "x-warp-client-id": "warp-app",
-              "x-warp-os-category": "macOS",
-              "x-warp-os-name": "macOS",
-              "x-warp-os-version": "15.4.1"
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
             },
-            "method": "POST",
-            "url": "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
           },
-          "response": {
-            "body": {
-              "text": ""
+          "response" : {
+            "body" : {
+              "text" : ""
             },
-            "headers": {},
-            "status": 401
+            "headers" : {
+
+            },
+            "status" : 401
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"operationName\":\"GetRequestLimitInfo\",\"query\":\"query GetRequestLimitInfo($requestContext: RequestContext!) {\\n  user(requestContext: $requestContext) {\\n    __typename\\n    ... on UserOutput {\\n      user {\\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\\n      }\\n    }\\n  }\\n}\",\"variables\":{\"requestContext\":{\"clientContext\":{},\"osContext\":{\"category\":\"macOS\",\"name\":\"macOS\",\"version\":\"15.4.1\"}}}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
+            },
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "warp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "body": {
-              "json": {
-                "operationName": "GetRequestLimitInfo",
-                "query": "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}",
-                "variables": {
-                  "requestContext": {
-                    "clientContext": {},
-                    "osContext": {
-                      "category": "macOS",
-                      "name": "macOS",
-                      "version": "15.4.1"
+          "request" : {
+            "body" : {
+              "json" : {
+                "operationName" : "GetRequestLimitInfo",
+                "query" : "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}",
+                "variables" : {
+                  "requestContext" : {
+                    "clientContext" : {
+
+                    },
+                    "osContext" : {
+                      "category" : "macOS",
+                      "name" : "macOS",
+                      "version" : "15.4.1"
                     }
                   }
                 }
               }
             },
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json",
-              "User-Agent": "Warp/1.0",
-              "x-warp-client-id": "warp-app",
-              "x-warp-os-category": "macOS",
-              "x-warp-os-name": "macOS",
-              "x-warp-os-version": "15.4.1"
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
             },
-            "method": "POST",
-            "url": "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
           },
-          "response": {
-            "body": {
-              "text": ""
+          "response" : {
+            "body" : {
+              "text" : ""
             },
-            "headers": {},
-            "status": 403
+            "headers" : {
+
+            },
+            "status" : 403
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"operationName\":\"GetRequestLimitInfo\",\"query\":\"query GetRequestLimitInfo($requestContext: RequestContext!) {\\n  user(requestContext: $requestContext) {\\n    __typename\\n    ... on UserOutput {\\n      user {\\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\\n      }\\n    }\\n  }\\n}\",\"variables\":{\"requestContext\":{\"clientContext\":{},\"osContext\":{\"category\":\"macOS\",\"name\":\"macOS\",\"version\":\"15.4.1\"}}}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
+            },
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "warp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "body": {
-              "json": {
-                "operationName": "GetRequestLimitInfo",
-                "query": "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}",
-                "variables": {
-                  "requestContext": {
-                    "clientContext": {},
-                    "osContext": {
-                      "category": "macOS",
-                      "name": "macOS",
-                      "version": "15.4.1"
+          "request" : {
+            "body" : {
+              "json" : {
+                "operationName" : "GetRequestLimitInfo",
+                "query" : "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}",
+                "variables" : {
+                  "requestContext" : {
+                    "clientContext" : {
+
+                    },
+                    "osContext" : {
+                      "category" : "macOS",
+                      "name" : "macOS",
+                      "version" : "15.4.1"
                     }
                   }
                 }
               }
             },
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json",
-              "User-Agent": "Warp/1.0",
-              "x-warp-client-id": "warp-app",
-              "x-warp-os-category": "macOS",
-              "x-warp-os-name": "macOS",
-              "x-warp-os-version": "15.4.1"
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
             },
-            "method": "POST",
-            "url": "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
           },
-          "response": {
-            "body": {
-              "text": ""
+          "response" : {
+            "body" : {
+              "text" : ""
             },
-            "headers": {},
-            "status": 302
+            "headers" : {
+
+            },
+            "status" : 302
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"operationName\":\"GetRequestLimitInfo\",\"query\":\"query GetRequestLimitInfo($requestContext: RequestContext!) {\\n  user(requestContext: $requestContext) {\\n    __typename\\n    ... on UserOutput {\\n      user {\\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\\n      }\\n    }\\n  }\\n}\",\"variables\":{\"requestContext\":{\"clientContext\":{},\"osContext\":{\"category\":\"macOS\",\"name\":\"macOS\",\"version\":\"15.4.1\"}}}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
+            },
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "warp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": []
+  "swiftTests" : [
+
+  ]
 }
