@@ -1,0 +1,38 @@
+{
+  "description": "负花费不画窗口",
+  "provider": "clawRouter",
+  "swiftTests": ["ClawRouterTests.noFigures"],
+  "input": {
+    "account": "clawRouter",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://clawrouter.openclaw.ai/v1/usage",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "text": "{\"budget\":{\"configured\":true,\"limitMicros\":100,\"spentMicros\":-5}}" }
+          }
+        }
+      ]
+    }
+  ]
+}

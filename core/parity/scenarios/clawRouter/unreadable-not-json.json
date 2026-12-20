@@ -1,0 +1,38 @@
+{
+  "description": "非 JSON 回复无法读取",
+  "provider": "clawRouter",
+  "swiftTests": ["ClawRouterTests.unreadable"],
+  "input": {
+    "account": "clawRouter",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://clawrouter.openclaw.ai/v1/usage",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "text/plain" },
+            "body": { "text": "not json" }
+          }
+        }
+      ]
+    }
+  ]
+}
