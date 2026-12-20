@@ -1,0 +1,42 @@
+{
+  "provider": "siliconFlow",
+  "description": "成功回复缺少 data 时不可读",
+  "swiftTests": ["SiliconFlowTests.unreadable"],
+  "input": {
+    "account": "siliconFlow",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.siliconflow.com/v1/user/info",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "code": 20000,
+                "status": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

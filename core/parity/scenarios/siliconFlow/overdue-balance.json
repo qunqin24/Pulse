@@ -1,0 +1,46 @@
+{
+  "provider": "siliconFlow",
+  "description": "负余额按报告值保留",
+  "swiftTests": ["SiliconFlowTests.zeroAndOverdue"],
+  "input": {
+    "account": "siliconFlow",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.siliconflow.com/v1/user/info",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "code": 20000,
+                "message": "OK",
+                "status": true,
+                "data": {
+                  "totalBalance": "-1.25"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

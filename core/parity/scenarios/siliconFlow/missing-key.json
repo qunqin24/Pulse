@@ -1,0 +1,21 @@
+{
+  "provider": "siliconFlow",
+  "description": "没有密钥时不请求",
+  "swiftTests": ["SiliconFlowTests.missingKey"],
+  "input": {
+    "account": "siliconFlow",
+    "credential": "<<EMPTY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "exchanges": []
+    }
+  ]
+}

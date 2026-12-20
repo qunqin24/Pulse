@@ -1,0 +1,33 @@
+{
+  "provider": "siliconFlow",
+  "description": "连接失败返回不可达",
+  "swiftTests": [],
+  "input": {
+    "account": "siliconFlow",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.siliconflow.com/v1/user/info",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": { "error": "unreachable" }
+        }
+      ]
+    }
+  ]
+}

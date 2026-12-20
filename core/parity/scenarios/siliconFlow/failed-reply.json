@@ -1,0 +1,44 @@
+{
+  "provider": "siliconFlow",
+  "description": "回复明确报告失败",
+  "swiftTests": ["SiliconFlowTests.failedReply"],
+  "input": {
+    "account": "siliconFlow",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.siliconflow.com/v1/user/info",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": {
+              "json": {
+                "code": 20092,
+                "message": "refused",
+                "status": false,
+                "data": null
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
