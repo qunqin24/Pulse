@@ -71,6 +71,33 @@ Moonshot 的 8 个 Swift 测试对应 12 个场景、29 次读取、34 个请求
 
 扩展（`extension`，`PulseExtension`）运行用户自己添加的程序，放到第 3 阶段和引擎一起做。
 
-## 第 3、4 阶段
+## 第 3 阶段：引擎（待确认，未分发）
 
-第 3 阶段的模块和顺序见 [README.md](README.md#第-3-阶段引擎)；第 4 阶段按 agent 分包（`Usage/Readers` 下每个 agent 的读取器一组）。两者都在第 1 阶段过半后再分包。
+建议由负责人和三名执行者按[引擎依赖顺序](README.md#第-3-阶段引擎)推进。每一项先提交与 Swift 对应的测试，负责人核对后才写实现。涉及磁盘的模块要读入 Swift 用合成数据写出的文件，再把 Rust 写出的文件交给 Swift 读取，验证旧版本、缺字段和损坏文件的处理。禁止打开本机实际缓存、账本或登录记录。
+
+| 顺序 | 负责人或包 | 范围与验收重点 |
+|---|---|---|
+| 1 | 负责人 | 金额、汇率、模型计价、自定义价格。固定报价样例，核对币种和舍入。 |
+| 2 | `engine-01` | 缓存、故障记忆、连接诊断、响应日志。覆盖切换账号、站点或网关后旧数据的失效规则。 |
+| 3 | `engine-01` | 刷新调度和间隔。用虚拟时钟验证单次定时、取消、禁用和退避。 |
+| 4 | `engine-02` | 历史、消耗速度、预算预测、余额环、重置。复用 DeepSeek 基准，区分真实数据与估算。 |
+| 5 | `engine-03` | 账本单独一包。核对跨天、重复读取、缺口和重置，按账号检查历史兼容。 |
+| 6–7 | `engine-02` | 提醒、回顾通知、窗口启动器只移植判断；用测试替身检查触发次数，不发送通知或调用真实程序。 |
+| 8 | 负责人 | 扩展程序的离线回放和 `UsageReport`；按 [JSON 输出约定](../json-output.md) 核对字段、缺值与错误。 |
+
+## 第 4 阶段：Token 消耗读取器（待确认，未分发）
+
+下表按 `Sources/Pulse/Usage/Readers/` 的文件名划分，省略 `.swift`。负责人维护各组入口、路径和通用解析工具。执行者只读合成样例，校验时间、模型、会话、输入输出、缓存命中、去重及增量读取。每个读取器要覆盖空文件、截断记录和重复读取，不能把缺失的用量当成零。
+
+| 包 | 文件 |
+|---|---|
+| 负责人 | `SessionLogPaths`、`SessionLogReaders`、`StructuredLogReaders`、`StructuredLogSupport`、`DatabaseLogReaders`、`DatabaseReaderSupport`、`EditorLogReaders`、`EditorLogSupport`、`CapturedUsageReaders`、`CapturedSupport`、`CapturedCSV` |
+| `spend-01` | `CopilotLogReader`、`CopilotLogReaderDesktop`、`CopilotLogReaderOTEL`、`CopilotLogReaderVSCode` |
+| `spend-02` | `AntigravityCLIReader`、`AntigravityFolders`、`CapturedAntigravityReader`、`GeminiSessionReader` |
+| `spend-03` | `CapturedCursorReader`、`CapturedHindsightReader`、`CapturedMcodeReader`、`CapturedTraeReader`、`CapturedWarpReader`、`DevinDesktopReader` |
+| `spend-04` | `PiFamilySessionReader`、`OpenClawSessionReader`、`DroidSessionReader`、`AmpSessionReader` |
+| `spend-05` | `DSHUsageReader`、`DSHZstdDecoder`、`GJCUsageReader`、`JcodeUsageReader`、`FxUsageReader`、`ReasonixUsageReader` |
+| `spend-06` | `ZedReader`、`VSCodeTaskLogReader`、`KiroReader`、`JunieUsageReader`、`AugmentUsageReader`、`ClineCLIReader` |
+| `spend-07` | `CodebuffUsageReader`、`FreebuffUsageReader`、`CommandCodeReader`、`OpenCodeReviewReader`、`MuxUsageReader`、`CrushReader`、`GooseReader` |
+| `spend-08` | `TencentBuddyReader`、`ZCodeReader`、`QwenSessionReader`、`MiniMaxCodeSessionReader`、`MicodeReader`、`PrimeAgentSessionReader` |
+| `spend-09` | `CherryStudioReader`、`LMStudioUsageReader`、`UnslothReader`、`HermesReader` |
