@@ -1,42 +1,99 @@
 {
-  "description": "身份请求返回 401 时报告密钥被拒绝，后续请求都不发出",
-  "input": {
-    "account": "commandCode",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-12-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "apiKey"
+  "description" : "身份请求返回 401 时报告密钥被拒绝，后续请求都不发出",
+  "input" : {
+    "account" : "commandCode",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "provider": "commandCode",
-  "steps": [
+  "provider" : "commandCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
             },
-            "method": "GET",
-            "url": "https://api.commandcode.ai/alpha/whoami?limits=1"
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/whoami?limits=1"
           },
-          "response": {
-            "body": {
-              "text": ""
+          "response" : {
+            "body" : {
+              "text" : ""
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 401
+            "status" : 401
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/whoami?limits=1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "commandCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": []
+  "swiftTests" : [
+
+  ]
 }

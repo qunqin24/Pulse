@@ -1,38 +1,99 @@
 {
-  "description": "缺少 data 的零 code 回复无法读取",
-  "provider": "tripo",
-  "swiftTests": ["TripoTests.unreadable"],
-  "input": {
-    "account": "tripo",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "缺少 data 的零 code 回复无法读取",
+  "input" : {
+    "account" : "tripo",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "tripo",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://openapi.tripo3d.ai/v3/account/balance",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://openapi.tripo3d.ai/v3/account/balance"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "text": "{\"code\":0}" }
+          "response" : {
+            "body" : {
+              "text" : "{\"code\":0}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://openapi.tripo3d.ai/v3/account/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "tripo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "TripoTests.unreadable"
   ]
 }

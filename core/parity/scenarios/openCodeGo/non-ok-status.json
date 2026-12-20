@@ -1,0 +1,114 @@
+{
+  "description" : "A status other than ok is exhausted regardless of the percentage",
+  "input" : {
+    "account" : "openCodeGo",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
+  },
+  "provider" : "openCodeGo",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/zen/go/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "opencode-go-blocked.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/zen/go/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "rolling",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-26T18:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.080000000000000002,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "OpenCodeGoParsingTests.nonOkStatusIsExhausted"
+  ]
+}

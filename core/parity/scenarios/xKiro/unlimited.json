@@ -1,38 +1,101 @@
 {
-  "description": "无限每日额度不画窗口，仅有钱包仍是读数",
-  "provider": "xKiro",
-  "swiftTests": ["XKiroTests.unlimited"],
-  "input": {
-    "account": "xKiro",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-09-24T10:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "无限每日额度不画窗口，仅有钱包仍是读数",
+  "input" : {
+    "account" : "xKiro",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-24T10:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "xKiro",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.xkiro.com/v1/usage",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.xkiro.com/v1/usage"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "text": "{\"object\":\"usage\",\"plan\":null,\"windows\":[],\"free_tokens\":{\"used_today\":5,\"limit_per_day\":null},\"wallet\":{\"balance_usd\":\"4.812300\"}}" }
+          "response" : {
+            "body" : {
+              "text" : "{\"object\":\"usage\",\"plan\":null,\"windows\":[],\"free_tokens\":{\"used_today\":5,\"limit_per_day\":null},\"wallet\":{\"balance_usd\":\"4.812300\"}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.xkiro.com/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "xKiro",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 4.8122999999999996,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-24T10:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "XKiroTests.unlimited"
   ]
 }

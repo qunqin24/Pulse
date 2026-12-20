@@ -1,38 +1,99 @@
 {
-  "description": "非数字字符串余额无法读取",
-  "provider": "vercelAIGateway",
-  "swiftTests": ["VercelAIGatewayTests.unreadable"],
-  "input": {
-    "account": "vercelAIGateway",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "非数字字符串余额无法读取",
+  "input" : {
+    "account" : "vercelAIGateway",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "vercelAIGateway",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://ai-gateway.vercel.sh/v1/credits",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://ai-gateway.vercel.sh/v1/credits"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "text": "{\"balance\":\"lots\"}" }
+          "response" : {
+            "body" : {
+              "text" : "{\"balance\":\"lots\"}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://ai-gateway.vercel.sh/v1/credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "vercelAIGateway",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "VercelAIGatewayTests.unreadable"
   ]
 }

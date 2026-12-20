@@ -7,7 +7,10 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::command_code::CommandCode,
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,
+    &providers::open_ai_platform::OpenAIPlatform,
+    &providers::open_code_go::OpenCodeGo,
     &providers::tripo::Tripo,
+    &providers::venice::Venice,
     &providers::vercel_ai_gateway::VercelAIGateway,
     &providers::xkiro::XKiro,
 ];

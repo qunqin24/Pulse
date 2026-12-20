@@ -1,38 +1,99 @@
 {
-  "description": "HTTP 403 映射到对应的不可用原因",
-  "provider": "clinePass",
-  "swiftTests": ["ClinePassTests.statuses"],
-  "input": {
-    "account": "clinePass",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "HTTP 403 映射到对应的不可用原因",
+  "input" : {
+    "account" : "clinePass",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "clinePass",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.cline.bot/api/v1/users/me/plan/usage-limits",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.cline.bot/api/v1/users/me/plan/usage-limits"
           },
-          "response": {
-            "status": 403,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "text": "" }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 403
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.cline.bot/api/v1/users/me/plan/usage-limits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "clinePass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ClinePassTests.statuses"
   ]
 }

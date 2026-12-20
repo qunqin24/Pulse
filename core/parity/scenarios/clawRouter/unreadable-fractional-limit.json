@@ -1,38 +1,99 @@
 {
-  "description": "小数的微美元额度无法读取",
-  "provider": "clawRouter",
-  "swiftTests": ["ClawRouterTests.unreadable"],
-  "input": {
-    "account": "clawRouter",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "小数的微美元额度无法读取",
+  "input" : {
+    "account" : "clawRouter",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "clawRouter",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://clawrouter.openclaw.ai/v1/usage",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://clawrouter.openclaw.ai/v1/usage"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "text": "{\"budget\":{\"configured\":true,\"limitMicros\":1.5}}" }
+          "response" : {
+            "body" : {
+              "text" : "{\"budget\":{\"configured\":true,\"limitMicros\":1.5}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://clawrouter.openclaw.ai/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "clawRouter",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ClawRouterTests.unreadable"
   ]
 }

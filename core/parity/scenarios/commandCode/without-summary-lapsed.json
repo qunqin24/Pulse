@@ -1,106 +1,227 @@
 {
-  "description": "摘要请求失败时不画额度池，其余限额保留",
-  "input": {
-    "account": "commandCode",
-    "credential": "<<KEY>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-12-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "apiKey"
+  "description" : "摘要请求失败时不画额度池，其余限额保留",
+  "input" : {
+    "account" : "commandCode",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "provider": "commandCode",
-  "steps": [
+  "provider" : "commandCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
             },
-            "method": "GET",
-            "url": "https://api.commandcode.ai/alpha/whoami?limits=1"
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/whoami?limits=1"
           },
-          "response": {
-            "body": {
-              "json": {
-                "org": {
-                  "id": "<<USER>>"
+          "response" : {
+            "body" : {
+              "json" : {
+                "org" : {
+                  "id" : "<<USER>>"
                 },
-                "success": true
+                "success" : true
               }
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "status" : 200
           }
         },
         {
-          "request": {
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
             },
-            "method": "GET",
-            "url": "https://api.commandcode.ai/alpha/billing/credits?orgId=<<USER>>"
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/billing/credits?orgId=<<USER>>"
           },
-          "response": {
-            "body": {
-              "fixture": "command-code-credits.json"
+          "response" : {
+            "body" : {
+              "fixture" : "command-code-credits.json"
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "status" : 200
           }
         },
         {
-          "request": {
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
             },
-            "method": "GET",
-            "url": "https://api.commandcode.ai/alpha/billing/subscriptions?orgId=<<USER>>"
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/billing/subscriptions?orgId=<<USER>>"
           },
-          "response": {
-            "body": {
-              "fixture": "command-code-subscriptions-lapsed.json"
+          "response" : {
+            "body" : {
+              "fixture" : "command-code-subscriptions-lapsed.json"
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 200
+            "status" : 200
           }
         },
         {
-          "request": {
-            "headers": {
-              "Authorization": "Bearer <<KEY>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
             },
-            "method": "GET",
-            "url": "https://api.commandcode.ai/alpha/usage/summary?orgId=<<USER>>&since=2026-09-01T00:00:00Z"
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/usage/summary?orgId=<<USER>>&since=2026-09-01T00:00:00Z"
           },
-          "response": {
-            "body": {
-              "text": ""
+          "response" : {
+            "body" : {
+              "text" : ""
             },
-            "headers": {
-              "Content-Type": "application/json"
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "status": 500
+            "status" : 500
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/whoami?limits=1"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/billing/credits?orgId=<<USER>>"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/billing/subscriptions?orgId=<<USER>>"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "GET",
+            "url" : "https://api.commandcode.ai/alpha/usage/summary?orgId=<<USER>>&since=2026-09-01T00:00:00Z"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "commandCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 17,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Individual Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "five-hour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-07T11:20:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-12T08:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "CommandCodeParsingTests.withoutASummaryThereIsNoPool"
   ]
 }

@@ -34,17 +34,15 @@ extension ProviderProfile {
 enum GitKrakenUsageService {
     static let endpoint = URL(string: "https://api.gitkraken.dev/v1/ai-tasks/usage")!
 
-    static func fetch(_ context: ProfileContext, session: URLSession? = nil) async -> ProviderUsage {
+    static func fetch(_ context: ProfileContext, session: URLSession? = nil,
+                      appVersion: String = ProviderInputs.current.appVersion()) async -> ProviderUsage {
         // People copy the whole header value, "Bearer" and all.
         guard let token = token(from: context.trimmedCredential) else { return context.unavailable(.apiKeyMissing) }
 
         var request = ProfileHTTP.bearer(endpoint, token: token)
         // GitKraken's API asks every caller to name itself.
         request.setValue("Pulse", forHTTPHeaderField: "Client-Name")
-        request.setValue(
-            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
-            forHTTPHeaderField: "Client-Version"
-        )
+        request.setValue(appVersion, forHTTPHeaderField: "Client-Version")
 
         switch await ProfileHTTP.data(for: request, session: session) {
         case .failure(let reason):

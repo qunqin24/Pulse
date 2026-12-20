@@ -74,6 +74,7 @@ impl UsageProvider for Tripo {
             Ok((amount, reserved)) => {
                 let mut usage =
                     ProviderUsage::new(ctx.account, State::Live, Some(ctx.env.clock.now()));
+                usage.has_balance = true;
                 usage.unit_balance = Some(UnitBalance {
                     amount,
                     unit: "credits".into(),
