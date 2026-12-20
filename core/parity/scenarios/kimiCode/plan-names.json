@@ -1,0 +1,152 @@
+{
+  "provider": "kimiCode",
+  "description": "套餐名去掉前缀并整理大小写，空前缀和空字符串保持边界行为",
+  "swiftTests": [
+    "KimiCodeParsingTests.planNameMapping"
+  ],
+  "input": {
+    "account": "kimiCode",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "user": {
+                  "membership": {
+                    "level": "LEVEL_ADVANCED_PLUS"
+                  }
+                },
+                "usage": {
+                  "limit": "10",
+                  "used": "5"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "user": {
+                  "membership": {
+                    "level": "mystery"
+                  }
+                },
+                "usage": {
+                  "limit": "10",
+                  "used": "5"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "user": {
+                  "membership": {
+                    "level": "LEVEL_"
+                  }
+                },
+                "usage": {
+                  "limit": "10",
+                  "used": "5"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "user": {
+                  "membership": {
+                    "level": ""
+                  }
+                },
+                "usage": {
+                  "limit": "10",
+                  "used": "5"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

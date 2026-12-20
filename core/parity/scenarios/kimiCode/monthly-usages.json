@@ -1,0 +1,43 @@
+{
+  "provider": "kimiCode",
+  "description": "月度额度出现在五小时限额之后，Code 在前 Total 在后",
+  "swiftTests": [
+    "KimiCodeParsingTests.monthlyUsages"
+  ],
+  "input": {
+    "account": "kimiCode",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "kimi-code-monthly.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

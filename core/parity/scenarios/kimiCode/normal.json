@@ -1,0 +1,45 @@
+{
+  "provider": "kimiCode",
+  "description": "正常回复按时长排序，未知时间单位被丢弃，字符串计数可读",
+  "swiftTests": [
+    "KimiCodeParsingTests.normalReply",
+    "KimiCodeParsingTests.countsAreStrings",
+    "KimiCodeParsingTests.unrecognisedTimeUnitIsDropped"
+  ],
+  "input": {
+    "account": "kimiCode",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "kimi-code-normal.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

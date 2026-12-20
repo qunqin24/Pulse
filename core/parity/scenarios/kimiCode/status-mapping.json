@@ -1,0 +1,156 @@
+{
+  "provider": "kimiCode",
+  "description": "只有 200 是成功，重定向和其余状态都按服务异常处理",
+  "swiftTests": [],
+  "input": {
+    "account": "kimiCode",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 401,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 403,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 429,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 503,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 302,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 201,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

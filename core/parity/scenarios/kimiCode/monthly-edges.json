@@ -1,0 +1,52 @@
+{
+  "provider": "kimiCode",
+  "description": "缺少比例的月度额度不画，用满的月度额度判定为用完",
+  "swiftTests": [
+    "KimiCodeParsingTests.monthlyEdges"
+  ],
+  "input": {
+    "account": "kimiCode",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.kimi.com/coding/v1/usages",
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "usages": {
+                  "limit_month_code": {
+                    "reset_time": "2026-11-20T00:00:00Z"
+                  },
+                  "limit_month_total": {
+                    "used_ratio": 1.0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
