@@ -1,0 +1,57 @@
+{
+  "description": "信封里其他错误视为服务错误",
+  "input": {
+    "account": "amp",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "amp",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "url": "https://ampcode.com/api/internal?userDisplayBalanceInfo",
+            "body": {
+              "json": {
+                "method": "userDisplayBalanceInfo",
+                "params": {}
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "json": {
+                "ok": false,
+                "error": {
+                  "code": "internal",
+                  "message": "oops"
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "AmpTests.failed"
+  ]
+}

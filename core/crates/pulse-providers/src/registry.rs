@@ -2,6 +2,7 @@ use crate::{UsageProvider, providers};
 use pulse_model::ProviderId;
 
 pub static ALL: &[&dyn UsageProvider] = &[
+    &providers::amp::Amp,
     &providers::chutes::Chutes,
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,

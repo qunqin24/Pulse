@@ -1,0 +1,56 @@
+{
+  "description": "空的显示文本无法读取",
+  "input": {
+    "account": "amp",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "amp",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "url": "https://ampcode.com/api/internal?userDisplayBalanceInfo",
+            "body": {
+              "json": {
+                "method": "userDisplayBalanceInfo",
+                "params": {}
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "json": {
+                "ok": true,
+                "result": {
+                  "displayText": ""
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "AmpTests.unreadable"
+  ]
+}

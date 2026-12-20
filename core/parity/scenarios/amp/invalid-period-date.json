@@ -1,0 +1,54 @@
+{
+  "description": "续期区间里无效的日期不产生重置时间",
+  "input": {
+    "account": "amp",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "amp",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "POST",
+            "url": "https://ampcode.com/api/internal?userDisplayBalanceInfo",
+            "body": {
+              "json": {
+                "method": "userDisplayBalanceInfo",
+                "params": {}
+              }
+            }
+          },
+          "response": {
+            "body": {
+              "json": {
+                "ok": true,
+                "result": {
+                  "displayText": "Amp Example Tier: agent usage $3 of $20 remaining - period 2026-02-30 to 2026-03-01"
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": []
+}

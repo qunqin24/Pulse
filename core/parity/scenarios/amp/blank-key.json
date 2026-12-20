@@ -1,0 +1,24 @@
+{
+  "description": "空白密钥视为缺失且不发请求",
+  "input": {
+    "account": "amp",
+    "credential": "<<EMPTY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "amp",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ],
+  "swiftTests": [
+    "AmpTests.missingKey"
+  ]
+}
