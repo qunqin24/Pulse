@@ -1,0 +1,45 @@
+{
+  "provider": "meshy",
+  "description": "余额以 credits 显示且请求可被完整读取",
+  "swiftTests": [
+    "MeshyTests.balance",
+    "MeshyTests.answered"
+  ],
+  "input": {
+    "account": "meshy",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.meshy.ai/openapi/v2/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "meshy-balance.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "provider": "meshy",
+  "description": "401 将密钥视为被拒绝，回复正文不展示",
+  "swiftTests": [
+    "MeshyTests.refused"
+  ],
+  "input": {
+    "account": "meshy",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.meshy.ai/openapi/v2/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 401,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "meshy-unauthorized.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

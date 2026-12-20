@@ -1,0 +1,49 @@
+{
+  "provider": "meshy",
+  "description": "团队或工作区限额下只显示 balance 而不是池的总和",
+  "swiftTests": [
+    "MeshyTests.cappedMember"
+  ],
+  "input": {
+    "account": "meshy",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.meshy.ai/openapi/v2/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "balance": 50,
+                "monthly_credits": 600,
+                "permanent_credits": 400,
+                "monthly_resets_at": null
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

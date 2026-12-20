@@ -5,6 +5,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::atlas_cloud::AtlasCloud,
     &providers::hyper::Hyper,
     &providers::lite_llm::LiteLLM,
+    &providers::meshy::Meshy,
     &providers::moonshot::Moonshot,
 ];
 
