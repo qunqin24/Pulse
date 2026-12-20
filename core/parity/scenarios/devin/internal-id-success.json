@@ -1,0 +1,46 @@
+{
+  "provider": "devin",
+  "description": "内部组织 ID 带 x-cog-org-id 请求头直接读取成功",
+  "swiftTests": [
+    "DevinParsingTests.credentialAcceptsWhatPeopleActuallyCopy",
+    "DevinParsingTests.endpointHandlesTheNovemberShape"
+  ],
+  "input": {
+    "account": "devin",
+    "credential": "<<TOKEN>> <<ORG>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/<<ORG>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>",
+              "x-cog-org-id": "<<ORG>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "devin-usage-2026-11.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

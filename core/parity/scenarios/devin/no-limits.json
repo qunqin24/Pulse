@@ -1,0 +1,75 @@
+{
+  "provider": "devin",
+  "description": "无配额分配或两个窗口都被隐藏且没有余额时报告无额度",
+  "swiftTests": [],
+  "input": {
+    "account": "devin",
+    "credential": "<<TOKEN>> <<TEAM>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "daily_percentage": 10,
+                "weekly_percentage": 20,
+                "has_quota_allocation": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "daily_percentage": 10,
+                "weekly_percentage": 20,
+                "hide_daily_quota": true,
+                "hide_weekly_quota": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

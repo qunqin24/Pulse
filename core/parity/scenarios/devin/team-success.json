@@ -1,0 +1,45 @@
+{
+  "provider": "devin",
+  "description": "粘贴的 slug 组织按 org/<slug> 路径读取成功",
+  "swiftTests": [
+    "DevinParsingTests.credentialAcceptsWhatPeopleActuallyCopy",
+    "DevinParsingTests.endpointPercentagesAreNotInverted"
+  ],
+  "input": {
+    "account": "devin",
+    "credential": "<<TOKEN>> <<TEAM>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "devin-quota-usage.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

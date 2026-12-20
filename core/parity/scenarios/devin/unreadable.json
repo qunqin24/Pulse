@@ -1,0 +1,196 @@
+{
+  "provider": "devin",
+  "description": "非 JSON、非对象、无关对象、无数值字段和布尔百分比都不可读",
+  "swiftTests": [
+    "DevinParsingTests.anUnrelatedReplyIsRefused"
+  ],
+  "input": {
+    "account": "devin",
+    "credential": "<<TOKEN>> <<TEAM>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "<html>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "not json"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "[]"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "detail": "Not Found"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "daily_percentage": "2",
+                "weekly_percentage": "1"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "daily_percentage": true,
+                "weekly_percentage": false
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+{
+  "provider": "devin",
+  "description": "计划名键顺序与非字符串跳过、隐藏周窗口、epoch 秒与毫秒、百分比截断、负数分、字符串金额、小数秒日期拒绝",
+  "swiftTests": [],
+  "input": {
+    "account": "devin",
+    "credential": "<<TOKEN>> <<TEAM>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "planName": "Team",
+                "daily_percentage": 5,
+                "weekly_percentage": 10,
+                "hide_weekly_quota": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "plan_name": "",
+                "planName": "Ignored",
+                "daily_percentage": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "plan": "Pro",
+                "tier": "Enterprise",
+                "weekly_percentage": 100,
+                "weekly_reset_at": 1789891200000
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "tier": "Starter",
+                "daily_percentage": 0,
+                "daily_reset_at": "1789372800",
+                "overage_balance_cents": -125
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "weekly_percentage": 20,
+                "weekly_reset_at": 1789891200,
+                "overage_balance": "10"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "plan": "Fractional",
+                "daily_percentage": 5,
+                "daily_reset_at": "2026-09-14T00:00:00.000-08:00",
+                "weekly_percentage": 10,
+                "weekly_reset_at": "2026-09-20T00:00:00-08:00"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "daily_percentage": 150,
+                "weekly_percentage": -5,
+                "overage_balance": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "plan_name": 42,
+                "planName": "Team",
+                "daily_percentage": 5
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "daily_percentage": 5,
+                "daily_reset_at": 1789372800,
+                "overage_balance": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

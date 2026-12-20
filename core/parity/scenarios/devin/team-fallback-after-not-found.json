@@ -1,0 +1,64 @@
+{
+  "provider": "devin",
+  "description": "slug 组织首路径 404 后改用无前缀路径读取成功",
+  "swiftTests": [
+    "DevinParsingTests.candidatePathsAreOrderedAndUnique",
+    "DevinParsingTests.endpointHandlesTheOtherShapes"
+  ],
+  "input": {
+    "account": "devin",
+    "credential": "<<TOKEN>> <<TEAM>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 404,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/<<TEAM>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "devin-quota-hidden.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "provider": "devin",
+  "description": "内部组织 ID 首路径 404 后改用 organizations/ 路径，重试仍带内部 ID 请求头",
+  "swiftTests": [
+    "DevinParsingTests.candidatePathsAreOrderedAndUnique",
+    "DevinParsingTests.noQuotaAllocationDrawsNothing"
+  ],
+  "input": {
+    "account": "devin",
+    "credential": "<<TOKEN>> <<ORG>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "endpoint"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/<<ORG>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>",
+              "x-cog-org-id": "<<ORG>>"
+            }
+          },
+          "response": {
+            "status": 404,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.devin.ai/api/organizations/<<ORG>>/billing/quota/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<TOKEN>>",
+              "x-cog-org-id": "<<ORG>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "devin-quota-no-allocation.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
