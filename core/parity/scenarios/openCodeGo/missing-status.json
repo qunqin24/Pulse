@@ -1,0 +1,43 @@
+{
+  "description": "A missing status defaults to ok, not exhausted",
+  "input": {
+    "account": "openCodeGo",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "apiKey"
+  },
+  "provider": "openCodeGo",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://opencode.ai/zen/go/v1/usage"
+          },
+          "response": {
+            "body": {
+              "text": "{\"usage\":{\"rolling\":{\"percent\":1,\"resetsAt\":\"2026-09-26T18:00:00.000Z\"}}}"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "OpenCodeGoParsingTests.missingStatusDefaultsToOK"
+  ]
+}

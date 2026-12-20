@@ -1,0 +1,43 @@
+{
+  "description": "A window with no percent is left out; the others are unaffected",
+  "input": {
+    "account": "openCodeGo",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "apiKey"
+  },
+  "provider": "openCodeGo",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://opencode.ai/zen/go/v1/usage"
+          },
+          "response": {
+            "body": {
+              "fixture": "opencode-go-partial.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "OpenCodeGoParsingTests.partialReplyDropsOnlyTheMissingWindow"
+  ]
+}
