@@ -1,45 +1,146 @@
 {
-  "provider": "devin",
-  "description": "粘贴的 slug 组织按 org/<slug> 路径读取成功",
-  "swiftTests": [
-    "DevinParsingTests.credentialAcceptsWhatPeopleActuallyCopy",
-    "DevinParsingTests.endpointPercentagesAreNotInverted"
-  ],
-  "input": {
-    "account": "devin",
-    "credential": "<<TOKEN>> <<TEAM>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-05-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "endpoint"
+  "description" : "粘贴的 slug 组织按 org/<slug> 路径读取成功",
+  "input" : {
+    "account" : "devin",
+    "credential" : "<<TOKEN>> <<TEAM>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "endpoint"
   },
-  "steps": [
+  "provider" : "devin",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<TOKEN>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
             },
-            "body": {
-              "fixture": "devin-quota-usage.json"
-            }
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "devin-quota-usage.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.devin.ai/api/org/<<TEAM>>/billing/quota/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : "endpoint",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "3b2a39c3c251f43b58aa6c653e149f5af0a74755417b4eacc4cbe38d69773508",
+            "organization" : "org/<<TEAM>>",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "devin-daily",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-14T08:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.02,
+              "windowSeconds" : 86400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "devin-weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-20T08:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.01,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "DevinParsingTests.credentialAcceptsWhatPeopleActuallyCopy",
+    "DevinParsingTests.endpointPercentagesAreNotInverted"
   ]
 }
