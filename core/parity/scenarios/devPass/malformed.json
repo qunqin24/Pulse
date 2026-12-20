@@ -1,121 +1,333 @@
 {
-  "provider": "devPass",
-  "description": "非 JSON、错类型和 null 顶层都读不出来",
-  "swiftTests": [],
-  "input": {
-    "account": "devPass",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "非 JSON、错类型和 null 顶层都读不出来",
+  "input" : {
+    "account" : "devPass",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "devPass",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.llmgateway.io/v1/key",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "text": "not json"
-            }
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          },
+          "response" : {
+            "body" : {
+              "text" : "not json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devPass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.llmgateway.io/v1/key",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "data": []
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : [
+
+                ]
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devPass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.llmgateway.io/v1/key",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "data": {
-                  "devPlan": "pro",
-                  "usage": 12
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : {
+                  "devPlan" : "pro",
+                  "usage" : 12
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devPass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.llmgateway.io/v1/key",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "text": "null"
-            }
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          },
+          "response" : {
+            "body" : {
+              "text" : "null"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devPass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

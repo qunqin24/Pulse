@@ -1,78 +1,220 @@
 {
-  "provider": "devPass",
-  "description": "lite 与 max 套餐名首字母大写",
-  "swiftTests": [],
-  "input": {
-    "account": "devPass",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "lite 与 max 套餐名首字母大写",
+  "input" : {
+    "account" : "devPass",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "devPass",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.llmgateway.io/v1/key",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "data": {
-                  "devPlan": "lite",
-                  "usage": "1",
-                  "limit": "2"
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : {
+                  "devPlan" : "lite",
+                  "limit" : "2",
+                  "usage" : "1"
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devPass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Lite",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "devpass.key_limit",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 31536000
+            }
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.llmgateway.io/v1/key",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "data": {
-                  "devPlan": "max",
-                  "usage": "1",
-                  "limit": "2"
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : {
+                  "devPlan" : "max",
+                  "limit" : "2",
+                  "usage" : "1"
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.llmgateway.io/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devPass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:01:00.000Z",
+          "origin" : null,
+          "plan" : "Max",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "devpass.key_limit",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 31536000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

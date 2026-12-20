@@ -1,45 +1,154 @@
 {
-  "provider": "kimiCode",
-  "description": "正常回复按时长排序，未知时间单位被丢弃，字符串计数可读",
-  "swiftTests": [
+  "description" : "正常回复按时长排序，未知时间单位被丢弃，字符串计数可读",
+  "input" : {
+    "account" : "kimiCode",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "kimiCode",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "kimi-code-normal.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kimiCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Intermediate",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "limit.0.18000",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-26T18:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "limit.1.2592000",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.69999999999999996,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
     "KimiCodeParsingTests.normalReply",
     "KimiCodeParsingTests.countsAreStrings",
     "KimiCodeParsingTests.unrecognisedTimeUnitIsDropped"
-  ],
-  "input": {
-    "account": "kimiCode",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
-  },
-  "steps": [
-    {
-      "advance": 0,
-      "exchanges": [
-        {
-          "request": {
-            "method": "GET",
-            "url": "https://api.kimi.com/coding/v1/usages",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
-            },
-            "body": {
-              "fixture": "kimi-code-normal.json"
-            }
-          }
-        }
-      ]
-    }
   ]
 }

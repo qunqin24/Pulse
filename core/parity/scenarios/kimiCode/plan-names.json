@@ -1,152 +1,424 @@
 {
-  "provider": "kimiCode",
-  "description": "套餐名去掉前缀并整理大小写，空前缀和空字符串保持边界行为",
-  "swiftTests": [
-    "KimiCodeParsingTests.planNameMapping"
-  ],
-  "input": {
-    "account": "kimiCode",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "套餐名去掉前缀并整理大小写，空前缀和空字符串保持边界行为",
+  "input" : {
+    "account" : "kimiCode",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "kimiCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.kimi.com/coding/v1/usages",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "user": {
-                  "membership": {
-                    "level": "LEVEL_ADVANCED_PLUS"
-                  }
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usage" : {
+                  "limit" : "10",
+                  "used" : "5"
                 },
-                "usage": {
-                  "limit": "10",
-                  "used": "5"
+                "user" : {
+                  "membership" : {
+                    "level" : "LEVEL_ADVANCED_PLUS"
+                  }
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kimiCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Advanced Plus",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.kimi.com/coding/v1/usages",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "user": {
-                  "membership": {
-                    "level": "mystery"
-                  }
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usage" : {
+                  "limit" : "10",
+                  "used" : "5"
                 },
-                "usage": {
-                  "limit": "10",
-                  "used": "5"
+                "user" : {
+                  "membership" : {
+                    "level" : "mystery"
+                  }
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kimiCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:01:00.000Z",
+          "origin" : null,
+          "plan" : "Mystery",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.kimi.com/coding/v1/usages",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "user": {
-                  "membership": {
-                    "level": "LEVEL_"
-                  }
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usage" : {
+                  "limit" : "10",
+                  "used" : "5"
                 },
-                "usage": {
-                  "limit": "10",
-                  "used": "5"
+                "user" : {
+                  "membership" : {
+                    "level" : "LEVEL_"
+                  }
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kimiCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:02:00.000Z",
+          "origin" : null,
+          "plan" : "",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.kimi.com/coding/v1/usages",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "user": {
-                  "membership": {
-                    "level": ""
-                  }
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usage" : {
+                  "limit" : "10",
+                  "used" : "5"
                 },
-                "usage": {
-                  "limit": "10",
-                  "used": "5"
+                "user" : {
+                  "membership" : {
+                    "level" : ""
+                  }
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kimiCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:03:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "KimiCodeParsingTests.planNameMapping"
   ]
 }

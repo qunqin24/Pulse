@@ -1,52 +1,123 @@
 {
-  "provider": "kimiCode",
-  "description": "缺少比例的月度额度不画，用满的月度额度判定为用完",
-  "swiftTests": [
-    "KimiCodeParsingTests.monthlyEdges"
-  ],
-  "input": {
-    "account": "kimiCode",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "缺少比例的月度额度不画，用满的月度额度判定为用完",
+  "input" : {
+    "account" : "kimiCode",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "kimiCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.kimi.com/coding/v1/usages",
-            "headers": {
-              "Authorization": "Bearer <<KEY>>"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
             },
-            "body": {
-              "json": {
-                "usages": {
-                  "limit_month_code": {
-                    "reset_time": "2026-11-20T00:00:00Z"
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usages" : {
+                  "limit_month_code" : {
+                    "reset_time" : "2026-11-20T00:00:00Z"
                   },
-                  "limit_month_total": {
-                    "used_ratio": 1.0
+                  "limit_month_total" : {
+                    "used_ratio" : 1
                   }
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.kimi.com/coding/v1/usages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kimiCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "month.total",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : "Total",
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "KimiCodeParsingTests.monthlyEdges"
   ]
 }

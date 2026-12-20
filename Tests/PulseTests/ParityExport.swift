@@ -16,6 +16,8 @@ import Testing
         let a = Data(#"{"a":1,"b":2}"#.utf8)
         let b = Data(#"{"b":2,"a":1}"#.utf8)
         #expect(try ParityData.sameBody(a, b, "application/json; charset=utf-8"))
+        #expect(try ParityData.recordedBody(b, "application/json; charset=utf-8") == a)
+        #expect(try ParityData.recordedBody(b, "text/plain") == b)
         #expect(try !ParityData.sameBody(a, b, "text/plain"))
         #expect(try ParityData.sameBody(Data("a=b+c&d=e".utf8), Data("d=e&a=b%20c".utf8),
                                         "application/x-www-form-urlencoded"))
@@ -93,7 +95,15 @@ import Testing
                 guard let exchanges = steps[index]["exchanges"] as? [ParityObject] else { throw ParityFailure.input }
                 now.addTimeInterval(steps[index]["advance"] as? Double ?? 0)
                 let fixed = now
-                let inputs = ProviderInputs(session: session, now: { fixed }, home: { scratch.path })
+                let inputs = ProviderInputs(
+                    session: session, now: { fixed }, home: { scratch.path },
+                    osVersion: { OperatingSystemVersion(majorVersion: 15, minorVersion: 4, patchVersion: 1) },
+                    calendar: {
+                        var calendar = Calendar(identifier: .gregorian)
+                        calendar.timeZone = .gmt
+                        return calendar
+                    }
+                )
                 ParityReplay.begin(exchanges)
                 let currency = settings["currency"] as? String
                 let usage = try await ProviderInputs.$current.withValue(inputs) {

@@ -12,6 +12,7 @@
 mod gateway;
 mod profile_http;
 mod providers;
+pub use providers::deep_seek::{BalanceBasis, DeepSeekBaseline, Mark as DeepSeekMark};
 pub mod registry;
 use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, UsageSource};

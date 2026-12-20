@@ -7,6 +7,9 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::kimi_code::KimiCode,
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,
+    &providers::open_ai_platform::OpenAIPlatform,
+    &providers::open_code_go::OpenCodeGo,
+    &providers::venice::Venice,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {

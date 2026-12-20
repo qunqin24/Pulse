@@ -149,14 +149,13 @@ fn purse_from_reply(reply: &Reply, preferring: Option<&str>) -> Option<Purse> {
 
 /// How DeepSeek's balance is turned into a ring denominator.
 /// Reused by the engine once its BalanceRing moves into the core.
-#[allow(dead_code)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum BalanceBasis {
+    #[default]
     SinceTopUp,
     BalanceOnly,
     Budget,
 }
-#[allow(dead_code)]
 impl BalanceBasis {
     pub const ALL: [Self; 3] = [Self::SinceTopUp, Self::BalanceOnly, Self::Budget];
     pub const fn raw(self) -> &'static str {
@@ -167,13 +166,8 @@ impl BalanceBasis {
         }
     }
 }
-impl Default for BalanceBasis {
-    fn default() -> Self {
-        Self::SinceTopUp
-    }
-}
 
-/// One currency's measured balance peak, or the user's budget line.
+/// One currency's measured balance peak.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mark {
     pub peak: f64,
@@ -182,9 +176,7 @@ pub struct Mark {
 
 /// Pure rules behind the highest balance Pulse has watched.
 /// Reused by the engine once its BalanceRing moves into the core.
-#[allow(dead_code)]
 pub struct DeepSeekBaseline;
-#[allow(dead_code)]
 impl DeepSeekBaseline {
     pub fn advanced(mark: Option<Mark>, balance: f64, at: Instant) -> Mark {
         match mark {
@@ -204,11 +196,9 @@ impl DeepSeekBaseline {
 }
 
 // Swift's max/min propagate a NaN argument; f64::max/min would discard it.
-#[allow(dead_code)]
 fn swift_max(x: f64, y: f64) -> f64 {
     if y >= x { y } else { x }
 }
-#[allow(dead_code)]
 fn swift_min(x: f64, y: f64) -> f64 {
     if y < x { y } else { x }
 }
