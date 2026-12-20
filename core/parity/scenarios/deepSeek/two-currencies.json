@@ -1,0 +1,44 @@
+{
+  "provider": "deepSeek",
+  "description": "双币种且未选币种时取第一个有钱的币种",
+  "swiftTests": [
+    "DeepSeekParsingTests.currencySelection"
+  ],
+  "input": {
+    "account": "deepSeek",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.deepseek.com/user/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "deepseek-two-currencies.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

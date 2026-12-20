@@ -1,0 +1,45 @@
+{
+  "provider": "deepSeek",
+  "description": "没有余额条目时不画读数",
+  "swiftTests": [],
+  "input": {
+    "account": "deepSeek",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.deepseek.com/user/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "is_available": true,
+                "balance_infos": []
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "provider": "deepSeek",
+  "description": "设置里选择的币种账户没有时仍按回复选择",
+  "swiftTests": [
+    "DeepSeekParsingTests.currencySelection"
+  ],
+  "input": {
+    "account": "deepSeek",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {
+      "currency": "EUR"
+    },
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.deepseek.com/user/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "deepseek-two-currencies.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

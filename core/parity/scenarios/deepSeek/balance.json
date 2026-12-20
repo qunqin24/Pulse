@@ -1,0 +1,44 @@
+{
+  "provider": "deepSeek",
+  "description": "正常余额回复从字符串读出金额、币种和可用标志",
+  "swiftTests": [
+    "DeepSeekParsingTests.moneyIsParsedFromStrings"
+  ],
+  "input": {
+    "account": "deepSeek",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.deepseek.com/user/balance",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "deepseek-balance.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
