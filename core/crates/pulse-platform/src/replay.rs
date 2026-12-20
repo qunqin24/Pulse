@@ -203,6 +203,10 @@ struct ProcessTape {
 #[derive(Default)]
 pub struct ReplayProcesses(Mutex<ProcessTape>);
 impl ReplayProcesses {
+    pub fn matches_so_far(&self, commands: &[Command]) -> bool {
+        let t = locked(&self.0);
+        !t.failed && t.actual == commands
+    }
     pub fn new(script: Vec<Invocation>) -> Self {
         Self(Mutex::new(ProcessTape {
             pending: script.into(),

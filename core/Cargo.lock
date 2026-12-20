@@ -327,12 +327,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "pulse-cli"
+version = "0.1.0"
+dependencies = [
+ "pulse-parity",
+ "tokio",
+]
+
+[[package]]
 name = "pulse-model"
 version = "0.1.0"
 dependencies = [
  "chrono",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "pulse-parity"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "pulse-model",
+ "pulse-platform",
+ "pulse-providers",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -344,6 +365,19 @@ dependencies = [
  "pulse-model",
  "serde_json",
  "tokio",
+ "url",
+]
+
+[[package]]
+name = "pulse-providers"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "pulse-model",
+ "pulse-platform",
+ "serde",
+ "serde_json",
  "url",
 ]
 

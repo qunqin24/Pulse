@@ -16,3 +16,9 @@ Swift's display value, independently of the optional numeric amounts.
 Create one `MemoryMemo` per scenario. Always call `finish()` on both replay
 tapes after a fetch, even on a failed reading. A mismatch is sticky and is
 reported by position and field only; never print a request or response.
+
+`cargo run --locked --bin pulse-core -- parity` runs the same offline scenarios as
+`cargo test`. Run `PULSE_PARITY=check swift test --filter ParityExport` from
+the repository root on macOS to check their Swift origin. Only the Swift test
+with `PULSE_PARITY=export` may write results. The Rust runner refuses missing
+expectations, unknown providers and registered providers without scenarios.

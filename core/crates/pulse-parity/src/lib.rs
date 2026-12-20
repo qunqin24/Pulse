@@ -1,0 +1,208 @@
+//! Offline differential tests. Report structure and position, never payloads.
+mod scenario;
+use pulse_model::AccountKey;
+use pulse_platform::{replay::*, *};
+use pulse_providers::{FetchContext, registry};
+use scenario::*;
+use serde_json::Value;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+fn usage(a: &Value, b: &Value, path: &str) -> Check<()> {
+    match (a, b) {
+        (Value::Object(x), Value::Object(y)) if x.len() == y.len() => {
+            for (key, actual) in y {
+                let child = format!("{path}.{key}");
+                usage(x.get(key).ok_or_else(|| child.clone())?, actual, &child)?;
+            }
+        }
+        (Value::Array(x), Value::Array(y)) if x.len() == y.len() => {
+            for (i, (left, right)) in x.iter().zip(y).enumerate() {
+                usage(left, right, &format!("{path}[{i}]"))?;
+            }
+        }
+        (Value::Number(x), Value::Number(y)) if x.is_f64() || y.is_f64() => {
+            let (x, y) = (x.as_f64().ok_or(path)?, y.as_f64().ok_or(path)?);
+            if (x - y).abs() > 1e-9 * x.abs().max(y.abs()) {
+                return Err(path.into());
+            }
+        }
+        _ if a != b => return Err(path.into()),
+        _ => (),
+    }
+    Ok(())
+}
+
+async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
+    let p = registry::lookup(s.provider).ok_or("unregistered provider")?;
+    let input = s.input;
+    let account: AccountKey = input.account.parse().map_err(|_| "account")?;
+    if account.provider != s.provider
+        || s.steps.is_empty()
+        || s.description.trim().is_empty()
+        || s.swift_tests.iter().any(|name| !name.contains('.'))
+    {
+        return Err("scenario metadata".into());
+    }
+    let site = input
+        .site
+        .as_ref()
+        .map(|id| {
+            p.meta()
+                .sites
+                .iter()
+                .find(|site| site.id == id)
+                .ok_or("site")
+        })
+        .transpose()?;
+    let clock = Arc::new(FixedClock::new(input.now));
+    let memo = Arc::new(MemoryMemo::default());
+    let files = Arc::new(input.files(fixtures)?);
+    let paths = Arc::new(FixedPaths {
+        home: input.home.clone(),
+        data: input.home.join(".pulse"),
+        configs: Default::default(),
+    });
+    let processes = Arc::new(ReplayProcesses::new(
+        input
+            .processes
+            .iter()
+            .map(|p| p.invocation(fixtures))
+            .collect::<Check<_>>()?,
+    ));
+    let mut commands = vec![];
+    let count = s.steps.len();
+    for (i, step) in s.steps.into_iter().enumerate() {
+        let prefix = format!("step {}", i + 1);
+        if !clock.advance(step.delta()?) {
+            return Err(format!("{prefix}: advance"));
+        }
+        let http = Arc::new(ReplayHttp::new(
+            step.exchanges
+                .iter()
+                .map(|e| e.exchange(fixtures))
+                .collect::<Check<_>>()?,
+        ));
+        let env = Env {
+            http: http.clone(),
+            clock: clock.clone(),
+            memo: memo.clone(),
+            files: files.clone(),
+            paths: paths.clone(),
+            processes: processes.clone(),
+        };
+        let ctx = FetchContext {
+            account: account.clone(),
+            credential: input.credential()?,
+            server_address: input.address()?,
+            site,
+            source: input.source,
+            settings: &input.settings,
+            env: &env,
+        };
+        let actual = p.fetch(ctx).await;
+        let requests = http
+            .finish()
+            .map_err(|(n, d)| format!("{prefix}: request {n}: {d:?}"))?;
+        let mut expected = step.expected;
+        if requests.len() != expected.requests.len() {
+            return Err(format!("{prefix}: request count"));
+        }
+        for (n, (wanted, sent)) in expected.requests.iter().zip(&requests).enumerate() {
+            compare(&wanted.request(fixtures)?, sent)
+                .map_err(|d| format!("{prefix}: request {}: {d:?}", n + 1))?;
+        }
+        for process in expected.processes {
+            commands.push(process.command(fixtures)?);
+        }
+        if !processes.matches_so_far(&commands) {
+            return Err(format!("{prefix}: processes"));
+        }
+        if memo.snapshot() != expected.memo {
+            return Err(format!("{prefix}: memo"));
+        }
+        expand_json(&mut expected.usage);
+        usage(
+            &expected.usage,
+            &serde_json::to_value(actual).map_err(|_| "encoding")?,
+            &format!("{prefix}: usage"),
+        )?;
+    }
+    processes.finish().map_err(|d| format!("{d:?}"))?;
+    Ok(count)
+}
+
+fn entries(dir: &Path) -> Check<Vec<PathBuf>> {
+    let mut paths = vec![];
+    for entry in fs::read_dir(dir).map_err(|_| "scenario directory")? {
+        let path = entry.map_err(|_| "scenario entry")?.path();
+        if path.is_symlink() {
+            return Err("scenario link".into());
+        }
+        if !path
+            .file_name()
+            .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+        {
+            paths.push(path);
+        }
+    }
+    paths.sort();
+    Ok(paths)
+}
+pub async fn run_all() -> Check<(usize, usize)> {
+    let core = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixtures = core.join("../Tests/PulseTests/Fixtures");
+    let root = core.join("parity/scenarios");
+    let (mut cases, mut steps) = (0, 0);
+    for provider in registry::ALL {
+        let dir = root.join(provider.meta().id.raw());
+        if entries(&dir)?.is_empty() {
+            return Err("registered provider without scenarios".into());
+        }
+    }
+    for dir in entries(&root)? {
+        for file in entries(&dir)? {
+            let label = file.strip_prefix(&root).map_err(|_| "path")?.display();
+            let s: Scenario =
+                serde_json::from_slice(&fs::read(&file).map_err(|_| "scenario file")?)
+                    .map_err(|e| format!("{label}: schema at line {}", e.line()))?;
+            if dir.file_name() != Some(s.provider.raw().as_ref())
+                || file.extension() != Some("json".as_ref())
+            {
+                return Err("scenario path".into());
+            }
+            steps += run(s, &fixtures)
+                .await
+                .map_err(|e| format!("{label}: {e}"))?;
+            cases += 1;
+        }
+    }
+    Ok((cases, steps))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[tokio::test]
+    async fn parity() -> Check<()> {
+        let (cases, steps) = run_all().await?;
+        println!("{cases} scenarios, {steps} steps");
+        Ok(())
+    }
+    #[test]
+    fn comparison() {
+        assert!(usage(&json!(1.), &json!(1.0000000001), "n").is_ok());
+        for (a, b) in [
+            (json!(0.), json!(1e-15)),
+            (json!([1, 2]), json!([2, 1])),
+            (json!({"a":null}), json!({})),
+            (json!("00.000Z"), json!("00.001Z")),
+        ] {
+            assert!(usage(&a, &b, "usage").is_err());
+        }
+    }
+}
