@@ -1,0 +1,19 @@
+{
+  "description": "回答体里的 401 改问中国站，中国站成功时读取中国站",
+  "input": {"account": "alibabaCodingPlan", "credential": "<<KEY>>", "files": {}, "home": "/home/user", "now": "2026-06-20T08:00:00.000Z", "serverAddress": null, "settings": {}, "site": null, "source": "automatic"},
+  "provider": "alibabaCodingPlan",
+  "steps": [{
+    "advance": 0,
+    "exchanges": [
+      {
+        "request": {"method": "POST", "url": "https://modelstudio.console.alibabacloud.com/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2&currentRegionId=ap-southeast-1", "headers": {"Accept": "application/json", "Authorization": "Bearer <<KEY>>", "Content-Type": "application/json", "Origin": "https://modelstudio.console.alibabacloud.com", "Referer": "https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=coding-plan#/efm/coding_plan", "X-DashScope-API-Key": "<<KEY>>", "x-api-key": "<<KEY>>"}, "body": {"json": {"queryCodingPlanInstanceInfoRequest": {"commodityCode": "sfm_codingplan_public_intl"}}}},
+        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"json": {"status_code": 401, "message": "Unauthorized"}}}
+      },
+      {
+        "request": {"method": "POST", "url": "https://bailian.console.aliyun.com/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2&currentRegionId=cn-beijing", "headers": {"Accept": "application/json", "Authorization": "Bearer <<KEY>>", "Content-Type": "application/json", "Origin": "https://bailian.console.aliyun.com", "Referer": "https://bailian.console.aliyun.com/cn-beijing/?tab=model#/efm/coding_plan", "X-DashScope-API-Key": "<<KEY>>", "x-api-key": "<<KEY>>"}, "body": {"json": {"queryCodingPlanInstanceInfoRequest": {"commodityCode": "sfm_codingplan_public_cn"}}}},
+        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"fixture": "alibaba-coding-plan-instances.json"}}
+      }
+    ]
+  }],
+  "swiftTests": ["AlibabaCodingPlanTests.bodyStatus"]
+}

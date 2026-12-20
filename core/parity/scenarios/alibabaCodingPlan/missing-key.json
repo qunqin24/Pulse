@@ -1,0 +1,7 @@
+{
+  "description": "空密钥不发请求",
+  "input": {"account": "alibabaCodingPlan", "credential": "<<EMPTY>>", "files": {}, "home": "/home/user", "now": "2026-06-20T08:00:00.000Z", "serverAddress": null, "settings": {}, "site": null, "source": "automatic"},
+  "provider": "alibabaCodingPlan",
+  "steps": [{"advance": 0, "exchanges": []}],
+  "swiftTests": ["AlibabaCodingPlanTests.missingKey"]
+}
