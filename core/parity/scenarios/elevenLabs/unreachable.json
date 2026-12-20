@@ -1,0 +1,34 @@
+{
+  "provider": "elevenLabs",
+  "description": "A transport failure reports unreachable",
+  "swiftTests": [],
+  "input": {
+    "account": "elevenLabs",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.elevenlabs.io/v1/user/subscription",
+            "headers": {
+              "Accept": "application/json",
+              "xi-api-key": "<<KEY>>"
+            }
+          },
+          "response": { "error": "unreachable" }
+        }
+      ]
+    }
+  ]
+}

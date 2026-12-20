@@ -3,6 +3,7 @@ use pulse_model::ProviderId;
 
 pub static ALL: &[&dyn UsageProvider] = &[
     &providers::deep_infra::DeepInfra,
+    &providers::eleven_labs::ElevenLabs,
     &providers::lite_llm::LiteLLM,
     &providers::moonshot::Moonshot,
 ];
