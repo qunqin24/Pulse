@@ -1,6 +1,8 @@
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider, profile_http};
 use async_trait::async_trait;
-use pulse_model::{CreditAmount, ProviderId, ProviderUsage, State, Unavailability, UsageSource};
+use pulse_model::{
+    CreditAmount, Instant, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
+};
 use serde::Deserialize;
 
 pub struct DeepSeek;
@@ -145,10 +147,76 @@ fn purse_from_reply(reply: &Reply, preferring: Option<&str>) -> Option<Purse> {
         .cloned()
 }
 
+/// How DeepSeek's balance is turned into a ring denominator.
+/// Reused by the engine once its BalanceRing moves into the core.
+#[allow(dead_code)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BalanceBasis {
+    SinceTopUp,
+    BalanceOnly,
+    Budget,
+}
+#[allow(dead_code)]
+impl BalanceBasis {
+    pub const ALL: [Self; 3] = [Self::SinceTopUp, Self::BalanceOnly, Self::Budget];
+    pub const fn raw(self) -> &'static str {
+        match self {
+            Self::SinceTopUp => "sinceTopUp",
+            Self::BalanceOnly => "balanceOnly",
+            Self::Budget => "budget",
+        }
+    }
+}
+impl Default for BalanceBasis {
+    fn default() -> Self {
+        Self::SinceTopUp
+    }
+}
+
+/// One currency's measured balance peak, or the user's budget line.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mark {
+    pub peak: f64,
+    pub set_at: Instant,
+}
+
+/// Pure rules behind the highest balance Pulse has watched.
+/// Reused by the engine once its BalanceRing moves into the core.
+#[allow(dead_code)]
+pub struct DeepSeekBaseline;
+#[allow(dead_code)]
+impl DeepSeekBaseline {
+    pub fn advanced(mark: Option<Mark>, balance: f64, at: Instant) -> Mark {
+        match mark {
+            Some(mark) if balance <= mark.peak => mark,
+            _ => Mark {
+                peak: swift_max(balance, 0.0),
+                set_at: at,
+            },
+        }
+    }
+    pub fn used_fraction(balance: f64, peak: f64) -> Option<f64> {
+        if peak.is_nan() || peak <= 0.0 {
+            return None;
+        }
+        Some(swift_min(swift_max((peak - balance) / peak, 0.0), 1.0))
+    }
+}
+
+// Swift's max/min propagate a NaN argument; f64::max/min would discard it.
+#[allow(dead_code)]
+fn swift_max(x: f64, y: f64) -> f64 {
+    if y >= x { y } else { x }
+}
+#[allow(dead_code)]
+fn swift_min(x: f64, y: f64) -> f64 {
+    if y < x { y } else { x }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{DateTime, Utc};
+    use chrono::DateTime;
 
     fn decode(json: &str) -> Reply {
         serde_json::from_str(json).unwrap()
@@ -206,49 +274,53 @@ mod tests {
         );
     }
 
-    fn advanced(
-        mark: Option<(f64, DateTime<Utc>)>,
-        balance: f64,
-        at: DateTime<Utc>,
-    ) -> (f64, DateTime<Utc>) {
-        match mark {
-            Some(mark) if balance <= mark.0 => mark,
-            _ => (swift_max(balance, 0.0), at),
-        }
-    }
-    fn used_fraction(balance: f64, peak: f64) -> Option<f64> {
-        if peak <= 0.0 {
-            return None;
-        }
-        Some(swift_min(swift_max((peak - balance) / peak, 0.0), 1.0))
-    }
-    fn swift_max(x: f64, y: f64) -> f64 {
-        if y >= x { y } else { x }
-    }
-    fn swift_min(x: f64, y: f64) -> f64 {
-        if y < x { y } else { x }
-    }
-
     // DeepSeekParsingTests.theMarkFollowsTopUps
     #[test]
     fn the_mark_follows_top_ups() {
         let start = DateTime::from_timestamp(1_000, 0).unwrap();
         let later = DateTime::from_timestamp(2_000, 0).unwrap();
-        let first = advanced(None, 100.0, start);
-        assert_eq!(first.0, 100.0);
-        assert_eq!(first.1, start);
-        let spending = advanced(Some(first), 42.30, later);
+        let first = DeepSeekBaseline::advanced(None, 100.0, start);
+        assert_eq!(first.peak, 100.0);
+        assert_eq!(first.set_at, start);
+        let spending = DeepSeekBaseline::advanced(Some(first.clone()), 42.30, later);
         assert_eq!(spending, first);
-        let topped_up = advanced(Some(spending), 150.0, later);
-        assert_eq!(topped_up.0, 150.0);
-        assert_eq!(topped_up.1, later);
+        let level = DeepSeekBaseline::advanced(Some(spending.clone()), 100.0, later);
+        assert_eq!(level, spending);
+        let topped_up = DeepSeekBaseline::advanced(Some(spending), 150.0, later);
+        assert_eq!(topped_up.peak, 150.0);
+        assert_eq!(topped_up.set_at, later);
     }
 
     // DeepSeekParsingTests.theMarkNeverGoesBelowZero
     #[test]
     fn the_mark_never_goes_below_zero() {
-        let mark = advanced(None, -5.0, DateTime::from_timestamp(0, 0).unwrap());
-        assert_eq!(mark.0, 0.0);
-        assert_eq!(used_fraction(-5.0, 0.0), None);
+        let mark = DeepSeekBaseline::advanced(None, -5.0, DateTime::from_timestamp(0, 0).unwrap());
+        assert_eq!(mark.peak, 0.0);
+        assert_eq!(DeepSeekBaseline::used_fraction(-5.0, 0.0), None);
+    }
+
+    // DeepSeekParsingTests.sinceTopUpMeasuresAgainstTheObservedPeak,
+    // theMarkNeverGoesBelowZero, aNonFiniteBudgetIsNotADenominator
+    #[test]
+    fn used_fraction_bounds_and_nonpositive_peak() {
+        assert_eq!(DeepSeekBaseline::used_fraction(42.30, 0.0), None);
+        assert_eq!(DeepSeekBaseline::used_fraction(42.30, -10.0), None);
+        assert_eq!(DeepSeekBaseline::used_fraction(42.30, f64::NAN), None);
+        let normal = DeepSeekBaseline::used_fraction(42.30, 100.0).unwrap();
+        assert!((normal - (100.0 - 42.30) / 100.0).abs() < 1e-12);
+        assert_eq!(DeepSeekBaseline::used_fraction(100.0, 100.0), Some(0.0));
+        assert_eq!(DeepSeekBaseline::used_fraction(150.0, 100.0), Some(0.0));
+        assert_eq!(DeepSeekBaseline::used_fraction(0.0, 100.0), Some(1.0));
+        assert_eq!(DeepSeekBaseline::used_fraction(-10.0, 100.0), Some(1.0));
+    }
+
+    // BalanceBasis from DeepSeekBalanceBasis.swift
+    #[test]
+    fn balance_basis_values_and_default() {
+        assert_eq!(
+            BalanceBasis::ALL.map(BalanceBasis::raw),
+            ["sinceTopUp", "balanceOnly", "budget"]
+        );
+        assert_eq!(BalanceBasis::default(), BalanceBasis::SinceTopUp);
     }
 }
