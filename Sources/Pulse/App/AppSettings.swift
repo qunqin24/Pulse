@@ -912,6 +912,10 @@ final class AppSettings {
     /// Written only by `AppSettings+WindowStarter`.
     var primerRunTimes: [String: Double] = [:]
     var primerRunOutcomes: [String: String] = [:]
+    /// When each provider's switch was last turned on (`governingPrimerRun`).
+    /// Held here like the runs it is compared with, so the comparison never
+    /// sets a value in memory against one read back from disk.
+    var primerArmedAt: [String: Double] = [:]
 
     /// Every default here is the shipped one, the same constant `restored()`
     /// falls back to (`Default`), so the two cannot drift.

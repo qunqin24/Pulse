@@ -291,7 +291,7 @@ struct AppSettingsPersistenceTests {
         first.robotColours = ["claudeCode": "#4A90E2"]
         first.robotFigures = ["claudeCode": "rocket"]
         first.robotMaterials = ["claudeCode": "fluffy"]
-        first.primedProviders = ["codex"]
+        first.setPrimesWindows(true, for: .codex)
         first.primerHours = PrimerHours(start: 9, end: 17)
         first.recordPrimerRun(for: .codex, outcome: .sent, at: Date(timeIntervalSince1970: 100))
         let extra = first.addAccount(.claudeCode, label: "Work", slot: "work")
@@ -371,6 +371,10 @@ struct AppSettingsPersistenceTests {
         #expect(back.primerHours == PrimerHours(start: 9, end: 17))
         #expect(back.lastPrimerRun(for: .codex)?.outcome == .sent)
         #expect(back.lastPrimerRun(for: .codex)?.date == Date(timeIntervalSince1970: 100))
+        // The switch was turned on after that run, so a relaunch still lets
+        // the idle window be tried again.
+        #expect(back.primerArmedAt == first.primerArmedAt)
+        #expect(back.governingPrimerRun(for: .codex) == nil)
         // The restoring instance is not the app's own: it never moves the
         // globals the running panel is measured from.
         #expect(back.drivesPanelMetrics == false)

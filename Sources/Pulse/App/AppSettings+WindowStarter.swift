@@ -46,9 +46,8 @@ extension AppSettings {
         }
         // Noted before the insert, which `WindowPrimer` observes.
         if !primesWindows(for: provider) {
-            var armed = defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double] ?? [:]
-            armed[provider.rawValue] = Date().timeIntervalSince1970
-            defaults.set(armed, forKey: Key.primerArmedAt)
+            primerArmedAt[provider.rawValue] = Date().timeIntervalSince1970
+            defaults.set(primerArmedAt, forKey: Key.primerArmedAt)
         }
         primedProviders.insert(provider.rawValue)
     }
@@ -60,8 +59,7 @@ extension AppSettings {
     /// only be cleared by a reset Pulse saw coming. "Last started" still shows it.
     func governingPrimerRun(for provider: Provider) -> (date: Date, outcome: WindowStarter.Outcome)? {
         guard let last = lastPrimerRun(for: provider) else { return nil }
-        let armed = (defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double])?[provider.rawValue]
-        if let armed, last.date.timeIntervalSince1970 < armed { return nil }
+        if let armed = primerArmedAt[provider.rawValue], last.date.timeIntervalSince1970 < armed { return nil }
         return last
     }
 
@@ -81,10 +79,9 @@ extension AppSettings {
         // A real attempt that finished after re-arming still covers this
         // window, including after relaunch. Preserve its actual start time.
         if coversCurrentAuthorization, primesWindows(for: provider),
-           var armed = defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double],
-           let stamp = armed[provider.rawValue], stamp > date.timeIntervalSince1970 {
-            armed[provider.rawValue] = date.timeIntervalSince1970
-            defaults.set(armed, forKey: Key.primerArmedAt)
+           let stamp = primerArmedAt[provider.rawValue], stamp > date.timeIntervalSince1970 {
+            primerArmedAt[provider.rawValue] = date.timeIntervalSince1970
+            defaults.set(primerArmedAt, forKey: Key.primerArmedAt)
         }
     }
 
@@ -110,5 +107,6 @@ extension AppSettings {
         }
         primerRunTimes = defaults.dictionary(forKey: Key.primerRunTimes) as? [String: Double] ?? [:]
         primerRunOutcomes = defaults.dictionary(forKey: Key.primerRunOutcomes) as? [String: String] ?? [:]
+        primerArmedAt = defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double] ?? [:]
     }
 }
