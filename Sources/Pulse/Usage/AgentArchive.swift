@@ -1,6 +1,11 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
+/// Negative counts in an older archive cannot increase a missing amount.
+private func tokenDifference(_ lhs: Int, _ rhs: Int) -> Int {
+    max(max(lhs, 0) - max(rhs, 0), 0)
+}
+
 /// The most of each quarter-hour and day Pulse has seen an agent's store
 /// hold, so a store that deletes its old records does not take them out of
 /// Token spend and the recaps.
@@ -86,9 +91,15 @@ struct AgentArchive: Codable, Equatable {
         guard FileManager.default.fileExists(atPath: url.path) else { return AgentArchive() }
         guard
             let data = try? Data(contentsOf: url),
-            let archive = try? JSONDecoder().decode(AgentArchive.self, from: data),
+            var archive = try? JSONDecoder().decode(AgentArchive.self, from: data),
             archive.format <= currentFormat
         else { return nil }
+        // Only these sources changed how individual rows are interpreted in
+        // version 17. Preserve deleted work on mixed days for other agents.
+        if archive.readings == 16,
+           ![.openCode, .kiloCLI, .grok, .kimiCLI, .devinCLI, .micode].contains(agent) {
+            archive.readings = 17
+        }
         return archive
     }
 
@@ -213,7 +224,7 @@ struct AgentArchive: Codable, Equatable {
         var extras: [Date: Int] = [:]
         for (key, high) in marks.slotExtra where high > now.slotExtra[key] ?? 0 {
             guard let start = Self.start(ofSlot: key) else { continue }
-            extras[start] = high - (now.slotExtra[key] ?? 0)
+            extras[start] = tokenDifference(high, now.slotExtra[key] ?? 0)
         }
         // Keyed at the day's midnight so the shared pricing pass places them
         // on their day; their slots are not used.
@@ -227,7 +238,8 @@ struct AgentArchive: Codable, Equatable {
         var unclassified: [String: [String: Int]] = [:]
         for (day, models) in marks.dayUnclassified {
             for (model, high) in models where high > now.dayUnclassified[day]?[model] ?? 0 {
-                unclassified[day, default: [:]][model] = high - (now.dayUnclassified[day]?[model] ?? 0)
+                unclassified[day, default: [:]][model] =
+                    tokenDifference(high, now.dayUnclassified[day]?[model] ?? 0)
             }
         }
         guard !events.isEmpty || !extras.isEmpty || !rest.isEmpty || !unclassified.isEmpty else { return live }
@@ -236,26 +248,29 @@ struct AgentArchive: Codable, Equatable {
         let pricedRest = UsageLedgerReader.price(rest, with: prices, calendar: calendar, vendor: vendor)
 
         var days: [Date: LedgerDay] = [:]
-        for day in live.days { days[calendar.startOfDay(for: day.date)] = day }
+        var counted = TokenCountSum()
+        for day in live.days where counted.add(day.tokens) { days[calendar.startOfDay(for: day.date)] = day }
         var room: [Date: Int] = [:]
         for day in pricedEvents.days + pricedRest.days where day.tokens > 0 {
+            guard counted.add(day.tokens) else { continue }
             let date = calendar.startOfDay(for: day.date)
             days[date] = Self.combine(days[date], day)
-            room[date, default: 0] += day.tokens
+            room[date] = addingTokens(room[date] ?? 0, day.tokens)
         }
         var names = live.modelNames.merging(pricedEvents.modelNames) { kept, _ in kept }
             .merging(pricedRest.modelNames) { kept, _ in kept }
         var unpriced = Set(live.unpricedModels).union(pricedEvents.unpricedModels).union(pricedRest.unpricedModels)
         var lookup = ModelPriceLookup(prices)
-        for (key, models) in unclassified {
+        for (key, models) in unclassified.sorted(by: { $0.key < $1.key }) {
             guard let date = Self.date(ofDay: key, calendar: calendar) else { continue }
-            let count = models.values.reduce(0, +)
+            let total = TokenTally.checkedSum(Array(models.values))
+            guard counted.add(total), let count = total else { continue }
             let added = LedgerDay(
                 date: date, tokens: count, cost: 0, unpricedTokens: count, models: models,
                 modelUnclassifiedTokens: models
             )
             days[date] = Self.combine(days[date], added)
-            room[date, default: 0] += count
+            room[date] = addingTokens(room[date] ?? 0, count)
             // Named where the price list names it; never priced.
             for model in models.keys {
                 if let price = lookup.price(for: model, vendor: vendor) {
@@ -267,9 +282,12 @@ struct AgentArchive: Codable, Equatable {
         }
 
         var slotsByStart: [Date: UsageLedger.Slot] = [:]
-        for slot in live.slots { slotsByStart[slot.start] = slot }
-        for slot in pricedEvents.slots { slotsByStart[slot.start] = Self.combine(slotsByStart[slot.start], slot) }
-        for (start, extra) in extras {
+        var timed = TokenCountSum()
+        for slot in live.slots where timed.add(slot.tokens) { slotsByStart[slot.start] = slot }
+        for slot in pricedEvents.slots where timed.add(slot.tokens) {
+            slotsByStart[slot.start] = Self.combine(slotsByStart[slot.start], slot)
+        }
+        for (start, extra) in extras where timed.add(extra) {
             let added = UsageLedger.Slot(start: start, tokens: extra, cost: 0, unpricedTokens: extra)
             slotsByStart[start] = Self.combine(slotsByStart[start], added)
         }
@@ -277,13 +295,21 @@ struct AgentArchive: Codable, Equatable {
         var merged = live
         merged.days = Self.calendarDays(days, calendar: calendar)
         merged.earliest = merged.days.first?.date
-        merged.slots = slotsByStart.values.sorted { $0.start < $1.start }
+        // A skipped day can no longer be reconciled with the finer time series.
+        let losesTiming = counted.isPartial || timed.isPartial
+        merged.slots = losesTiming ? [] : slotsByStart.values.sorted { $0.start < $1.start }
+        if counted.isPartial {
+            let accepted = Set(days.values.flatMap { $0.models.keys })
+            names = names.filter { accepted.contains($0.key) }
+            unpriced.formIntersection(accepted)
+        }
         merged.modelNames = names
         merged.unpricedModels = unpriced.sorted()
         // Hours are withheld only when what was added has no hour of its own.
-        merged.hasAggregateTiming = live.hasAggregateTiming
+        merged.hasAggregateTiming = live.hasAggregateTiming || losesTiming
             || marks.hasAggregateTiming && (!rest.isEmpty || !unclassified.isEmpty)
-        merged.hasPartialCounts = live.hasPartialCounts || marks.hasPartialCounts
+        merged.hasPartialCounts = live.hasPartialCounts || marks.hasPartialCounts || losesTiming
+            || pricedEvents.hasPartialCounts || pricedRest.hasPartialCounts
         if live.days.isEmpty, let origin = marks.origin { merged.origin = origin }
         merged.sessions = (live.sessions + marks.keptSessions(within: room, live: live, calendar: calendar))
             .sorted { $0.end > $1.end }
@@ -304,14 +330,24 @@ struct AgentArchive: Codable, Equatable {
         for stored in ordered where !liveIDs.contains(stored.id) {
             let session = stored.session
             var byDay: [Date: Int] = [:]
+            var counted = TokenCountSum()
             if !session.days.isEmpty {
-                for day in session.days { byDay[calendar.startOfDay(for: day.date), default: 0] += day.tokens }
+                for day in session.days where counted.add(day.tokens) {
+                    let date = calendar.startOfDay(for: day.date)
+                    byDay[date] = addingTokens(byDay[date] ?? 0, day.tokens)
+                }
             } else if !session.slots.isEmpty {
-                for slot in session.slots { byDay[calendar.startOfDay(for: slot.start), default: 0] += slot.tokens }
+                for slot in session.slots where counted.add(slot.tokens) {
+                    let date = calendar.startOfDay(for: slot.start)
+                    byDay[date] = addingTokens(byDay[date] ?? 0, slot.tokens)
+                }
             } else {
+                guard counted.add(session.tokens) else { continue }
                 byDay[calendar.startOfDay(for: session.start)] = session.tokens
             }
-            guard byDay.allSatisfy({ room[$0.key, default: 0] >= $0.value }) else { continue }
+            guard !counted.isPartial, counted.total == session.tokens,
+                  byDay.allSatisfy({ room[$0.key, default: 0] >= $0.value })
+            else { continue }
             for (day, tokens) in byDay { room[day, default: 0] -= tokens }
             kept.append(session)
         }
@@ -334,9 +370,12 @@ struct AgentArchive: Codable, Equatable {
                 for (model, tally) in slot.models {
                     slots[key, default: [:]][model] = (slots[key]?[model] ?? TokenTally()) + tally
                     inSlots[day, default: [:]][model] = (inSlots[day]?[model] ?? TokenTally()) + tally
-                    classified += tally.total
+                    classified = addingTokens(classified, tally.total)
                 }
-                if slot.tokens > classified { slotExtra[key, default: 0] += slot.tokens - classified }
+                if slot.tokens > classified {
+                    let extra = tokenDifference(slot.tokens, classified)
+                    slotExtra[key] = addingTokens(slotExtra[key] ?? 0, extra)
+                }
             }
             for day in ledger.days {
                 let key = AgentArchive.dayKey(for: day.date)
@@ -389,14 +428,16 @@ struct AgentArchive: Codable, Equatable {
         guard let base else { return added }
         return LedgerDay(
             date: base.date,
-            tokens: base.tokens + added.tokens,
+            tokens: addingTokens(base.tokens, added.tokens),
             cost: base.cost + added.cost,
-            unpricedTokens: base.unpricedTokens + added.unpricedTokens,
-            models: base.models.merging(added.models, uniquingKeysWith: +),
+            unpricedTokens: addingTokens(base.unpricedTokens, added.unpricedTokens),
+            models: base.models.merging(added.models) { addingTokens($0, $1) },
             tally: base.tally + added.tally,
-            modelTallies: base.modelTallies.merging(added.modelTallies, uniquingKeysWith: +),
+            modelTallies: base.modelTallies.merging(added.modelTallies) { $0 + $1 },
             modelCosts: base.modelCosts.merging(added.modelCosts, uniquingKeysWith: +),
-            modelUnclassifiedTokens: base.modelUnclassifiedTokens.merging(added.modelUnclassifiedTokens, uniquingKeysWith: +)
+            modelUnclassifiedTokens: base.modelUnclassifiedTokens.merging(added.modelUnclassifiedTokens) {
+                addingTokens($0, $1)
+            }
         )
     }
 
@@ -404,10 +445,10 @@ struct AgentArchive: Codable, Equatable {
         guard let base else { return added }
         return UsageLedger.Slot(
             start: base.start,
-            tokens: base.tokens + added.tokens,
+            tokens: addingTokens(base.tokens, added.tokens),
             cost: base.cost + added.cost,
-            unpricedTokens: base.unpricedTokens + added.unpricedTokens,
-            models: base.models.merging(added.models, uniquingKeysWith: +),
+            unpricedTokens: addingTokens(base.unpricedTokens, added.unpricedTokens),
+            models: base.models.merging(added.models) { $0 + $1 },
             timings: base.timings,
             modelCosts: base.modelCosts.merging(added.modelCosts, uniquingKeysWith: +)
         )
@@ -451,12 +492,12 @@ extension TokenTally {
             if more.total > 0 { bands[band] = more }
         }
         return TokenTally(
-            input: max(input - other.input, 0),
-            cacheWrite: max(cacheWrite - other.cacheWrite, 0),
-            cacheRead: max(cacheRead - other.cacheRead, 0),
-            output: max(output - other.output, 0),
-            cacheWrite1h: max(cacheWrite1h - other.cacheWrite1h, 0),
-            repliesWithoutCacheFields: max(repliesWithoutCacheFields - other.repliesWithoutCacheFields, 0),
+            input: tokenDifference(input, other.input),
+            cacheWrite: tokenDifference(cacheWrite, other.cacheWrite),
+            cacheRead: tokenDifference(cacheRead, other.cacheRead),
+            output: tokenDifference(output, other.output),
+            cacheWrite1h: tokenDifference(cacheWrite1h, other.cacheWrite1h),
+            repliesWithoutCacheFields: tokenDifference(repliesWithoutCacheFields, other.repliesWithoutCacheFields),
             contextBands: bands
         )
     }

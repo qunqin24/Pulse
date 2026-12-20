@@ -46,6 +46,47 @@ struct SpendSummaryTests {
         SpendSummary.of(ledgers, overLast: span, now: today, calendar: calendar)
     }
 
+    @Test("Overflow omits the same day and cost from the card, summary and model detail")
+    func overflowAcrossLedgers() {
+        let first = Self.ledger([Self.day(1, tokens: Int.max - 1, cost: 2)])
+        let other = Self.ledger([Self.day(1, tokens: 3, cost: 50), Self.day(0, tokens: 1, cost: 1)])
+        let inputs: [SpendAgent: UsageLedger] = [.codex: other, .claudeCode: first]
+        let result = Self.summary(inputs, overLast: 2)
+        #expect(result.hasPartialCounts)
+        #expect(result.tokens == Int.max)
+        #expect(result.cost == 3)
+        #expect(result.days.map(\.tokens) == [Int.max - 1, 1])
+        #expect(result.models.first?.tokens == Int.max)
+        #expect(result.models.first?.share == 1)
+        let model = ModelSpendSummary.of(inputs, named: "m", overLast: 2, now: Self.today, calendar: Self.calendar)
+        #expect(model.hasPartialCounts)
+        #expect(model.tokens == result.tokens)
+        #expect(model.days.map(\.tokens) == result.days.map(\.tokens))
+        #expect(model.hours == nil)
+        let card = UsageLedger.adding([first, other])
+        #expect(card.hasPartialCounts)
+        #expect(card.allTime.tokens == result.tokens)
+        #expect(card.allTime.cost == result.cost)
+    }
+
+    @Test("Pricing rejects an overflowing slot without billing it or losing the next slot")
+    func overflowBeforePricing() {
+        let buckets = [
+            UsageLedgerReader.slotKey(for: Self.today): ["unknown": TokenTally(input: Int.max - 1)],
+            UsageLedgerReader.slotKey(for: Self.today.addingTimeInterval(900)): ["m": TokenTally(input: 20)],
+            UsageLedgerReader.slotKey(for: Self.today.addingTimeInterval(1800)): ["m": TokenTally(input: 1)]
+        ]
+        let price = ModelPrice(input: 1_000_000, output: 0, cacheRead: nil, cacheWrite: nil, name: "Model")
+        let result = UsageLedgerReader.price(buckets, with: ["m": price], calendar: Self.calendar)
+        #expect(result.hasPartialCounts)
+        #expect(result.slots.map(\.tokens) == [Int.max - 1, 1])
+        #expect(result.allTime.tokens == Int.max)
+        #expect(result.allTime.unpriced == Int.max - 1)
+        #expect(result.allTime.cost == 1)
+        #expect(result.days.first?.models["m"] == 1)
+        #expect(result.days.first?.tally.checkedTotal == Int.max)
+    }
+
     @Test("A month over a midnight DST start keeps every day on its own key")
     func midnightDaylightSaving() throws {
         // Santiago springs forward at 00:00 on Sunday 6 September 2026: that day

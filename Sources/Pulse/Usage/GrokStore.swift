@@ -26,6 +26,7 @@ enum GrokStore {
         var lookup = ModelPriceLookup(prices)
         var buckets: [String: [String: TokenTally]] = [:]
         var sessions: [UsageLedger.Session] = []
+        var counted = TokenCountSum()
 
         let manager = FileManager.default
         let directories = (try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
@@ -61,43 +62,47 @@ enum GrokStore {
 
                     guard update["sessionUpdate"] as? String == "turn_completed",
                           let usage = update["usage"] as? [String: Any],
-                          let seconds = root["timestamp"] as? Double ?? (root["timestamp"] as? Int).map(Double.init)
+                          let at = AgentLogIO.timestamp(root["timestamp"])
                     else { continue }
 
-                    let at = Date(timeIntervalSince1970: seconds)
-                    first = min(first ?? at, at)
-                    last = max(last ?? at, at)
                     let key = UsageLedgerReader.slotKey(for: at)
 
                     let perModel = usage["modelUsage"] as? [String: [String: Any]]
                         ?? ["grok": usage]
 
-                    for (model, counts) in perModel {
+                    for (model, counts) in perModel.sorted(by: { $0.key < $1.key }) {
                         // `inputTokens` already holds the cached read and
                         // `outputTokens` the reasoning: `totalTokens` is
                         // their sum alone, a read never exceeds the input,
                         // and Grok Build's own cost meter prices them that
                         // way (#91). Adding them again doubled the totals
                         // and held the hit rate under 50%.
-                        let cacheRead = int(counts["cachedReadTokens"])
+                        guard let input = AgentLogIO.countOrZero(counts["inputTokens"]),
+                              let cacheRead = AgentLogIO.countOrZero(counts["cachedReadTokens"]),
+                              let cacheWrite = AgentLogIO.countOrZero(counts["cacheCreationTokens"]),
+                              let output = AgentLogIO.countOrZero(counts["outputTokens"])
+                        else { continue }
                         let tally = TokenTally(
-                            input: max(int(counts["inputTokens"]) - cacheRead, 0),
-                            cacheWrite: int(counts["cacheCreationTokens"]),
+                            input: max(input - cacheRead, 0),
+                            cacheWrite: cacheWrite,
                             cacheRead: cacheRead,
-                            output: int(counts["outputTokens"])
+                            output: output
                         )
-                        guard tally.total > 0 else { continue }
+                        let checked = tally.checkedTotal
+                        guard counted.add(checked), let total = checked, total > 0 else { continue }
+                        first = min(first ?? at, at)
+                        last = max(last ?? at, at)
 
                         let price = lookup.price(for: model)
                         let money = price.map { tally.cost(at: $0) } ?? 0
-                        let unpriced = price == nil ? tally.total : 0
+                        let unpriced = price == nil ? total : 0
                         buckets[key, default: [:]][model] = (buckets[key]?[model] ?? TokenTally()) + tally
-                        tokens += tally.total
+                        tokens += total
                         cost += money
                         unpricedTokens += unpriced
 
                         var slot = runSlots[key] ?? (tokens: 0, cost: 0, unpriced: 0)
-                        slot.tokens += tally.total
+                        slot.tokens += total
                         slot.cost += money
                         slot.unpriced += unpriced
                         runSlots[key] = slot
@@ -115,13 +120,14 @@ enum GrokStore {
             }
         }
 
-        guard !buckets.isEmpty else { return .empty }
+        guard !buckets.isEmpty else {
+            var ledger = UsageLedger.empty
+            ledger.hasPartialCounts = counted.isPartial
+            return ledger
+        }
         var ledger = UsageLedgerReader.price(buckets, with: prices)
         ledger.sessions = sessions.sorted { $0.end > $1.end }
+        ledger.hasPartialCounts = ledger.hasPartialCounts || counted.isPartial
         return ledger
-    }
-
-    private static func int(_ value: Any?) -> Int {
-        (value as? Int) ?? (value as? Double).map(Int.init) ?? (value as? NSNumber)?.intValue ?? 0
     }
 }

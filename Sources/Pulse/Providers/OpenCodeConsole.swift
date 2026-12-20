@@ -50,6 +50,8 @@ enum OpenCodeConsole {
     /// the keys (`UsageStore.loadAPIKeys`).
     static var hasSession: Bool { lock.withLock { stored } }
 
+    static func clearSessionFlag() { lock.withLock { stored = false } }
+
     static func refreshSession() {
         let present = APIKeyStore.key(for: .openCodeGo, slot: slot) != nil
         lock.withLock { stored = present }

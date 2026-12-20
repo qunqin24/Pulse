@@ -37,6 +37,8 @@ enum DeepSeekConsole {
     /// the keys (`UsageStore.loadAPIKeys`).
     static var hasSession: Bool { lock.withLock { stored } }
 
+    static func clearSessionFlag() { lock.withLock { stored = false } }
+
     static func refreshSession() {
         let present = APIKeyStore.key(for: .deepSeek, slot: slot) != nil
         lock.withLock { stored = present }
@@ -79,7 +81,8 @@ enum DeepSeekConsole {
     /// Off the caller's thread (a LevelDB per browser profile).
     static func renewed(replacing refused: String) async -> String? {
         let renewed = await Task.detached(priority: .utility) { renewedFromBrowser(replacing: refused) }.value
-        if renewed != nil { refreshSession() }
+        // A renewal replaces a stored token, so availability has not changed.
+        // A disable or sign-out during the read owns the current flag.
         return renewed
     }
 
@@ -405,7 +408,8 @@ actor DeepSeekConsoleHistory {
         let task = Task { await Self.read(token: token, currency: currency) }
         running = (token, currency, task)
         let read = await task.value
-        if running?.task == task { running = nil }
+        guard running?.task == task else { return read }
+        running = nil
         last = (token, currency, Date(), read)
         return read
     }

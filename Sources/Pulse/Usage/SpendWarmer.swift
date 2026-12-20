@@ -13,7 +13,7 @@ import Foundation
 /// readers' own disk caches make a quiet pass cheap — about a tenth of a
 /// second on a Mac with fifteen agents' stores, measured — so the cost is
 /// the revalidation, not a full read. Switching off cancels a read in
-/// progress and drops the kept scan.
+/// progress and drops the kept scan before a later switch-on can start one.
 @MainActor
 final class SpendWarmer {
     static let interval: TimeInterval = 10 * 60
@@ -25,6 +25,9 @@ final class SpendWarmer {
 
     private let settings: AppSettings
     private var loop: Task<Void, Never>?
+    /// Serializes switching off (`forget`) with the next switch-on's loop, so
+    /// a newly started scan cannot be forgotten by the previous off.
+    private var stopping: Task<Void, Never>?
 
     init(settings: AppSettings) {
         self.settings = settings
@@ -45,10 +48,17 @@ final class SpendWarmer {
         loop?.cancel()
         guard settings.readsTokenSpend else {
             loop = nil
-            Task { await AgentLedgers.shared.forget() }
+            let previous = stopping
+            stopping = Task {
+                if let previous { await previous.value }
+                await AgentLedgers.shared.forget()
+            }
             return
         }
+        let pendingStop = stopping
+        stopping = nil
         loop = Task(priority: .utility) {
+            if let pendingStop { await pendingStop.value }
             try? await Task.sleep(for: firstDelay)
             while !Task.isCancelled {
                 _ = try? await AgentLedgers.shared.scan()

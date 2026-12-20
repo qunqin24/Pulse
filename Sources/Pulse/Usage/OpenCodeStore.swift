@@ -48,9 +48,8 @@ enum OpenCodeStore {
             let session: String
             let created, updated, bytes: Int64
         }
-        fileprivate struct Entry { let usage: Usage? }
         fileprivate var inode: UInt64?
-        fileprivate var rows: [Key: Entry] = [:]
+        fileprivate var rows: [Key: DecodeResult] = [:]
         private(set) var bytesFetched = 0
         fileprivate mutating func fetched(_ count: Int) { bytesFetched += count }
     }
@@ -59,6 +58,12 @@ enum OpenCodeStore {
         let model: String
         let at: Date
         let tally: TokenTally
+    }
+
+    fileprivate enum DecodeResult {
+        case usage(Usage)
+        case none
+        case overflow
     }
 
     static func ledger(at file: URL, prices: [String: ModelPrice], vendor: String? = nil) -> UsageLedger {
@@ -98,16 +103,19 @@ enum OpenCodeStore {
 
         var lookup = ModelPriceLookup(prices)
         var seen: Set<String> = []
+        var counted = TokenCountSum()
         func count(_ session: String, _ usage: Usage) {
             let (model, at, tally) = (usage.model, usage.at, usage.tally)
+            let checked = tally.checkedTotal
+            guard counted.add(checked), let total = checked else { return }
             let price = lookup.price(for: model, vendor: vendor)
             let cost = price.map { tally.cost(at: $0) } ?? 0
-            let unpriced = price == nil ? tally.total : 0
+            let unpriced = price == nil ? total : 0
             let key = UsageLedgerReader.slotKey(for: at)
             buckets[key, default: [:]][model] = (buckets[key]?[model] ?? TokenTally()) + tally
 
             var slot = sessionSlots[session, default: [:]][key] ?? (tokens: 0, cost: 0, unpriced: 0)
-            slot.tokens += tally.total
+            slot.tokens += total
             slot.cost += cost
             slot.unpriced += unpriced
             sessionSlots[session, default: [:]][key] = slot
@@ -124,10 +132,16 @@ enum OpenCodeStore {
             }
         }
         for modern in [true, false] {
-            readMessages(handle, modern: modern, old: old, next: &next, seen: &seen, count: count)
+            if readMessages(handle, modern: modern, old: old, next: &next, seen: &seen, count: count) {
+                _ = counted.add(nil)
+            }
         }
 
-        guard !buckets.isEmpty else { return .empty }
+        guard !buckets.isEmpty else {
+            var ledger = UsageLedger.empty
+            ledger.hasPartialCounts = counted.isPartial
+            return ledger
+        }
 
         var ledger = UsageLedgerReader.price(buckets, with: prices, calendar: calendar, vendor: vendor)
         ledger.sessions = perSession
@@ -147,6 +161,7 @@ enum OpenCodeStore {
                 )
             }
             .sorted { $0.end > $1.end }
+        ledger.hasPartialCounts = ledger.hasPartialCounts || counted.isPartial
 
         return ledger
     }
@@ -157,11 +172,11 @@ enum OpenCodeStore {
     private static func readMessages(
         _ db: OpaquePointer, modern: Bool, old: Index, next: inout Index,
         seen: inout Set<String>, count: (String, Usage) -> Void
-    ) {
+    ) -> Bool {
         let table = modern ? "session_message" : "message"
         let filter = modern ? " WHERE type = 'assistant'" : ""
         let fields = columns(db, table)
-        guard fields.contains("data") else { return }
+        guard fields.contains("data") else { return false }
         let id = fields.contains("id") ? "id" : "NULL"
         var body: OpaquePointer?
         defer { sqlite3_finalize(body) }
@@ -169,11 +184,12 @@ enum OpenCodeStore {
             && fields.isSuperset(of: ["id", "time_created", "time_updated"])
             && sqlite3_prepare_v2(db, "SELECT data FROM \(table) WHERE rowid=?", -1, &body, nil) == SQLITE_OK
         let projection = indexed ? "rowid, time_created, time_updated, octet_length(data)" : "data"
+        var overflowed = false
         AgentSQLite.each(db, sql: "SELECT \(id), session_id, \(projection) FROM \(table)\(filter)") { row in
             guard let session = AgentSQLite.text(row, column: 1) else { return }
             let message = AgentSQLite.text(row, column: 0)
             if let message, seen.contains(message) { return }
-            let usage: Usage?
+            let result: DecodeResult
             if indexed, let body {
                 let updated = sqlite3_column_int64(row, 4)
                 let key = message.map { Index.Key(
@@ -181,38 +197,42 @@ enum OpenCodeStore {
                     updated: updated, bytes: sqlite3_column_int64(row, 5)
                 ) }
                 if let key, let hit = old.rows[key] {
-                    usage = hit.usage
+                    result = hit
                 } else {
                     sqlite3_reset(body)
                     sqlite3_bind_int64(body, 1, sqlite3_column_int64(row, 2))
                     guard sqlite3_step(body) == SQLITE_ROW, let data = AgentSQLite.data(body, column: 0) else { return }
                     next.fetched(data.count)
-                    usage = decode(data, modern: modern)
+                    result = decode(data, modern: modern)
                 }
                 if let key, updated > 0, next.rows.count < 50_000 {
-                    next.rows[key] = Index.Entry(usage: usage)
+                    next.rows[key] = result
                 }
             } else {
                 guard let data = AgentSQLite.data(row, column: 2) else { return }
                 next.fetched(data.count)
-                usage = decode(data, modern: modern)
+                result = decode(data, modern: modern)
             }
             if let message { seen.insert(message) }
-            if let usage { count(session, usage) }
+            switch result {
+            case .usage(let usage): count(session, usage)
+            case .overflow: overflowed = true
+            case .none: break
+            }
         }
+        return overflowed
     }
 
-    private static func decode(_ json: Data, modern: Bool) -> Usage? {
+    private static func decode(_ json: Data, modern: Bool) -> DecodeResult {
         guard let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
               modern || root["role"] as? String == "assistant",
               let model = root["modelID"] as? String ?? (root["model"] as? [String: Any])?["id"] as? String,
-              let counts = root["tokens"] as? [String: Any], let at = date(in: root) else { return nil }
-        let cache = counts["cache"] as? [String: Any] ?? [:]
-        let tally = TokenTally(
-            input: int(counts["input"]), cacheWrite: int(cache["write"]), cacheRead: int(cache["read"]),
-            output: output(counts, int: int, totallessFolded: !modern)
-        )
-        return tally.total > 0 ? Usage(model: model, at: at, tally: tally) : nil
+              let counts = root["tokens"] as? [String: Any], let at = date(in: root) else { return .none }
+        switch tally(counts, totallessFolded: !modern) {
+        case .valid(let tally): return .usage(Usage(model: model, at: at, tally: tally))
+        case .empty: return .none
+        case .overflow: return .overflow
+        }
     }
 
     private struct Session {
@@ -262,11 +282,13 @@ enum OpenCodeStore {
     /// `time.created`, in milliseconds.
     private static func date(in root: [String: Any]) -> Date? {
         guard let time = root["time"] as? [String: Any] else { return nil }
-        let created = int(time["created"])
-        guard created > 0 else { return nil }
+        guard let created = AgentLogIO.count(time["created"]), created > 0 else { return nil }
         return Date(timeIntervalSince1970: Double(created) / 1000)
     }
 
+    enum Counts {
+        case valid(TokenTally), empty, overflow
+    }
 
     /// Output with its reasoning, counted once.
     ///
@@ -283,21 +305,23 @@ enum OpenCodeStore {
     ///   here, where a fifth of later rows with reasoning beside output do
     ///   not — so they are the folded shape. OpenCode 2's `session_message`
     ///   carries no `total` at all and keeps reasoning beside output.
-    static func output(_ counts: [String: Any], int: (Any?) -> Int, totallessFolded: Bool = false) -> Int {
-        let output = int(counts["output"]), reasoning = int(counts["reasoning"])
-        guard reasoning > 0, output >= reasoning else { return output + reasoning }
+    static func tally(_ counts: [String: Any], totallessFolded: Bool = false) -> Counts {
         let cache = counts["cache"] as? [String: Any] ?? [:]
-        let total = int(counts["total"])
-        guard total > 0 else {
-            // Only a row with no total at all is OpenCode 1's old shape; a
-            // total written as zero says nothing either way.
-            let stated = counts["total"].map { !($0 is NSNull) } ?? false
-            return totallessFolded && !stated ? output : output + reasoning
+        guard let input = AgentLogIO.countOrZero(counts["input"]),
+              let cacheWrite = AgentLogIO.countOrZero(cache["write"]),
+              let cacheRead = AgentLogIO.countOrZero(cache["read"]),
+              let output = AgentLogIO.countOrZero(counts["output"]),
+              let reasoning = AgentLogIO.countOrZero(counts["reasoning"]),
+              let total = AgentLogIO.countOrZero(counts["total"]) else { return .empty }
+        var tally = TokenTally(input: input, cacheWrite: cacheWrite, cacheRead: cacheRead, output: output)
+        guard let base = tally.checkedTotal else { return .overflow }
+        // A written zero is inconclusive; only a missing total signals the old shape.
+        let stated = counts["total"].map { !($0 is NSNull) } ?? false
+        let folded = output >= reasoning && (stated ? total > 0 && total == base : totallessFolded)
+        if !folded {
+            guard reasoning <= Int.max - base else { return .overflow }
+            tally.output += reasoning
         }
-        let folded = total == int(counts["input"]) + output + int(cache["read"]) + int(cache["write"])
-        return folded ? output : output + reasoning
-    }
-    private static func int(_ value: Any?) -> Int {
-        (value as? Int) ?? (value as? Double).map(Int.init) ?? (value as? NSNumber)?.intValue ?? 0
+        return base > 0 || tally.output > 0 ? .valid(tally) : .empty
     }
 }

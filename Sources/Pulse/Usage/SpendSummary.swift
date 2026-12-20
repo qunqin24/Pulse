@@ -280,36 +280,39 @@ struct SpendSummary: Equatable, Sendable {
     private static func window(
         _ session: UsageLedger.Session,
         from lower: Date?,
-        until upper: Date?
+        until upper: Date?,
+        excluding skipped: Set<Date>,
+        calendar: Calendar
     ) -> (tokens: Int, cost: Double, unpriced: Int, last: Date)? {
-        guard lower != nil || upper != nil else { return (session.tokens, session.cost, session.unpricedTokens, session.end) }
+        guard lower != nil || upper != nil || !skipped.isEmpty else {
+            return (session.tokens, session.cost, session.unpricedTokens, session.end)
+        }
 
         func inside(_ date: Date) -> Bool {
             (lower.map { date >= $0 } ?? true) && (upper.map { date < $0 } ?? true)
+                && (skipped.isEmpty || !skipped.contains(calendar.startOfDay(for: date)))
         }
 
-        guard !session.slots.isEmpty else {
-            if !session.days.isEmpty {
-                let days = session.days.filter { inside($0.date) }
-                guard let last = days.map(\.date).max() else { return nil }
-                return (days.reduce(0) { $0 + $1.tokens }, days.reduce(0.0) { $0 + $1.cost }, days.reduce(0) { $0 + $1.unpricedTokens }, last)
-            }
-            return inside(session.end) ? (session.tokens, session.cost, session.unpricedTokens, session.end) : nil
+        if session.slots.isEmpty && session.days.isEmpty {
+            return skipped.isEmpty && inside(session.end) ? (session.tokens, session.cost, session.unpricedTokens, session.end) : nil
         }
 
-        var tokens = 0
+        var tokens = TokenCountSum()
         var cost = 0.0
         var unpriced = 0
-        var last = lower ?? .distantPast
-        var found = false
-        for slot in session.slots where inside(slot.start) {
-            found = true
-            tokens += slot.tokens
-            cost += slot.cost
-            unpriced += slot.unpricedTokens
-            last = max(last, slot.start)
+        var last: Date?
+        func include(_ date: Date, _ count: Int, _ money: Double, _ unknown: Int) {
+            guard inside(date), tokens.add(count) else { return }
+            cost += money
+            unpriced = addingTokens(unpriced, unknown)
+            last = max(last ?? date, date)
         }
-        return found ? (tokens, cost, unpriced, last) : nil
+        if session.slots.isEmpty {
+            for day in session.days { include(day.date, day.tokens, day.cost, day.unpricedTokens) }
+        } else {
+            for slot in session.slots { include(slot.start, slot.tokens, slot.cost, slot.unpricedTokens) }
+        }
+        return last.map { (tokens.total, cost, unpriced, $0) }
     }
 
     /// Adds the ledgers up over the last `span` days, or over everything when
@@ -407,7 +410,13 @@ struct SpendSummary: Equatable, Sendable {
         var hasPartial = false
         var worked: Set<Date> = []
 
-        for (agent, ledger) in ledgers {
+        // The model drill-down visits the same agent-days in the same order.
+        // If a day cannot fit, omit its money, hours and session slices too.
+        var counted = TokenCountSum()
+        var timed = TokenCountSum()
+        var sessionCounts = TokenCountSum()
+        var modeled = TokenCountSum()
+        for (agent, ledger) in ledgers.sorted(by: { $0.key.id < $1.key.id }) {
             guard !Task.isCancelled else { return SpendSummary() }
             // A ledger that cannot be priced has no place in a combined cost.
             // Local records and imported ones can be; a provider's own
@@ -422,12 +431,22 @@ struct SpendSummary: Equatable, Sendable {
             var agentTokens = 0
             var agentCost = 0.0
             var agentUnpriced = 0
+            var skipped: Set<Date> = []
 
             for day in window {
                 guard !Task.isCancelled else { return SpendSummary() }
+                guard counted.add(day.tokens) else {
+                    skipped.insert(day.date)
+                    continue
+                }
                 agentTokens += day.tokens
                 agentCost += day.cost
-                agentUnpriced += day.unpricedTokens
+                if (0...day.tokens).contains(day.unpricedTokens) {
+                    agentUnpriced += day.unpricedTokens
+                    dayUnpriced[day.date, default: 0] += day.unpricedTokens
+                } else {
+                    hasPartial = true
+                }
                 tally = tally + day.tally
 
                 // Only the source's explicit remainder, never total minus
@@ -437,7 +456,7 @@ struct SpendSummary: Equatable, Sendable {
                     let (sum, overflow) = total.addingReportingOverflow(value)
                     return overflow ? nil : sum
                 }
-                if let unknown {
+                if let unknown, unknown <= day.tokens {
                     if !day.tally.accountsFor(tokens: day.tokens, unclassified: unknown) {
                         categoriesComplete = false
                         invalidCategoryDays.insert(day.date)
@@ -451,10 +470,10 @@ struct SpendSummary: Equatable, Sendable {
 
                 dayTokens[day.date, default: 0] += day.tokens
                 dayCost[day.date, default: 0] += day.cost
-                dayUnpriced[day.date, default: 0] += day.unpricedTokens
                 dayTally[day.date] = (dayTally[day.date] ?? TokenTally()) + day.tally
 
                 for (model, tokens) in day.models {
+                    guard modeled.add(tokens) else { continue }
                     let name = ledger.modelNames[model] ?? model
                     modelTokens[name, default: 0] += tokens
                     modelAgents[name, default: []].insert(agent)
@@ -480,7 +499,8 @@ struct SpendSummary: Equatable, Sendable {
             // straddles one.
             for slot in ledger.slots where inside(slot.start) {
                 guard !Task.isCancelled else { return SpendSummary() }
-                guard slot.tokens > 0 else { continue }
+                if !skipped.isEmpty && skipped.contains(calendar.startOfDay(for: slot.start)) { continue }
+                guard slot.tokens > 0, timed.add(slot.tokens) else { continue }
                 hourTokens[calendar.component(.hour, from: slot.start), default: 0] += slot.tokens
             }
 
@@ -493,7 +513,8 @@ struct SpendSummary: Equatable, Sendable {
             // money is a sum rather than a proportion guessed from the total.
             for session in ledger.sessions {
                 guard !Task.isCancelled else { return SpendSummary() }
-                guard let windowed = Self.window(session, from: cutoff, until: upper) else { continue }
+                guard let windowed = Self.window(session, from: cutoff, until: upper, excluding: skipped, calendar: calendar),
+                      sessionCounts.add(windowed.tokens) else { continue }
 
                 // The row carries the span's portion, so the list and the
                 // totals above it are the same arithmetic. Its `start` and
@@ -514,7 +535,7 @@ struct SpendSummary: Equatable, Sendable {
                 projectMetadata[project] = metadata
                 projectTokens[project, default: 0] += windowed.tokens
                 projectCost[project, default: 0] += windowed.cost
-                projectUnpriced[project, default: 0] += windowed.unpriced
+                projectUnpriced[project] = addingTokens(projectUnpriced[project] ?? 0, windowed.unpriced)
                 projectSessions[project, default: 0] += 1
                 projectLastUsed[project] = max(projectLastUsed[project] ?? windowed.last, windowed.last)
             }
@@ -530,7 +551,6 @@ struct SpendSummary: Equatable, Sendable {
             summary.agents.append(
                 Agent(agent: agent, tokens: agentTokens, cost: agentCost, unpricedTokens: agentUnpriced)
             )
-            summary.tokens += agentTokens
             summary.cost += agentCost
             summary.unpricedTokens += agentUnpriced
             unpriced.formUnion(ledger.unpricedModels)
@@ -540,7 +560,8 @@ struct SpendSummary: Equatable, Sendable {
         // alphabetical one makes that a search.
         summary.agents.sort { $0.tokens > $1.tokens }
 
-        let overall = modelTokens.values.reduce(0, +)
+        summary.tokens = counted.total
+        let overall = modeled.total
         summary.models = modelTokens
             .map { name, tokens in
                 Model(
@@ -631,10 +652,10 @@ struct SpendSummary: Equatable, Sendable {
         summary.tally = tally
         summary.hasTokenBreakdown = categoriesComplete
             && tally.accountsFor(tokens: summary.tokens, unclassified: summary.unclassifiedTokens)
-        summary.hours = hourTokens
+        summary.hours = timed.isPartial ? [:] : hourTokens
         summary.unpricedModels = unpriced.sorted()
         summary.hasAggregateTiming = hasAggregate
-        summary.hasPartialCounts = hasPartial
+        summary.hasPartialCounts = hasPartial || counted.isPartial || modeled.isPartial || sessionCounts.isPartial || timed.isPartial
 
         return summary
     }

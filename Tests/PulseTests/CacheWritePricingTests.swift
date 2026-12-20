@@ -55,26 +55,30 @@ struct CacheWritePricingTests {
 /// ones, is counted once either way.
 @Suite("OpenCode reasoning")
 struct OpenCodeReasoningTests {
-    private func int(_ value: Any?) -> Int { (value as? Int) ?? 0 }
+    private func output(_ counts: [String: Any], totallessFolded: Bool = false) -> Int? {
+        guard case .valid(let tally) = OpenCodeStore.tally(counts, totallessFolded: totallessFolded) else { return nil }
+        return tally.output
+    }
 
     @Test("Current rows: reasoning beside output, inside total — added")
     func beside() {
         let counts: [String: Any] = ["input": 10, "output": 5, "reasoning": 20, "total": 135,
                                      "cache": ["read": 100, "write": 0]]
-        #expect(OpenCodeStore.output(counts, int: int) == 25)
+        #expect(output(counts) == 25)
     }
 
     @Test("Old rows: reasoning already in output, outside total — not added again")
     func folded() {
         let counts: [String: Any] = ["input": 10, "output": 25, "reasoning": 20, "total": 135,
                                      "cache": ["read": 100, "write": 0]]
-        #expect(OpenCodeStore.output(counts, int: int) == 25)
+        #expect(output(counts) == 25)
     }
 
     @Test("No total: OpenCode 2 adds it; OpenCode 1's old rows already hold it")
     func untold() {
-        #expect(OpenCodeStore.output(["output": 25, "reasoning": 20], int: int) == 45)
-        #expect(OpenCodeStore.output(["output": 25, "reasoning": 20], int: int, totallessFolded: true) == 25)
+        #expect(output(["output": 25, "reasoning": 20]) == 45)
+        #expect(output(["output": 25, "reasoning": 20], totallessFolded: true) == 25)
+        #expect(output(["output": 25, "reasoning": 20, "total": 0], totallessFolded: true) == 45)
     }
 
     @Test("Reasoning larger than output cannot be inside it")
@@ -83,7 +87,7 @@ struct OpenCodeReasoningTests {
         // than its reasoning: beside, whatever the total says.
         let counts: [String: Any] = ["input": 10, "output": 5, "reasoning": 20, "total": 115,
                                      "cache": ["read": 100, "write": 0]]
-        #expect(OpenCodeStore.output(counts, int: int) == 25)
-        #expect(OpenCodeStore.output(["output": 5, "reasoning": 20], int: int, totallessFolded: true) == 25)
+        #expect(output(counts) == 25)
+        #expect(output(["output": 5, "reasoning": 20], totallessFolded: true) == 25)
     }
 }

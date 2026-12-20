@@ -222,7 +222,10 @@ struct ModelSpendSummary: Equatable, Sendable {
         var aggregate = false
         var partial = false
 
-        for (agent, ledger) in ledgers {
+        var counted = TokenCountSum()
+        var modeled = TokenCountSum()
+        var timed = TokenCountSum()
+        for (agent, ledger) in ledgers.sorted(by: { $0.key.id < $1.key.id }) {
             guard !Task.isCancelled else { return ModelSpendSummary(name: name) }
             // A ledger that cannot be priced has no place here: a provider's
             // own statistics report one total per model and no categories.
@@ -245,9 +248,12 @@ struct ModelSpendSummary: Equatable, Sendable {
                 for (rawID, tokens) in day.models where tokens > 0 && (ledger.modelNames[rawID] ?? rawID) == name {
                     rawIDs.insert(rawID)
                 }
-                if !inside(day.date) { continue }
+                // Match the combined page's selection even when another
+                // model's tokens put a day beyond the representable total.
+                guard inside(day.date), counted.add(day.tokens) else { continue }
                 for (rawID, tokens) in day.models
                 where tokens > 0 && (ledger.modelNames[rawID] ?? rawID) == name {
+                    guard modeled.add(tokens) else { continue }
                     found = true
                     if ledger.hasAggregateTiming { aggregate = true }
                     if ledger.hasPartialCounts { partial = true }
@@ -273,10 +279,8 @@ struct ModelSpendSummary: Equatable, Sendable {
                     }
 
                     if accountsForAll,
-                       let daySum = Self.adding(dayTally[day.date] ?? TokenTally(), modelTally ?? TokenTally()),
-                       let totalSum = Self.adding(totalTally, modelTally ?? TokenTally()),
-                       Self.checkedTotal(daySum) != nil,
-                       Self.checkedTotal(totalSum) != nil {
+                       let daySum = TokenTally.checkedAdd(dayTally[day.date] ?? TokenTally(), modelTally ?? TokenTally()),
+                       let totalSum = TokenTally.checkedAdd(totalTally, modelTally ?? TokenTally()) {
                         dayTally[day.date] = daySum
                         totalTally = totalSum
                         dayUnclassified[day.date, default: 0] += unclassified
@@ -319,14 +323,12 @@ struct ModelSpendSummary: Equatable, Sendable {
                     // A slot whose model tally is broken contributes no hours:
                     // reading its total would trap, and a negative or
                     // overflowing count is not a time of day.
-                    guard let slotTokens = Self.checkedTotal(modelTally), slotTokens > 0 else {
-                        continue
-                    }
+                    guard let slotTokens = modelTally.checkedTotal, slotTokens > 0, timed.add(slotTokens) else { continue }
                     let date = calendar.startOfDay(for: slot.start)
                     ledgerSlotTokens[date, default: [:]][rawID, default: 0] += slotTokens
                     hourTokens[calendar.component(.hour, from: slot.start), default: 0] += slotTokens
                     if let hour = calendar.dateInterval(of: .hour, for: slot.start)?.start,
-                       let sum = Self.adding(hourTally[hour] ?? TokenTally(), modelTally) {
+                       let sum = TokenTally.checkedAdd(hourTally[hour] ?? TokenTally(), modelTally) {
                         hourTally[hour] = sum
                     }
                 }
@@ -351,7 +353,7 @@ struct ModelSpendSummary: Equatable, Sendable {
         summary.name = name
         summary.rawIDs = rawIDs
         summary.usesCustomPrice = !rawIDs.isDisjoint(with: CustomModelPrices.load().keys)
-        summary.tokens = dayTokens.values.reduce(0, +)
+        summary.tokens = modeled.total
 
         // Every contributing model's split is present and matches its own
         // daily total, and the pieces add up to the total on screen. The sum
@@ -364,6 +366,7 @@ struct ModelSpendSummary: Equatable, Sendable {
 
         // The hour series is the model's own only where every ledger's buckets
         // reconcile with its days.
+        hoursComplete = hoursComplete && !timed.isPartial && !counted.isPartial
         if hoursComplete {
             summary.hours = hourTokens
         }
@@ -374,7 +377,7 @@ struct ModelSpendSummary: Equatable, Sendable {
         }
         summary.unpricedTokens = totalUnpriced
         summary.hasAggregateTiming = aggregate
-        summary.hasPartialCounts = partial
+        summary.hasPartialCounts = partial || counted.isPartial || modeled.isPartial
 
         summary.agents = agentTokens
             .map { agent, tokens in
@@ -445,7 +448,7 @@ struct ModelSpendSummary: Equatable, Sendable {
     /// Cache reads over everything read in, as `UsageLedger.cacheHitRate`.
     static func cacheHitRate(_ tally: TokenTally?) -> Double? {
         guard let tally, !tally.reportsNoCache else { return nil }
-        let input = tally.input + tally.cacheWrite + tally.cacheRead
+        guard let input = TokenTally.checkedSum([tally.input, tally.cacheWrite, tally.cacheRead]) else { return nil }
         return input > 0 ? Double(tally.cacheRead) / Double(input) : nil
     }
 
@@ -487,7 +490,7 @@ struct ModelSpendSummary: Equatable, Sendable {
                       hour < end, hour <= thisHour
                 else { return nil }
                 let tally = hourTally[hour]
-                let tokens = tally.flatMap(Self.checkedTotal) ?? 0
+                let tokens = tally?.checkedTotal ?? 0
                 return TrendPoint(
                     start: hour,
                     // An hour whose quarter-hours do not add up to the day is
@@ -515,40 +518,6 @@ struct ModelSpendSummary: Equatable, Sendable {
         tokens: Int
     ) -> Bool {
         (tally ?? TokenTally()).accountsFor(tokens: tokens, unclassified: unclassified ?? 0)
-    }
-
-    /// A tally's own total, or nil when any kind is negative or the sum does
-    /// not fit an `Int`. Never traps on hostile metadata.
-    private static func checkedTotal(_ tally: TokenTally) -> Int? {
-        var total = 0
-        for value in [tally.input, tally.cacheWrite, tally.cacheRead, tally.output] {
-            guard value >= 0 else { return nil }
-            let (sum, overflow) = total.addingReportingOverflow(value)
-            guard !overflow else { return nil }
-            total = sum
-        }
-        return total
-    }
-
-    /// Adds two tallies without trapping, or nil when any kind overflows.
-    private static func adding(_ lhs: TokenTally, _ rhs: TokenTally) -> TokenTally? {
-        guard
-            let input = Self.adding(lhs.input, rhs.input),
-            let cacheWrite = Self.adding(lhs.cacheWrite, rhs.cacheWrite),
-            let cacheRead = Self.adding(lhs.cacheRead, rhs.cacheRead),
-            let output = Self.adding(lhs.output, rhs.output),
-            let hourWrites = Self.adding(lhs.cacheWrite1h, rhs.cacheWrite1h),
-            let silent = Self.adding(lhs.repliesWithoutCacheFields, rhs.repliesWithoutCacheFields)
-        else { return nil }
-        return TokenTally(
-            input: input, cacheWrite: cacheWrite, cacheRead: cacheRead, output: output,
-            cacheWrite1h: hourWrites, repliesWithoutCacheFields: silent
-        )
-    }
-
-    private static func adding(_ lhs: Int, _ rhs: Int) -> Int? {
-        let (sum, overflow) = lhs.addingReportingOverflow(rhs)
-        return overflow ? nil : sum
     }
 
     /// The day table's columns, and what it can be sorted by. Lives with the

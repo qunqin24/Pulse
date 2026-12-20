@@ -55,6 +55,16 @@ struct TranscriptCacheCodecTests {
         #expect(try TranscriptCacheCodec.decode(TranscriptCacheCodec.encode(FileCache())) == FileCache())
     }
 
+    @Test("Checked, partial and legacy entries coexist without losing their state")
+    func partialRoundTrip() throws {
+        var cache = Self.sample
+        cache.files["/Users/me/.claude/projects/p/s.jsonl"]?.checkedCounts = false
+        cache.files["/Users/me/.codex/sessions/2026/10/14/rollout-a.jsonl"]?.checkedCounts = true
+        let data = TranscriptCacheCodec.encode(cache)
+        #expect(try TranscriptCacheCodec.decode(data) == cache)
+        #expect(throws: (any Error).self) { try TranscriptCacheCodec.decode(data.dropLast()) }
+    }
+
     @Test("Bytes and the JSON they replace hold the same cache")
     func sameAsJSON() throws {
         let json = try JSONEncoder().encode(Self.sample)

@@ -923,6 +923,7 @@ struct DatabaseLogReadersTests {
         ]
         let shared = #"{"id":"msg-1","role":"assistant","modelID":"priced","tokens":{"input":100,"output":10,"reasoning":5,"cache":{"read":30,"write":20}},"time":{"created":1789372800000},"sessionID":"s1"}"#
         let second = #"{"id":"msg-2","role":"assistant","modelID":"priced","tokens":{"input":50,"output":5},"time":{"created":1789372900},"sessionID":"s2"}"#
+        let overflow = #"{"id":"msg-3","role":"assistant","modelID":"priced","tokens":{"output":9223372036854775807,"reasoning":1},"time":{"created":1789372900}}"#
 
         try Self.sqlite(at: primary, create + [
             "INSERT INTO session VALUES ('s1','/Users/me/Code/Pulse')",
@@ -932,6 +933,7 @@ struct DatabaseLogReadersTests {
             "INSERT INTO session VALUES ('s2','/Users/me/Code/Other')",
             "INSERT INTO message VALUES ('row-x','s1','\(shared)')",
             "INSERT INTO message VALUES ('row-2','s2','\(second)')",
+            "INSERT INTO message VALUES ('row-3','s2','\(overflow)')",
         ])
 
         let roots = DatabaseLogReaders.inputs(client: "micode", home: home, environment: [:])
@@ -939,6 +941,7 @@ struct DatabaseLogReadersTests {
         // The same embedded id appears in both databases; folding is the
         // builder's job, and both copies carry the same identity.
         #expect(records.filter({ $0.deduplicationID == "msg-1" }).count == 2)
+        #expect(!records.contains { $0.deduplicationID == "msg-3" })
         // Every kind is reported, so none of these records is partial.
         #expect(records.allSatisfy({ !$0.isPartial }))
 

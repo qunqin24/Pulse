@@ -193,6 +193,10 @@ The compatibility reference describes further locations and formats **not implem
 
 Codex's `input_tokens` includes cached input, so fresh input subtracts that overlap; its `output_tokens` already includes reasoning and is kept once.
 
+**Count validation.** Claude Code and Codex accept a count only through `AgentLogIO.count` (a whole, non-negative number that fits an `Int`). Codex keeps the last known cumulative value for an omitted or null field; Claude Code records whether a reply reported any cache fields. Grok Build, OpenCode, Kilo CLI, MiMo Code, Kimi and Devin CLI use `countOrZero` for additive fields where missing and null mean zero. A present invalid count (a boolean, fraction, negative number or overflow) rejects the row or Grok model entry. OpenCode and MiMo Code share the check for whether reasoning is already included in output. Devin CLI only suppresses a Desktop session when at least one CLI message was counted.
+
+Checked additions skip overflowing contributions and allow later valid rows through. When a transcript bucket cannot be combined with another, per-session totals and reply timings cannot reliably be reconciled and are withheld. `LedgerCountValidationTests`, `StoreCountValidationTests` and `DatabaseLogReadersTests` exercise temporary transcripts and databases.
+
 **`devin-cli` is shown as Devin, not "Devin CLI".** Its `~/.local/share/devin/cli/sessions.db` path is Devin's directory layout, not a product marker: Desktop embeds the same core and starts it as a CLI (`init_cli`, `binary=devin`, `backend_type=windsurf` on every session), so the database is written with only Desktop installed (historical, one Mac with no `devin` on `PATH`). The database cannot say which client drove it, so the name claims neither. `devin-desktop` stays separate because its evidence, the `acp-events` capture tree, belongs to Desktop alone. Rows are **not** split by `backend_type`: one machine's sessions all carrying `windsurf` is not an established mapping.
 
 ## Compression

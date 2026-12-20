@@ -67,14 +67,7 @@ enum MicodeReader {
                 else { return }
 
                 let counts = payload["tokens"] as? [String: Any] ?? [:]
-                let cache = counts["cache"] as? [String: Any] ?? [:]
-                let tally = TokenTally(
-                    input: DatabaseReaderSupport.clampedCount(counts["input"]),
-                    cacheWrite: DatabaseReaderSupport.clampedCount(cache["write"]),
-                    cacheRead: DatabaseReaderSupport.clampedCount(cache["read"]),
-                    output: OpenCodeStore.output(counts, int: DatabaseReaderSupport.clampedCount)
-                )
-                guard tally.total > 0 else { return }
+                guard case .valid(let tally) = OpenCodeStore.tally(counts) else { return }
 
                 let session = AgentLogIO.text(payload["sessionID"])
                     ?? AgentLogIO.text(payload["session_id"])

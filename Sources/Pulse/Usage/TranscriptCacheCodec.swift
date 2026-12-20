@@ -24,22 +24,27 @@ import Foundation
 enum TranscriptCacheCodec {
     private static let magic: [UInt8] = Array("PLDC".utf8)
     private static let format: UInt8 = 1
+    /// Only a cache containing a partially counted file needs the extra
+    /// status byte. Ordinary caches remain readable by earlier builds.
+    private static let partialFormat: UInt8 = 2
 
     struct Malformed: Error {}
 
     static func encode(_ cache: FileCache) -> Data {
         var strings = StringTable()
         var body = Writer()
+        let hasPartial = cache.files.values.contains { $0.checkedCounts == false }
         body.u32(cache.files.count)
         for (path, entry) in cache.files {
             body.u32(strings.index(of: path))
+            if hasPartial { body.bytes.append(entry.checkedCounts == false ? 1 : 0) }
             write(entry, to: &body, strings: &strings)
         }
 
         var out = Writer()
         out.bytes.reserveCapacity(body.bytes.count + strings.byteCount + 64)
         out.bytes.append(contentsOf: magic)
-        out.bytes.append(format)
+        out.bytes.append(hasPartial ? partialFormat : format)
         out.u32(strings.list.count)
         for string in strings.list {
             let utf8 = Array(string.utf8)
@@ -64,6 +69,7 @@ enum TranscriptCacheCodec {
         if entry.timings != nil { flags |= 1 << 4 }
         if entry.replies != nil { flags |= 1 << 5 }
         if entry.runningTotals != nil { flags |= 1 << 6 }
+        if entry.checkedCounts == true { flags |= 1 << 7 }
         out.bytes.append(flags)
 
         if let title = entry.title { out.u32(strings.index(of: title)) }
@@ -142,9 +148,9 @@ enum TranscriptCacheCodec {
     static func decode(_ data: Data) throws -> FileCache {
         try data.withUnsafeBytes { raw in
             var reader = Reader(raw)
-            guard try reader.take(magic.count).elementsEqual(magic), try reader.byte() == format else {
-                throw Malformed()
-            }
+            guard try reader.take(magic.count).elementsEqual(magic) else { throw Malformed() }
+            let version = try reader.byte()
+            guard version == format || version == partialFormat else { throw Malformed() }
 
             let stringCount = try reader.count()
             var strings: [String] = []
@@ -164,7 +170,11 @@ enum TranscriptCacheCodec {
             cache.files.reserveCapacity(entryCount)
             for _ in 0..<entryCount {
                 let path = try string(&reader)
-                cache.files[path] = try entry(&reader, string: string)
+                let partial = version == partialFormat ? try reader.byte() : 0
+                guard partial <= 1 else { throw Malformed() }
+                var file = try entry(&reader, string: string)
+                if partial == 1 { file.checkedCounts = false }
+                cache.files[path] = file
             }
             guard reader.isAtEnd else { throw Malformed() }
             return cache
@@ -245,7 +255,8 @@ enum TranscriptCacheCodec {
 
         return FileCache.Entry(
             stamp: stamp, days: days, title: title, cwd: cwd, isReview: isReview,
-            timings: timings, replies: replies, runningTotals: runningTotals
+            timings: timings, replies: replies, runningTotals: runningTotals,
+            checkedCounts: flags & (1 << 7) != 0 ? true : nil
         )
     }
 

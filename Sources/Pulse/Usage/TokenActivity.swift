@@ -44,7 +44,7 @@ struct TokenActivity: Equatable, Sendable {
         var id: Date { start }
         var drawn: [Day] { days.compactMap { $0 } }
         var hasData: Bool { days.contains { $0 != nil } }
-        var tokens: Int { drawn.reduce(0) { $0 + $1.tokens } }
+        var tokens: Int { drawn.reduce(0) { addingTokens($0, $1.tokens) } }
         /// The drawn range, for a label: partial weeks are clipped to it.
         var range: ClosedRange<Date>? {
             guard let first = drawn.first, let last = drawn.last else { return nil }
@@ -97,7 +97,7 @@ struct TokenActivity: Equatable, Sendable {
         for (column, week) in weeks.enumerated() {
             for (row, day) in week.days.enumerated() {
                 guard let day else { continue }
-                running += day.tokens
+                running = addingTokens(running, day.tokens)
                 result.append(Point(date: day.date, running: running, position: Double(column) + (Double(row) + 0.5) / 7))
             }
         }
@@ -151,9 +151,10 @@ struct TokenActivity: Equatable, Sendable {
         let (start, gridStart) = window(today: today, calendar: calendar)
 
         var tokensByDay: [Date: Int] = [:]
+        var counted = TokenCountSum()
         var partial = false
         var first: Date?
-        for ledger in ledgers.values {
+        for (_, ledger) in ledgers.sorted(by: { $0.key.id < $1.key.id }) {
             guard !Task.isCancelled else { return TokenActivity() }
             // The same gate the whole pane applies: a provider's own
             // statistics carry no money and are not counted anywhere here.
@@ -162,7 +163,7 @@ struct TokenActivity: Equatable, Sendable {
             for day in ledger.days where day.tokens > 0 {
                 let date = calendar.startOfDay(for: day.date)
                 first = min(first ?? date, date)
-                guard date >= start, date <= today else { continue }
+                guard date >= start, date <= today, counted.add(day.tokens) else { continue }
                 tokensByDay[date, default: 0] += day.tokens
                 contributes = true
             }
@@ -197,14 +198,14 @@ struct TokenActivity: Equatable, Sendable {
         }
 
         let busy = activity.weeks.flatMap(\.drawn).map(\.tokens).filter { $0 > 0 }.sorted()
-        activity.total = busy.reduce(0, +)
+        activity.total = counted.total
         activity.activeDays = busy.count
         if !busy.isEmpty {
             activity.cuts = (1...3).map { quarter in
                 busy[min(busy.count - 1, max((busy.count * quarter + 3) / 4 - 1, 0))]
             }
         }
-        activity.hasPartialCounts = partial
+        activity.hasPartialCounts = partial || counted.isPartial
         return activity
     }
 }

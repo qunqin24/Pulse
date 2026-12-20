@@ -53,14 +53,16 @@ struct TranscriptArchive: Codable, Equatable {
         var totals: String?
         /// When the file was found gone.
         var kept: Date?
+        var partial: Bool?
 
         private enum CodingKeys: String, CodingKey {
-            case days, timings, title, cwd, isReview, claims, totals, kept
+            case days, timings, title, cwd, isReview, claims, totals, kept, partial
         }
 
         init(
             days: [String: [String: TokenTally]], timings: [String: [String: ReplyTiming]]?,
-            title: String?, cwd: String?, isReview: Bool?, claims: String?, totals: String?, kept: Date?
+            title: String?, cwd: String?, isReview: Bool?, claims: String?, totals: String?, kept: Date?,
+            partial: Bool? = nil
         ) {
             self.days = days
             self.timings = timings
@@ -70,6 +72,7 @@ struct TranscriptArchive: Codable, Equatable {
             self.claims = claims
             self.totals = totals
             self.kept = kept
+            self.partial = partial
         }
 
         /// Every field optional on the way in, so a field added later does
@@ -84,6 +87,7 @@ struct TranscriptArchive: Codable, Equatable {
             claims = try container.decodeIfPresent(String.self, forKey: .claims)
             totals = try container.decodeIfPresent(String.self, forKey: .totals)
             kept = try container.decodeIfPresent(Date.self, forKey: .kept)
+            partial = try container.decodeIfPresent(Bool.self, forKey: .partial)
         }
     }
 

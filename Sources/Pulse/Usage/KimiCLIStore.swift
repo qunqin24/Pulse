@@ -66,30 +66,37 @@ enum KimiCLIStore {
         let migrated = Set(requests.lazy.filter { !$0.legacy }.map(\.identity))
         var buckets: [String: [String: TokenTally]] = [:]
         var runs: [URL: Run] = [:]
+        var counted = TokenCountSum()
 
         for request in requests where !request.legacy || !migrated.contains(request.identity) {
+            let checked = request.tally.checkedTotal
+            guard counted.add(checked), let total = checked else { continue }
             let key = UsageLedgerReader.slotKey(for: request.at)
             let price = lookup.price(for: request.model)
             let money = price.map { request.tally.cost(at: $0) } ?? 0
-            let unpriced = price == nil ? request.tally.total : 0
+            let unpriced = price == nil ? total : 0
             buckets[key, default: [:]][request.model] =
                 (buckets[key]?[request.model] ?? TokenTally()) + request.tally
 
             var run = runs[request.session] ?? Run(legacy: request.legacy)
-            run.tokens += request.tally.total
+            run.tokens += total
             run.cost += money
             run.unpriced += unpriced
             run.first = min(run.first ?? request.at, request.at)
             run.last = max(run.last ?? request.at, request.at)
             var slot = run.slots[key] ?? (tokens: 0, cost: 0, unpriced: 0)
-            slot.tokens += request.tally.total
+            slot.tokens += total
             slot.cost += money
             slot.unpriced += unpriced
             run.slots[key] = slot
             runs[request.session] = run
         }
 
-        guard !buckets.isEmpty else { return .empty }
+        guard !buckets.isEmpty else {
+            var ledger = UsageLedger.empty
+            ledger.hasPartialCounts = counted.isPartial
+            return ledger
+        }
         var workspaces: [URL: [String: String]] = [:]
         let sessions = runs.compactMap { directory, run -> UsageLedger.Session? in
             guard run.tokens > 0, let first = run.first, let last = run.last else { return nil }
@@ -121,6 +128,7 @@ enum KimiCLIStore {
 
         var ledger = UsageLedgerReader.price(buckets, with: prices)
         ledger.sessions = sessions.sorted { $0.end > $1.end }
+        ledger.hasPartialCounts = ledger.hasPartialCounts || counted.isPartial
         return ledger
     }
 
@@ -134,7 +142,8 @@ enum KimiCLIStore {
 
         /// What makes two copies of one request the same request.
         var identity: String {
-            "\(Int(at.timeIntervalSince1970.rounded(.down)))|\(tally.input)|\(tally.cacheWrite)|\(tally.cacheRead)|\(tally.output)"
+            let second = Int(exactly: at.timeIntervalSince1970.rounded(.down)) ?? 0
+            return "\(second)|\(tally.input)|\(tally.cacheWrite)|\(tally.cacheRead)|\(tally.output)"
         }
     }
 
@@ -152,14 +161,16 @@ enum KimiCLIStore {
         let parent = file.deletingLastPathComponent()
 
         if line["type"] as? String == "usage.record" {
-            guard let usage = line["usage"] as? [String: Any] else { return nil }
+            guard let usage = line["usage"] as? [String: Any],
+                  let input = AgentLogIO.countOrZero(usage["inputOther"]),
+                  let cacheWrite = AgentLogIO.countOrZero(usage["inputCacheCreation"]),
+                  let cacheRead = AgentLogIO.countOrZero(usage["inputCacheRead"]),
+                  let output = AgentLogIO.countOrZero(usage["output"])
+            else { return nil }
             let tally = TokenTally(
-                input: int(usage["inputOther"]),
-                cacheWrite: int(usage["inputCacheCreation"]),
-                cacheRead: int(usage["inputCacheRead"]),
-                output: int(usage["output"])
+                input: input, cacheWrite: cacheWrite, cacheRead: cacheRead, output: output
             )
-            guard tally.total > 0, let at = date(line["time"]) else { return nil }
+            guard tally.checkedTotal != 0, let at = date(line["time"]) else { return nil }
             // `session_<uuid>/agents/<agent>/wire.jsonl`; a log anywhere else
             // is its own session.
             let agents = parent.deletingLastPathComponent()
@@ -173,15 +184,16 @@ enum KimiCLIStore {
 
         guard let message = line["message"] as? [String: Any],
               let payload = message["payload"] as? [String: Any],
-              let usage = payload["token_usage"] as? [String: Any]
+              let usage = payload["token_usage"] as? [String: Any],
+              let input = AgentLogIO.countOrZero(usage["input_other"]),
+              let cacheWrite = AgentLogIO.countOrZero(usage["input_cache_creation"]),
+              let cacheRead = AgentLogIO.countOrZero(usage["input_cache_read"]),
+              let output = AgentLogIO.countOrZero(usage["output"])
         else { return nil }
         let tally = TokenTally(
-            input: int(usage["input_other"]),
-            cacheWrite: int(usage["input_cache_creation"]),
-            cacheRead: int(usage["input_cache_read"]),
-            output: int(usage["output"])
+            input: input, cacheWrite: cacheWrite, cacheRead: cacheRead, output: output
         )
-        guard tally.total > 0, let at = date(line["timestamp"]) else { return nil }
+        guard tally.checkedTotal != 0, let at = date(line["timestamp"]) else { return nil }
         return Request(at: at, tally: tally, model: unnamedModel, legacy: true, session: parent)
     }
 
@@ -189,7 +201,7 @@ enum KimiCLIStore {
     /// size, since no date this century reaches ten billion seconds.
     private static func date(_ value: Any?) -> Date? {
         let seconds = (value as? Double) ?? (value as? Int).map(Double.init) ?? 0
-        guard seconds > 0 else { return nil }
+        guard seconds.isFinite, seconds > 0 else { return nil }
         return Date(timeIntervalSince1970: seconds > 10_000_000_000 ? seconds / 1000 : seconds)
     }
 
@@ -214,9 +226,5 @@ enum KimiCLIStore {
             let entries = root["workspaces"] as? [String: [String: Any]]
         else { return [:] }
         return entries.compactMapValues { $0["root"] as? String }
-    }
-
-    private static func int(_ value: Any?) -> Int {
-        (value as? Int) ?? (value as? Double).map(Int.init) ?? (value as? NSNumber)?.intValue ?? 0
     }
 }

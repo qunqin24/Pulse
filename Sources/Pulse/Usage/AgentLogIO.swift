@@ -211,6 +211,13 @@ enum AgentLogIO {
         return nil
     }
 
+    /// For additive fields where the format allows omitting a zero. A present
+    /// invalid value still rejects the record.
+    static func countOrZero(_ value: Any?) -> Int? {
+        guard let value, !(value is NSNull) else { return 0 }
+        return count(value)
+    }
+
     /// A whole number's `Int`, or nil for a boolean, a fraction or an overflow.
     ///
     /// `NSNumber.objCType` is what keeps this from trapping: `c` is how a

@@ -127,11 +127,9 @@ enum AgentUsageLedger {
         // Every raw id that was accepted, so a name or an "unpriced" note can
         // be attached to one that never reached the pricing pass.
         var acceptedModels: Set<String> = []
-        // The running total of every accepted record. Checked, so a hostile
-        // count cannot carry it past `Int.max` — and because every bucket and
-        // session below is a subset of this bounded total, none of that
-        // arithmetic needs a saturating guard of its own.
-        var acceptedTotal = 0
+        // Every bucket and session is a subset of this bounded total.
+        var acceptedTotal = TokenCountSum()
+        var silentReplies = 0
         var lookup = ModelPriceLookup(prices)
 
         for record in records {
@@ -147,28 +145,28 @@ enum AgentUsageLedger {
             // and an overflow is not saturated to `Int.max` — either would
             // fabricate a reading.
             let tally = record.tally
-            let known = Self.checkedTotal([
-                tally.input, tally.cacheWrite, tally.cacheRead, tally.output
-            ])
-            let total = known.flatMap { Self.checkedTotal([$0, record.unclassifiedTokens]) }
-            guard let known, let total, total > 0 else { continue }
+            let extra = record.unclassifiedTokens
+            guard let known = tally.checkedTotal,
+                  let total = TokenTally.checkedSum([known, extra]), total > 0,
+                  tally.hasValidSubsets,
+                  let replies = TokenTally.checkedSum([silentReplies, tally.repliesWithoutCacheFields])
+            else { continue }
 
             // Only an explicit identity folds a message; everything else is a
             // separate request even when it looks identical. A blank id is no
-            // identity, so a run of them is not folded into one.
-            if let deduplicationID = Self.nonBlank(record.deduplicationID) {
-                guard seen.insert(deduplicationID).inserted else { continue }
-            }
+            // identity, so a run of them is not folded into one. The identity
+            // is only committed once the record is accepted, so a skipped
+            // record does not silence a later valid one.
+            let deduplicationID = Self.nonBlank(record.deduplicationID)
+            if let deduplicationID, seen.contains(deduplicationID) { continue }
 
-            // A record that would push the ledger's own total past what an
-            // `Int` can hold is not added, so no later group sum can trap.
-            guard let runningTotal = Self.checkedTotal([acceptedTotal, total]) else { continue }
-            acceptedTotal = runningTotal
+            let key = UsageLedgerReader.slotKey(for: record.timestamp)
+            guard let day = Self.day(for: key, calendar: calendar), acceptedTotal.add(total) else { continue }
+
+            if let deduplicationID { seen.insert(deduplicationID) }
+            silentReplies = replies
             acceptedModels.insert(model)
 
-            let extra = record.unclassifiedTokens
-            let key = UsageLedgerReader.slotKey(for: record.timestamp)
-            guard let day = Self.day(for: key, calendar: calendar) else { continue }
             if known > 0 {
                 knownBuckets[key, default: [:]][model] =
                     (knownBuckets[key]?[model] ?? TokenTally()) + tally
@@ -193,13 +191,13 @@ enum AgentUsageLedger {
 
             let price = lookup.price(for: model, vendor: vendor)
             let money = price.map { record.tally.cost(at: $0) } ?? 0
-            let unpriced = extra + (price == nil ? known : 0)
+            let unpriced = price == nil ? total : extra
             let name = Self.nonBlank(record.sessionName)
             let title = Self.nonBlank(record.title)
             let project = UsageProject(record.project)
 
             if var running = sessions[sessionID] {
-                running.tokens = running.tokens + total
+                running.tokens += total
                 running.cost += money
                 running.unpriced += unpriced
                 running.start = min(running.start, record.timestamp)
@@ -259,8 +257,9 @@ enum AgentUsageLedger {
         // Slots: events only, with their unclassified tokens added to the
         // bucket they landed in — never to a model's known tally, so a model's
         // hours stop reconciling and go nil rather than borrowing the count.
+        let pricedEvents = UsageLedgerReader.price(eventBuckets, with: prices, calendar: calendar, vendor: vendor)
         var slotByStart: [Date: UsageLedger.Slot] = [:]
-        for slot in UsageLedgerReader.price(eventBuckets, with: prices, calendar: calendar, vendor: vendor).slots {
+        for slot in pricedEvents.slots {
             slotByStart[slot.start] = slot
         }
         for (key, models) in eventUnknown {
@@ -285,8 +284,8 @@ enum AgentUsageLedger {
             var mergedUnclassified = base.modelUnclassifiedTokens
             var extra = 0
             for (model, count) in models {
-                mergedModels[model] = (mergedModels[model] ?? 0) + count
-                mergedUnclassified[model] = (mergedUnclassified[model] ?? 0) + count
+                mergedModels[model, default: 0] += count
+                mergedUnclassified[model, default: 0] += count
                 extra += count
             }
             dayByDate[date] = LedgerDay(
@@ -317,7 +316,7 @@ enum AgentUsageLedger {
         ledger.days = days
         ledger.earliest = first
         ledger.hasAggregateTiming = hasAggregateTiming
-        ledger.hasPartialCounts = hasPartialCounts
+        ledger.hasPartialCounts = hasPartialCounts || acceptedTotal.isPartial || ledger.hasPartialCounts || pricedEvents.hasPartialCounts
         ledger.origin = origin
         ledger.sessions = sessions
             .map { id, running in
@@ -364,25 +363,6 @@ enum AgentUsageLedger {
         return calendar.startOfDay(for: start)
     }
 
-    /// The checked sum of a record's counts, or nil when any is negative or
-    /// the total would overflow.
-    ///
-    /// **The only place a count is checked.** Once a record is accepted its
-    /// total is part of a running total bounded by `Int.max`, so every bucket,
-    /// session and day below is a sum of non-negative pieces no larger than
-    /// that and cannot overflow. That is why the grouping arithmetic uses
-    /// plain `+`: there is no invariant to assert, only a proof.
-    private static func checkedTotal(_ values: [Int]) -> Int? {
-        var total = 0
-        for value in values {
-            guard value >= 0 else { return nil }
-            let (sum, overflow) = total.addingReportingOverflow(value)
-            guard !overflow else { return nil }
-            total = sum
-        }
-        return total
-    }
-
     /// One session as it is accumulated.
     private struct Running {
         var tokens: Int
@@ -407,7 +387,7 @@ enum AgentUsageLedger {
 
         mutating func add(tokens count: Int, cost money: Double, unpriced: Int, at key: String) {
             var slot = slots[key] ?? (tokens: 0, cost: 0, unpriced: 0)
-            slot.tokens = slot.tokens + count
+            slot.tokens += count
             slot.cost += money
             slot.unpriced += unpriced
             slots[key] = slot

@@ -2,6 +2,30 @@
 import Foundation
 import CryptoKit
 
+/// Adds token counts without trapping. An addition that would overflow keeps
+/// the count already established rather than fabricating a saturated value.
+func addingTokens(_ lhs: Int, _ rhs: Int) -> Int {
+    guard lhs >= 0, rhs >= 0 else { return lhs }
+    let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+    return overflow ? lhs : sum
+}
+
+/// Admit a contribution before updating its cost or any of its subtotals.
+/// A rejected count leaves room for later records and makes the result partial.
+struct TokenCountSum {
+    private(set) var total = 0
+    private(set) var isPartial = false
+
+    mutating func add(_ count: Int?) -> Bool {
+        guard let count, count >= 0, count <= Int.max - total else {
+            isPartial = true
+            return false
+        }
+        total += count
+        return true
+    }
+}
+
 /// Tokens of each kind, which is what a price list needs to become money.
 struct TokenTally: Codable, Sendable, Equatable {
     /// Fresh input — what wasn't served from the prompt cache.
@@ -47,7 +71,43 @@ struct TokenTally: Codable, Sendable, Equatable {
         return copy
     }
 
-    var total: Int { input + cacheWrite + cacheRead + output }
+    /// The sum of one record's counted kinds, or nil when any is negative or
+    /// the sum would overflow an `Int`. Callers use this before accepting a
+    /// record from a log, so a hostile value is skipped rather than trapping.
+    var checkedTotal: Int? {
+        Self.checkedSum([input, cacheWrite, cacheRead, output])
+    }
+
+    /// One-hour writes are part of cache writes. Each context band repeats
+    /// part of the original tally; counting those tokens again can overflow
+    /// even for a valid request. Bands produced by `request` are flat.
+    var hasValidSubsets: Bool {
+        guard cacheWrite1h >= 0, cacheWrite1h <= cacheWrite, repliesWithoutCacheFields >= 0 else { return false }
+        guard !contextBands.isEmpty else { return true }
+        var combined = TokenTally()
+        for band in contextBands.values {
+            guard band.contextBands.isEmpty, band.cacheWrite1h <= band.cacheWrite,
+                  let sum = Self.checkedAdd(combined, band) else { return false }
+            combined = sum
+        }
+        return combined.input <= input && combined.output <= output && combined.cacheRead <= cacheRead
+            && combined.cacheWrite <= cacheWrite && combined.cacheWrite1h <= cacheWrite1h
+            && combined.repliesWithoutCacheFields <= repliesWithoutCacheFields
+    }
+
+    /// A checked sum of non-negative counts, or nil on a negative or overflow.
+    static func checkedSum(_ values: [Int]) -> Int? {
+        var total = 0
+        for value in values {
+            guard value >= 0 else { return nil }
+            let (sum, overflow) = total.addingReportingOverflow(value)
+            guard !overflow else { return nil }
+            total = sum
+        }
+        return total
+    }
+
+    var total: Int { checkedTotal ?? Int.max }
 
     /// Every reply behind this tally said nothing about the cache, and none
     /// was read or written: there is no cache figure, not a zero one.
@@ -56,31 +116,54 @@ struct TokenTally: Codable, Sendable, Equatable {
     /// Everything sent that was not read back from the cache: plain input and
     /// what was written to the cache are the same new content, billed at two
     /// rates by the services that have a write step and at one by the rest.
-    var fresh: Int { input + cacheWrite }
+    var fresh: Int { addingTokens(input, cacheWrite) }
 
     /// Whether the recorded kinds plus an explicit unclassified count account
     /// for the reported total. Missing detail is never inferred by subtraction.
     func accountsFor(tokens: Int, unclassified: Int = 0) -> Bool {
-        var total = 0
-        for value in [input, cacheWrite, cacheRead, output, unclassified] {
-            guard value >= 0 else { return false }
-            let (sum, overflow) = total.addingReportingOverflow(value)
-            guard !overflow else { return false }
-            total = sum
+        Self.checkedSum([input, cacheWrite, cacheRead, output, unclassified]) == tokens
+    }
+
+    /// Adds two tallies without trapping. If any field, band or the result's
+    /// own total would overflow, the right-hand tally is skipped instead of
+    /// saturating to a fabricated `Int.max`.
+    static func checkedAdd(_ lhs: TokenTally, _ rhs: TokenTally) -> TokenTally? {
+        func sum(_ a: Int, _ b: Int) -> Int? {
+            guard a >= 0, b >= 0 else { return nil }
+            let (total, overflow) = a.addingReportingOverflow(b)
+            return overflow ? nil : total
         }
-        return total == tokens
+        guard
+            let input = sum(lhs.input, rhs.input),
+            let cacheWrite = sum(lhs.cacheWrite, rhs.cacheWrite),
+            let cacheRead = sum(lhs.cacheRead, rhs.cacheRead),
+            let output = sum(lhs.output, rhs.output),
+            let cacheWrite1h = sum(lhs.cacheWrite1h, rhs.cacheWrite1h),
+            let replies = sum(lhs.repliesWithoutCacheFields, rhs.repliesWithoutCacheFields)
+        else { return nil }
+        var bands = lhs.contextBands
+        for (band, tally) in rhs.contextBands {
+            guard let held = bands[band] else {
+                bands[band] = tally
+                continue
+            }
+            guard let merged = Self.checkedAdd(held, tally) else { return nil }
+            bands[band] = merged
+        }
+        let result = TokenTally(
+            input: input,
+            cacheWrite: cacheWrite,
+            cacheRead: cacheRead,
+            output: output,
+            cacheWrite1h: cacheWrite1h,
+            repliesWithoutCacheFields: replies,
+            contextBands: bands
+        )
+        return result.checkedTotal == nil ? nil : result
     }
 
     static func + (lhs: TokenTally, rhs: TokenTally) -> TokenTally {
-        TokenTally(
-            input: lhs.input + rhs.input,
-            cacheWrite: lhs.cacheWrite + rhs.cacheWrite,
-            cacheRead: lhs.cacheRead + rhs.cacheRead,
-            output: lhs.output + rhs.output,
-            cacheWrite1h: lhs.cacheWrite1h + rhs.cacheWrite1h,
-            repliesWithoutCacheFields: lhs.repliesWithoutCacheFields + rhs.repliesWithoutCacheFields,
-            contextBands: lhs.contextBands.merging(rhs.contextBands, uniquingKeysWith: +)
-        )
+        Self.checkedAdd(lhs, rhs) ?? lhs
     }
 
     /// The token kinds less another tally's, for taking a band out of the
@@ -227,11 +310,11 @@ struct ReplyTiming: Codable, Sendable, Equatable {
 
     static func + (lhs: ReplyTiming, rhs: ReplyTiming) -> ReplyTiming {
         ReplyTiming(
-            outputTokens: lhs.outputTokens + rhs.outputTokens,
+            outputTokens: addingTokens(lhs.outputTokens, rhs.outputTokens),
             seconds: lhs.seconds + rhs.seconds,
-            replies: lhs.replies + rhs.replies,
+            replies: addingTokens(lhs.replies, rhs.replies),
             firstTokenSeconds: lhs.firstTokenSeconds + rhs.firstTokenSeconds,
-            firstTokenTurns: lhs.firstTokenTurns + rhs.firstTokenTurns
+            firstTokenTurns: addingTokens(lhs.firstTokenTurns, rhs.firstTokenTurns)
         )
     }
 }
@@ -479,7 +562,7 @@ struct UsageLedger: Sendable, Equatable {
     /// rounding the providers' own percentages carry.
     func spend(since start: Date) -> (tokens: Int, cost: Double) {
         slots.reduce(into: (0, 0.0)) { running, slot in
-            guard slot.start >= start else { return }
+            guard slot.start >= start, slot.tokens >= 0, slot.tokens <= Int.max - running.0 else { return }
             running.0 += slot.tokens
             running.1 += slot.cost
         }
@@ -537,19 +620,20 @@ struct UsageLedger: Sendable, Equatable {
     /// A span's tokens and money, and how many of the tokens had no price —
     /// so a span with none priced can say so rather than show `$0.00`.
     func total(overLast count: Int, now: Date = Date()) -> (tokens: Int, cost: Double, unpriced: Int) {
-        recent(count, now: now).reduce(into: (0, 0.0, 0)) {
-            $0.0 += $1.tokens
-            $0.1 += $1.cost
-            $0.2 += $1.unpricedTokens
-        }
+        Self.total(recent(count, now: now))
     }
 
-    var allTime: (tokens: Int, cost: Double, unpriced: Int) {
-        days.reduce(into: (0, 0.0, 0)) {
-            $0.0 += $1.tokens
-            $0.1 += $1.cost
-            $0.2 += $1.unpricedTokens
+    var allTime: (tokens: Int, cost: Double, unpriced: Int) { Self.total(days) }
+
+    private static func total(_ days: [LedgerDay]) -> (tokens: Int, cost: Double, unpriced: Int) {
+        var counted = TokenCountSum()
+        var cost = 0.0
+        var unpriced = 0
+        for day in days where counted.add(day.tokens) {
+            cost += day.cost
+            unpriced = addingTokens(unpriced, day.unpricedTokens)
         }
+        return (counted.total, cost, unpriced)
     }
 
     /// The money to show for some work, or nil where none of it had a price:
@@ -620,9 +704,12 @@ struct UsageLedger: Sendable, Equatable {
     func cacheReading(in span: [LedgerDay]) -> CacheReading {
         guard reportsCacheReads else { return .unrecorded }
         guard !hasPartialCounts else { return .unvouched }
-        let tally = span.reduce(TokenTally()) { $0 + $1.tally }
-        let tokens = span.reduce(0) { $0 + $1.tokens }
-        guard tally.total == tokens else { return .unvouched }
+        var tally = TokenTally()
+        for day in span {
+            guard day.tally.checkedTotal == day.tokens,
+                  let combined = TokenTally.checkedAdd(tally, day.tally) else { return .unvouched }
+            tally = combined
+        }
 
         // **A model that said nothing about the cache is left out of the
         // rate**, not counted as all misses: its input would sit in the
@@ -662,11 +749,13 @@ struct UsageLedger: Sendable, Equatable {
         for day in recent(count) {
             for (raw, tokens) in day.models where tokens > 0 {
                 let name = modelNames[raw] ?? raw
-                guard let tally = day.modelTallies[raw], (day.modelUnclassifiedTokens[raw] ?? 0) == 0 else {
+                guard let tally = day.modelTallies[raw], tally.checkedTotal == tokens,
+                      (day.modelUnclassifiedTokens[raw] ?? 0) == 0,
+                      let combined = TokenTally.checkedAdd(tallies[name] ?? TokenTally(), tally) else {
                     unvouched.insert(name)
                     continue
                 }
-                tallies[name, default: TokenTally()] = (tallies[name] ?? TokenTally()) + tally
+                tallies[name] = combined
             }
         }
         return tallies.compactMap { name, tally in
@@ -727,10 +816,15 @@ struct UsageLedger: Sendable, Equatable {
     /// whole list `topModel` is the head of, grouped by display name.
     func modelShares(overLast count: Int) -> [(name: String, tokens: Int, share: Double)] {
         var totals: [String: Int] = [:]
+        var counted = TokenCountSum()
         for day in recent(count) {
-            for (raw, tokens) in day.models where tokens > 0 { totals[modelNames[raw] ?? raw, default: 0] += tokens }
+            for (raw, tokens) in day.models where tokens > 0 {
+                guard counted.add(tokens) else { return [] }
+                let model = modelNames[raw] ?? raw
+                totals[model, default: 0] += tokens
+            }
         }
-        let overall = totals.values.reduce(0, +)
+        let overall = counted.total
         guard overall > 0 else { return [] }
         return totals
             .map { (name: $0.key, tokens: $0.value, share: Double($0.value) / Double(overall)) }
@@ -752,17 +846,20 @@ struct UsageLedger: Sendable, Equatable {
         let window = recent.contains { $0.tokens > 0 } ? recent : days
 
         var totals: [String: Int] = [:]
+        var counted = TokenCountSum()
         for day in window {
-            for (model, tokens) in day.models { totals[model, default: 0] += tokens }
+            for (model, tokens) in day.models {
+                guard counted.add(tokens) else { return nil }
+                totals[model, default: 0] += tokens
+            }
         }
 
         guard
             let leader = totals.max(by: { $0.value < $1.value }),
-            case let overall = totals.values.reduce(0, +),
-            overall > 0
+            counted.total > 0
         else { return nil }
 
-        return (modelNames[leader.key] ?? leader.key, Double(leader.value) / Double(overall))
+        return (modelNames[leader.key] ?? leader.key, Double(leader.value) / Double(counted.total))
     }
 }
 
@@ -842,7 +939,11 @@ actor UsageLedgerReader {
         let scanned = scan(provider, roots: roots, listed: listed)
         guard !Task.isCancelled else { return .empty }
         var ledger = Self.priced(scanned.buckets, with: prices, calendar: .current, timings: scanned.timings)
-        ledger.sessions = sessions(scanned.files, provider: provider, prices: prices)
+        ledger.hasPartialCounts = ledger.hasPartialCounts || scanned.partial
+        // A rejected bucket cannot reliably be assigned back to its source file.
+        if !ledger.hasPartialCounts {
+            ledger.sessions = sessions(scanned.files, provider: provider, prices: prices)
+        }
         guard !Task.isCancelled else { return .empty }
         let after = inputs()
         validated[provider] = after.base != nil && scanned.reusable ? after : nil
@@ -930,9 +1031,20 @@ actor UsageLedgerReader {
         var dayTally: [Date: TokenTally] = [:]
         var lookup = ModelPriceLookup(prices)
 
-        for (key, models) in buckets {
+        // Admit whole contributions in a stable order. On overflow the daily
+        // figure, the model rows, the slot and its price must all agree.
+        var counted = TokenCountSum()
+        var ordered: [(String, Date)] = []
+        ordered.reserveCapacity(buckets.count)
+        for key in buckets.keys {
             guard !Task.isCancelled else { return .empty }
-            guard let start = slotDate(key) else { continue }
+            if let start = slotDate(key) { ordered.append((key, start)) }
+        }
+        ordered.sort { $0.1 < $1.1 }
+        for (key, start) in ordered {
+            guard !Task.isCancelled else { return .empty }
+            guard var models = buckets[key] else { continue }
+            var slotTimings = timings[key] ?? [:]
             let day = calendar.startOfDay(for: start)
 
             var tokens = 0
@@ -940,9 +1052,16 @@ actor UsageLedgerReader {
             var unpricedTokens = 0
             var modelCosts: [String: Double] = [:]
 
-            for (model, tally) in models {
-                tokens += tally.total
-                dayModels[day, default: [:]][model, default: 0] += tally.total
+            for model in models.keys.sorted() {
+                guard let tally = models[model] else { continue }
+                let count = tally.hasValidSubsets ? tally.checkedTotal : nil
+                guard counted.add(count), let total = count else {
+                    models[model] = nil
+                    slotTimings[model] = nil
+                    continue
+                }
+                tokens += total
+                dayModels[day, default: [:]][model, default: 0] += total
                 // Per model, so a drill-down can show one model's own split
                 // rather than the whole day's.
                 dayModelTallies[day, default: [:]][model, default: TokenTally()] =
@@ -958,13 +1077,14 @@ actor UsageLedgerReader {
                     if let name = price.name { names[model] = name }
                 } else {
                     unpriced.insert(model)
-                    unpricedTokens += tally.total
+                    unpricedTokens += total
                 }
             }
 
+            guard !models.isEmpty || !slotTimings.isEmpty else { continue }
             slots.append(UsageLedger.Slot(
                 start: start, tokens: tokens, cost: cost, unpricedTokens: unpricedTokens,
-                models: models, timings: timings[key] ?? [:], modelCosts: modelCosts
+                models: models, timings: slotTimings, modelCosts: modelCosts
             ))
 
             dayTokens[day, default: 0] += tokens
@@ -986,7 +1106,11 @@ actor UsageLedgerReader {
             )
         }
 
-        guard let earliest = byDate.keys.min(), let latest = byDate.keys.max() else { return .empty }
+        guard let earliest = byDate.keys.min(), let latest = byDate.keys.max() else {
+            var empty = UsageLedger.empty
+            empty.hasPartialCounts = counted.isPartial
+            return empty
+        }
 
         // Fill the quiet days back in. Without them the bars would sit
         // shoulder to shoulder and a fortnight off would look like a weekend.
@@ -1004,17 +1128,45 @@ actor UsageLedgerReader {
         }
 
         return UsageLedger(
+            hasPartialCounts: counted.isPartial,
             days: days,
             earliest: earliest,
             unpricedModels: unpriced.sorted(),
             modelNames: names,
-            slots: slots.sorted { $0.start < $1.start }
+            slots: slots
         )
+    }
+
+    private struct Scan {
+        var buckets: Buckets = [:]
+        var timings: [String: [String: ReplyTiming]] = [:]
+        var files: [String: FileCache.Entry] = [:]
+        var reusable = false
+        var partial = false
+
+        /// The source file remains intact if its contribution cannot be
+        /// combined with another file's work in the same quarter-hour.
+        mutating func add(_ days: Buckets, _ fileTimings: [String: [String: ReplyTiming]]) {
+            for (day, models) in days {
+                for (model, tally) in models {
+                    guard let sum = TokenTally.checkedAdd(buckets[day]?[model] ?? TokenTally(), tally) else {
+                        partial = true
+                        continue
+                    }
+                    buckets[day, default: [:]][model] = sum
+                }
+            }
+            for (day, models) in fileTimings {
+                for (model, timing) in models {
+                    timings[day, default: [:]][model] = (timings[day]?[model] ?? ReplyTiming()) + timing
+                }
+            }
+        }
     }
 
     private func scan(
         _ provider: Provider, roots: [URL], listed input: [String: (file: URL, stamp: FileCache.Stamp)]
-    ) -> (buckets: Buckets, timings: [String: [String: ReplyTiming]], files: [String: FileCache.Entry], reusable: Bool) {
+    ) -> Scan {
         var listed = input
         var delta = FileCache.Delta()
         var cache = FileCache.load(for: provider, directory: cacheDirectory, delta: &delta)
@@ -1028,8 +1180,7 @@ actor UsageLedgerReader {
             || home.standardizedFileURL == URL(fileURLWithPath: NSHomeDirectory()).standardizedFileURL
         var archive = archives ? TranscriptArchive.load(for: provider, directory: cacheDirectory) : TranscriptArchive()
         var archiveChanged = false
-        var buckets: Buckets = [:]
-        var timings: [String: [String: ReplyTiming]] = [:]
+        var result = Scan()
         var fresh: [String: FileCache.Entry] = [:]
         var names: Set<String> = []
         var changed: Set<String> = []
@@ -1053,21 +1204,21 @@ actor UsageLedgerReader {
         }
         cursors = cursors.filter { $0.value.provider != provider || listed[$0.key] != nil }
         for (key, (file, stamp)) in listed {
-            guard !Task.isCancelled else { return ([:], [:], [:], false) }
+            guard !Task.isCancelled else { return Scan() }
 
             // A log file is rewritten only by being appended to, so size and
             // modification date together are enough to know nothing changed.
             // A compressed rollout is written once, and keyed the same way
             // by its own size and date, so it is decoded once.
             let known = cache.files.removeValue(forKey: key)
-            if let known, known.stamp == stamp {
+            if let known, known.checkedCounts != nil, known.stamp == stamp {
                 fresh[key] = known
             } else {
                 let read = autoreleasepool { () -> Result<Scanned, DSHZstdDecoder.Failure> in
                     Self.isCompressed(key) ? parseCompressed(file, provider: provider)
                         : .success(parseGrowing(file, provider: provider, stamp: stamp, previous: known?.stamp))
                 }
-                guard !Task.isCancelled else { return ([:], [:], [:], false) }
+                guard !Task.isCancelled else { return Scan() }
                 guard case let .success(scanned) = read else {
                     // Counted nowhere. What an earlier, readable version of
                     // the file counted stays in the cache, to be kept as gone.
@@ -1080,7 +1231,8 @@ actor UsageLedgerReader {
                     stamp: stamp, days: scanned.days, title: scanned.title, cwd: scanned.cwd,
                     isReview: scanned.isReview ? true : nil,
                     timings: scanned.timings, replies: scanned.replies,
-                    runningTotals: scanned.runningTotals.isEmpty ? nil : scanned.runningTotals
+                    runningTotals: scanned.runningTotals.isEmpty ? nil : scanned.runningTotals,
+                    checkedCounts: !scanned.partial
                 )
             }
             if provider == .codex { names.insert(Self.rolloutName(key)) }
@@ -1148,18 +1300,20 @@ actor UsageLedgerReader {
         // the file.
         var kept = archive?.files ?? [:]
         if provider == .codex {
-            kept = Self.onePerRollout(kept) {
-                $0.days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.total } }
+            kept = Self.onePerRollout(kept) { entry in
+                entry.days.values.reduce(0) { total, models in
+                    models.values.reduce(total) { sum, tally in addingTokens(sum, tally.total) }
+                }
             }
         }
         let keptClaims = Set(kept.values.flatMap { ClaimDigest.unpack($0.claims) })
         let keptTotals = Set(kept.values.flatMap { ClaimDigest.unpack($0.totals) })
         var claimed: Set<String> = []
         var totals: Set<String> = []
-        var counted: [String: FileCache.Entry] = [:]
         for (key, entry, _, fork) in ordered {
-            guard !Task.isCancelled else { return ([:], [:], [:], false) }
+            guard !Task.isCancelled else { return Scan() }
             let keeping = archive != nil && gone[key] != nil
+            var partial = entry.checkedCounts == false
             var days = entry.days
             // A fork's lines carry the instant it was made, not when its work
             // ran, and its replayed readings are dropped below: its timings
@@ -1170,7 +1324,7 @@ actor UsageLedgerReader {
             // An original session's totals are claimed before any fork is
             // read: the forks come after every file that is not one.
             totals.formUnion(entry.runningTotals ?? [])
-            for (id, reply) in entry.replies ?? [:] {
+            for (id, reply) in (entry.replies ?? [:]).sorted(by: { $0.key < $1.key }) {
                 if reply.fromFork == true, let total = reply.runningTotal,
                    totals.contains(total) || keptTotals.contains(ClaimDigest.of(total)) { continue }
                 guard !keptClaims.contains(ClaimDigest.of(id)), claimed.insert(id).inserted else { continue }
@@ -1179,13 +1333,18 @@ actor UsageLedgerReader {
                     if keeping { ownTotals.append(ClaimDigest.of(total)) }
                 }
                 if keeping { ownClaims.append(ClaimDigest.of(id)) }
-                days[reply.slot, default: [:]][reply.model] = (days[reply.slot]?[reply.model] ?? TokenTally()) + reply.tally
+                guard let sum = TokenTally.checkedAdd(days[reply.slot]?[reply.model] ?? TokenTally(), reply.tally)
+                else {
+                    partial = true
+                    continue
+                }
+                days[reply.slot, default: [:]][reply.model] = sum
                 if let timing = reply.timing {
                     fileTimings[reply.slot, default: [:]][reply.model] =
                         (fileTimings[reply.slot]?[reply.model] ?? ReplyTiming()) + timing
                 }
             }
-            counted[key] = FileCache.Entry(
+            result.files[key] = FileCache.Entry(
                 stamp: entry.stamp, days: days, title: entry.title, cwd: entry.cwd,
                 isReview: entry.isReview, timings: fileTimings
             )
@@ -1194,21 +1353,23 @@ actor UsageLedgerReader {
                     days: days, timings: fileTimings.isEmpty ? nil : fileTimings,
                     title: entry.title, cwd: entry.cwd, isReview: entry.isReview,
                     claims: ClaimDigest.pack(ownClaims), totals: ClaimDigest.pack(ownTotals),
-                    kept: Date()
+                    kept: Date(), partial: partial ? true : nil
                 )
                 archiveChanged = true
             }
-            Self.add(days, fileTimings, to: &buckets, &timings)
+            if partial { result.partial = true }
+            result.add(days, fileTimings)
         }
 
         // What was kept before this scan, added as it was counted.
-        for (path, file) in kept {
-            guard !Task.isCancelled else { return ([:], [:], [:], false) }
-            counted[path] = FileCache.Entry(
+        for (path, file) in kept.sorted(by: { $0.key < $1.key }) {
+            guard !Task.isCancelled else { return Scan() }
+            result.files[path] = FileCache.Entry(
                 stamp: FileCache.Stamp(size: 0, modified: 0), days: file.days, title: file.title, cwd: file.cwd,
                 isReview: file.isReview, timings: file.timings
             )
-            Self.add(file.days, file.timings ?? [:], to: &buckets, &timings)
+            if file.partial == true { result.partial = true }
+            result.add(file.days, file.timings ?? [:])
         }
 
         // The archive is written before the cache lets the gone files go, and
@@ -1227,24 +1388,9 @@ actor UsageLedgerReader {
         }
         // The sessions are cut from the counted entries, so a resumed
         // conversation's row holds only what was done in it.
-        return (buckets, timings, counted, reusable)
-    }
-
-    /// One file's counted quarter-hours and timings, added to the provider's.
-    private static func add(
-        _ days: [String: [String: TokenTally]], _ fileTimings: [String: [String: ReplyTiming]],
-        to buckets: inout Buckets, _ timings: inout [String: [String: ReplyTiming]]
-    ) {
-        for (day, models) in days {
-            for (model, tally) in models {
-                buckets[day, default: [:]][model] = (buckets[day]?[model] ?? TokenTally()) + tally
-            }
-        }
-        for (day, models) in fileTimings {
-            for (model, timing) in models {
-                timings[day, default: [:]][model] = (timings[day]?[model] ?? ReplyTiming()) + timing
-            }
-        }
+        result.reusable = reusable
+        if result.partial { result.timings.removeAll() }
+        return result
     }
 
     private static func fileName(_ path: String) -> String {
@@ -1337,15 +1483,16 @@ actor UsageLedgerReader {
                 var slot = rollup.slots[key] ?? (0, 0, 0)
                 let before = slot.tokens
                 for (model, tally) in models {
-                    rollup.tokens += tally.total
-                    slot.tokens += tally.total
+                    guard let total = tally.checkedTotal, total <= Int.max - rollup.tokens else { continue }
+                    rollup.tokens += total
+                    slot.tokens += total
                     if let price = lookup.price(for: model) {
                         let money = tally.cost(at: price)
                         rollup.cost += money
                         slot.cost += money
                     } else {
-                        rollup.unpriced += tally.total
-                        slot.unpriced += tally.total
+                        rollup.unpriced = addingTokens(rollup.unpriced, total)
+                        slot.unpriced = addingTokens(slot.unpriced, total)
                     }
                 }
                 rollup.slots[key] = slot
@@ -1486,6 +1633,7 @@ actor UsageLedgerReader {
     // value out.
     struct Scanned: Codable, Sendable {
         var days: [String: [String: TokenTally]] = [:]
+        var partial = false
         /// The conversation's own name, where the CLI keeps one.
         var title: String?
         /// The directory it ran in, as the transcript states it. **Not decoded
@@ -1848,21 +1996,43 @@ actor UsageLedgerReader {
             else { return }
             let slot = slot(of: at)
 
-            let written = int(usage["cache_creation_input_tokens"])
+            let inputField = countField(usage["input_tokens"])
+            let writtenField = countField(usage["cache_creation_input_tokens"])
+            let cacheReadField = countField(usage["cache_read_input_tokens"])
+            let outputField = countField(usage["output_tokens"])
+            let cacheCreation = usage["cache_creation"]
+            let oneHourField: CountField
+            if let cacheCreation, !(cacheCreation is NSNull) {
+                guard let object = cacheCreation as? [String: Any] else { return }
+                oneHourField = countField(object["ephemeral_1h_input_tokens"])
+            } else {
+                oneHourField = .missing
+            }
+            guard
+                let input = inputField.resolved,
+                let written = writtenField.resolved,
+                let cacheRead = cacheReadField.resolved,
+                let output = outputField.resolved,
+                let cacheWrite1h = oneHourField.resolved,
+                // One reply is one request; all it was sent is its context.
+                let context = TokenTally.checkedSum([input, written, cacheRead])
+            else { return }
             let tally = TokenTally(
-                input: int(usage["input_tokens"]),
+                input: input,
                 cacheWrite: written,
-                cacheRead: int(usage["cache_read_input_tokens"]),
-                output: int(usage["output_tokens"]),
-                cacheWrite1h: min(int((usage["cache_creation"] as? [String: Any])?["ephemeral_1h_input_tokens"]), written),
-                repliesWithoutCacheFields: usage["cache_read_input_tokens"] == nil
-                    && usage["cache_creation_input_tokens"] == nil ? 1 : 0
+                cacheRead: cacheRead,
+                output: output,
+                cacheWrite1h: min(cacheWrite1h, written),
+                repliesWithoutCacheFields: cacheReadField.isMissing && writtenField.isMissing ? 1 : 0
             )
-            // One reply is one request; all it was sent is its context.
-            .request(context: int(usage["input_tokens"]) + written + int(usage["cache_read_input_tokens"]))
+            .request(context: context)
+            guard let total = tally.checkedTotal else { return }
 
             guard let id = message["id"] as? String else {
-                if tally.total > 0 { days[slot, default: [:]][model] = (days[slot]?[model] ?? TokenTally()) + tally }
+                guard total > 0 else { return }
+                guard let merged = TokenTally.checkedAdd(days[slot]?[model] ?? TokenTally(), tally)
+                else { scanned.partial = true; return }
+                days[slot, default: [:]][model] = merged
                 return
             }
             // Placed at its first line, counted at its last.
@@ -2074,43 +2244,65 @@ actor UsageLedgerReader {
             guard
                 isCount,
                 payload["type"] as? String == "token_count",
-                let totals = (payload["info"] as? [String: Any])?["total_token_usage"] as? [String: Any],
+                let info = payload["info"] as? [String: Any],
+                let totals = info["total_token_usage"] as? [String: Any],
                 let timestamp = root["timestamp"] as? String,
                 let slot = slot(fromISO8601: timestamp),
                 let model
             else { return }
 
-            let current = codexCounts(totals)
+            // An empty usage object must not reset the baseline and make the
+            // next cumulative reading count the same work a second time.
+            guard let current = codexCounts(totals), !current.isEmpty,
+                  let totalTokens = countField(totals["total_tokens"]).resolved else { return }
+            let last: [String: Int]?
+            if let raw = info["last_token_usage"], !(raw is NSNull) {
+                guard let usage = raw as? [String: Any], let parsed = codexCounts(usage) else { return }
+                last = parsed
+            } else {
+                last = nil
+            }
+
             // A fork's first reading is its parent's total plus its own first
             // request; only the request is the fork's.
-            if previous == nil, forked {
-                let last = ((payload["info"] as? [String: Any])?["last_token_usage"] as? [String: Any])
-                    .map(codexCounts) ?? [:]
-                previous = current.merging(last) { total, own in max(total - own, 0) }
+            var prior = previous
+            if prior == nil, forked {
+                var base: [String: Int] = [:]
+                for (key, value) in current {
+                    let (difference, overflow) = value.subtractingReportingOverflow(last?[key] ?? 0)
+                    guard !overflow else { return }
+                    base[key] = max(difference, 0)
+                }
+                prior = base
             }
-            let delta = current.reduce(into: [String: Int]()) { result, entry in
-                result[entry.key] = max(entry.value - (previous?[entry.key] ?? 0), 0)
+            var delta: [String: Int] = [:]
+            for (key, value) in current {
+                let (difference, overflow) = value.subtractingReportingOverflow(prior?[key] ?? 0)
+                guard !overflow else { return }
+                delta[key] = max(difference, 0)
             }
-            previous = current
-            guard !replaying else { return }
-
             // Codex counts cached tokens inside its input figure; the price
             // list treats them as two separate rates.
+            let (freshInput, freshOverflow) = (delta["input"] ?? 0)
+                .subtractingReportingOverflow(delta["cached"] ?? 0)
+            guard !freshOverflow else { return }
             let tally = TokenTally(
-                input: max((delta["input"] ?? 0) - (delta["cached"] ?? 0), 0),
+                input: max(freshInput, 0),
                 cacheWrite: delta["cacheWrite"] ?? 0,
                 cacheRead: delta["cached"] ?? 0,
                 output: delta["output"] ?? 0
             )
             // A reading is one request, and its own input — cached part
             // included — is how full that request's context was.
-            .request(context: int(((payload["info"] as? [String: Any])?["last_token_usage"] as? [String: Any])?["input_tokens"]))
-            guard tally.total > 0 else { return }
+            .request(context: last?["input"] ?? 0)
+            guard let tallyTotal = tally.checkedTotal else { return }
+            previous = (previous ?? [:]).merging(current) { _, new in new }
+            guard !replaying, tallyTotal > 0 else { return }
 
             // The running total this reading brought the session to: a copy
             // of it in a fork's rollout is the parent's request.
             let total = [
-                current["input"] ?? 0, current["cached"] ?? 0, current["output"] ?? 0, int(totals["total_tokens"])
+                previous?["input"] ?? 0, previous?["cached"] ?? 0, previous?["output"] ?? 0, totalTokens
             ].map(String.init).joined(separator: ":")
             // Only a fork's readings can be copies, so only a fork keeps them
             // one by one; any other session adds its readings up and keeps
@@ -2120,7 +2312,9 @@ actor UsageLedgerReader {
                 guard replies[id] == nil else { return }
                 replies[id] = ScannedReply(slot: slot, model: model, tally: tally, runningTotal: total, fromFork: true)
             } else {
-                days[slot, default: [:]][model] = (days[slot]?[model] ?? TokenTally()) + tally
+                guard let merged = TokenTally.checkedAdd(days[slot]?[model] ?? TokenTally(), tally)
+                else { scanned.partial = true; return }
+                days[slot, default: [:]][model] = merged
                 runningTotals.append(total)
             }
             lastCountSlot = slot
@@ -2143,13 +2337,24 @@ actor UsageLedgerReader {
         return scanned
     }
 
-    private func codexCounts(_ usage: [String: Any]) -> [String: Int] {
-        [
-            "input": int(usage["input_tokens"]),
-            "cached": int(usage["cached_input_tokens"]),
-            "cacheWrite": int(usage["cache_write_input_tokens"]),
-            "output": int(usage["output_tokens"])
-        ]
+    /// Missing/null fields contribute no delta and leave the last known
+    /// total alone. A present value that is not a whole, non-negative, in-range count
+    /// makes the whole reading invalid (nil).
+    private func codexCounts(_ usage: [String: Any]) -> [String: Int]? {
+        var counts: [String: Int] = [:]
+        for (name, key) in [
+            ("input", "input_tokens"),
+            ("cached", "cached_input_tokens"),
+            ("cacheWrite", "cache_write_input_tokens"),
+            ("output", "output_tokens"),
+        ] {
+            switch countField(usage[key]) {
+            case .missing: continue
+            case .value(let value): counts[name] = value
+            case .invalid: return nil
+            }
+        }
+        return counts
     }
 
     /// What the model writes in a Codex rollout, as opposed to what is
@@ -2206,8 +2411,34 @@ actor UsageLedgerReader {
         line.range(of: Data(needle.utf8)) != nil
     }
 
-    private func int(_ value: Any?) -> Int {
-        (value as? Int) ?? (value as? Double).map(Int.init) ?? (value as? NSNumber)?.intValue ?? 0
+    /// A count field from a log row, keeping missing apart from invalid.
+    /// Missing (or JSON null) resolves to zero where an optional field is
+    /// absent; a present value `AgentLogIO.count` refuses (a boolean, fraction,
+    /// negative number, numeric string that is not a whole count, or overflow)
+    /// is invalid and rejects the whole row.
+    private enum CountField {
+        case missing
+        case value(Int)
+        case invalid
+
+        var isMissing: Bool {
+            if case .missing = self { return true }
+            return false
+        }
+
+        var resolved: Int? {
+            switch self {
+            case .missing: return 0
+            case .value(let value): return value
+            case .invalid: return nil
+            }
+        }
+    }
+
+    private func countField(_ value: Any?) -> CountField {
+        guard let value, !(value is NSNull) else { return .missing }
+        guard let count = AgentLogIO.count(value) else { return .invalid }
+        return .value(count)
     }
 
     /// The quarter-hour a timestamp falls in, as a local-time key.
@@ -2296,6 +2527,9 @@ struct FileCache: Codable, Equatable {
         var replies: [String: UsageLedgerReader.ScannedReply]?
         /// `Scanned.runningTotals`; `ledger-7` is what makes it present.
         var runningTotals: [String]?
+        /// Missing in older caches, false after an overflowing bucket sum.
+        /// Reparse old live files; keep the only counts for deleted files.
+        var checkedCounts: Bool?
 
         /// A Codex rollout forked from another session (`ScannedReply.fromFork`).
         var isFork: Bool { replies?.values.contains { $0.fromFork == true } ?? false }
@@ -2304,9 +2538,16 @@ struct FileCache: Codable, Equatable {
         /// tokens. A rollout is only appended to, so of two copies of one
         /// session the one that reached further holds the other's readings.
         var reach: Reach {
-            let own = days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.total } }
-            let forked = replies?.values.reduce(0) { $0 + $1.tally.total } ?? 0
-            return Reach(readings: (runningTotals?.count ?? 0) + (replies?.count ?? 0), tokens: own + forked)
+            let own = days.values.reduce(0) { total, models in
+                models.values.reduce(total) { sum, tally in addingTokens(sum, tally.total) }
+            }
+            let forked = replies?.values.reduce(0) { sum, reply in
+                addingTokens(sum, reply.tally.total)
+            } ?? 0
+            return Reach(
+                readings: (runningTotals?.count ?? 0) + (replies?.count ?? 0),
+                tokens: addingTokens(own, forked)
+            )
         }
 
         struct Reach: Comparable {
