@@ -1,0 +1,44 @@
+{
+  "provider": "minimax",
+  "description": "大陆站向自己的主机请求并记录自己的来源",
+  "swiftTests": [
+    "MiniMaxParsingTests.sites"
+  ],
+  "input": {
+    "account": "minimax",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": "china",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.minimaxi.com/v1/token_plan/remains",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "minimax-normal.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

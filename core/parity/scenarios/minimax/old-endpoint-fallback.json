@@ -1,0 +1,64 @@
+{
+  "provider": "minimax",
+  "description": "当前路径 404 后旧路径读取未包装的计数与剩余量",
+  "swiftTests": [
+    "MiniMaxParsingTests.usageCountIsReadAsRemaining",
+    "MiniMaxParsingTests.unwrappedReplyIsStillRead"
+  ],
+  "input": {
+    "account": "minimax",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": "international",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.minimax.io/v1/token_plan/remains",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 404,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.minimax.io/v1/api/openplatform/coding_plan/remains",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "minimax-old-endpoint-unwrapped.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

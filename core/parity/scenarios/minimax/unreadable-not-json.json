@@ -1,0 +1,61 @@
+{
+  "provider": "minimax",
+  "description": "回复不是 JSON 对象时不可读",
+  "swiftTests": [],
+  "input": {
+    "account": "minimax",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": "international",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.minimax.io/v1/token_plan/remains",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "not json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.minimax.io/v1/api/openplatform/coding_plan/remains",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "not json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

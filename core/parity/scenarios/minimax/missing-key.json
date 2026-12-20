@@ -1,0 +1,22 @@
+{
+  "provider": "minimax",
+  "description": "没有密钥时不请求",
+  "swiftTests": [],
+  "input": {
+    "account": "minimax",
+    "credential": "<<EMPTY>>",
+    "serverAddress": null,
+    "site": "international",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

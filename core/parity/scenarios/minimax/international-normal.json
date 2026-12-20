@@ -1,0 +1,50 @@
+{
+  "provider": "minimax",
+  "description": "国际站正常回复给出按长度排序的窗口、套餐与积分",
+  "swiftTests": [
+    "MiniMaxParsingTests.normalReplyGivesTwoWindows",
+    "MiniMaxParsingTests.remainingPercentIsInvertedRegardlessOfType",
+    "MiniMaxParsingTests.intervalLengthIsMeasuredFromTimestamps",
+    "MiniMaxParsingTests.weeklyWindowNamesItsOwnLength",
+    "MiniMaxParsingTests.unavailableLaneDrawsNothing",
+    "MiniMaxParsingTests.planNameFromANormalReply",
+    "MiniMaxParsingTests.creditBalanceReadsAStringFigure"
+  ],
+  "input": {
+    "account": "minimax",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": "international",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.minimax.io/v1/token_plan/remains",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "minimax-normal.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
