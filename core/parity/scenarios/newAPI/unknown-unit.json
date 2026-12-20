@@ -1,0 +1,86 @@
+{
+  "provider": "newAPI",
+  "description": "未知、自定义或空白的显示类型不默认为美元，空白时回退旧布尔字段",
+  "swiftTests": ["NewAPIParsingTests.unknownUnitIsNotDollars"],
+  "input": {
+    "account": "newAPI",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-usage.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "json": { "success": true, "data": { "quota_display_type": "CUSTOM" } } } }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-usage.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "json": { "success": true, "data": { "quota_display_type": "EUR" } } } }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-usage.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "json": { "success": true } } }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-usage.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "json": { "success": true, "data": { "quota_display_type": "  ", "display_in_currency": true } } } }
+        }
+      ]
+    }
+  ]
+}

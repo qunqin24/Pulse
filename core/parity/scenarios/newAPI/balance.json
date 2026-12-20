@@ -1,0 +1,35 @@
+{
+  "provider": "newAPI",
+  "description": "余额是总额减去百分之一计的已用，站点单位决定币种",
+  "swiftTests": ["NewAPIParsingTests.remainingIsTotalLessUsage", "NewAPIParsingTests.hundredthsAreNotUnits"],
+  "input": {
+    "account": "newAPI",
+    "credential": "<<KEY>>",
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/subscription", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-subscription.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/v1/dashboard/billing/usage", "headers": { "Accept": "application/json", "Authorization": "Bearer <<KEY>>" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-usage.json" } }
+        },
+        {
+          "request": { "method": "GET", "url": "https://gateway.invalid/api/status", "headers": { "Accept": "application/json" } },
+          "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": { "fixture": "newapi-status-usd.json" } }
+        }
+      ]
+    }
+  ]
+}

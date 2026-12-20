@@ -1,0 +1,22 @@
+{
+  "provider": "newAPI",
+  "description": "缺少密钥时不发送请求",
+  "swiftTests": [],
+  "input": {
+    "account": "newAPI",
+    "credential": null,
+    "serverAddress": "<<ADDRESS>>",
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

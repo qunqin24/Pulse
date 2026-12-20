@@ -2,4 +2,5 @@
 pub mod bifrost;
 pub mod lite_llm;
 pub mod moonshot;
+pub mod new_api;
 pub mod sub2api;
