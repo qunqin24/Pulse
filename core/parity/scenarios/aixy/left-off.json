@@ -39,7 +39,113 @@
             "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.aixy-gateway.com/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "aixy",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-06-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "aixy.b_key_daily",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-21T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.29999999999999999,
+              "windowSeconds" : 86400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "aixy.b_project_monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "aixy.b_lifetime",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.125,
+              "windowSeconds" : 31536000
+            }
+          ]
+        }
+      }
     }
   ],
   "swiftTests" : [

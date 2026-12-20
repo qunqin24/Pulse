@@ -1,13 +1,121 @@
 {
-  "description": "回答体里的 500 报告为服务器错误，不改问中国站",
-  "input": {"account": "alibabaCodingPlan", "credential": "<<KEY>>", "files": {}, "home": "/home/user", "now": "2026-06-20T08:00:00.000Z", "serverAddress": null, "settings": {}, "site": null, "source": "automatic"},
-  "provider": "alibabaCodingPlan",
-  "steps": [{
-    "advance": 0,
-    "exchanges": [{
-      "request": {"method": "POST", "url": "https://modelstudio.console.alibabacloud.com/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2&currentRegionId=ap-southeast-1", "headers": {"Accept": "application/json", "Authorization": "Bearer <<KEY>>", "Content-Type": "application/json", "Origin": "https://modelstudio.console.alibabacloud.com", "Referer": "https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=coding-plan#/efm/coding_plan", "X-DashScope-API-Key": "<<KEY>>", "x-api-key": "<<KEY>>"}, "body": {"json": {"queryCodingPlanInstanceInfoRequest": {"commodityCode": "sfm_codingplan_public_intl"}}}},
-      "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"json": {"status_code": 500, "message": "Internal"}}}
-    }]
-  }],
-  "swiftTests": ["AlibabaCodingPlanTests.bodyStatus"]
+  "description" : "回答体里的 500 报告为服务器错误，不改问中国站",
+  "input" : {
+    "account" : "alibabaCodingPlan",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "alibabaCodingPlan",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "queryCodingPlanInstanceInfoRequest" : {
+                  "commodityCode" : "sfm_codingplan_public_intl"
+                }
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "Origin" : "https://modelstudio.console.alibabacloud.com",
+              "Referer" : "https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=coding-plan#/efm/coding_plan",
+              "x-api-key" : "<<KEY>>",
+              "X-DashScope-API-Key" : "<<KEY>>"
+            },
+            "method" : "POST",
+            "url" : "https://modelstudio.console.alibabacloud.com/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2&currentRegionId=ap-southeast-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "message" : "Internal",
+                "status_code" : 500
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"queryCodingPlanInstanceInfoRequest\":{\"commodityCode\":\"sfm_codingplan_public_intl\"}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "Origin" : "https://modelstudio.console.alibabacloud.com",
+              "Referer" : "https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=coding-plan#/efm/coding_plan",
+              "x-api-key" : "<<KEY>>",
+              "X-DashScope-API-Key" : "<<KEY>>"
+            },
+            "method" : "POST",
+            "url" : "https://modelstudio.console.alibabacloud.com/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2&currentRegionId=ap-southeast-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "alibabaCodingPlan",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AlibabaCodingPlanTests.bodyStatus"
+  ]
 }

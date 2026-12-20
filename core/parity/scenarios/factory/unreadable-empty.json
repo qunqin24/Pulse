@@ -1,23 +1,175 @@
 {
-  "description": "旧计费回答没有用量对象时无法读取",
-  "input": {"account": "factory", "credential": "<<KEY>>", "files": {}, "home": "/home/user", "now": "2026-06-20T08:00:00.000Z", "serverAddress": null, "settings": {}, "site": null, "source": "automatic"},
-  "provider": "factory",
-  "steps": [{
-    "advance": 0,
-    "exchanges": [
-      {
-        "request": {"method": "GET", "url": "https://api.factory.ai/api/app/auth/me", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
-        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"fixture": "factory-auth-me.json"}}
-      },
-      {
-        "request": {"method": "GET", "url": "https://api.factory.ai/api/billing/limits", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
-        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"json": {"usesTokenRateLimitsBilling": false}}}
-      },
-      {
-        "request": {"method": "GET", "url": "https://api.factory.ai/api/organization/subscription/usage?useCache=true&userId=user_123", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
-        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"text": "{}"}}
+  "description" : "旧计费回答没有用量对象时无法读取",
+  "input" : {
+    "account" : "factory",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "factory",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "factory-auth-me.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usesTokenRateLimitsBilling" : false
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/organization/subscription/usage?useCache=true&userId=user_123"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/organization/subscription/usage?useCache=true&userId=user_123"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "factory",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
       }
-    ]
-  }],
-  "swiftTests": ["FactoryTests.unreadable"]
+    }
+  ],
+  "swiftTests" : [
+    "FactoryTests.unreadable"
+  ]
 }

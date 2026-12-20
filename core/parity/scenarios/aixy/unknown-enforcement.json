@@ -32,26 +32,26 @@
           "response" : {
             "body" : {
               "json" : {
-                "object" : "key.usage",
-                "currency" : "USD",
-                "key" : {
-                  "id" : "k"
-                },
                 "budgets" : [
                   {
-                    "id" : "b_soft",
-                    "interval" : "daily",
-                    "enforcement" : "soft",
-                    "limit_usd" : 10,
                     "applies_to" : [
                       {
                         "api_key_id" : "k"
                       }
                     ],
+                    "enforcement" : "soft",
+                    "id" : "b_soft",
+                    "interval" : "daily",
+                    "limit_usd" : 10,
                     "spend_status" : "available",
                     "spend_usd" : 5
                   }
-                ]
+                ],
+                "currency" : "USD",
+                "key" : {
+                  "id" : "k"
+                },
+                "object" : "key.usage"
               }
             },
             "headers" : {
@@ -60,7 +60,58 @@
             "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.aixy-gateway.com/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "aixy",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
   ],
   "swiftTests" : [

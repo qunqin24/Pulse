@@ -1,23 +1,200 @@
 {
-  "description": "没有套餐名称时用首字母大写的等级，没有用户标识时不带该参数",
-  "input": {"account": "factory", "credential": "<<KEY>>", "files": {}, "home": "/home/user", "now": "2026-06-20T08:00:00.000Z", "serverAddress": null, "settings": {}, "site": null, "source": "automatic"},
-  "provider": "factory",
-  "steps": [{
-    "advance": 0,
-    "exchanges": [
-      {
-        "request": {"method": "GET", "url": "https://api.factory.ai/api/app/auth/me", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
-        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"text": "{\"organization\":{\"subscription\":{\"factoryTier\":\"enterprise\"}}}"}}
-      },
-      {
-        "request": {"method": "GET", "url": "https://api.factory.ai/api/billing/limits", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
-        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"json": {"usesTokenRateLimitsBilling": false}}}
-      },
-      {
-        "request": {"method": "GET", "url": "https://api.factory.ai/api/organization/subscription/usage?useCache=true", "headers": {"Authorization": "Bearer <<KEY>>", "Accept": "application/json", "x-factory-client": "web-app", "Origin": "https://app.factory.ai", "Referer": "https://app.factory.ai/"}},
-        "response": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": {"json": {"usage": {"endDate": 1702592000000, "standard": {"usedRatio": 0.5}}}}}
+  "description" : "没有套餐名称时用首字母大写的等级，没有用户标识时不带该参数",
+  "input" : {
+    "account" : "factory",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "factory",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"organization\":{\"subscription\":{\"factoryTier\":\"enterprise\"}}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usesTokenRateLimitsBilling" : false
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/organization/subscription/usage?useCache=true"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usage" : {
+                  "endDate" : 1702592000000,
+                  "standard" : {
+                    "usedRatio" : 0.5
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/organization/subscription/usage?useCache=true"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "factory",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-06-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Enterprise",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "factory.standard",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2023-12-14T22:13:20.000Z",
+              "scope" : "Standard",
+              "usedFraction" : 0.5,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
       }
-    ]
-  }],
-  "swiftTests": ["FactoryTests.tier", "FactoryTests.noStart"]
+    }
+  ],
+  "swiftTests" : [
+    "FactoryTests.tier",
+    "FactoryTests.noStart"
+  ]
 }

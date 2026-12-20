@@ -311,7 +311,10 @@ fn limits_reading(
     }
     let balance = extra_usage(&reply);
     if windows.is_empty() && balance.is_none() {
-        return None;
+        return Some(ProviderUsage::unavailable(
+            account,
+            Unavailability::NoLimitsReported,
+        ));
     }
     let mut usage = ProviderUsage::new(account, State::Live, Some(now));
     usage.windows = windows;
@@ -630,7 +633,13 @@ mod tests {
     #[test]
     fn no_figures() {
         let json = r#"{"usesTokenRateLimitsBilling":true,"limits":{"standard":{"fiveHour":{"usedPercent":-5,"secondsRemaining":60},"weekly":{"secondsRemaining":60}}}}"#;
-        assert!(limits_reading(json.as_bytes(), None, account_key(), fixture_now()).is_none());
+        let usage = limits_reading(json.as_bytes(), None, account_key(), fixture_now()).unwrap();
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::NoLimitsReported
+            }
+        );
     }
 
     // FactoryTests.allowances
