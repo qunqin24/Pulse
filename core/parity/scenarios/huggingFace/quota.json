@@ -1,0 +1,44 @@
+{
+  "provider": "huggingFace",
+  "description": "ZeroGPU 配额读取剩余与重置时间",
+  "swiftTests": [
+    "HuggingFaceTests.quota"
+  ],
+  "input": {
+    "account": "huggingFace",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://huggingface.co/api/spaces/zero-gpu/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "hugging-face-zero-gpu-quota.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

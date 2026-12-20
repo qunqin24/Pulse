@@ -1,0 +1,24 @@
+{
+  "provider": "huggingFace",
+  "description": "没有粘贴令牌时不请求",
+  "swiftTests": [
+    "HuggingFaceTests.missing"
+  ],
+  "input": {
+    "account": "huggingFace",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

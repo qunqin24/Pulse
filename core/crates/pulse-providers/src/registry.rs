@@ -3,6 +3,7 @@ use pulse_model::ProviderId;
 
 pub static ALL: &[&dyn UsageProvider] = &[
     &providers::glm_coding::GlmCoding,
+    &providers::hugging_face::HuggingFace,
     &providers::lite_llm::LiteLLM,
     &providers::minimax::MiniMax,
     &providers::moonshot::Moonshot,
