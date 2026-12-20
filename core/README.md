@@ -11,3 +11,8 @@ use `gh workflow run ci.yml --ref <branch> -f core_only=true` to run just the co
 and the local day function explicitly. Serialize dates at UTC millisecond precision.
 Keep formatted balance text in the shell: `hasBalance` preserves the presence of
 Swift's display value, independently of the optional numeric amounts.
+
+`pulse-platform` defines the eight capabilities and offline implementations.
+Create one `MemoryMemo` per scenario. Always call `finish()` on both replay
+tapes after a fetch, even on a failed reading. A mismatch is sticky and is
+reported by position and field only; never print a request or response.

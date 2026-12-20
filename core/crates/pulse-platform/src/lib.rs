@@ -1,0 +1,105 @@
+//! Platform capabilities. Replay has no dependency on a live network or filesystem.
+use async_trait::async_trait;
+use pulse_model::{Instant, Unavailability};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
+pub mod replay;
+
+pub type Headers = BTreeMap<String, String>;
+// Never derive Debug for requests, responses, command lines or secret storage.
+#[derive(Clone)]
+pub struct Request {
+    pub method: String,
+    pub url: String,
+    pub headers: Headers,
+    pub body: Option<Vec<u8>>,
+    pub timeout: Duration,
+}
+impl Request {
+    pub fn get(url: impl Into<String>) -> Self {
+        Self {
+            method: "GET".into(),
+            url: url.into(),
+            headers: Headers::new(),
+            body: None,
+            timeout: Duration::from_secs(15),
+        }
+    }
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+    }
+}
+pub struct Response {
+    pub status: u16,
+    pub headers: Headers,
+    pub body: Vec<u8>,
+}
+#[async_trait]
+pub trait Http: Send + Sync {
+    /// A single exchange; no redirect or cookie handling.
+    async fn send(&self, request: Request) -> Result<Response, Unavailability>;
+}
+#[async_trait]
+pub trait Clock: Send + Sync {
+    fn now(&self) -> Instant;
+    async fn sleep(&self, delay: Duration);
+}
+pub trait Files: Send + Sync {
+    fn read(&self, path: &Path) -> Option<Vec<u8>>;
+    fn list(&self, path: &Path) -> Vec<PathBuf>;
+    fn exists(&self, path: &Path) -> bool;
+    fn modified(&self, path: &Path) -> Option<Instant>;
+}
+pub trait Paths: Send + Sync {
+    fn home(&self) -> &Path;
+    fn pulse_data(&self) -> &Path;
+    fn config(&self, tool: &str) -> Option<&Path>;
+}
+#[derive(Clone, PartialEq, Eq)]
+pub struct Command {
+    pub command: String,
+    pub arguments: Vec<String>,
+    pub stdin: Option<Vec<u8>>,
+}
+pub struct Output {
+    pub exit_code: i32,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub enum ProcessError {
+    Missing,
+    TimedOut,
+    Failed,
+}
+#[async_trait]
+pub trait Processes: Send + Sync {
+    fn find(&self, command: &str) -> Option<PathBuf>;
+    async fn run(&self, command: Command, timeout: Duration) -> Result<Output, ProcessError>;
+}
+pub trait SecretStore: Send + Sync {
+    fn get(&self, key: &str) -> Option<Vec<u8>>;
+    fn set(&self, key: &str, value: Option<Vec<u8>>);
+}
+pub trait Notifier: Send + Sync {
+    fn notify(&self, event: &str);
+}
+pub trait LaunchMemo: Send + Sync {
+    fn get(&self, key: &str) -> Option<String>;
+    fn set(&self, key: &str, value: Option<String>);
+}
+pub struct Env {
+    pub http: Arc<dyn Http>,
+    pub clock: Arc<dyn Clock>,
+    pub files: Arc<dyn Files>,
+    pub paths: Arc<dyn Paths>,
+    pub processes: Arc<dyn Processes>,
+    pub memo: Arc<dyn LaunchMemo>,
+}
