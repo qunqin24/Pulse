@@ -1,0 +1,22 @@
+{
+  "provider": "codebuff",
+  "description": "没有密钥时不发送请求",
+  "swiftTests": ["CodebuffTests.missing"],
+  "input": {
+    "account": "codebuff",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "provider": "codebuff",
+  "description": "仅用粘贴的密钥读取积分额度，不请求订阅",
+  "swiftTests": ["CodebuffTests.credits"],
+  "input": {
+    "account": "codebuff",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://www.codebuff.com/api/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "body": { "text": "{\"fingerprintId\":\"pulse-usage\"}" }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "fixture": "codebuff-usage.json" }
+          }
+        }
+      ]
+    }
+  ]
+}

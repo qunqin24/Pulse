@@ -1,0 +1,62 @@
+{
+  "provider": "codebuff",
+  "description": "没有任何读数或负数时报告没有额度",
+  "swiftTests": ["CodebuffTests.nothing"],
+  "input": {
+    "account": "codebuff",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "apiKey",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://www.codebuff.com/api/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "body": { "text": "{\"fingerprintId\":\"pulse-usage\"}" }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": {} }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://www.codebuff.com/api/v1/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "body": { "text": "{\"fingerprintId\":\"pulse-usage\"}" }
+          },
+          "response": {
+            "status": 200,
+            "headers": { "Content-Type": "application/json" },
+            "body": { "json": { "usage": -1, "quota": -5, "remainingBalance": -2 } }
+          }
+        }
+      ]
+    }
+  ]
+}
