@@ -53,6 +53,13 @@ struct UsageStoreSchedulingTests {
     /// has been asked, and may wait on a `Gate` to hold a pass in flight.
     final class FakeServices: UsageServiceFactory {
         let asks = Asks()
+        var loadedKeys: [Provider] = []
+        var warmed: [Provider] = []
+        var cleared: [Provider] = []
+        func prepareConsole(for provider: Provider) { warmed.append(provider) }
+        func clearConsoleFlag(for provider: Provider) { cleared.append(provider) }
+        var credits: () async -> CodexResetCreditsReading = { .init(summary: .unreported, expiring: nil) }
+        func codexResetCredits() async -> CodexResetCreditsReading { await credits() }
         private let answer: @Sendable (AccountKey, Int) async -> ProviderUsage
 
         init(answer: @escaping @Sendable (AccountKey, Int) async -> ProviderUsage = { account, _ in
@@ -61,7 +68,10 @@ struct UsageStoreSchedulingTests {
             self.answer = answer
         }
 
-        func storedKey(for provider: Provider) -> String? { nil }
+        func storedKey(for provider: Provider) -> String? {
+            loadedKeys.append(provider)
+            return nil
+        }
 
         func fetch(for account: AccountKey, key: String?) -> UsageFetch {
             let asks = asks, answer = answer
@@ -198,6 +208,451 @@ struct UsageStoreSchedulingTests {
         await until("the added account") { services.asks.accounts.contains(extra.key) }
         await until("the pass") { !store.isRefreshing }
         #expect(store.usage(for: extra.key).state == .live)
+    }
+
+    @Test("Switching accounts off during a pass drops replies and skips waiting accounts and programs")
+    func disabledDuringPass() async {
+        let (defaults, cleanup) = TestDefaults.make("disabledDuringPass")
+        defer { cleanup() }
+        let gate = Gate()
+        let extra = ExtraAccount(provider: .claudeCode, slot: "second", label: "Second")
+        let folder = FileManager.default.temporaryDirectory
+        let program = PulseExtension(id: "fake", name: "Fake", directory: folder,
+                                     executable: folder.appending(path: "unused"), timeout: 5)
+        let settings = AppSettings(isPanelVisible: false,
+                                   enabledAccounts: [Self.kiro.id, Self.cursor.id, extra.id, program.account.id],
+                                   extraAccounts: [extra], defaults: defaults)
+        settings.extensions = [program]
+        let file = folder.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = UsageCache(file: file)
+        let services = FakeServices { account, _ in
+            await gate.wait()
+            return Self.reading(account, used: 0.3)
+        }
+        let store = UsageStore(settings: settings, services: services, cache: cache)
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh()
+        await until("the primaries") { services.asks.all.count == 2 }
+        settings.enabledAccounts = [Self.kiro.id]
+        await gate.open()
+        await until("the queued pass") { !store.isRefreshing }
+        #expect(services.asks.accounts == [Self.kiro, Self.cursor])
+        #expect(Set(store.diagnostics.keys) == [Self.kiro.id])
+        for account in [Self.cursor, extra.key, program.account] {
+            #expect(await cache.lastReading(for: account) == nil)
+        }
+    }
+
+    @Test("Switching off and back on disowns the old reply even if the replacement fails",
+          arguments: [true, false])
+    func disabledThenEnabled(fullPass: Bool) async {
+        let (defaults, cleanup) = TestDefaults.make("reenabled")
+        defer { cleanup() }
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [Self.kiro.id, Self.cursor.id],
+                                   defaults: defaults)
+        let gate = Gate()
+        let services = FakeServices { account, count in
+            if count == 1 {
+                await gate.wait()
+                return Self.reading(account, used: 0.8)
+            }
+            return .unavailable(account, reason: .unreachable)
+        }
+        let file = FileManager.default.temporaryDirectory.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        if fullPass { store.refresh() } else { store.refresh(Self.kiro) }
+        await until("original request") { services.asks.accounts.contains(Self.kiro) }
+        settings.setEnabled(false, for: Self.kiro)
+        #expect(!settings.isEnabled(Self.kiro))
+        settings.setEnabled(true, for: Self.kiro)
+        await gate.open()
+        await until("new pass") { !store.isRefreshing }
+        #expect(services.asks.all.filter { $0 == Self.kiro }.count == 2)
+        #expect(store.usage(for: Self.kiro).state == .unavailable(.unreachable))
+    }
+
+    @Test("A Codex credit reply from before disable cannot fill the card after re-enabling")
+    func disabledCodexCredits() async {
+        let (defaults, cleanup) = TestDefaults.make("codexCredits")
+        defer { cleanup() }
+        let account = AccountKey(.codex)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [account.id, Self.kiro.id], defaults: defaults)
+        settings.setCardPart(.resetCredits, shown: true, for: account)
+        let old = Gate(), replacement = Gate()
+        let services = FakeServices()
+        var started = 0
+        var finished = 0
+        services.credits = {
+            started += 1
+            let number = started
+            await (number == 1 ? old : replacement).wait()
+            finished += 1
+            return .init(summary: .available(count: number, nextExpiry: nil), expiring: [])
+        }
+        let file = FileManager.default.temporaryDirectory.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refreshCodexResetCredits()
+        await until("first credit request") { started == 1 }
+        settings.setEnabled(false, for: account)
+        settings.setEnabled(true, for: account)
+        await old.open()
+        await until("old credit reply") { finished == 1 }
+        #expect(store.codexResetCredits == nil)
+        await replacement.open()
+        await until("new credit reply") { store.codexResetCredits != nil && !store.isRefreshing }
+        #expect(store.codexResetCredits == .available(count: 2, nextExpiry: nil))
+    }
+
+    @Test("A failed fetch may reuse the same login's figures but never a previous route's")
+    func sourceSwitch() async {
+        let (defaults, cleanup) = TestDefaults.make("sourceSwitch")
+        defer { cleanup() }
+        let account = AccountKey(.grokBot)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [account.id], defaults: defaults)
+        settings.setSource(.pulseSignIn, for: account)
+        let file = FileManager.default.temporaryDirectory.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let services = FakeServices { account, count in
+            count == 1 ? Self.reading(account, used: 0.31) : .unavailable(account, reason: .unreachable)
+        }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh()
+        await until("first login") { !store.isRefreshing }
+        store.refresh()
+        await until("same login offline") { !store.isRefreshing }
+        #expect(store.usage(for: account).state == .stale)
+        settings.setSource(.savedLogin, for: account)
+        #expect(store.usage(for: account).windows.isEmpty)
+        #expect(store.diagnostics[account.id] == nil)
+        await until("new login offline") { services.asks.all.count >= 3 && !store.isRefreshing }
+        #expect(store.usage(for: account).state == .unavailable(.unreachable))
+        #expect(await UsageCache(file: file).lastReading(for: account) == nil)
+    }
+
+    @Test("Two gateway moves during a refresh discard the old peak and preserve the other slot")
+    func gatewaySwitch() async {
+        let (defaults, cleanup) = TestDefaults.make("gatewaySwitch")
+        defer { cleanup() }
+        let primary = AccountKey(.newAPI)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [primary.id], defaults: defaults)
+        let moved = settings.addAccount(.newAPI, label: "Test")
+        settings.setServerAddress("https://first.example", for: moved)
+        let gate = Gate()
+        let services = FakeServices { account, count in
+            if count == 2, account == moved { await gate.wait() }
+            var response = Self.reading(account, used: 0)
+            response.windows = []
+            let amount: Double = count == 1 ? 100 : count == 2 ? 80 : 25
+            response.creditRemaining = .init(amount: amount, currency: "USD")
+            return response
+        }
+        let file = FileManager.default.temporaryDirectory.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh()
+        await until("first gateway") { !store.isRefreshing }
+        #expect(store.usage(for: moved).windows.first?.balanceDenominator?.amount == 100)
+        store.refresh()
+        await until("old gateway in flight") { services.asks.all.filter { $0 == moved }.count == 2 }
+        settings.setServerAddress("https://second.example", for: moved)
+        settings.setServerAddress("https://third.example", for: moved)
+        #expect(store.loginRevision(for: moved) == 2)
+        #expect(store.loginRevision(for: primary) == 0)
+        #expect(store.diagnostics[moved.id] == nil)
+        await gate.open()
+        await until("final gateway") { !store.isRefreshing }
+        #expect(services.asks.all.filter { $0 == moved }.count == 3)
+        #expect(services.asks.all.filter { $0 == primary }.count == 2)
+        #expect(store.usage(for: moved).windows.first?.balanceDenominator?.amount == 25)
+        #expect(store.usage(for: primary).windows.first?.balanceDenominator?.amount == 100)
+        #expect(await UsageCache(file: file).lastReading(for: moved)?.creditRemaining?.amount == 25)
+    }
+
+    @Test("A console edit preserves a key's balance peak but clears a console's own peak",
+          arguments: [UsageRoute.endpoint, .webSession])
+    func consoleBalanceChange(route: UsageRoute) async throws {
+        let (defaults, cleanup) = TestDefaults.make("consoleBalanceChange")
+        defer { cleanup() }
+        let account = AccountKey(.deepSeek)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [account.id], defaults: defaults)
+        settings.setBalanceBasis(.sinceTopUp, for: account)
+        let services = FakeServices { account, count in
+            let amount: Double = count == 1 ? 100 : 40
+            return ProviderUsage(account: account, windows: [], observedAt: Date(), state: .live, plan: nil,
+                                 creditBalance: "\(amount)", creditRemaining: .init(amount: amount, currency: "CNY"),
+                                 origin: count == 1 ? route : .endpoint)
+        }
+        let file = URL.temporaryDirectory.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        store.refresh()
+        await until("initial balance") { !store.isRefreshing }
+        #expect(store.usage(for: account).origin == route)
+        #expect(await UsageCache(file: file).lastReading(for: account)?.origin == route)
+        store.consoleSessionChanged(for: account)
+        #expect(store.loginRevision(for: account) == 1)
+        await until("console changed") { !store.isRefreshing }
+        let window = try #require(store.usage(for: account).windows.first)
+        #expect(window.balanceDenominator?.amount == (route == .endpoint ? 100 : 40))
+        #expect(window.usedFraction == (route == .endpoint ? 0.6 : 0))
+    }
+
+    @Test("Changing the auxiliary console keeps Go's key history and warnings until the new console answers")
+    func consoleFallbackAfterEdit() async throws {
+        let (defaults, cleanup) = TestDefaults.make("consoleFallbackAfterEdit")
+        defer { cleanup() }
+        let account = AccountKey(.openCodeGo)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [account.id], defaults: defaults)
+        let folder = URL.temporaryDirectory.appending(path: "pulse-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let memoryFile = folder.appending(path: "alerts.json")
+        var seeded = AlertMemory()
+        seeded.accounts[account.id] = .init(windows: ["five-hour": .init(announced: 80)])
+        try JSONEncoder().encode(seeded).write(to: memoryFile)
+        let alerts = UsageAlerts(settings: settings, file: memoryFile, outageFile: folder.appending(path: "outages.json"),
+                                 reminderFile: folder.appending(path: "reminders.json"))
+        let services = FakeServices { account, count in
+            if count == 2 { return .unavailable(account, reason: .unreachable) }
+            var reading = Self.reading(account, used: count == 1 ? 0.8 : 0.2)
+            // Like the real service, only the console sets an explicit origin.
+            if count == 3 { reading.origin = .webSession }
+            return reading
+        }
+        let cache = UsageCache(file: folder.appending(path: "readings.json"))
+        let store = UsageStore(settings: settings, alerts: alerts, services: services, cache: cache)
+        defer { store.stop() }
+        store.refresh()
+        await until("key quota") { !store.isRefreshing }
+        let window = try #require(store.usage(for: account).windows.first)
+        func history() -> [Double] {
+            store.quotaHistory.series(for: account, window: window, span: .week).points.map(\.usedFraction)
+        }
+        store.consoleSessionChanged(for: account)
+        await until("failed refresh after edit") { !store.isRefreshing }
+        #expect(store.loginRevision(for: account) == 1)
+        #expect(store.usage(for: account).origin == .endpoint)
+        #expect(alerts.memory == seeded)
+        #expect(history() == [0.8])
+        store.refresh()
+        await until("console quota") { !store.isRefreshing }
+        #expect(store.usage(for: account).origin == .webSession)
+        #expect(await cache.lastReading(for: account)?.origin == .webSession)
+        #expect(alerts.memory.accounts[account.id] == nil)
+        #expect(history() == [0.2])
+    }
+
+    @Test("Before a live reply only a pinned key can keep the old endpoint cache across console replacement",
+          arguments: [UsageSource.apiKey, .automatic, .browserSession])
+    func consoleEditBeforeFirstReply(source: UsageSource) async throws {
+        let (defaults, cleanup) = TestDefaults.make("consoleEditBeforeFirstReply")
+        defer { cleanup() }
+        let account = AccountKey(.openCodeGo)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [account.id], defaults: defaults)
+        settings.setSource(source, for: account)
+        let file = URL.temporaryDirectory.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = UsageCache(file: file)
+        _ = await cache.reconciled(Self.reading(account, used: 0.3))
+        #expect(await cache.lastReading(for: account)?.origin == .endpoint)
+        let gate = Gate()
+        let services = FakeServices { account, count in
+            if count == 1 {
+                await gate.wait()
+                return Self.reading(account, used: 0.9)
+            }
+            return .unavailable(account, reason: .unreachable)
+        }
+        let store = UsageStore(settings: settings, services: services, cache: cache)
+        defer { store.stop() }
+        store.refresh()
+        await until("old request") { services.asks.all == [account] }
+        store.consoleSessionChanged(for: account)
+        await gate.open()
+        await until("new request") { !store.isRefreshing }
+        #expect(services.asks.all == [account, account])
+        let expected: Double? = source == .apiKey ? 0.3 : nil
+        #expect(store.usage(for: account).windows.first?.usedFraction == expected)
+        #expect(await UsageCache(file: file).lastReading(for: account)?.windows.first?.usedFraction == expected)
+    }
+
+    @Test("A queued timer covers other accounts without rerunning the edited gateway or extension")
+    func timerBehindSettings() async {
+        let (defaults, cleanup) = TestDefaults.make("timerBehindSettings")
+        defer { cleanup() }
+        let folder = URL.temporaryDirectory
+        let program = PulseExtension(id: "sample", name: "Sample", directory: folder,
+                                     executable: folder.appending(path: "unused"), timeout: 5)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [Self.kiro.id, program.account.id],
+                                   defaults: defaults)
+        settings.extensions = [program]
+        let gateway = settings.addAccount(.newAPI, label: "Gateway")
+        let gate = Gate()
+        let services = FakeServices { account, _ in
+            await gate.wait()
+            return Self.reading(account, used: 0.1)
+        }
+        let file = folder.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh(program.account)
+        await until("in-flight extension") { services.asks.all == [program.account] }
+        store.refresh(dueOnly: true)
+        settings.setBalanceBudget(20, for: gateway)
+        settings.setBalanceBudget(30, for: program.account)
+        await gate.open()
+        await until("settings and timer drained") { !store.isRefreshing }
+        #expect(services.asks.all.filter { $0 == gateway }.count == 1)
+        #expect(services.asks.all.filter { $0 == program.account }.count == 2)
+        #expect(services.asks.all.filter { $0 == Self.kiro }.count == 1)
+        store.refresh(dueOnly: true)
+        await until("next independent tick") { !store.isRefreshing }
+        #expect(services.asks.all.filter { $0 == gateway }.count == 2)
+        #expect(services.asks.all.filter { $0 == program.account }.count == 3)
+        #expect(services.asks.all.filter { $0 == Self.kiro }.count == 1)
+    }
+
+    @Test("Visibility, pins and cadence issue no requests; enabling and saving touch only the chosen account")
+    func scopedChanges() async {
+        let (defaults, cleanup) = TestDefaults.make("scopedChanges")
+        defer { cleanup() }
+        let deep = AccountKey(.deepSeek), go = AccountKey(.openCodeGo)
+        let settings = AppSettings(enabledAccounts: [deep.id, Self.kiro.id], defaults: defaults)
+        let services = FakeServices()
+        let file = FileManager.default.temporaryDirectory.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, activity: AgentActivityMonitor(readStates: { _ in [:] }),
+                               services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        settings.setPinnedWindow("weekly", for: Self.kiro)
+        settings.isPanelVisible = false
+        settings.refreshInterval = .fiveMinutes
+        settings.isPanelVisible = true
+        #expect(store.currentInterval == 300)
+        #expect(!store.isRefreshing)
+        #expect(services.warmed.isEmpty)
+        #expect(services.loadedKeys.isEmpty)
+        settings.setEnabled(true, for: go)
+        await until("new account") { !store.isRefreshing }
+        #expect(services.asks.all == [go])
+        #expect(services.warmed == [.openCodeGo])
+        settings.setEnabled(false, for: go)
+        settings.setBalanceBudget(56, for: go)
+        #expect(services.cleared == [.openCodeGo])
+        #expect(!store.isRefreshing)
+        store.loadAPIKeys(for: deep)
+        #expect(services.warmed == [.openCodeGo, .deepSeek])
+        #expect(services.loadedKeys == [.openCodeGo, .deepSeek])
+        #expect(services.asks.all == [go])
+    }
+
+    @Test("Removing the last extension fences its response even when the same manifest reappears")
+    func onlyExtensionRemoved() async {
+        let (defaults, cleanup) = TestDefaults.make("onlyExtension")
+        defer { cleanup() }
+        let folder = FileManager.default.temporaryDirectory
+        let program = PulseExtension(id: "example", name: "Sample", directory: folder,
+                                     executable: folder.appending(path: "unused"), timeout: 5)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [program.account.id], defaults: defaults)
+        let scan = ExtensionCatalog.Scan(extensions: [program])
+        settings.apply(scan)
+        let gate = Gate()
+        let services = FakeServices { account, count in
+            if count == 1 {
+                await gate.wait()
+                return Self.reading(account, used: 0.9)
+            }
+            return .unavailable(account, reason: .unreachable)
+        }
+        let file = folder.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh()
+        await until("extension launched") { services.asks.all == [program.account] }
+        settings.apply(ExtensionCatalog.Scan())
+        #expect(settings.needsProviderSelection)
+        settings.apply(scan)
+        await gate.open()
+        await until("fresh extension") { !store.isRefreshing }
+        #expect(services.asks.all == [program.account, program.account])
+        #expect(store.usage(for: program.account).state == .unavailable(.unreachable))
+    }
+
+    @Test("Queued edits coalesce and leave unrelated primaries, extra accounts and extensions alone")
+    func queuedSettingsChanges() async {
+        let (defaults, cleanup) = TestDefaults.make("queuedEdits")
+        defer { cleanup() }
+        let deep = AccountKey(.deepSeek)
+        let extra = ExtraAccount(provider: .codex, slot: "other", label: "Other")
+        let folder = FileManager.default.temporaryDirectory
+        let program = PulseExtension(id: "example", name: "Sample", directory: folder,
+                                     executable: folder.appending(path: "unused"), timeout: 5)
+        let settings = AppSettings(isPanelVisible: false,
+                                   enabledAccounts: [Self.kiro.id, Self.cursor.id, deep.id, extra.id, program.account.id],
+                                   extraAccounts: [extra], defaults: defaults)
+        settings.extensions = [program]
+        let gate = Gate()
+        let services = FakeServices { account, _ in
+            await gate.wait()
+            return Self.reading(account, used: 0.1)
+        }
+        let file = folder.appending(path: "pulse-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh(Self.kiro)
+        await until("blocked click") { services.asks.all == [Self.kiro] }
+        settings.setBalanceBudget(50, for: deep)
+        settings.setBalanceBudget(60, for: deep)
+        settings.setLowBalanceAlert(5, for: deep)
+        settings.setLowBalanceAlert(5, for: Self.cursor)
+        settings.setEnabled(false, for: Self.cursor)
+        await gate.open()
+        await until("coalesced edits") { !store.isRefreshing }
+        #expect(services.asks.all == [Self.kiro, deep])
+    }
+
+    @Test("A timer tick queued behind a ring click still checks which primaries are due")
+    func queuedTimer() async {
+        let services = FakeServices()
+        let store = makeStore(services)
+        defer { store.stop() }
+        store.refresh()
+        await until("first pass") { !store.isRefreshing }
+        store.refresh(Self.kiro)
+        store.refresh(dueOnly: true)
+        await until("queued timer") { !store.isRefreshing }
+        #expect(Array(services.asks.all.dropFirst(2)) == [Self.kiro])
+    }
+
+    @Test("A first ring click covers only its own primary when the timer fires during the request")
+    func queuedTimerDuringFirstClick() async {
+        let services = FakeServices()
+        let store = makeStore(services)
+        defer { store.stop() }
+        store.refresh(Self.kiro)
+        store.refresh(dueOnly: true)
+        await until("queued timer after first click") { !store.isRefreshing }
+        #expect(services.asks.all == [Self.kiro, Self.cursor])
     }
 
     @Test("Replacing an extra login discards old samples and a late reply from either refresh path",

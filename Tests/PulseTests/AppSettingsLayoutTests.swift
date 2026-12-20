@@ -3,10 +3,7 @@ import Testing
 @testable import Pulse
 
 /// A setting that only changes how the panel is drawn must not ask the usage
-/// loop to do anything. `AppDelegate` answers `onChange` by re-placing the panel
-/// **and** refreshing every provider (`UsageStore.settingsChanged`), so a size,
-/// spacing or glass change routed there cost a request per provider for figures
-/// that had not moved. Layout settings go through `onLayoutChange`, which
+/// loop to do anything. Layout settings go through `onLayoutChange`, which
 /// `AppDelegate` answers by re-placing the panel and nothing else.
 ///
 /// The tests stop at `AppSettings`: which callback a setting fires is the whole
@@ -29,7 +26,7 @@ struct AppSettingsLayoutTests {
         let (defaults, cleanup) = AppSettingsPersistenceTests.isolatedDefaults()
         let settings = AppSettings(defaults: defaults)
         let counter = Counter()
-        settings.onChange = { counter.calls.change += 1 }
+        settings.onChange = { _ in counter.calls.change += 1 }
         settings.onLayoutChange = { counter.calls.layout += 1 }
         return (settings, counter, cleanup)
     }
@@ -100,13 +97,23 @@ struct AppSettingsLayoutTests {
         #expect(defaults.string(forKey: "settings.railSpacing") == "compact")
     }
 
-    @Test("Settings that change what is fetched still refresh every provider")
+    @Test("Visibility re-places the panel and cadence only updates the schedule")
+    func scheduleChanges() {
+        let (settings, counter, cleanup) = counted()
+        defer { cleanup() }
+        var changes = [AppSettings.UsageChange]()
+        settings.onChange = { changes.append($0) }
+        settings.isPanelVisible = false
+        settings.refreshInterval = .fiveMinutes
+        #expect(counter.calls.layout == 1)
+        #expect(changes == [.schedule, .schedule])
+    }
+
+    @Test("Settings that change what is fetched still reach the usage loop")
     func dataSettingsStillRefresh() {
         let changes: [(name: String, change: (AppSettings) -> Void)] = [
-            ("isPanelVisible", { $0.isPanelVisible = false }),
             ("enabledAccounts", { $0.enabledAccounts = ["codex"] }),
             ("sources", { $0.setSource(.endpoint, for: AccountKey(.codex)) }),
-            ("refreshInterval", { $0.refreshInterval = .fiveMinutes }),
             ("qoderSite", { $0.qoderSite = .china }),
             ("stepFunSite", { $0.stepFunSite = .international }),
             ("profileSites", { $0.profileSites = ["helmcode": "nanBuilders"] }),
@@ -114,7 +121,6 @@ struct AppSettingsLayoutTests {
             ("serverAddresses", { $0.setServerAddress("https://example.test", for: AccountKey(.sub2api)) }),
             ("balanceBases", { $0.setBalanceBasis(.budget, for: AccountKey(.newAPI)) }),
             ("splitAccounts", { $0.setSplit(true, for: AccountKey(.antigravity)) }),
-            ("pinnedWindows", { $0.setPinnedWindow("weekly", for: AccountKey(.codex)) }),
             ("addAccount", { $0.addAccount(.claudeCode, label: "Work", slot: "work") })
         ]
         for (name, change) in changes {
@@ -135,6 +141,7 @@ struct AppSettingsLayoutTests {
 
         settings.glassTransparency = 0.1
         settings.showsRemaining = true
+        settings.setPinnedWindow("weekly", for: AccountKey(.codex))
         settings.warningThreshold = .ninety
         settings.dockShowsAlertColor = false
         settings.animatesRingActivity = false

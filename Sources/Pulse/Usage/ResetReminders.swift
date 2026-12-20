@@ -119,6 +119,7 @@ enum ResetReminderRule {
 /// the switch), as launch does.
 struct HeldResetCredits: Sendable {
     private var answers: [String: (credits: [CodexResetCredit], readAt: Date)] = [:]
+    var isEmpty: Bool { answers.isEmpty }
     /// Since when the reminder has been on, or nil while it is off.
     private(set) var onSince: Date?
     private var isOn = false
@@ -126,6 +127,13 @@ struct HeldResetCredits: Sendable {
     /// Nil — no answer, or no reset-credit block — keeps the previous answer.
     mutating func record(_ credits: [CodexResetCredit]?, for account: AccountKey, at readAt: Date) {
         if let credits { answers[account.id] = (credits, readAt) }
+    }
+
+    /// Drops the last credit answer for `account` when its identity changes
+    /// or it is removed, leaving every other account's answer and the
+    /// switch's `onSince` alone. The next answer for the account is judged.
+    mutating func forget(_ account: AccountKey) {
+        answers[account.id] = nil
     }
 
     /// Called with the switch as it stands whenever anything is recorded or
@@ -174,6 +182,14 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         said = (try? container.decodeIfPresent([String: Said].self, forKey: .said)) ?? [:]
+    }
+
+    /// Drops every stage already said about `account`'s weekly reset and
+    /// reset credits, leaving every other account's records in place.
+    mutating func forget(_ account: AccountKey) {
+        said = said.filter { key, _ in
+            !key.hasPrefix("weekly|\(account.id)|") && !key.hasPrefix("credit|\(account.id)|")
+        }
     }
 
     /// What is due now among `deadlines`, and the record of having said it.

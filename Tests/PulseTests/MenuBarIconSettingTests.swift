@@ -8,16 +8,15 @@ struct MenuBarIconSettingTests {
     @Test("The icon remains visible by default and uses a dedicated callback")
     @MainActor
     func defaultAndCallback() {
-        let key = "settings.hidesMenuBarIcon"
-        defer { UserDefaults.standard.removeObject(forKey: key) }
-
-        let settings = AppSettings()
+        let (defaults, cleanup) = TestDefaults.make("menuBarIcon")
+        defer { cleanup() }
+        let settings = AppSettings(defaults: defaults)
         #expect(!settings.hidesMenuBarIcon)
 
         var menuBarChanges = 0
         var panelChanges = 0
         settings.onMenuBarIconChange = { menuBarChanges += 1 }
-        settings.onChange = { panelChanges += 1 }
+        settings.onChange = { _ in panelChanges += 1 }
 
         settings.hidesMenuBarIcon = true
         #expect(menuBarChanges == 1)

@@ -286,18 +286,25 @@ struct RecapPosterView: View {
     @ViewBuilder
     private func dayCell(_ day: Recap.Day?, maximum: Int, busiest: Date?, side: CGFloat) -> some View {
         if let day {
-            // Only the one day `Recap.busiestDay` names, not every tie.
-            let isBusiest = day.tokens > 0 && day.date == busiest
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(RecapHeat.color(tokens: day.tokens, maximum: maximum))
-                .frame(width: side, height: side)
-                .overlay {
-                    if isBusiest {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .strokeBorder(RecapColor.ink, lineWidth: 2)
-                            .padding(-4)
+            if recap.isBeforeRecords(day.date) {
+                // Before the first record Pulse saw nothing: not a quiet zero.
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(RecapColor.rule, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    .frame(width: side, height: side)
+            } else {
+                // Only the one day `Recap.busiestDay` names, not every tie.
+                let isBusiest = day.tokens > 0 && day.date == busiest
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(RecapHeat.color(tokens: day.tokens, maximum: maximum))
+                    .frame(width: side, height: side)
+                    .overlay {
+                        if isBusiest {
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .strokeBorder(RecapColor.ink, lineWidth: 2)
+                                .padding(-4)
+                        }
                     }
-                }
+            }
         } else {
             Color.clear.frame(width: side, height: side)
         }
@@ -550,9 +557,9 @@ struct RecapPosterView: View {
     }
 
     /// Seven days with the busiest one among them, for the little bars: the
-    /// week it falls in, trimmed to the days the recap has.
+    /// week it falls in, trimmed to the days the recap has seen.
     private func busiestWindow(around day: Recap.Day) -> [Recap.Day] {
-        let days = recap.days
+        let days = recap.days.filter { !recap.isBeforeRecords($0.date) }
         guard let index = days.firstIndex(where: { $0.date == day.date }) else { return [day] }
         let start = max(0, min(index - 5, days.count - 7))
         return Array(days[start..<min(days.count, start + 7)])

@@ -75,7 +75,8 @@ extension ProviderUsage {
     }
 
     func recordingSoleRoute() -> Self {
-        guard attempts.isEmpty, let route = UsageRoute.soleRoute(for: account) else { return self }
+        // A console fallback can name its route without listing every attempt.
+        guard attempts.isEmpty, let route = origin ?? UsageRoute.soleRoute(for: account) else { return self }
         return recording(route)
     }
 }

@@ -1,7 +1,6 @@
-import ImageIO
+import AppKit
 import SwiftUI
 import Testing
-import UniformTypeIdentifiers
 @testable import Pulse
 
 /// Opt-in visual check of Qoder's credit amounts beside each row's name (#88):
@@ -46,8 +45,12 @@ struct CreditAmountRenderTests {
             ("en", .english), ("zh-Hans", .chineseSimplified), ("zh-Hant", .chineseTraditional),
             ("ja", .japanese), ("ko", .korean), ("ru", .russian),
         ]
+        let wasDetailed = PanelMetrics.showsDetailedCard
+        PanelMetrics.showDetailedCard(true)
+        defer { PanelMetrics.showDetailedCard(wasDetailed) }
         for (name, language) in languages {
             LocalizationSource.use(language)
+            var remainingBody: Data?
             for remaining in [true, false] {
                 let view = UsageDetailCard(
                     usage: usage, edge: .right, showsRemaining: remaining, showsAmounts: true,
@@ -57,14 +60,33 @@ struct CreditAmountRenderTests {
                 .padding(20)
                 .background(.gray)
                 .environment(\.colorScheme, .dark)
-                let renderer = ImageRenderer(content: view)
-                renderer.scale = 2
-                let image = try #require(renderer.cgImage)
                 let url = folder.appendingPathComponent("\(name)-\(remaining ? "left" : "used").png")
-                let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
-                CGImageDestinationAddImage(destination, image, nil)
-                #expect(CGImageDestinationFinalize(destination))
+                let body = try capture(view, to: url)
+                if remaining { remainingBody = body }
+                else { #expect(body != remainingBody, "The scrollable rows must change direction in \(name)") }
             }
         }
+    }
+
+    /// ImageRenderer omits the AppKit scroll view and can export a header
+    /// over an empty card. Host it offscreen and compare the middle rows.
+    private func capture(_ view: some View, to url: URL) throws -> Data {
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: host.fittingSize),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = host
+        defer { window.contentView = nil }
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        window.setContentSize(host.fittingSize)
+        host.layoutSubtreeIfNeeded()
+        let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try #require(rep.representation(using: .png, properties: [:])).write(to: url)
+        let third = rep.pixelsHigh / 3
+        let middle = CGRect(x: 0, y: third, width: rep.pixelsWide, height: third)
+        let rows = try #require(rep.cgImage?.cropping(to: middle))
+        return try #require(NSBitmapImageRep(cgImage: rows).representation(using: .png, properties: [:]))
     }
 }

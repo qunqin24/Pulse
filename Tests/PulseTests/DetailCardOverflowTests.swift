@@ -103,6 +103,35 @@ extension PanelGlobalsSuite {
                 for: AccountKey(.pulseExtension, slot: slot), now: Date(timeIntervalSince1970: 1_000))
         }
 
+        @Test("Only enabled accounts with extra content reserve the larger panel frame")
+        func enabledBudget() {
+            let (defaults, cleanup) = TestDefaults.make("enabledCardBudget")
+            let forecast = PanelMetrics.showsForecast
+            let detailed = PanelMetrics.showsDetailedCard
+            let capacity = PanelMetrics.railCapacity
+            defer {
+                PanelMetrics.showForecast(forecast)
+                PanelMetrics.showDetailedCard(detailed)
+                PanelMetrics.makeRoom(for: capacity)
+                cleanup()
+            }
+            let codex = AccountKey(.codex)
+            let settings = AppSettings(enabledAccounts: [AccountKey(.kiro).id], defaults: defaults)
+            settings.drivesPanelMetrics = true
+            settings.setCardPart(.chart, shown: true, for: codex)
+            settings.setCardPart(.forecast, shown: true, for: codex)
+            #expect(!PanelMetrics.showsForecast)
+            #expect(!PanelMetrics.showsDetailedCard)
+            let basic = DetailCardLayout.maximumHeight
+            settings.setEnabled(true, for: codex)
+            #expect(PanelMetrics.showsForecast)
+            #expect(PanelMetrics.showsDetailedCard)
+            #expect(DetailCardLayout.maximumHeight > basic)
+            settings.setEnabled(false, for: codex)
+            #expect(DetailCardLayout.maximumHeight == basic)
+            #expect(CardPart.basic.isDisjoint(with: CardPart.tall))
+        }
+
         @Test("Every size, bar style and forecast/detail budget bounds every edge")
         func budgets() {
             let size = PanelSize.allCases.first { $0.scale == PanelMetrics.scale } ?? .default

@@ -31,7 +31,6 @@ extension ProviderProfile {
         accessDescription: { .localized("Sends the key you enter only to the server address you enter. No Keychain prompt.") },
         keySubtitle: { .localized("The same key your AI client uses for this gateway. Sent only to the address above. Stored encrypted on this Mac.") },
         spendingIsWatchedLocally: false,
-        requiresScopeMatch: true,
         setupSlug: "litellm",
         fetch: { await LiteLLMUsageService.fetch($0) }
     )

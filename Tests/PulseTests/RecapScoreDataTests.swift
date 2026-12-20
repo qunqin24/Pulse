@@ -41,6 +41,21 @@ struct RecapScoreDataTests {
         #expect(deck.scoreAxis.map(\.label) == ["1", "10", "20", "30"])
     }
 
+    @Test("Days before the first record are future, not quiet, and recorded quiet days stay quiet")
+    func midMonthStartBars() {
+        let recap = RecapSamples.month(startedOn: 15)
+        let bars = Self.deck(recap).scoreBars
+        #expect(bars.count == 30)
+        #expect(bars.prefix(14).allSatisfy { $0.slot == .future })
+        #expect(bars[14...].allSatisfy { $0.slot == .active })
+        #expect(!bars.contains { $0.slot == .quiet })
+
+        // A recorded quiet day after the first record is still a quiet bar.
+        let recordedQuiet = RecapSamples.month()
+        let all = Self.deck(recordedQuiet).scoreBars
+        #expect(all[3].slot == .quiet)
+    }
+
     @Test("A year has twelve bars, the months to come future, the busiest month ink")
     func yearBars() {
         let bars = Self.deck(RecapSamples.year()).scoreBars

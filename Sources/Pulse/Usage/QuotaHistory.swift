@@ -386,9 +386,13 @@ final class QuotaHistory {
         }
     }
 
-    /// Drain writes on orderly termination, including a still-pending batch.
-    func flush() {
+    /// Enqueue a marker behind each serial writer. All writers share a single
+    /// deadline so a stalled volume cannot hold shutdown indefinitely.
+    @discardableResult
+    func flush(alongside writers: [DispatchQueue] = [], until deadline: DispatchTime = .distantFuture) -> Bool {
         enqueuePendingWrite()
-        disk.sync {}
+        let group = DispatchGroup()
+        for queue in [disk] + writers { queue.async(group: group) {} }
+        return group.wait(timeout: deadline) == .success
     }
 }

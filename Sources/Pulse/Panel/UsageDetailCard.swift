@@ -344,7 +344,7 @@ struct UsageDetailCard: View {
             percentageText: window.percentText(remaining: showsRemaining),
             isSpent: UsageTint.isSpent(window),
             showsRemaining: showsRemaining,
-            burn: showsForecast ? BurnRate.reading(for: window) : nil,
+            burn: showsForecast ? BurnRate.reading(for: usage, window: window) : nil,
             value: valueText(window),
             amount: showsAmounts || window.amounts?.currency != nil
                 ? Self.amountText(window, remaining: showsRemaining) : nil
@@ -424,7 +424,7 @@ struct UsageDetailCard: View {
                     .transition(Self.rowTransition)
             }
             if !parts.isDisjoint(with: [.figures, .chart]), let qoderCredits {
-                QoderCreditSection(credits: qoderCredits)
+                QoderCreditSection(credits: qoderCredits, parts: parts)
                     .transition(Self.rowTransition)
             }
         }
@@ -623,17 +623,22 @@ struct UsageDetailCard: View {
     }
 
     nonisolated static func creditAmount(_ amount: Double) -> String {
-        amount >= 1_000_000
-            ? TokenCount.short(Int(amount))
-            : amount.formatted(.number.precision(.fractionLength(0...1)).locale(LocalizationSource.locale))
+        formattedCredits(amount, abbreviateAt: 1_000_000)
     }
 
     /// StepFun counts in Credits of which a plan holds billions: "1,599,913,834" does
     /// not fit the slot, and the scale is the point.
     private static func expiryAmount(_ amount: Double) -> String {
-        amount >= 10_000
-            ? TokenCount.short(Int(amount))
-            : amount.formatted(.number.precision(.fractionLength(0...1)).locale(LocalizationSource.locale))
+        formattedCredits(amount, abbreviateAt: 10_000)
+    }
+
+    private nonisolated static func formattedCredits(_ amount: Double, abbreviateAt threshold: Double) -> String {
+        guard amount.isFinite else { return "—" }
+        if amount >= threshold {
+            guard let count = Int(exactly: amount.rounded(.towardZero)) else { return "—" }
+            return TokenCount.short(count)
+        }
+        return amount.formatted(.number.precision(.fractionLength(0...1)).locale(LocalizationSource.locale))
     }
 
     /// In the language chosen in Settings, as every other date here: without
@@ -713,43 +718,57 @@ extension UsageDetailCard {
 /// in credits (used, and deducted under it) and the month day by day. The
 /// account's own records, so editor and CLI alike. Drawn in `ActivitySection`'s
 /// rows at its heights, so it fits the budget every card already keeps.
-private struct QoderCreditSection: View {
+///
+/// The two parts follow their own switches independently: figures, chart, both,
+/// or neither. The heading and the source line frame whichever are on, and the
+/// `activityHeight` budget stays the one every detailed card already keeps.
+struct QoderCreditSection: View {
     let credits: QoderCreditDays
+    let parts: Set<CardPart>
+
+    private var showsFigures: Bool { parts.contains(.figures) }
+    private var showsChart: Bool { parts.contains(.chart) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DetailCardLayout.activitySpacing) {
-            Rectangle()
-                .fill(Color.primary.opacity(0.12))
-                .frame(height: 1)
+        if showsFigures || showsChart {
+            VStack(alignment: .leading, spacing: DetailCardLayout.activitySpacing) {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.12))
+                    .frame(height: 1)
 
-            Text(localized: "Whole account")
-                .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(.primary.opacity(0.5))
-                .frame(height: DetailCardLayout.figureLabelHeight)
+                Text(localized: "Whole account")
+                    .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(.primary.opacity(0.5))
+                    .frame(height: DetailCardLayout.figureLabelHeight)
 
-            HStack(alignment: .top, spacing: 8) {
-                figure(String.localized("Today"), credits.total(overLast: 1))
-                figure(String.localized("7 days"), credits.total(overLast: 7))
-                figure(String.localized("31 days"), credits.total(overLast: QoderCreditDays.span))
+                if showsFigures {
+                    HStack(alignment: .top, spacing: 8) {
+                        figure(String.localized("Today"), credits.total(overLast: 1))
+                        figure(String.localized("7 days"), credits.total(overLast: 7))
+                        figure(String.localized("31 days"), credits.total(overLast: QoderCreditDays.span))
+                    }
+                    .frame(height: DetailCardLayout.figuresHeight, alignment: .top)
+                }
+
+                if showsChart {
+                    DaysChart(
+                        days: credits.days.map {
+                            LedgerDay(date: $0.date, tokens: Int(($0.used * 100).rounded()), cost: 0,
+                                      unpricedTokens: 0, models: [:])
+                        },
+                        slots: QoderCreditDays.span,
+                        label: String.localized("Credits used per day")
+                    )
+                    .frame(height: DetailCardLayout.chartHeight)
+                }
+
+                Text(localized: "From Qoder's usage records, in credits.")
+                    .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .regular, design: .rounded))
+                    .foregroundStyle(.primary.opacity(0.4))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .frame(height: DetailCardLayout.footnoteHeight)
             }
-            .frame(height: DetailCardLayout.figuresHeight, alignment: .top)
-
-            DaysChart(
-                days: credits.days.map {
-                    LedgerDay(date: $0.date, tokens: Int(($0.used * 100).rounded()), cost: 0,
-                              unpricedTokens: 0, models: [:])
-                },
-                slots: QoderCreditDays.span,
-                label: String.localized("Credits used per day")
-            )
-            .frame(height: DetailCardLayout.chartHeight)
-
-            Text(localized: "From Qoder's usage records, in credits.")
-                .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .regular, design: .rounded))
-                .foregroundStyle(.primary.opacity(0.4))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .frame(height: DetailCardLayout.footnoteHeight)
         }
     }
 
@@ -1064,7 +1083,7 @@ private struct LastStepRow: View {
         formatter.locale = LocalizationSource.locale
         formatter.unitsStyle = .short
         let ago = formatter.localizedString(fromTimeInterval: -max(1, elapsed))
-        let speed = String(Int(step.tokensPerSecond.rounded()))
+        let speed = TokenCount.speed(step.tokensPerSecond)
         return .localized("≈ \(speed) tok/s · \(ago)")
     }
 }

@@ -85,8 +85,7 @@ extension Recap.Persona {
     /// Nil where there is no shape to read: not 24 hours, or no tokens in them.
     static func of(hours: [Int]) -> Recap.Persona? {
         guard hours.count == 24 else { return nil }
-        let total = hours.reduce(0, +)
-        guard total > 0 else { return nil }
+        guard let total = TokenTally.checkedSum(hours), total > 0 else { return nil }
         func share(_ range: Range<Int>) -> Double {
             Double(range.reduce(0) { $0 + hours[$1] }) / Double(total)
         }
@@ -306,7 +305,7 @@ extension Recap {
         var cacheTally = TokenTally()
         var cacheUnmeasured = 0
         var savings = 0.0
-        var pricedCacheReads = 0
+        var hasPricedCacheReads = false
         var modelMoney: [String: Double] = [:]
 
         for agent in contributing {
@@ -342,9 +341,10 @@ extension Recap {
                 }
                 guard agent.reportsCacheReads else { continue }
                 for (raw, tally) in day.modelTallies where tally.cacheRead > 0 || tally.cacheWrite > 0 {
+                    guard tally.checkedTotal != nil else { continue }
                     guard let price = lookup.price(for: raw, vendor: agent.priceVendor) else { continue }
                     savings += tally.withoutCache.cost(at: price) - tally.cost(at: price)
-                    pricedCacheReads += tally.cacheRead
+                    if tally.cacheRead > 0 { hasPricedCacheReads = true }
                 }
             }
         }
@@ -399,7 +399,7 @@ extension Recap {
                 ProjectShare(name: project.name, tokens: project.tokens, share: share(project.tokens), sessions: project.sessions)
             },
             cacheHitRate: cacheHitRate,
-            cacheSavings: pricedCacheReads > 0 ? savings : nil,
+            cacheSavings: hasPricedCacheReads ? savings : nil,
             currentStreak: streaks.current,
             longestStreak: streaks.longest,
             busiestDay: busiest,

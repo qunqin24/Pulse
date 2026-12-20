@@ -39,6 +39,25 @@ struct ElsewhereWatchTests {
         #expect(!watch.usedElsewhere(next, account: AccountKey(.claudeCode)))
     }
 
+    @Test("Changing the login drops previous marks and pending comparisons for that slot only")
+    func forgetLogin() async {
+        let watch = Self.watch(localCost: 0)
+        let primary = AccountKey(.claudeCode)
+        let extra = AccountKey(.claudeCode, slot: "other")
+        let before = Self.reading(0.1, at: Date().addingTimeInterval(-600))
+        let after = Self.reading(0.2, at: Date())
+        for account in [primary, extra] {
+            watch.observe(before, as: account)
+            watch.observe(after, as: account)
+        }
+        watch.forget(primary)
+        await Self.settle()
+        #expect(!watch.usedElsewhere(after.windows[0], account: primary))
+        #expect(watch.usedElsewhere(after.windows[0], account: extra))
+        watch.forget(extra)
+        #expect(!watch.usedElsewhere(after.windows[0], account: extra))
+    }
+
     @Test("A rise this Mac paid for, or a one-point tick, marks nothing")
     func explainedRises() async {
         let paid = Self.watch(localCost: 3)

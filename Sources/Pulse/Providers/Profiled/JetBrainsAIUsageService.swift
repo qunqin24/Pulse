@@ -28,6 +28,7 @@ extension ProviderProfile {
         displayName: "JetBrains AI",
         iconResource: "extension",
         credential: .localLogin,
+        routes: [.desktopApp, .pulseSignIn],
         accessDescription: {
             .localized("Reads the AI quota your JetBrains IDE saves on this Mac. After you sign in to a JetBrains account, Pulse asks JetBrains for it when the IDE saved none.")
         },

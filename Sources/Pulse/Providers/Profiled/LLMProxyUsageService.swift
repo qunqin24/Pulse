@@ -29,7 +29,6 @@ extension ProviderProfile {
         },
         keySubtitle: { .localized("The same key your AI client uses for this gateway. Sent only to the address above. Stored encrypted on this Mac.") },
         spendingIsWatchedLocally: false,
-        requiresScopeMatch: true,
         setupSlug: "llm-proxy",
         fetch: { await LLMProxyUsageService.fetch($0) }
     )

@@ -26,12 +26,10 @@ extension AppSettings.Default {
 }
 
 extension AppSettings {
-    /// **Still `onChange`**, which refreshes every provider, although the pin
-    /// is resolved at display time and fetches nothing different.
+    /// The headline is resolved from the windows already in the reading.
     func pinnedWindowsChanged(from old: [String: String]) {
         guard pinnedWindows != old else { return }
         defaults.set(pinnedWindows, forKey: Key.pinnedWindows)
-        onChange?()
     }
 
     func ringTintsChanged(from old: [String: String]) {

@@ -887,9 +887,39 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     let state: State
     /// Plan name, when the provider names one.
     let plan: String?
-    /// Remaining credit, when the provider reports it. Formatted for display,
-    /// which is all most of the app wants.
-    let creditBalance: String?
+    /// Service units have no exchange rate or monetary warning threshold.
+    /// Keep the exact values through cache restores and language changes.
+    struct UnitBalance: Codable, Equatable, Sendable {
+        let amount: Double
+        let unit: String
+        var reserved: Double?
+    }
+
+    let unitBalance: UnitBalance?
+    private let balanceDescription: String?
+    var creditBalance: String? {
+        if let unitBalance, let format = provider.profile?.formatUnitBalance { return format(unitBalance) }
+        return balanceDescription
+    }
+
+    init(account: AccountKey, windows: [UsageWindow], observedAt: Date?, state: State,
+         plan: String?, creditBalance: String?, unitBalance: UnitBalance? = nil,
+         creditRemaining: CreditAmount? = nil, balanceExhausted: Bool = false,
+         metrics: [UsageMetric] = [], productShare: ProductShare? = nil, origin: UsageRoute? = nil) {
+        self.account = account
+        self.windows = windows
+        self.observedAt = observedAt
+        self.state = state
+        self.plan = plan
+        self.unitBalance = unitBalance
+        self.balanceDescription = creditBalance
+        self.creditRemaining = creditRemaining
+        self.balanceExhausted = balanceExhausted
+        self.metrics = metrics
+        self.productShare = productShare
+        self.origin = origin
+    }
+
     /// The same figure as a number, where there is one to compare.
     ///
     /// **Separate from `creditBalance` on purpose.** That is a display string
@@ -898,6 +928,8 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     /// money, and it must not compare ¥ against $, so the currency travels
     /// with the amount.
     var creditRemaining: CreditAmount?
+    /// Input to BalanceRing on a fresh reply. Only the provider can say so.
+    var balanceExhausted = false
     /// Figures that are not limits, as an extension stated them
     /// (`UsageMetric`). Empty for every built-in provider. Drawn on the card
     /// under the limits; never the ring, and never a reading on their own.
@@ -1027,7 +1059,10 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     /// so on "balance only" a **complete** answer is deliberately a balance and
     /// no windows at all. Read as a failure, the cache kept handing back the
     /// previous reading and the setting appeared to do nothing.
-    var reportsSomething: Bool { !windows.isEmpty || creditBalance != nil }
+    private var hasBalance: Bool {
+        balanceDescription != nil || (unitBalance != nil && provider.profile?.formatUnitBalance != nil)
+    }
+    var reportsSomething: Bool { !windows.isEmpty || hasBalance }
 
     /// The reading as it stands at `now`: windows whose reset has passed are
     /// gone, and a reading whose figures are older than the cache keeps is
@@ -1051,7 +1086,7 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             }
             return true
         }
-        guard !kept.isEmpty || creditBalance != nil else { return nil }
+        guard !kept.isEmpty || hasBalance else { return nil }
         guard kept.count != windows.count else { return self }
 
         var copy = self

@@ -64,17 +64,15 @@ enum UsageSource: String, CaseIterable, Identifiable, Sendable {
     /// One route is `[.automatic]`, and the row states it instead
     /// (`Provider.statedRoute`).
     static func options(for account: AccountKey) -> [UsageSource] {
-        switch account.provider {
+        if let profile = account.provider.profile { return profile.sourceOptions }
+        return switch account.provider {
         case .antigravity: [.automatic, .tooling, .desktopApp]
         case .claudeCode: account.isPrimary
             ? [.automatic, .endpoint, .tooling, .desktopApp]
             : [.automatic, .endpoint, .tooling]
         case .codex, .volcengine, .devin: [.automatic, .endpoint, .tooling]
         case .openCodeGo, .deepSeek: [.automatic, .apiKey, .browserSession]
-        case .openDesign: [.automatic, .browserSession, .desktopApp]
-        case .workBuddy: [.automatic, .desktopApp, .browserSession]
-        case .jetBrainsAI: [.automatic, .desktopApp, .pulseSignIn]
-        case .glmCoding, .commandCode, .codebuff, .huggingFace, .kiloCode: [.automatic, .apiKey, .savedLogin]
+        case .glmCoding, .commandCode: [.automatic, .apiKey, .savedLogin]
         case .grokBot: [.automatic, .pulseSignIn, .savedLogin]
         default: [.automatic]
         }

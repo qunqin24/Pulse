@@ -16,12 +16,19 @@ final class ProviderCredentialModel {
     private let settings: AppSettings
     private let navigation: SettingsNavigation
     private let history: AccountHistoryModel
+    /// Where keys and browser sessions are kept. A scratch folder in tests,
+    /// so a case never reads or writes this Mac's own credentials.
+    private let keyDirectory: URL
 
-    init(store: UsageStore, settings: AppSettings, navigation: SettingsNavigation, history: AccountHistoryModel) {
+    init(
+        store: UsageStore, settings: AppSettings, navigation: SettingsNavigation, history: AccountHistoryModel,
+        keyDirectory: URL = PulseStorage.directory
+    ) {
         self.store = store
         self.settings = settings
         self.navigation = navigation
         self.history = history
+        self.keyDirectory = keyDirectory
     }
 
     /// The key field's contents. Seeded from the store when the pane opens;
@@ -56,23 +63,53 @@ final class ProviderCredentialModel {
         // An imported whole session is saved with each cookie's scope; the
         // field shows its cookies as a header, which is what a reader can
         // check or copy. Saving the field as it is changes nothing.
-        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: account)).map(ImportedSession.shown) ?? ""
+        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: account), in: keyDirectory)
+            .map(ImportedSession.shown) ?? ""
         savedKey = apiKey
     }
 
-    /// Changing a site discards the saved session, which belongs to the other
-    /// host; this is what follows the discard.
+    /// Clears the one session a provider keeps across sites before its site
+    /// setting moves. False leaves the site and its stored session alone and
+    /// says the login could not be saved on this Mac.
     ///
-    /// Qoder's and StepFun's, which keep one session for both sites. A
-    /// profiled provider's sites keep one each (`siteChanged(for:)`).
-    func forgetSession(of provider: Provider, for account: AccountKey) {
+    /// Qoder's and StepFun's keep one session for both sites. A profiled
+    /// provider's sites keep one each (`siteChanged(for:)`).
+    @discardableResult
+    func forgetSession(of provider: Provider, for account: AccountKey) -> Bool {
+        guard account.provider == provider else { return false }
+        // Nothing a browser read started before this point finds may be kept,
+        // whether the delete below succeeds or not.
         sessionReadID = nil
-        guard APIKeyStore.setKey(nil, for: provider) else { return }
+        guard APIKeyStore.setKey(nil, for: provider, in: keyDirectory) else {
+            sessionMessage = String.localized("Couldn't save the login on this Mac.")
+            return false
+        }
         apiKey = ""
         savedKey = ""
         sessionMessage = nil
-        store.loadAPIKeys()
-        store.resetReading(for: account)
+        return true
+    }
+
+    /// Moves Qoder to `site` only after the old session is gone. A session
+    /// kept across the switch belongs to the other host. The setting change
+    /// fires `onChange` once, which invalidates the reading and refreshes
+    /// through `UsageStore.settingsChanged`; a failed clear leaves the site
+    /// where it was and fires nothing.
+    @discardableResult
+    func switchQoderSite(to site: QoderSite, for account: AccountKey) -> Bool {
+        guard site != settings.qoderSite else { return true }
+        guard forgetSession(of: .qoder, for: account) else { return false }
+        settings.qoderSite = site
+        return true
+    }
+
+    /// StepFun's site, by the same rule as `switchQoderSite(to:for:)`.
+    @discardableResult
+    func switchStepFunSite(to site: StepFunSite, for account: AccountKey) -> Bool {
+        guard site != settings.stepFunSite else { return true }
+        guard forgetSession(of: .stepFun, for: account) else { return false }
+        settings.stepFunSite = site
+        return true
     }
 
     /// A profiled provider's site changed. Each site keeps its own session,
@@ -94,6 +131,7 @@ final class ProviderCredentialModel {
     /// actually authenticate ever reach the store; everything else read along
     /// the way is discarded unseen.
     func readSession(for account: AccountKey) {
+        guard settings.isEnabled(account) else { return }
         // Devin's credential is not a cookie and is not saved: the service
         // reads it from the browser on every pass, so this button's job is to
         // say whether there is one to read and where it was found.
@@ -116,7 +154,11 @@ final class ProviderCredentialModel {
             return
         }
 
+        // The read gets its id before the task can be scheduled, so a switch
+        // acted on in between still drops it before it opens a browser.
+        let readID = beginSessionRead()
         Task { [self] in
+            guard sessionReadID == readID, settings.isEnabled(account) else { return }
             // Off the main thread: this opens a database or two and may ask
             // the keychain, and the settings window should not freeze while it
             // does.
@@ -179,8 +221,6 @@ final class ProviderCredentialModel {
             // The chosen site's entry as the read starts, so what it finds is
             // kept where that site's session goes and nowhere else.
             let slot = settings.keySlot(for: account)
-            let readID = UUID()
-            sessionReadID = readID
             let found = await Task.detached(priority: .userInitiated) {
                 BrowserCookies.session(forHost: host, allowing: browsers, keep: keep)
             }.value
@@ -191,12 +231,11 @@ final class ProviderCredentialModel {
             // cleared it, and the refresh that followed sent it to the new
             // site. Checked before anything is stored, not only before the
             // message is shown.
-            guard sessionReadID == readID, Self.sessionHost(for: account.provider, settings: settings) ?? host == host else {
+            guard canKeepSessionRead(readID, host: host, for: account) else {
                 return
             }
-            sessionReadID = nil
-
             if let found {
+                sessionReadID = nil
                 let saved = scoped && !found.cookies.isEmpty
                     ? ImportedSession(browser: found.browser, cookies: found.cookies).encoded() ?? found.header
                     : found.header
@@ -215,6 +254,8 @@ final class ProviderCredentialModel {
             let refused = await Task.detached(priority: .userInitiated) {
                 BrowserCookies.refused(browsers)
             }.value
+            guard canKeepSessionRead(readID, host: host, for: account) else { return }
+            sessionReadID = nil
             if navigation.pane == .account(account), let message = BrowserCookies.refusalMessage(refused) {
                 sessionMessage = message
                 return
@@ -256,10 +297,12 @@ final class ProviderCredentialModel {
             return
         }
 
+        let readID = beginSessionRead()
         // A profiled provider's sign-in is saved like a pasted key, because
         // its fetch reads the credential it is handed and never the browser.
         if case .browserStorage(let origin, let keys) = account.provider.profile?.credential {
             Task { [self] in
+                guard sessionReadID == readID, settings.isEnabled(account) else { return }
                 let found = await Task.detached(priority: .userInitiated) {
                     ChromiumLocalStorage.find(
                         origin: origin,
@@ -267,6 +310,8 @@ final class ProviderCredentialModel {
                         accept: { ProviderProfile.storageCredential(from: $0, keys: keys) != nil }
                     )
                 }.value
+                guard sessionReadID == readID, settings.isEnabled(account) else { return }
+                sessionReadID = nil
                 guard let found, let credential = ProviderProfile.storageCredential(from: found.values, keys: keys),
                       saveCredential(credential, for: account, slot: settings.keySlot(for: account))
                 else {
@@ -286,12 +331,15 @@ final class ProviderCredentialModel {
         }
 
         Task { [self] in
+            guard sessionReadID == readID, settings.isEnabled(account) else { return }
             // Off the main thread: it opens every table in a browser profile's
             // storage, and the settings window should not freeze while it does.
             let found = await Task.detached(priority: .userInitiated) {
                 DevinUsageService.fromBrowser(chosen)
             }.value
 
+            guard sessionReadID == readID, settings.isEnabled(account) else { return }
+            sessionReadID = nil
             guard navigation.pane == .account(account) else { return }
             guard let found else {
                 sessionMessage = String.localized("No Devin session found. Sign in at app.devin.ai first.")
@@ -301,6 +349,24 @@ final class ProviderCredentialModel {
             sessionMessage = String.localized("Read from \(found.browser.name).")
             store.refresh(account)
         }
+    }
+
+    /// Starts a browser read under a fresh id. A site switch, a forgotten
+    /// session, another read or a key saved by hand clears or replaces the id,
+    /// so an older read may keep nothing when it returns. Internal so tests
+    /// can pin the stale-result rule without opening a browser.
+    func beginSessionRead() -> UUID {
+        let id = UUID()
+        sessionReadID = id
+        return id
+    }
+
+    /// Whether a browser read started under `id` for `host` may still store
+    /// what it found: not superseded, and still for the host the site setting
+    /// names now.
+    func canKeepSessionRead(_ id: UUID, host: String, for account: AccountKey) -> Bool {
+        sessionReadID == id && settings.isEnabled(account)
+            && (Self.sessionHost(for: account.provider, settings: settings) ?? host) == host
     }
 
     /// The host a site-dependent provider's session is read for now, or nil
@@ -318,17 +384,19 @@ final class ProviderCredentialModel {
         sessionReadID = nil
         // Only call it saved if it was. Otherwise the Save button greys out
         // over a key that never reached disk.
+        let revision = store.loginRevision(for: account)
         guard saveCredential(apiKey, for: account, slot: settings.keySlot(for: account)) else { return }
         savedKey = apiKey
-        // Including the history, which otherwise keeps saying there is no key
-        // until the pane is left and come back to.
-        Task { [self] in await history.load() }
+        // A changed login already restarts the view's history task.
+        if revision == store.loginRevision(for: account) {
+            Task { [self] in await history.load() }
+        }
     }
 
     private func saveCredential(_ credential: String, for account: AccountKey, slot: String?) -> Bool {
-        let previous = APIKeyStore.key(for: account.provider, slot: slot) ?? ""
-        guard APIKeyStore.setKey(credential, for: account.provider, slot: slot) else { return false }
-        store.loadAPIKeys()
+        let previous = APIKeyStore.key(for: account.provider, slot: slot, in: keyDirectory) ?? ""
+        guard APIKeyStore.setKey(credential, for: account.provider, slot: slot, in: keyDirectory) else { return false }
+        store.loadAPIKeys(for: account)
         if previous == credential.trimmingCharacters(in: .whitespacesAndNewlines) {
             store.refresh(account)
         } else {

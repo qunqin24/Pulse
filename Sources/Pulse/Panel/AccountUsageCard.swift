@@ -466,6 +466,11 @@ struct DailyTokensChart: View {
 }
 
 enum TokenCount {
+    static func speed(_ value: Double) -> String {
+        guard value.isFinite, value >= 0 else { return "—" }
+        return value.rounded().formatted(.number.grouping(.never).precision(.fractionLength(0)).locale(LocalizationSource.locale))
+    }
+
     /// "5.9B", "119M" — or "4.19亿", "4764万" where numbers are grouped by ten
     /// thousands. The scale is the point, not the digits.
     static func short(_ tokens: Int) -> String {

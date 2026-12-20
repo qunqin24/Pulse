@@ -86,6 +86,7 @@ final class CardLedgers {
     /// say: DeepSeek's sign-in and the currency its money follows. A new
     /// sign-in, another account's, or another currency is read again at once.
     @ObservationIgnored private var readWith: [Provider: String] = [:]
+    @ObservationIgnored private var tasks: [Provider: Task<Void, Never>] = [:]
     /// When each live session's prompt cache lapses, for the providers whose
     /// logs let it be timed (Claude Code, Codex). Read on every opening, not on `lifetime`: one
     /// new message moves it, and a countdown five minutes behind is wrong.
@@ -99,35 +100,61 @@ final class CardLedgers {
     /// nil: not asked, not answered, or answered with less than the whole month.
     private(set) var qoderCredits: QoderCreditDays?
     @ObservationIgnored private var qoderReadAt: Date?
+    /// What the figures were asked with: the site and a fingerprint of the
+    /// session. A different source drops the old month before asking again.
     @ObservationIgnored private var qoderReadWith: String?
-    @ObservationIgnored private var readingQoder = false
+    @ObservationIgnored private var qoderTask: Task<Void, Never>?
+    /// Each request has its own id: a read that answers after its source was
+    /// replaced or cleared no longer matches and writes nothing.
+    @ObservationIgnored private var qoderReadID = 0
+    @ObservationIgnored private let qoderFetch: @Sendable (String, QoderSite) async -> QoderCreditDays?
+
+    init(
+        qoderFetch: @escaping @Sendable (String, QoderSite) async -> QoderCreditDays? = { cookie, site in
+            await QoderClient().fetchCreditDays(cookie: cookie, site: site)
+        }
+    ) {
+        self.qoderFetch = qoderFetch
+    }
 
     /// Asks Qoder for the month when the detailed card opens, at most once a `lifetime`
     /// for the same session and site — never on the refresh timer, so the
-    /// records are requested only when somebody is looking at them. Another
-    /// session or site drops the figures at once: they were another account's.
+    /// records are requested only when somebody is looking at them. Changing
+    /// site or session clears the figures and supersedes any pending read.
     func readQoderCredits(cookie: String, site: QoderSite) {
+        guard !cookie.isEmpty else {
+            clearQoderCredits()
+            return
+        }
         let with = "\(site.rawValue)|\(cookie.hashValue)"
         if qoderReadWith != with {
-            // Recorded now, not when a read starts: a read still out for the
-            // old session must find it changed and drop what it brings back.
-            qoderCredits = nil
-            qoderReadAt = nil
+            clearQoderCredits()
             qoderReadWith = with
         }
         let fresh = qoderReadAt.map { Date().timeIntervalSince($0) < Self.lifetime } ?? false
-        guard !fresh, !readingQoder else { return }
-        readingQoder = true
-        Task { [weak self] in
-            let credits = await QoderClient().fetchCreditDays(cookie: cookie, site: site)
-            guard let self, self.qoderReadWith == with else {
-                self?.readingQoder = false
-                return
-            }
+        guard !fresh, qoderTask == nil else { return }
+        qoderReadID &+= 1
+        let id = qoderReadID
+        let fetch = qoderFetch
+        qoderTask = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            let credits = await fetch(cookie, site)
+            guard let self, self.qoderReadID == id else { return }
             self.qoderCredits = credits
             self.qoderReadAt = Date()
-            self.readingQoder = false
+            self.qoderTask = nil
         }
+    }
+
+    /// Drops Qoder's month when no session is kept, and fences off a read still
+    /// out for the session that was removed.
+    func clearQoderCredits() {
+        qoderCredits = nil
+        qoderReadAt = nil
+        qoderReadWith = nil
+        qoderTask?.cancel()
+        qoderTask = nil
+        qoderReadID &+= 1
     }
 
     /// What the card says for this provider: the last figures while a new read
@@ -147,31 +174,47 @@ final class CardLedgers {
     /// rail cancels it at the next ring, and a cancelled read comes back empty
     /// — which would be stored as "no history". Run to the end instead; the
     /// readers' own caches make the next one cheap.
-    func read(_ provider: Provider, from source: CardHistorySource) {
-        let with = Self.inputs(for: provider)
-        let fresh = readFrom[provider] == source && readWith[provider] == with
-            && (readAt[provider].map { Date().timeIntervalSince($0) < Self.lifetime } ?? false)
-        guard !fresh, !reading.contains(provider) else { return }
+    func read(_ provider: Provider, from source: CardHistorySource, settings: AppSettings, store: UsageStore) {
+        let account = AccountKey(provider)
+        guard settings.isEnabled(account) else { return }
+        let route = settings.source(for: account)
+        let revision = store.loginRevision(for: account)
+        let with = Self.inputs(for: provider, route: route, revision: revision)
         if readFrom[provider] != source || readWith[provider] != with {
             // Another source's figures are not this one's to stand in for.
+            tasks[provider]?.cancel()
             ledgers[provider] = nil
+            readAt[provider] = nil
             failed.remove(provider)
             signedOut.remove(provider)
+        } else if tasks[provider] != nil || readAt[provider].map({ Date().timeIntervalSince($0) < Self.lifetime }) == true {
+            return
         }
         reading.insert(provider)
         readFrom[provider] = source
         readWith[provider] = with
-        Task { [weak self] in
-            let outcome = await Self.ledger(for: provider, from: source)
-            guard let self else { return }
+        tasks[provider] = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            guard settings.isEnabled(account), store.loginRevision(for: account) == revision else {
+                self?.tasks[provider] = nil
+                self?.reading.remove(provider)
+                return
+            }
+            let outcome = await Self.ledger(for: provider, from: source, route: route)
+            guard let self, !Task.isCancelled else { return }
+            self.tasks[provider] = nil
+            self.reading.remove(provider)
+            guard settings.isEnabled(account), store.loginRevision(for: account) == revision else { return }
             // **Signed in to another account while this was out.** The answer
             // is the old account's; it is dropped, and the account now kept
             // is read instead of being shown the other one's history.
-            guard Self.inputs(for: provider) == with else {
-                self.reading.remove(provider)
+            guard settings.source(for: account) == route, provider.cardHistory == source,
+                  Self.inputs(for: provider, route: route, revision: revision) == with else {
                 self.readWith[provider] = nil
                 self.ledgers[provider] = nil
-                if let current = provider.cardHistory { self.read(provider, from: current) }
+                if let current = provider.cardHistory, !current.readsThisMac || settings.readsTokenSpend {
+                    self.read(provider, from: current, settings: settings, store: store)
+                }
                 return
             }
             switch outcome {
@@ -186,7 +229,6 @@ final class CardLedgers {
                 self.failed.insert(provider)
             }
             self.readAt[provider] = Date()
-            self.reading.remove(provider)
         }
     }
 
@@ -197,14 +239,14 @@ final class CardLedgers {
     /// **OpenCode's sign-in counts too.** Only DeepSeek's did, so reading a
     /// second OpenCode workspace's session in Settings left the card on the
     /// first workspace's history for as long as `lifetime` held it fresh.
-    private static func inputs(for provider: Provider) -> String {
+    private static func inputs(for provider: Provider, route: UsageSource, revision: Int) -> String {
         // **And the prices the user set.** A price changed in Settings is
         // money on this card too; without it the card kept the old figures
         // for as long as `lifetime` held them fresh.
-        "\(CustomModelPrices.signature())|\(consoleInputs(for: provider))"
+        "\(CustomModelPrices.signature())|\(revision)|\(route.rawValue)|\(consoleInputs(for: provider, route: route))"
     }
 
-    private static func consoleInputs(for provider: Provider) -> String {
+    private static func consoleInputs(for provider: Provider, route: UsageSource) -> String {
         switch provider {
         case .deepSeek:
             let token = DeepSeekConsole.keptToken.map { String($0.hashValue) } ?? ""
@@ -214,11 +256,9 @@ final class CardLedgers {
         // **And Z.ai's and Zhipu's key.** Their statistics are the account's,
         // so a key changed to another account's left the card on the first
         // account's month while `lifetime` held it fresh, and a read still out
-        // could not tell. The key the read actually uses: the one entered in
-        // Settings, else the one found where the tools keep it.
+        // could not tell. Use the same route as the quota request.
         case .zai, .glmCoding:
-            let key = APIKeyStore.key(for: provider).flatMap { $0.isEmpty ? nil : $0 }
-                ?? ZaiUsageService.storedKey(for: provider)
+            let key = ZaiUsageService.historyKey(for: provider, source: route)
             return key.map { String($0.hashValue) } ?? ""
         default:
             return ""
@@ -235,14 +275,15 @@ final class CardLedgers {
         }
     }
 
-    private static func ledger(for provider: Provider, from source: CardHistorySource) async -> OpenCodeConsole.Read {
+    private static func ledger(for provider: Provider, from source: CardHistorySource, route: UsageSource) async -> OpenCodeConsole.Read {
         switch source {
         case .transcripts:
             return .answered(await UsageLedgerReader.shared.ledger(for: provider, refresh: true))
         case .agents(let agents, let slices):
             return .answered(await UsageLedger.reading(agents, slices: slices))
         case .accountStatistics:
-            let read = await ZaiUsageService(provider: provider, enteredKey: APIKeyStore.key(for: provider)).history()
+            let key = ZaiUsageService.historyKey(for: provider, source: route)
+            let read = await ZaiUsageService(provider: provider, enteredKey: key).history()
             switch read {
             case .answered(let ledger): return .answered(ledger)
             case .notConfigured, .notAsked: return .answered(.empty)
@@ -286,12 +327,14 @@ extension UsageLedger {
         var unpriced: [Date: Int] = [:]
         var models: [Date: [String: Int]] = [:]
         var tallies: [Date: TokenTally] = [:]
+        var counted = TokenCountSum()
         for day in present.flatMap(\.days) {
+            guard counted.add(day.tokens) else { continue }
             tallies[day.date, default: TokenTally()] = (tallies[day.date] ?? TokenTally()) + day.tally
             tokens[day.date, default: 0] += day.tokens
             cost[day.date, default: 0] += day.cost
-            unpriced[day.date, default: 0] += day.unpricedTokens
-            models[day.date, default: [:]].merge(day.models, uniquingKeysWith: +)
+            unpriced[day.date] = addingTokens(unpriced[day.date] ?? 0, day.unpricedTokens)
+            models[day.date, default: [:]].merge(day.models, uniquingKeysWith: addingTokens)
         }
         // Calendar order, gaps closed, as a single reader's ledger has them —
         // `recent(_:)` counts days, not dates.
@@ -314,11 +357,11 @@ extension UsageLedger {
             earliest: present.compactMap(\.earliest).min(),
             unpricedModels: Array(Set(present.flatMap(\.unpricedModels))).sorted(),
             modelNames: present.reduce(into: [:]) { $0.merge($1.modelNames) { first, _ in first } },
-            slots: present.flatMap(\.slots).sorted { $0.start < $1.start }
+            slots: counted.isPartial ? [] : present.flatMap(\.slots).sorted { $0.start < $1.start }
         )
         ledger.origin = present.contains { $0.origin == .importedRecords } ? .importedRecords : .localTranscripts
         // One agent that cannot vouch for its counts leaves the sum unvouched.
-        ledger.hasPartialCounts = present.contains(where: \.hasPartialCounts)
+        ledger.hasPartialCounts = counted.isPartial || present.contains(where: \.hasPartialCounts)
         return ledger
     }
 }

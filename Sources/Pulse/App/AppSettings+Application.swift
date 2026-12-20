@@ -75,7 +75,7 @@ extension AppSettings {
         guard language != old else { return }
         LocalizationSource.use(language)
         defaults.set(language.rawValue, forKey: Key.language)
-        onChange?()
+        onChange?(.all)
     }
 
     func displayCurrencyChanged(from old: DisplayCurrency) {

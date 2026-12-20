@@ -199,7 +199,12 @@ struct RecapTimetableView: View {
     @ViewBuilder
     private var weekDays: some View {
         let calendar = recap.calendar
-        let byDate = Dictionary(recap.days.map { (calendar.startOfDay(for: $0.date), $0.tokens) }, uniquingKeysWith: { first, _ in first })
+        // A day before the first record has no figure, so it is drawn as an
+        // unknown day rather than as a quiet zero.
+        let byDate = Dictionary(
+            recap.days.filter { !recap.isBeforeRecords($0.date) }.map { (calendar.startOfDay(for: $0.date), $0.tokens) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let dates = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: recap.start).map { calendar.startOfDay(for: $0) } }
         let top = byDate.values.max() ?? 0
         if top > 0, let best = recap.busiestDay {

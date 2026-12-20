@@ -122,6 +122,9 @@ struct ModelTrendTests {
 
         let locale = LocalizationSource.locale
         #expect(ModelTrendCharts.speed(99.4) == "99 tok/s")
+        #expect(ModelTrendCharts.speed(Double(Int.max)).hasSuffix(" tok/s"))
+        #expect(ModelTrendCharts.tokens(Double(Int.max)) == ChartTooltipCard.tokensText(Int.max))
+        #expect(ModelTrendCharts.tokens(.infinity) == "—")
         #expect(ModelTrendCharts.hoverPercent(0.9924) == 0.992.formatted(.percent.precision(.fractionLength(1)).locale(locale)))
         #expect(ModelTrendCharts.hoverPercent(1.0) == 1.0.formatted(.percent.precision(.fractionLength(0)).locale(locale)))
         #expect(ModelTrendCharts.tokens(152_000_000) == String.localized("\(TokenCount.short(152_000_000)) tokens"))

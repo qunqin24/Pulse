@@ -21,6 +21,7 @@ extension ProviderProfile {
         credential: .apiKey(optional: false),
         accessDescription: { .localized("Uses only the API key you enter in Settings. No Keychain prompt.") },
         keySubtitle: { .localized("From poe.com/api/keys. Stored encrypted on this Mac.") },
+        formatUnitBalance: { PoeUsageService.text($0.amount) },
         spendingIsWatchedLocally: false,
         setupSlug: "poe",
         fetch: { await PoeUsageService.fetch($0) }
@@ -62,15 +63,11 @@ enum PoeUsageService {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let points = reply.points, points.isFinite
         else { return context.unavailable(.unreadableReply) }
-        return context.reading([], creditBalance: text(points), at: now)
+        return context.reading([], unitBalance: .init(amount: points, unit: "points"), at: now)
     }
 
     static func text(_ points: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        formatter.locale = LocalizationSource.locale
-        let number = formatter.string(from: NSNumber(value: points)) ?? String(Int(points))
+        let number = points.formatted(.number.precision(.fractionLength(0)).locale(LocalizationSource.locale))
         return .localized("\(number) points")
     }
 }

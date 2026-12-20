@@ -53,6 +53,7 @@ extension ProviderProfile {
             host: "open-design.ai",
             cookies: ["__Secure-better-auth.session_token", "__Secure-better-auth.*"]
         ),
+        routes: [.browserSession, .desktopApp],
         accessDescription: {
             .localized("Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai.")
         },

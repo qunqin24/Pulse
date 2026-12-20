@@ -63,25 +63,36 @@ struct DeepSeekConsoleGroup: View {
             return
         }
         isReading = true
+        let account = AccountKey(.deepSeek)
+        let revision = store.loginRevision(for: account)
         Task {
             // Off the main thread: a LevelDB per browser profile.
             let found = await Task.detached(priority: .userInitiated) {
                 DeepSeekConsole.fromBrowser(in: browsers)
             }.value
             isReading = false
+            guard settings.isEnabled(account), store.loginRevision(for: account) == revision else { return }
             guard let found else {
                 message = String.localized("No DeepSeek console sign-in found. Sign in at platform.deepseek.com first.")
                 return
             }
+            let replaced = DeepSeekConsole.keptToken != found.token
             guard APIKeyStore.setKey(found.token, for: .deepSeek, slot: DeepSeekConsole.slot) else { return }
-            await DeepSeekConsoleHistory.shared.forget()
-            store.loadAPIKeys()
+            store.loadAPIKeys(for: account)
+            if replaced {
+                store.consoleSessionChanged(for: account)
+            } else {
+                store.refresh(account)
+                onSessionChange()
+            }
+            let savedRevision = store.loginRevision(for: account)
             hasSession = DeepSeekConsole.hasSession
             // Tried at once, so the row says whether it works rather than
             // only that something was stored.
             isReading = true
             let answer = await DeepSeekConsole.balance(token: found.token)
             isReading = false
+            guard settings.isEnabled(account), store.loginRevision(for: account) == savedRevision else { return }
             switch answer {
             case .success:
                 message = String.localized("Read from \(found.browser.name).")
@@ -90,18 +101,15 @@ struct DeepSeekConsoleGroup: View {
             case .failure(.failed):
                 message = String.localized("Read from \(found.browser.name), but the console didn't answer. It will be tried again on the next refresh.")
             }
-            store.refresh(AccountKey(.deepSeek))
-            onSessionChange()
         }
     }
 
     private func remove() {
-        APIKeyStore.setKey(nil, for: .deepSeek, slot: DeepSeekConsole.slot)
+        guard APIKeyStore.setKey(nil, for: .deepSeek, slot: DeepSeekConsole.slot) else { return }
         Task { await DeepSeekConsoleHistory.shared.forget() }
-        store.loadAPIKeys()
-        store.refresh(AccountKey(.deepSeek))
+        store.loadAPIKeys(for: AccountKey(.deepSeek))
+        store.consoleSessionChanged(for: AccountKey(.deepSeek))
         hasSession = DeepSeekConsole.hasSession
         message = nil
-        onSessionChange()
     }
 }

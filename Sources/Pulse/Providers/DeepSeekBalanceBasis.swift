@@ -52,26 +52,4 @@ enum DeepSeekBaseline {
         guard peak > 0 else { return nil }
         return min(max((peak - balance) / peak, 0), 1)
     }
-
-    static func marks() -> [String: Mark] {
-        guard let data = try? Data(contentsOf: file) else { return [:] }
-        return (try? JSONDecoder().decode([String: Mark].self, from: data)) ?? [:]
-    }
-
-    static func store(_ marks: [String: Mark]) {
-        let destination = file
-        disk.async {
-            PulseStorage.prepare()
-            guard let data = try? JSONEncoder().encode(marks) else { return }
-            try? data.write(to: destination, options: .atomic)
-        }
-    }
-
-    /// Serial and off the main thread so refreshes cannot land out of order, as
-    /// `UsageAlerts` does.
-    private static let disk = DispatchQueue(label: "Pulse.deepseek", qos: .utility)
-
-    private static var file: URL {
-        PulseStorage.directory.appending(path: "deepseek-baseline.json")
-    }
 }

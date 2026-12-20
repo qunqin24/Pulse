@@ -85,7 +85,8 @@ struct QuotaHistoryTests {
             now: base.addingTimeInterval(600)
         )
 
-        history.flush()
+        #expect(history.flush(alongside: [UsageAlerts.writeQueue, BalanceBaselines.writeQueue],
+                              until: .now() + .seconds(5)))
         let reloaded = QuotaHistory(file: file)
         let current = makeWindow(used: 0.58, resetsAt: reset)
         let series = reloaded.series(for: account, window: current, span: .currentWindow, now: base.addingTimeInterval(600))
@@ -95,6 +96,17 @@ struct QuotaHistoryTests {
         #expect(series.points.map(\.usedFraction) == [0.20, 0.58])
         #expect(series.latest?.percentText(remaining: false) == "58%")
         #expect(series.latest?.percentText(remaining: true) == "42%")
+    }
+
+    @Test("An unresponsive writer cannot hold orderly shutdown beyond its deadline")
+    func boundedFlush() {
+        let history = QuotaHistory(file: nil)
+        let queue = DispatchQueue(label: "test.paused-writer")
+        queue.suspend()
+        let drained = history.flush(alongside: [queue], until: .now() + .milliseconds(10))
+        queue.resume()
+        #expect(!drained)
+        #expect(history.flush(alongside: [queue], until: .now() + .seconds(5)))
     }
 
     @Test("Splits cycles on window turnover: currentWindow isolates the new cycle while 24h breaks across resets")
@@ -360,7 +372,7 @@ struct QuotaHistoryTests {
     }
 
     @Test("Two lone points across a reset are not drawable as a line, orphan accounts expire, and disabled site moves clear history")
-    func reviewRegressions() {
+    func reviewRegressions() async {
         let history = QuotaHistory(file: nil)
         let codex = AccountKey(.codex)
         let firstReset = base.addingTimeInterval(3_600)
@@ -421,7 +433,7 @@ struct QuotaHistoryTests {
         // Switching a provider's site while that provider is disabled still clears its quota history.
         let (defaults, cleanup) = TestDefaults.make("siteMoveDisabled")
         defer { cleanup() }
-        let settings = AppSettings(enabledAccounts: [AccountKey(.claudeCode).id], defaults: defaults)
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [AccountKey(.claudeCode).id], defaults: defaults)
         let minimax = AccountKey(.minimax)
         let storeHistory = QuotaHistory(file: nil)
         let scope = UsageScope(route: .endpoint, organization: "minimax", identity: "fixture")
@@ -438,10 +450,19 @@ struct QuotaHistoryTests {
         #expect(samples().count == 1)
         let cacheURL = FileManager.default.temporaryDirectory.appending(path: "pulse-site-move-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: cacheURL) }
-        let store = UsageStore(settings: settings, quotaHistory: storeHistory, cache: UsageCache(file: cacheURL), clock: { base })
+        let services = UsageStoreSchedulingTests.FakeServices()
+        let store = UsageStore(settings: settings, quotaHistory: storeHistory, services: services,
+                               cache: UsageCache(file: cacheURL), clock: { base })
+        defer { store.stop() }
         settings.minimaxSite = settings.minimaxSite == .international ? .china : .international
         store.settingsChanged()
 
         #expect(samples().isEmpty)
+        for _ in 0..<500 {
+            if !store.isRefreshing { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!store.isRefreshing)
+        #expect(services.asks.all == [claude])
     }
 }

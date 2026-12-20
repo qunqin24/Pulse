@@ -23,6 +23,7 @@ extension ProviderProfile {
         credential: .apiKey(optional: false),
         accessDescription: { .localized("Uses only the API key you enter in Settings. No Keychain prompt.") },
         keySubtitle: { .localized("From the API Keys page on meshy.ai. Stored encrypted on this Mac.") },
+        formatUnitBalance: { MeshyUsageService.text($0.amount) },
         spendingIsWatchedLocally: false,
         setupSlug: "meshy",
         fetch: { await MeshyUsageService.fetch($0) }
@@ -53,16 +54,12 @@ enum MeshyUsageService {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let balance = reply.balance, balance.isFinite, balance >= 0
         else { return context.unavailable(.unreadableReply) }
-        return context.reading([], creditBalance: text(balance), at: now)
+        return context.reading([], unitBalance: .init(amount: balance, unit: "credits"), at: now)
     }
 
     /// "9,800 credits".
     static func text(_ balance: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        formatter.locale = LocalizationSource.locale
-        let credits = formatter.string(from: NSNumber(value: balance)) ?? String(Int(balance))
+        let credits = balance.formatted(.number.precision(.fractionLength(0)).locale(LocalizationSource.locale))
         return .localized("\(credits) credits")
     }
 }

@@ -17,7 +17,7 @@ The Step API key buys inference and answers nothing about the plan. The one docu
 
 ## Two sites, one row
 
-`platform.stepfun.com` and `platform.stepfun.ai` are separate sign-ins. `AppSettings.stepFunSite` (`StepFunSite`, default `.china`) decides which host the browser is asked for cookies and where the request goes; **changing it clears the saved session**, and readings carry a `UsageScope` of `.webSession`, the host and the session's SHA-256 (`requiresScopeMatch`), exactly as Qoder's do ([qoder.md](qoder.md)).
+`platform.stepfun.com` and `platform.stepfun.ai` are separate sign-ins. `AppSettings.stepFunSite` (`StepFunSite`, default `.china`) decides which host the browser is asked for cookies and where the request goes. **Changing it clears the saved session before the site moves** (`ProviderCredentialModel.switchStepFunSite`), with the same rule as Qoder's ([qoder.md](qoder.md)): a failed clear keeps the old site, sends no new request and shows the existing "Couldn't save the login on this Mac." message; success fires one refresh, and an in-flight browser read is dropped. Readings carry a `UsageScope` of `.webSession`, the host and the session's SHA-256 (`requiresScopeMatch`), exactly as Qoder's do.
 
 ## The route
 

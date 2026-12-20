@@ -27,6 +27,10 @@ private final class QoderHistoryStub: URLProtocol, @unchecked Sendable {
             (200, QoderCreditDaysTests.pageJSON([QoderCreditDaysTests.record(daysAgo: 0, used: 1, charged: 1)], page: page, next: page + 1, last: 99))
         case "empty":
             (200, QoderCreditDaysTests.pageJSON([], page: 1, next: nil, last: 1))
+        case "oversized":
+            (200, QoderCreditDaysTests.pageJSON(
+                Array(repeating: QoderCreditDaysTests.record(daysAgo: 0, used: 5e16, charged: 1), count: 2),
+                page: 1, next: nil, last: 1))
         default:
             (401, "")
         }
@@ -94,6 +98,8 @@ struct QoderCreditDaysTests {
         #expect(await fetch("secondFails") == nil)
         #expect(await fetch("signedOut") == nil)
         #expect(await fetch("endless") == nil)
+        #expect(await fetch("oversized") == nil)
+        #expect(UsageDetailCard.creditAmount(1e30) == "—")
     }
 
     @Test("A reply without its paging, or a record without its figures, is unreadable")

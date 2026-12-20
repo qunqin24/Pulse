@@ -46,11 +46,22 @@ enum BurnRate {
     }
 
     /// What may be said about a window, or nil when nothing may be.
-    static func reading(for window: UsageWindow, now: Date = Date()) -> Reading? {
+    ///
+    /// `observedAt` is when the figures were taken, and it anchors both the
+    /// window clock and the pace: moving `now` forward without a new reading
+    /// must not make the same percentage look slower. At `now` the projection
+    /// is still only offered while its window has not reset and, when it says
+    /// the limit runs out, the projected moment has not already passed.
+    static func reading(
+        for window: UsageWindow,
+        observedAt: Date,
+        now: Date = Date()
+    ) -> Reading? {
+        guard observedAt <= now else { return nil }
         // `elapsedFraction` already refuses a window whose length was chosen
         // to sort by rather than reported — which is exactly the length this
         // would otherwise divide by.
-        guard let elapsed = window.elapsedFraction(at: now),
+        guard let elapsed = window.elapsedFraction(at: observedAt),
               elapsed >= minimumElapsed,
               let resetsAt = window.resetsAt
         else { return nil }
@@ -60,11 +71,14 @@ enum BurnRate {
         // a spent limit; a full one the provider still calls usable
         // (`UsageWindow.reportsExhaustion`) must not read "Runs out" either.
         guard used < 1 || window.isSpent else { return nil }
-        let untilReset = resetsAt.timeIntervalSince(now)
+        let untilReset = resetsAt.timeIntervalSince(observedAt)
         guard untilReset > 0 else { return nil }
+        // The window has turned over since the figures were taken; a
+        // projection about the old cycle must not be carried into the new one.
+        guard resetsAt > now else { return nil }
 
         // The window's own length, from the two figures that describe it.
-        let elapsedSeconds = untilReset / (1 - elapsed) * elapsed
+        let elapsedSeconds = Double(window.windowSeconds) - untilReset
         guard elapsedSeconds > 0 else { return nil }
 
         let perHour = used / elapsedSeconds * 3600
@@ -74,14 +88,37 @@ enum BurnRate {
 
         let untilEmpty = (1 - used) / perHour * 3600
         let first = untilEmpty < untilReset
+        let age = now.timeIntervalSince(observedAt)
+        // The projected exhaustion is already in the past. Repeating it as
+        // "runs out in…" would state a future that did not happen; say
+        // nothing until a fresh reading replaces these figures.
+        if first, untilEmpty <= age { return nil }
 
         return Reading(
             exhaustsBeforeReset: first,
             // Both filters, and they are the difference between a figure and a
             // guess: if the window resets first there is no exhaustion to
             // predict, and past two hours the answer is not actionable.
-            timeToExhaustion: (first && untilEmpty <= horizon) ? untilEmpty : nil
+            timeToExhaustion: (first && untilEmpty - age <= horizon)
+                ? untilEmpty - age
+                : nil
         )
+    }
+
+    /// The forecast for one card row: a stale or undated reading has no
+    /// observation moment to stand on, so it says nothing.
+    static func reading(
+        for usage: ProviderUsage,
+        window: UsageWindow,
+        now: Date = Date()
+    ) -> Reading? {
+        guard usage.state == .live, !usage.isCached, let observedAt = usage.observedAt else { return nil }
+        return reading(for: window, observedAt: observedAt, now: now)
+    }
+
+    /// Kept for callers that already hold the single moment to measure from.
+    static func reading(for window: UsageWindow, now: Date = Date()) -> Reading? {
+        reading(for: window, observedAt: now, now: now)
     }
 
     /// "about an hour", "about 40 minutes" — **rounded, because the precision

@@ -121,6 +121,16 @@ struct AlertMemory: Codable, Sendable, Equatable {
     /// Keyed by account id, like every other stored table — see `AccountKey`.
     var accounts: [String: Account] = [:]
 
+    /// Drops everything remembered about `account`: the announced steps, the
+    /// failure run and the low-balance figure. Other accounts keep theirs.
+    ///
+    /// Called when an account's identity changes or it is removed, so the
+    /// next reading starts over like a first sighting instead of being
+    /// silenced by what the previous login had already been told.
+    mutating func forget(_ account: AccountKey) {
+        accounts[account.id] = nil
+    }
+
     /// How many failed passes before saying so.
     ///
     /// Three, against an interval of 2 to 30 minutes, is between six minutes
@@ -525,9 +535,11 @@ final class UsageAlerts {
     private var reminderTimer: Task<Void, Never>?
     /// The last live reading of each account whose weekly limit is reminded
     /// about, kept in memory only: the first refresh after launch fills it.
-    private var weeklyReadings: [String: ProviderUsage] = [:]
+    /// Read-only outside this type so tests can verify invalidation.
+    private(set) var weeklyReadings: [String: ProviderUsage] = [:]
     /// The last answer about Codex's reset credits, and when it came.
-    private var heldCredits = HeldResetCredits()
+    /// Read-only outside this type for the same reason.
+    private(set) var heldCredits = HeldResetCredits()
     private let memoryFile: URL
     private let outageFile: URL
     private let reminderFile: URL
@@ -756,6 +768,42 @@ final class UsageAlerts {
         heldCredits.reminder(isOn: settings.alertsBeforeCreditExpiry, at: readAt)
         heldCredits.record(credits, for: account, at: readAt)
         considerReminders()
+    }
+
+    /// Drops everything remembered about `account` when its identity changes
+    /// or it is removed, without disturbing any other account.
+    ///
+    /// Forgets the limit, failure and low-balance memory (`alerts.json`),
+    /// what was said before the account's weekly reset or Codex reset
+    /// credits expire (`reset-reminders.json`), the weekly reading held for
+    /// the reminder, and the last reset-credit answer held for it. The files
+    /// are only written when something was removed. The clock keeps no
+    /// deadlines: when it wakes, it checks the remaining accounts afresh.
+    ///
+    /// Settings and authorization are untouched: alerts stay off unless the
+    /// reader switched them on, no permission is asked for, and nothing is
+    /// posted or withdrawn. A removed account that comes back, or a new login
+    /// in the same slot, starts at a clean record and warns once more.
+    func forget(_ account: AccountKey) {
+        let beforeMemory = memory
+        memory.forget(account)
+        if memory != beforeMemory { save() }
+
+        weeklyReadings[account.id] = nil
+        heldCredits.forget(account)
+
+        let beforeReminders = reminders
+        reminders.forget(account)
+        if reminders != beforeReminders {
+            Self.persist(reminders, to: reminderFile)
+        }
+
+        // Do not judge or post another account's reminder during removal.
+        // Removing a deadline can only move the next check later.
+        if weeklyReadings.isEmpty && heldCredits.isEmpty {
+            reminderTimer?.cancel()
+            reminderTimer = nil
+        }
     }
 
     /// Says what is due before a weekly reset or a credit's expiry, and sets
@@ -1090,7 +1138,7 @@ final class UsageAlerts {
     /// pass, and the memory changes whenever a figure moves — so this was an
     /// encode plus an atomic write (temp file, rename) on the UI thread
     /// several times a refresh. Small file, wrong thread.
-    private static let disk = DispatchQueue(label: "Pulse.alerts", qos: .utility)
+    static let writeQueue = DispatchQueue(label: "Pulse.alerts", qos: .utility)
 
     private func save() {
         Self.persist(memory, to: memoryFile)
@@ -1102,7 +1150,7 @@ final class UsageAlerts {
     /// of this type, and reading one from the queue is the kind of
     /// actor-isolation slip that is a warning here and an error in Xcode.
     private static func persist<Value: Encodable & Sendable>(_ snapshot: Value, to destination: URL) {
-        disk.async {
+        writeQueue.async {
             PulseStorage.prepare()
             guard let data = try? JSONEncoder().encode(snapshot) else { return }
             try? data.write(to: destination, options: .atomic)

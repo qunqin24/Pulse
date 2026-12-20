@@ -39,6 +39,7 @@ final class ElsewhereWatch {
     /// The cycle each window was seen spent elsewhere in, by its reset.
     private(set) var cycles: [String: Date] = [:]
     @ObservationIgnored private var last: [String: Point] = [:]
+    @ObservationIgnored private var revisions: [AccountKey: Int] = [:]
     @ObservationIgnored private let file: URL?
     @ObservationIgnored private let localCost: @Sendable (Provider, Date, Date) async -> (cost: Double, tokens: Double)
 
@@ -93,8 +94,9 @@ final class ElsewhereWatch {
             let rise = point.fraction - previous.fraction
             let provider = account.provider
             let from = previous.at.addingTimeInterval(-Self.lag)
-            Task { [localCost] in
+            Task { [localCost, revision = revisions[account]] in
                 let local = await localCost(provider, from, observedAt)
+                guard revision == self.revisions[account] else { return }
                 guard Self.spentElsewhere(rise: rise, localCost: local.cost, localTokens: local.tokens) else { return }
                 self.mark(key, resets: resets)
             }
@@ -114,6 +116,20 @@ final class ElsewhereWatch {
     private func mark(_ key: String, resets: Date) {
         cycles = cycles.filter { $0.value > Date() }
         cycles[key] = resets
+        save()
+    }
+
+    func forget(_ account: AccountKey) {
+        guard account.provider.keepsLocalTranscripts else { return }
+        revisions[account, default: 0] += 1
+        let prefix = Self.key(account, "")
+        last = last.filter { !$0.key.hasPrefix(prefix) }
+        guard cycles.keys.contains(where: { $0.hasPrefix(prefix) }) else { return }
+        cycles = cycles.filter { !$0.key.hasPrefix(prefix) }
+        save()
+    }
+
+    private func save() {
         guard let file, let data = try? JSONEncoder().encode(cycles) else { return }
         PulseStorage.prepare()
         try? data.write(to: file, options: .atomic)

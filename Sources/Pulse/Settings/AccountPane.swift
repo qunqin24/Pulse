@@ -113,7 +113,7 @@ struct AccountPane: View {
             // Qoder keeps no history on this Mac; the account's own records
             // are its history, in credits (issue #88).
             if provider == .qoder, account.isPrimary, settings.isEnabled(account) {
-                QoderCreditsGroup(settings: settings)
+                QoderCreditsGroup(settings: settings, store: store)
             }
 
             if provider.providesHistory, account.isPrimary {

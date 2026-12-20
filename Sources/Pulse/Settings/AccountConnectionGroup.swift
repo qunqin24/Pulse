@@ -48,8 +48,8 @@ struct AccountConnectionGroup: View {
                     scroll.scrollTo("connection", anchor: .top)
                     addressFocused = true
                 }
-                .task(id: account.provider) {
-                    guard account.provider.readsBrowserStorage else { return }
+                .task(id: settings.isEnabled(account) ? account.provider : nil) {
+                    guard settings.isEnabled(account), account.provider.readsBrowserStorage else { return }
                     browsers = await BrowserChoices.read(sessionCookie: account.provider.usesSessionCookie)
                 }
         }
@@ -292,6 +292,7 @@ struct AccountConnectionGroup: View {
                             .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
 
                             Button(String.localized("Read")) { credentials.readSession(for: account) }
+                                .disabled(!settings.isEnabled(account))
                         }
                     }
                 }

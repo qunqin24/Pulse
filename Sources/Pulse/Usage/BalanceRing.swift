@@ -76,11 +76,10 @@ enum BalanceRing {
         // arithmetic, not the provider's word: Moonshot runs negative and
         // keeps working, and xAI's posted ledger can read zero mid-cycle with
         // credit left. Only a provider flag may call an account spent
-        // (DeepSeek's `is_available`), and none reaches here, so a balance
-        // ring rises to 99% and says no more — see `UsageAlerts.step`.
+        // (DeepSeek's `is_available`).
         guard let window = window(
             balance: money.amount, currency: money.currency, basis: basis, budget: budget, peak: mark.peak,
-            isExhausted: false
+            isExhausted: usage.balanceExhausted
         ) else { return usage }
         var ringed = usage
         ringed.windows = [window]
@@ -88,12 +87,13 @@ enum BalanceRing {
     }
 }
 
-/// The watched peaks behind "since top-up", for every API account but
-/// DeepSeek, which keeps its own file from before there were others. One mark
+/// The watched peaks behind "since top-up". DeepSeek keeps its own file
+/// from before there were other API accounts. One mark
 /// per account and currency: a CNY peak is not a denominator for a USD balance.
 @MainActor
 final class BalanceBaselines {
     static let shared = BalanceBaselines(file: PulseStorage.directory.appending(path: "balance-baseline.json"))
+    static let deepSeek = BalanceBaselines(file: PulseStorage.directory.appending(path: "deepseek-baseline.json"))
 
     /// Nil keeps the marks in memory only, which is what a test wants.
     private let file: URL?
@@ -107,7 +107,8 @@ final class BalanceBaselines {
     /// anything else leaves it. Written to disk only when it moved.
     func advance(account: AccountKey, currency: String, seeing balance: Double, at now: Date) -> DeepSeekBaseline.Mark {
         var all = marks ?? file.map(Self.load) ?? [:]
-        let key = "\(account.id)|\(currency)"
+        // Preserve DeepSeek's original currency-only keys in its own file.
+        let key = account == AccountKey(.deepSeek) ? currency : "\(account.id)|\(currency)"
         let mark = DeepSeekBaseline.advanced(all[key], seeing: balance, at: now)
         if all[key] != mark {
             all[key] = mark
@@ -117,7 +118,15 @@ final class BalanceBaselines {
         return mark
     }
 
-    private static let disk = DispatchQueue(label: "Pulse.balance-baseline", qos: .utility)
+    func forget(_ account: AccountKey) {
+        let all = marks ?? file.map(Self.load) ?? [:]
+        let kept = account == AccountKey(.deepSeek) ? [:] : all.filter { !$0.key.hasPrefix("\(account.id)|") }
+        guard kept.count != all.count else { return }
+        marks = kept
+        if let file { Self.store(kept, to: file) }
+    }
+
+    static let writeQueue = DispatchQueue(label: "Pulse.balance-baseline", qos: .utility)
 
     private static func load(_ file: URL) -> [String: DeepSeekBaseline.Mark] {
         guard let data = try? Data(contentsOf: file) else { return [:] }
@@ -125,7 +134,7 @@ final class BalanceBaselines {
     }
 
     private static func store(_ marks: [String: DeepSeekBaseline.Mark], to destination: URL) {
-        disk.async {
+        writeQueue.async {
             PulseStorage.prepare()
             guard let data = try? JSONEncoder().encode(marks) else { return }
             try? data.write(to: destination, options: .atomic)

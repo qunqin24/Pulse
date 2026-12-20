@@ -71,6 +71,8 @@ struct RecapRenderTests {
                 ("two-agents", RecapDeck(recap: RecapSamples.month(agentCount: 2), monthlyPrice: 200, hidesProjects: false)),
                 ("three-agents", RecapDeck(recap: RecapSamples.month(agentCount: 3), monthlyPrice: 200, hidesProjects: false)),
                 ("six-weeks", RecapDeck(recap: RecapSamples.month(monthNumber: 8), monthlyPrice: 200, hidesProjects: false)),
+                // Records beginning on the 15th: earlier days are unrecorded, not quiet.
+                ("started-mid-month", RecapDeck(recap: RecapSamples.month(startedOn: 15), monthlyPrice: 200, hidesProjects: false)),
                 // Today so far, a week three days in, a week from Sunday, and
                 // a day and a week with no hours or no price.
                 ("day-in-progress", RecapDeck(recap: RecapSamples.day(isInProgress: true), monthlyPrice: 200, hidesProjects: false)),

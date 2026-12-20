@@ -263,12 +263,17 @@ final class PanelPlacement {
     /// nothing draws from it, so it is not observed.
     @ObservationIgnored var railOpenedAt: Date?
 
+    /// Only restored placements persist. Previews and geometry tests start in memory.
+    private let defaults: UserDefaults?
+
     init(
         dock: PanelDock = .edge(.right),
         horizontalRatio: Double = 1,
         verticalRatio: Double = 0.5,
-        display: String? = nil
+        display: String? = nil,
+        defaults: UserDefaults? = nil
     ) {
+        self.defaults = defaults
         self.dock = dock
         self.horizontalRatio = horizontalRatio.clampedToUnitRange
         self.verticalRatio = verticalRatio.clampedToUnitRange
@@ -303,7 +308,8 @@ final class PanelPlacement {
             dock: dock,
             horizontalRatio: defaults.object(forKey: Key.horizontalRatio) as? Double ?? 1,
             verticalRatio: defaults.object(forKey: Key.verticalRatio) as? Double ?? 0.5,
-            display: defaults.string(forKey: Key.display)
+            display: defaults.string(forKey: Key.display),
+            defaults: defaults
         )
     }
 
@@ -362,9 +368,7 @@ final class PanelPlacement {
         self.horizontalRatio = horizontalRatio.clampedToUnitRange
         self.verticalRatio = verticalRatio.clampedToUnitRange
         self.display = display
-        guard persist else { return }
-
-        let defaults = UserDefaults.standard
+        guard persist, let defaults else { return }
         defaults.set(!dock.isDocked, forKey: Key.floating)
         switch dock {
         case .edge(let edge): defaults.set(edge.rawValue, forKey: Key.edge)

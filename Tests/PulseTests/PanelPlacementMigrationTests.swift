@@ -24,6 +24,22 @@ struct PanelPlacementMigrationTests {
         #expect(placement.dock == .floating(.vertical))
     }
 
+    @Test("Moves persist to the restoration domain only when the drag finishes")
+    func recordUsesSameDomain() {
+        let (defaults, cleanup) = TestDefaults.make("panelPlacementMoves")
+        defer { cleanup() }
+        let placement = PanelPlacement.restored(from: defaults)
+        placement.record(dock: .floating(.horizontal), horizontalRatio: 0.2, verticalRatio: 0.6,
+                         display: "Test", persist: false)
+        #expect(PanelPlacement.restored(from: defaults).dock == .edge(.right))
+        #expect(placement.move(toDisplay: "Next"))
+        let moved = PanelPlacement.restored(from: defaults)
+        #expect(moved.display == "Next")
+        #expect(moved.dock == .floating(.horizontal))
+        #expect(moved.horizontalRatio == 0.2)
+        #expect(moved.verticalRatio == 0.6)
+    }
+
     @Test("A stored axis is the one restored")
     func storedAxisIsRestored() {
         let across = restored(["panel.floating": true, "panel.floatingAxis": "horizontal"])

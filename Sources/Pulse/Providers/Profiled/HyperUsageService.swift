@@ -22,6 +22,7 @@ extension ProviderProfile {
         credential: .apiKey(optional: false),
         accessDescription: { .localized("Uses only the API key you enter in Settings. No Keychain prompt.") },
         keySubtitle: { .localized("From hyper.charm.land. Stored encrypted on this Mac.") },
+        formatUnitBalance: { HyperUsageService.text($0.amount) },
         spendingIsWatchedLocally: false,
         setupSlug: "hyper",
         fetch: { await HyperUsageService.fetch($0) }
@@ -47,17 +48,13 @@ enum HyperUsageService {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let balance = reply.balance, balance.isFinite, balance >= 0
         else { return context.unavailable(.unreadableReply) }
-        return context.reading([], creditBalance: text(balance), at: now)
+        return context.reading([], unitBalance: .init(amount: balance, unit: "HC"), at: now)
     }
 
     /// "1,234.5 HC". HC is Charm's own abbreviation for Hypercredits, the
     /// unit's name, and reads the same in every language.
     static func text(_ balance: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 2
-        formatter.locale = LocalizationSource.locale
-        let number = formatter.string(from: NSNumber(value: balance)) ?? String(balance)
+        let number = balance.formatted(.number.precision(.fractionLength(0...2)).locale(LocalizationSource.locale))
         return "\(number) HC"
     }
 }

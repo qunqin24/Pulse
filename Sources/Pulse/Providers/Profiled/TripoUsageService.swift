@@ -25,6 +25,7 @@ extension ProviderProfile {
         credential: .apiKey(optional: false),
         accessDescription: { .localized("Uses only the API key you enter in Settings. No Keychain prompt.") },
         keySubtitle: { .localized("From the API Keys page of the Tripo console. Stored encrypted on this Mac.") },
+        formatUnitBalance: { TripoUsageService.text($0.amount, reserved: $0.reserved) },
         spendingIsWatchedLocally: false,
         setupSlug: "tripo",
         fetch: { await TripoUsageService.fetch($0) }
@@ -64,7 +65,7 @@ enum TripoUsageService {
         else { return context.unavailable(.unreadableReply) }
         // Held credits are only mentioned when there are some to mention.
         let frozen = reply.data?.frozen.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
-        return context.reading([], creditBalance: text(balance, reserved: frozen), at: now)
+        return context.reading([], unitBalance: .init(amount: balance, unit: "credits", reserved: frozen), at: now)
     }
 
     /// "9,800 credits", or "9,800 credits, 200 reserved".
@@ -76,10 +77,6 @@ enum TripoUsageService {
 
     /// Up to two places, which is as fine as Tripo writes them.
     private static func number(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 2
-        formatter.locale = LocalizationSource.locale
-        return formatter.string(from: NSNumber(value: value)) ?? String(value)
+        value.formatted(.number.precision(.fractionLength(0...2)).locale(LocalizationSource.locale))
     }
 }

@@ -42,7 +42,7 @@ enum CardPart: String, CaseIterable, Sendable {
     /// The parts that make the card taller than its limits: the panel's
     /// frame is worked out before SwiftUI lays anything out, so any account
     /// showing one of these budgets the detailed height for all.
-    static let tall: Set<CardPart> = detailed.union([.productShare, .usageCurve])
+    static let tall: Set<CardPart> = history.union([.value, .productShare, .usageCurve, .amounts, .resetCredits])
 
     /// The parts this account can show at all — a switch for something that
     /// can never appear is worse than none.

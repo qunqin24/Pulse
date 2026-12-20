@@ -2,6 +2,58 @@
 import AppKit
 import SwiftUI
 
+/// When pointer samples should be taken and which ones change the view.
+///
+/// Kept separate from AppKit so the start/stop, deduplication and resampling
+/// rules can be tested without a window, a timer or the real pointer. Hiding
+/// only stops sampling: it never calls back into SwiftUI.
+struct PointerSampleState {
+    enum Outcome: Equatable {
+        case skipped
+        case report(CGPoint?)
+    }
+
+    private(set) var isActive = false
+    private var lastReported: CGPoint??
+
+    /// Changes the sampling state. Returns `true` only on a real transition,
+    /// so repeated notifications neither restart the timer nor clear the
+    /// last report that keeps a resting pointer quiet.
+    mutating func setActive(_ active: Bool) -> Bool {
+        guard active != isActive else { return false }
+        isActive = active
+        // A resumed sampler must report again even if the pointer has not
+        // moved while hidden; it may have left and come back.
+        lastReported = nil
+        return true
+    }
+
+    mutating func stop() {
+        isActive = false
+        lastReported = nil
+    }
+
+    mutating func reportAgain() {
+        lastReported = nil
+    }
+
+    mutating func sample(_ point: CGPoint?) -> Outcome {
+        guard isActive else { return .skipped }
+        // A resting pointer must not churn SwiftUI state every tick.
+        if let lastReported, Self.isSame(lastReported, point) { return .skipped }
+        lastReported = point
+        return .report(point)
+    }
+
+    private static func isSame(_ a: CGPoint?, _ b: CGPoint?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): true
+        case let (a?, b?): abs(a.x - b.x) < 1 && abs(a.y - b.y) < 1
+        default: false
+        }
+    }
+}
+
 /// Reports where the pointer is inside the panel by sampling its position,
 /// never by enter/exit events.
 ///
@@ -12,6 +64,9 @@ import SwiftUI
 /// Exit events are unusable here: views animating under a stationary pointer
 /// fire spurious exits, closing the card puts the pointer back on a ring,
 /// which reopens it, in a loop. See Docs/ui/input.md.
+///
+/// Sampling stops while AppKit reports the window ordered out or off screen,
+/// and resumes with a fresh report when it is visible again.
 ///
 /// Attach as a background of a view that fills the panel.
 struct PanelPointerWatcher: NSViewRepresentable {
@@ -32,7 +87,7 @@ struct PanelPointerWatcher: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ view: WatcherView, coordinator: ()) {
-        view.stop()
+        view.tearDown()
     }
 
     final class WatcherView: NSView {
@@ -43,17 +98,78 @@ struct PanelPointerWatcher: NSViewRepresentable {
         private static let interval: TimeInterval = 0.15
 
         private var timer: Timer?
-        private var lastReported: CGPoint??
+        private var state = PointerSampleState()
+        /// Read from `deinit`, which is nonisolated, like the controller's observer.
+        nonisolated(unsafe) private var visibilityObserver: (any NSObjectProtocol)?
+        private weak var observedWindow: NSWindow?
+
+        /// AppKit's two answers for whether the window is really on screen:
+        /// ordered in, and not fully occluded. An ordered-out window is not
+        /// visible even though the view still belongs to it.
+        static func shouldSample(orderedIn: Bool, onScreen: Bool) -> Bool {
+            orderedIn && onScreen
+        }
+
+        deinit {
+            if let visibilityObserver { NotificationCenter.default.removeObserver(visibilityObserver) }
+        }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            window == nil ? stop() : start()
+            observeWindow()
+            syncSampling()
         }
 
-        func stop() {
+        private var isWindowVisible: Bool {
+            guard let window else { return false }
+            return Self.shouldSample(
+                orderedIn: window.isVisible,
+                onScreen: window.occlusionState.contains(.visible)
+            )
+        }
+
+        private func observeWindow() {
+            guard let window else {
+                stopObservingWindow()
+                return
+            }
+            // `viewDidMoveToWindow` can fire again for the same window. Keep one
+            // observer per window instead of stacking registrations.
+            if observedWindow === window, visibilityObserver != nil { return }
+            stopObservingWindow()
+            observedWindow = window
+            visibilityObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.didChangeOcclusionStateNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.syncSampling() }
+            }
+        }
+
+        private func stopObservingWindow() {
+            if let visibilityObserver { NotificationCenter.default.removeObserver(visibilityObserver) }
+            visibilityObserver = nil
+            observedWindow = nil
+        }
+
+        private func syncSampling() {
+            let visible = isWindowVisible
+            guard state.setActive(visible) else { return }
+            if visible { start() } else { stopTimer() }
+        }
+
+        /// Tears down the view when SwiftUI removes it: no timer, observer or
+        /// remembered pointer left behind.
+        func tearDown() {
+            stopObservingWindow()
+            stopTimer()
+            state.stop()
+        }
+
+        private func stopTimer() {
             timer?.invalidate()
             timer = nil
-            lastReported = nil
         }
 
         private func start() {
@@ -70,7 +186,7 @@ struct PanelPointerWatcher: NSViewRepresentable {
         /// Makes the next sample report wherever the pointer is, even where
         /// it was last reported. See `PointerProbe.reportAgain`.
         func reportAgain() {
-            lastReported = nil
+            state.reportAgain()
         }
 
         /// The pointer now, or nil off the panel. Not throttled or deduplicated.
@@ -84,18 +200,11 @@ struct PanelPointerWatcher: NSViewRepresentable {
             guard window != nil else { return }
             let point = currentPoint()
 
-            // A resting pointer must not churn SwiftUI state every tick.
-            if let lastReported, Self.isSame(lastReported, point) { return }
-
-            lastReported = point
-            onChange?(point)
-        }
-
-        private static func isSame(_ a: CGPoint?, _ b: CGPoint?) -> Bool {
-            switch (a, b) {
-            case (nil, nil): true
-            case let (a?, b?): abs(a.x - b.x) < 1 && abs(a.y - b.y) < 1
-            default: false
+            switch state.sample(point) {
+            case .skipped:
+                return
+            case .report(let point):
+                onChange?(point)
             }
         }
     }

@@ -42,25 +42,25 @@ extension AppSettings {
     func deepSeekBasisChanged(from old: BalanceBasis) {
         guard deepSeekBasis != old else { return }
         defaults.set(deepSeekBasis.rawValue, forKey: Key.deepSeekBasis)
-        onChange?()
+        onChange?(.provider(.deepSeek))
     }
 
     func deepSeekBudgetChanged(from old: Double?) {
         guard deepSeekBudget != old else { return }
         defaults.set(deepSeekBudget, forKey: Key.deepSeekBudget)
-        onChange?()
+        onChange?(.provider(.deepSeek))
     }
 
     func deepSeekCurrencyChanged(from old: String?) {
         guard deepSeekCurrency != old else { return }
         defaults.set(deepSeekCurrency, forKey: Key.deepSeekCurrency)
-        onChange?()
+        onChange?(.provider(.deepSeek))
     }
 
     func qoderSiteChanged(from old: QoderSite) {
         guard qoderSite != old else { return }
         defaults.set(qoderSite.rawValue, forKey: Key.qoderSite)
-        onChange?()
+        onChange?(.provider(.qoder))
     }
 
     func qoderShowsPartsChanged(from old: Bool) {
@@ -78,7 +78,7 @@ extension AppSettings {
                 pinnedWindows[account.id] = nil
             }
         }
-        onChange?()
+        onChange?(.provider(.qoder))
     }
 
     func qoderShowsAmountsChanged(from old: Bool) {
@@ -96,7 +96,7 @@ extension AppSettings {
     func minimaxSiteChanged(from old: MiniMaxSite) {
         guard minimaxSite != old else { return }
         defaults.set(minimaxSite.rawValue, forKey: Key.minimaxSite)
-        onChange?()
+        onChange?(.provider(.minimax))
     }
 
     /// Where a provider's key is kept beside its own entry, for a provider
@@ -112,7 +112,7 @@ extension AppSettings {
     func stepFunSiteChanged(from old: StepFunSite) {
         guard stepFunSite != old else { return }
         defaults.set(stepFunSite.rawValue, forKey: Key.stepFunSite)
-        onChange?()
+        onChange?(.provider(.stepFun))
     }
 
     /// Through `onChange`, like MiniMax's: the store reloads its keys there,
@@ -120,7 +120,7 @@ extension AppSettings {
     func profileSitesChanged(from old: [String: String]) {
         guard profileSites != old else { return }
         defaults.set(profileSites, forKey: Key.profileSites)
-        onChange?()
+        onChange?(.changedKeys(old, profileSites))
     }
 
     /// The site a profiled provider is on: the one chosen, else its first.
@@ -139,7 +139,7 @@ extension AppSettings {
     func serverAddressesChanged(from old: [String: String]) {
         guard serverAddresses != old else { return }
         defaults.set(serverAddresses, forKey: Key.serverAddresses)
-        onChange?()
+        onChange?(.changedKeys(old, serverAddresses))
     }
 
     /// No `onChange`: Settings asks the store for the count itself.
@@ -151,13 +151,13 @@ extension AppSettings {
     func balanceBasesChanged(from old: [String: String]) {
         guard balanceBases != old else { return }
         defaults.set(balanceBases, forKey: Key.balanceBases)
-        onChange?()
+        onChange?(.changedKeys(old, balanceBases))
     }
 
     func balanceBudgetsChanged(from old: [String: Double]) {
         guard balanceBudgets != old else { return }
         defaults.set(balanceBudgets, forKey: Key.balanceBudgets)
-        onChange?()
+        onChange?(.changedKeys(old, balanceBudgets))
     }
 
     func sessionBrowsersChanged(from old: [String: String]) {
@@ -168,20 +168,22 @@ extension AppSettings {
     func sourcesChanged(from old: [String: String]) {
         guard sources != old else { return }
         defaults.set(sources, forKey: Key.sources)
-        onChange?()
+        onChange?(.changedKeys(old, sources))
     }
 
     func refreshIntervalChanged(from old: RefreshInterval) {
         guard refreshInterval != old else { return }
         defaults.set(refreshInterval.rawValue, forKey: Key.refreshInterval)
-        onChange?()
+        onChange?(.schedule)
     }
 
     func networkProxyChanged(from old: NetworkProxySettings) {
-        guard networkProxy != old else { return }
-        Self.storeNetworkProxy(networkProxy, in: defaults)
-        NetworkSession.apply(networkProxy)
-        onChange?()
+        let current = networkProxy.recovered
+        if networkProxy != current { networkProxy = current }
+        guard current != old.recovered else { return }
+        Self.storeNetworkProxy(current, in: defaults)
+        NetworkSession.apply(current)
+        onChange?(.all)
     }
 
     /// The same choice read straight from the defaults, for a reader off the
@@ -194,11 +196,11 @@ extension AppSettings {
         guard let data = defaults.data(forKey: Key.networkProxy),
               let settings = try? JSONDecoder().decode(NetworkProxySettings.self, from: data)
         else { return .default }
-        return settings
+        return settings.recovered
     }
 
     static func storeNetworkProxy(_ settings: NetworkProxySettings, in defaults: UserDefaults) {
-        guard let data = try? JSONEncoder().encode(settings) else { return }
+        guard let data = try? JSONEncoder().encode(settings.recovered) else { return }
         defaults.set(data, forKey: Key.networkProxy)
     }
 

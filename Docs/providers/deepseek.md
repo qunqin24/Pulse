@@ -43,7 +43,7 @@ The chooser offers DeepSeek unchecked, without a detected hint.
 
 ## There is no allowance, so the ring has no denominator
 
-*Since generalized:* these three modes are now every API account's rule — see `BalanceRing` and [README.md](README.md#subscriptions-and-api-accounts). DeepSeek keeps its own settings (`deepSeekBasis`, `deepSeekBudget`) and its own mark file, and makes its window through the same `BalanceRing.window`.
+These three modes are now every API account's rule — see `BalanceRing` and [README.md](README.md#subscriptions-and-api-accounts). DeepSeek keeps its own settings (`deepSeekBasis`, `deepSeekBudget`) and its original currency keys in `deepseek-baseline.json`. The service returns the balance and the provider's availability flag. `UsageStore` advances the peak and builds the window only after accepting the reply for the current login. Replacing the balance credential or changing the selected route clears that slot's peaks. If the key is pinned or last supplied a live balance in this run, removing the auxiliary console preserves the key's peak and low-balance warning. See [console changes](../refresh-and-data.md#one-path-from-an-account-to-its-fetch).
 
 **This is the first provider Pulse carries that reports no percentage at all.** The reply says how much money is left and stops. There is no quota, no window, no reset, and no spend-history endpoint anywhere in the API (the history Pulse shows comes from the web console, with its own sign-in — [below](#the-console-usage-history-and-a-balance-without-a-key)). Every provider before it reported at least one fraction.
 

@@ -89,12 +89,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         update.checkIfDue()
         rateKeeper.start()
 
-        settings.onChange = { [weak self] in
-            self?.settingsChanged()
+        settings.onChange = { [weak self] change in
+            self?.settingsChanged(change)
         }
         // Size, spacing, glass and the rest of what only changes how the panel
-        // is drawn: re-place it and stop there. `onChange` also refreshes every
-        // provider, which a layout change must not cost.
+        // is drawn: re-place it and stop there.
         settings.onLayoutChange = { [weak self] in
             self?.layoutChanged()
         }
@@ -133,7 +132,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        store.quotaHistory.flush()
+        store.quotaHistory.flush(
+            alongside: [UsageAlerts.writeQueue, BalanceBaselines.writeQueue],
+            until: .now() + .seconds(1)
+        )
     }
 
     /// The Dock's Quit closes Pulse's windows rather than Pulse (`DockQuit`);
@@ -178,22 +180,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.show()
     }
 
-    private func settingsChanged() {
+    private func settingsChanged(_ change: AppSettings.UsageChange) {
         restoreMenuBarEntryPointIfNeeded()
+        if change == .schedule {
+            if panelController != nil { store.settingsChanged(change) }
+            return
+        }
         // Settings has no title to re-read: it is the open pane's name,
         // SwiftUI's, and the view is rebuilt in the new language.
         recapWindow?.refreshTitle()
         updateMessageWindow?.refreshTitle()
         providerSetupWindow?.refreshTitle()
-        guard !settings.needsProviderSelection else { return }
+        guard !settings.needsProviderSelection else {
+            // Removing the sole extension from disk can empty a running rail.
+            if change == .selection, panelController != nil { store.settingsChanged(change) }
+            return
+        }
         if panelController == nil {
             // Enabling a service in Settings is also an initial choice.
             providerSetupWindow?.close()
             startMonitoring()
         } else {
             panelController?.settingsChanged()
-            store.settingsChanged()
-            prepareClaudeIfSelected()
+            store.settingsChanged(change)
+            if change == .selection || change == .all { prepareClaudeIfSelected() }
         }
     }
 

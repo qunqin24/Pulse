@@ -59,16 +59,25 @@ struct ProviderProfile: Sendable {
     /// means usage). Nil for a black-and-white mark.
     var brandColour: UInt32? = nil
     let credential: Credential
+    /// Explicit choices, in the provider's fallback order. Automatic is
+    /// always offered first. An optional key already implies a saved login.
+    var routes: [UsageSource] = []
+    var sourceOptions: [UsageSource] {
+        if credential == .apiKey(optional: true) { return [.automatic, .apiKey, .savedLogin] }
+        return [.automatic] + routes
+    }
     /// Shown before the provider is switched on: what is read and from where.
     let accessDescription: @Sendable () -> String
     var keySubtitle: (@Sendable () -> String)? = nil
     var soleRoute: (@Sendable () -> (name: String, note: String))? = nil
     var reportsSpendableBalance = false
+    /// Display of the provider's own non-monetary unit, including offline.
+    var formatUnitBalance: (@Sendable (ProviderUsage.UnitBalance) -> String)? = nil
     /// See `Provider.spendingIsWatchedLocally`. False for anything spent on
     /// somebody else's servers where nothing on this Mac moves.
     var spendingIsWatchedLocally = true
-    /// Whether a banked reading may stand in only for the same account.
-    var requiresScopeMatch = false
+    /// A key alone cannot identify a gateway deployment.
+    var requiresScopeMatch: Bool { credential == .keyAndAddress }
     /// A full-remainder expiry without grouped lots is the whole window's
     /// invalidation time, not merely the earliest expiry in a pooled balance.
     var expiresWholeBuckets = false
@@ -277,18 +286,19 @@ extension ProfileContext {
         _ windows: [UsageWindow],
         plan: String? = nil,
         creditBalance: String? = nil,
+        unitBalance: ProviderUsage.UnitBalance? = nil,
         creditRemaining: ProviderUsage.CreditAmount? = nil,
         at now: Date = Date()
     ) -> ProviderUsage {
-        var usage = ProviderUsage(
+        ProviderUsage(
             account: account,
             windows: windows,
             observedAt: now,
             state: .live,
             plan: plan,
-            creditBalance: creditBalance
+            creditBalance: creditBalance,
+            unitBalance: unitBalance,
+            creditRemaining: creditRemaining
         )
-        usage.creditRemaining = creditRemaining
-        return usage
     }
 }

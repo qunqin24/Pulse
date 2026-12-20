@@ -48,8 +48,8 @@ Accounts the stored rail does not mention are appended **in name order** (`AppSe
 
 - `BalanceRing.applying` gives a live reading that is money and nothing else its one `.balance` window, per account (`AppSettings.balanceBasis(for:)` / `balanceBudget(for:)`); watched peaks live in `balance-baseline.json`, one per account and currency.
 - A reading with limits of its own is left alone — those are the provider's figures — and its pane shows no basis rows.
-- **A balance ring never says spent.** A zero or negative balance is arithmetic, not the provider's word (Moonshot runs negative and keeps working; xAI's posted ledger can read zero with credit left), so the ring fills to 99% for alerts and no further.
-- DeepSeek still makes its own ring in its service and keeps its own settings and file, predating the general rule; its pane rows (**Ring measures**, **Full tank**) are now every such account's.
+- **Only a provider can say a balance is spent.** A zero or negative balance alone takes alerts to 99% (Moonshot runs negative and keeps working; xAI's posted ledger can read zero with credit left). DeepSeek can explicitly report `is_available: false`.
+- DeepSeek uses the same ring builder and retains its original settings and file. Changing the slot's credential, source, site or address clears that slot's watched peaks. Replacing or removing an OpenCode Go or DeepSeek console login also invalidates the account's outstanding reads and history.
 
 ## Profiled providers
 
@@ -163,7 +163,9 @@ Shared `ProviderUsage.Unavailability` cases (`.apiKeyMissing`, `.apiKeyRefused`,
 
 ### Disabled providers are not fetched
 
-A switched-off provider is not on the refresh pass, and its Settings pane does not preload credentials or history. After the initial choice, a deliberate refresh can still ask it by name.
+A switched-off provider is excluded from scheduled and manual refreshes. Its Settings pane does not preload credentials or history.
+
+**Non-monetary balances.** Meshy, Tripo, Poe and Hyper retain `unitBalance` (amount, stable unit and optional reserved amount) in the cache and [JSON report](../json-output.md). `ProviderProfile.formatUnitBalance` formats it in the current language even offline. Old text-only balances remain readable until refreshed. These units do not supply a monetary threshold or a ring denominator.
 
 ### First-run evidence (per provider)
 
@@ -200,7 +202,7 @@ Keys are read once per launch, not per refresh (`UsageStore.loadAPIKeys`).
 | GLM Coding, Command Code, Codebuff, Hugging Face, Kilo Code | *API key*, *Saved login* (`.savedLogin`; GLM: the key file a GLM tool wrote) | the pasted key, else the saved login |
 | Grok Bot | *Grok Build account* (`.pulseSignIn`), *Grok Build app's login* (`.savedLogin`) | Pulse's sign-in, else the editor's login |
 
-Pinned, a route is asked alone and a missing credential is its own reason: `.apiKeyMissing`, `.sessionMissing`, `.localLoginMissing`, `.notSignedIn`, or `.localAppNotRunning` for an app that is asked and closed (its remedy opens the app by the provider's name). Hand-written services take `fetch(source:)`; profiled ones read `ProfileContext.source` (`pastedForRoute`, `allowsSavedLogin`, `missingCredential`). `UsageRouteChoiceTests`.
+Pinned, a route is asked alone and a missing credential is its own reason: `.apiKeyMissing`, `.sessionMissing`, `.localLoginMissing`, `.notSignedIn`, or `.localAppNotRunning` for an app that is asked and closed (its remedy opens the app by the provider's name). Hand-written services take `fetch(source:)`; profiled ones read `ProfileContext.source` (`pastedForRoute`, `allowsSavedLogin`, `missingCredential`). `ProviderProfile.sourceOptions` supplies Automatic, followed by the profile's `routes` in fallback order. An optional API key implies the key and saved-login choices. `.keyAndAddress` automatically requires a scope match; its fetch must stamp the address and key fingerprint on success and failure. `UsageRouteChoiceTests`, `ProviderProfileContractTests`.
 
 Every other provider states its one route in the same row (`Provider.statedRoute`): its `soleRoute` where it has one, else *GitHub account* (Copilot), *API key and address* (a gateway), *Browser session* or *API key* by credential. Only extensions have no row; their pane names the program. `.automatic` is the default and each service owns its fallback, including Volcengine's preference for configured keys ([volcengine.md](volcengine.md)). A pinned route *reports* its failure instead of answering from elsewhere. **Every provider with more than one route offers the choice**, automatic by default. Antigravity's are *Automatic* (language server, then CLI), *CLI* (`.tooling`, the `agy` CLI) and *Desktop app* (`.desktopApp`, the editor's language server); it has no endpoint, so `.endpoint` is not offered (`UsageSource.options(for:)`, `title(for:)`).
 

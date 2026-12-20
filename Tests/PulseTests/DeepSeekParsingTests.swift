@@ -33,10 +33,10 @@ struct DeepSeekParsingTests {
         peak: Double = 0,
         isAvailable: Bool? = true
     ) -> [UsageWindow] {
-        DeepSeekUsageService.windows(
-            purse: purse, basis: basis, budget: budget, peak: peak,
-            since: Date(timeIntervalSince1970: 0), isAvailable: isAvailable
-        )
+        BalanceRing.window(
+            balance: purse.total, currency: purse.currency, basis: basis, budget: budget,
+            peak: peak, isExhausted: isAvailable == false
+        ).map { [$0] } ?? []
     }
 
     @Test("Money arrives as a string and is read as a number")
@@ -47,6 +47,31 @@ struct DeepSeekParsingTests {
         #expect(purse.total == 42.30)
         #expect(purse.granted == 10)
         #expect(purse.toppedUp == 32.30)
+    }
+
+    @Test("Only accepted DeepSeek balances advance the peak; a replacement login starts fresh")
+    @MainActor
+    func acceptedBalance() async throws {
+        let account = AccountKey(.deepSeek)
+        let service = DeepSeekUsageService(enteredKey: nil, currency: "CNY")
+        let reply = try Self.reply("deepseek-balance")
+        let raw = service.reading(.init(isAvailable: false, balanceInfos: reply.balanceInfos))
+        #expect(raw.windows.isEmpty)
+        let marks = BalanceBaselines(file: nil)
+        _ = marks.advance(account: account, currency: "CNY", seeing: 100, at: Date())
+        let old = BalanceRing.applying(basis: .sinceTopUp, budget: nil, to: raw, baselines: marks)
+        #expect(old.windows.first?.isExhausted == true)
+        #expect(old.windows.first?.balanceDenominator?.amount == 100)
+        let file = URL.temporaryDirectory.appending(path: "deepseek-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        _ = await UsageCache(file: file).reconciled(old)
+        let restored = await UsageCache(file: file).lastReading(for: account)
+        #expect(restored?.state == .stale)
+        #expect(restored?.windows.first?.isExhausted == true)
+        marks.forget(account)
+        let fresh = BalanceRing.applying(basis: .sinceTopUp, budget: nil, to: raw, baselines: marks)
+        #expect(fresh.windows.first?.usedFraction == 0)
+        #expect(fresh.windows.first?.balanceDenominator?.amount == 42.30)
     }
 
     /// The same rule the rest of this directory learned the hard way: a field

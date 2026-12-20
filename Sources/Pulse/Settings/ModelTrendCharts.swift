@@ -105,7 +105,7 @@ struct ModelTrendCharts: View {
         return formatter.string(from: date)
     }
 
-    static func speed(_ value: Double) -> String { "\(Int(value.rounded())) tok/s" }
+    static func speed(_ value: Double) -> String { "\(TokenCount.speed(value)) tok/s" }
     static func seconds(_ value: TimeInterval) -> String {
         String.localized("\(value.formatted(.number.precision(.fractionLength(1)).locale(LocalizationSource.locale))) s")
     }
@@ -116,7 +116,11 @@ struct ModelTrendCharts: View {
         value.formatted(.percent.precision(.fractionLength(0...1)).locale(LocalizationSource.locale))
     }
     static func tokens(_ value: Double) -> String {
-        ChartTooltipCard.tokensText(Int(value.rounded()))
+        // The chart widens Int counts to Double. The largest Int rounds up
+        // to 2^63, with the same abbreviated label but no exact Int conversion.
+        if value == Double(Int.max) { return ChartTooltipCard.tokensText(Int.max) }
+        guard let count = Int(exactly: value.rounded()), count >= 0 else { return "—" }
+        return ChartTooltipCard.tokensText(count)
     }
 }
 

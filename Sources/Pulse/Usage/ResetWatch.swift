@@ -22,6 +22,11 @@ final class ResetWatch {
     private var windows: [String: [String: Seen]] = [:]
     private var resets: [String: Date] = [:]
 
+    func forget(_ account: AccountKey) {
+        windows[account.id] = nil
+        resets[account.id] = nil
+    }
+
     /// Takes a reading in. Only live ones: a cached reading carries whatever
     /// was banked, which can be *lower* than what is recorded here — and a
     /// figure that falls is exactly how a reset is recognised, so running the

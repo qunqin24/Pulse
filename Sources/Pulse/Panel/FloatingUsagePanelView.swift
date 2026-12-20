@@ -69,14 +69,9 @@ struct FloatingUsagePanelView: View {
     /// The same reading with only one group's limits in it, so every figure
     /// downstream — the ring, the card, the second ring — is about that group.
     private static func usage(_ usage: ProviderUsage, keeping group: String) -> ProviderUsage {
-        ProviderUsage(
-            account: usage.account,
-            windows: usage.windows.filter { $0.scope == group },
-            observedAt: usage.observedAt,
-            state: usage.state,
-            plan: usage.plan,
-            creditBalance: usage.creditBalance
-        )
+        var copy = usage
+        copy.windows = usage.windows.filter { $0.scope == group }
+        return copy
     }
 
     private func entry(for slot: RailSlot, usage: ProviderUsage) -> RailEntry {

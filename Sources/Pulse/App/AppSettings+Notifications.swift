@@ -3,9 +3,8 @@ import Foundation
 
 // The alert rules. **Every one of them is off by default** and stays that way:
 // Pulse says nothing unprompted until the reader asks it to. `UsageAlerts`
-// observes the rules itself, so they do not go through `onChange` — which would
-// refetch every provider for a rule that reads what is already on screen. (The
-// one that does, the low-balance table, says why.) `onRecapAlertChange` exists
+// observes the rules itself. The low-balance table also asks for a reading
+// from each affected account through `onChange`. `onRecapAlertChange` exists
 // so that switching the recap notice on in the first days of a month announces
 // then.
 //
@@ -29,12 +28,10 @@ extension AppSettings.Default {
 }
 
 extension AppSettings {
-    /// **Still `onChange`**, as it always was: this is not a layout setting,
-    /// and whether a refresh is what a new threshold needs is not decided here.
     func lowBalanceAlertsChanged(from old: [String: Double]) {
         guard lowBalanceAlerts != old else { return }
         defaults.set(lowBalanceAlerts, forKey: Key.lowBalanceAlerts)
-        onChange?()
+        onChange?(.changedKeys(old, lowBalanceAlerts))
     }
 
     func alertThresholdChanged(from old: AlertThreshold) {

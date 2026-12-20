@@ -24,6 +24,25 @@ struct UsageRouteChoiceTests {
         }
     }
 
+    @Test("Profile credentials determine gateway isolation and the order of pinned routes")
+    func profileRoutes() {
+        for provider in Provider.builtIn {
+            guard let profile = provider.profile else { continue }
+            let expected: [UsageSource] = switch provider {
+            case .openDesign: [.automatic, .browserSession, .desktopApp]
+            case .workBuddy: [.automatic, .desktopApp, .browserSession]
+            case .jetBrainsAI: [.automatic, .desktopApp, .pulseSignIn]
+            case .codebuff, .huggingFace, .kiloCode: [.automatic, .apiKey, .savedLogin]
+            default: [.automatic]
+            }
+            #expect(UsageSource.options(for: AccountKey(provider)) == expected, "\(provider)")
+            #expect(profile.requiresScopeMatch == (profile.credential == .keyAndAddress))
+            if profile.credential == .apiKey(optional: true) {
+                #expect(profile.routes.isEmpty)
+            }
+        }
+    }
+
     @Test("Every other built-in provider states its one route")
     func everyProviderHasTheRow() {
         for provider in Provider.builtIn where !provider.hasSourceChoice {
@@ -125,9 +144,9 @@ struct UsageRouteChoiceTests {
 
     @Test("DeepSeek and OpenCode Go pinned to the console need a console session")
     func consoles() async {
-        let deepSeek = DeepSeekUsageService(enteredKey: "sk-entered", basis: .default, budget: nil, currency: nil, consoleToken: nil)
+        let deepSeek = DeepSeekUsageService(enteredKey: "sk-entered", currency: nil, consoleToken: nil)
         #expect(await deepSeek.fetch(source: .browserSession).state == .unavailable(.sessionMissing))
-        let keyless = DeepSeekUsageService(enteredKey: nil, basis: .default, budget: nil, currency: nil, consoleToken: "token")
+        let keyless = DeepSeekUsageService(enteredKey: nil, currency: nil, consoleToken: "token")
         #expect(await keyless.fetch(source: .apiKey).state == .unavailable(.apiKeyMissing))
 
         let openCode = OpenCodeGoUsageService(enteredKey: "key", consoleCookie: nil)

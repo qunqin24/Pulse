@@ -116,11 +116,14 @@ final class ProviderSignInModel {
 
     /// Copilot's Sign out: forgets the token and asks for a fresh reading.
     func signOutOfGitHub(account: AccountKey) {
-        _ = APIKeyStore.setKey(nil, for: .copilot)
+        guard APIKeyStore.setKey(nil, for: .copilot) else {
+            githubError = String.localized("Couldn't save the login on this Mac.")
+            return
+        }
         credentialModel.apiKey = ""
         credentialModel.savedKey = ""
         githubError = nil
-        store.loadAPIKeys()
+        store.loadAPIKeys(for: account)
         store.resetReading(for: account)
     }
 
@@ -156,7 +159,7 @@ final class ProviderSignInModel {
                     credentialModel.apiKey = token
                     credentialModel.savedKey = token
                 }
-                store.loadAPIKeys()
+                store.loadAPIKeys(for: AccountKey(.copilot))
                 store.resetReading(for: AccountKey(.copilot))
             } catch let failure as GitHubDeviceLogin.Failure {
                 if !Task.isCancelled { githubError = failure.message }

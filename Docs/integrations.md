@@ -4,9 +4,9 @@ Open **Pulse Settings → Developer integrations → Export integration files…
 
 在 **Pulse 设置 → 开发者集成 → 导出集成文件…** 中选择目录，即可获得 `Pulse Integrations` 文件夹。下方示例假定导出到了「下载」目录；其他位置请替换路径。Raycast 扩展通过本地导入安装，终端脚本需要 `jq`。
 
-Every integration runs **`Pulse --json`**, which reads the cache without fetching providers or opening credentials. Keep Pulse running to update it. The output contains only accounts enabled on the rail. Missing figures stay missing; inferred figures carry `≈`; older readings remain explicitly dated. JSON contract: [json-output.md](json-output.md).
+Every integration runs **`Pulse --json`**, which reads the cache without fetching providers or opening credentials. Keep Pulse running to update it. The output contains only accounts enabled on the rail, in the same order the panel draws them. Missing figures stay missing; inferred figures carry `≈`; older readings remain explicitly dated. JSON contract: [json-output.md](json-output.md).
 
-集成只读取缓存，不额外请求服务商。请保持 Pulse 运行；无读数显示 `—`，推算百分比显示 `≈`，脚本默认将至少 30 分钟前的读数标为 `(old)`。Raycast 会显示读数时间、所有限额及重置时间。
+集成只读取缓存，不额外请求服务商。请保持 Pulse 运行；输出只包含已启用的账号，顺序与面板一致。无读数显示 `—`，推算百分比显示 `≈`，脚本默认将至少 30 分钟前的读数标为 `(old)`。Raycast 会显示读数时间、所有限额名称及重置时间；扩展提供的限额名称优先显示。
 
 ## Raycast
 
@@ -18,9 +18,9 @@ npm ci
 npm run dev
 ```
 
-Once Raycast registers the extension, search for **Show AI Usage**. Search by provider or account label, inspect all limits and reset times in the detail pane, and press Return to open that account in Pulse. **⌘R reloads the cache**; it does not request new provider data. The action menu also copies an account link or a dated usage summary.
+Once Raycast registers the extension, search for **Show AI Usage**. Search by provider or account label, inspect all limits and reset times in the detail pane, and press Return to open that account in Pulse. Each limit is titled by the extension's own window name when one is provided, otherwise by its kind (5-hour, daily, weekly, monthly, spend, balance, message, top-up, credit pools, or a duration for other windows). **⌘R reloads the cache**; it does not request new provider data. The action menu also copies an account link or a dated usage summary.
 
-在 Raycast 搜索 **Show AI Usage**，可按服务商或账户名称筛选。回车直达对应账户设置；**⌘R 仅读取最新缓存**，不会强制请求服务商。
+在 Raycast 搜索 **Show AI Usage**，可按服务商或账户名称筛选。详情面板显示所有限额名称与重置时间；扩展自带的限额名称优先，其余按类型显示（5 小时、每日、每周、每月、消费、余额、消息额度、充值包、各类额度或其他窗口的时长）。回车直达对应账户设置；**⌘R 仅读取最新缓存**，不会强制请求服务商。
 
 If Pulse is installed outside `/Applications`, set the extension's **Pulse Executable** preference to the full path ending in `Pulse.app/Contents/MacOS/Pulse`. Enter a plain path, without shell quotes. An unreadable executable or malformed report shows an error with a retry action; an empty cache offers Pulse Settings.
 
@@ -102,4 +102,4 @@ The `pulse` URL scheme is registered by the **app bundle**, so install/open the 
 
 ## Development checks
 
-From `Integrations/raycast`, run `npm ci`, then `npm run build`, `npm run typecheck`, and `npm test`. Tests cover parsing, gaps, balance-only accounts, inferred figures, age, encoded links, and the actual shell formatter (requires `jq`). `ray build` compiles without opening Raycast; host UI interaction is a separate manual check.
+From `Integrations/raycast`, run `npm ci`, then `npm run build`, `npm run typecheck`, and `npm test`. Tests cover parsing, gaps, balance-only accounts, inferred figures, age, encoded links, window names (extension labels, daily and credit windows, and arbitrary hour/day durations), and the actual shell formatter (requires `jq`). `ray build` compiles without opening Raycast; host UI interaction is a separate manual check.

@@ -100,7 +100,7 @@ One JSON object on standard output, then exit 0:
 | `plan` | Optional plan name, shown on the card. Cut to 60 characters. |
 | `limits[]` | Each one is a row on the card. The fullest limit drives the ring, unless one is pinned in Settings. |
 | `limits[].label` | Required. The row's name, in the program's own words. |
-| `limits[].id` | Optional, but recommended. Pinning a ring to a limit is stored against it, so it has to stay the same from run to run. Without it the row's position is used. |
+| `limits[].id` | Optional, but recommended. Pinning a ring to a limit is stored against it, so it has to stay the same from run to run. Without it the row's position in the printed `limits` array is used, even when earlier entries are left off. |
 | `limits[].usedPercent` | How much is used, 0–100, or more once a limit is exceeded. |
 | `limits[].used` + `limits[].limit` | Instead of `usedPercent`, both as numbers; `limit` must be above zero. |
 | `limits[].resetsAt` | Optional ISO 8601 time, with or without fractional seconds. |
@@ -109,7 +109,7 @@ One JSON object on standard output, then exit 0:
 | `balance.amount` | A JSON number, not a string. Below zero is allowed; some services keep serving an account in debt. |
 | `balance.currency` | A three-letter ISO 4217 code such as `USD` or `CNY`, in either case. |
 
-**Pulse does not invent a figure.** A limit with no `usedPercent`, or without both `used` and `limit`, is left off rather than drawn at zero. So is a negative figure, or one that is not a number. A balance without both an amount and a currency code is left off the same way, and the limits beside it are still drawn. A reply with neither a limit nor a balance left shows "No limits reported." A limit at or past 100% counts as spent.
+**Pulse does not invent a figure.** A limit with no `usedPercent`, or without both `used` and `limit`, is left off rather than drawn at zero. So is a negative figure, or one that is not a number. In addition, an entry in `limits` that is not an object, lacks a usable `label`, or has a field of the wrong type is skipped on its own: the other limits and the balance beside it are still read. When every entry is skipped, the reply has no limits left, and is still a reading if it has a balance. A balance without both an amount and a currency code is left off the same way, and the limits beside it are still drawn. A reply with neither a limit nor a balance left shows "No limits reported." A limit at or past 100% counts as spent. The top-level object, `schemaVersion`, `status` and the type of `limits` remain strict: a wrong top-level type, another schema version, an unknown status, or a `limits` value that is neither a list nor null cannot be read.
 
 ### A balance
 

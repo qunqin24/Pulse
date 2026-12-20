@@ -11,6 +11,12 @@ typealias UsageFetch = @Sendable () async -> ProviderUsage
 /// scheduling through a fake.
 @MainActor
 protocol UsageServiceFactory {
+    /// Refresh console session availability and warm the enabled histories.
+    func prepareConsole(for provider: Provider)
+    func clearConsoleFlag(for provider: Provider)
+    func codexResetCredits() async -> CodexResetCreditsReading
+    func codexAccountUsage() async -> CodexAccountUsage?
+
     /// Read from storage now: a provider's Settings pane is reachable while its
     /// rail slot is off, so its key is not in the store's launch-time cache.
     func storedKey(for provider: Provider) -> String?
@@ -21,6 +27,13 @@ protocol UsageServiceFactory {
     /// an extension answers by its program (or says it is gone), and any other
     /// added account by the login Pulse itself holds.
     func fetch(for account: AccountKey, key: String?) -> UsageFetch
+}
+
+extension UsageServiceFactory {
+    func prepareConsole(for provider: Provider) {}
+    func clearConsoleFlag(for provider: Provider) {}
+    func codexResetCredits() async -> CodexResetCreditsReading { .init(summary: .unreported, expiring: nil) }
+    func codexAccountUsage() async -> CodexAccountUsage? { nil }
 }
 
 @MainActor
@@ -41,6 +54,43 @@ final class LiveUsageServices: UsageServiceFactory {
 
     func storedKey(for provider: Provider) -> String? {
         APIKeyStore.key(for: provider, slot: settings.keySlot(for: provider))
+    }
+
+    func codexResetCredits() async -> CodexResetCreditsReading {
+        await CodexAccountUsageService(server: codex.server).resetCredits()
+    }
+
+    func codexAccountUsage() async -> CodexAccountUsage? {
+        await CodexAccountUsageService(server: codex.server).fetch()
+    }
+
+    func clearConsoleFlag(for provider: Provider) {
+        if provider == .deepSeek { DeepSeekConsole.clearSessionFlag() }
+        if provider == .openCodeGo { OpenCodeConsole.clearSessionFlag() }
+    }
+
+    func prepareConsole(for provider: Provider) {
+        // A warm-up shares incremental work with the card. Disabled accounts
+        // must not even look up a session just to decide whether to warm it.
+        if provider == .openCodeGo, settings.isEnabled(AccountKey(.openCodeGo)) {
+            OpenCodeConsole.refreshSession()
+            if OpenCodeConsole.hasSession {
+                Task(priority: .utility) { [settings] in
+                    guard settings.isEnabled(AccountKey(.openCodeGo)),
+                          let cookie = APIKeyStore.key(for: .openCodeGo, slot: OpenCodeConsole.slot) else { return }
+                    _ = await OpenCodeConsoleHistory.shared.ledger(cookie: cookie)
+                }
+            }
+        }
+        if provider == .deepSeek, settings.isEnabled(AccountKey(.deepSeek)) {
+            DeepSeekConsole.refreshSession()
+            if DeepSeekConsole.hasSession {
+                Task(priority: .utility) { [settings] in
+                    guard settings.isEnabled(AccountKey(.deepSeek)), let token = DeepSeekConsole.keptToken else { return }
+                    _ = await DeepSeekConsoleHistory.shared.ledger(token: token, currency: settings.deepSeekCurrency)
+                }
+            }
+        }
     }
 
     func fetch(for account: AccountKey, key: String?) -> UsageFetch {
@@ -132,8 +182,6 @@ final class LiveUsageServices: UsageServiceFactory {
         case .deepSeek:
             let service = DeepSeekUsageService(
                 enteredKey: key,
-                basis: settings.deepSeekBasis,
-                budget: settings.deepSeekBudget,
                 currency: settings.deepSeekCurrency,
                 consoleToken: DeepSeekConsole.keptToken
             )

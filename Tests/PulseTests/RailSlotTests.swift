@@ -248,3 +248,102 @@ struct RailSlotTests {
         #expect(slots == [RailSlot(antigravity)])
     }
 }
+
+/// The panel and `--json` share one ordering rule (`AppSettings.resolveOrder`):
+/// before anybody arranges the rail both are alphabetical by row name, and a
+/// stored arrangement is kept by both. Uses throwaway preferences throughout.
+@Suite("Account order")
+@MainActor
+struct AccountOrderTests {
+    private func withSettings(_ body: (UserDefaults, AppSettings) throws -> Void) rethrows {
+        let (defaults, cleanup) = TestDefaults.make("accountOrder")
+        defer { cleanup() }
+        try body(defaults, AppSettings(defaults: defaults))
+    }
+
+    private func extensionAccount(_ id: String, name: String) -> PulseExtension {
+        PulseExtension(
+            id: id,
+            name: name,
+            directory: URL(fileURLWithPath: "/tmp/\(id)"),
+            executable: URL(fileURLWithPath: "/tmp/\(id)/run"),
+            timeout: 5
+        )
+    }
+
+    @Test("Without a manual order the panel and --json agree after renames, added accounts and extensions")
+    func defaultOrderAgrees() {
+        withSettings { defaults, settings in
+            let codex = AccountKey(.codex)
+            let found = self.extensionAccount("acme", name: "Beta Extension")
+            settings.apply(ExtensionCatalog.Scan(extensions: [found]))
+            settings.setEnabled(true, for: found.account)
+            let extra = settings.addAccount(.claudeCode, label: "Zebra Account")
+            settings.rename(codex, to: "Aardvark Primary")
+
+            #expect(settings.orderedAccounts.first == codex)
+            let stored = AppSettings.storedRail(defaults: defaults)
+            #expect(settings.shownAccounts == stored.accounts)
+            #expect(stored.labels[codex.id] == "Aardvark Primary")
+            #expect(stored.labels[extra.id] == "Zebra Account")
+            #expect(stored.labels[found.account.id] == "Beta Extension")
+
+            // Renaming an added account moves it by its new label in both.
+            settings.rename(extra, to: "Aardvark Extra")
+            #expect(settings.orderedAccounts.first == extra)
+            #expect(AppSettings.storedRail(defaults: defaults).accounts.first == extra)
+
+            // A manifest name change moves an extension the same way.
+            let renamed = extensionAccount("acme", name: "Aardvark Extension")
+            settings.apply(ExtensionCatalog.Scan(extensions: [renamed]))
+            #expect(settings.orderedAccounts.first == renamed.account)
+            let afterExtension = AppSettings.storedRail(defaults: defaults)
+            #expect(afterExtension.accounts.first == renamed.account)
+            #expect(afterExtension.labels[renamed.account.id] == "Aardvark Extension")
+            #expect(afterExtension.accounts == settings.shownAccounts)
+
+            // Renaming both back to nothing falls back to the provider's name.
+            settings.rename(codex, to: "   ")
+            #expect(settings.label(for: codex) == "Codex")
+            #expect(settings.orderedAccounts == AppSettings.storedRail(defaults: defaults).accounts)
+        }
+    }
+
+    @Test("A manual order is kept by both, and new accounts follow in name order")
+    func manualOrderAgrees() {
+        withSettings { defaults, settings in
+            let codex = AccountKey(.codex)
+            let found = self.extensionAccount("acme", name: "Acme Quota")
+            settings.apply(ExtensionCatalog.Scan(extensions: [found]))
+            settings.setEnabled(true, for: found.account)
+            let extra = settings.addAccount(.claudeCode, label: "Work")
+
+            // Unknown ids and repeats are ignored rather than duplicating rows.
+            settings.providerOrder = [
+                codex.id, "not-an-account", codex.id, extra.id, found.account.id,
+            ]
+            let panel = settings.orderedAccounts
+            let stored = AppSettings.storedRail(defaults: defaults)
+            #expect(panel == stored.accounts)
+            #expect(Array(panel.prefix(3)) == [codex, extra, found.account])
+            #expect(panel.count == settings.allAccounts.count)
+            #expect(Set(panel).count == panel.count)
+
+            // A rename does not move a row out of its chosen place.
+            settings.rename(codex, to: "Zzz Manual")
+            #expect(settings.orderedAccounts.first == codex)
+            #expect(AppSettings.storedRail(defaults: defaults).accounts.first == codex)
+
+            // An account added after the order joins the named remainder.
+            let late = settings.addAccount(.codex, label: "Aardvark Late")
+            #expect(settings.orderedAccounts.first == codex)
+            #expect(settings.orderedAccounts[3] == late)
+            #expect(settings.orderedAccounts == AppSettings.storedRail(defaults: defaults).accounts)
+
+            // Clearing the order puts both back into name order.
+            settings.resetOrder()
+            #expect(settings.orderedAccounts.first == late)
+            #expect(AppSettings.storedRail(defaults: defaults).accounts == settings.orderedAccounts)
+        }
+    }
+}

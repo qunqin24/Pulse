@@ -128,7 +128,7 @@ extension RecapDeck {
         let previousDays = max(recap.previousDays ?? recap.elapsedDays, 1)
         let days = Double(previousDays)
         let ratio = (Double(recap.tokens) / Double(recap.elapsedDays)) / (Double(previous) / days)
-        let delta = Int(((ratio - 1) * 100).rounded())
+        guard let delta = Int(exactly: ((ratio - 1) * 100).rounded()) else { return nil }
         let arrow = delta > 0 ? "↑" : (delta < 0 ? "↓" : "→")
         let versus: String
         switch kind {
@@ -158,8 +158,9 @@ extension RecapDeck {
     /// Cost per day, or per month for a year, to draw under the poster's total
     /// and on the scorecard. A day (or month) with work and **no price at all
     /// is nil**, drawn as a break in the line rather than a zero; a quiet one
-    /// is a real zero. Months still to come or before the first record are not
-    /// points at all. Empty with fewer than two priced points.
+    /// is a real zero. Months still to come or before the first record, and
+    /// days before the first record, are not points at all. Empty with fewer
+    /// than two priced points.
     ///
     /// It used to be empty whenever any worked day had no price, and one
     /// Kimi-only day — 0.05% of July — took the line off every card.
@@ -171,7 +172,7 @@ extension RecapDeck {
                 insights.isMonthUnrecorded(index) ? nil : (month.tokens, month.cost)
             }
         } else {
-            series = recap.days.map { ($0.tokens, $0.cost) }
+            series = recap.days.filter { !recap.isBeforeRecords($0.date) }.map { ($0.tokens, $0.cost) }
         }
         let points: [Double?] = series.map { $0.tokens > 0 ? $0.cost : 0 }
         return points.compactMap { $0 }.count > 1 && points.contains(where: { ($0 ?? 0) > 0 }) ? points : []

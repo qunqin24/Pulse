@@ -23,22 +23,32 @@ import SwiftUI
 /// | `AppSettings+Recap` | the monthly recap |
 /// | `AppSettings+WindowStarter` | the window starter |
 ///
-/// **Two callbacks, and the difference is a network request.** `onChange`
-/// is the usage loop's hook: `AppDelegate` answers it by re-placing the panel
-/// *and* asking every provider again. `onLayoutChange` re-places the panel and
-/// nothing else. A setting that changes only how Pulse draws or places itself
-/// goes through the second; reaching for `onChange` there costs every
-/// provider a request for a figure that did not change.
+/// `onChange` describes what the usage loop needs to reconsider.
+/// `onLayoutChange` re-places the panel without touching the loop.
 @Observable
 final class AppSettings {
     /// Where every setting is written. The app's own settings use
     /// `UserDefaults.standard`; a test passes a throwaway suite.
     @ObservationIgnored let defaults: UserDefaults
 
-    /// Called after any change the usage loop has to react to — a provider
-    /// switched on or off, a route or a site chosen, the panel shown or hidden.
-    /// `AppDelegate` re-places the panel and refreshes every provider.
-    var onChange: (() -> Void)?
+    enum UsageChange: Equatable {
+        case schedule
+        case selection
+        case accounts(Set<AccountKey>)
+        case all
+
+        static func provider(_ provider: Provider) -> Self { .accounts([AccountKey(provider)]) }
+
+        static func changedKeys<Value: Equatable>(_ old: [String: Value], _ new: [String: Value]) -> Self {
+            let changed = Set(old.keys).union(new.keys).filter { old[$0] != new[$0] }
+            return .accounts(Set(changed.compactMap(AccountKey.init(id:))))
+        }
+    }
+
+    var onChange: ((UsageChange) -> Void)?
+    /// Revocation must reach queued launches synchronously, even across a
+    /// disable/re-enable pair coalesced by SwiftUI observation.
+    @ObservationIgnored var onPrimerDisarm: ((Provider) -> Void)?
     /// Called after a change to how the panel is drawn or placed — its size,
     /// its rail's metrics, its glass. Re-places the panel; does **not**
     /// refresh anything. See the table above.
@@ -55,7 +65,7 @@ final class AppSettings {
 
     /// Whether Pulse removes its menu bar icon. Off by default so existing
     /// installs keep the current entry point. Goes through its own callback,
-    /// not `onChange`, which refetches every provider.
+    /// independently of the usage loop.
     var hidesMenuBarIcon: Bool {
         didSet { hidesMenuBarIconChanged(from: oldValue) }
     }
@@ -64,7 +74,7 @@ final class AppSettings {
     ///
     /// On by default: an `.accessory` app has no Dock icon and no ⌘-Tab entry,
     /// so a settings window that something else has covered cannot be found
-    /// again. Goes through its own callback, not `onChange`, which refetches.
+    /// again. Goes through its own callback.
     var showsDockIconInSettings: Bool {
         didSet { showsDockIconInSettingsChanged(from: oldValue) }
     }
@@ -74,7 +84,7 @@ final class AppSettings {
     ///
     /// The menu bar is never out of sight: the panel steps aside for
     /// full-screen apps, and some people hide it. Off by default. Goes through
-    /// the menu bar's own callback, not `onChange`, which refetches.
+    /// the menu bar's own callback.
     var showsUsageInMenuBar = false {
         didSet { showsUsageInMenuBarChanged(from: oldValue) }
     }
@@ -102,8 +112,7 @@ final class AppSettings {
 
     /// The key combination that opens settings from anywhere, or nil.
     ///
-    /// No `onChange`, which refetches every provider; a shortcut is not a
-    /// reading. Whoever sets one tells `GlobalShortcutMonitor` directly.
+    /// Whoever sets one tells `GlobalShortcutMonitor` directly.
     var openSettingsShortcut: GlobalShortcut? {
         didSet { openSettingsShortcutChanged(from: oldValue) }
     }
@@ -400,8 +409,7 @@ final class AppSettings {
     /// sits under the panel's white content. A white page behind wants more, a
     /// dark editor none.
     ///
-    /// No `onChange`: that refetches every provider, and a slider sets this
-    /// dozens of times a second.
+    /// The slider can write dozens of times a second without involving the usage loop.
     ///
     /// **Observer body kept here, not in `AppSettings+Panel`.** Assigning
     /// the clamped value inside its own `didSet` does not run the observer
@@ -554,7 +562,11 @@ final class AppSettings {
             // before the change is announced — see `railSlotCount`.
             resizeRail()
             defaults.set(Array(enabledAccounts), forKey: ProviderSelection.enabledKey)
-            onChange?()
+            for provider in WindowPrimer.providers where oldValue.contains(provider.rawValue)
+                && !enabledAccounts.contains(provider.rawValue) {
+                onPrimerDisarm?(provider)
+            }
+            onChange?(.selection)
         }
     }
 
@@ -705,8 +717,7 @@ final class AppSettings {
     /// **Off by default**, because it is not free: the count is only in Codex's
     /// app server, so every Codex refresh would start or ask that process.
     ///
-    /// No `onChange`: that refetches every provider for one row on one card.
-    /// Settings asks the store for the count itself.
+    /// Settings asks the store for just the count.
     var showsCodexResetCredits = false {
         didSet { showsCodexResetCreditsChanged(from: oldValue) }
     }
@@ -886,8 +897,7 @@ final class AppSettings {
     /// Providers whose usage windows Pulse starts as soon as they reset, by
     /// raw value — see `WindowPrimer`. Empty by default, and switched on only
     /// through Settings' confirmation, which says what it does and what it
-    /// risks. Not through `onChange`, which refetches every provider:
-    /// `WindowPrimer` observes this itself.
+    /// risks. `WindowPrimer` observes this itself.
     var primedProviders: Set<String> = [] {
         didSet { primedProvidersChanged(from: oldValue) }
     }

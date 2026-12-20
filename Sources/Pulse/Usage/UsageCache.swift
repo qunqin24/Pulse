@@ -47,6 +47,7 @@ actor UsageCache {
         let observedAt: Date
         let plan: String?
         let creditBalance: String?
+        var unitBalance: ProviderUsage.UnitBalance?
         /// The balance as a number, so a restored reading can draw the short
         /// form on the rail rather than falling back to the long one
         /// `CreditAmount.railText` exists to avoid. Optional: entries written
@@ -247,6 +248,7 @@ actor UsageCache {
             observedAt: usage.observedAt ?? Date(),
             plan: usage.plan,
             creditBalance: usage.creditBalance,
+            unitBalance: usage.unitBalance,
             creditRemaining: usage.creditRemaining.map {
                 CreditAmountStored(amount: $0.amount, currency: $0.currency)
             },
@@ -281,7 +283,8 @@ actor UsageCache {
             observedAt: stored.observedAt,
             state: .stale,
             plan: stored.plan,
-            creditBalance: stored.creditBalance
+            creditBalance: stored.creditBalance,
+            unitBalance: stored.unitBalance
         )
         restored.creditRemaining = stored.creditRemaining.map {
             .init(amount: $0.amount, currency: $0.currency)

@@ -120,11 +120,12 @@ struct NotificationsPane: View {
                         get: { settings.alertsBeforeCreditExpiry },
                         set: {
                             settings.alertsBeforeCreditExpiry = $0
-                            // The credits are read for this even with the
-                            // card's row off, so the first read starts here.
+                            // Invalidate any card-only request before yielding
+                            // to the permission dialog, even on a quick off/on.
+                            store.refreshCodexResetCredits()
+                            alerts.considerReminders()
                             Task {
                                 _ = await alerts.requestAuthorizationIfNeeded()
-                                store.refreshCodexResetCredits()
                                 alerts.considerReminders()
                             }
                         }

@@ -28,7 +28,8 @@ struct RecapInsightsTests {
         agents: [Recap.AgentShare] = [],
         hours: [Int]? = nil,
         cost: Double? = nil,
-        unpricedTokens: Int = 0
+        unpricedTokens: Int = 0,
+        recordsBegin: Date? = nil
     ) -> Recap {
         let tokens = days.reduce(0) { $0 + $1.tokens }
         return Recap(
@@ -37,8 +38,84 @@ struct RecapInsightsTests {
             activeDays: days.filter { $0.tokens > 0 }.count, elapsedDays: days.count, sessions: 1,
             days: days, months: months, hours: hours, peakHour: nil, lateShare: nil, latestMinute: nil, lateNights: 0,
             persona: nil, models: [], agents: agents, projects: [], cacheHitRate: nil, cacheSavings: nil,
-            currentStreak: 0, longestStreak: 0, busiestDay: nil, currency: "USD", isPartial: false
+            currentStreak: 0, longestStreak: 0, busiestDay: nil, currency: "USD", isPartial: false,
+            recordsBegin: recordsBegin
         )
+    }
+
+    @Test("Before the first record is not a quiet day: marks, weeks, chain, bars and the cost line start at the first record")
+    func beforeRecords() throws {
+        var days = [Recap.Day]()
+        for number in 1...30 {
+            let date = Self.date(9, number)
+            switch number {
+            case 15:
+                days.append(Recap.Day(date: date, tokens: 100, cost: 3))
+            case 17:
+                // Work with no published price: a gap, not a zero.
+                days.append(Recap.Day(date: date, tokens: 50, cost: nil))
+            default:
+                // Includes Sep 16, a recorded quiet day, and all the days before the 15th.
+                days.append(Recap.Day(date: date, tokens: 0, cost: nil))
+            }
+        }
+        let begin = Self.date(9, 15)
+        let agent = Self.agent(.claudeCode, on: [begin, Self.date(9, 17)])
+        let recap = Self.recap(days: days, agents: [agent], cost: 3, unpricedTokens: 50, recordsBegin: begin)
+        let insights = RecapInsights(recap)
+
+        #expect(recap.observedDays == 16)
+        // Marks: before the 15th unrecorded, the 16th quiet, the 17th used.
+        let marks = insights.dayMarks(of: agent)
+        #expect(marks.count == 30)
+        #expect(marks.prefix(14).allSatisfy { $0 == .toCome })
+        #expect(marks[14] == .used)
+        #expect(marks[15] == .quiet)
+        #expect(marks[16] == .used)
+
+        // Weeks start at the first record, not at a padded earlier week.
+        let weeks = insights.weeks
+        #expect(weeks.map(\.first) == [15, 21, 28].map { Self.date(9, $0) })
+        #expect(weeks.map(\.last) == [20, 27, 30].map { Self.date(9, $0) })
+        #expect(weeks.map(\.tokens) == [150, 0, 0])
+
+        // The chain stays inside the observed days.
+        let chain = try #require(insights.streakChain)
+        #expect(chain.days.first == Self.date(9, 15))
+        #expect(chain.days.count == 9)
+        #expect(chain.run == 0..<1)
+
+        // Money bars: padded days before records are gaps, recorded quiet is a real zero, unpriced work is a gap.
+        let bars = try #require(insights.costBars)
+        #expect(bars.count == 30)
+        #expect(bars.prefix(14).allSatisfy { $0 == nil })
+        #expect(bars[14] == 3)
+        #expect(bars[15] == 0)
+        #expect(bars[16] == nil)
+        #expect(bars[17...].allSatisfy { $0 == 0 } == true)
+
+        // The cost line has one point per observed day: quiet zero, unpriced gap.
+        let series = RecapDeck(recap: recap, monthlyPrice: nil, hidesProjects: false).costSeries
+        #expect(series.count == 16)
+        #expect(series[0] == 3)
+        #expect(series[1] == 0)
+        #expect(series[2] == nil)
+        #expect(series[3...].allSatisfy { $0 == 0 } == true)
+    }
+
+    @Test("A month sample that began on the 15th keeps its earlier days unrecorded")
+    func midMonthSample() throws {
+        let recap = RecapSamples.month(startedOn: 15)
+        #expect(recap.recordsBegin == Self.date(9, 15))
+        #expect(recap.elapsedDays == 30)
+        #expect(recap.observedDays == 16)
+        let insights = RecapInsights(recap)
+        let bars = try #require(insights.costBars)
+        #expect(bars.count == 30)
+        #expect(bars.prefix(14).allSatisfy { $0 == nil })
+        #expect(insights.weekdayAverages.allSatisfy { $0 != nil })
+        let agent = try #require(recap.agents.first)
+        #expect(insights.dayMarks(of: agent).prefix(14).allSatisfy { $0 == .toCome })
     }
 
     @Test("Tokens on an average day of each weekday, Monday first, and a weekday the period never had is nil, not zero")

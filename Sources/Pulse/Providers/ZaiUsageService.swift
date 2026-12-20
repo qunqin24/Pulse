@@ -59,16 +59,24 @@ struct ZaiUsageService: Sendable {
         return nil
     }
 
-    /// GLM's `.apiKey` takes only the pasted key, `.savedLogin` only the file.
-    func fetch(source: UsageSource = .automatic) async -> ProviderUsage {
-        // The pasted key wins, so a stale file cannot override a deliberate
-        // choice (as for OpenCode Go).
+    /// Quota and history must use the same login. Only Automatic may fall
+    /// back from an empty field to a saved CLI key.
+    static func key(for source: UsageSource, enteredKey: String?, saved: @autoclosure () -> String?) -> String? {
         let entered = enteredKey.flatMap { $0.isEmpty ? nil : $0 }
-        let key: String? = switch source {
+        return switch source {
         case .apiKey: entered
-        case .savedLogin: Self.storedKey(for: provider)
-        default: entered ?? Self.storedKey(for: provider)
+        case .savedLogin: saved()
+        default: entered ?? saved()
         }
+    }
+
+    static func historyKey(for provider: Provider, source: UsageSource) -> String? {
+        key(for: source, enteredKey: source == .savedLogin ? nil : APIKeyStore.key(for: provider),
+            saved: storedKey(for: provider))
+    }
+
+    func fetch(source: UsageSource = .automatic) async -> ProviderUsage {
+        let key = Self.key(for: source, enteredKey: enteredKey, saved: Self.storedKey(for: provider))
         guard let key else {
             return .unavailable(provider, reason: source == .savedLogin ? .localLoginMissing : .apiKeyMissing)
         }
@@ -317,8 +325,8 @@ extension ZaiUsageService {
     }
 
     func history() async -> HistoryRead {
-        guard let key = enteredKey.flatMap({ $0.isEmpty ? nil : $0 }) ?? Self.storedKey(for: provider)
-        else { return .notConfigured }
+        // Both callers have resolved the selected route with historyKey.
+        guard let key = enteredKey, !key.isEmpty else { return .notConfigured }
 
         let now = Date()
         var request = URLRequest(url: Self.statisticsURL(from: now, days: Self.historyDays, host: host))

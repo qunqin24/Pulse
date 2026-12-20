@@ -165,19 +165,18 @@ struct FloatingUsagePanelContent: View {
                 if !open { pointerProbe.reportAgain() }
             }
             // The detailed card's history, read when a card that shows it opens.
-            .onChange(of: selectedSlot) {
-                if let account = selectedUsage?.account, showsSpend(for: account),
-                   let source = account.provider.cardHistory {
-                    cardLedgers.read(account.provider, from: source)
-                    if source.readsThisMac { cardLedgers.readPromptCache(account.provider) }
-                }
+            .onChange(of: selectedHistoryKey) {
+                syncSelectedHistory()
                 // Qoder's month, from its records: asked as its detailed card
                 // opens, never on the refresh timer (issue #88).
-                if let account = selectedUsage?.account, account.provider == .qoder,
-                   !settings.cardParts(for: account).isDisjoint(with: [.figures, .chart]),
-                   let cookie = APIKeyStore.key(for: .qoder) {
-                    cardLedgers.readQoderCredits(cookie: cookie, site: settings.qoderSite)
-                }
+                syncQoderCredits()
+            }
+            .onChange(of: settings.isEnabled(AccountKey(.qoder))) {
+                if !settings.isEnabled(AccountKey(.qoder)) { cardLedgers.clearQoderCredits() }
+            }
+            .onChange(of: store.loginRevision(for: AccountKey(.qoder))) {
+                // A closed card may still be paging through the old month.
+                if selectedUsage?.provider != .qoder { cardLedgers.clearQoderCredits() }
             }
             .onChange(of: isNotchHeld) { _, held in
                 if !held && placement.notch != nil { pointerMoved(pointerPoint) }
@@ -301,6 +300,32 @@ struct FloatingUsagePanelContent: View {
               !settings.cardParts(for: account).isDisjoint(with: CardPart.history.union([.value]))
         else { return false }
         return !source.readsThisMac || settings.readsTokenSpend
+    }
+
+    /// A replacement login can arrive while the same card stays open.
+    private var selectedHistoryKey: String? {
+        guard let selectedSlot, let account = selectedUsage?.account else { return nil }
+        return "\(selectedSlot)|\(store.loginRevision(for: account))"
+    }
+
+    private func syncSelectedHistory() {
+        guard let account = selectedUsage?.account, showsSpend(for: account),
+              let source = account.provider.cardHistory else { return }
+        cardLedgers.read(account.provider, from: source, settings: settings, store: store)
+        if source.readsThisMac { cardLedgers.readPromptCache(account.provider) }
+    }
+
+    /// Qoder's month follows the site and session its card shows. With no
+    /// session kept, the old account's figures are dropped at once; a changed
+    /// source replaces a read still out in `CardLedgers`.
+    private func syncQoderCredits() {
+        guard let account = selectedUsage?.account, account.provider == .qoder, settings.isEnabled(account),
+              !settings.cardParts(for: account).isDisjoint(with: [.figures, .chart]) else { return }
+        guard let cookie = APIKeyStore.key(for: .qoder), !cookie.isEmpty else {
+            cardLedgers.clearQoderCredits()
+            return
+        }
+        cardLedgers.readQoderCredits(cookie: cookie, site: settings.qoderSite)
     }
 
     private var selectedUsage: ProviderUsage? {

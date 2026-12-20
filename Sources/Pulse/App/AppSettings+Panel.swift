@@ -78,7 +78,8 @@ extension AppSettings {
     func isPanelVisibleChanged(from old: Bool) {
         guard isPanelVisible != old else { return }
         defaults.set(isPanelVisible, forKey: Key.panelVisible)
-        onChange?()
+        onLayoutChange?()
+        onChange?(.schedule)
     }
 
     func hidesInFullScreenChanged(from old: Bool) {
@@ -287,7 +288,7 @@ extension AppSettings {
     /// The panel's frame is worked out before SwiftUI lays anything out, so
     /// it is budgeted for the tallest card any account on the rail can show.
     func applyCardBudget() {
-        let shown = orderedAccounts.reduce(into: Set<CardPart>()) { $0.formUnion(cardParts(for: $1)) }
+        let shown = shownAccounts.reduce(into: Set<CardPart>()) { $0.formUnion(cardParts(for: $1)) }
         PanelMetrics.showForecast(shown.contains(.forecast))
         PanelMetrics.showDetailedCard(!shown.isDisjoint(with: CardPart.tall))
     }
@@ -344,7 +345,7 @@ extension AppSettings {
         // so whoever re-measures the panel sees the size it will be.
         resizeRail()
         defaults.set(Array(splitAccounts), forKey: Key.splitAccounts)
-        onChange?()
+        onChange?(.accounts(Set(old.symmetricDifference(splitAccounts).compactMap(AccountKey.init(id:)))))
     }
 
     func showsDetailedCard(for account: AccountKey) -> Bool {
@@ -452,6 +453,7 @@ extension AppSettings {
     /// the app's own — see `drivesPanelMetrics`.
     func resizeRail() {
         guard drivesPanelMetrics else { return }
+        applyCardBudget()
         PanelMetrics.makeRoom(for: railSlotCount)
     }
 

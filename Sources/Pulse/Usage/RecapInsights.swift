@@ -32,14 +32,14 @@ struct RecapInsights: Sendable {
     /// Wednesdays and four of the rest, and the totals called Wednesday the
     /// busiest when Monday was, day for day.
     var weekdayAverages: [Int?] {
-        var tokens = [Int](repeating: 0, count: 7)
+        var tokens = [TokenCountSum](repeating: TokenCountSum(), count: 7)
         var count = [Int](repeating: 0, count: 7)
         for day in recap.days where !recap.isBeforeRecords(day.date) {
             let index = weekdayIndex(of: day.date)
-            tokens[index] += day.tokens
+            _ = tokens[index].add(day.tokens)
             count[index] += 1
         }
-        return (0..<7).map { count[$0] > 0 ? tokens[$0] / count[$0] : nil }
+        return (0..<7).map { count[$0] > 0 && !tokens[$0].isPartial ? tokens[$0].total / count[$0] : nil }
     }
 
     /// The heaviest day of the week on average (Monday = 0), the earliest of a
@@ -69,7 +69,7 @@ struct RecapInsights: Sendable {
 
     /// Nil where there is nothing to split: no days, or no tokens in them.
     var workSplit: WorkSplit? {
-        guard recap.days.contains(where: { $0.tokens > 0 }) else { return nil }
+        guard let total = TokenTally.checkedSum(recap.days.map(\.tokens)), total > 0 else { return nil }
         var weekday = (tokens: 0, days: 0, active: 0)
         var weekend = (tokens: 0, days: 0, active: 0)
         // Days before the first record were not seen, so they are not days
@@ -102,14 +102,16 @@ struct RecapInsights: Sendable {
         let tokens: Int
     }
 
-    /// The period's weeks, oldest first, from the days it has had.
+    /// The period's weeks, oldest first, from the days it has had. Days before
+    /// the first record are not days the period had: a week wholly before it is
+    /// not a quiet week.
     var weeks: [Week] {
         var result: [Week] = []
         var currentKey: Date?
-        for day in recap.days {
+        for day in recap.days where !recap.isBeforeRecords(day.date) {
             let key = calendar.dateInterval(of: .weekOfYear, for: day.date)?.start ?? day.date
             if key == currentKey, let last = result.popLast() {
-                result.append(Week(first: last.first, last: day.date, tokens: last.tokens + day.tokens))
+                result.append(Week(first: last.first, last: day.date, tokens: addingTokens(last.tokens, day.tokens)))
             } else {
                 result.append(Week(first: day.date, last: day.date, tokens: day.tokens))
                 currentKey = key
@@ -133,17 +135,19 @@ struct RecapInsights: Sendable {
     }
 
     /// The longest run of days with work inside the period, the earliest of a
-    /// tie. Nil when no day had work.
+    /// tie. Nil when no day had work. Days before the first record are not
+    /// part of it.
     var longestRun: Run? {
         var best: Run?
         var start: Int?
-        for (index, day) in recap.days.enumerated() {
+        let days = recap.days.filter { !recap.isBeforeRecords($0.date) }
+        for (index, day) in days.enumerated() {
             if day.tokens > 0 {
                 let from = start ?? index
                 start = from
                 let length = index - from + 1
                 if length > (best?.length ?? 0) {
-                    best = Run(first: recap.days[from].date, last: day.date, length: length)
+                    best = Run(first: days[from].date, last: day.date, length: length)
                 }
             } else {
                 start = nil
@@ -169,19 +173,20 @@ struct RecapInsights: Sendable {
     }
 
     var streakChain: Chain? {
+        let observed = recap.days.filter { !recap.isBeforeRecords($0.date) }
         guard let run = longestRun,
-              let from = recap.days.firstIndex(where: { $0.date == run.first }) else { return nil }
+              let from = observed.firstIndex(where: { $0.date == run.first }) else { return nil }
         let width = Chain.width
-        let count = recap.days.count
+        let count = observed.count
         if run.length >= width {
-            let days = recap.days[from..<(from + width)].map(\.date)
+            let days = observed[from..<(from + width)].map(\.date)
             return Chain(days: days, run: 0..<width, first: run.first, last: run.last)
         }
         let window = min(width, count)
         // The run in the middle where it can be, else against the edge.
         let before = (window - run.length) / 2
         let start = max(0, min(from - before, count - window))
-        let days = recap.days[start..<(start + window)].map(\.date)
+        let days = observed[start..<(start + window)].map(\.date)
         let lower = from - start
         return Chain(days: days, run: lower..<(lower + run.length), first: days[0], last: days[days.count - 1])
     }
@@ -206,8 +211,7 @@ struct RecapInsights: Sendable {
     /// or no tokens in it.
     var quarters: [Quarter]? {
         guard let hours = recap.hours, hours.count == 24 else { return nil }
-        let total = hours.reduce(0, +)
-        guard total > 0 else { return nil }
+        guard let total = TokenTally.checkedSum(hours), total > 0 else { return nil }
         return stride(from: 0, to: 24, by: 6).map { start in
             let tokens = hours[start..<(start + 6)].reduce(0, +)
             return Quarter(hours: start..<(start + 6), tokens: tokens, share: Double(tokens) / Double(total))
@@ -244,7 +248,9 @@ struct RecapInsights: Sendable {
     /// the money is a floor where any work went unpriced.
     var costliestDay: Recap.Day? {
         var best: Recap.Day?
-        for day in recap.days where (day.cost ?? 0) > (best?.cost ?? 0) { best = day }
+        for day in recap.days where !recap.isBeforeRecords(day.date) {
+            if (day.cost ?? 0) > (best?.cost ?? 0) { best = day }
+        }
         return best
     }
 
@@ -259,7 +265,10 @@ struct RecapInsights: Sendable {
         case .day:
             return nil
         case .week, .month:
-            bars = recap.days.map { $0.tokens > 0 ? $0.cost : 0 }
+            bars = recap.days.map { day in
+                if recap.isBeforeRecords(day.date) { return nil }
+                return day.tokens > 0 ? day.cost : 0
+            }
         case .year:
             guard recap.months.count == 12 else { return nil }
             bars = recap.months.enumerated().map { index, month in
@@ -303,13 +312,17 @@ struct RecapInsights: Sendable {
         case quietWeekend
         /// Nobody did, on a weekday (or in a month).
         case quiet
-        /// A month of a running year, or a day of a running week, that has not begun.
+        /// A day before the first record, or a day of a running week that has
+        /// not begun, or a month before the first record or still to come in a
+        /// running year. Not seen, so never a quiet day.
         case toCome
     }
 
-    /// One mark per day of the period for an agent.
+    /// One mark per day of the period for an agent. A day before the first
+    /// record is unrecorded (`.toCome`), not a quiet weekday or weekend.
     func dayMarks(of agent: Recap.AgentShare) -> [Mark] {
         recap.days.map { day in
+            if recap.isBeforeRecords(day.date) { return .toCome }
             if agent.activeDates.contains(day.date) { return .used }
             if day.tokens > 0 { return .other }
             return Self.isWeekend(weekdayIndex: weekdayIndex(of: day.date)) ? .quietWeekend : .quiet

@@ -78,27 +78,44 @@ struct OpenCodeConsoleGroup: View {
             return
         }
         isReading = true
+        let account = AccountKey(.openCodeGo)
+        let revision = store.loginRevision(for: account)
         Task {
             // Off the main thread: a database or two, and maybe the keychain.
             let found = await Task.detached(priority: .userInitiated) {
                 BrowserCookies.session(forHost: OpenCodeConsole.host, allowing: browsers, keep: OpenCodeConsole.keep)
             }.value
             isReading = false
+            guard settings.isEnabled(account), store.loginRevision(for: account) == revision else { return }
             guard let found else {
                 let refused = await Task.detached(priority: .userInitiated) { BrowserCookies.refused() }.value
+                guard settings.isEnabled(account), store.loginRevision(for: account) == revision else { return }
                 message = BrowserCookies.refusalMessage(refused)
                     ?? String.localized("No OpenCode console session found. Sign in at opencode.ai first.")
                 return
             }
+            let replaced = APIKeyStore.key(for: .openCodeGo, slot: OpenCodeConsole.slot) != found.header
             guard APIKeyStore.setKey(found.header, for: .openCodeGo, slot: OpenCodeConsole.slot) else { return }
-            store.loadAPIKeys()
+            store.loadAPIKeys(for: account)
+            if replaced {
+                store.consoleSessionChanged(for: account)
+            } else {
+                store.refresh(account)
+                onSessionChange()
+            }
+            let savedRevision = store.loginRevision(for: account)
             hasSession = OpenCodeConsole.hasSession
             // Tried at once, so the row says whether it works rather than
             // only that something was stored.
             isReading = true
             await OpenCodeConsoleWorkspace.shared.forget()
+            guard settings.isEnabled(account), store.loginRevision(for: account) == savedRevision else {
+                isReading = false
+                return
+            }
             let resolved = await OpenCodeConsoleWorkspace.shared.resolve(cookie: found.header)
             isReading = false
+            guard settings.isEnabled(account), store.loginRevision(for: account) == savedRevision else { return }
             switch resolved {
             case .workspace(let workspace):
                 message = String.localized("Read from \(found.browser.name) · workspace \(workspace.name ?? workspace.id).")
@@ -107,20 +124,15 @@ struct OpenCodeConsoleGroup: View {
             case .failed:
                 message = String.localized("Read from \(found.browser.name), but the console didn't answer. It will be tried again on the next refresh.")
             }
-            // The limits can now be read without a key, and the history below
-            // has something to show.
-            store.refresh(AccountKey(.openCodeGo))
-            onSessionChange()
         }
     }
 
     private func remove() {
-        APIKeyStore.setKey(nil, for: .openCodeGo, slot: OpenCodeConsole.slot)
-        store.loadAPIKeys()
-        store.refresh(AccountKey(.openCodeGo))
+        guard APIKeyStore.setKey(nil, for: .openCodeGo, slot: OpenCodeConsole.slot) else { return }
+        store.loadAPIKeys(for: AccountKey(.openCodeGo))
+        store.consoleSessionChanged(for: AccountKey(.openCodeGo))
         hasSession = OpenCodeConsole.hasSession
         message = nil
-        onSessionChange()
     }
 
     /// Joins two sentences without adding an extra space after a Chinese full stop (`。`).

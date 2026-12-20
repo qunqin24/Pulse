@@ -132,6 +132,8 @@ Pulse records the attempt before requesting delivery. The title is the first acc
 
 It is updated even when a grant was refused or the build is unbundled, so neither later announces a backlog. **An unresolved authorization is different:** readings are not consumed while authorization is unknown in a bundled app or a request is in flight; they stay eligible for the evaluation after a grant.
 
+**An account that is removed, or whose identity changes, starts over.** `UsageAlerts.forget(_:)` drops that account's `AlertMemory` record (announced thresholds, failure streak and low-balance figure), its `ResetReminderMemory` records (weekly reset and reset credit), its held weekly reading and its last Codex reset-credit answer. It rewrites `alerts.json` / `reset-reminders.json` only when something was removed. With no readings left the clock stops; otherwise it checks the remaining accounts when it wakes. Removal leaves other accounts, settings and authorization untouched and posts or withdraws no notifications. A new login in the same slot can warn again. See `AlertAccountInvalidationTests`.
+
 `AlertMemory.alerts(for:as:…)` is pure apart from `self`; the clock is passed in as `now`. Every rule here is covered by `AlertMemoryTests` ([testing.md](testing.md)); change one, change that.
 
 `UsageAlerts.observe` returns at once when `AppSettings.wantsUsageAlerts` is false, after holding a Codex reading for the [reminders before a deadline](#before-a-deadline) (`wantsAlerts` also includes those, the outage, recap, and window starter switches for permission), so nothing is tracked or written for a feature nobody switched on.

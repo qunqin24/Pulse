@@ -283,15 +283,22 @@ struct QoderClient: Sendable {
         var records: [HistoryReply.Record] = []
         var page = 1
         for _ in 0..<Self.historyPageLimit {
-            guard let url = site.historiesURL(page: page, from: from, to: now),
+            guard !Task.isCancelled, let url = site.historiesURL(page: page, from: from, to: now),
                   let (data, response) = try? await (session ?? NetworkSession.shared)
-                    .recordedData(for: Self.request(url, header: header, site: site)),
+                    .recordedData(for: Self.request(url, header: header, site: site), delegate: NoRedirects()),
                   (response as? HTTPURLResponse)?.statusCode == 200,
                   let reply = try? JSONDecoder().decode(HistoryReply.self, from: data)
             else { return nil }
             records += reply.records
             switch reply.pageResult.following(after: page) {
-            case .last: return QoderCreditDays(records: records, from: from, now: now, calendar: calendar)
+            case .last:
+                let result = QoderCreditDays(records: records, from: from, now: now, calendar: calendar)
+                let total = result.total(overLast: QoderCreditDays.span)
+                // The chart uses integer hundredths of credits. Check the sum,
+                // since individually finite records can overflow together.
+                guard Int(exactly: (total.used * 100).rounded()) != nil,
+                      Int(exactly: total.charged.rounded()) != nil else { return nil }
+                return result
             case .next(let later): page = later
             case .unreadable: return nil
             }

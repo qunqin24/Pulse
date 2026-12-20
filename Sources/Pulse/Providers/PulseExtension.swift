@@ -297,9 +297,10 @@ struct ExtensionUsageService: Sendable {
 /// its currency, and the ring it gets is every API account's — `BalanceRing`,
 /// with a denominator Pulse watched, one the reader typed, or none.
 ///
-/// **Metrics cannot take the reading down.** `metrics[]` came after the first
-/// extensions (issue #80); an unusable metric or list is dropped and the
-/// limits and balance stay.
+/// **One unusable item cannot take the reading down.** An unusable limit,
+/// metric or metric list is dropped and the rest stays; `metrics[]` came after
+/// the first extensions (issue #80), so an extension without it is read as
+/// before.
 enum ExtensionReport {
     /// What the card has room for; the rest are left off, in program order.
     static let metricLimit = 4
@@ -310,32 +311,25 @@ enum ExtensionReport {
         let schemaVersion: Int
         let status: String?
         let plan: String?
-        let limits: [Limit]?
+        let limits: [Item<Limit>]?
         let balance: Balance?
         let metrics: Lossy<Metric>?
+    }
+
+    /// Decode every slot, keeping a nil placeholder for a malformed entry.
+    /// Limits need their original index for pinning, and a non-array still fails.
+    private struct Item<Element: Decodable>: Decodable {
+        let value: Element?
+        init(from decoder: Decoder) throws {
+            value = try? Element(from: decoder)
+        }
     }
 
     private struct Lossy<Element: Decodable>: Decodable {
         let elements: [Element]
 
         init(from decoder: Decoder) throws {
-            guard var container = try? decoder.unkeyedContainer() else {
-                elements = []
-                return
-            }
-            var kept: [Element] = []
-            while !container.isAtEnd {
-                if let element = try? container.decode(Element.self) {
-                    kept.append(element)
-                } else if (try? container.decode(Skipped.self)) == nil {
-                    break
-                }
-            }
-            elements = kept
-        }
-
-        private struct Skipped: Decodable {
-            init(from decoder: Decoder) throws {}
+            elements = (try? [Item<Element>](from: decoder))?.compactMap(\.value) ?? []
         }
     }
 
@@ -396,12 +390,13 @@ enum ExtensionReport {
         }
 
         var seen: Set<String> = []
-        let windows = (report.limits ?? []).enumerated().compactMap { index, limit -> UsageWindow? in
-            guard let fraction = usedFraction(of: limit) else { return nil }
+        let windows = (report.limits ?? []).enumerated().compactMap { index, entry -> UsageWindow? in
+            guard let limit = entry.value, let fraction = usedFraction(of: limit) else { return nil }
             let label = limit.label.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !label.isEmpty else { return nil }
             // Pinning a ring to a limit is by id, so it has to stay put
-            // across runs — the program's own if it gave one, else its place.
+            // across runs — the program's own if it gave one, else its
+            // original place in the printed array.
             let id = "extension." + (limit.id.map { String($0.prefix(64)) } ?? String(index))
             guard seen.insert(id).inserted else { return nil }
             let seconds = limit.windowSeconds.flatMap { $0 > 0 ? $0 : nil }

@@ -63,6 +63,8 @@ enum RecapSamples {
 
     /// September 2026, finished (or another month of 2026, with the same days
     /// repeated or cut to its length, to look at a month that takes six weeks).
+    /// `startedOn` is the first day records exist: earlier days are padded
+    /// zeros, the way `SpendSummary` fills a span, and `recordsBegin` is set.
     static func month(
         monthNumber: Int = 9,
         agentCount: Int = 5,
@@ -74,7 +76,8 @@ enum RecapSamples {
         isInProgress: Bool = false,
         unpricedShare: Double = 0,
         cacheSavings: Double = 410,
-        throughDay: Int? = nil
+        throughDay: Int? = nil,
+        startedOn: Int? = nil
     ) -> Recap {
         // The 1st is a Tuesday; days 4, 10 and 11 are quiet.
         // `throughDay` is a month still running: only the days so far, so the
@@ -87,20 +90,27 @@ enum RecapSamples {
         let costPerToken = 1342.0 / 840_019_200.0
         let monthLength = calendar.range(of: .day, in: .month, for: date(2026, monthNumber, 1))?.count ?? 30
         let length = min(throughDay ?? monthLength, monthLength)
+        let firstObserved = startedOn.map { max(1, min($0, length)) }
         let days = (0..<length).map { index -> Recap.Day in
+            let day = index + 1
+            if let firstObserved, day < firstObserved {
+                return Recap.Day(date: date(2026, monthNumber, day), tokens: 0, cost: nil)
+            }
             let tokens = Int(weights[index % weights.count] * tokensPerWeight)
-            return Recap.Day(date: date(2026, monthNumber, index + 1), tokens: tokens,
+            return Recap.Day(date: date(2026, monthNumber, day), tokens: tokens,
                              cost: priced && tokens > 0 ? Double(tokens) * costPerToken : nil)
         }
         let total = days.reduce(0) { $0 + $1.tokens }
         let busiest = days.max { $0.tokens < $1.tokens }
         let streaks = Recap.streaks(of: days, isInProgress: isInProgress)
+        let recordsBegin = firstObserved.flatMap { $0 > 1 ? date(2026, monthNumber, $0) : nil }
         return Recap(
             period: .month(year: 2026, month: monthNumber),
             start: date(2026, monthNumber, 1),
             end: throughDay.map { date(2026, monthNumber, $0 + 1) } ?? date(2026, monthNumber + 1, 1),
             isInProgress: isInProgress,
-            tokens: total, cost: priced ? (throughDay == nil ? 1342 : Double(total) * costPerToken) : nil,
+            tokens: total,
+            cost: priced ? (throughDay == nil && firstObserved == nil ? 1342 : Double(total) * costPerToken) : nil,
             unpricedTokens: Int(unpricedShare * Double(total)),
             previousTokens: Int(Double(total) / 1.38),
             activeDays: days.filter { $0.tokens > 0 }.count, elapsedDays: length,
@@ -118,7 +128,7 @@ enum RecapSamples {
             },
             cacheHitRate: hasCache ? 0.91 : nil, cacheSavings: hasCache && priced ? cacheSavings : nil,
             currentStreak: streaks.current, longestStreak: streaks.longest, busiestDay: busiest,
-            currency: "USD", isPartial: false
+            currency: "USD", isPartial: false, recordsBegin: recordsBegin
         )
     }
 

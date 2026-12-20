@@ -18,7 +18,7 @@ Qoder's credits, read through the account page's own request.
 - which host the browser is asked for cookies (`BrowserCookies.session(forHost:)`: the host, its dot-form and its subdomains — never `qoder.com.cn` on behalf of `qoder.com`);
 - where the request goes.
 
-**Changing the site clears the saved session** (Settings does it), because a session kept across the switch would be sent to the host that did not issue it. The cache agrees: `qoderSessionMissing` is not papered over, and every reading carries a `UsageScope` of `.webSession`, the site's host, and the SHA-256 of the session (`requiresScopeMatch`), so one site's banked figures never stand in for the other's failure.
+**Changing the site clears the saved session before the site moves** (Settings does both, `ProviderCredentialModel.switchQoderSite`), because a session kept across the switch would be sent to the host that did not issue it. If clearing fails — the key store cannot be written — the site stays where it was, no new request is made, and the pane shows the existing "Couldn't save the login on this Mac." message. On success the setting's single `onChange` invalidates the reading and refreshes once (`UsageStore.settingsChanged`). A browser read still in flight when the switch is attempted is dropped and keeps nothing. The cache agrees: `qoderSessionMissing` is not papered over, and every reading carries a `UsageScope` of `.webSession`, the site's host, and the SHA-256 of the session (`requiresScopeMatch`), so one site's banked figures never stand in for the other's failure.
 
 ## The route
 

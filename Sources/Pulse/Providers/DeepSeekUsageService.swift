@@ -22,10 +22,6 @@ import Foundation
 /// Every figure arrives as a **string**, parsed here.
 struct DeepSeekUsageService: Sendable {
     let enteredKey: String?
-    let basis: BalanceBasis
-    /// For `.budget`. Nil, zero or negative means no denominator: the balance
-    /// alone.
-    let budget: Double?
     let currency: String?
     /// Answers when there is no key or the key route fails, never instead of a
     /// working key (`DeepSeekConsole`).
@@ -110,33 +106,22 @@ struct DeepSeekUsageService: Sendable {
         return reading(reply)
     }
 
-    private func reading(_ reply: Reply) -> ProviderUsage {
+    func reading(_ reply: Reply) -> ProviderUsage {
         guard let purse = Self.purse(from: reply, preferring: currency) else {
             return .unavailable(.deepSeek, reason: .noLimitsReported)
         }
 
-        // Advanced on every reading whichever basis is in force, so switching
-        // to "since top-up" finds a peak already there.
-        var marks = DeepSeekBaseline.marks()
-        let mark = DeepSeekBaseline.advanced(
-            marks[purse.currency], seeing: purse.total, at: Date()
-        )
-        if marks[purse.currency] != mark {
-            marks[purse.currency] = mark
-            DeepSeekBaseline.store(marks)
-        }
-
+        // The store advances the peak only after checking the request still
+        // belongs to this login, as it does for every other balance.
         return ProviderUsage(
             account: AccountKey(.deepSeek),
-            windows: Self.windows(
-                purse: purse, basis: basis, budget: budget, peak: mark.peak,
-                since: mark.setAt, isAvailable: reply.isAvailable
-            ),
+            windows: [],
             observedAt: Date(),
             state: .live,
             plan: nil,
             creditBalance: Self.balance(purse),
-            creditRemaining: .init(amount: purse.total, currency: purse.currency)
+            creditRemaining: .init(amount: purse.total, currency: purse.currency),
+            balanceExhausted: reply.isAvailable == false
         )
     }
 
@@ -205,25 +190,6 @@ struct DeepSeekUsageService: Sendable {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
         return Double(trimmed)
-    }
-
-    /// `.balanceOnly` produces none and the rail shows the money. The other two
-    /// produce one `.spend` row whose `scope` names where its denominator came
-    /// from. **No length and no reset**: prepaid credit does not turn over, so
-    /// `reportsLength` is false and the seconds only sort the row.
-    static func windows(
-        purse: Purse,
-        basis: BalanceBasis,
-        budget: Double?,
-        peak: Double,
-        since: Date,
-        isAvailable: Bool?
-    ) -> [UsageWindow] {
-        // DeepSeek's own word on whether it can still pay for a call marks it spent.
-        BalanceRing.window(
-            balance: purse.total, currency: purse.currency, basis: basis, budget: budget, peak: peak,
-            isExhausted: isAvailable == false
-        ).map { [$0] } ?? []
     }
 
     static func balance(_ purse: Purse) -> String {

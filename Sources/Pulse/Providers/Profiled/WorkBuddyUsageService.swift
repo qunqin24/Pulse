@@ -65,6 +65,7 @@ extension ProviderProfile {
         displayName: "WorkBuddy",
         iconResource: "workbuddy",
         credential: .sessionCookie(host: "workbuddy.cn", cookies: ProviderProfile.wholeSession),
+        routes: [.desktopApp, .browserSession],
         accessDescription: {
             .localized("Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access.")
         },

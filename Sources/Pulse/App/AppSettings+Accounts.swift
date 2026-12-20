@@ -25,7 +25,7 @@ extension AppSettings {
         resizeRail()
         let data = try? JSONEncoder().encode(extraAccounts)
         defaults.set(data, forKey: Key.extraAccounts)
-        onChange?()
+        onChange?(.selection)
     }
 
     func accountNamesChanged(from old: [String: String]) {
@@ -39,8 +39,7 @@ extension AppSettings {
         guard providerOrder != old else { return }
         defaults.set(providerOrder, forKey: Key.providerOrder)
         // Deliberately no `onChange`: that is how the AppKit side hears
-        // about settings the *usage loop* cares about, and it refetches
-        // every provider when it fires. Rearranging the rail is a layout
+        // about settings the *usage loop* cares about. Rearranging the rail is a layout
         // change — the panel is `@Observable` and redraws on its own, and
         // nobody's rate limit should pay for a reorder.
     }
@@ -78,7 +77,7 @@ extension AppSettings {
         extensionProblems = scan.problems
         // Before the change is announced, for the reason `extraAccounts` gives.
         resizeRail()
-        if changedAccounts { onChange?() }
+        if changedAccounts { onChange?(.selection) }
     }
 
     /// The extension behind an account, if it is one and it is still there.
@@ -123,40 +122,74 @@ extension AppSettings {
     ///
     /// **Worked out once and kept.** The panel asks on every mouse event and
     /// every rail view asks again; with seventy-odd providers each answer was a
-    /// sort of every name. Only the stored order, the added accounts and the
-    /// extensions found clear it. Those three are still read on every call, so
+    /// sort of every name. The stored order, primary names, added accounts and
+    /// extensions clear it. All four are still read on every call, so
     /// observers are told when they change.
     var orderedAccounts: [AccountKey] {
         _ = providerOrder
+        _ = accountNames
         _ = extraAccounts
         _ = extensions
         if let orderedCache { return orderedCache }
         let known = allAccounts
-        let knownSet = Set(known)
-        let stored = providerOrder.compactMap(AccountKey.init(id:)).filter(knownSet.contains)
-        let storedSet = Set(stored)
-        let ordered = stored + known.filter { !storedSet.contains($0) }.sorted(by: byName)
+        let labels = Dictionary(
+            known.map { ($0.id, label(for: $0)) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let ordered = Self.resolveOrder(known: known, storedOrder: providerOrder, labels: labels)
         orderedCache = ordered
         return ordered
     }
 
-    /// The order accounts fall into before anybody has arranged them: **by the
-    /// name on the row**.
+    /// The one ordering rule, shared by `orderedAccounts` and `storedRail()` —
+    /// `--json` — so the panel and a status line never disagree.
     ///
-    /// It used to be declaration order, which no reader can see. An added
-    /// account sorts by the label the user gave it, not by its provider: two
-    /// Claude Code accounts called "Work" and "Personal" belong under W and P.
+    /// Ids the stored order mentions come first, in that order. Anything it
+    /// does not mention follows **sorted by the name on the row**: the user's
+    /// name, an extension's manifest name, or the provider's name when there is
+    /// none. An added account sorts by the label the user gave it, not by its
+    /// provider: two Claude Code accounts called "Work" and "Personal" belong
+    /// under W and P. Unknown, repeated and removed ids are ignored, so an
+    /// edited or older stored list cannot duplicate or resurrect a row.
     ///
     /// `localizedStandardCompare` is Finder's comparison (case- and
     /// accent-insensitive, digits in numeric order), the one settings search
-    /// uses too.
-    private func byName(_ a: AccountKey, _ b: AccountKey) -> Bool {
-        let left = label(for: a)
-        let right = label(for: b)
-        // Ids as the tie-break, so two rows that read the same never swap
-        // places between launches.
-        if left.localizedStandardCompare(right) == .orderedSame { return a.id < b.id }
-        return left.localizedStandardCompare(right) == .orderedAscending
+    /// uses too. Ids break ties so two rows that read the same never swap
+    /// places between launches.
+    static func resolveOrder(
+        known: [AccountKey],
+        storedOrder: [String],
+        labels: [String: String]
+    ) -> [AccountKey] {
+        let knownSet = Set(known)
+        var mentioned: Set<AccountKey> = []
+        let stored = storedOrder.compactMap { id -> AccountKey? in
+            guard
+                let account = AccountKey(id: id),
+                knownSet.contains(account),
+                mentioned.insert(account).inserted
+            else { return nil }
+            return account
+        }
+        let remaining = knownSet.subtracting(mentioned).sorted { a, b in
+            let left = rowName(for: a, labels: labels)
+            let right = rowName(for: b, labels: labels)
+            let comparison = left.localizedStandardCompare(right)
+            if comparison == .orderedSame { return a.id < b.id }
+            return comparison == .orderedAscending
+        }
+        return stored + remaining
+    }
+
+    /// The name a row reads as while sorting: a non-blank given name, else the
+    /// provider's product name. `labels` holds what was stored for each
+    /// account, including a removed extension's last known name.
+    private static func rowName(for account: AccountKey, labels: [String: String]) -> String {
+        guard
+            let given = labels[account.id]?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !given.isEmpty
+        else { return account.provider.displayName }
+        return given
     }
 
     /// Moves an account one place up or down **among the shown ones**.
@@ -324,15 +357,16 @@ extension AppSettings {
     struct StoredRail: Sendable {
         /// Enabled accounts, in the order the rail draws them.
         let accounts: [AccountKey]
-        /// What the user calls an added account.
+        /// What the user calls an account: a given name, or an extension's
+        /// manifest name. Blank names are omitted.
         let labels: [String: String]
         /// The window each account's ring is pinned to, if any.
         let pinnedWindows: [String: String]
     }
 
-    static func storedRail() -> StoredRail {
-        let defaults = UserDefaults.standard
-
+    /// The stored rail, for `--json`. `defaults` is a parameter so tests can
+    /// pass a throwaway suite instead of this Mac's own preferences.
+    static func storedRail(defaults: UserDefaults = .standard) -> StoredRail {
         let extras = defaults.data(forKey: Key.extraAccounts)
             .flatMap { try? JSONDecoder().decode([ExtraAccount].self, from: $0) } ?? []
         // **Not scanned here.** A status line runs this every few seconds; the
@@ -346,25 +380,28 @@ extension AppSettings {
         } + found.map(\.0)
 
         let enabled = Set(defaults.stringArray(forKey: ProviderSelection.enabledKey) ?? [])
-        // Same resolution as `orderedAccounts`: stored order first, then
-        // anything it doesn't mention, so a provider added since a stored list
-        // was written comes last rather than vanishing.
-        let stored = (defaults.stringArray(forKey: Key.providerOrder) ?? [])
-            .compactMap(AccountKey.init(id:))
-            .filter(known.contains)
-        let ordered = stored + known.filter { !stored.contains($0) }
+        // `uniqueKeysWithValues` **traps** on a duplicate, and this is built
+        // from a file anyone can edit, in a command a status line runs every
+        // few seconds. Elsewhere duplicates are tolerated (`label(for:)` takes
+        // the first).
+        let names = Dictionary(
+            extras.map { ($0.id, $0.label) } + found.map { ($0.0.id, $0.1) }
+                + (defaults.dictionary(forKey: Key.accountNames) as? [String: String] ?? [:]).map { ($0.key, $0.value) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        // The same pure ordering the panel uses: stored order first, then
+        // anything it doesn't mention by row name. A provider added since a
+        // stored list was written lands at the bottom instead of vanishing, and
+        // a fresh install is alphabetical in both places.
+        let ordered = Self.resolveOrder(
+            known: known,
+            storedOrder: defaults.stringArray(forKey: Key.providerOrder) ?? [],
+            labels: names
+        )
 
         return StoredRail(
             accounts: ordered.filter { enabled.contains($0.id) },
-            // `uniqueKeysWithValues` **traps** on a duplicate, and this is
-            // built from a file anyone can edit, in a command a status line
-            // runs every few seconds. Elsewhere duplicates are tolerated
-            // (`label(for:)` takes the first).
-            labels: Dictionary(
-                extras.map { ($0.id, $0.label) } + found.map { ($0.0.id, $0.1) }
-                    + (defaults.dictionary(forKey: Key.accountNames) as? [String: String] ?? [:]).map { ($0.key, $0.value) },
-                uniquingKeysWith: { first, _ in first }
-            ).filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
+            labels: names.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
             pinnedWindows: defaults.dictionary(forKey: Key.pinnedWindows) as? [String: String] ?? [:]
         )
     }

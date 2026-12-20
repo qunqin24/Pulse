@@ -17,6 +17,8 @@ What this costs is real and is accepted: on the rail there is nothing left disti
 
 ## Usage history
 
+The Settings pane and floating card resolve the same key as the quota request. In GLM's **Saved login** mode they use only the CLI file; **API key** uses only the pasted key. Only **Automatic** can fall back to the file when the field is empty. A route change invalidates the previous history.
+
 `GET {host}/api/monitor/usage/model-usage?startTime=…&endTime=…` — the endpoint the console's own charts are drawn from, and the second way a history reaches Pulse. Same host and same bearer as the quota call — **the account's own host**: `statisticsURL` takes it without a default, because it had one, the call site omitted it, and every history request went to BigModel carrying whichever key it was given. Sending a z.ai token to Zhipu's server is the trap two providers exist to prevent.
 
 ```

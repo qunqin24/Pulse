@@ -1,5 +1,45 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
+import Observation
 import SwiftUI
+
+/// The pane's read, fenced by request id so an answer for an earlier site or
+/// session cannot overwrite what is shown now.
+@MainActor
+@Observable
+final class QoderCreditsModel {
+    enum Read: Equatable {
+        case reading
+        case read(QoderCreditDays)
+        /// Not answered, or answered with less than the whole month.
+        case failed
+        case noSession
+    }
+
+    private(set) var read: Read = .reading
+    private let fetch: @Sendable (String, QoderSite) async -> QoderCreditDays?
+    private var loadID = 0
+
+    init(
+        fetch: @escaping @Sendable (String, QoderSite) async -> QoderCreditDays? = { cookie, site in
+            await QoderClient().fetchCreditDays(cookie: cookie, site: site)
+        }
+    ) {
+        self.fetch = fetch
+    }
+
+    func load(cookie: String?, site: QoderSite) async {
+        loadID &+= 1
+        let id = loadID
+        guard let cookie, !cookie.isEmpty else {
+            read = .noSession
+            return
+        }
+        read = .reading
+        let credits = await fetch(cookie, site)
+        guard loadID == id, !Task.isCancelled else { return }
+        read = credits.map(Read.read) ?? .failed
+    }
+}
 
 /// Qoder's usage history in its settings pane (issue #88): today, 7 days and
 /// 31 days in credits — what was used and what was deducted — and the month
@@ -8,20 +48,14 @@ import SwiftUI
 /// Refresh, never on a timer.
 struct QoderCreditsGroup: View {
     let settings: AppSettings
+    let store: UsageStore
 
-    private enum Read: Equatable {
-        case reading
-        case read(QoderCreditDays)
-        /// Not answered, or answered with less than the whole month.
-        case failed
-        case noSession
-    }
-
-    @State private var read: Read = .reading
+    @State private var model = QoderCreditsModel()
+    @State private var refreshID = 0
 
     var body: some View {
         SettingsGroup(String.localized("Usage history")) {
-            switch read {
+            switch model.read {
             case .reading:
                 SettingsRow(String.localized("Reading the account's records…")) {
                     ProgressView().controlSize(.small)
@@ -33,7 +67,7 @@ struct QoderCreditsGroup: View {
                 ) { EmptyView() }
             case .failed:
                 SettingsRow(String.localized("Couldn't read the history.")) {
-                    Button(String.localized("Retry")) { Task { await load() } }
+                    Button(String.localized("Retry")) { refreshID += 1 }
                 }
             case .read(let credits):
                 figures(credits)
@@ -47,25 +81,20 @@ struct QoderCreditsGroup: View {
                     String.localized("From Qoder's usage records, in credits."),
                     subtitle: String.localized("The whole account, editor and CLI alike. Used is before discounts and free allowances; charged is what was deducted.")
                 ) {
-                    Button(String.localized("Refresh")) { Task { await load() } }
+                    Button(String.localized("Refresh")) { refreshID += 1 }
                 }
             }
         }
         // Read again when the site or the session changes, as well as on
         // opening: another site's records are another account's.
-        .task(id: "\(settings.qoderSite.rawValue)|\(APIKeyStore.key(for: .qoder)?.hashValue ?? 0)") {
-            await load()
+        .task(id: [store.loginRevision(for: AccountKey(.qoder)), refreshID]) {
+            await reload()
         }
     }
 
-    private func load() async {
-        guard let cookie = APIKeyStore.key(for: .qoder), !cookie.isEmpty else {
-            read = .noSession
-            return
-        }
-        read = .reading
-        let credits = await QoderClient().fetchCreditDays(cookie: cookie, site: settings.qoderSite)
-        read = credits.map(Read.read) ?? .failed
+    private func reload() async {
+        guard !Task.isCancelled, settings.isEnabled(AccountKey(.qoder)) else { return }
+        await model.load(cookie: APIKeyStore.key(for: .qoder), site: settings.qoderSite)
     }
 
     private func figures(_ credits: QoderCreditDays) -> some View {

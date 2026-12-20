@@ -62,6 +62,17 @@ struct RecapTests {
         build(.month(year: 2026, month: 10), [.claudeCode: ledger(events)], now: now)
     }
 
+    @Test("An extreme daily growth percentage is withheld without losing the recap")
+    func extremeComparison() {
+        let recap = Self.october([
+            Self.event(Self.at(2026, 9, 1), 1),
+            Self.event(Self.at(2026, 10, 1), Int.max - 1)
+        ])
+        #expect(recap.previousTokens == 1)
+        #expect(recap.tokens == Int.max - 1)
+        #expect(RecapDeck(recap: recap, monthlyPrice: nil, hidesProjects: false).change == nil)
+    }
+
     private static func slot(_ at: Date, _ tokens: Int) -> UsageLedger.Slot {
         UsageLedger.Slot(start: at, tokens: tokens, cost: 0)
     }
@@ -419,6 +430,57 @@ struct RecapTests {
     func peakTie() {
         let recap = Self.october([Self.event(Self.at(2026, 10, 2, 16), 100), Self.event(Self.at(2026, 10, 2, 9), 100)])
         #expect(recap.peakHour == 9)
+    }
+
+    @Test("A month whose records begin mid-month: earlier days are unrecorded, not quiet zeros")
+    func recordsBeginMidMonth() throws {
+        let recap = Self.build(
+            .month(year: 2026, month: 10),
+            [.claudeCode: Self.ledger([
+                // Oct 15 Thu, 1M at $3: $3.
+                Self.event(Self.at(2026, 10, 15, 10), 1_000_000),
+                // Oct 16 Fri is a recorded quiet day.
+                // Oct 17 Sat is a recorded quiet weekend day.
+                Self.event(Self.at(2026, 10, 18, 12), 2_000_000),
+                // Oct 19 Mon: work with no price.
+                Event(at: Self.at(2026, 10, 19, 11), model: "mystery", tally: TokenTally(input: 500)),
+            ])],
+            now: Self.at(2026, 11, 5)
+        )
+        let begin = try #require(recap.recordsBegin)
+        #expect(begin == Self.calendar.startOfDay(for: Self.at(2026, 10, 15)))
+        #expect(recap.elapsedDays == 31)
+        #expect(recap.observedDays == 17)
+        #expect(recap.activeDays == 3)
+        #expect(recap.tokens == 3_000_500)
+        #expect(recap.unpricedTokens == 500)
+        #expect(recap.previousTokens == nil, "September has no records to compare with")
+        #expect(recap.months.isEmpty)
+        #expect(abs(try #require(recap.cost) - 9) < 1e-9)
+        // The plan price counts from the 15th: 17 of October's 31 days.
+        #expect(abs(RecapDeck.paidMonths(recap) - 17.0 / 31.0) < 1e-9)
+
+        let insights = RecapInsights(recap)
+        // Padded days before the 15th are unrecorded, not quiet.
+        let bars = try #require(insights.costBars)
+        #expect(bars.count == 31)
+        #expect(bars.prefix(14).allSatisfy { $0 == nil })
+        #expect(bars[14] == 3)     // Oct 15
+        #expect(bars[15] == 0)     // Oct 16 recorded quiet
+        #expect(bars[16] == 0)     // Oct 17 recorded quiet weekend
+        #expect(bars[17] == 6)     // Oct 18
+        #expect(bars[18] == nil)   // Oct 19 unpriced work
+        #expect(bars[19...].allSatisfy { $0 == 0 } == true)
+
+        let deck = RecapDeck(recap: recap, monthlyPrice: 31, hidesProjects: false)
+        #expect(deck.costSeries.count == 17)
+        #expect(deck.costSeries[0] == 3)
+        #expect(deck.costSeries[1] == 0)
+        #expect(deck.costSeries[2] == 0)
+        #expect(deck.costSeries[3] == 6)
+        #expect(deck.costSeries[4] == nil)
+        #expect(deck.costSeries[5...].allSatisfy { $0 == 0 } == true)
+        #expect(deck.costIsFloor)
     }
 
     @Test("Work running past midnight, or begun before 05:00, is a late night, once")

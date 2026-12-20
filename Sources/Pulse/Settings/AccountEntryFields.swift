@@ -85,7 +85,6 @@ final class AccountEntryFields {
             serverAddressInvalid = false
             serverAddress = ""
             settings.setServerAddress("", for: account)
-            store.refresh(account)
             return
         }
         // The shared rule, not a provider's own: what makes an address usable
@@ -97,8 +96,8 @@ final class AccountEntryFields {
         }
         serverAddressInvalid = false
         serverAddress = typed
+        // The change callback clears this slot and schedules the replacement.
         settings.setServerAddress(typed, for: account)
-        store.refresh(account)
     }
 
     /// Blank clears it, which puts the ring back to showing the balance alone

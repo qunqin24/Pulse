@@ -307,13 +307,13 @@ extension Recap {
     /// The earliest start among equals, so a tie reads the same twice — the
     /// rule `peakHour` follows. Nil without 24 hours or without any work.
     static func busiestHours(in hours: [Int]) -> HourWindow? {
-        guard hours.count == 24 else { return nil }
-        let total = hours.reduce(0, +)
-        guard total > 0 else { return nil }
+        guard hours.count == 24, let total = TokenTally.checkedSum(hours), total > 0 else { return nil }
         var best = 0
         var bestTokens = -1
         for start in 0..<24 {
-            let tokens = (0..<HourWindow.length).reduce(0) { $0 + hours[(start + $1) % 24] }
+            let tokens = (0..<HourWindow.length).reduce(0) {
+                $0 + hours[(start + $1) % 24]
+            }
             if tokens > bestTokens {
                 best = start
                 bestTokens = tokens

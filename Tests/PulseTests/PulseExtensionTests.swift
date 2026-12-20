@@ -283,6 +283,64 @@ struct ExtensionReportTests {
         #expect(usage.windows.map(\.name) == ["First"])
     }
 
+    @Test("A limit Pulse can't use is left off, and takes nothing else with it")
+    func unusableLimits() {
+        let usage = reading(#"""
+        {"schemaVersion": 1, "limits": [
+          {"id": "month", "label": "Monthly requests", "usedPercent": 42.5},
+          {"label": "Text percent", "usedPercent": "42"},
+          {"label": "Tokens", "used": 30, "limit": 120},
+          "not an object",
+          {"usedPercent": 10},
+          {"label": 5, "usedPercent": 10},
+          {"label": "Still kept", "usedPercent": 60}
+        ], "balance": {"amount": 16.33, "currency": "USD"}}
+        """#)
+        #expect(usage.state == .live)
+        // Positions come from the printed array, not from the kept entries.
+        #expect(usage.windows.map(\.id) == ["extension.month", "extension.2", "extension.6"])
+        #expect(usage.windows.map(\.name) == ["Monthly requests", "Tokens", "Still kept"])
+        #expect(usage.creditRemaining == .init(amount: 16.33, currency: "USD"))
+    }
+
+    @Test("When every limit is unusable, a balance still reads and no balance means no limits")
+    func allUnusableLimits() {
+        let withBalance = reading(#"""
+        {"schemaVersion": 1, "limits": [
+          {"label": "Text percent", "usedPercent": "42"},
+          "not an object",
+          {"label": 5, "usedPercent": 10}
+        ], "balance": {"amount": 2, "currency": "USD"}}
+        """#)
+        #expect(withBalance.state == .live)
+        #expect(withBalance.windows.isEmpty)
+        #expect(withBalance.creditRemaining == .init(amount: 2, currency: "USD"))
+
+        let alone = reading(#"""
+        {"schemaVersion": 1, "limits": [
+          {"label": "Text percent", "usedPercent": "42"},
+          "not an object",
+          null
+        ]}
+        """#)
+        #expect(alone.state == .unavailable(.noLimitsReported))
+    }
+
+    @Test("Top-level type, version, status and the shape of limits stay strict")
+    func strictTopLevel() {
+        #expect(reading(#"{"schemaVersion": "1", "limits": []}"#).state == .unavailable(.unreadableReply))
+        #expect(reading(#"{"schemaVersion": 1, "status": 5}"#).state == .unavailable(.unreadableReply))
+        #expect(reading(#"{"schemaVersion": 1, "limits": {"label": "x", "usedPercent": 1}}"#).state
+            == .unavailable(.unreadableReply))
+        // A bad entry, including null, never hides a valid limit after it.
+        let afterNull = reading(#"""
+        {"schemaVersion": 1, "limits": [
+          null, {"label": "After", "usedPercent": 20}
+        ]}
+        """#)
+        #expect(afterNull.windows.map(\.id) == ["extension.1"])
+    }
+
     @Test("Metrics are read in the program's own words, units and order")
     func metrics() throws {
         let usage = reading(#"""

@@ -24,6 +24,8 @@ It answers two things:
 Settings › *Read usage from* can pin either route: *API key* (the pasted key or OpenCode's own) or *Browser session* (the console), each failing as itself. *Automatic* is the order above ([README.md](README.md#source-choice)).
 2. **The account's request log** for the detailed card ([../ui/panel-geometry.md](../ui/panel-geometry.md#detailed-card)).
 
+Changing the console session invalidates outstanding log reads. When the key is pinned or last supplied live limits in this run, the key's quota history and warning state survive that edit. A replacement console that subsequently supplies limits starts fresh. See [console changes](../refresh-and-data.md#one-path-from-an-account-to-its-fetch).
+
 ## Route
 
 `GET https://opencode.ai/zen/go/v1/usage` with `Authorization: Bearer …`.

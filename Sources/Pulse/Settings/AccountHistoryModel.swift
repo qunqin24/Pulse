@@ -14,11 +14,24 @@ final class AccountHistoryModel {
     private let store: UsageStore
     private let settings: AppSettings
     private let navigation: SettingsNavigation
+    /// The Z.ai/Zhipu login and its read, injected so timing tests never touch
+    /// a saved key. The key is read before the request starts, so a change is
+    /// visible while the previous request is still out.
+    private let zaiKey: @MainActor (Provider, UsageSource) -> String?
+    private let zaiHistory: @MainActor (Provider, String?) async -> ZaiUsageService.HistoryRead
 
-    init(store: UsageStore, settings: AppSettings, navigation: SettingsNavigation) {
+    init(
+        store: UsageStore, settings: AppSettings, navigation: SettingsNavigation,
+        zaiKey: @escaping @MainActor (Provider, UsageSource) -> String? = ZaiUsageService.historyKey,
+        zaiHistory: @escaping @MainActor (Provider, String?) async -> ZaiUsageService.HistoryRead = { provider, key in
+            await ZaiUsageService(provider: provider, enteredKey: key).history()
+        }
+    ) {
         self.store = store
         self.settings = settings
         self.navigation = navigation
+        self.zaiKey = zaiKey
+        self.zaiHistory = zaiHistory
     }
 
     /// Read from the CLIs' own transcripts, which takes long enough on a cold
@@ -39,6 +52,18 @@ final class AccountHistoryModel {
     var sourceRevision = 0
     var loadingHistory: Provider?
     var historyReadID = UUID()
+    /// What each provider's shown ledger was read for: pane, source, login and
+    /// the console/folder revision. A change drops the old figures before the
+    /// replacement is asked; the same source keeps them on screen while it
+    /// reads again.
+    private struct ReadScope: Equatable {
+        let source: CardHistorySource?
+        let login: Int?
+        let revision: Int
+        let loginRevision: Int
+        let currency: String?
+    }
+    @ObservationIgnored private var readFrom: [Provider: ReadScope] = [:]
 
     /// What a history read depends on. A change to any of it means the
     /// sentence on screen is about to describe a read that no longer applies.
@@ -55,10 +80,36 @@ final class AccountHistoryModel {
         // Other agents' records are read only with Token spend on, so turning
         // it on is what fills the pane.
         let agents = if case .agents = account.provider.cardHistory { settings.readsTokenSpend } else { false }
-        return "\(account.id)|\(settings.isEnabled(account))|\(sourceRevision)|\(read)|\(currency)|\(agents)"
+        return "\(account.id)|\(settings.isEnabled(account))|\(sourceRevision)|\(store.loginRevision(for: account))|\(read)|\(currency)|\(agents)"
+    }
+
+    /// A login is identified only by a process-local hash; the credential
+    /// itself is never kept beside the figures or written into a scope key.
+    private func scope(account: AccountKey, source: CardHistorySource?, login: String?) -> ReadScope {
+        ReadScope(source: source, login: login?.hashValue, revision: sourceRevision,
+                  loginRevision: store.loginRevision(for: account),
+                  currency: account.provider == .deepSeek ? settings.deepSeekCurrency : nil)
+    }
+
+    /// Another source or login must not leave the previous account's figures
+    /// under the new one while the replacement is out. The same scope keeps
+    /// what is shown, with the reading indicator, as before.
+    private func beginRead(for provider: Provider, scope: ReadScope) {
+        guard readFrom[provider] != scope else { return }
+        readFrom[provider] = scope
+        ledgers[provider] = nil
+        historyReads[provider] = nil
+        if provider == .codex { codexAccount = nil }
+    }
+
+    /// A task is allowed to commit only while it is still the latest read,
+    /// was not cancelled, and still reads the pane/scope it started for.
+    private func isCurrent(_ readID: UUID, _ requestKey: String) -> Bool {
+        !Task.isCancelled && historyReadID == readID && key == requestKey
     }
 
     func load() async {
+        guard !Task.isCancelled else { return }
         let readID = UUID()
         historyReadID = readID
         loadingHistory = nil
@@ -69,13 +120,15 @@ final class AccountHistoryModel {
         guard settings.isEnabled(account), account.isPrimary else {
             ledgers[provider] = .empty
             historyReads[provider] = .notAsked
+            readFrom[provider] = nil
             codexAccount = nil
             return
         }
 
+        let requestKey = key
         loadingHistory = provider
         // `saveKey` can start a replacement without cancelling its predecessor.
-        // A read id fences both progress and cleanup, even for the same provider.
+        // Every branch checks the id, cancellation and key before committing.
         defer { if historyReadID == readID { loadingHistory = nil } }
 
         // The source the detailed card reads, so the pane and the card show
@@ -87,18 +140,22 @@ final class AccountHistoryModel {
         // OpenCode Go's comes from the console's request log, the same read
         // the detailed card makes and shares.
         if source == .accountLogs, provider == .openCodeGo {
-            guard let cookie = APIKeyStore.key(for: .openCodeGo, slot: OpenCodeConsole.slot) else {
+            let cookie = APIKeyStore.key(for: .openCodeGo, slot: OpenCodeConsole.slot)
+            beginRead(
+                for: provider,
+                scope: scope(account: account, source: source, login: cookie)
+            )
+            guard let cookie else {
                 ledgers[provider] = .empty
                 historyReads[provider] = .notConfigured
                 return
             }
-            let requestKey = key
             let read = await OpenCodeConsoleHistory.shared.ledger(cookie: cookie) { [self] ledger in
-                guard historyReadID == readID, key == requestKey else { return }
+                guard !Task.isCancelled, historyReadID == readID, key == requestKey else { return }
                 ledgers[provider] = ledger
                 historyReads[provider] = .answered(ledger)
             }
-            guard !Task.isCancelled, historyReadID == readID, key == requestKey else { return }
+            guard isCurrent(readID, requestKey) else { return }
             switch read {
             case .answered(let ledger):
                 ledgers[provider] = ledger
@@ -111,14 +168,18 @@ final class AccountHistoryModel {
         }
 
         if source == .accountLogs, provider == .deepSeek {
-            guard let token = DeepSeekConsole.keptToken else {
+            let token = DeepSeekConsole.keptToken
+            beginRead(
+                for: provider,
+                scope: scope(account: account, source: source, login: token)
+            )
+            guard let token else {
                 ledgers[provider] = .empty
                 historyReads[provider] = .notConfigured
                 return
             }
-            let requestKey = key
             let read = await DeepSeekConsoleHistory.shared.ledger(token: token, currency: settings.deepSeekCurrency)
-            guard !Task.isCancelled, historyReadID == readID, key == requestKey else { return }
+            guard isCurrent(readID, requestKey) else { return }
             switch read {
             case .answered(let ledger):
                 ledgers[provider] = ledger
@@ -131,16 +192,27 @@ final class AccountHistoryModel {
         }
 
         if source == .accountStatistics {
-            let key = APIKeyStore.key(for: provider)
-            let read = await ZaiUsageService(provider: provider, enteredKey: key).history()
+            let credential = zaiKey(provider, settings.source(for: account))
+            beginRead(
+                for: provider,
+                scope: scope(account: account, source: source, login: credential)
+            )
+            let read = await zaiHistory(provider, credential)
 
             // A pane switch cancels this task, and a cancelled request comes
-            // back looking exactly like a failed one. Recording it would leave
-            // "didn't answer" on a provider that was never given the chance to.
-            guard !Task.isCancelled else { return }
+            // back looking exactly like a failed one. A replacement login can
+            // also start without cancelling this one. Recording either would
+            // leave the old account's history over the new one.
+            guard isCurrent(readID, requestKey) else { return }
 
-            historyReads[provider] = read
-            ledgers[provider] = if case .answered(let ledger) = read { ledger } else { .empty }
+            switch read {
+            case .answered(let ledger):
+                ledgers[provider] = ledger
+                historyReads[provider] = .answered(ledger)
+            case .notConfigured, .notAsked, .failed:
+                ledgers[provider] = .empty
+                historyReads[provider] = read
+            }
             return
         }
 
@@ -152,10 +224,15 @@ final class AccountHistoryModel {
             guard settings.readsTokenSpend else {
                 ledgers[provider] = .empty
                 historyReads[provider] = nil
+                readFrom[provider] = nil
                 return
             }
+            beginRead(
+                for: provider,
+                scope: scope(account: account, source: source, login: nil)
+            )
             let read = await UsageLedger.reading(agents, slices: slices)
-            guard !Task.isCancelled else { return }
+            guard isCurrent(readID, requestKey) else { return }
             ledgers[provider] = read
             historyReads[provider] = .answered(read)
             return
@@ -163,15 +240,21 @@ final class AccountHistoryModel {
 
         // Refreshed rather than reused: the session running right now is
         // appending to a log as this is read, and only that file is re-parsed.
+        beginRead(
+            for: provider,
+            scope: scope(account: account, source: source, login: nil)
+        )
         let scanned = await UsageLedgerReader.shared.ledger(for: provider, refresh: true)
-        guard !Task.isCancelled else { return }
+        guard isCurrent(readID, requestKey) else { return }
         ledgers[provider] = scanned
         // Reading this Mac's own files always answers, even when the answer is
         // that there is nothing there.
         historyReads[provider] = .answered(scanned)
 
         if provider == .codex {
-            codexAccount = await store.codexAccountUsage()
+            let accountUsage = await store.codexAccountUsage()
+            guard isCurrent(readID, requestKey) else { return }
+            codexAccount = accountUsage
         }
     }
 }

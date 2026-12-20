@@ -41,8 +41,25 @@ final class UsageStore {
 
     private let settings: AppSettings
     private var networkProxy: NetworkProxySettings
-    /// Each site-setting provider's site as last seen (`AppSettings.site(of:)`).
-    private var sites: [Provider: String]
+    /// A slot can point at a different login without changing its account id.
+    private struct Route: Equatable {
+        let site: String?
+        let source: UsageSource
+        let address: String
+    }
+    private var routes: [AccountKey: Route]
+    private var enabled: Set<AccountKey>
+    private var loginRevisions: [AccountKey: Int] = [:]
+    /// A console edit can leave the key's quota untouched. Only a live
+    /// response confirms that route: old caches also labelled consoles as endpoints.
+    private enum KeyQuota {
+        case confirmed, consoleReplaced
+    }
+    private var keyQuotas: [AccountKey: KeyQuota] = [:]
+    @ObservationIgnored private var cacheClears: [AccountKey: Task<Void, Never>] = [:]
+
+    /// Lets a history view notice a replaced credential without reading it.
+    func loginRevision(for account: AccountKey) -> Int { loginRevisions[account] ?? 0 }
     /// Posts notifications about the readings that land here. Nil in previews,
     /// which have no bundle to post from and nothing to say anyway.
     private let alerts: UsageAlerts?
@@ -54,6 +71,8 @@ final class UsageStore {
     /// Where fetched readings are reconciled and banked. Injectable so a test
     /// writes a scratch file rather than the one the running app depends on.
     private let cache: UsageCache
+    private let balances: BalanceBaselines
+    private let deepSeekBalances: BalanceBaselines
     /// The store's clock, for the pass watchdog and the per-provider pacing.
     private let clock: () -> Date
     /// The loop's one timer. Readable so a test can see that it is a one-shot.
@@ -70,8 +89,13 @@ final class UsageStore {
     /// Saving a key during the launch pass, or pressing Refresh while a pass ran,
     /// used to do nothing, and that pass had read the old key before it started.
     private var queued: Set<AccountKey> = []
+    /// Settings edits share a background batch; they have no ring-click feedback.
+    private var queuedSettings: Set<AccountKey> = []
     /// A whole pass asked for while one was running.
     private var queuedFullPass = false
+    /// A delayed tick still owes one read to each added account and program
+    /// that was not covered while the queue drained. Primaries check `askedAt`.
+    private var queuedTimer: Set<AccountKey> = []
     /// When the pass in flight began, so one that never returns can be
     /// noticed rather than blocking every later attempt for ever.
     private var refreshStartedAt: Date?
@@ -127,10 +151,13 @@ final class UsageStore {
         self.quotaHistory = quotaHistory ?? QuotaHistory(file: nil)
         self.elsewhere = elsewhere
         networkProxy = settings.networkProxy
-        sites = Self.sites(in: settings)
+        routes = Self.routes(in: settings)
+        enabled = Set(settings.shownAccounts)
         self.alerts = alerts
         self.services = services ?? LiveUsageServices(settings: settings, appServer: appServer)
         self.cache = cache
+        balances = services == nil ? .shared : BalanceBaselines(file: nil)
+        deepSeekBalances = services == nil ? .deepSeek : BalanceBaselines(file: nil)
         self.clock = clock
 
         for account in settings.allAccounts {
@@ -181,9 +208,7 @@ final class UsageStore {
     /// put "Not available" over the count a later ask already brought back.
     private var codexResetCreditsAsk = 0
 
-    /// Internal so Settings can ask directly when the switch moves, rather
-    /// than through `onChange`, which refetches every provider for what is
-    /// one row on one card.
+    /// Settings can request this row without refreshing the quota.
     ///
     /// **Two reasons to ask**: the card's row (`CardPart.resetCredits`) and
     /// the expiry reminder (`AppSettings.alertsBeforeCreditExpiry`), each on
@@ -196,9 +221,10 @@ final class UsageStore {
         let shows = settings.cardParts(for: codex).contains(.resetCredits)
         if !shows || !settings.isEnabled(codex) { codexResetCredits = nil }
         guard settings.readsCodexResetCredits else { return }
-        Task { [weak self, appServer] in
-            let reading = await CodexAccountUsageService(server: appServer).resetCredits()
-            guard let self, ask == self.codexResetCreditsAsk else { return }
+        Task { [weak self] in
+            guard let self, ask == self.codexResetCreditsAsk, self.settings.readsCodexResetCredits else { return }
+            let reading = await self.services.codexResetCredits()
+            guard ask == self.codexResetCreditsAsk, self.settings.readsCodexResetCredits else { return }
             if self.settings.cardParts(for: codex).contains(.resetCredits) {
                 self.codexResetCredits = reading.summary
             }
@@ -213,47 +239,38 @@ final class UsageStore {
     /// loop: nothing on the rail shows them, and the call starts a process.
     func codexAccountUsage() async -> CodexAccountUsage? {
         guard settings.isEnabled(AccountKey(.codex)) else { return nil }
-        return await CodexAccountUsageService(server: appServer).fetch()
+        return await services.codexAccountUsage()
     }
 
-    /// Picks up a key that was just entered, or one that changed.
-    func loadAPIKeys() {
-        OpenCodeConsole.refreshSession()
-        DeepSeekConsole.refreshSession()
-        // Read the console's log ahead of being asked, so the first card is
-        // not the one that waits half a minute for the month. Incremental and
-        // shared with the card, so a warm-up that finds it fresh costs a page.
-        if settings.isEnabled(AccountKey(.openCodeGo)),
-           let cookie = APIKeyStore.key(for: .openCodeGo, slot: OpenCodeConsole.slot) {
-            Task.detached(priority: .utility) { _ = await OpenCodeConsoleHistory.shared.ledger(cookie: cookie) }
+    /// A saved key affects one account. Launch and global changes reload the rail.
+    func loadAPIKeys(for account: AccountKey? = nil) {
+        if let account {
+            reloadCredential(for: account)
+        } else {
+            for provider in Provider.builtIn { reloadCredential(for: AccountKey(provider)) }
         }
-        if settings.isEnabled(AccountKey(.deepSeek)), let token = DeepSeekConsole.keptToken {
-            let currency = settings.deepSeekCurrency
-            Task.detached(priority: .utility) {
-                _ = await DeepSeekConsoleHistory.shared.ledger(token: token, currency: currency)
-            }
+    }
+
+    private func reloadCredential(for account: AccountKey) {
+        guard account.isPrimary else { return }
+        let provider = account.provider
+        let enabled = settings.isEnabled(account)
+        if provider == .openCodeGo || provider == .deepSeek {
+            if enabled { services.prepareConsole(for: provider) }
+            else { services.clearConsoleFlag(for: provider) }
         }
-        apiKeys = Dictionary(
-            uniqueKeysWithValues: Provider.builtIn
-                .filter { $0.keepsOwnCredential && settings.isEnabled(AccountKey($0)) }
-                .compactMap { provider in
-                    APIKeyStore.key(for: provider, slot: settings.keySlot(for: provider)).map { (provider, $0) }
-                }
-        )
+        guard provider.keepsOwnCredential else { return }
+        apiKeys[provider] = enabled ? services.storedKey(for: provider) : nil
 
         // Entering or clearing a key changes what a provider *can* report, and
         // one that still has nothing to show should say which of the two it is
         // rather than going on claiming to be loading. Only a placeholder is
         // rewritten — a reading that has actually been taken is left alone.
-        for provider in Provider.builtIn where provider.keepsOwnCredential {
-            let account = AccountKey(provider)
-            guard case .unavailable(let reason) = usage[account.id]?.state,
-                  [.loading, .apiKeyMissing, .ollamaSessionMissing, .sessionMissing, .localAppClosed,
-                   .apiKeyRefused, .signedOut, .notSignedIn]
-                    .contains(reason)
-            else { continue }
-            usage[account.id] = Self.initialState(for: account)
-        }
+        guard case .unavailable(let reason) = usage[account.id]?.state,
+              [.loading, .apiKeyMissing, .ollamaSessionMissing, .sessionMissing, .localAppClosed,
+               .apiKeyRefused, .signedOut, .notSignedIn].contains(reason)
+        else { return }
+        usage[account.id] = Self.initialState(for: account)
     }
 
     /// Whether a provider's CLI is working at this moment.
@@ -296,9 +313,12 @@ final class UsageStore {
         // unavailable slot is not always empty, and a pass that already landed
         // `.apiKeyMissing` or `.signedOut` (a real answer) got yesterday's
         // percentages put over it by a cache entry arriving later.
-        Task { [accounts = settings.shownAccounts] in
+        enabled = Set(settings.shownAccounts)
+        Task { [accounts = settings.shownAccounts, revisions = loginRevisions] in
             for account in accounts {
-                guard let cached = await self.cache.lastReading(for: account) else { continue }
+                guard let cached = await self.cache.lastReading(for: account),
+                      self.settings.isEnabled(account), self.loginRevisions[account] == revisions[account],
+                      self.cacheClears[account] == nil else { continue }
                 // Nothing has been fetched yet, so anything but the seeded
                 // placeholder would be a reading — and there cannot be one.
                 guard case .unavailable = self.usage(for: account).state else { continue }
@@ -366,54 +386,79 @@ final class UsageStore {
         return clock().timeIntervalSince(newest) > currentInterval * 2 + 60
     }
 
-    /// Re-reads settings that affect the loop itself, then refreshes.
-    func settingsChanged() {
-        guard !settings.needsProviderSelection else { return }
-        let proxyChanged = networkProxy != settings.networkProxy
-        networkProxy = settings.networkProxy
-        // A provider whose site changed is reading another account now: what
-        // is shown and kept for it is the other site's, and goes — from the
-        // table and from disk, so neither the panel nor `--json` shows it.
-        let now = Self.sites(in: settings)
-        let moved = Set(now.keys.filter { now[$0] != sites[$0] })
-        sites = now
-        let movedAccounts = settings.allAccounts.filter { moved.contains($0.provider) }
-        for account in movedAccounts {
-            invalidateReading(for: account)
-        }
-        let stale = settings.shownAccounts.filter { moved.contains($0.provider) }
-        for account in stale {
-            usage[account.id] = .unavailable(account, reason: .loading)
-        }
-        loadAPIKeys()
-        updateActivityMonitor()
-        guard proxyChanged || !movedAccounts.isEmpty else {
-            refresh()
+    /// Recompute the clock separately from changing the set of requests.
+    func settingsChanged(_ change: AppSettings.UsageChange = .all) {
+        if settings.needsProviderSelection {
+            guard change == .selection, !enabled.isEmpty else { return }
+            for account in enabled { disownRequests(for: account) }
+            enabled.removeAll()
+            apiKeys.removeAll()
+            updateActivityMonitor()
+            scheduleNext()
             return
         }
+        if change == .schedule {
+            updateActivityMonitor()
+            scheduleNext()
+            return
+        }
+        let proxyChanged = networkProxy != settings.networkProxy
+        networkProxy = settings.networkProxy
+        // Remember the transition even if this slot is back on by the time
+        // the request returns. Switching off keeps the last good history.
+        let shown = Set(settings.shownAccounts)
+        let added = shown.subtracting(enabled)
+        let removed = enabled.subtracting(shown)
+        for account in removed {
+            disownRequests(for: account)
+        }
+        enabled = shown
+        let now = Self.routes(in: settings)
+        var moved: Set<AccountKey> = []
+        for (account, route) in now {
+            if let old = routes[account], old != route {
+                invalidateReading(for: account)
+                moved.insert(account)
+            }
+        }
+        routes = now
+        if change == .selection || change == .all { updateActivityMonitor() }
+        if !proxyChanged, change != .all {
+            var targets = added.union(moved)
+            if case .accounts(let edited) = change { targets.formUnion(edited) }
+            targets.formIntersection(shown)
+            // A route change can select another credential slot. No other
+            // account's key or console history needs to be read for it.
+            for account in moved.union(added).union(removed) { reloadCredential(for: account) }
+            if targets.isEmpty { scheduleNext() }
+            else { refresh(dueOnly: false, restrictingTo: targets) }
+            return
+        }
+        loadAPIKeys()
+        guard proxyChanged else { refresh(); return }
 
         // The process inherits its environment only when it starts. Tear down
         // one already running before the full pass is queued, so its next call
-        // is made by a child carrying the new proxy. A moved site's kept
-        // reading goes first, so the pass cannot fall back to it.
-        Task { [weak self, appServer, cache] in
-            for account in movedAccounts { await cache.forget(account) }
-            if proxyChanged { await appServer.shutDown() }
+        // is made by a child carrying the new proxy.
+        Task { [weak self, appServer] in
+            await appServer.shutDown()
             self?.refresh()
         }
     }
 
-    /// The site each provider with a site setting is on.
-    private static func sites(in settings: AppSettings) -> [Provider: String] {
-        var sites: [Provider: String] = [
-            .minimax: settings.minimaxSite.rawValue,
-            .qoder: settings.qoderSite.rawValue,
-            .stepFun: settings.stepFunSite.rawValue,
-        ]
-        for provider in Provider.builtIn {
-            if let site = settings.profileSite(for: provider) { sites[provider] = site.id }
+    private static func routes(in settings: AppSettings) -> [AccountKey: Route] {
+        var routes: [AccountKey: Route] = [:]
+        for account in settings.allAccounts {
+            let site: String? = switch account.provider {
+            case .minimax: settings.minimaxSite.rawValue
+            case .qoder: settings.qoderSite.rawValue
+            case .stepFun: settings.stepFunSite.rawValue
+            default: settings.profileSite(for: account.provider)?.id
+            }
+            routes[account] = Route(site: site, source: settings.source(for: account),
+                                    address: settings.serverAddress(for: account))
         }
-        return sites
+        return routes
     }
 
     /// Nothing shows the spinner while the panel is off screen or the display
@@ -439,6 +484,10 @@ final class UsageStore {
     /// - Parameter dueOnly: leave every provider alone whose own cadence has
     ///   not come round yet. True only from the timer; see `providersToAsk`.
     func refresh(dueOnly: Bool = false) {
+        refresh(dueOnly: dueOnly, restrictingTo: nil)
+    }
+
+    private func refresh(dueOnly: Bool, restrictingTo targets: Set<AccountKey>?) {
         guard !settings.needsProviderSelection else { return }
         if isRefreshing, let started = refreshStartedAt,
            clock().timeIntervalSince(started) > Self.passCeiling {
@@ -453,7 +502,9 @@ final class UsageStore {
         guard !isRefreshing else {
             // `settingsChanged()` is the main caller: dropping this left a
             // provider switched on mid-pass on `.loading` until the next tick.
-            queuedFullPass = true
+            if let targets { queuedSettings.formUnion(targets) }
+            else if dueOnly { queuedTimer = enabled }
+            else { queuedFullPass = true }
             return
         }
         isRefreshing = true
@@ -475,8 +526,9 @@ final class UsageStore {
         // it. Everything not asked keeps the reading it already has: the
         // commit loop below is gated on this same set.
         let now = clock()
+        let accounts = settings.shownAccounts.filter { targets?.contains($0) ?? true }
         let wanted = Self.providersToAsk(
-            from: settings.shownAccounts,
+            from: accounts,
             dueOnly: dueOnly,
             askedAt: askedAt,
             interval: { self.interval(for: $0) },
@@ -488,18 +540,18 @@ final class UsageStore {
         // depends on another. Built here, on the main actor, so what each
         // reads from settings and the key store is read at the start of the
         // pass.
-        let asked = settings.shownAccounts.filter { $0.isPrimary && wanted.contains($0.provider) }
+        let asked = accounts.filter { $0.isPrimary && wanted.contains($0.provider) }
         let primaries = asked.map { fetch(for: $0, liveKey: false) }
         // Added accounts stay on the loop's own cadence: every one of them is
         // an agent whose transcripts this Mac can see, so the signals are not
         // blind to any of them.
-        let extras = settings.shownAccounts
+        let extras = accounts
             .filter { !$0.isPrimary && $0.provider != .pulseExtension }
             .map { ($0, fetch(for: $0, liveKey: false)) }
         // Extensions are read side by side rather than in that queue: each is
         // a program with its own time limit, and one taking all of it must not
         // make every other extension wait behind it.
-        let extensionAccounts = settings.shownAccounts.filter { settings.pulseExtension(for: $0) != nil }
+        let extensionAccounts = accounts.filter { settings.pulseExtension(for: $0) != nil }
         let extensions = extensionAccounts.map { fetch(for: $0, liveKey: false) }
 
         Task {
@@ -518,7 +570,7 @@ final class UsageStore {
             var results: [BatchResult] = []
             for (account, raw) in zip(asked, rawPrimaries) {
                 guard pass == self.currentPass else { return }
-                guard !self.invalidatedAccounts.contains(account) else { continue }
+                guard self.accepts(account) else { continue }
                 let answer = await self.settle(raw)
                 results.append(BatchResult(provider: account.provider, raw: answer.raw, fetched: answer.fetched))
             }
@@ -532,10 +584,10 @@ final class UsageStore {
             var fetchedExtras: [(String, ProviderUsage, ProviderUsage)] = []
             for (account, fetch) in extras {
                 guard pass == self.currentPass else { return }
-                guard !self.invalidatedAccounts.contains(account) else { continue }
+                guard self.accepts(account) else { continue }
                 let raw = await fetch()
                 guard pass == self.currentPass else { return }
-                guard !self.invalidatedAccounts.contains(account) else { continue }
+                guard self.accepts(account) else { continue }
                 let answer = await self.settle(raw)
                 fetchedExtras.append((account.id, answer.fetched, answer.raw))
             }
@@ -543,7 +595,7 @@ final class UsageStore {
             guard pass == self.currentPass else { return }
             for (account, reading) in zip(extensionAccounts, extensionReadings) {
                 guard pass == self.currentPass else { return }
-                guard !self.invalidatedAccounts.contains(account) else { continue }
+                guard self.accepts(account) else { continue }
                 let answer = await self.settle(reading)
                 fetchedExtras.append((account.id, answer.fetched, answer.raw))
             }
@@ -553,6 +605,7 @@ final class UsageStore {
             // over newer ones and clear flags that now belong elsewhere.
             guard pass == self.currentPass else { return }
 
+            results.removeAll { !self.accepts(AccountKey($0.provider)) }
             for (id, usage, raw) in fetchedExtras { self.commit(usage, raw: raw, for: id) }
 
             // Only what was actually fetched is written back. A provider that
@@ -566,7 +619,6 @@ final class UsageStore {
             self.isRefreshing = false
             self.refreshStartedAt = nil
             self.refreshingAccount = nil
-            self.runQueued()
 
             // Compare the windows only. `observedAt` moves on every successful
             // fetch, so including it would report a change every single time
@@ -578,29 +630,80 @@ final class UsageStore {
                 self.signals.lastChange = self.clock()
             }
 
-            if wanted.contains(.codex) { self.refreshCodexResetCredits() }
+            if wanted.contains(.codex), self.accepts(AccountKey(.codex)) { self.refreshCodexResetCredits() }
             self.scheduleNext()
+            self.runQueued(covering: accounts)
         }
     }
 
-    private func invalidateReading(for account: AccountKey) {
+    private func accepts(_ account: AccountKey) -> Bool {
+        enabled.contains(account) && settings.isEnabled(account) && !invalidatedAccounts.contains(account)
+    }
+
+    private func canStart(_ account: AccountKey, pass: Int) -> Bool {
+        pass == currentPass && accepts(account)
+    }
+
+    private func disownRequests(for account: AccountKey) {
         invalidatedAccounts.insert(account)
+        queued.remove(account)
+        queuedSettings.remove(account)
+        if account.isPrimary { starterReadings[account.provider] = nil }
+        if account == AccountKey(.codex) {
+            codexResetCreditsAsk += 1
+            codexResetCredits = nil
+        }
+    }
+
+    private func forgetObservations(for account: AccountKey) {
         quotaHistory.forget(account)
+        resetWatch.forget(account)
+        alerts?.forget(account)
+        elsewhere?.forget(account)
+        baselines(for: account).forget(account)
+    }
+
+    private func invalidateReading(for account: AccountKey) {
+        disownRequests(for: account)
+        usage[account.id] = .unavailable(account, reason: .loading)
+        diagnostics[account.id] = nil
+        keyQuotas[account] = nil
+        forgetObservations(for: account)
+        loginRevisions[account, default: 0] += 1
+        // A ring click or a second settings change can race this disk work.
+        // Every replacement request waits for its slot's outstanding clears.
+        let revision = loginRevision(for: account)
+        cacheClears[account] = Task { [weak self, cache, previous = cacheClears[account]] in
+            await previous?.value
+            await cache.forget(account)
+            guard self?.loginRevision(for: account) == revision else { return }
+            self?.cacheClears[account] = nil
+        }
     }
 
     /// Clears any banked reading for `account` before refreshing it, used when
     /// switching or signing out of a credential source so an older account's
     /// figures cannot stand in while the new login is fetched.
     func resetReading(for account: AccountKey) {
-        if account.isPrimary { starterReadings[account.provider] = nil }
         invalidateReading(for: account)
-        if settings.isEnabled(account) {
-            usage[account.id] = .unavailable(account, reason: .loading)
+        refresh(account)
+    }
+
+    /// A new console always retires pending history reads. If the key owns
+    /// the displayed quota, keep its observations until a new console actually
+    /// supplies quota. A pinned console or an unknown login gets a full reset.
+    func consoleSessionChanged(for account: AccountKey) {
+        let source = settings.source(for: account)
+        guard cacheClears[account] == nil,
+              source == .apiKey || (source == .automatic && keyQuotas[account] != nil)
+        else {
+            resetReading(for: account)
+            return
         }
-        Task { [weak self, cache] in
-            await cache.forget(account)
-            self?.refresh(account)
-        }
+        disownRequests(for: account)
+        loginRevisions[account, default: 0] += 1
+        keyQuotas[account] = .consoleReplaced
+        refresh(account)
     }
 
     /// Drops everything shown and kept for an account that has been removed,
@@ -608,10 +711,8 @@ final class UsageStore {
     /// no longer exists. Its slot is never reused, so this is tidying rather
     /// than a guard against one account's figures standing in for another's.
     func forgetRemoved(_ account: AccountKey) {
-        usage[account.id] = nil
-        diagnostics[account.id] = nil
         invalidateReading(for: account)
-        Task { [cache] in await cache.forget(account) }
+        usage[account.id] = nil
     }
 
     /// Re-fetches only the provider whose ring the user clicked.
@@ -642,6 +743,9 @@ final class UsageStore {
         isRefreshing = true
         refreshStartedAt = clock()
         refreshingAccount = account
+        // A timer that comes due during a ring click should still ask the
+        // other primaries, even on the first refresh after launch.
+        if account.isPrimary { askedAt[account.id] = refreshStartedAt }
         generation += 1
         currentPass = generation
         invalidatedAccounts.removeAll()
@@ -656,10 +760,10 @@ final class UsageStore {
 
             guard pass == self.currentPass else { return }
 
-            if !self.invalidatedAccounts.contains(account) {
+            if self.accepts(account) {
                 let answer = await self.settle(raw)
                 guard pass == self.currentPass else { return }
-                if !self.invalidatedAccounts.contains(account) {
+                if self.accepts(account) {
                     self.commit(answer.fetched, raw: answer.raw, for: account.id)
                     if previous?.windows != answer.fetched.windows {
                         self.signals.lastChange = self.clock()
@@ -680,9 +784,9 @@ final class UsageStore {
             self.isRefreshing = false
             self.refreshStartedAt = nil
             self.refreshingAccount = nil
-            if account == AccountKey(.codex) { self.refreshCodexResetCredits() }
+            if account == AccountKey(.codex), self.accepts(account) { self.refreshCodexResetCredits() }
             self.scheduleNext()
-            self.runQueued()
+            self.runQueued(covering: [account])
         }
     }
 
@@ -707,7 +811,15 @@ final class UsageStore {
         }
         // Every request the check makes is recorded for the diagnostics.
         let fetch = services.fetch(for: account, key: key)
-        return { await ResponseLog.capture(fetch) }
+        return { [weak self, pass = currentPass, clear = cacheClears[account]] in
+            await clear?.value
+            guard await self?.canStart(account, pass: pass) == true else {
+                // Preserve the batch's positional pairing. The same check at
+                // reconciliation discards this placeholder without banking it.
+                return .unavailable(account, reason: .loading)
+            }
+            return await ResponseLog.capture(fetch)
+        }
     }
 
     /// Asks every account at once and returns the answers in the order given.
@@ -726,6 +838,17 @@ final class UsageStore {
     /// cache's say. Returns both, because the alert rules and the diagnostics
     /// want the raw answer as well as the reconciled one.
     private func settle(_ raw: ProviderUsage) async -> (raw: ProviderUsage, fetched: ProviderUsage) {
+        let account = raw.account
+        if raw.state == .live, raw.reportsSomething, account.provider == .deepSeek || account.provider == .openCodeGo {
+            if raw.origin == .webSession {
+                if keyQuotas.removeValue(forKey: account) == .consoleReplaced {
+                    forgetObservations(for: account)
+                }
+            } else if keyQuotas[account] == nil {
+                // Further key replies leave a console replacement pending.
+                keyQuotas[account] = .confirmed
+            }
+        }
         let answered = ringed(Self.namingHeldBack(raw, isHoldingBack: NetworkSession.isHoldingBack))
         return (answered, await cache.reconciled(answered))
     }
@@ -744,8 +867,11 @@ final class UsageStore {
         return named
     }
 
-    /// An API account's balance with the ring its basis gives it. DeepSeek
-    /// makes its own, from before the rule was everyone's; see `BalanceRing`.
+    private func baselines(for account: AccountKey) -> BalanceBaselines {
+        account == AccountKey(.deepSeek) ? deepSeekBalances : balances
+    }
+
+    /// An API account's balance with the ring its basis gives it.
     private func ringed(_ raw: ProviderUsage) -> ProviderUsage {
         let account = raw.account
         // Extensions too: one that reports a balance and no limit is a relay's
@@ -753,27 +879,44 @@ final class UsageStore {
         // And Xiaomi's pay-as-you-go account, which has a balance and no plan
         // (#82); a Coding Plan reading has its window and is left as it came.
         let takesRing = account.provider == .pulseExtension || account.provider == .xiaomiMiMo
-            || (account.provider.billing == .api && account.provider != .deepSeek)
+            || account.provider.billing == .api
         guard takesRing else { return raw }
         return BalanceRing.applying(
             basis: settings.balanceBasis(for: account),
             budget: settings.balanceBudget(for: account),
-            to: raw
+            to: raw, baselines: baselines(for: account)
         )
     }
 
-    private func runQueued() {
+    private func runQueued(covering accounts: [AccountKey]) {
         // A whole pass supersedes the individual ones it would have covered.
         if queuedFullPass {
             queuedFullPass = false
+            queuedTimer.removeAll()
             queued.removeAll()
+            queuedSettings.removeAll()
             refresh()
             return
         }
 
-        guard let account = queued.first else { return }
-        queued.remove(account)
-        refresh(account)
+        if !queuedTimer.isEmpty { queuedTimer.subtract(accounts.lazy.filter { !$0.isPrimary }) }
+        while let account = queued.popFirst() {
+            guard settings.isEnabled(account) else { continue }
+            queuedSettings.remove(account)
+            refresh(account)
+            return
+        }
+        let edited = queuedSettings.intersection(enabled)
+        queuedSettings.removeAll()
+        if !edited.isEmpty {
+            refresh(dueOnly: false, restrictingTo: edited)
+            return
+        }
+        if !queuedTimer.isEmpty {
+            let remaining = queuedTimer.intersection(enabled)
+            queuedTimer.removeAll()
+            if !remaining.isEmpty { refresh(dueOnly: true, restrictingTo: remaining) }
+        }
     }
 
     /// Writes a fetched reading into the table, and lets the alerts see it.
@@ -786,7 +929,7 @@ final class UsageStore {
     private func commit(_ fetched: ProviderUsage, raw: ProviderUsage, for id: String) {
         // The replies belong to the diagnostics, not to the table every view
         // of the panel reads.
-        guard let account = AccountKey(id: id), !invalidatedAccounts.contains(account) else { return }
+        guard let account = AccountKey(id: id), accepts(account) else { return }
         var fetched = fetched
         fetched.responses = []
         usage[id] = fetched

@@ -8,11 +8,12 @@ import SwiftUI
 
 /// Which Qoder site the account is on.
 ///
-/// **Changing it discards the saved session.** The two sites are two
-/// sign-ins, and a session kept across the switch would be sent to the
-/// host that did not issue it — the one thing `QoderSite` exists to rule
-/// out. The reader reads the new site's session next, which is what the
-/// subtitle says.
+/// **Changing it clears the saved session first, then moves the site.** The
+/// two sites are two sign-ins, and a session kept across the switch would be
+/// sent to the host that did not issue it — the one thing `QoderSite` exists
+/// to rule out. A failed clear leaves the site where it was and sends no new
+/// request; on success the reader reads the new site's session next, which is
+/// what the subtitle says.
 struct QoderSiteRow: View {
     let account: AccountKey
     let settings: AppSettings
@@ -28,8 +29,7 @@ struct QoderSiteRow: View {
                 get: { settings.qoderSite },
                 set: { site in
                     guard site != settings.qoderSite else { return }
-                    settings.qoderSite = site
-                    credentials.forgetSession(of: .qoder, for: account)
+                    credentials.switchQoderSite(to: site, for: account)
                 }
             )) {
                 ForEach(QoderSite.allCases, id: \.self) { site in
@@ -79,8 +79,8 @@ struct MiniMaxSiteRow: View {
 }
 
 /// Which StepFun console the account is on. The same rule as
-/// `QoderSiteRow`: changing it discards the saved session, which belongs
-/// to the other host.
+/// `QoderSiteRow`: changing it clears the saved session first, then moves the
+/// site; a failed clear keeps the old site and sends no new request.
 struct StepFunSiteRow: View {
     let account: AccountKey
     let settings: AppSettings
@@ -96,8 +96,7 @@ struct StepFunSiteRow: View {
                 get: { settings.stepFunSite },
                 set: { site in
                     guard site != settings.stepFunSite else { return }
-                    settings.stepFunSite = site
-                    credentials.forgetSession(of: .stepFun, for: account)
+                    credentials.switchStepFunSite(to: site, for: account)
                 }
             )) {
                 ForEach(StepFunSite.allCases, id: \.self) { site in
