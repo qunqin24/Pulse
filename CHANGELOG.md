@@ -7,6 +7,32 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.22.2
+
+**中文**
+
+**改进与修复**
+
+- **减少 Codex 的网络流量。** Pulse 读取 Codex 额度时启动的辅助进程不再下载插件目录，Codex 桌面端和命令行自身的插件不受影响。
+- **修复 OpenCode Go 导致的崩溃。** OpenCode Go 控制台返回 token 数为负的记录时，Pulse 会跳过这条记录，不再意外退出。
+- **异常的用量记录不再计入。** 本机记录中 token 数为负或超出范围的条目会被跳过，相关统计标为不完整；升级后首次启动会重新读取一次本机记录。
+- **更准确地识别 Claude Code 账号。** 同一组织下的不同账号不再被视为同一账号，升级后命令行登录过期时仍会自动改从 Claude 桌面端读取用量。
+- **自定义代理填写完整后才生效。** 在「设置 → 网络与刷新」中，主机和端口都有效时才保存自定义代理，未填写完整时按「使用代理」处理。
+- **修改设置后只刷新相关账号。** 更改某个账号的站点或读取方式后，Pulse 只刷新这个账号，并清除它旧的读数和提醒。
+- **关闭自动开始新窗口时取消待执行的尝试。** 关闭「开始新窗口」后，尚未启动命令行的尝试会立即取消。
+
+**English**
+
+**Improvements and fixes**
+
+- **Less network traffic from Codex.** The helper Pulse starts to read Codex limits no longer downloads the plugin directory; plugins in the Codex app and CLI are unaffected.
+- **Fixed a crash with OpenCode Go.** Pulse skips an OpenCode Go console record with a negative token count instead of quitting.
+- **Invalid usage records are no longer counted.** Local entries with negative or out-of-range token counts are skipped and the affected totals are marked incomplete; the first launch after updating rereads local records once.
+- **More accurate Claude Code accounts.** Different accounts in the same organization are no longer treated as one, and after updating Pulse still falls back to the Claude desktop app when the CLI sign-in has expired.
+- **Custom proxies apply once complete.** In Settings → Network and refresh, a custom proxy is saved only when its host and port are valid; until then Pulse uses System Proxy Only.
+- **Settings changes refresh only the affected account.** Changing an account's site or route refreshes only that account and clears its old reading and alerts.
+- **Turning off automatic windows cancels pending attempts.** After Start a new window is turned off, an attempt that has not started the CLI yet is cancelled.
+
 ## 1.22.1
 
 **中文**
