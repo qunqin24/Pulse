@@ -1,0 +1,45 @@
+{
+  "description": "尚未开始的窗口不报告重置和长度",
+  "input": {
+    "account": "v2ex",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "v2ex",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://edge.v2ex.com/api/v2/chat/quota"
+          },
+          "response": {
+            "body": {
+              "fixture": "v2ex-inactive.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "V2EXParsingTests.inactiveWindowHasNoClock",
+    "V2EXParsingTests.noPackMeansNoWindow"
+  ]
+}

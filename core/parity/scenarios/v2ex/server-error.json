@@ -1,0 +1,42 @@
+{
+  "description": "500 视为服务错误",
+  "input": {
+    "account": "v2ex",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "v2ex",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://edge.v2ex.com/api/v2/chat/quota"
+          },
+          "response": {
+            "body": {
+              "json": {}
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 500
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": []
+}

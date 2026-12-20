@@ -1,0 +1,56 @@
+{
+  "description": "买了包但包的总量为零时不画第二个窗口",
+  "input": {
+    "account": "v2ex",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "v2ex",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://edge.v2ex.com/api/v2/chat/quota"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "success": true,
+                "result": {
+                  "active": false,
+                  "total_tokens": 100,
+                  "used_tokens": 10,
+                  "package": 0,
+                  "extra_usage": {
+                    "pack_count": 1,
+                    "total_tokens": 0,
+                    "used_tokens": 0,
+                    "remaining_tokens": 0
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": []
+}

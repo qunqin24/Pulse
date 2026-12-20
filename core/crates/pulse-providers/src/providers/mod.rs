@@ -4,3 +4,4 @@ pub mod chutes;
 pub mod git_kraken;
 pub mod lite_llm;
 pub mod moonshot;
+pub mod v2ex;
