@@ -1,0 +1,108 @@
+{
+  "description" : "缺少配额时不画成已用完，只报告余额",
+  "input" : {
+    "account" : "codebuff",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
+  },
+  "provider" : "codebuff",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "{\"fingerprintId\":\"pulse-usage\"}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://www.codebuff.com/api/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "remainingBalance" : 75,
+                "usage" : 25
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"fingerprintId\":\"pulse-usage\"}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://www.codebuff.com/api/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codebuff",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "CodebuffTests.missingQuota"
+  ]
+}

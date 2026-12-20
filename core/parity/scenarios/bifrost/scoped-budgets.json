@@ -1,0 +1,238 @@
+{
+  "description" : "补充：上游与模型预算的作用域、标识前缀和临时提额",
+  "input" : {
+    "account" : "bifrost",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-10T12:30:00.000Z",
+    "serverAddress" : "<<ADDRESS>>",
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "bifrost",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "budgets" : [
+                  {
+                    "current_usage" : 1,
+                    "id" : "r1",
+                    "last_reset" : "2026-06-10T12:00:00Z",
+                    "max_limit" : 5,
+                    "override_amount" : 5,
+                    "override_cycles_remaining" : 2,
+                    "override_mode" : "cycles",
+                    "reset_duration" : "1h"
+                  }
+                ],
+                "is_active" : true,
+                "model_configs" : [
+                  {
+                    "budgets" : [
+                      {
+                        "current_usage" : 2,
+                        "id" : "m1",
+                        "max_limit" : 10,
+                        "override_amount" : 10,
+                        "override_mode" : "forever",
+                        "reset_duration" : "2h"
+                      }
+                    ],
+                    "provider" : "anthropic"
+                  },
+                  {
+                    "budgets" : [
+                      {
+                        "current_usage" : 4,
+                        "id" : "m2",
+                        "max_limit" : 10,
+                        "override_amount" : 10,
+                        "override_cycles_remaining" : 0,
+                        "override_mode" : "cycles",
+                        "reset_duration" : "3h"
+                      }
+                    ],
+                    "model_name" : " gemini ",
+                    "provider" : "fallback"
+                  }
+                ],
+                "provider_configs" : [
+                  {
+                    "budgets" : [
+                      {
+                        "current_usage" : 5,
+                        "id" : " p1 ",
+                        "last_reset" : "2026-06-10T12:20:00Z",
+                        "max_limit" : 10,
+                        "reset_duration" : "30m"
+                      }
+                    ],
+                    "provider" : " openai "
+                  }
+                ]
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "x-bf-vk" : "<<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://gateway.invalid/api/governance/virtual-keys/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "bifrost",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-06-10T12:30:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d79a134e830cca9feba8d8769d611a158467f6a5ad5a099de8c4489a16e08a2c",
+            "organization" : "https://gateway.invalid",
+            "route" : "endpoint"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.provider0.p1",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-06-10T12:50:00.000Z",
+              "scope" : "openai",
+              "usedFraction" : 0.5,
+              "windowSeconds" : 1800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.r1",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 3600
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-06-10T13:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 3600
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.model0.m1",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 7200
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "anthropic",
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 7200
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bifrost.model1.m2",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 10800
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "gemini",
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 10800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
