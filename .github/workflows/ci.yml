@@ -24,13 +24,61 @@ on:
   pull_request:
     paths-ignore: *prose
   workflow_dispatch:
+    inputs:
+      core_only:
+        description: Run only core checks
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      core: ${{ steps.paths.outputs.core }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git diff --quiet "$BASE" HEAD -- core .github/workflows/ci.yml; then
+            echo "core=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: core
+    env:
+      RUSTFLAGS: -D warnings
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo fmt --check
+      - run: cargo build --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
   build:
+    if: ${{ !inputs.core_only }}
     # Pinned rather than macos-latest: Pulse's Liquid Glass surface is compiled
     # against the macOS 26 SDK behind an #available check, and an older image
     # cannot build it at all. Pinning turns a runner change into a deliberate
