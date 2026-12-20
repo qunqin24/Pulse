@@ -4,7 +4,10 @@ use pulse_model::ProviderId;
 pub static ALL: &[&dyn UsageProvider] = &[
     &providers::atlas_cloud::AtlasCloud,
     &providers::bifrost::Bifrost,
+    &providers::claw_router::ClawRouter,
+    &providers::cline_pass::ClinePass,
     &providers::codebuff::Codebuff,
+    &providers::command_code::CommandCode,
     &providers::devin::Devin,
     &providers::hyper::Hyper,
     &providers::lite_llm::LiteLLM,
@@ -16,7 +19,10 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::open_code_go::OpenCodeGo,
     &providers::poe::Poe,
     &providers::sub2api::Sub2API,
+    &providers::tripo::Tripo,
     &providers::venice::Venice,
+    &providers::vercel_ai_gateway::VercelAIGateway,
+    &providers::xkiro::XKiro,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {

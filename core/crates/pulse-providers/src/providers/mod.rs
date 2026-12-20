@@ -1,7 +1,10 @@
 //! One module per provider, in alphabetical order.
 pub mod atlas_cloud;
 pub mod bifrost;
+pub mod claw_router;
+pub mod cline_pass;
 pub mod codebuff;
+pub mod command_code;
 pub mod devin;
 pub mod hyper;
 pub mod lite_llm;
@@ -13,4 +16,7 @@ pub mod open_ai_platform;
 pub mod open_code_go;
 pub mod poe;
 pub mod sub2api;
+pub mod tripo;
 pub mod venice;
+pub mod vercel_ai_gateway;
+pub mod xkiro;
