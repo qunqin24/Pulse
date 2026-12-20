@@ -1,0 +1,53 @@
+{
+  "description": "没有写明长度的滚动窗口被跳过，不默认四小时",
+  "input": {
+    "account": "chutes",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "chutes",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.chutes.ai/users/me/subscription_usage"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "rolling_window": {
+                  "requests": 40,
+                  "limit": 100
+                },
+                "four_hour": {
+                  "used": 10,
+                  "limit": 100
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "ChutesTests.unstatedLength"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "description": "用余额和上限也读出比例，小于 1 的百分比不当作分数",
+  "input": {
+    "account": "chutes",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "chutes",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.chutes.ai/users/me/subscription_usage"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "data": {
+                  "monthly": {
+                    "remaining": 600,
+                    "limit": 1000
+                  },
+                  "fourHour": {
+                    "percent_used": 0.5
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "ChutesTests.remainderAndPercent"
+  ]
+}

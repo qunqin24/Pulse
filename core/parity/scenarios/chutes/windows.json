@@ -1,0 +1,44 @@
+{
+  "description": "订阅的滚动窗口和月度额度按已用和上限读取",
+  "input": {
+    "account": "chutes",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "chutes",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.chutes.ai/users/me/subscription_usage"
+          },
+          "response": {
+            "body": {
+              "fixture": "chutes-subscription-usage.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "ChutesTests.windows"
+  ]
+}

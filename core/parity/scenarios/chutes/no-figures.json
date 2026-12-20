@@ -1,0 +1,53 @@
+{
+  "description": "零上限和负数用量被跳过，剩下没有额度",
+  "input": {
+    "account": "chutes",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "chutes",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.chutes.ai/users/me/subscription_usage"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "monthly": {
+                  "used": 5,
+                  "limit": 0
+                },
+                "rolling_4h": {
+                  "used": -2,
+                  "limit": 100
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "ChutesTests.noFigures"
+  ]
+}

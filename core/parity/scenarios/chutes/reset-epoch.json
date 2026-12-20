@@ -1,0 +1,53 @@
+{
+  "description": "重置时间接受纪元秒和毫秒",
+  "input": {
+    "account": "chutes",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "chutes",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.chutes.ai/users/me/subscription_usage"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "monthly": {
+                  "used": 100,
+                  "limit": 400,
+                  "resets_at": 1782864000000
+                },
+                "rolling_4h": {
+                  "used": 10,
+                  "limit": 100,
+                  "resets_at": 1781000000
+                }
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": []
+}
