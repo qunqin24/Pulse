@@ -98,6 +98,7 @@ pub trait LaunchMemo: Send + Sync {
 }
 pub struct Env {
     pub os_version: String,
+    pub app_version: String,
     pub http: Arc<dyn Http>,
     pub clock: Arc<dyn Clock>,
     pub files: Arc<dyn Files>,

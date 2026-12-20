@@ -64,7 +64,10 @@ import Testing
                   let files = input["files"] as? [String: ParityObject],
                   (input["processes"] as? [Any] ?? []).isEmpty,
                   var steps = scenario["steps"] as? [ParityObject], !steps.isEmpty else { throw ParityFailure.input }
-            let key = try placeholder(input["credential"], allowed: ["<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>", "<<EMPTY>>"])
+            let key = try placeholder(input["credential"], allowed: [
+                "<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>", "<<EMPTY>>", "<<SESSION>>",
+                "<<TOKEN>> <<ORG>>", "<<TOKEN>> <<TEAM>>", "<<TEAM>>:<<KEY>>", "<<KEY>>:<<KEY2>>",
+            ])
             let address = try placeholder(input["serverAddress"], allowed: ["<<ADDRESS>>", "<<HTTP_ADDRESS>>", "<<BARE_ADDRESS>>", "<<BLANK>>", "<<EMPTY>>"])
             let siteID = input["site"] as? String
             let site = provider.profile?.sites.first { $0.id == siteID }
@@ -92,7 +95,7 @@ import Testing
             defer { session.invalidateAndCancel() }
             for index in steps.indices {
                 step = index + 1
-                guard let exchanges = steps[index]["exchanges"] as? [ParityObject] else { throw ParityFailure.input }
+                guard var exchanges = steps[index]["exchanges"] as? [ParityObject] else { throw ParityFailure.input }
                 now.addTimeInterval(steps[index]["advance"] as? Double ?? 0)
                 let fixed = now
                 let inputs = ProviderInputs(
@@ -102,9 +105,20 @@ import Testing
                         var calendar = Calendar(identifier: .gregorian)
                         calendar.timeZone = .gmt
                         return calendar
-                    }
+                    },
+                    appVersion: { "0" }
                 )
-                ParityReplay.begin(exchanges)
+                if export, provider == .volcengine, !exchanges.isEmpty {
+                    exchanges = try signed(exchanges, key: key, now: fixed)
+                    steps[index]["exchanges"] = exchanges
+                }
+                let concurrent: Range<Int> = switch provider {
+                case .commandCode: 1..<3
+                case .volcengine: 0..<2
+                case .newAPI: 0..<3
+                default: 0..<0
+                }
+                ParityReplay.begin(exchanges, concurrent: concurrent)
                 let currency = settings["currency"] as? String
                 let usage = try await ProviderInputs.$current.withValue(inputs) {
                     try await read(context, account: account, accepted: accepted, site: siteID, currency: currency)
@@ -133,6 +147,27 @@ import Testing
         } catch {
             let failure = (error as? ParityFailure) ?? .input
             throw ParityFailure.scenario("\(provider.rawValue)/\(file.lastPathComponent)", step, String(describing: failure))
+        }
+    }
+
+    // Generate the signed header from fixed inputs during export. Both
+    // runners then check the entire recorded value, including the signature.
+    private func signed(_ exchanges: [ParityObject], key: String?, now: Date) throws -> [ParityObject] {
+        guard let credentials = VolcengineUsageService.credentials(from: key) else { throw ParityFailure.input }
+        return try exchanges.map { exchange in
+            guard var request = exchange["request"] as? ParityObject,
+                  let address = request["url"] as? String, let url = URL(string: address),
+                  url.host == "open.volcengineapi.com", request["method"] as? String == "GET",
+                  var headers = request["headers"] as? [String: String],
+                  let type = headers["Content-Type"],
+                  let value = VolcengineSigner.headers(method: "GET", url: url, body: Data(),
+                                                       contentType: type, credentials: credentials,
+                                                       date: now)["Authorization"] else { throw ParityFailure.input }
+            headers["Authorization"] = ParityData.masked(value)
+            request["headers"] = headers
+            var signed = exchange
+            signed["request"] = request
+            return signed
         }
     }
 

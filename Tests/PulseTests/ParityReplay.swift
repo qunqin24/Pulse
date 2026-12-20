@@ -14,6 +14,9 @@ enum ParityData {
         "<<HTTP_ADDRESS>>": "http://gateway.invalid", "<<USER>>": "test-user-0001",
         "<<TEAM>>": "test-team-0001", "<<OTHER>>": "test-other-0001",
         "<<BARE_ADDRESS>>": "gateway.invalid/v1", "<<BLANK>>": " ", "<<EMPTY>>": "",
+        "<<ORG>>": "org_test0001",
+        // Synthetic subject and expiry only. Neither segment is a real signature.
+        "<<SESSION>>": "sample.eyJzdWIiOiJ0ZXN0LXVzZXItMDAwMSIsImV4cCI6MjA1MTIyMjQwMH0.invalid",
     ]
 
     static func expand(_ text: String) -> String {
@@ -88,13 +91,17 @@ final class ParityReplay: URLProtocol, @unchecked Sendable {
         let lock = NSLock()
         var exchanges: [ParityObject] = []
         var sent: [ParityObject] = []
+        var concurrent = 0..<0
+        var pending: [Int: ParityReplay] = [:]
         var failure: ParityFailure?
     }
     private static let tape = Tape()
 
-    static func begin(_ exchanges: [ParityObject]) {
+    static func begin(_ exchanges: [ParityObject], concurrent: Range<Int> = 0..<0) {
         tape.lock.withLock {
             tape.exchanges = exchanges
+            tape.concurrent = concurrent
+            tape.pending = [:]
             tape.sent = []
             tape.failure = nil
         }
@@ -102,6 +109,7 @@ final class ParityReplay: URLProtocol, @unchecked Sendable {
 
     static func finish() throws -> [ParityObject] {
         try tape.lock.withLock {
+            defer { tape.pending = [:] }
             if let failure = tape.failure { throw failure }
             guard tape.sent.count == tape.exchanges.count else { throw ParityFailure.missing }
             return tape.sent
@@ -110,18 +118,56 @@ final class ParityReplay: URLProtocol, @unchecked Sendable {
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
+    override func stopLoading() {
+        Self.tape.lock.withLock {
+            Self.tape.pending = Self.tape.pending.filter { $0.value !== self }
+        }
+    }
 
     override func startLoading() {
-        do {
-            let (response, data) = try Self.tape.lock.withLock {
-                do { return try replay(Self.tape) }
-                catch {
+        // Schedule only sibling async-let requests in declaration order. All
+        // requests still pass through the same strict, sequential replay.
+        let tape = Self.tape
+        let results: [(ParityReplay, HTTPURLResponse?, Data)] = tape.lock.withLock {
+            var ready: [(ParityReplay, HTTPURLResponse?, Data)] = []
+            let first = tape.sent.count
+            var slot = first
+            if tape.concurrent.contains(first), let url = request.url {
+                guard let index = tape.concurrent.first(where: { i in
+                    guard i >= first, tape.exchanges.indices.contains(i),
+                          let spec = tape.exchanges[i]["request"] as? ParityObject,
+                          let address = spec["url"] as? String else { return false }
+                    return ParityData.sameURL(ParityData.expand(address), url)
+                }), tape.pending[index] == nil else {
+                    tape.failure = tape.failure ?? .request(first + 1, "unexpected concurrent request")
+                    defer { tape.pending = [:] }
+                    return (Array(tape.pending.values) + [self]).map { ($0, nil, Data()) }
+                }
+                slot = index
+            }
+            tape.pending[slot] = self
+            while let task = tape.pending.removeValue(forKey: tape.sent.count) {
+                do {
+                    let (response, data) = try task.replay(tape)
+                    ready.append((task, response, data))
+                } catch {
                     let reason = (error as? ParityFailure) ?? .input
-                    Self.tape.failure = Self.tape.failure ?? .request(Self.tape.sent.count + 1, String(describing: reason))
-                    throw reason
+                    tape.failure = tape.failure ?? .request(tape.sent.count + 1, String(describing: reason))
+                    ready.append((task, nil, Data()))
+                    ready += tape.pending.values.map { ($0, nil, Data()) }
+                    tape.pending = [:]
+                    break
                 }
             }
+            return ready
+        }
+        for (task, response, data) in results {
+            task.deliver(response, data)
+        }
+    }
+
+    private func deliver(_ response: HTTPURLResponse?, _ data: Data) {
+        do {
             guard let response else { throw URLError(.cannotConnectToHost) }
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)
