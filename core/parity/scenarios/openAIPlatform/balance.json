@@ -1,0 +1,45 @@
+{
+  "description": "The balance left is shown in dollars, with no ring",
+  "input": {
+    "account": "openAIPlatform",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-05-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "provider": "openAIPlatform",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "method": "GET",
+            "url": "https://api.openai.com/v1/dashboard/billing/credit_grants"
+          },
+          "response": {
+            "body": {
+              "fixture": "openai-api-credit-grants.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "OpenAIPlatformTests.balance",
+    "OpenAIPlatformTests.userKey"
+  ]
+}
