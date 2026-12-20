@@ -1,0 +1,127 @@
+{
+  "description" : "成功标记为假的订阅回答无法读取",
+  "input" : {
+    "account" : "zenMux",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "zenMux",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/subscription/detail"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"success\":false,\"data\":{}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/payg/balance"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "zenmux-payg-balance.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/subscription/detail"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://zenmux.ai/api/v1/management/payg/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "zenMux",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "ZenMuxTests.unreadable"
+  ]
+}

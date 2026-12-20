@@ -1,0 +1,156 @@
+{
+  "description" : "没有购买也没有提供额外余额时不报告零余额",
+  "input" : {
+    "account" : "factory",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "factory",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "factory-auth-me.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"usesTokenRateLimitsBilling\":true,\"extraUsageBalanceCents\":0,\"extraUsageAllowed\":false,\"limits\":{\"standard\":{\"fiveHour\":{\"usedPercent\":40,\"secondsRemaining\":60}}}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "factory",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-06-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Team",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "factory.fiveHour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-06-20T08:01:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "FactoryTests.noExtraUsage"
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "description" : "身份回答无法解析时按没有套餐没有用户标识处理",
+  "input" : {
+    "account" : "factory",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "factory",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          "response" : {
+            "body" : {
+              "text" : "not json"
+            },
+            "headers" : {
+              "Content-Type" : "text/plain"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usesTokenRateLimitsBilling" : false
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/organization/subscription/usage?useCache=true"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "factory-subscription-usage.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/app/auth/me"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/billing/limits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Origin" : "https://app.factory.ai",
+              "Referer" : "https://app.factory.ai/",
+              "x-factory-client" : "web-app"
+            },
+            "method" : "GET",
+            "url" : "https://api.factory.ai/api/organization/subscription/usage?useCache=true"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "factory",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-06-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "factory.standard",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2023-12-14T22:13:20.000Z",
+              "scope" : "Standard",
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "factory.premium",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2023-12-14T22:13:20.000Z",
+              "scope" : "Premium",
+              "usedFraction" : 0.20000000000000001,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "FactoryTests.tier"
+  ]
+}

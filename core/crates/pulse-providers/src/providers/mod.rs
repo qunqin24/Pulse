@@ -1,4 +1,6 @@
 //! One module per provider, in alphabetical order.
+pub mod aixy;
+pub mod alibaba_coding_plan;
 pub mod atlas_cloud;
 pub mod bifrost;
 pub mod claw_router;
@@ -10,6 +12,7 @@ pub mod deep_seek;
 pub mod dev_pass;
 pub mod devin;
 pub mod eleven_labs;
+pub mod factory;
 pub mod glm_coding;
 pub mod hugging_face;
 pub mod hyper;
@@ -33,3 +36,4 @@ pub mod volcengine;
 pub mod xai_api;
 pub mod xkiro;
 pub mod zai;
+pub mod zen_mux;

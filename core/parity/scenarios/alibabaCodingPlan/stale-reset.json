@@ -1,0 +1,141 @@
+{
+  "description" : "已经过去的重置时间略去，不向前挪五小时",
+  "input" : {
+    "account" : "alibabaCodingPlan",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-06-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "alibabaCodingPlan",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "queryCodingPlanInstanceInfoRequest" : {
+                  "commodityCode" : "sfm_codingplan_public_intl"
+                }
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "Origin" : "https://modelstudio.console.alibabacloud.com",
+              "Referer" : "https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=coding-plan#/efm/coding_plan",
+              "x-api-key" : "<<KEY>>",
+              "X-DashScope-API-Key" : "<<KEY>>"
+            },
+            "method" : "POST",
+            "url" : "https://modelstudio.console.alibabacloud.com/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2&currentRegionId=ap-southeast-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "codingPlanQuotaInfo" : {
+                  "per5HourQuotaNextRefreshTime" : 1699999000000,
+                  "per5HourTotalQuota" : 100,
+                  "per5HourUsedQuota" : 10
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"queryCodingPlanInstanceInfoRequest\":{\"commodityCode\":\"sfm_codingplan_public_intl\"}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "Origin" : "https://modelstudio.console.alibabacloud.com",
+              "Referer" : "https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=coding-plan#/efm/coding_plan",
+              "x-api-key" : "<<KEY>>",
+              "X-DashScope-API-Key" : "<<KEY>>"
+            },
+            "method" : "POST",
+            "url" : "https://modelstudio.console.alibabacloud.com/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2&currentRegionId=ap-southeast-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "alibabaCodingPlan",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-06-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "alibabaCodingPlan.fiveHour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AlibabaCodingPlanTests.staleReset"
+  ]
+}

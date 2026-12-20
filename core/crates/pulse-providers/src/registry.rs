@@ -2,6 +2,8 @@ use crate::{UsageProvider, providers};
 use pulse_model::ProviderId;
 
 pub static ALL: &[&dyn UsageProvider] = &[
+    &providers::aixy::Aixy,
+    &providers::alibaba_coding_plan::AlibabaCodingPlan,
     &providers::atlas_cloud::AtlasCloud,
     &providers::bifrost::Bifrost,
     &providers::claw_router::ClawRouter,
@@ -13,6 +15,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::dev_pass::DevPass,
     &providers::devin::Devin,
     &providers::eleven_labs::ElevenLabs,
+    &providers::factory::Factory,
     &providers::glm_coding::GlmCoding,
     &providers::hugging_face::HuggingFace,
     &providers::hyper::Hyper,
@@ -36,6 +39,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::xai_api::XaiAPI,
     &providers::xkiro::XKiro,
     &providers::zai::Zai,
+    &providers::zen_mux::ZenMux,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {
