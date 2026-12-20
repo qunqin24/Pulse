@@ -13,7 +13,11 @@ static META: ProviderMeta = ProviderMeta {
     icon_resource: "deepseek",
     credential: Credential::ApiKey { optional: false },
     brand_colour: Some(0x4D6BFE),
-    routes: &[UsageSource::ApiKey],
+    routes: &[
+        UsageSource::Automatic,
+        UsageSource::ApiKey,
+        UsageSource::BrowserSession,
+    ],
     sites: &[],
     setup_slug: "deepseek",
     discovery_paths: &[],

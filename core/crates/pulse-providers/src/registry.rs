@@ -67,7 +67,14 @@ mod tests {
     // BillingTests.kinds, BillingTests.apiBalances, ProviderProfileContractTests.profileContract
     #[test]
     fn profile_contract() {
-        for id in [ProviderId::LiteLLM, ProviderId::Moonshot] {
+        for id in [
+            ProviderId::LiteLLM,
+            ProviderId::Moonshot,
+            ProviderId::Bifrost,
+            ProviderId::LlmProxy,
+            ProviderId::Sub2api,
+            ProviderId::NewAPI,
+        ] {
             let meta = lookup(id).unwrap().meta();
             assert!(matches!(meta.billing, Billing::Api));
             assert_eq!(meta.routes, [UsageSource::Automatic]);
@@ -84,5 +91,45 @@ mod tests {
                 .meta()
                 .reports_spendable_balance
         );
+    }
+
+    #[test]
+    fn routes_and_refresh_pacing() {
+        use ProviderId::*;
+        use UsageSource::*;
+        let mut seen = std::collections::HashSet::new();
+        for provider in ALL {
+            let meta = provider.meta();
+            assert!(seen.insert(meta.id), "{:?}", meta.id);
+            assert_eq!(meta.routes.first(), Some(&Automatic), "{:?}", meta.id);
+            if meta.reports_spendable_balance {
+                assert!(!meta.watches_local_spending(), "{:?}", meta.id);
+            }
+        }
+        // UsageSource.options includes fallbacks even for key-only replay.
+        for id in [OpenCodeGo, DeepSeek] {
+            assert_eq!(
+                lookup(id).unwrap().meta().routes,
+                [Automatic, ApiKey, BrowserSession]
+            );
+        }
+        for id in [CommandCode, GlmCoding, Codebuff, HuggingFace, KiloCode] {
+            assert_eq!(
+                lookup(id).unwrap().meta().routes,
+                [Automatic, ApiKey, SavedLogin]
+            );
+        }
+        for id in [Devin, Volcengine] {
+            assert_eq!(
+                lookup(id).unwrap().meta().routes,
+                [Automatic, Endpoint, Tooling]
+            );
+        }
+        assert_eq!(
+            lookup(GrokBot).unwrap().meta().routes,
+            [Automatic, PulseSignIn, SavedLogin]
+        );
+        assert!(!lookup(V2ex).unwrap().meta().watches_local_spending());
+        assert!(lookup(KimiCode).unwrap().meta().watches_local_spending());
     }
 }

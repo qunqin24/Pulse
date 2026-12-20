@@ -23,6 +23,16 @@ the repository root on macOS to check their Swift origin. Only the Swift test
 with `PULSE_PARITY=export` may write results. The Rust runner refuses missing
 expectations, unknown providers and registered providers without scenarios.
 
+## Phase 1 coverage
+
+The first 48 ports add 753 offline scenarios, 918 readings and 1,070 HTTP
+exchanges. Together with the two reference providers that is 50 providers,
+786 scenarios, 1,004 readings and 1,195 exchanges. See the
+[package list](../Docs/rust-core/packages.md) for the scope of each route.
+`ProviderMeta.routes` mirrors Swift's picker, including fallback routes scheduled
+for phase 2. The exporter only runs explicit offline routes. Refresh pacing uses
+`watches_local_spending()` to account for spendable balances.
+
 ## Reference scenarios
 
 | Provider | Swift coverage | Additional checks |

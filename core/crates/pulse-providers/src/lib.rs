@@ -57,11 +57,17 @@ pub struct ProviderMeta {
     pub setup_slug: &'static str,
     pub discovery_paths: &'static [&'static str],
     pub reports_spendable_balance: bool,
+    /// Raw profile setting; use `watches_local_spending()` for refresh pacing.
     pub spending_is_watched_locally: bool,
     pub expires_whole_buckets: bool,
     pub sends_browser_user_agent: bool,
     pub asks_its_app: bool,
     pub formats_unit_balance: bool,
+}
+impl ProviderMeta {
+    pub fn watches_local_spending(&self) -> bool {
+        self.spending_is_watched_locally && !self.reports_spendable_balance
+    }
 }
 pub type ProviderSettings = Map<String, Value>;
 pub struct FetchContext<'a> {

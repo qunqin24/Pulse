@@ -21,7 +21,7 @@ static META: ProviderMeta = ProviderMeta {
     setup_slug: "amp",
     discovery_paths: &[".local/share/amp", ".config/amp"],
     reports_spendable_balance: true,
-    spending_is_watched_locally: false,
+    spending_is_watched_locally: true,
     expires_whole_buckets: false,
     sends_browser_user_agent: false,
     asks_its_app: false,

@@ -17,7 +17,7 @@ static META: ProviderMeta = ProviderMeta {
     billing: Billing::Subscription,
     icon_resource: "volcengine",
     credential: Credential::ApiKey { optional: true },
-    brand_colour: None,
+    brand_colour: Some(0x1664FF),
     routes: &[
         UsageSource::Automatic,
         UsageSource::Endpoint,

@@ -21,7 +21,11 @@ static META: ProviderMeta = ProviderMeta {
     icon_resource: "commandcode",
     credential: Credential::ApiKey { optional: true },
     brand_colour: None,
-    routes: &[UsageSource::Automatic],
+    routes: &[
+        UsageSource::Automatic,
+        UsageSource::ApiKey,
+        UsageSource::SavedLogin,
+    ],
     sites: &[],
     setup_slug: "command-code",
     discovery_paths: &[".commandcode/auth.json"],
