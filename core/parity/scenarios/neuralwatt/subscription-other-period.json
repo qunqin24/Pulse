@@ -1,0 +1,131 @@
+{
+  "description" : "非月付订阅按起止时间声明周期长度和种类",
+  "input" : {
+    "account" : "neuralwatt",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "neuralwatt",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "balance" : {
+                  "credits_remaining_usd" : 0
+                },
+                "subscription" : {
+                  "billing_interval" : "week",
+                  "current_period_end" : "2026-09-08T00:00:00Z",
+                  "current_period_start" : "2026-09-01T00:00:00Z",
+                  "kwh_included" : 10,
+                  "kwh_used" : 5
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "neuralwatt",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 0,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "neuralwatt.subscription",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 604800
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-08T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "description" : "仅提醒限额剩余为零时是满环但不算用完",
+  "input" : {
+    "account" : "trustedRouter",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "trustedRouter",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.trustedrouter.com/v1/key"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : {
+                  "budget_alert_only" : true,
+                  "limit_microdollars" : 10000000,
+                  "limit_remaining_microdollars" : 0
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.trustedrouter.com/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "trustedRouter",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : "USD",
+                "limit" : 10,
+                "remaining" : 0,
+                "used" : 10
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "trustedRouter.limit",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : true,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "TrustedRouterTests.alertOnly",
+    "ExhaustionVerdictTests.trustedRouterAlertOnly"
+  ]
+}

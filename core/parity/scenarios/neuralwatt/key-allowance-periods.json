@@ -1,0 +1,236 @@
+{
+  "description" : "密钥额度的日周期和周周期声明长度",
+  "input" : {
+    "account" : "neuralwatt",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "neuralwatt",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "balance" : {
+                  "credits_remaining_usd" : 5
+                },
+                "key" : {
+                  "allowance" : {
+                    "limit_usd" : 40,
+                    "period" : "daily",
+                    "spent_usd" : 10
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "neuralwatt",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 5,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "neuralwatt.key_allowance",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 86400
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "balance" : {
+                  "credits_remaining_usd" : 5
+                },
+                "key" : {
+                  "allowance" : {
+                    "limit_usd" : 40,
+                    "period" : "week",
+                    "spent_usd" : 10
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "neuralwatt",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 5,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:01:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "neuralwatt.key_allowance",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

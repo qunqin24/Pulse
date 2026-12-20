@@ -1,0 +1,185 @@
+{
+  "description" : "按每个团队所在地区读取 Bobcoins 用量和预算",
+  "input" : {
+    "account" : "ibmBob",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "ibmBob",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/profile"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "ibm-bob-profile.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>",
+              "x-instance-id" : "instance-one",
+              "x-team-id" : "team-one"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/teams/team-one/users/user-one"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "usage" : 10
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>",
+              "x-instance-id" : "instance-two",
+              "x-team-id" : "team-two"
+            },
+            "method" : "GET",
+            "url" : "https://api.eu-de.bob.ibm.com/admin/v1/teams/team-two/users/user-two"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "budget_limit" : 160,
+                "usage" : 25
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/profile"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>",
+              "x-instance-id" : "instance-one",
+              "x-team-id" : "team-one"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/teams/team-one/users/user-one"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>",
+              "x-instance-id" : "instance-two",
+              "x-team-id" : "team-two"
+            },
+            "method" : "GET",
+            "url" : "https://api.eu-de.bob.ibm.com/admin/v1/teams/team-two/users/user-two"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "ibmBob",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Enterprise, Pro+",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "ibmbob.bobcoins",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.17499999999999999,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "IBMBobTests.teams"
+  ]
+}

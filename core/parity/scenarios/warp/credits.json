@@ -1,0 +1,174 @@
+{
+  "description" : "套餐额度与加购额度按报告读取，含用户和工作区的赠予",
+  "input" : {
+    "account" : "warp",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "warp",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "operationName" : "GetRequestLimitInfo",
+                "query" : "query GetRequestLimitInfo($requestContext: RequestContext!) {\n  user(requestContext: $requestContext) {\n    __typename\n    ... on UserOutput {\n      user {\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\n      }\n    }\n  }\n}",
+                "variables" : {
+                  "requestContext" : {
+                    "clientContext" : {
+
+                    },
+                    "osContext" : {
+                      "category" : "macOS",
+                      "name" : "macOS",
+                      "version" : "15.4.1"
+                    }
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
+            },
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "warp-request-limit.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"operationName\":\"GetRequestLimitInfo\",\"query\":\"query GetRequestLimitInfo($requestContext: RequestContext!) {\\n  user(requestContext: $requestContext) {\\n    __typename\\n    ... on UserOutput {\\n      user {\\n        requestLimitInfo { isUnlimited nextRefreshTime requestLimit requestsUsedSinceLastRefresh }\\n        bonusGrants { requestCreditsGranted requestCreditsRemaining expiration }\\n        workspaces { bonusGrantsInfo { grants { requestCreditsGranted requestCreditsRemaining expiration } } }\\n      }\\n    }\\n  }\\n}\",\"variables\":{\"requestContext\":{\"clientContext\":{},\"osContext\":{\"category\":\"macOS\",\"name\":\"macOS\",\"version\":\"15.4.1\"}}}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "Content-Type" : "application/json",
+              "User-Agent" : "Warp/1.0",
+              "x-warp-client-id" : "warp-app",
+              "x-warp-os-category" : "macOS",
+              "x-warp-os-name" : "macOS",
+              "x-warp-os-version" : "15.4.1"
+            },
+            "method" : "POST",
+            "url" : "https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "warp",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "warp.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "warp.addon",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "topUp"
+              },
+              "label" : null,
+              "nextExpiry" : {
+                "amount" : 400,
+                "at" : "2026-10-15T12:00:00.000Z",
+                "coversRemainder" : null,
+                "lots" : 2,
+                "totalAmount" : 900
+              },
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "WarpTests.credits",
+    "WarpTests.request"
+  ]
+}
