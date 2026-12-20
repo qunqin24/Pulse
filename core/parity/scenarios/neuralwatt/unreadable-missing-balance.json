@@ -1,42 +1,104 @@
 {
-  "provider": "neuralwatt",
-  "description": "没有 balance 的回复无法读取",
-  "swiftTests": ["NeuralwattTests.unreadable"],
-  "input": {
-    "account": "neuralwatt",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有 balance 的回复无法读取",
+  "input" : {
+    "account" : "neuralwatt",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "neuralwatt",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.neuralwatt.com/v1/quota",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": {
-                "subscription": { "kwh_included": 10, "kwh_used": 1 }
+          "response" : {
+            "body" : {
+              "json" : {
+                "subscription" : {
+                  "kwh_included" : 10,
+                  "kwh_used" : 1
+                }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.neuralwatt.com/v1/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "neuralwatt",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "NeuralwattTests.unreadable"
   ]
 }

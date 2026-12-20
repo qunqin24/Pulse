@@ -1,49 +1,128 @@
 {
-  "provider": "trustedRouter",
-  "description": "强制限额剩余为零时密钥视为用完",
-  "swiftTests": [
-    "TrustedRouterTests.zeroRemaining",
-    "ExhaustionVerdictTests.trustedRouterEnforced"
-  ],
-  "input": {
-    "account": "trustedRouter",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "强制限额剩余为零时密钥视为用完",
+  "input" : {
+    "account" : "trustedRouter",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "trustedRouter",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.trustedrouter.com/v1/key",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.trustedrouter.com/v1/key"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": {
-                "data": {
-                  "limit_microdollars": 10000000,
-                  "limit_remaining_microdollars": 0,
-                  "budget_alert_only": false
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : {
+                  "budget_alert_only" : false,
+                  "limit_microdollars" : 10000000,
+                  "limit_remaining_microdollars" : 0
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.trustedrouter.com/v1/key"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "trustedRouter",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : "USD",
+                "limit" : 10,
+                "remaining" : 0,
+                "used" : 10
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "trustedRouter.limit",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : true,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "TrustedRouterTests.zeroRemaining",
+    "ExhaustionVerdictTests.trustedRouterEnforced"
   ]
 }

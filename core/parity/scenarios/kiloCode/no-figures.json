@@ -1,84 +1,210 @@
 {
-  "provider": "kiloCode",
-  "description": "没有大小的通行证或不是数字的值不画任何行",
-  "swiftTests": ["KiloCodeTests.noFigures"],
-  "input": {
-    "account": "kiloCode",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "apiKey",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有大小的通行证或不是数字的值不画任何行",
+  "input" : {
+    "account" : "kiloCode",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
   },
-  "steps": [
+  "provider" : "kiloCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%7D%2C%221%22%3A%7B%22json%22%3Anull%7D%7D",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%7D%2C%221%22%3A%7B%22json%22%3Anull%7D%7D"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": [
-                { "result": { "data": { "totalBalance_mUsd": -5 } } },
+          "response" : {
+            "body" : {
+              "json" : [
                 {
-                  "result": {
-                    "data": {
-                      "subscription": {
-                        "tier": "tier_19",
-                        "currentPeriodUsageUsd": 3,
-                        "currentPeriodBaseCreditsUsd": 0
+                  "result" : {
+                    "data" : {
+                      "totalBalance_mUsd" : -5
+                    }
+                  }
+                },
+                {
+                  "result" : {
+                    "data" : {
+                      "subscription" : {
+                        "currentPeriodBaseCreditsUsd" : 0,
+                        "currentPeriodUsageUsd" : 3,
+                        "tier" : "tier_19"
                       }
                     }
                   }
                 }
               ]
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?batch=1&input=%7B%220%22:%7B%22json%22:null%7D,%221%22:%7B%22json%22:null%7D%7D"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kiloCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     },
     {
-      "advance": 60,
-      "exchanges": [
+      "advance" : 60,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%7D%2C%221%22%3A%7B%22json%22%3Anull%7D%7D",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%7D%2C%221%22%3A%7B%22json%22%3Anull%7D%7D"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": [
-                { "result": { "data": {} } },
+          "response" : {
+            "body" : {
+              "json" : [
                 {
-                  "result": {
-                    "data": {
-                      "subscription": { "currentPeriodBaseCreditsUsd": 19 }
+                  "result" : {
+                    "data" : {
+
+                    }
+                  }
+                },
+                {
+                  "result" : {
+                    "data" : {
+                      "subscription" : {
+                        "currentPeriodBaseCreditsUsd" : 19
+                      }
                     }
                   }
                 }
               ]
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?batch=1&input=%7B%220%22:%7B%22json%22:null%7D,%221%22:%7B%22json%22:null%7D%7D"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kiloCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "KiloCodeTests.noFigures"
   ]
 }

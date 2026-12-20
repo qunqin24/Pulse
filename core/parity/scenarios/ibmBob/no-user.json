@@ -1,49 +1,112 @@
 {
-  "provider": "ibmBob",
-  "description": "没有用户 id 的订阅被跳过",
-  "swiftTests": [],
-  "input": {
-    "account": "ibmBob",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有用户 id 的订阅被跳过",
+  "input" : {
+    "account" : "ibmBob",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "ibmBob",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.us-east.bob.ibm.com/admin/v1/profile",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Apikey <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/profile"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": {
-              "json": {
-                "instances": [
+          "response" : {
+            "body" : {
+              "json" : {
+                "instances" : [
                   {
-                    "instance_id": "i",
-                    "user_id": "",
-                    "region_domain": "evil.example",
-                    "teams": [{ "id": "t" }]
+                    "instance_id" : "i",
+                    "region_domain" : "evil.example",
+                    "teams" : [
+                      {
+                        "id" : "t"
+                      }
+                    ],
+                    "user_id" : ""
                   }
                 ]
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/profile"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "ibmBob",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noPlan"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

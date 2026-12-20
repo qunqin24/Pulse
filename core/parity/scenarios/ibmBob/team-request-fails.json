@@ -1,51 +1,131 @@
 {
-  "provider": "ibmBob",
-  "description": "第二步请求失败时返回失败原因",
-  "swiftTests": [],
-  "input": {
-    "account": "ibmBob",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "第二步请求失败时返回失败原因",
+  "input" : {
+    "account" : "ibmBob",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "ibmBob",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.us-east.bob.ibm.com/admin/v1/profile",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Apikey <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/profile"
           },
-          "response": {
-            "status": 200,
-            "headers": { "Content-Type": "application/json" },
-            "body": { "fixture": "ibm-bob-profile.json" }
+          "response" : {
+            "body" : {
+              "fixture" : "ibm-bob-profile.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.us-east.bob.ibm.com/admin/v1/teams/team-one/users/user-one",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Apikey <<KEY>>",
-              "x-instance-id": "instance-one",
-              "x-team-id": "team-one"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>",
+              "x-instance-id" : "instance-one",
+              "x-team-id" : "team-one"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/teams/team-one/users/user-one"
           },
-          "response": { "status": 503, "headers": {}, "body": { "text": "" } }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 503
+          }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/profile"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Apikey <<KEY>>",
+              "x-instance-id" : "instance-one",
+              "x-team-id" : "team-one"
+            },
+            "method" : "GET",
+            "url" : "https://api.us-east.bob.ibm.com/admin/v1/teams/team-one/users/user-one"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "ibmBob",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }
