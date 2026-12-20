@@ -1,0 +1,147 @@
+{
+  "description": "组织限额按上报的花费与上限读取，范围与重置周期写入 id",
+  "input": {
+    "account": "commandCode",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "apiKey"
+  },
+  "provider": "commandCode",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/whoami?limits=1"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "org": {
+                  "id": "<<USER>>"
+                },
+                "orgLimits": [
+                  {
+                    "exceeded": false,
+                    "limit": 50,
+                    "resetAt": "2026-10-01T00:00:00Z",
+                    "resetInterval": "monthly",
+                    "scope": "org",
+                    "spent": 18.5
+                  },
+                  {
+                    "exceeded": false,
+                    "limit": 10,
+                    "model": "anthropic/claude-opus-5",
+                    "modelLabel": "Claude Opus 5",
+                    "resetAt": "2026-09-10T00:00:00Z",
+                    "resetInterval": "daily",
+                    "scope": "model",
+                    "spent": 9
+                  },
+                  {
+                    "exceeded": true,
+                    "limit": 4,
+                    "model": "moonshotai/Kimi-K3",
+                    "modelLabel": "Kimi K3",
+                    "resetAt": "2026-09-14T00:00:00Z",
+                    "resetInterval": "weekly",
+                    "scope": "model",
+                    "spent": 2
+                  },
+                  {
+                    "resetInterval": "total",
+                    "scope": "org",
+                    "spent": 3
+                  }
+                ],
+                "success": true
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        },
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/billing/credits?orgId=<<USER>>"
+          },
+          "response": {
+            "body": {
+              "fixture": "command-code-credits.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        },
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/billing/subscriptions?orgId=<<USER>>"
+          },
+          "response": {
+            "body": {
+              "fixture": "command-code-subscriptions.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        },
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/usage/summary?orgId=<<USER>>&since=2026-09-01T00:00:00Z"
+          },
+          "response": {
+            "body": {
+              "fixture": "command-code-summary.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "CommandCodeParsingTests.windowsAreOrderedShortestFirst",
+    "CommandCodeParsingTests.orgLimitsAreNotInverted",
+    "CommandCodeParsingTests.exceededOutranksThePercentage",
+    "CommandCodeParsingTests.orgWideLimitsCarryNoModelName",
+    "CommandCodeParsingTests.onlyExactIntervalsClaimALength",
+    "CommandCodeParsingTests.rollingResetsAreMilliseconds",
+    "CommandCodeParsingTests.aWindowOverItsCapIsSpent"
+  ]
+}

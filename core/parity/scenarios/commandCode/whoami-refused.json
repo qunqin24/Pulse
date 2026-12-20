@@ -1,0 +1,42 @@
+{
+  "description": "身份请求返回 401 时报告密钥被拒绝，后续请求都不发出",
+  "input": {
+    "account": "commandCode",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "apiKey"
+  },
+  "provider": "commandCode",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/whoami?limits=1"
+          },
+          "response": {
+            "body": {
+              "text": ""
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 401
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": []
+}

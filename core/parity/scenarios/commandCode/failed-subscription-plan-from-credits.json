@@ -1,0 +1,106 @@
+{
+  "description": "订阅查询失败时仍从额度回复识别套餐，周期不声明长度",
+  "input": {
+    "account": "commandCode",
+    "credential": "<<KEY>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "apiKey"
+  },
+  "provider": "commandCode",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/whoami?limits=1"
+          },
+          "response": {
+            "body": {
+              "json": {
+                "org": {
+                  "id": "<<USER>>"
+                },
+                "success": true
+              }
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        },
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/billing/credits?orgId=<<USER>>"
+          },
+          "response": {
+            "body": {
+              "fixture": "command-code-credits.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        },
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/billing/subscriptions?orgId=<<USER>>"
+          },
+          "response": {
+            "body": {
+              "text": ""
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 500
+          }
+        },
+        {
+          "request": {
+            "headers": {
+              "Authorization": "Bearer <<KEY>>",
+              "Content-Type": "application/json"
+            },
+            "method": "GET",
+            "url": "https://api.commandcode.ai/alpha/usage/summary?orgId=<<USER>>"
+          },
+          "response": {
+            "body": {
+              "fixture": "command-code-summary.json"
+            },
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "swiftTests": [
+    "CommandCodeParsingTests.aFailedSubscriptionLookupStillKnowsThePlan"
+  ]
+}
