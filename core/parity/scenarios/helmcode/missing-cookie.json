@@ -1,0 +1,22 @@
+{
+  "provider": "helmcode",
+  "description": "缺少命名会话 cookie 时不发请求",
+  "swiftTests": "HelmcodeTests.missingSession",
+  "input": {
+    "account": "helmcode",
+    "credential": "theme=<<USER>>",
+    "serverAddress": null,
+    "site": "cloud",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "provider": "helmcode",
+  "description": "401 是会话过期",
+  "swiftTests": "HelmcodeTests.expired",
+  "input": {
+    "account": "helmcode",
+    "credential": "session=<<COOKIE>>; theme=<<USER>>",
+    "serverAddress": null,
+    "site": "nanBuilders",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.nan.builders/api/usage/credits",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.nan.builders",
+              "Referer": "https://cloud.nan.builders/dashboard",
+              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
+            }
+          },
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

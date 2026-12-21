@@ -1,0 +1,80 @@
+{
+  "provider": "helmcode",
+  "description": "云租户按令牌计量，请求到本租户 API",
+  "swiftTests": "HelmcodeTests.tenant",
+  "input": {
+    "account": "helmcode",
+    "credential": "__Host-session=<<COOKIE>>",
+    "serverAddress": null,
+    "site": "cloud",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.helmcode.com/api/usage/credits",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.helmcode.com",
+              "Referer": "https://cloud.helmcode.com/dashboard",
+              "Cookie": "__Host-session=<<COOKIE>>"
+            }
+          },
+          "response": {
+            "status": 404,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.helmcode.com/api/usage/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.helmcode.com",
+              "Referer": "https://cloud.helmcode.com/dashboard",
+              "Cookie": "__Host-session=<<COOKIE>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "helmcode-quota.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.helmcode.com/api/billing",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.helmcode.com",
+              "Referer": "https://cloud.helmcode.com/dashboard",
+              "Cookie": "__Host-session=<<COOKIE>>"
+            }
+          },
+          "response": {
+            "status": 500,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

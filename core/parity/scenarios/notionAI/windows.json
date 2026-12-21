@@ -1,0 +1,71 @@
+{
+  "provider": "notionAI",
+  "description": "滚动窗口与账单周期按用量读数",
+  "swiftTests": "NotionAITests.windows",
+  "input": {
+    "account": "notionAI",
+    "credential": "token_v2=<<COOKIE>>; other=<<USER>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://app.notion.com/api/v3/getSpaces",
+            "headers": {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "Origin": "https://app.notion.com",
+              "Referer": "https://app.notion.com/",
+              "Cookie": "token_v2=<<COOKIE>>"
+            },
+            "body": {
+              "json": {}
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "notion-ai-spaces.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://app.notion.com/api/v3/getCreditRateLimitStatus",
+            "headers": {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "Origin": "https://app.notion.com",
+              "Referer": "https://app.notion.com/",
+              "Cookie": "token_v2=<<COOKIE>>"
+            },
+            "body": {
+              "json": {
+                "spaceId": "11111111-2222-3333-4444-555555555555"
+              }
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "notion-ai-rate-limit.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "provider": "helmcode",
+  "description": "credits 回复缺少 enabled 时不可读且不回退",
+  "swiftTests": "HelmcodeTests.noFlag",
+  "input": {
+    "account": "helmcode",
+    "credential": "session=<<COOKIE>>; theme=<<USER>>",
+    "serverAddress": null,
+    "site": "nanBuilders",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.nan.builders/api/usage/credits",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.nan.builders",
+              "Referer": "https://cloud.nan.builders/dashboard",
+              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "json": {
+                "allowanceCredits": 7000,
+                "usedCredits": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

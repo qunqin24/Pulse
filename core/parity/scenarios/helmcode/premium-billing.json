@@ -1,0 +1,80 @@
+{
+  "provider": "helmcode",
+  "description": "premium 订阅时显示滚动窗口并带声明长度",
+  "swiftTests": "HelmcodeTests.premium",
+  "input": {
+    "account": "helmcode",
+    "credential": "session=<<COOKIE>>; theme=<<USER>>",
+    "serverAddress": null,
+    "site": "nanBuilders",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.nan.builders/api/usage/credits",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.nan.builders",
+              "Referer": "https://cloud.nan.builders/dashboard",
+              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
+            }
+          },
+          "response": {
+            "status": 404,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.nan.builders/api/usage/quota",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.nan.builders",
+              "Referer": "https://cloud.nan.builders/dashboard",
+              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "helmcode-quota.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.nan.builders/api/billing",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.nan.builders",
+              "Referer": "https://cloud.nan.builders/dashboard",
+              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "helmcode-billing-premium.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

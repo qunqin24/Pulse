@@ -1,0 +1,42 @@
+{
+  "provider": "helmcode",
+  "description": "credits 失败时读取失败，不继续",
+  "swiftTests": "HelmcodeTests.creditsDown",
+  "input": {
+    "account": "helmcode",
+    "credential": "session=<<COOKIE>>; theme=<<USER>>",
+    "serverAddress": null,
+    "site": "nanBuilders",
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-12-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud-api.nan.builders/api/usage/credits",
+            "headers": {
+              "Accept": "application/json",
+              "Origin": "https://cloud.nan.builders",
+              "Referer": "https://cloud.nan.builders/dashboard",
+              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
+            }
+          },
+          "response": {
+            "status": 503,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
