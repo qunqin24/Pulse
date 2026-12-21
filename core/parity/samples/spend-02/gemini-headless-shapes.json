@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.geminiHeadlessShapes"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "gemini",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".gemini/tmp"
+    ],
+    "files": {
+      ".gemini/tmp/runs.jsonl": {
+        "text": "{\"type\":\"result\",\"id\":\"r1\",\"timestamp\":\"2026-01-02T03:05:05Z\",\"stats\":{\"models\":{\"gemini-2.5-pro\":{\"total_tokens\":145,\"input_tokens\":100,\"output_tokens\":20,\"cached\":30,\"input\":70}}}}\n{\"id\":\"r2\",\"timestamp\":\"2026-01-02T03:06:05Z\",\"stats\":{\"models\":{\"gemini-2.5-flash\":{\"api\":{\"totalRequests\":1},\"tokens\":{\"input\":70,\"prompt\":100,\"candidates\":20,\"total\":145,\"cached\":30,\"thoughts\":15,\"tool\":10}}}}}"
+      }
+    }
+  }
+}

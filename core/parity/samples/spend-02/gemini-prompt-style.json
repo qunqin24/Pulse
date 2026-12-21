@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.geminiPromptStyleIsCacheInclusive"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "gemini",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".gemini/tmp"
+    ],
+    "files": {
+      ".gemini/tmp/session-prompt.json": {
+        "text": "{\"sessionId\":\"gp\",\"messages\":[\n  {\"id\":\"p1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"prompt\":100,\"output\":10,\"cached\":40}},\n  {\"id\":\"p2\",\"timestamp\":\"2026-01-02T03:05:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":100,\"output\":10,\"cached\":40}}\n]}"
+      }
+    }
+  }
+}

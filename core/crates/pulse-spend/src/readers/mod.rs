@@ -6,6 +6,10 @@ macro_rules! readers {
         pub const ALL: &[crate::Reader] = &[$($module::READER,)*];
     };
 }
+pub mod antigravity_folders;
 readers! {
     // VS Code task logs precede the Cline CLI when both supply `cline`.
+    antigravity_cli_reader,
+    captured_antigravity_reader,
+    gemini_session_reader,
 }

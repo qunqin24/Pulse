@@ -1,0 +1,25 @@
+{
+  "swiftTests": [],
+  "input": {
+    "kind": "records",
+    "client": "gemini",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".gemini/tmp"
+    ],
+    "files": {
+      ".gemini/tmp/empty.jsonl": {
+        "text": "\n\n"
+      },
+      ".gemini/tmp/notchat.json": {
+        "text": "{\"messages\":[{\"type\":\"gemini\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"model\":\"ignored\",\"tokens\":{\"input\":9}}]}"
+      },
+      ".gemini/tmp/abc/chats/chat.json": {
+        "text": "{\"messages\":[\n  {\"id\":\"u1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"user\",\"tokens\":{\"input\":999}},\n  {\"id\":\"  \",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":4,\"output\":1}},\n  {\"id\":\"bare\",\"timestamp\":\"2026-01-02T03:04:06Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"total\":37}},\n  {\"id\":\"nope\",\"timestamp\":\"2026-01-02T03:04:08Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":8}},\n  {\"id\":\"zero\",\"timestamp\":\"2026-01-02T03:04:07Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":0}}\n]}"
+      },
+      ".gemini/tmp/headless.jsonl": {
+        "text": "{\"type\":\"init\",\"model\":\"gemini-a\",\"session_id\":\"sess-1\"}\n{\"timestamp\":\"2026-01-02T03:04:05Z\",\"tokens\":{\"input\":10,\"prompt\":20,\"output\":3,\"cached\":5,\"tool\":2}}\n{\"id\":\"m1\",\"timestamp\":\"2026-01-02T03:04:06Z\",\"stats\":{\"models\":{\"gemini-b\":{\"tokens\":{\"input\":7,\"output\":2}}}}}\n{\"id\":\"s1\",\"created_at\":\"2026-01-02T03:04:07Z\",\"stats\":{\"model\":\"gemini-c\",\"input\":11,\"output\":4}}\n{\"id\":\"bad\",\"timestamp\":\"2026-01-02T03:04:08Z\",\"tokens\":{\"input\":0,\"output\":0}}\n{\"type\":\"gemini\",\"timestamp\":"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.geminiSessionShape"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "gemini",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".gemini/tmp"
+    ],
+    "files": {
+      ".gemini/tmp/abc/chats/chat.json": {
+        "text": "{\"sessionId\":\"g-1\",\"projectHash\":\"abc\",\"startTime\":\"2026-01-02T03:00:00Z\",\"lastUpdated\":\"2026-01-02T03:10:00Z\",\"messages\":[\n  {\"id\":\"g1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":100,\"output\":20,\"thoughts\":5,\"cached\":30,\"tool\":10,\"total\":135}},\n  {\"id\":\"g2\",\"timestamp\":\"2026-01-02T03:05:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":100,\"output\":20,\"thoughts\":5,\"cached\":30,\"tool\":10}},\n  {\"id\":\"g3\",\"timestamp\":\"2026-01-02T03:06:05Z\",\"type\":\"user\",\"tokens\":{\"input\":999}}\n]}"
+      }
+    }
+  }
+}
