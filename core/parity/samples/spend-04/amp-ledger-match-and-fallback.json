@@ -1,0 +1,16 @@
+{
+  "swiftTests": [],
+  "input": {
+    "kind": "records",
+    "client": "amp",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".local/share/amp/threads"
+    ],
+    "files": {
+      ".local/share/amp/threads/T-fallback.json": {
+        "text": "{\"id\":\"t-f\",\"created\":1700000000000,\"messages\":[\n {\"role\":\"assistant\",\"messageId\":1,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":100,\"outputTokens\":10}},\n {\"role\":\"assistant\",\"messageId\":2,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":50,\"outputTokens\":5}},\n {\"role\":\"user\",\"usage\":{\"model\":\"ignored\",\"inputTokens\":9}}\n],\"usageLedger\":{\"events\":[\n {\"timestamp\":\"not-a-time\",\"model\":\"gpt-5\",\"tokens\":{\"input\":100,\"output\":10},\"fromMessageId\":7},\n {\"model\":\"gpt-5\",\"tokens\":{\"input\":50,\"output\":5},\"toMessageId\":2},\n {\"timestamp\":\"2026-01-02T04:05:06Z\",\"model\":\"gpt-5\",\"tokens\":{\"input\":3,\"output\":1}}\n]}}"
+      }
+    }
+  }
+}

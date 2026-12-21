@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.ampReconciliation"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "amp",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".local/share/amp/threads"
+    ],
+    "files": {
+      ".local/share/amp/threads/T-9.json": {
+        "text": "{\"id\":\"thread-9\",\"created\":1700000000000,\"messages\":[\n  {\"role\":\"assistant\",\"messageId\":7,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":100,\"outputTokens\":10,\"cacheReadInputTokens\":0,\"cacheCreationInputTokens\":0,\"credits\":1.5}},\n  {\"role\":\"assistant\",\"messageId\":8,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":50,\"outputTokens\":5,\"cacheReadInputTokens\":0,\"cacheCreationInputTokens\":0}}\n],\"usageLedger\":{\"events\":[\n  {\"timestamp\":\"2026-01-02T03:04:05Z\",\"model\":\"gpt-5\",\"credits\":1.5,\"tokens\":{\"input\":100,\"output\":10,\"cacheReadInputTokens\":0,\"cacheCreationInputTokens\":0},\"operationType\":\"chat\",\"fromMessageId\":6,\"toMessageId\":7}\n]}}\n"
+      }
+    }
+  }
+}

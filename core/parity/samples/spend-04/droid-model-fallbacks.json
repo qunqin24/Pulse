@@ -1,0 +1,24 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.droidModelFallbacks"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "droid",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".factory/sessions"
+    ],
+    "files": {
+      ".factory/sessions/with-transcript.settings.json": {
+        "text": "{\"model\":\"\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":10,\"outputTokens\":1,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      },
+      ".factory/sessions/with-transcript.jsonl": {
+        "text": "{\"type\":\"message\",\"message\":{\"role\":\"assistant\"},\"timestamp\":\"2026-01-02T03:04:00Z\",\"content\":\"<system-reminder>Model: gpt-5.1-codex</system-reminder>\"}\n"
+      },
+      ".factory/sessions/defaulted.settings.json": {
+        "text": "{\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":10,\"outputTokens\":1,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      }
+    }
+  }
+}

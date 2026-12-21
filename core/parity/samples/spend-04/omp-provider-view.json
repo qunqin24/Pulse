@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersTests.ompProviderView"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "omp",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".omp/agent/sessions"
+    ],
+    "files": {
+      ".omp/agent/sessions/cwd/session.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"d\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"swe-2\",\"provider\":\"devin\",\"usage\":{\"input\":100,\"output\":10}}}\n{\"type\":\"message\",\"id\":\"x\",\"timestamp\":\"2026-01-02T03:05:02Z\",\"message\":{\"role\":\"assistant\",\"model\":\"grok-4\",\"provider\":\"xai-oauth\",\"usage\":{\"input\":200,\"output\":20}}}\n"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.droidUnreadableSessionMarksSiblingsPartial"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "droid",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".factory/sessions"
+    ],
+    "files": {
+      ".factory/sessions/readable.settings.json": {
+        "text": "{\"model\":\"m\",\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":10,\"outputTokens\":1,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      },
+      ".factory/sessions/undated.settings.json": {
+        "text": "{\"model\":\"m\",\"providerLock\":\"anthropic\",\"tokenUsage\":{\"inputTokens\":99,\"outputTokens\":9,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      }
+    }
+  }
+}

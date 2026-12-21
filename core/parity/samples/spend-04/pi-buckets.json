@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersTests.piReadsBuckets"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "pi",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".pi/agent/sessions"
+    ],
+    "files": {
+      ".pi/agent/sessions/encoded-cwd/session.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"sess-a\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"m1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"responseId\":\"resp-1\",\"usage\":{\"input\":100,\"output\":40,\"cacheRead\":30,\"cacheWrite\":20,\"totalTokens\":190,\"reasoning\":12}}}"
+      }
+    }
+  }
+}

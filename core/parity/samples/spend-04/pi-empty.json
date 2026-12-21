@@ -1,0 +1,16 @@
+{
+  "swiftTests": [],
+  "input": {
+    "kind": "records",
+    "client": "pi",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      "logs"
+    ],
+    "files": {
+      "logs/empty.jsonl": {
+        "text": ""
+      }
+    }
+  }
+}

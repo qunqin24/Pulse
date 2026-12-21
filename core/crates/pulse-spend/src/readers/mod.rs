@@ -8,4 +8,8 @@ macro_rules! readers {
 }
 readers! {
     // VS Code task logs precede the Cline CLI when both supply `cline`.
+    pi_family_session_reader,
+    amp_session_reader,
+    droid_session_reader,
+    openclaw_session_reader,
 }

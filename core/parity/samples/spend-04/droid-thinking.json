@@ -1,0 +1,21 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.droidThinkingWithoutCacheIsPartial"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "droid",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".factory/sessions"
+    ],
+    "files": {
+      ".factory/sessions/thinking.settings.json": {
+        "text": "{\"model\":\"m\",\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":3}}"
+      },
+      ".factory/sessions/plain.settings.json": {
+        "text": "{\"model\":\"m\",\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      }
+    }
+  }
+}

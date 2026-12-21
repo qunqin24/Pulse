@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersTests.kimchiDedupIsSessionScoped"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "kimchi",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".config/kimchi/harness/sessions/three.jsonl"
+    ],
+    "files": {
+      ".config/kimchi/harness/sessions/three.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"s3\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"dup\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":100,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":100}}}\n{\"type\":\"session\",\"id\":\"s3\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"dup\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":100,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":100}}}"
+      }
+    }
+  }
+}

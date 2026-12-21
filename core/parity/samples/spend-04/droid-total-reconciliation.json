@@ -1,0 +1,24 @@
+{
+  "swiftTests": [
+    "SessionLogReadersParsingTests.droidTotalReconciliation"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "droid",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".factory/sessions"
+    ],
+    "files": {
+      ".factory/sessions/included.settings.json": {
+        "text": "{\"model\":\"m\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":40,\"totalTokens\":120}}"
+      },
+      ".factory/sessions/disjoint.settings.json": {
+        "text": "{\"model\":\"m\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":40,\"totalTokens\":160}}"
+      },
+      ".factory/sessions/unclear.settings.json": {
+        "text": "{\"model\":\"m\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":40,\"totalTokens\":999}}"
+      }
+    }
+  }
+}

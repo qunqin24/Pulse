@@ -1,0 +1,21 @@
+{
+  "swiftTests": [
+    "SessionLogReadersTests.senpiDiscoversProjectChildren"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "senpi",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".senpi/agent/sessions"
+    ],
+    "files": {
+      ".senpi/agent/sessions/parent.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"parent\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/home/user/project\"}\n{\"type\":\"message\",\"id\":\"p1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":10,\"output\":1,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":11}}}"
+      },
+      "project/.omo/senpi-task/children/child.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"child\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/home/user/project\"}\n{\"type\":\"message\",\"id\":\"c1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"responseId\":\"child-1\",\"usage\":{\"input\":20,\"output\":2,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":22}}}"
+      }
+    }
+  }
+}

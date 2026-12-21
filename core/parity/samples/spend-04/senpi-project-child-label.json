@@ -1,0 +1,16 @@
+{
+  "swiftTests": [],
+  "input": {
+    "kind": "records",
+    "client": "senpi",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".senpi/agent/sessions"
+    ],
+    "files": {
+      ".senpi/agent/sessions/p.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"p\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/home/user/none\"}\n{\"type\":\"message\",\"id\":\"pm\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":1,\"output\":1,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":2}}}"
+      }
+    }
+  }
+}

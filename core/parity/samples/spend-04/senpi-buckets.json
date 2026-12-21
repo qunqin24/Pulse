@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersTests.familyRoutesEachID"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "senpi",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".senpi/agent/sessions"
+    ],
+    "files": {
+      ".senpi/agent/sessions/cwd/session.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"m1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":100,\"output\":40,\"cacheRead\":30,\"cacheWrite\":20,\"totalTokens\":190,\"reasoning\":12}}}"
+      }
+    }
+  }
+}

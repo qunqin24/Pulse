@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "SessionLogReadersTests.bareTotalIsUnclassified"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "pi",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".pi/agent/sessions"
+    ],
+    "files": {
+      ".pi/agent/sessions/s.jsonl": {
+        "text": "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/x\"}\n{\"type\":\"message\",\"id\":\"m\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"totalTokens\":77}}}\n"
+      }
+    }
+  }
+}
