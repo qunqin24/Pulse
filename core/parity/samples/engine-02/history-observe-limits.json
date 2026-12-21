@@ -1,0 +1,23 @@
+{
+  "swiftTests": ["QuotaHistoryTests.recordsAndPersists"],
+  "input": {
+    "kind": "history",
+    "account": "claudeCode",
+    "now": "2026-12-20T08:00:00.000Z",
+    "report": {
+      "json": {
+        "schemaVersion": 1,
+        "plan": "Max",
+        "limits": [
+          {
+            "id": "five-hour",
+            "label": "Five hour",
+            "usedPercent": 20,
+            "resetsAt": "2026-12-20T09:00:00.000Z",
+            "windowSeconds": 18000
+          }
+        ]
+      }
+    }
+  }
+}

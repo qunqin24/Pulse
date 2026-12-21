@@ -1,0 +1,17 @@
+{
+  "swiftTests": ["QuotaHistoryTests.denominatorChanges"],
+  "input": {
+    "kind": "history",
+    "account": "deepSeek",
+    "now": "2026-12-20T08:00:00.000Z",
+    "report": {
+      "json": {
+        "schemaVersion": 1,
+        "balance": {
+          "amount": 50,
+          "currency": "CNY"
+        }
+      }
+    }
+  }
+}
