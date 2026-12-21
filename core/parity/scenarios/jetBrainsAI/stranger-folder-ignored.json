@@ -1,0 +1,28 @@
+{
+  "provider": "jetBrainsAI",
+  "description": "只扫描已知 IDE 前缀的目录",
+  "swiftTests": [
+    "JetBrainsAITests.newestFile"
+  ],
+  "input": {
+    "account": "jetBrainsAI",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/Library/Application Support/Google/Chrome/options/AIAssistantQuotaManager2.xml": {
+        "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<application>\n  <component name=\"AIAssistantQuotaManager2\">\n    <option name=\"quotaInfo\" value=\"{&quot;current&quot;:&quot;90&quot;,&quot;maximum&quot;:&quot;100&quot;}\" />\n  </component>\n</application>"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

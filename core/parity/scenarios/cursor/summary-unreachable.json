@@ -1,0 +1,37 @@
+{
+  "provider": "cursor",
+  "description": "摘要请求连接失败",
+  "swiftTests": [],
+  "input": {
+    "account": "cursor",
+    "credential": "<<SESSION>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cursor.com/api/usage-summary",
+            "headers": {
+              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "error": "unreachable",
+            "headers": {}
+          }
+        }
+      ]
+    }
+  ]
+}

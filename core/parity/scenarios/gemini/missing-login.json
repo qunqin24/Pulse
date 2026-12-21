@@ -1,0 +1,24 @@
+{
+  "provider": "gemini",
+  "description": "没有保存的 Gemini CLI 登录时不发请求",
+  "swiftTests": [
+    "GeminiTests.missingLogin"
+  ],
+  "input": {
+    "account": "gemini",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-07-16T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "provider": "grok",
+  "description": "没有时间戳时不画窗口",
+  "swiftTests": [
+    "GrokParsingTests.noTimestampsProducesNoWindow"
+  ],
+  "input": {
+    "account": "grok",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.grok/auth.json": {
+        "fixture": "grok-auth-undated-only.json"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cli-chat-proxy.grok.com/v1/billing?format=credits",
+            "headers": {
+              "Authorization": "Bearer undated-token",
+              "x-xai-token-auth": "xai-grok-cli",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "grok-billing-no-timestamps.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

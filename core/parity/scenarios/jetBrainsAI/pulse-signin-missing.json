@@ -1,0 +1,24 @@
+{
+  "provider": "jetBrainsAI",
+  "description": "固定 Pulse 登录路线但未登录时要求登录",
+  "swiftTests": [
+    "UsageRouteChoiceTests.jetBrains"
+  ],
+  "input": {
+    "account": "jetBrainsAI",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "pulseSignIn",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

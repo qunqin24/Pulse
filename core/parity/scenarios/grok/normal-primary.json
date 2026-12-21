@@ -1,0 +1,67 @@
+{
+  "provider": "grok",
+  "description": "有效登录读取每周额度与计划名称",
+  "swiftTests": [
+    "GrokParsingTests.freshestUnexpiredEntryWins",
+    "GrokParsingTests.normalReplyBecomesOneWeeklyWindow",
+    "GrokParsingTests.planNameIsReadAndTrimmed"
+  ],
+  "input": {
+    "account": "grok",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.grok/auth.json": {
+        "fixture": "grok-auth-multiple.json"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cli-chat-proxy.grok.com/v1/billing?format=credits",
+            "headers": {
+              "Authorization": "Bearer fresh-token",
+              "x-xai-token-auth": "xai-grok-cli",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "grok-billing-weekly.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cli-chat-proxy.grok.com/v1/settings",
+            "headers": {
+              "Authorization": "Bearer fresh-token",
+              "x-xai-token-auth": "xai-grok-cli",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "grok-settings.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

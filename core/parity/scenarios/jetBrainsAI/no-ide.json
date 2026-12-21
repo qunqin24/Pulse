@@ -1,0 +1,24 @@
+{
+  "provider": "jetBrainsAI",
+  "description": "没有 IDE 保存文件时报告应用缺失",
+  "swiftTests": [
+    "JetBrainsAITests.noIDE"
+  ],
+  "input": {
+    "account": "jetBrainsAI",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "provider": "jetBrainsAI",
+  "description": "固定桌面文件路线时忽略登录",
+  "swiftTests": [
+    "JetBrainsAIOnlineTests.unsavedAsksOnline",
+    "UsageRouteChoiceTests.jetBrains"
+  ],
+  "input": {
+    "account": "jetBrainsAI",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "desktopApp",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/Library/Application Support/JetBrains/PyCharm2025.1/options/AIAssistantQuotaManager2.xml": {
+        "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<application>\n  <component name=\"AIAssistantQuotaManager2\">\n    <option name=\"quotaInfo\" value=\"{&quot;type&quot;:&quot;Unknown&quot;}\" />\n    <option name=\"nextRefill\" value=\"{&quot;type&quot;:&quot;Error&quot;}\" />\n  </component>\n</application>"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

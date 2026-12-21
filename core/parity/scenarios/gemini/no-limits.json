@@ -1,0 +1,78 @@
+{
+  "provider": "gemini",
+  "description": "账户查询失败仍查询配额，空额度层报告无限制",
+  "swiftTests": [
+    "GeminiTests.strayBuckets"
+  ],
+  "input": {
+    "account": "gemini",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-07-16T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.gemini/oauth_creds.json": {
+        "text": "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "metadata": {
+                  "ideType": "GEMINI_CLI",
+                  "pluginType": "GEMINI"
+                }
+              }
+            }
+          },
+          "response": {
+            "status": 500,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "json": {
+                "buckets": []
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

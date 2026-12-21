@@ -1,0 +1,28 @@
+{
+  "provider": "jetBrainsAI",
+  "description": "配额文件不是 XML 时不可读",
+  "swiftTests": [
+    "JetBrainsAITests.unreadable"
+  ],
+  "input": {
+    "account": "jetBrainsAI",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/Library/Application Support/JetBrains/PyCharm2025.1/options/AIAssistantQuotaManager2.xml": {
+        "text": "not xml"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "provider": "grok",
+  "description": "附加账号被拒绝是已退出登录",
+  "swiftTests": [],
+  "input": {
+    "account": "grok#work",
+    "credential": "<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.grok/auth.json": {
+        "fixture": "grok-auth-expired.json"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cli-chat-proxy.grok.com/v1/billing?format=credits",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "x-xai-token-auth": "xai-grok-cli",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 403,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

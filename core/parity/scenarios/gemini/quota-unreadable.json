@@ -1,0 +1,78 @@
+{
+  "provider": "gemini",
+  "description": "配额回复不是 JSON 时不可读",
+  "swiftTests": [
+    "GeminiTests.unreadable"
+  ],
+  "input": {
+    "account": "gemini",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-07-16T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.gemini/oauth_creds.json": {
+        "text": "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "metadata": {
+                  "ideType": "GEMINI_CLI",
+                  "pluginType": "GEMINI"
+                }
+              }
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "gemini-load-code-assist.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "project": "cloudaicompanion-123"
+              }
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "text": "not json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

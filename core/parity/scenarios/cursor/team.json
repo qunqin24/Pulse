@@ -1,0 +1,64 @@
+{
+  "provider": "cursor",
+  "description": "团队账号用 pooled 与 onDemand 代替个人额度",
+  "swiftTests": [
+    "CursorParsingTests.teamAccountSubstitution"
+  ],
+  "input": {
+    "account": "cursor",
+    "credential": "<<SESSION>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cursor.com/api/usage-summary",
+            "headers": {
+              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "cursor-team.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://cursor.com/api/dashboard/get-plan-info",
+            "headers": {
+              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Origin": "https://cursor.com"
+            },
+            "body": {
+              "text": "{}"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "cursor-plan-info-monthly.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

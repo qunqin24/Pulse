@@ -1,0 +1,32 @@
+{
+  "provider": "gemini",
+  "description": "设置里用 API key 时不读取旧登录",
+  "swiftTests": [
+    "GeminiTests.missingLogin",
+    "GeminiTests.authType"
+  ],
+  "input": {
+    "account": "gemini",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-07-16T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.gemini/settings.json": {
+        "text": "{\"security\":{\"auth\":{\"selectedType\":\"gemini-api-key\"}}}"
+      },
+      "/home/user/.gemini/oauth_creds.json": {
+        "text": "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

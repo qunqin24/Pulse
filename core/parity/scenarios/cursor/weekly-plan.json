@@ -1,0 +1,87 @@
+{
+  "provider": "cursor",
+  "description": "周度计划用一周窗口替换月度模型池",
+  "swiftTests": [
+    "CursorParsingTests.weeklyPlanReplacesThePools",
+    "CursorParsingTests.onDemandIsAThirdWindowWhenEnabled"
+  ],
+  "input": {
+    "account": "cursor",
+    "credential": "<<SESSION>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cursor.com/api/usage-summary",
+            "headers": {
+              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "cursor-ondemand.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://cursor.com/api/dashboard/get-plan-info",
+            "headers": {
+              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Origin": "https://cursor.com"
+            },
+            "body": {
+              "text": "{}"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "cursor-plan-info-weekly.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://cursor.com/api/dashboard/get-current-period-usage",
+            "headers": {
+              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Origin": "https://cursor.com"
+            },
+            "body": {
+              "text": "{}"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "cursor-period-usage-weekly.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

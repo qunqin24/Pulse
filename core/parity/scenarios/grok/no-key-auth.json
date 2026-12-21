@@ -1,0 +1,28 @@
+{
+  "provider": "grok",
+  "description": "没有密钥的条目不算登录",
+  "swiftTests": [
+    "GrokParsingTests.entryWithoutAKeyIsNotASignIn"
+  ],
+  "input": {
+    "account": "grok",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.grok/auth.json": {
+        "fixture": "grok-auth-no-key.json"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

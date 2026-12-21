@@ -1,0 +1,188 @@
+{
+  "provider": "jetBrainsAI",
+  "description": "未保存配额的文件在已登录时改问在线",
+  "swiftTests": [
+    "JetBrainsAIOnlineTests.unsavedAsksOnline"
+  ],
+  "input": {
+    "account": "jetBrainsAI",
+    "credential": "<<KEY>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/Library/Application Support/JetBrains/PyCharm2025.1/options/AIAssistantQuotaManager2.xml": {
+        "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<application>\n  <component name=\"AIAssistantQuotaManager2\">\n    <option name=\"quotaInfo\" value=\"{&quot;type&quot;:&quot;Unknown&quot;}\" />\n    <option name=\"nextRefill\" value=\"{&quot;type&quot;:&quot;Error&quot;}\" />\n  </component>\n</application>"
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://oauth.account.jetbrains.com/oauth2/token",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded",
+              "Accept": "application/json"
+            },
+            "body": {
+              "text": "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "json": {
+                "access_token": "test-jcp-token",
+                "expires_in": 300,
+                "refresh_token": "test-new-refresh"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.jetbrains.cloud/user-management/api/ai-access-options",
+            "headers": {
+              "Authorization": "Bearer test-jcp-token",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "json": {
+                "aiAccessOptions": [
+                  {
+                    "type": "license",
+                    "aiAccessEnabled": true,
+                    "name": "AIP",
+                    "licenseId": "test-license-id"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://api.jetbrains.ai/auth/jetbrains-jwt/provide-access/license/v2",
+            "headers": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            },
+            "body": {
+              "json": {
+                "licenseId": "test-license-id"
+              }
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "json": {
+                "token": "test-grazie-jwt"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://api.jetbrains.ai/user/v5/quota/get",
+            "headers": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Grazie-Authenticate-JWT": "test-grazie-jwt",
+              "Grazie-Agent": "{\"name\":\"Pulse\",\"version\":\"1\"}"
+            },
+            "body": {
+              "text": "{}"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "json": {
+                "current": {
+                  "license": "x",
+                  "current": {
+                    "amount": "1187.525"
+                  },
+                  "maximum": {
+                    "amount": "1000000.0"
+                  },
+                  "until": 1777550400000,
+                  "tariffQuota": {
+                    "current": {
+                      "amount": "1187.525"
+                    },
+                    "maximum": {
+                      "amount": "1000000.0"
+                    }
+                  },
+                  "topUpQuota": {
+                    "current": {
+                      "amount": "0"
+                    },
+                    "maximum": {
+                      "amount": "0"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://api.jetbrains.ai/user/v5/quota/metadata/refill",
+            "headers": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Grazie-Authenticate-JWT": "test-grazie-jwt",
+              "Grazie-Agent": "{\"name\":\"Pulse\",\"version\":\"1\"}"
+            },
+            "body": {
+              "text": "{}"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "json": {
+                "current": {
+                  "tariff": {
+                    "amount": {
+                      "amount": "50"
+                    },
+                    "period": {
+                      "millis": 2592000000
+                    }
+                  },
+                  "next": 1777593600000,
+                  "last": 1775001600000
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
