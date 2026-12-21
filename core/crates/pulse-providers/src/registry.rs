@@ -10,6 +10,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::chutes::Chutes,
     &providers::claw_router::ClawRouter,
     &providers::cline_pass::ClinePass,
+    &providers::codex::Codex,
     &providers::codebuff::Codebuff,
     &providers::command_code::CommandCode,
     &providers::copilot::Copilot,

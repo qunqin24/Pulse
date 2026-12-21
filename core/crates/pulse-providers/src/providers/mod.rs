@@ -7,6 +7,7 @@ pub mod bifrost;
 pub mod chutes;
 pub mod claw_router;
 pub mod cline_pass;
+pub mod codex;
 pub mod codebuff;
 pub mod command_code;
 pub mod copilot;
