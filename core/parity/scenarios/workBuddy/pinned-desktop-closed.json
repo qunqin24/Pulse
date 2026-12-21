@@ -1,0 +1,22 @@
+{
+  "provider": "workBuddy",
+  "description": "固定为桌面应用而应用未运行时报告应用未运行",
+  "swiftTests": "WorkBuddyTests.pinnedToApp",
+  "input": {
+    "account": "workBuddy",
+    "credential": "sid=<<COOKIE>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "desktopApp",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

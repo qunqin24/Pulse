@@ -1,0 +1,22 @@
+{
+  "provider": "workBuddy",
+  "description": "自动模式应用关闭且没有会话时报告应用已关闭",
+  "swiftTests": "WorkBuddyTests.closed",
+  "input": {
+    "account": "workBuddy",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

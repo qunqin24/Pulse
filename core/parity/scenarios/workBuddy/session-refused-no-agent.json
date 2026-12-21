@@ -1,0 +1,46 @@
+{
+  "provider": "workBuddy",
+  "description": "没有可用浏览器标识时请求被拒绝",
+  "swiftTests": "WorkBuddyTests.noAgent",
+  "input": {
+    "account": "workBuddy",
+    "credential": "sid=<<COOKIE>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://www.workbuddy.cn/billing/meter/get-user-resource-summary",
+            "headers": {
+              "Cookie": "sid=<<COOKIE>>",
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "Origin": "https://www.workbuddy.cn",
+              "Referer": "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "body": {
+              "json": {}
+            }
+          },
+          "response": {
+            "status": 401,
+            "headers": {},
+            "body": {
+              "text": "{}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

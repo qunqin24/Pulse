@@ -1,0 +1,61 @@
+{
+  "provider": "abacus",
+  "description": "账单信息失败时仍显示积分",
+  "swiftTests": "AbacusTests.noBilling",
+  "input": {
+    "account": "abacus",
+    "credential": "sessionid=<<COOKIE>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://apps.abacus.ai/api/_getOrganizationComputePoints",
+            "headers": {
+              "Accept": "application/json",
+              "Cookie": "sessionid=<<COOKIE>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "abacus-compute-points.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "https://apps.abacus.ai/api/_getBillingInfo",
+            "headers": {
+              "Accept": "application/json",
+              "Cookie": "sessionid=<<COOKIE>>",
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "{}"
+            }
+          },
+          "response": {
+            "status": 500,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

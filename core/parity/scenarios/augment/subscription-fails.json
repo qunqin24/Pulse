@@ -1,0 +1,57 @@
+{
+  "provider": "augment",
+  "description": "订阅信息失败只损失计划和重置时间",
+  "swiftTests": "AugmentTests.noSubscription",
+  "input": {
+    "account": "augment",
+    "credential": "_session=<<COOKIE>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.augmentcode.com/api/credits",
+            "headers": {
+              "Accept": "application/json",
+              "Cookie": "_session=<<COOKIE>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "fixture": "augment-credits.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://app.augmentcode.com/api/subscription",
+            "headers": {
+              "Accept": "application/json",
+              "Cookie": "_session=<<COOKIE>>"
+            }
+          },
+          "response": {
+            "status": 500,
+            "headers": {},
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

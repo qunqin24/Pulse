@@ -1,0 +1,22 @@
+{
+  "provider": "abacus",
+  "description": "没有会话 cookie 时不发请求",
+  "swiftTests": "AbacusTests.missingSession",
+  "input": {
+    "account": "abacus",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

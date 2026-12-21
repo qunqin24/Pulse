@@ -1,0 +1,22 @@
+{
+  "provider": "augment",
+  "description": "没有会话时不发请求",
+  "swiftTests": "AugmentTests.missingSession",
+  "input": {
+    "account": "augment",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

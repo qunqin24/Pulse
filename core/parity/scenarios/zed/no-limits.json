@@ -1,0 +1,40 @@
+{
+  "provider": "zed",
+  "description": "无限制的预测和没有上限的支出不画窗口",
+  "swiftTests": "ZedTests.unlimited",
+  "input": {
+    "account": "zed",
+    "credential": "zed.session=<<COOKIE>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-11-26T00:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://cloud.zed.dev/frontend/billing/usage",
+            "headers": {
+              "Accept": "application/json",
+              "Cookie": "zed.session=<<COOKIE>>"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {},
+            "body": {
+              "text": "{\"plan\":\"zed_pro\",\"current_usage\":{\"token_spend\":{\"spend_in_cents\":250,\"limit_in_cents\":null},\"edit_predictions\":{\"used\":12,\"limit\":\"unlimited\"}}}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
