@@ -1,0 +1,42 @@
+{
+  "provider": "replicate",
+  "description": "其它脚本里的 props 不被信任",
+  "swiftTests": [
+    "ReplicateTests.otherScripts"
+  ],
+  "input": {
+    "account": "replicate",
+    "credential": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://replicate.com/account/billing",
+            "headers": {
+              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Accept": "text/html"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 200,
+            "body": {
+              "text": "<script type=\"application/json\" id=\"analytics\">{\"account\":{\"kind\":\"user\",\"username\":\"someone\"}}</script>\n<script id=\"react-component-props-x\">{\"account\":{\"kind\":\"user\",\"username\":\"no-type\"}}</script>"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

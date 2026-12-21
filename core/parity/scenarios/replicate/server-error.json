@@ -1,0 +1,42 @@
+{
+  "provider": "replicate",
+  "description": "账单页 500 是服务错误",
+  "swiftTests": [
+    "ReplicateTests.balance"
+  ],
+  "input": {
+    "account": "replicate",
+    "credential": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://replicate.com/account/billing",
+            "headers": {
+              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Accept": "text/html"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 500,
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

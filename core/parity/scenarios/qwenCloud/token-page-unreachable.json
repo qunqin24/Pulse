@@ -1,0 +1,53 @@
+{
+  "provider": "qwenCloud",
+  "description": "页面和账户端点都连不上时返回不可达",
+  "swiftTests": [
+    "QwenCloudTests.missingSession"
+  ],
+  "input": {
+    "account": "qwenCloud",
+    "credential": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://home.qwencloud.com/billing/subscription/token-plan-individual",
+            "headers": {
+              "Cookie": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
+              "Accept": "text/html,application/xhtml+xml"
+            }
+          },
+          "response": {
+            "headers": {},
+            "error": "unreachable"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://home.qwencloud.com/tool/user/info.json",
+            "headers": {
+              "Cookie": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
+              "Accept": "application/json, text/plain, */*"
+            }
+          },
+          "response": {
+            "headers": {},
+            "error": "unreachable"
+          }
+        }
+      ]
+    }
+  ]
+}

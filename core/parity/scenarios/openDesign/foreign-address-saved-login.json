@@ -1,0 +1,35 @@
+{
+  "provider": "openDesign",
+  "description": "不在 open-design.ai 的保存地址不算登录",
+  "swiftTests": [
+    "OpenDesignTests.foreignAddress"
+  ],
+  "input": {
+    "account": "openDesign",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.amr/config.json": {
+        "json": {
+          "profiles": {
+            "prod": {
+              "controlKey": "<<KEY>>",
+              "apiUrl": "https://example.com"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

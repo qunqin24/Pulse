@@ -1,0 +1,61 @@
+{
+  "provider": "replicate",
+  "description": "嵌套在其它 props 的组织也能找到并按组织读取",
+  "swiftTests": [
+    "ReplicateTests.organization"
+  ],
+  "input": {
+    "account": "replicate",
+    "credential": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://replicate.com/account/billing",
+            "headers": {
+              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Accept": "text/html"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 200,
+            "body": {
+              "text": "<script id='react-component-props-layout' type='application/json'>\n{\"layout\":{\"nested\":[{\"x\":1},{\"account\":{\"kind\":\"organization\",\"username\":\"demo org\"}}]}}\n</script>"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://replicate.com/api/organizations/demo%20org/unused-credit",
+            "headers": {
+              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "fixture": "replicate-unused-credit.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

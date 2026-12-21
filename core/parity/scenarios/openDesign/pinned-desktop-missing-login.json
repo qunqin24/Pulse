@@ -1,0 +1,30 @@
+{
+  "provider": "openDesign",
+  "description": "固定在桌面路线时缺少登录",
+  "swiftTests": [
+    "UsageRouteChoiceTests.openDesign"
+  ],
+  "input": {
+    "account": "openDesign",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "desktopApp",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.amr/config.json": {
+        "json": {
+          "profiles": {}
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

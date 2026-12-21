@@ -1,0 +1,45 @@
+{
+  "provider": "perplexity",
+  "description": "不是 JSON 的回复不可读",
+  "swiftTests": [
+    "PerplexityTests.unreadable"
+  ],
+  "input": {
+    "account": "perplexity",
+    "credential": "__cf_bm=<<USER>>; __Secure-next-auth.session-token=<<COOKIE>>; theme=<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://www.perplexity.ai/rest/billing/credits?version=2.18&source=default",
+            "headers": {
+              "Cookie": "__Secure-next-auth.session-token=<<COOKIE>>",
+              "Accept": "application/json",
+              "Origin": "https://www.perplexity.ai",
+              "Referer": "https://www.perplexity.ai/account/usage",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 200,
+            "body": {
+              "text": "not json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

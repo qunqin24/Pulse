@@ -1,0 +1,30 @@
+{
+  "provider": "openDesign",
+  "description": "没有会话也没有桌面登录时请求会话",
+  "swiftTests": [
+    "OpenDesignTests.nothingToReadWith"
+  ],
+  "input": {
+    "account": "openDesign",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.amr/config.json": {
+        "json": {
+          "profiles": {}
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

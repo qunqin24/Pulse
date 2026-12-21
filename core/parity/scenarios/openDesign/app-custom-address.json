@@ -1,0 +1,75 @@
+{
+  "provider": "openDesign",
+  "description": "保存的 open-design.ai 子域用作 API 地址",
+  "swiftTests": [
+    "OpenDesignTests.savedLogin"
+  ],
+  "input": {
+    "account": "openDesign",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.amr/config.json": {
+        "json": {
+          "profiles": {
+            "prod": {
+              "controlKey": "<<KEY>>",
+              "apiUrl": "https://billing.open-design.ai"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://billing.open-design.ai/api/v1/workspaces",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "fixture": "opendesign-workspaces.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://billing.open-design.ai/api/v1/workspaces/ws-personal-1/billing/funding-check",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "x-vela-workspace-id": "ws-personal-1"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "fixture": "opendesign-funding-check-go.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

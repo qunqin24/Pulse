@@ -1,0 +1,48 @@
+{
+  "provider": "raycastAI",
+  "description": "只有余额没有总量时不画窗口",
+  "swiftTests": [
+    "RaycastAITests.noFigures"
+  ],
+  "input": {
+    "account": "raycastAI",
+    "credential": "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://www.raycast.com/frontend_api/current_user/ai_credits",
+            "headers": {
+              "Cookie": "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+              "Accept": "application/json",
+              "Origin": "https://www.raycast.com",
+              "Referer": "https://www.raycast.com/settings"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "json": {
+                "remaining_balance_credits": 50
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

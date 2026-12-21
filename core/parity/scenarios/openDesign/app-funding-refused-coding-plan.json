@@ -1,0 +1,111 @@
+{
+  "provider": "openDesign",
+  "description": "funding-check 拒绝后继续读 coding-plan-usage",
+  "swiftTests": [
+    "OpenDesignTests.consoleCodingPlanUsage"
+  ],
+  "input": {
+    "account": "openDesign",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.amr/config.json": {
+        "json": {
+          "profiles": {
+            "prod": {
+              "controlKey": "<<KEY>>"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://amr-api.open-design.ai/api/v1/workspaces",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "fixture": "opendesign-workspaces.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/funding-check",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "x-vela-workspace-id": "ws-personal-1"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 403,
+            "body": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/coding-plan-usage",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>",
+              "x-vela-workspace-id": "ws-personal-1"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "json": {
+                "eligible": true,
+                "tier": "go",
+                "windows": [
+                  {
+                    "policyId": "go-7d",
+                    "durationSeconds": 604800,
+                    "remainingCredits": "45",
+                    "limitCredits": "100",
+                    "resetsAt": "2026-11-15T00:00:00Z"
+                  },
+                  {
+                    "policyId": "go-5h",
+                    "durationSeconds": 18000,
+                    "remainingCredits": "20",
+                    "limitCredits": "20",
+                    "resetsAt": "2026-11-11T12:00:00Z"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

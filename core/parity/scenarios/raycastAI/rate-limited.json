@@ -1,0 +1,44 @@
+{
+  "provider": "raycastAI",
+  "description": "429 是限速",
+  "swiftTests": [
+    "RaycastAITests.credits"
+  ],
+  "input": {
+    "account": "raycastAI",
+    "credential": "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://www.raycast.com/frontend_api/current_user/ai_credits",
+            "headers": {
+              "Cookie": "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+              "Accept": "application/json",
+              "Origin": "https://www.raycast.com",
+              "Referer": "https://www.raycast.com/settings"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 429,
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

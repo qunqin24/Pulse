@@ -1,0 +1,42 @@
+{
+  "provider": "replicate",
+  "description": "只有登录标题没有 GitHub 链接不算登录页",
+  "swiftTests": [
+    "ReplicateTests.signedOut"
+  ],
+  "input": {
+    "account": "replicate",
+    "credential": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://replicate.com/account/billing",
+            "headers": {
+              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Accept": "text/html"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 200,
+            "body": {
+              "text": "<title>Sign in | Replicate</title>"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

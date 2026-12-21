@@ -1,0 +1,95 @@
+{
+  "provider": "openDesign",
+  "description": "没有窗口的余额读数在其它路失败时保留",
+  "swiftTests": [
+    "OpenDesignTests.walletOnly"
+  ],
+  "input": {
+    "account": "openDesign",
+    "credential": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>; _ga=<<USER>>",
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {}
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://amr-api.open-design.ai/api/v1/workspaces",
+            "headers": {
+              "Cookie": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Accept": "application/json",
+              "Origin": "https://open-design.ai",
+              "Referer": "https://open-design.ai/cloud/dashboard"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "fixture": "opendesign-workspaces.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/coding-plan-usage",
+            "headers": {
+              "Cookie": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Accept": "application/json",
+              "Origin": "https://open-design.ai",
+              "Referer": "https://open-design.ai/cloud/dashboard",
+              "x-vela-workspace-id": "ws-personal-1"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 500,
+            "body": {
+              "text": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/snapshot",
+            "headers": {
+              "Cookie": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Accept": "application/json",
+              "Origin": "https://open-design.ai",
+              "Referer": "https://open-design.ai/cloud/dashboard",
+              "x-vela-workspace-id": "ws-personal-1"
+            }
+          },
+          "response": {
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "status": 200,
+            "body": {
+              "json": {
+                "billing": {
+                  "planId": "go"
+                },
+                "wallet": {
+                  "balanceUsd": "3.00"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

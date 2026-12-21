@@ -1,0 +1,52 @@
+{
+  "provider": "openDesign",
+  "description": "桌面登录被拒是本地登录过期",
+  "swiftTests": [
+    "OpenDesignTests.credentials"
+  ],
+  "input": {
+    "account": "openDesign",
+    "credential": null,
+    "serverAddress": null,
+    "site": null,
+    "source": "automatic",
+    "settings": {},
+    "now": "2026-05-20T08:00:00.000Z",
+    "home": "/home/user",
+    "files": {
+      "/home/user/.amr/config.json": {
+        "json": {
+          "profiles": {
+            "prod": {
+              "controlKey": "<<KEY>>"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://amr-api.open-design.ai/api/v1/workspaces",
+            "headers": {
+              "Accept": "application/json",
+              "Authorization": "Bearer <<KEY>>"
+            }
+          },
+          "response": {
+            "headers": {},
+            "status": 403,
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
