@@ -9,7 +9,7 @@
 用户 2026-12-20 决定（见 [decisions/rust-core.md](decisions/rust-core.md)）：
 
 - **外壳用 C#。** Win32 负责窗口和输入，Composition 与 Direct2D 负责面板绘制，WinUI 3 负责设置窗口。
-- **外壳通过 C 接口调用 Rust 核心。** 绑定用 csbindgen 或 uniffi-bindgen-cs 生成，见 Rust 规划的第 5 阶段。
+- **外壳通过 C 接口调用 Rust 核心。** 绑定用 csbindgen 或 uniffi-bindgen-cs 生成，见 Rust 规划的第 3 步。
 - **先做原型验证，再写正式规划。**
 
 ## 首版能覆盖哪些服务商

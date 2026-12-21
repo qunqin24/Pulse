@@ -1,6 +1,6 @@
 # Rust 核心迁移规划
 
-状态：**第 0、1 阶段共 50 个服务商已通过本地离线对拍**（2026-12-20）。共 786 个场景、1,004 次读取、1,195 个请求。第 1 阶段只覆盖用户提供凭据的路线，浏览器和本机登录等备用路线见[后续分包](packages.md)。独立的 `core/` 只用于离线验证，Mac 版仍使用 Swift。Pulse 现在如何工作，以各主题文档和 Swift 代码为准。规划中的文件名和行数取自 `main` 的 `9f71b5b3`。
+状态：**第 0、1 阶段共 50 个服务商已通过本地离线对拍**（2026-12-20）。共 786 个场景、1,004 次读取、1,195 个请求。2026-12-21 起规划简化为[两步](#阶段)：其余工作全部同时开工，验证集中在最后。独立的 `core/` 只用于离线验证，Mac 版仍使用 Swift。Pulse 现在如何工作，以各主题文档和 Swift 代码为准。规划中的文件名和行数取自 `main` 的 `9f71b5b3`。
 
 | 文档 | 内容 |
 |---|---|
@@ -17,9 +17,10 @@
 用户 2026-12-20 决定：
 
 - **核心用 Rust 写，两个平台共用。** 85 个服务商的读取、刷新调度、缓存、账本、预测和提醒判断都放进核心。
-- **Mac 保留 SwiftUI 和 AppKit 外壳。** 最后一个阶段通过 UniFFI 接入 Rust 核心，按服务商逐个切换。
+- **Mac 保留 SwiftUI 和 AppKit 外壳。** 最后一步通过 UniFFI 接入 Rust 核心，用一个总开关整体切换，Swift 的读取代码保留一个发版周期作后备（用户 2026-12-21 改定，原为按服务商逐个切换）。
 - **Windows 外壳用 C#**：Win32 负责窗口和输入，Composition 与 Direct2D 负责面板绘制，WinUI 3 负责设置窗口。先做原型验证，另行规划，不在本目录范围内；只属于 Windows 的工作和待决定的问题记在 [windows-shell.md](../windows-shell.md)。
 - **逐步替换，不推倒重写。** 任何时候 Mac 版都能照常发布。
+- **验证集中在最后**（用户 2026-12-21 决定）。中途不设审查关卡、不逐阶段做冒烟测试，只要求每个包交回时自己的对拍通过。
 - **多个执行者并行移植，用对拍判断对错。** 期望结果由 Swift 生成，不由人或模型手写。
 
 ## 目标与非目标
@@ -29,7 +30,7 @@
 **非目标：**
 
 - 迁移期间不加功能，也不顺手修 bug。Rust 只复刻 Swift 的行为。
-- 不做 Windows 外壳，也不改 Mac 界面（第 5 阶段之前）。
+- 不做 Windows 外壳，也不改 Mac 界面（第 3 步之前）。
 - 不追求 Rust 代码比 Swift 更好看；结构可以不同，行为必须相同。
 
 ## 原则
@@ -54,11 +55,11 @@ core/
     pulse-providers/            每个服务商一个文件                     执行者
       src/providers/<id 的蛇形写法>.rs
       src/registry.rs           每个服务商一行，按字母排序
-    pulse-engine/               刷新、缓存、账本、预测、提醒            第 3 阶段
-    pulse-spend/                Token 消耗读取器                       第 4 阶段
+    pulse-engine/               刷新、缓存、账本、预测、提醒            第 2 步
+    pulse-spend/                Token 消耗读取器                       第 2 步
     pulse-parity/               对拍运行器
     pulse-cli/                  pulse-core 可执行文件：--json、--serve、对拍
-    pulse-ffi/                  给 Swift（UniFFI）和 C# 的接口          第 5 阶段
+    pulse-ffi/                  给 Swift（UniFFI）和 C# 的接口          第 2 步搭好，第 3 步接入
   parity/
     scenarios/<provider-id>/*.json
 ```
@@ -134,78 +135,52 @@ pub trait UsageProvider: Send + Sync {
 | `Notifier` | 发通知 | 记录发了什么 |
 | `LaunchMemo` | 本次运行内的记忆 | 内存 |
 
-macOS 与 Windows 的真实实现在第 5 阶段之前只需要 `Http`、`Clock`、`Files`、`Paths`，足够运行 `pulse-core --json` 和手工冒烟测试。
+macOS 与 Windows 的真实实现在第 3 步之前只需要 `Http`、`Clock`、`Files`、`Paths`，足够运行 `pulse-core --json` 和手工冒烟测试。
 
 ## 阶段
 
-| 阶段 | 内容 | 谁做 | 完成的标志 |
-|---|---|---|---|
-| 0 | 地基：workspace、核心类型、平台接口、Swift 导出器、对拍运行器、CI、两个示范服务商 | 负责人一人，串行（负责人由用户指定的模型担任，见 [lead-brief.md](lead-brief.md)） | 见下文清单 |
-| 1 | A 类服务商：HTTP 加用户填写的凭据，48 个 | 10 个执行者并行 | 每个服务商的对拍全部通过，场景覆盖它在 Swift 里的全部测试 |
-| 2 | B 类（浏览器会话，24 个）、C 类（本机工具的登录或进程，11 个）、A 类的备用路线 | 执行者并行，难的单独分配 | 同上；本机路径在 Windows 上的位置写进各服务商的文档，标明“需实测” |
-| 3 | 引擎：缓存合并、刷新调度、账本、预测、余额环、提醒、窗口启动器的判断、`--json` | 负责人加两三个执行者，先移植测试 | Swift 对应模块的测试全部翻译成 Rust 测试并通过；`--json` 对拍一致 |
-| 4 | Token 消耗读取器（`Usage/Readers`，58 个文件，约 1 万行） | 执行者并行，按 agent 分 | 每个读取器用样例记录对拍一致 |
-| 5 | 接入：Mac 通过 UniFFI 按服务商切换；C# 外壳通过 C 接口调用 | 负责人 | 见第 5 阶段 |
+第 0 阶段（地基、两个示范服务商）和第 1 阶段（A 类 48 个服务商）已在 2026-12-20 完成，记录见 [packages.md](packages.md#已完成)。剩下两步：
 
-第 1 阶段可以在第 0 阶段完成后立刻开始；第 2、4 阶段与第 3 阶段可以并行，因为它们只依赖 `pulse-model` 和 `pulse-platform`。
-
-### 第 0 阶段清单
-
-由负责人一人按顺序完成。执行者在它完成前不开工：接口还在变，并行只会返工。
-
-1. **workspace 与 CI。** `core/` 的 Cargo workspace；`ci.yml` 新增 `rust` 任务，在 `ubuntu-latest`、`windows-latest`、`macos-latest` 上跑 `cargo build`、`cargo clippy`、`cargo test`。`core/` 有改动时触发。
-2. **`pulse-model`。** 全部核心类型与计算属性，以及 Swift 测试里针对这些计算属性的测试的 Rust 版。
-3. **`pulse-platform`。** 全部接口和测试用实现，回放 `Http` 的匹配规则见 [parity.md](parity.md#请求的比较)。
-4. **Swift 一侧的可注入改造。** 让每个服务商的读取可以注入 `URLSession`、当前时间和家目录。现在约 83 处读取已经接受 `session:` 参数，其余的要补上；当前时间和家目录多数还是直接取，要逐个改成参数。这一步改的是 Swift 产品代码，行为不变，`swift test` 必须全过。
-5. **Swift 导出器。** 测试目标里新增 `ParityExport`：读入场景的输入，用回放 `URLProtocol` 运行 Swift 的读取，把实际发出的请求和得到的 `ProviderUsage` 写回场景文件。格式见 [parity.md](parity.md)。
-6. **对拍运行器。** `pulse-parity` 读入全部场景，用 Rust 实现运行，逐项比较；`cargo test` 会运行它。
-7. **两个示范服务商。** Moonshot（只需 API 密钥，有“本次运行内记住地区”的状态）和 LiteLLM（密钥加服务器地址）。它们是执行者照着写的范例，场景要覆盖各自在 Swift 里的全部测试。
-8. **定稿任务书与分包。** 用两个示范服务商的经验修订 [worker-brief.md](worker-brief.md) 和 [packages.md](packages.md)。
-
-完成的标志：三个系统上的 CI 都通过；两个示范服务商的对拍全部通过；一个没参与过的执行者只看任务书，能独立完成一个服务商。
-
-### 第 3 阶段：引擎
-
-引擎的行为大多依赖时间和先后顺序，单靠输入输出对拍不够，所以**先移植测试，再写实现**：执行者把 Swift 模块的测试逐条翻译成 Rust 测试，负责人审查测试是否忠实，通过后才开始写实现。按依赖顺序：
-
-| 顺序 | 模块 | Swift 文件 |
+| 步 | 内容 | 方式 |
 |---|---|---|
-| 1 | 金额与汇率 | `Money`、`ExchangeRates`、`ModelPrices`、`ModelPriceLookup`、`CustomModelPrices` |
-| 2 | 缓存合并 | `UsageCache`、`OutageMemory`、`ConnectionDiagnostic`、`ResponseLog` |
-| 3 | 刷新调度 | `AdaptiveRefresh`、`UsageStore` 的调度部分、`UsageStore+Pacing` |
-| 4 | 历史与预测 | `QuotaHistory`、`BurnRate`、`BudgetEstimate`、`BalanceRing`、`ResetWatch` |
-| 5 | 账本 | `UsageLedger`（约 2,800 行，单独分给一个执行者） |
-| 6 | 提醒 | `UsageAlerts`、`ResetReminders`、`RecapNotice` 的判断部分 |
-| 7 | 窗口启动器 | `WindowPrimer` 的判断部分；发送仍由平台接口执行 |
-| 8 | 输出 | `UsageReport`（`--json`），按 [../json-output.md](../json-output.md) 对拍 |
+| 2 | 其余全部：B、C 类服务商与 A 类的备用路线、引擎、Token 消耗读取器、`pulse-ffi` 的骨架 | 负责人先做公共部分，然后[全部包](packages.md#第-2-步全部同时开工)同时开工 |
+| 3 | 验证与切换：合并、审查、真实凭据冒烟、Mac 整体切到 Rust | 负责人，按顺序一次做完 |
 
-**磁盘格式也属于对拍范围。** 缓存、账本、历史文件的格式必须与 Swift 写出的完全兼容，否则 Mac 切换时用户的历史会丢失。每个模块都要有“读入 Swift 写出的真实格式样例”的测试。
+**验证集中在第 3 步。** 中途不审查 PR，不逐阶段做冒烟测试，引擎也不要求先翻译测试、审查后再写实现。每个包交回时只需 `cargo test`（含自己的对拍）通过——这是机器检查，不占额外的步骤。代价是问题发现得晚，修起来可能牵连几个包。
 
-### 第 5 阶段：接入
+### 第 2 步：负责人先做的公共部分
 
-- **Mac。** `pulse-ffi` 用 UniFFI 生成 Swift 绑定。每个服务商有一个开关，决定读取走 Swift 还是 Rust；对拍和真实使用都没有问题后再切换，切换满一个发版周期后删除对应的 Swift 代码。`SecretStore` 的 macOS 实现必须能打开现有的 `keys.dat`（密钥由 `IOPlatformUUID` 派生），否则用户要重新填写全部密钥。
-- **Windows。** `pulse-ffi` 导出 C 接口，C# 外壳通过 P/Invoke 调用（绑定用 csbindgen 或 uniffi-bindgen-cs 生成）。`SecretStore` 用 DPAPI。
-- 这一阶段改动 Mac 版本身，要在真机上逐项验证，不并行。
+执行者依赖的东西必须先存在，否则并行只会返工。负责人一次做完，再分发全部包：
+
+1. **新 crate 的骨架。** `pulse-engine`、`pulse-spend`、`pulse-ffi`，以及它们共用的类型。
+2. **平台接口补齐。** `Processes`、`SecretStore`、`Notifier` 的接口和测试用实现，C 类服务商和引擎要用。
+3. **期望结果的来源。** 服务商场景照旧由 Swift 导出器生成。引擎和读取器的期望值照抄 Swift 测试里 `#expect` 的原值；需要整段输入输出对拍的（缓存、账本的磁盘格式，读取器的样例记录），由负责人扩展导出器。
+4. **被依赖最多的模块。** 引擎的金额、汇率与模型计价（其余引擎模块都用到），读取器的共用路径和解析工具。
+
+### 第 3 步：验证与切换
+
+按顺序做，前一项不通过不做下一项：
+
+1. **合并全部分支。** `core/` 下 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test` 通过；`PULSE_PARITY=check swift test --filter ParityExport` 与仓库一致；`swift build` 没有警告，`swift test` 全部通过。
+2. **审查。** 负责人按 [lead-brief.md](lead-brief.md#审查) 的清单逐包检查，把各包的“发现的问题”汇总交给用户。
+3. **真实凭据冒烟。** 用户用自己的凭据运行 `pulse-core --json`，每类服务商抽查几个，本机进程类（Claude Code、Codex、Antigravity、Kiro）全部看一遍。
+4. **Mac 接入。** `pulse-ffi` 用 UniFFI 生成 Swift 绑定；一个总开关决定读取走 Swift 还是 Rust。`SecretStore` 的 macOS 实现必须能打开现有的 `keys.dat`（密钥由 `IOPlatformUUID` 派生），否则用户要重新填写全部密钥。在真机上打开 Rust 读取，与 Swift 的读数逐个对照，并检查缓存、账本和历史在切换后仍在。
+5. **发版。** 默认走 Rust。Swift 读取代码保留一个发版周期，有问题时关掉总开关退回；之后删除。
+
+Windows 外壳（C# 通过 `pulse-ffi` 的 C 接口调用，`SecretStore` 用 DPAPI）另行规划，见 [../windows-shell.md](../windows-shell.md)。
 
 ## 迁移期间的同步规则
 
-迁移会持续很久，期间 Swift 版还在正常开发（过去 90 天 `Providers` 有 174 个提交）。规则如下：
+迁移期间 Swift 版照常开发（过去 90 天 `Providers` 有 174 个提交）。
 
-1. **在某个服务商切换到 Rust 之前，Swift 是它的事实来源。**
-2. **改动已移植服务商的 Swift 代码时，同一个 PR 里更新它的场景并重新生成期望结果。** Rust 实现跟不上时，PR 里注明，由负责人另开任务。
-3. **CI 检查两边是否一致。** `parity` 任务在 macOS 上重新运行 Swift 导出器，生成的期望结果与仓库里的不同就失败（说明有人改了 Swift 却没更新场景）；然后运行 Rust 对拍。
+1. **Mac 切换之前，Swift 是事实来源。**
+2. **改动已移植服务商的 Swift 代码时，同一个 PR 里重新生成它的期望结果。** Rust 实现跟不上时在 PR 里注明，第 3 步合并时由负责人补上。
+3. **CI 检查两边是否一致。** `parity` 任务在 macOS 上重新运行 Swift 导出器，结果与仓库不同就失败，然后运行 Rust 对拍。
 4. **不允许只在 Rust 里修 bug。** 修复先进 Swift，再按第 2 条同步。
 
 ## 风险
 
-- **Swift 一侧的可注入改造可能比预计的大。** 有些读取直接取当前时间、直接读家目录、直接用共享的 `NetworkSession`。第 0 阶段先统计，再决定是否先移植结构简单的服务商。
-- **`reqwest` 与 `URLSession` 的差异。** 重定向、Cookie、压缩、HTTP/2 的行为不同。对拍只比较“发出了什么请求”，比较不到线上的实际表现。每个阶段结束后，由用户用自己的真实凭据做一次冒烟测试；执行者永远拿不到真实凭据。
-- **显示文字的边界。** Swift 的 `creditBalance` 等字段是格式化后的文字。核心改为输出数值和币种，`--json` 里仍需要的文字由 `pulse-cli` 按 Swift 的规则格式化。具体规则在第 3 阶段确定。
-- **执行者改了公共代码。** 靠任务书的规则、PR 清单和负责人审查挡住。必要时在 CI 里加一个脚本，检查 `rust/pkg-*` 分支只改了允许的路径。
-- **对拍覆盖不到的行为。** 场景只覆盖 Swift 测试覆盖到的行为。Swift 测试没覆盖的分支，Rust 照抄了也无法证明一致，所以执行者在翻译时发现的未覆盖分支要补场景。
-
-## 待定事项
-
-1. **执行者在哪里运行。** 生成期望结果需要 macOS 和 Xcode（运行 Swift 导出器）。执行者如果在这台 Mac 上运行，可以自己生成；如果在没有 macOS 的环境里，场景输入由执行者写，期望结果由负责人生成后再交还。
-2. **协作方式。** 建议每个包一个分支（`rust/pkg-01` 等），向 `main` 开 PR，负责人审查后合并。
-3. **何时开始第 3、4 阶段。** 建议第 1 阶段过半后再开始，那时接口已经在实际使用中检验过。
+- **`reqwest` 与 `URLSession` 的差异。** 重定向、Cookie、压缩、HTTP/2、代理的行为不同。对拍只比较“发出了什么请求”，比较不到线上的实际表现。例如 #142：发往 `127.0.0.1` 的明文 HTTP 在 `URLSession` 里会被显式设置的代理接走，HTTPS 不会。这类差异只能在第 3 步的冒烟和真机对照里发现。
+- **显示文字的边界。** Swift 的 `creditBalance` 等字段是格式化后的文字。核心输出数值和币种，`--json` 里仍需要的文字按 Swift 的规则格式化，由 `engine-04` 在 `UsageReport` 里实现。
+- **对拍覆盖不到的行为。** 场景只覆盖 Swift 测试覆盖到的行为。执行者翻译时发现的未覆盖分支要补场景。
+- **验证推后。** 跨包的接口问题和真实环境的差异要到第 3 步才暴露，返工可能比逐步验证时多。
