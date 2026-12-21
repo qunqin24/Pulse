@@ -1,0 +1,35 @@
+{
+  "input": {
+    "client": "jcode",
+    "files": {
+      ".jcode/sessions/session_b.journal.jsonl": {
+        "text": "{\"append_messages\":[{\"id\":\"n1\",\"role\":\"assistant\",\"timestamp\":\"2024-01-02T03:04:05Z\",\"token_usage\":{\"input_tokens\":100,\"output_tokens\":20}}],\"meta\":{}}\n"
+      },
+      ".jcode/sessions/session_b.json": {
+        "json": {
+          "id": "s",
+          "messages": [
+            {
+              "id": "n1",
+              "role": "assistant",
+              "timestamp": "2024-01-02T03:04:05Z",
+              "token_usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              }
+            }
+          ],
+          "model": "claude"
+        }
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".jcode/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.jcodeJournalReplayCollapses"
+  ]
+}

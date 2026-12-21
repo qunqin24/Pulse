@@ -1,0 +1,18 @@
+{
+  "input": {
+    "client": "gjc",
+    "files": {
+      ".gjc/agent/sessions/proj/session.jsonl": {
+        "text": "{\"cwd\":\"/Users/me/Code/work\",\"id\":\"g1\",\"timestamp\":\"2024-01-02T00:00:00Z\",\"type\":\"session\"}\n{\"id\":\"x\",\"type\":\"service_tier_change\"}\n{\"id\":\"e1\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"cacheRead\":2,\"cacheWrite\":1,\"cost\":{\"total\":0.5},\"input\":10,\"output\":5,\"totalTokens\":18}},\"type\":\"message\"}\n{\"id\":\"e2\",\"message\":{\"content\":\"hi\",\"role\":\"user\"},\"type\":\"message\"}\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".gjc/agent/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.gjc"
+  ]
+}

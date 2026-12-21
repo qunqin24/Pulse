@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "gjc",
+    "files": {
+      ".gjc/agent/sessions/slug/deep/session.jsonl": {
+        "text": "{\"cwd\":\"/w\",\"id\":\"g1\",\"type\":\"session\"}\n{\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":10,\"output\":5}},\"type\":\"message\"}\n"
+      },
+      ".gjc/agent/sessions/slug/session.jsonl": {
+        "text": "{\"cwd\":\"/w\",\"id\":\"g1\",\"type\":\"session\"}\n{\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":10,\"output\":5}},\"type\":\"message\"}\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".gjc/agent/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.gjcMirrorFileReadOnce"
+  ]
+}

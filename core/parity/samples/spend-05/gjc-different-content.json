@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "gjc",
+    "files": {
+      ".gjc/agent/sessions/g1/deep/session.jsonl": {
+        "text": "{\"cwd\":\"/Users/me/Code/w\",\"id\":\"g1\",\"type\":\"session\"}\n{\"id\":\"e1\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":10,\"output\":5}},\"type\":\"message\"}\n{\"id\":\"e2\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":1700000001000,\"usage\":{\"input\":7,\"output\":3}},\"type\":\"message\"}\n"
+      },
+      ".gjc/agent/sessions/g1/session.jsonl": {
+        "text": "{\"cwd\":\"/Users/me/Code/w\",\"id\":\"g1\",\"type\":\"session\"}\n{\"id\":\"e1\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":10,\"output\":5}},\"type\":\"message\"}\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".gjc/agent/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.gjcDifferentContentSameNameIsNotDropped"
+  ]
+}

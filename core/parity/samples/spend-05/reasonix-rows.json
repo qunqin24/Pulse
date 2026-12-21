@@ -1,0 +1,18 @@
+{
+  "input": {
+    "client": "reasonix",
+    "files": {
+      ".reasonix/stats/2024-01-02.jsonl": {
+        "text": "{\"cache_hit\":30,\"cache_miss\":70,\"completion\":40,\"model\":\"openai/gpt-5\",\"prompt\":100,\"reasoning\":8,\"requests\":2,\"total\":140,\"ts\":\"2024-01-02T03:04:05Z\"}\n{\"model\":\"\",\"requests\":1,\"total\":5,\"ts\":\"2024-01-02T03:04:06Z\"}\n{\"model\":\"openai/gpt-5\",\"requests\":1,\"total\":9,\"ts\":\"2024-01-02T03:04:07Z\",\"turn\":true}\n{\"model\":\"openai/gpt-5\",\"requests\":0,\"total\":0,\"ts\":\"2024-01-02T03:04:08Z\"}\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".reasonix/stats"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.reasonix"
+  ]
+}

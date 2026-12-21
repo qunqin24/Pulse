@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "dsh",
+    "files": {
+      ".dsh/sessions/enc/bad/session.jsonl.zstd": {
+        "base64": "KLUv/SQIQQAAeyJhIjoxfQoAAAAA"
+      },
+      ".dsh/sessions/enc/plain/session.jsonl": {
+        "text": "not json\n{ broken\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".dsh/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.dshNotesSurfaceCompressedFailures"
+  ]
+}

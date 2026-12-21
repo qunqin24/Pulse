@@ -1,0 +1,30 @@
+{
+  "input": {
+    "client": "fx",
+    "files": {
+      ".fx/sessions/fx-2/session.json": {
+        "json": {
+          "created_at_ms": 1700000000000
+        }
+      },
+      ".fx/sessions/fx-2/usage-v2.json": {
+        "json": {
+          "session_id": "fx-2",
+          "snapshot": {
+            "input_tokens": 12,
+            "models": [],
+            "output_tokens": 3
+          }
+        }
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".fx/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.fxUnknownAggregate"
+  ]
+}

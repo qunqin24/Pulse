@@ -1,0 +1,53 @@
+{
+  "input": {
+    "client": "fx",
+    "files": {
+      ".fx/sessions/fx-1/session.json": {
+        "json": {
+          "updated_at_ms": 1700000000000,
+          "workspace_root": "/Users/me/Code/fx"
+        }
+      },
+      ".fx/sessions/fx-1/usage-v2.json": {
+        "json": {
+          "session_id": "fx-1",
+          "snapshot": {
+            "input_tokens": 50,
+            "models": [
+              {
+                "cache_read_tokens": 10,
+                "cache_write_tokens": 5,
+                "input_tokens": 100,
+                "model": "claude",
+                "output_tokens": 30,
+                "reasoning_tokens": 4
+              },
+              {
+                "model": "gpt",
+                "output_tokens": 7
+              }
+            ],
+            "output_tokens": 20
+          }
+        }
+      },
+      ".fx/sessions/index.json": {
+        "json": {
+          "sessions": {
+            "fx-1": {
+              "title": "Fix the ring"
+            }
+          }
+        }
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".fx/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.fx"
+  ]
+}

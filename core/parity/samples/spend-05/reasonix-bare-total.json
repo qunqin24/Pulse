@@ -1,0 +1,18 @@
+{
+  "input": {
+    "client": "reasonix",
+    "files": {
+      ".reasonix/stats/day.jsonl": {
+        "text": "{\"model\":\"m\",\"requests\":1,\"total\":77,\"ts\":\"2024-01-02T03:04:05Z\"}\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".reasonix/stats"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.reasonixBareTotal"
+  ]
+}

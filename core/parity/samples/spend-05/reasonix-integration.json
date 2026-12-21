@@ -1,0 +1,18 @@
+{
+  "input": {
+    "client": "reasonix",
+    "files": {
+      ".reasonix/stats/day.jsonl": {
+        "text": "{\"cache_hit\":30,\"completion\":40,\"model\":\"priced\",\"prompt\":100,\"requests\":2,\"total\":140,\"ts\":\"2024-01-02T03:04:05Z\"}\n{\"completion\":5,\"model\":\"mystery\",\"prompt\":10,\"requests\":1,\"total\":15,\"ts\":\"2024-01-02T05:06:07Z\"}\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".reasonix/stats"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.integration"
+  ]
+}

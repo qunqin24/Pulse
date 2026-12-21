@@ -1,0 +1,18 @@
+{
+  "input": {
+    "client": "dsh",
+    "files": {
+      ".dsh/sessions/encoded/d1/session.jsonl": {
+        "text": "{\"cwd\":\"/Users/me/Code/work\",\"id\":\"d1\",\"seedLength\":3,\"seq\":0,\"type\":\"session\"}\n{\"data\":{\"message\":{\"id\":\"seed\",\"source\":{\"model\":\"m\",\"provider\":\"p\"}},\"usage\":{\"inputTokens\":999,\"outputTokens\":999}},\"seq\":1,\"time\":1700000000000,\"type\":\"assistant/message\"}\n{\"data\":{\"header\":{\"config\":{\"model\":\"routed-model\",\"provider\":\"routed\"}}},\"seq\":4,\"type\":\"request/header\"}\n{\"data\":{\"message\":{\"id\":\"call-1\",\"source\":{\"model\":\"m\",\"provider\":\"p\"}},\"usage\":{\"cacheReadTokens\":10,\"cacheWriteTokens\":5,\"inputTokens\":100,\"outputTokens\":40,\"reasoningTokens\":8}},\"seq\":5,\"time\":1700000005000,\"type\":\"assistant/message\"}\n{\"data\":{\"compactionId\":\"cmp-1\",\"message\":{\"id\":\"summary\",\"source\":{\"model\":\"m\",\"provider\":\"p\"}},\"usage\":{\"inputTokens\":1,\"outputTokens\":2}},\"seq\":6,\"time\":1700000006000,\"type\":\"compaction/summary\"}\n"
+      }
+    },
+    "kind": "records",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".dsh/sessions"
+    ]
+  },
+  "swiftTests": [
+    "StructuredLogReadersTests.dshPlain"
+  ]
+}
