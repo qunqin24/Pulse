@@ -1,0 +1,45 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented,
+        clippy::indexing_slicing
+    )
+)]
+pub use pulse_model::*;
+pub mod compression;
+pub mod money;
+pub mod prices;
+pub mod tokens;
+pub use money::*;
+pub use prices::*;
+pub use tokens::*;
+
+/// Foundation's default Codable date is measured from 2001, unlike API timestamps.
+pub mod swift_date {
+    use super::Instant;
+    use serde::{Deserialize, Deserializer, Serializer};
+    pub fn unix(seconds: f64) -> Option<Instant> {
+        if !seconds.is_finite() {
+            return None;
+        }
+        let whole = seconds.floor();
+        let nanos = ((seconds - whole) * 1e9).round() as u32;
+        Instant::from_timestamp(
+            (whole as i64).checked_add(i64::from(nanos / 1_000_000_000))?,
+            nanos % 1_000_000_000,
+        )
+    }
+    pub fn serialize<S: Serializer>(at: &Instant, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_f64(
+            (at.timestamp() - 978307200) as f64 + f64::from(at.timestamp_subsec_nanos()) / 1e9,
+        )
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Instant, D::Error> {
+        unix(f64::deserialize(d)? + 978307200.)
+            .ok_or_else(|| serde::de::Error::custom("date out of range"))
+    }
+}

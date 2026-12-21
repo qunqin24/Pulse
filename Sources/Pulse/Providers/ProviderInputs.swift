@@ -13,4 +13,19 @@ struct ProviderInputs: Sendable {
     var appVersion: @Sendable () -> String = {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
+    var processes: (any ProviderProcesses)?
+    var claudePlan: ClaudeCodeUsageService.ClaudePlan = .shared
+    var workspace: OpenCodeConsoleWorkspace = .shared
+    var actionCache: TypeSafeUsageService.ActionCache?
+    var desktopSession: ClaudeDesktopSession.Known = .shared
+    var desktopCookie: String?
+}
+
+/// Optional offline transport. A missing command on this transport is final:
+/// no lookup, launch or fallback on the host.
+protocol ProviderProcesses: Sendable {
+    func find(_ name: String) -> URL?
+    func run(_ name: String, _ arguments: [String], ceiling: Int) -> Result<Data, BoundedProcess.Failure>
+    func start(_ name: String, _ arguments: [String]) throws
+    func write(_ message: Data, id: Int?) throws -> Data
 }

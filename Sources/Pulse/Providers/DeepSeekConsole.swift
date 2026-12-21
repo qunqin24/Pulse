@@ -80,6 +80,9 @@ enum DeepSeekConsole {
 
     /// Off the caller's thread (a LevelDB per browser profile).
     static func renewed(replacing refused: String) async -> String? {
+        // A replay has only the explicitly supplied session. Never leave its
+        // task-local scope to search a browser or replace a stored token.
+        guard ProviderInputs.current.processes == nil else { return nil }
         let renewed = await Task.detached(priority: .utility) { renewedFromBrowser(replacing: refused) }.value
         // A renewal replaces a stored token, so availability has not changed.
         // A disable or sign-out during the read owns the current flag.

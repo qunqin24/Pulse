@@ -57,6 +57,17 @@ pub trait Files: Send + Sync {
     fn list(&self, path: &Path) -> Vec<PathBuf>;
     fn exists(&self, path: &Path) -> bool;
     fn modified(&self, path: &Path) -> Option<Instant>;
+    fn canonical(&self, path: &Path) -> PathBuf {
+        path.to_owned()
+    }
+    fn is_file(&self, path: &Path) -> bool {
+        self.modified(path).is_some()
+    }
+}
+/// Writes are confined to Pulse's own data, never a provider's files.
+pub trait Storage: Send + Sync {
+    fn load(&self, name: &str) -> Option<Vec<u8>>;
+    fn save(&self, name: &str, bytes: Option<Vec<u8>>) -> bool;
 }
 pub trait Paths: Send + Sync {
     fn home(&self) -> &Path;
@@ -96,6 +107,7 @@ pub trait LaunchMemo: Send + Sync {
     fn get(&self, key: &str) -> Option<String>;
     fn set(&self, key: &str, value: Option<String>);
 }
+#[derive(Clone)]
 pub struct Env {
     pub os_version: String,
     pub app_version: String,
@@ -104,5 +116,8 @@ pub struct Env {
     pub files: Arc<dyn Files>,
     pub paths: Arc<dyn Paths>,
     pub processes: Arc<dyn Processes>,
+    pub secrets: Arc<dyn SecretStore>,
+    pub notifier: Arc<dyn Notifier>,
+    pub storage: Arc<dyn Storage>,
     pub memo: Arc<dyn LaunchMemo>,
 }

@@ -100,6 +100,20 @@ actor CodexAppServer {
     }
 
     private func ensureRunning() async throws {
+        if let transport = ProviderInputs.current.processes {
+            guard transport.find("codex") != nil else { throw Failure.executableNotFound }
+            do {
+                try transport.start("codex", plainOnly ? Self.plainArguments : Self.arguments)
+                try await initialize()
+            } catch BoundedProcess.Failure.exited where !plainOnly {
+                try transport.start("codex", Self.plainArguments)
+                try await initialize()
+                plainOnly = true
+            } catch BoundedProcess.Failure.couldNotStart {
+                throw Failure.startFailed
+            }
+            return
+        }
         if let process, process.isRunning { return }
 
         // **Before starting another.** A process still set means the last one
@@ -162,14 +176,18 @@ actor CodexAppServer {
         self.stdin = input.fileHandleForWriting
 
         do {
-            _ = try await send(
-                method: "initialize",
-                params: ["clientInfo": ["name": "Pulse", "title": "Pulse", "version": "0.1"]]
-            )
+            try await initialize()
         } catch Failure.startFailed where arguments == Self.arguments {
             if await Self.exitedWithFailure(process) { throw OverrideRefused.exited }
             throw Failure.startFailed
         }
+    }
+
+    private func initialize() async throws {
+        _ = try await send(
+            method: "initialize",
+            params: ["clientInfo": ["name": "Pulse", "title": "Pulse", "version": "0.1"]]
+        )
         notify(method: "initialized")
     }
 
@@ -287,6 +305,15 @@ actor CodexAppServer {
         guard let data = try? JSONSerialization.data(withJSONObject: message) else {
             throw Failure.startFailed
         }
+        if let transport = ProviderInputs.current.processes {
+            do {
+                return try transport.write(data, id: id)
+            } catch BoundedProcess.Failure.timedOut {
+                throw Failure.timedOut
+            } catch BoundedProcess.Failure.couldNotStart {
+                throw Failure.startFailed
+            }
+        }
 
         return try await withCheckedThrowingContinuation { continuation in
             // Nothing to write to means nothing answers, and an unanswered
@@ -311,6 +338,10 @@ actor CodexAppServer {
 
     private func notify(method: String, params: [String: Any] = [:]) {
         let message: [String: Any] = ["jsonrpc": "2.0", "method": method, "params": params]
+        if let transport = ProviderInputs.current.processes {
+            _ = try? transport.write(JSONSerialization.data(withJSONObject: message), id: nil)
+            return
+        }
         guard
             let data = try? JSONSerialization.data(withJSONObject: message),
             let stdin

@@ -121,6 +121,7 @@ struct VolcengineUsageService: Sendable {
     /// A GUI app inherits almost no `PATH` (as in `CodexAppServer.locateCodex`).
     /// `ARKCLI_PATH` first.
     static func locateArkcli() -> URL? {
+        if let processes = ProviderInputs.current.processes { return processes.find("arkcli") }
         let home = ProviderInputs.current.home()
         var candidates: [String] = []
 

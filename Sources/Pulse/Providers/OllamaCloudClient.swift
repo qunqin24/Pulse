@@ -171,7 +171,7 @@ struct OllamaCloudClient: Sendable {
         configuration.timeoutIntervalForResource = 30
         let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let (bytes, response) = try await session.bytes(for: Self.request(cookie: cookie))
+        let (bytes, response) = try await (ProviderInputs.current.session ?? session).bytes(for: Self.request(cookie: cookie))
         guard let http = response as? HTTPURLResponse else { throw OllamaCloudError.invalidPage }
         try Self.validate(http)
         var data = Data()

@@ -66,11 +66,16 @@ actor KiroACPClient {
     }
 
     private func start() throws {
+        if let transport = ProviderInputs.current.processes {
+            guard transport.find("kiro-cli") != nil else { throw Failure.executableNotFound }
+            try transport.start("kiro-cli", Self.arguments)
+            return
+        }
         guard let executable = executable ?? Self.locateKiro() else { throw Failure.executableNotFound }
 
         let process = Process()
         process.executableURL = executable
-        process.arguments = ["acp", "--agent-engine", "v3", "--auth-method", "cli"]
+        process.arguments = Self.arguments
         process.environment = BoundedProcess.environment(leading: executable, over: BoundedProcess.inheritedEnvironment)
 
         let input = Pipe(), output = Pipe(), errors = Pipe()
@@ -112,6 +117,8 @@ actor KiroACPClient {
             .map { URL(fileURLWithPath: $0) }
     }
 
+    private static let arguments = ["acp", "--agent-engine", "v3", "--auth-method", "cli"]
+
     private func send(method: String, params: [String: Any] = [:]) async throws -> Data {
         let id = nextID
         nextID += 1
@@ -125,6 +132,9 @@ actor KiroACPClient {
             throw Failure.startFailed
         }
 
+        if let transport = ProviderInputs.current.processes {
+            return try transport.write(data, id: id)
+        }
         return try await withCheckedThrowingContinuation { continuation in
             guard let stdin else {
                 continuation.resume(throwing: Failure.closed)

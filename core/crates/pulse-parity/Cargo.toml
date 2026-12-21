@@ -9,6 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+base64.workspace = true
 chrono.workspace = true
 pulse-model.workspace = true
 pulse-platform.workspace = true
@@ -18,3 +19,4 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tokio.workspace = true
+pulse-spend.workspace = true

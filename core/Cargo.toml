@@ -19,5 +19,11 @@ pulse-platform = { path = "crates/pulse-platform" }
 pulse-providers = { path = "crates/pulse-providers" }
 pulse-parity = { path = "crates/pulse-parity" }
 async-trait = "0.1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync"] }
 url = "2"
+pulse-engine = { path = "crates/pulse-engine" }
+pulse-spend = { path = "crates/pulse-spend" }
+sha2 = "0.10"
+base64 = "0.22"
+regex = "1"
+rusqlite = { version = "0.38", features = ["bundled", "serialize"] }

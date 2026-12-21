@@ -46,6 +46,7 @@ enum CommandLocator {
     }
 
     static func locate(_ name: String, extra: [String] = []) -> URL? {
+        if let processes = ProviderInputs.current.processes { return processes.find(name) }
         let fileManager = FileManager.default
         return candidates(
             name,

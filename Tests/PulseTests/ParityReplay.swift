@@ -9,6 +9,7 @@ enum ParityFailure: Error {
 
 enum ParityData {
     static let substitutions = [
+        "<<WINDSURF>>": #"{"devin_session_token":"test-token-0001","devin_auth1_token":"test-key-0002","devin_account_id":"test-user-0001","devin_primary_org_id":"org_test0001"}"#,
         "<<KEY>>": "test-key-0001", "<<KEY2>>": "test-key-0002", "<<TOKEN>>": "test-token-0001",
         "<<COOKIE>>": "test-cookie-0001", "<<ADDRESS>>": "https://gateway.invalid/v1",
         "<<HTTP_ADDRESS>>": "http://gateway.invalid", "<<USER>>": "test-user-0001",
@@ -37,6 +38,7 @@ enum ParityData {
         if value == nil || value is NSNull { return nil }
         guard let spec = value as? ParityObject, spec.count == 1 else { throw ParityFailure.body }
         if let text = spec["text"] as? String { return Data(expand(text).utf8) }
+        if let encoded = spec["base64"] as? String, let data = Data(base64Encoded: encoded) { return data }
         if let object = spec["json"] { return Data(expand(String(decoding: try json(object), as: UTF8.self)).utf8) }
         guard let name = spec["fixture"] as? String, !name.contains("/"), !name.contains("\\"),
               name != ".", name != "..",
@@ -212,8 +214,11 @@ final class ParityReplay: URLProtocol, @unchecked Sendable {
                                     "headers": headers, "body": NSNull()]
         if let body {
             let recorded = try ParityData.recordedBody(body, request.value(forHTTPHeaderField: "Content-Type"))
-            guard let text = String(data: recorded, encoding: .utf8) else { throw ParityFailure.body }
-            actual["body"] = ["text": ParityData.masked(text)]
+            if let text = String(data: recorded, encoding: .utf8) {
+                actual["body"] = ["text": ParityData.masked(text)]
+            } else {
+                actual["body"] = ["base64": recorded.base64EncodedString()]
+            }
         }
         tape.sent.append(actual)
         if reply["error"] as? String == "unreachable" { return (nil, Data()) }

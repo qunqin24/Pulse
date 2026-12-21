@@ -1,0 +1,17 @@
+[package]
+name = "pulse-ffi"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+pulse-engine.workspace = true
+pulse-spend.workspace = true
+pulse-platform.workspace = true

@@ -19,12 +19,12 @@ import Foundation
 enum StatusLineHook {
     /// Where the captured usage is parked for the app to pick up.
     static var cacheFile: URL {
-        URL(fileURLWithPath: NSHomeDirectory())
+        URL(fileURLWithPath: ProviderInputs.current.home())
             .appending(path: ".claude/pulse-usage.json")
     }
 
     static var settingsFile: URL {
-        URL(fileURLWithPath: NSHomeDirectory())
+        URL(fileURLWithPath: ProviderInputs.current.home())
             .appending(path: ".claude/settings.json")
     }
 

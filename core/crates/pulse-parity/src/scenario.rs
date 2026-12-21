@@ -1,3 +1,4 @@
+use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::TimeDelta;
 use pulse_model::{Instant, ProviderId, Unavailability, UsageSource};
 use pulse_platform::{replay::*, *};
@@ -13,6 +14,10 @@ use std::{
 
 pub type Check<T> = Result<T, String>;
 const SAMPLES: &[(&str, &str)] = &[
+    (
+        "<<WINDSURF>>",
+        r#"{"devin_session_token":"test-token-0001","devin_auth1_token":"test-key-0002","devin_account_id":"test-user-0001","devin_primary_org_id":"org_test0001"}"#,
+    ),
     ("<<BARE_ADDRESS>>", "gateway.invalid/v1"),
     ("<<BLANK>>", " "),
     ("<<EMPTY>>", ""),
@@ -81,6 +86,11 @@ pub struct Input {
 }
 impl Input {
     pub fn credential(&self) -> Check<Option<String>> {
+        if let Some(cookie) = &self.credential {
+            if valid_cookie(cookie) {
+                return Ok(Some(expand(cookie)));
+            }
+        }
         placeholder(
             &self.credential,
             &[
@@ -89,6 +99,7 @@ impl Input {
                 "<<TOKEN>>",
                 "<<COOKIE>>",
                 "<<SESSION>>",
+                "<<WINDSURF>>",
                 "<<TOKEN>> <<ORG>>",
                 "<<TOKEN>> <<TEAM>>",
                 "<<TEAM>>:<<KEY>>",
@@ -125,6 +136,31 @@ impl Input {
         }
         Ok(files)
     }
+}
+pub fn valid_cookie(s: &str) -> bool {
+    s.split(';').enumerate().all(|(i, part)| {
+        let field = if i > 0 {
+            part.strip_prefix(' ').unwrap_or(part)
+        } else {
+            part
+        };
+        let Some((k, v)) = field.split_once('=') else {
+            return false;
+        };
+        !k.is_empty()
+            && k.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+            && matches!(
+                v,
+                "<<COOKIE>>"
+                    | "<<TOKEN>>"
+                    | "<<SESSION>>"
+                    | "<<USER>>"
+                    | "<<TEAM>>"
+                    | "<<ORG>>"
+                    | "<<KEY>>"
+            )
+    })
 }
 #[derive(Deserialize)]
 pub struct Step {
@@ -211,6 +247,7 @@ pub struct Process {
     stdout: Option<Body>,
     stderr: Option<Body>,
     exit_code: Option<i32>,
+    error: Option<String>,
 }
 impl Process {
     pub fn command(&self, fixtures: &Path) -> Check<Command> {
@@ -224,18 +261,24 @@ impl Process {
         Ok(Invocation {
             command: self.command(fixtures)?,
             duration: Duration::ZERO,
-            result: Ok(Output {
-                stdout: bytes(&self.stdout, fixtures)?.unwrap_or_default(),
-                stderr: bytes(&self.stderr, fixtures)?.unwrap_or_default(),
-                exit_code: self.exit_code.ok_or("process exitCode")?,
-            }),
+            result: match self.error.as_deref() {
+                Some("timedOut") => Err(ProcessError::TimedOut),
+                Some("failed") => Err(ProcessError::Failed),
+                Some(_) => return Err("process error".into()),
+                None => Ok(Output {
+                    stdout: bytes(&self.stdout, fixtures)?.unwrap_or_default(),
+                    stderr: bytes(&self.stderr, fixtures)?.unwrap_or_default(),
+                    exit_code: self.exit_code.ok_or("process exitCode")?,
+                }),
+            },
         })
     }
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-enum Body {
+pub(crate) enum Body {
     Text(String),
+    Base64(String),
     Json(Value),
     Fixture(String),
 }
@@ -243,9 +286,10 @@ fn bytes(body: &Option<Body>, fixtures: &Path) -> Check<Option<Vec<u8>>> {
     body.as_ref().map(|b| b.bytes(fixtures)).transpose()
 }
 impl Body {
-    fn bytes(&self, fixtures: &Path) -> Check<Vec<u8>> {
+    pub(crate) fn bytes(&self, fixtures: &Path) -> Check<Vec<u8>> {
         match self {
             Self::Text(s) => Ok(expand(s).into_bytes()),
+            Self::Base64(s) => STANDARD.decode(s).map_err(|_| "binary input".into()),
             Self::Json(v) => Ok(expand(&v.to_string()).into_bytes()),
             Self::Fixture(name) => {
                 if name.contains(['/', '\\', ':']) || name == "." || name == ".." {

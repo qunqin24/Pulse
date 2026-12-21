@@ -55,7 +55,7 @@ enum TypeSafeUsageService {
     static let maximumChunks = 60
 
     /// The action id, kept for the launch. One console, one id.
-    private actor ActionCache {
+    actor ActionCache {
         var id: String?
         var foundAt: Date?
 
@@ -73,6 +73,7 @@ enum TypeSafeUsageService {
     private static let cache = ActionCache()
 
     static func fetch(_ context: ProfileContext, session: URLSession? = nil, now: Date = ProviderInputs.current.now()) async -> ProviderUsage {
+        let cache = ProviderInputs.current.actionCache ?? Self.cache
         guard let cookie = context.trimmedCredential.map(cookieHeader), !cookie.isEmpty
         else { return context.unavailable(.sessionMissing) }
 

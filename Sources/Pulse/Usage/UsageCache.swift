@@ -38,8 +38,12 @@ actor UsageCache {
     /// lost when this file is next read.
     private var readings: [String: Stored]?
 
-    init(file: URL = PulseStorage.directory.appending(path: "last-readings.json")) {
+    private let prepare: @Sendable () -> Void
+
+    init(file: URL = PulseStorage.directory.appending(path: "last-readings.json"),
+         prepare: @escaping @Sendable () -> Void = { PulseStorage.prepare() }) {
         self.file = file
+        self.prepare = prepare
     }
 
     private struct Stored: Codable, Equatable {
@@ -90,7 +94,7 @@ actor UsageCache {
             discard(for: fetched.account)
             return fetched
         }
-        let now = Date()
+        let now = ProviderInputs.current.now()
         let valid = fetched.current(at: now)
 
         // **Expiry is not only a read-back concern.** Devin's figures come out
@@ -245,7 +249,7 @@ actor UsageCache {
         var all = load()
         let next = Stored(
             windows: usage.windows,
-            observedAt: usage.observedAt ?? Date(),
+            observedAt: usage.observedAt ?? ProviderInputs.current.now(),
             plan: usage.plan,
             creditBalance: usage.creditBalance,
             unitBalance: usage.unitBalance,
@@ -296,7 +300,7 @@ actor UsageCache {
         restored.isCached = true
         // Direct and restored readings share the age/reset rules, including
         // a balance with no windows being a complete answer until it expires.
-        return restored.current(at: Date())
+        return restored.current(at: ProviderInputs.current.now())
     }
 
     private func load() -> [String: Stored] {
@@ -318,7 +322,7 @@ actor UsageCache {
     private var retryWrite = false
 
     private func write(_ all: [String: Stored]) {
-        PulseStorage.prepare()
+        prepare()
         do {
             try JSONEncoder().encode(all).write(to: file, options: .atomic)
             retryWrite = false

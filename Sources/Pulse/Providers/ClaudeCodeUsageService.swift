@@ -122,7 +122,7 @@ struct ClaudeCodeUsageService: Sendable {
     }
 
     private func fetchOverHTTP(token: String, for account: AccountKey) async -> HTTPOutcome {
-        let login = await ClaudePlan.shared.login(for: account, token: token)
+        let login = await ProviderInputs.current.claudePlan.login(for: account, token: token)
         var request = URLRequest(url: endpoint)
         request.timeoutInterval = 20
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -144,7 +144,7 @@ struct ClaudeCodeUsageService: Sendable {
                     // the already-parsed usage reading for 3.2s against a slow
                     // reply, at every launch and every six hours per account.
                     // The plan comes from the cache; a miss fills in next pass.
-                    let plan = await ClaudePlan.shared.plan(for: account, login: login, token: token)
+                    let plan = await ProviderInputs.current.claudePlan.plan(for: account, login: login, token: token)
                     return .success(Self.parse(root, for: account, plan: plan))
                 case 401, 403:
                     return .needsFreshCredentials
@@ -194,7 +194,9 @@ struct ClaudeCodeUsageService: Sendable {
     /// watchdog. A refused or unanswered prompt degrades to the credentials
     /// file, then the status line.
     private func readKeychainCredentials() async -> [String: Any]? {
-        guard !Self.keychainPaused() else { return nil }
+        if let processes = ProviderInputs.current.processes {
+            guard processes.find("security") != nil else { return nil }
+        } else if Self.keychainPaused() { return nil }
         let result = await BoundedProcess.run(
             URL(fileURLWithPath: "/usr/bin/security"),
             ["find-generic-password", "-s", keychainService, "-w"],
@@ -202,7 +204,7 @@ struct ClaudeCodeUsageService: Sendable {
             deadline: Self.keychainDeadline,
             outputCeiling: 1 << 20
         )
-        if case .failure(.timedOut) = result { Self.pauseKeychain() }
+        if case .failure(.timedOut) = result, ProviderInputs.current.processes == nil { Self.pauseKeychain() }
         guard case .success(let data) = result else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
@@ -262,6 +264,11 @@ struct ClaudeCodeUsageService: Sendable {
         }
         private var entries: [AccountKey: Entry] = [:]
 
+        func snapshot(for account: AccountKey) -> (name: String?, checked: Date)? {
+            guard let entry = entries[account], let checked = entry.checked else { return nil }
+            return (entry.name, checked)
+        }
+
         /// Capture before the usage request. A later login in the same slot
         /// supersedes both the usage request's profile lookup and its result.
         func login(for account: AccountKey, token: String) -> UUID {
@@ -272,21 +279,24 @@ struct ClaudeCodeUsageService: Sendable {
             return entry.id
         }
 
-        func plan(for account: AccountKey, login: UUID, token: String) -> String? {
+        func plan(for account: AccountKey, login: UUID, token: String) async -> String? {
             guard let entry = entries[account], entry.id == login, entry.tokenTag == token.hashValue else { return nil }
             if entry.asking || entry.checked.map({ ProviderInputs.current.now().timeIntervalSince($0) < Self.freshFor }) == true {
                 return entry.name
             }
             entries[account]?.asking = true
-            Task {
+            let update = Task {
                 guard entries[account]?.id == login else { return }
                 let profile = await fetch(token: token)
                 guard entries[account]?.id == login else { return }
                 entries[account]?.name = profile?.name
                 entries[account]?.checked = ProviderInputs.current.now()
                 entries[account]?.asking = false
-                if let profile { ClaudeAccountIdentity.remember(profile.identity, for: account) }
+                if let profile, ProviderInputs.current.processes == nil {
+                    ClaudeAccountIdentity.remember(profile.identity, for: account)
+                }
             }
+            if ProviderInputs.current.processes != nil { await update.value }
             return entry.name
         }
 

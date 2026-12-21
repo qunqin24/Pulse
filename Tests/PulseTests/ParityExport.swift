@@ -4,7 +4,7 @@ import Testing
 @testable import Pulse
 
 @Suite struct ParityExport {
-    private static let root = URL(fileURLWithPath: #filePath)
+    static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "core/parity/scenarios")
 
@@ -62,16 +62,18 @@ import Testing
                   let settings = input["settings"] as? ParityObject,
                   let home = input["home"] as? String, home.hasPrefix("/"), home.count > 1,
                   let files = input["files"] as? [String: ParityObject],
-                  (input["processes"] as? [Any] ?? []).isEmpty,
+                  let script = (input["processes"] ?? []) as? [ParityObject],
                   var steps = scenario["steps"] as? [ParityObject], !steps.isEmpty else { throw ParityFailure.input }
+            let processes = try ParityProcesses(script)
             let key = try placeholder(input["credential"], allowed: [
-                "<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>", "<<EMPTY>>", "<<SESSION>>",
+                "<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>", "<<EMPTY>>", "<<SESSION>>", "<<WINDSURF>>",
                 "<<TOKEN>> <<ORG>>", "<<TOKEN>> <<TEAM>>", "<<TEAM>>:<<KEY>>", "<<KEY>>:<<KEY2>>",
-            ])
+            ], cookie: true)
+            let console = try placeholder(settings["console"], allowed: ["<<COOKIE>>", "<<TOKEN>>"], cookie: true)
             let address = try placeholder(input["serverAddress"], allowed: ["<<ADDRESS>>", "<<HTTP_ADDRESS>>", "<<BARE_ADDRESS>>", "<<BLANK>>", "<<EMPTY>>"])
             let siteID = input["site"] as? String
             let site = provider.profile?.sites.first { $0.id == siteID }
-            guard siteID == nil || site != nil || provider == .minimax else { throw ParityFailure.input }
+            guard siteID == nil || site != nil || [.minimax, .stepFun, .qoder].contains(provider) else { throw ParityFailure.input }
             let context = ProfileContext(provider: provider, credential: key, serverAddress: address, site: site, source: source)
             let fm = FileManager.default
             let scratch = fm.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
@@ -84,8 +86,13 @@ import Testing
                 guard url.standardizedFileURL.path.hasPrefix(scratch.standardizedFileURL.path + "/") else { throw ParityFailure.input }
                 try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try bytes.write(to: url)
+                try fm.setAttributes([.modificationDate: now], ofItemAtPath: url.path)
             }
             let accepted = MoonshotUsageService.Accepted()
+            let plan = ClaudeCodeUsageService.ClaudePlan()
+            let workspace = OpenCodeConsoleWorkspace()
+            let actions = TypeSafeUsageService.ActionCache()
+            let desktop = ClaudeDesktopSession.Known()
             let config = URLSessionConfiguration.ephemeral
             config.protocolClasses = [ParityReplay.self]
             config.httpCookieStorage = nil
@@ -106,7 +113,8 @@ import Testing
                         calendar.timeZone = .gmt
                         return calendar
                     },
-                    appVersion: { "0" }
+                    appVersion: { "0" }, processes: processes, claudePlan: plan, workspace: workspace,
+                    actionCache: actions, desktopSession: desktop, desktopCookie: key
                 )
                 if export, provider == .volcengine, !exchanges.isEmpty {
                     exchanges = try signed(exchanges, key: key, now: fixed)
@@ -116,12 +124,16 @@ import Testing
                 case .commandCode: 1..<3
                 case .volcengine: 0..<2
                 case .newAPI: 0..<3
+                case .abacus, .sakana: 0..<2
+                case .xiaomiMiMo: 0..<3
                 default: 0..<0
                 }
                 ParityReplay.begin(exchanges, concurrent: concurrent)
                 let currency = settings["currency"] as? String
+                let parts = settings["showsParts"] as? Bool ?? false
                 let usage = try await ProviderInputs.$current.withValue(inputs) {
-                    try await read(context, account: account, accepted: accepted, site: siteID, currency: currency)
+                    try await read(context, account: account, accepted: accepted, site: siteID, currency: currency,
+                                   console: console, parts: parts)
                 }
                 let requests = try ParityReplay.finish()
                 var memo: [String: String] = [:]
@@ -129,8 +141,28 @@ import Testing
                     let id = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
                     memo["moonshot.region.\(id)"] = region == .china ? "china" : "international"
                 }
+                if provider == .typeSafe, let action = await actions.id, let found = await actions.foundAt {
+                    memo["typeSafe.action"] = action
+                    memo["typeSafe.foundAt"] = ParityUsage.timestamp(found)
+                }
+                if provider == .openCodeGo, let org = await workspace.workspaceID,
+                   let cookie = source == .browserSession ? key : console {
+                    let id = SHA256.hash(data: Data(cookie.utf8)).map { String(format: "%02x", $0) }.joined()
+                    memo["openCodeGo.workspace.\(id)"] = org
+                }
+                if provider == .claudeCode {
+                    if let entry = await plan.snapshot(for: account) {
+                        memo["claudeCode.\(id).plan"] = entry.name
+                        memo["claudeCode.\(id).checked"] = ParityUsage.timestamp(entry.checked)
+                    }
+                    if let entry = await desktop.snapshot {
+                        memo["claudeCode.desktop.organization"] = entry.organization
+                        memo["claudeCode.desktop.plan"] = entry.plan
+                        memo["claudeCode.desktop.at"] = ParityUsage.timestamp(entry.at)
+                    }
+                }
                 let result: ParityObject = ["usage": ParityUsage.encode(usage), "requests": requests,
-                                             "processes": [], "memo": memo]
+                                             "processes": try processes.finish(last: index == steps.count - 1), "memo": memo]
                 let masked = ParityData.masked(String(decoding: try ParityData.json(result), as: UTF8.self))
                 let expected = try JSONSerialization.jsonObject(with: Data(masked.utf8))
                 if !export {
@@ -171,31 +203,64 @@ import Testing
         }
     }
 
-    private func placeholder(_ input: Any?, allowed: [String]) throws -> String? {
+    private func placeholder(_ input: Any?, allowed: [String], cookie: Bool = false) throws -> String? {
         if input == nil || input is NSNull { return nil }
-        guard let value = input as? String, allowed.contains(value) else { throw ParityFailure.input }
+        guard let value = input as? String, allowed.contains(value) || (cookie && value.wholeMatch(
+            of: #/[A-Za-z0-9_.-]+=<<(?:COOKIE|TOKEN|SESSION|USER|TEAM|ORG|KEY)>>(?:; ?[A-Za-z0-9_.-]+=<<(?:COOKIE|TOKEN|SESSION|USER|TEAM|ORG|KEY)>>)*/#
+        ) != nil) else { throw ParityFailure.input }
         return ParityData.expand(value)
     }
 
-    /// Only call credential-explicit routes. Never dispatch via the app's stores,
-    /// a browser, a local program, or the automatic fallback to one of them.
+    /// Require the offline transports before dispatching any local route.
     private func read(_ c: ProfileContext, account: AccountKey, accepted: MoonshotUsageService.Accepted,
-                      site: String?, currency: String?) async throws -> ProviderUsage {
+                      site: String?, currency: String?, console: String?, parts: Bool) async throws -> ProviderUsage {
+        guard ProviderInputs.current.processes != nil, let session = ProviderInputs.current.session else {
+            throw ParityFailure.input
+        }
         let key = c.credential
+        let login = AccountCredentials(accessToken: key ?? "", refreshToken: key ?? "",
+                                       expiresAt: ProviderInputs.current.now().addingTimeInterval(3600),
+                                       accountID: nil, idToken: key)
         switch c.provider {
+        case .claudeCode:
+            if !account.isPrimary { return await ClaudeCodeUsageService().fetch(account: account, token: key ?? "") }
+            return await ClaudeCodeUsageService().fetch(source: c.source)
+        case .codex:
+            let service = CodexUsageService(server: CodexAppServer())
+            if !account.isPrimary { return await service.fetch(account: account, credentials: login) }
+            return await service.fetch(source: c.source)
+        case .kiro: return await KiroUsageService().fetch()
+        case .antigravity: return await AntigravityUsageService().fetch(source: c.source)
+        case .cursor: return await CursorUsageService().fetch(login: key.map(CursorAppLogin.Load.token) ?? .absent)
+        case .grok:
+            if !account.isPrimary { return await GrokUsageService().fetch(account: account, token: key ?? "") }
+            return await GrokUsageService().fetch()
+        case .jetBrainsAI:
+            return await JetBrainsAIUsageService.fetch(c, storedLogin: { key == nil ? .none : .login(login) },
+                online: { await JetBrainsAIOnlineQuota.usage(login: $0, context: $1, keep: { _ in }) })
+        case .workBuddy:
+            return await WorkBuddyUsageService.fetch(c, session: session, userAgents: { _ in [] },
+                                                     desktop: { .failure(.notRunning) }, enterprise: { false })
+        case .qoder:
+            guard let selected = QoderSite(rawValue: site ?? "international") else { throw ParityFailure.input }
+            return await QoderUsageService(cookie: key, site: selected, showsParts: parts).fetch()
+        case .ollamaCloud: return await OllamaCloudUsageService(cookie: key).fetch()
+        case .stepFun:
+            guard let selected = StepFunSite(rawValue: site ?? "china") else { throw ParityFailure.input }
+            return await StepFunUsageService(cookie: key, site: selected).fetch()
+        case .xiaomiMiMo: return await XiaomiMiMoUsageService(cookie: key).fetch()
         case .moonshot: return await MoonshotUsageService.fetch(c, accepted: accepted)
         case .devin:
-            guard c.source == .endpoint else { throw ParityFailure.unsupportedRoute }
             return await DevinUsageService(enteredKey: key, searchesBrowser: false).fetch(source: c.source)
         case .volcengine:
-            guard c.source == .endpoint else { throw ParityFailure.unsupportedRoute }
             return await VolcengineUsageService(enteredKey: key).fetch(source: c.source)
         case .commandCode, .openCodeGo, .glmCoding, .deepSeek:
-            guard c.source == .apiKey else { throw ParityFailure.unsupportedRoute }
+            let entered = c.source == .browserSession ? nil : key
+            let fallback = c.source == .browserSession ? key : console
             switch c.provider {
             case .commandCode: return await CommandCodeUsageService(enteredKey: key).fetch(source: c.source)
-            case .openCodeGo: return await OpenCodeGoUsageService(enteredKey: key).fetch(source: c.source)
-            case .deepSeek: return await DeepSeekUsageService(enteredKey: key, currency: currency).fetch(source: c.source)
+            case .openCodeGo: return await OpenCodeGoUsageService(enteredKey: entered, consoleCookie: fallback).fetch(source: c.source)
+            case .deepSeek: return await DeepSeekUsageService(enteredKey: entered, currency: currency, consoleToken: fallback).fetch(source: c.source)
             default: return await ZaiUsageService(provider: c.provider, enteredKey: key).fetch(source: c.source)
             }
         case .zai: return await ZaiUsageService(provider: c.provider, enteredKey: key).fetch(source: c.source)
@@ -208,16 +273,17 @@ import Testing
         case .copilot: return await CopilotUsageService(token: key).fetch()
         case .v2ex: return await V2EXUsageService(enteredKey: key).fetch()
         case .grokBot: return await GrokBotUsageService().fetch(account: account, token: key ?? "")
-        case .huggingFace, .codebuff, .kiloCode:
-            guard c.source == .apiKey else { throw ParityFailure.unsupportedRoute }
-            fallthrough
-        case .liteLLM, .atlasCloud, .hyper, .meshy, .poe, .clawRouter, .clinePass, .tripo, .vercelAIGateway,
+        case .huggingFace, .codebuff, .kiloCode, .gemini, .alibabaTokenPlan, .dimAgent, .nousPortal,
+             .abacus, .augment, .zed, .helmcode, .longCat, .manus, .mistral, .notionAI, .openDesign,
+             .perplexity, .qwenCloud, .raycastAI, .replicate, .sakana, .siliconFlowChina, .t3Chat,
+             .typeSafe, .zoomMate, .windsurf,
+             .liteLLM, .atlasCloud, .hyper, .meshy, .poe, .clawRouter, .clinePass, .tripo, .vercelAIGateway,
              .xKiro, .deepInfra, .elevenLabs, .xaiAPI, .v0, .openAIPlatform, .venice, .siliconFlow, .devPass,
              .bifrost, .llmProxy, .alibabaCodingPlan, .factory, .aixy, .zenMux, .amp, .chutes, .gitKraken,
              .ibmBob, .neuralwatt, .synthetic, .trustedRouter, .warp:
             guard let profile = c.provider.profile else { throw ParityFailure.unsupportedRoute }
             return await profile.fetch(c)
-        default: throw ParityFailure.unsupportedRoute
+        case .pulseExtension: throw ParityFailure.unsupportedRoute
         }
     }
 }

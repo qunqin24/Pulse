@@ -47,7 +47,8 @@ extension AntigravityUsageService {
     static func locateCLI(home: String = ProviderInputs.current.home(),
                           geminiApp: URL? = installedGeminiApp(),
                           isExecutable: (String) -> Bool = FileManager.default.isExecutableFile(atPath:)) -> URL? {
-        CommandLocator.locate("agy") ?? geminiAppCLI(home: home, app: geminiApp, isExecutable: isExecutable)
+        if let processes = ProviderInputs.current.processes { return processes.find("agy") }
+        return CommandLocator.locate("agy") ?? geminiAppCLI(home: home, app: geminiApp, isExecutable: isExecutable)
     }
 
     /// `~/.gemini/bin/agy` first: Gemini.app's updater keeps it current, but
@@ -63,11 +64,12 @@ extension AntigravityUsageService {
 
     /// Launch Services finds it by bundle id (checked on Gemini.app 1.147).
     static func installedGeminiApp() -> URL? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.GeminiMacOS")
+        if ProviderInputs.current.processes != nil { return nil }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.GeminiMacOS")
     }
 
     /// - Parameter offline: whether macOS reports no route out at all.
-    static func askCLI(_ binary: URL, offline: Bool = NetworkPath.isOffline) async -> CLIAnswer {
+    static func askCLI(_ binary: URL, offline: Bool = ProviderInputs.current.processes == nil && NetworkPath.isOffline) async -> CLIAnswer {
         // **Not without a network** (#134): `agy` takes a failed token renewal
         // for a missing login and starts signing in, so a Mac woken before
         // Wi-Fi rejoined got Google's page on every refresh. The reading
@@ -75,7 +77,8 @@ extension AntigravityUsageService {
         guard !offline else { return .failed(.unreachable) }
 
         let environment = cliEnvironment(
-            binary: binary, inherited: BoundedProcess.inheritedEnvironment, openerFolder: browserlessOpener())
+            binary: binary, inherited: BoundedProcess.inheritedEnvironment,
+            openerFolder: ProviderInputs.current.processes == nil ? browserlessOpener() : nil)
 
         switch await BoundedProcess.run(
             binary, ["--version"],

@@ -58,7 +58,7 @@
 
 ### 字段说明
 
-第 0 阶段实际输入以 `core/parity/scenarios/` 的示范文件为准。`<<ADDRESS>>` 展开为测试网关（含 `/v1`），`<<BARE_ADDRESS>>` 为无协议的同一地址，`<<HTTP_ADDRESS>>` 为公网明文地址。`<<EMPTY>>` 和 `<<BLANK>>` 分别测试空串和空格，未填写用 `null`。回复里的用户、团队和不相干的标识用 `<<USER>>`、`<<TEAM>>`、`<<OTHER>>`。离线模拟连接失败写 `"response": {"error": "unreachable"}`。非空家目录只允许写入测试临时目录内的相对内容。第 1 阶段不运行本机程序，Swift 导出器拒绝非空进程列表；C 类服务商需要的进程回放，由负责人在第 2 步分发前加进导出器。
+第 0 阶段实际输入以 `core/parity/scenarios/` 的示范文件为准。`<<ADDRESS>>` 展开为测试网关（含 `/v1`），`<<BARE_ADDRESS>>` 为无协议的同一地址，`<<HTTP_ADDRESS>>` 为公网明文地址。`<<EMPTY>>` 和 `<<BLANK>>` 分别测试空串和空格，未填写用 `null`。回复里的用户、团队和不相干的标识用 `<<USER>>`、`<<TEAM>>`、`<<OTHER>>`。离线模拟连接失败写 `"response": {"error": "unreachable"}`。非空家目录只允许写入测试临时目录内的相对内容。
 
 - **`swiftTests`**：这个场景对应的 Swift 测试，写成 `测试结构体名.函数名`。审查时用它核对覆盖范围。
 - **`input`**：读取开始前的全部条件。
@@ -87,6 +87,25 @@ C 类服务商会读其他工具的文件、启动其他工具的命令行。文
 ```
 
 `Processes` 的测试实现按命令名和参数匹配，返回预设的输出，并记录实际启动了什么。实际启动的命令也是比较内容之一。
+
+第 2 步把所有调用按顺序放在一个 `input.processes` 数组里。只写命令名，例如 `security`、`dim`、`bl`、`arkcli`、`agy`、`ps`、`lsof`、`kiro-cli`、`codex`。`find` 只在剩余脚本里查找；查不到即视为未安装。固定路径的 `ps`、`lsof` 要明确给出调用。没有标准输入就省略 `stdin`。失败可用 `"error":"timedOut"` 或 `"error":"failed"` 代替 `exitCode`。RPC 以一次子进程为单位，`stdin.text` 是逐行按键排序、无多余空格、斜杠不转义的 JSON，每行末尾包括最后一行都带 `\n`，`stdout.text` 也要带行尾。Codex 和 Kiro 的服务商场景每步使用新客户端，持续连接的状态另用单元测试覆盖。两个回放器都不启动本机程序。
+
+Cookie 可以写 `token_v2=<<COOKIE>>; session=<<TOKEN>>` 这样的模板，值只接受 `COOKIE`、`TOKEN`、`SESSION`、`USER`、`TEAM`、`ORG`、`KEY` 占位符。Cursor 的合成登录用 `<<SESSION>>`，Windsurf 的合成存储用 `<<WINDSURF>>`。固定为 `browserSession` 时把会话放进 `credential`；OpenCode Go 和 DeepSeek 的 `automatic` 可同时在 `credential` 传密钥、在 `settings.console` 传备用会话。Qoder 用 `settings.showsParts`。Claude 主账号用虚拟家目录里的文件或脚本中的 `security`，桌面路线用显式合成 Cookie；自动模式没有桌面授权。WorkBuddy 的桌面连接默认模拟应用未运行。禁止访问真实浏览器、桌面进程和钥匙串。二进制样例可用 `{"base64":"…"}`，仍只允许合成数据。
+
+多步场景的 `memo` 以导出值为准。`typeSafe.action` 和 `typeSafe.foundAt` 保存动作和发现时间；`openCodeGo.workspace.<Cookie 的 SHA256 小写十六进制>` 保存工作区标识；`claudeCode.<账号 id>.plan`、`.checked` 保存套餐与查询时间，`claudeCode.desktop.organization`、`.plan`、`.at` 保存桌面会话选择。时间用带三位毫秒的 UTC 字符串，没有值的键省略。DeepSeek 的离线回放不从浏览器续期。
+
+## 引擎和读取器的样例
+
+每包只写 `core/parity/samples/<包名>/*.json`。同一组 `ParityExport` 命令导出和核对。文件顶层写 `swiftTests`（字符串数组）和 `input`，由导出器添加 `expected`。`input.now` 必填，格式同上。每个样例使用全新的临时目录。
+
+| `input.kind` | 输入和结果 |
+|---|---|
+| `records` | `client` 用 `AgentRecordReaders` 的标识；`roots` 是相对路径数组，`files` 是相对路径到文件内容的映射，例如 `{"logs/a.jsonl":{"text":"…"}}`。路径相对 `/home/user`，文件修改时间是 `now`。对比 `records` 全部字段、`readsOwnLog` 和 `noteCount`。 |
+| `cache`、`history`、`report` | `account` 是账号 id，`disk` 可用 `{"json":…}` 或 `{"text":"…"}` 提供旧文件、损坏文件或 Rust 写出的文件；`report` 可用 `{"json":{"schemaVersion":1,"limits":[{"label":"sample","usedPercent":25}]}}` 提供一次合成读数。分别导出缓存文件与读数、历史文件、`UsageReport.encode` 的结果。输出包可传 `labels`、`pinnedWindows`。 |
+| `ledger` | `disk.json` 是 Swift `FileCache`，或指定 `binary:true`、用 `disk.base64` 提供待解码的二进制文件。导出是否有效和经 Swift 编解码的 `json`；对只有单条记录、无需字典排序的样例，`exportBinary:true` 也导出 Swift 写出的 `base64`。 |
+| `extension` | `account` 用 `extension#sample`，`report` 为合成程序输出；调用 `ExtensionReport.reading`，不运行程序。 |
+
+读取器的 `records` 样例由 `cargo test` 自动比对。引擎包在自己模块的单元测试中用 `include_str!("../../../parity/samples/engine-01/文件名.json")`（按包改目录）读入样例，比较 Swift 输出；反向测试把 Rust 写出的内容放到另一份样例的 `input.disk`，再由 Swift 导出，并在 Rust 测试里核对写出的内容与这份输入一致。其他纯函数按 Swift 测试的原值写单元测试。
 
 ## 期望结果怎么生成
 

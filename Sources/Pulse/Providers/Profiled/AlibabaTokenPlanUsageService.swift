@@ -73,6 +73,7 @@ enum AlibabaTokenPlanUsageService {
     /// A GUI app inherits almost no `PATH`, so the usual install locations are
     /// checked by hand, as `VolcengineUsageService.locateArkcli` does.
     static func locateCLI() -> URL? {
+        if let processes = ProviderInputs.current.processes { return processes.find("bl") }
         let home = ProviderInputs.current.home()
         var candidates: [String] = []
         if let path = ProcessInfo.processInfo.environment["PATH"] {

@@ -295,3 +295,35 @@ impl Notifications {
         locked(&self.0).clone()
     }
 }
+
+#[derive(Default)]
+pub struct MemoryStorage(Mutex<BTreeMap<String, Vec<u8>>>);
+impl Storage for MemoryStorage {
+    fn load(&self, name: &str) -> Option<Vec<u8>> {
+        locked(&self.0).get(name).cloned()
+    }
+    fn save(&self, name: &str, bytes: Option<Vec<u8>>) -> bool {
+        update(&self.0, name, bytes);
+        true
+    }
+}
+
+pub fn offline(home: PathBuf, now: Instant) -> Env {
+    Env {
+        os_version: "15.4.1".into(),
+        app_version: "0".into(),
+        paths: Arc::new(FixedPaths {
+            data: home.join(".pulse"),
+            home,
+            configs: Default::default(),
+        }),
+        clock: Arc::new(FixedClock::new(now)),
+        http: Arc::new(ReplayHttp::default()),
+        files: Arc::new(MemoryFiles::default()),
+        processes: Arc::new(ReplayProcesses::default()),
+        memo: Arc::new(MemoryMemo::default()),
+        secrets: Arc::new(MemoryStore::default()),
+        notifier: Arc::new(Notifications::default()),
+        storage: Arc::new(MemoryStorage::default()),
+    }
+}

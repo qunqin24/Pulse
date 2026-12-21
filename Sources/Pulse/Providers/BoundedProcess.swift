@@ -53,7 +53,8 @@ enum BoundedProcess {
 
     /// What a helper inherits: the proxy the user chose, over Pulse's own.
     static var inheritedEnvironment: [String: String] {
-        NetworkSession.subprocessEnvironment() ?? ProcessInfo.processInfo.environment
+        if ProviderInputs.current.processes != nil { return [:] }
+        return NetworkSession.subprocessEnvironment() ?? ProcessInfo.processInfo.environment
     }
 
     enum Failure: Error, Equatable {
@@ -74,7 +75,11 @@ enum BoundedProcess {
         outputCeiling: Int,
         mayStart: @escaping @Sendable () -> Bool = { true }
     ) async -> Result<Data, Failure> {
-        await withCheckedContinuation { continuation in
+        if let processes = ProviderInputs.current.processes {
+            guard mayStart() else { return .failure(.couldNotStart) }
+            return processes.run(binary.lastPathComponent, arguments, ceiling: outputCeiling)
+        }
+        return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 continuation.resume(returning: blocking(
                     binary, arguments,

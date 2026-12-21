@@ -131,7 +131,7 @@ struct OpenCodeGoUsageService: Sendable {
 
     static func fetchConsole(cookie: String) async -> ProviderUsage {
         let org: String
-        switch await OpenCodeConsoleWorkspace.shared.resolve(cookie: cookie) {
+        switch await ProviderInputs.current.workspace.resolve(cookie: cookie) {
         case .workspace(let workspace): org = workspace.id
         case .signedOut: return .unavailable(.openCodeGo, reason: .sessionExpired)
         case .failed: return .unavailable(.openCodeGo, reason: .serverError)

@@ -27,9 +27,9 @@ struct CursorUsageService: Sendable {
     private static let periodUsageEndpoint =
         URL(string: "https://cursor.com/api/dashboard/get-current-period-usage")!
 
-    func fetch() async -> ProviderUsage {
+    func fetch(login: CursorAppLogin.Load? = nil) async -> ProviderUsage {
         let session: CursorAppLogin.Session
-        switch CursorAppLogin.load() {
+        switch login ?? CursorAppLogin.load() {
         case .token(let token):
             // A stored but spent token is a stale login, not an absent one.
             guard let built = CursorAppLogin.session(from: token) else {

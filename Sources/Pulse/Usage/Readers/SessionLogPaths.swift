@@ -14,6 +14,7 @@ import Foundation
 /// (`PI_CODING_AGENT_DIR` is read by both Pi and omp, so neither uses it here —
 /// watching it twice would double-count one tree).
 enum SessionLogPaths {
+    @TaskLocal static var replayHome: URL?
     static func inputs(client: String, home: URL, environment: [String: String]) -> [URL] {
         switch client {
         case "pi":
@@ -57,8 +58,14 @@ enum SessionLogPaths {
     /// `<cwd>/.omo/senpi-task/children` for every working directory a session
     /// header in `roots` recorded.
     static func senpiChildren(in roots: [URL]) -> [URL] {
-        PiTranscript.cwdValues(in: roots).map {
-            URL(fileURLWithPath: $0).appending(path: ".omo/senpi-task/children")
+        PiTranscript.cwdValues(in: roots).compactMap { cwd in
+            if let home = replayHome {
+                guard cwd == "/home/user" || cwd.hasPrefix("/home/user/"),
+                      !cwd.split(separator: "/").contains(".."), !cwd.contains("\0") else { return nil }
+                let directory = home.appending(path: String(cwd.dropFirst("/home/user/".count)))
+                return directory.appending(path: ".omo/senpi-task/children")
+            }
+            return URL(fileURLWithPath: cwd).appending(path: ".omo/senpi-task/children")
         }
     }
 

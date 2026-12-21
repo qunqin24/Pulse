@@ -60,6 +60,12 @@ enum ClaudeDesktopSession {
     }
 
     static func usage(for account: AccountKey) async -> ProviderUsage {
+        if ProviderInputs.current.processes != nil {
+            guard let cookie = ProviderInputs.current.desktopCookie, !cookie.isEmpty else {
+                return .unavailable(account, reason: .claudeDesktopNotSignedIn)
+            }
+            return await usage(for: account, cookie: cookie, active: nil)
+        }
         guard let store = cookieStore() else {
             return .unavailable(account, reason: .claudeDesktopNotSignedIn)
         }
@@ -77,7 +83,10 @@ enum ClaudeDesktopSession {
             return .unavailable(account, reason: .claudeDesktopNotSignedIn)
         }
         let active = activeOrganization(from: cookies)
+        return await usage(for: account, cookie: cookie, active: active)
+    }
 
+    private static func usage(for account: AccountKey, cookie: String, active: String?) async -> ProviderUsage {
         // The second attempt only covers a stale cached organisation.
         for attempt in 0...1 {
             let identity: Identity
@@ -120,7 +129,7 @@ enum ClaudeDesktopSession {
     static func attemptIfAlreadyPermitted(
         for account: AccountKey
     ) async -> (usage: ProviderUsage, compatible: Bool)? {
-        guard wasPermitted, isAvailable else { return nil }
+        guard ProviderInputs.current.processes == nil, wasPermitted, isAvailable else { return nil }
 
         let usage = await self.usage(for: account)
         // Only a real reading interrupts the chain; a dated something from the
@@ -240,12 +249,13 @@ enum ClaudeDesktopSession {
         // alone: a six-hour cache kept reporting the old organisation's limits
         // under the new one's name after a switch. The clock is only for a
         // changed plan.
-        if !ignoringCache, let known = await Known.shared.cached(for: active) { return .success(known) }
-        await Known.shared.forget()
+        let cache = ProviderInputs.current.desktopSession
+        if !ignoringCache, let known = await cache.cached(for: active) { return .success(known) }
+        await cache.forget()
 
         switch await bootstrap(cookie: cookie, preferring: active) {
         case .success(let identity):
-            await Known.shared.remember(identity, seenActive: active)
+            await cache.remember(identity, seenActive: active)
             return .success(identity)
         case .failure(let reason):
             return .failure(reason)
@@ -369,11 +379,15 @@ enum ClaudeDesktopSession {
 
     /// Organisation and plan change rarely while refresh runs every few
     /// minutes; without this every pass would cost two requests.
-    private actor Known {
+    actor Known {
         static let shared = Known()
 
         private static let freshFor: TimeInterval = 6 * 3600
         private var stored: (identity: Identity, active: String?, at: Date)?
+
+        var snapshot: (organization: String, plan: String?, at: Date)? {
+            stored.map { ($0.identity.organization, $0.identity.plan, $0.at) }
+        }
 
         /// What the cookie says now; an entry under a different answer is about
         /// something else, not stale.

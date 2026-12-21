@@ -1,4 +1,6 @@
 //! Offline differential tests. Report structure and position, never payloads.
+#[cfg(test)]
+mod samples;
 mod scenario;
 use pulse_model::AccountKey;
 use pulse_platform::{replay::*, *};
@@ -38,7 +40,14 @@ fn usage(a: &Value, b: &Value, path: &str) -> Check<()> {
 
 async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
     let p = registry::lookup(s.provider).ok_or("unregistered provider")?;
-    let input = s.input;
+    let mut input = s.input;
+    if let Some(v) = input.settings.get_mut("console") {
+        let raw = v.as_str().ok_or("console")?;
+        if !valid_cookie(raw) && !matches!(raw, "<<COOKIE>>" | "<<TOKEN>>") {
+            return Err("console".into());
+        }
+        *v = Value::String(expand(raw));
+    }
     let account: AccountKey = input.account.parse().map_err(|_| "account")?;
     if account.provider != s.provider
         || s.steps.is_empty()
@@ -61,11 +70,6 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
     let clock = Arc::new(FixedClock::new(input.now));
     let memo = Arc::new(MemoryMemo::default());
     let files = Arc::new(input.files(fixtures)?);
-    let paths = Arc::new(FixedPaths {
-        home: input.home.clone(),
-        data: input.home.join(".pulse"),
-        configs: Default::default(),
-    });
     let processes = Arc::new(ReplayProcesses::new(
         input
             .processes
@@ -74,6 +78,13 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
             .collect::<Check<_>>()?,
     ));
     let mut commands = vec![];
+    let mut env = Env {
+        clock: clock.clone(),
+        memo: memo.clone(),
+        files,
+        processes: processes.clone(),
+        ..offline(input.home.clone(), input.now)
+    };
     let count = s.steps.len();
     for (i, step) in s.steps.into_iter().enumerate() {
         let prefix = format!("step {}", i + 1);
@@ -86,16 +97,7 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
                 .map(|e| e.exchange(fixtures))
                 .collect::<Check<_>>()?,
         ));
-        let env = Env {
-            os_version: "15.4.1".into(),
-            app_version: "0".into(),
-            http: http.clone(),
-            clock: clock.clone(),
-            memo: memo.clone(),
-            files: files.clone(),
-            paths: paths.clone(),
-            processes: processes.clone(),
-        };
+        env.http = http.clone();
         let ctx = FetchContext {
             account: account.clone(),
             credential: input.credential()?,
@@ -122,6 +124,9 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
         }
         if !processes.matches_so_far(&commands) {
             return Err(format!("{prefix}: processes"));
+        }
+        for value in expected.memo.values_mut() {
+            *value = expand(value);
         }
         if memo.snapshot() != expected.memo {
             return Err(format!("{prefix}: memo"));

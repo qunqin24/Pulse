@@ -1,0 +1,65 @@
+pub use pulse_engine::{AgentUsageRecord, TokenTally};
+use pulse_platform::Env;
+use std::{collections::BTreeMap, path::PathBuf};
+pub mod paths;
+pub mod pi;
+pub mod readers;
+pub mod support;
+pub type Environment = BTreeMap<String, String>;
+pub type Inputs = fn(&Env, &str, &Environment) -> Vec<PathBuf>;
+pub type Records = fn(&Env, &str, &[PathBuf]) -> Read;
+pub struct Reader {
+    pub clients: &'static [&'static str],
+    /// None for roots resolved by `paths::inputs`.
+    pub inputs: Option<Inputs>,
+    pub read: Records,
+}
+#[derive(Default)]
+pub struct Read {
+    pub records: Vec<AgentUsageRecord>,
+    pub notes: Vec<&'static str>,
+    pub reads_own_log: bool,
+}
+impl From<Vec<AgentUsageRecord>> for Read {
+    fn from(records: Vec<AgentUsageRecord>) -> Self {
+        Self {
+            records,
+            ..Default::default()
+        }
+    }
+}
+pub fn inputs(env: &Env, client: &str, vars: &Environment) -> Vec<PathBuf> {
+    let mut roots = paths::inputs(env, client, vars);
+    for r in readers::ALL.iter().filter(|r| r.clients.contains(&client)) {
+        if let Some(f) = r.inputs {
+            roots.extend(f(env, client, vars));
+        }
+    }
+    roots
+}
+pub fn read(env: &Env, client: &str, roots: &[PathBuf]) -> Read {
+    let mut result = Read::default();
+    let readers = || readers::ALL.iter().filter(|r| r.clients.contains(&client));
+    if client == "mcode" {
+        let (native, captures): (Vec<_>, Vec<_>) = roots
+            .iter()
+            .cloned()
+            .partition(|p| p.ends_with(".minimax/v2/sessions"));
+        for (id, paths) in [("mcode-native", native), ("mcode", captures)] {
+            if let Some(r) = readers::ALL.iter().find(|r| r.clients.contains(&id)) {
+                let mut part = (r.read)(env, client, &paths);
+                if !part.records.is_empty() {
+                    part.reads_own_log = id == "mcode-native";
+                    return part;
+                }
+            }
+        }
+        return result;
+    }
+    for r in readers() {
+        let part = (r.read)(env, client, roots);
+        result.records.extend(part.records);
+        result.notes.extend(part.notes);
+    }
+    result
+}

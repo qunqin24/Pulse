@@ -295,6 +295,7 @@ actor OpenCodeConsoleWorkspace {
     static let shared = OpenCodeConsoleWorkspace()
 
     private var cached: (cookie: String, workspace: OpenCodeConsole.Workspace)?
+    var workspaceID: String? { cached?.workspace.id }
 
     func resolve(cookie: String) async -> OpenCodeConsole.Resolved {
         if let cached, cached.cookie == cookie { return .workspace(cached.workspace) }

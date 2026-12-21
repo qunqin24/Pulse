@@ -274,6 +274,11 @@ struct AntigravityUsageService: Sendable {
     }
 
     private static func run(_ path: String, _ arguments: [String]) -> String? {
+        if let processes = ProviderInputs.current.processes {
+            guard case .success(let data) = processes.run(URL(fileURLWithPath: path).lastPathComponent,
+                                                          arguments, ceiling: .max) else { return nil }
+            return String(data: data, encoding: .utf8)
+        }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
