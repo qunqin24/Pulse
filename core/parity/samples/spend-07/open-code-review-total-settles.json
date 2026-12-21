@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "OpenCodeReviewReaderTests.totalSettlesTheCacheRelation"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "opencodereview",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".opencodereview/sessions"
+    ],
+    "files": {
+      ".opencodereview/sessions/repo-1/session-a.jsonl": {
+        "text": "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789380000000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"cache_write_tokens\":5,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":155}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789383600000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":130}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789387200000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":3,\"prompt_tokens\":7}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789390800000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100}}\n"
+      }
+    }
+  }
+}

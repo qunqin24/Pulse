@@ -1,0 +1,21 @@
+{
+  "swiftTests": [
+    "OpenCodeReviewReaderTests.identityIsNotValueEquality"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "opencodereview",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".opencodereview/sessions"
+    ],
+    "files": {
+      ".opencodereview/sessions/repo-a/s1.jsonl": {
+        "text": "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110},\"uuid\":\"u1\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110},\"uuid\":\"u2\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110}}\n"
+      },
+      ".opencodereview/sessions/repo-b/s1.jsonl": {
+        "text": "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110},\"uuid\":\"u1\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110},\"uuid\":\"u2\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110}}\n"
+      }
+    }
+  }
+}

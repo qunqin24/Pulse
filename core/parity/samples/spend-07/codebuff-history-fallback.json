@@ -1,0 +1,45 @@
+{
+  "swiftTests": [
+    "StructuredLogReadersTests.codebuffHistoryFallback"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "codebuff",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".config/manicode"
+    ],
+    "files": {
+      ".config/manicode/projects/p/chats/2024-05-06T07-08-09Z/chat-messages.json": {
+        "json": [
+          {
+            "id": "m2",
+            "variant": "ai",
+            "timestamp": 0,
+            "metadata": {
+              "runState": {
+                "sessionState": {
+                  "mainAgentState": {
+                    "messageHistory": [
+                      {
+                        "providerOptions": {
+                          "codebuff": {
+                            "model": "gpt-x",
+                            "usage": {
+                              "prompt_tokens": 11,
+                              "completion_tokens": 4
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

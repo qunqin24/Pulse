@@ -1,0 +1,18 @@
+{
+  "swiftTests": [
+    "OpenCodeReviewReaderTests.sameFileEqualNoIDLinesCountTwice"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "opencodereview",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".opencodereview/sessions"
+    ],
+    "files": {
+      ".opencodereview/sessions/repo-1/s1.jsonl": {
+        "text": "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":1,\"prompt_tokens\":5}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":1,\"prompt_tokens\":5}}\n"
+      }
+    }
+  }
+}

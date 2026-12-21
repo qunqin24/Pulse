@@ -1,0 +1,31 @@
+{
+  "swiftTests": [
+    "StructuredLogReadersTests.freebuff"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "freebuff",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".config/manicode"
+    ],
+    "files": {
+      ".config/manicode/projects/p/chats/2024-03-04T05-06-07Z/chat-messages.json": {
+        "json": [
+          {
+            "role": "assistant",
+            "metadata": {
+              "runState": {
+                "sessionState": {
+                  "mainAgentState": {
+                    "agentType": "base2-free-lite"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

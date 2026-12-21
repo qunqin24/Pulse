@@ -1,0 +1,27 @@
+{
+  "swiftTests": [
+    "CommandCodeReaderTests.legacyFlat"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "commandcode",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".commandcode/projects",
+      ".commandcode/config.json"
+    ],
+    "files": {
+      ".commandcode/config.json": {
+        "json": {
+          "model": "openai/gpt-5"
+        }
+      },
+      ".commandcode/projects/slug/s.checkpoints.jsonl": {
+        "text": "{\"id\":\"x\",\"message\":{\"role\":\"assistant\"},\"parentId\":null,\"timestamp\":\"2026-01-02T03:00:00Z\",\"type\":\"message\",\"usage\":{\"cacheReadTokens\":0,\"cacheWriteTokens\":0,\"inputTokens\":1,\"outputTokens\":1}}\n"
+      },
+      ".commandcode/projects/slug/legacy.jsonl": {
+        "text": "{\"content\":\"x\",\"model\":\"gpt-5\",\"role\":\"assistant\",\"sessionId\":\"legacy-1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"usage\":{\"cacheReadTokens\":2,\"cacheWriteTokens\":1,\"inputTokens\":7,\"outputTokens\":3}}\n{\"content\":\"some reply that is quite long\",\"model\":\"gpt-5\",\"role\":\"assistant\",\"sessionId\":\"legacy-1\",\"timestamp\":\"2026-01-02T03:06:00Z\"}\n{\"content\":\"y\",\"role\":\"assistant\",\"sessionId\":\"legacy-2\",\"timestamp\":\"2026-01-02T03:07:00Z\",\"usage\":{\"cacheReadTokens\":0,\"cacheWriteTokens\":0,\"inputTokens\":4,\"outputTokens\":1}}\n"
+      }
+    }
+  }
+}

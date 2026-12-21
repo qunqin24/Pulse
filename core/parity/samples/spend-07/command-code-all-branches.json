@@ -1,0 +1,19 @@
+{
+  "swiftTests": [
+    "CommandCodeReaderTests.allBranches"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "commandcode",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".commandcode/projects",
+      ".commandcode/config.json"
+    ],
+    "files": {
+      ".commandcode/projects/slug/session.jsonl": {
+        "text": "{\"id\":\"sess-1\",\"type\":\"session\",\"version\":3}\n{\"id\":\"u1\",\"message\":{\"content\":\"hi\",\"role\":\"user\"},\"parentId\":null,\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\"}\n{\"id\":\"a1\",\"message\":{\"content\":\"x\",\"role\":\"assistant\"},\"model\":\"anthropic/claude-sonnet\",\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"cacheReadTokens\":30,\"cacheWriteTokens\":20,\"inputTokens\":100,\"outputTokens\":40}}\n{\"id\":\"orphan\",\"message\":{\"content\":\"rewound\",\"role\":\"assistant\"},\"model\":\"anthropic/claude-sonnet\",\"parentId\":\"zz\",\"timestamp\":\"2026-09-14T10:00:00Z\",\"type\":\"message\",\"usage\":{\"cacheReadTokens\":0,\"cacheWriteTokens\":0,\"inputTokens\":999,\"outputTokens\":999}}\n{\"id\":\"mc1\",\"model\":\"openai/gpt-5\",\"parentId\":\"a1\",\"timestamp\":\"2026-09-14T11:00:00Z\",\"type\":\"model_change\"}\n{\"id\":\"a2\",\"message\":{\"content\":\"y\",\"role\":\"assistant\"},\"parentId\":\"mc1\",\"timestamp\":\"2026-09-14T11:00:00Z\",\"type\":\"message\",\"usage\":{\"cacheReadTokens\":1,\"cacheWriteTokens\":0,\"inputTokens\":5,\"outputTokens\":6}}\n"
+      }
+    }
+  }
+}

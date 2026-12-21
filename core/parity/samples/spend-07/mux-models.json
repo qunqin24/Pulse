@@ -1,0 +1,51 @@
+{
+  "swiftTests": [
+    "StructuredLogReadersTests.mux"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "mux",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".mux/sessions"
+    ],
+    "files": {
+      ".mux/sessions/workspace-1/session-usage.json": {
+        "json": {
+          "version": 1,
+          "byModel": {
+            "anthropic:claude": {
+              "input": {
+                "tokens": 100
+              },
+              "cached": {
+                "tokens": 40
+              },
+              "cacheCreate": {
+                "tokens": 10
+              },
+              "output": {
+                "tokens": 50
+              },
+              "reasoning": {
+                "tokens": 7
+              }
+            },
+            "openai:gpt": {
+              "input": {
+                "tokens": 5
+              },
+              "output": {
+                "tokens": 6
+              }
+            }
+          },
+          "lastRequest": {
+            "model": "claude",
+            "timestamp": 1700000000000
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "swiftTests": [
+    "StructuredLogReadersTests.codebuff"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "codebuff",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".config/manicode"
+    ],
+    "files": {
+      ".config/manicode/projects/ring/chats/2024-01-02T03-04-05.000Z/chat-messages.json": {
+        "json": [
+          {
+            "id": "m1",
+            "role": "assistant",
+            "timestamp": "2024-01-02T03:04:06Z",
+            "metadata": {
+              "model": "claude-sonnet",
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20,
+                "cache_read_input_tokens": 30,
+                "promptTokensDetails": {
+                  "cachedTokens": 0
+                }
+              }
+            }
+          },
+          {
+            "id": "u1",
+            "role": "user",
+            "content": "hi"
+          }
+        ]
+      }
+    }
+  }
+}

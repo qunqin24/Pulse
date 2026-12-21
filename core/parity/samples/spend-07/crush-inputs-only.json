@@ -1,0 +1,25 @@
+{
+  "swiftTests": [
+    "DatabaseLogReadersTests.crushIsInputsOnly"
+  ],
+  "input": {
+    "kind": "records",
+    "client": "crush",
+    "now": "2026-12-20T08:00:00.000Z",
+    "roots": [
+      ".local/share/crush/projects.json"
+    ],
+    "files": {
+      ".local/share/crush/projects.json": {
+        "json": {
+          "projects": [
+            {
+              "path": "/home/user/work",
+              "data_dir": "data"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
