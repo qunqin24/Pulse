@@ -1,0 +1,71 @@
+{
+  "provider": "claudeCode",
+  "description": "端点网络失败时回退到状态行捕获，同时保留下端点失败诊断",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/.credentials.json": {
+        "json": {
+          "claudeAiOauth": {
+            "accessToken": "<<TOKEN>>",
+            "expiresAt": 1900000000000
+          }
+        }
+      },
+      "/home/user/.claude/pulse-usage.json": {
+        "json": {
+          "capturedAt": 1797753600.0,
+          "rate_limits": {
+            "five_hour": {
+              "used_percentage": 12.5,
+              "resets_at": 1797853600.0
+            },
+            "seven_day": {
+              "used_percentage": 45,
+              "resets_at": 1797953600.0
+            },
+            "spend_limit": {
+              "used_percentage": 7
+            }
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 503,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

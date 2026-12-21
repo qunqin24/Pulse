@@ -1,0 +1,125 @@
+{
+  "provider": "claudeCode",
+  "description": "附加账号只使用传入令牌走端点，不读取状态行；被拒绝后下一次仍可成功",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode#work",
+    "credential": "<<TOKEN>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 401,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "claude-usage-product-share.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/profile",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "account": {
+                  "uuid": "<<USER>>"
+                },
+                "organization": {
+                  "uuid": "<<ORG>>",
+                  "rate_limit_tier": "default_claude_max_20x"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "claude-usage-product-share.json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

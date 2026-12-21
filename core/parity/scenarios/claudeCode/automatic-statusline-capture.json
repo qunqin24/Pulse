@@ -1,0 +1,41 @@
+{
+  "provider": "claudeCode",
+  "description": "自动模式没有凭据时使用状态行捕获，并记录端点失败与状态行成功",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/pulse-usage.json": {
+        "json": {
+          "capturedAt": 1797753600.0,
+          "rate_limits": {
+            "five_hour": {
+              "used_percentage": 12.5,
+              "resets_at": 1797853600.0
+            },
+            "seven_day": {
+              "used_percentage": 45,
+              "resets_at": 1797953600.0
+            },
+            "spend_limit": {
+              "used_percentage": 7
+            }
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "provider": "claudeCode",
+  "description": "security 超时后回退到凭据文件继续读取",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/.credentials.json": {
+        "json": {
+          "claudeAiOauth": {
+            "accessToken": "<<TOKEN>>",
+            "expiresAt": 1900000000000
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic",
+    "processes": [
+      {
+        "command": "security",
+        "arguments": [
+          "find-generic-password",
+          "-s",
+          "Claude Code-credentials",
+          "-w"
+        ],
+        "error": "timedOut"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "limits": [
+                  {
+                    "kind": "session",
+                    "percent": 10
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/profile",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "organization": {
+                  "rate_limit_tier": "default_claude_max_5x"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

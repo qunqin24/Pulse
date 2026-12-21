@@ -1,0 +1,68 @@
+{
+  "provider": "claudeCode",
+  "description": "桌面引导连接失败重试两次后报告不可达",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "desktopApp"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/bootstrap",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "error": "unreachable"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/bootstrap",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "error": "unreachable"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/bootstrap",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "error": "unreachable"
+          }
+        }
+      ]
+    }
+  ]
+}

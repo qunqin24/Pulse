@@ -1,0 +1,30 @@
+{
+  "provider": "claudeCode",
+  "description": "固定为状态行路线且命令未安装：报告未连接",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/settings.json": {
+        "json": {
+          "statusLine": {
+            "command": "other"
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "tooling"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "provider": "claudeCode",
+  "description": "通过 security 命令读取钥匙串凭据并完成端点请求",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/.credentials.json": {
+        "json": {
+          "claudeAiOauth": {
+            "accessToken": "<<TOKEN>>",
+            "expiresAt": 1797753600000
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic",
+    "processes": [
+      {
+        "command": "security",
+        "arguments": [
+          "find-generic-password",
+          "-s",
+          "Claude Code-credentials",
+          "-w"
+        ],
+        "exitCode": 0,
+        "stdout": {
+          "text": "{\"claudeAiOauth\":{\"accessToken\":\"<<TOKEN>>\",\"expiresAt\":1900000000000}}"
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "fixture": "claude-usage-product-share.json"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/profile",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "organization": {
+                  "rate_limit_tier": "default_claude_max_5x"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

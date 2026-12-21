@@ -1,0 +1,181 @@
+{
+  "provider": "claudeCode",
+  "description": "桌面会话记住组织后，使用量请求的拒绝、限流、错误和不可读回复各自映射；无窗口回复仍是有效读数",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "desktopApp"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/bootstrap",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "account": {
+                  "uuid": "<<USER>>",
+                  "memberships": [
+                    {
+                      "organization": {
+                        "uuid": "<<ORG>>",
+                        "rate_limit_tier": "default_claude_max_5x"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "status": 401,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "status": 429,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "status": 500,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": "not json"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
+            "headers": {
+              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "Accept": "application/json",
+              "anthropic-client-platform": "web_claude_ai",
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

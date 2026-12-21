@@ -1,0 +1,30 @@
+{
+  "provider": "claudeCode",
+  "description": "固定为状态行路线且命令已安装但没有捕获：报告等待下一次响应",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/settings.json": {
+        "json": {
+          "statusLine": {
+            "command": "\"Pulse\" --statusline"
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "tooling"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

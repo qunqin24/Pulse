@@ -1,0 +1,22 @@
+{
+  "provider": "claudeCode",
+  "description": "自动模式即使带有显式 Cookie 也不会调用桌面路线，因为没有桌面授权",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

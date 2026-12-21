@@ -1,0 +1,31 @@
+{
+  "provider": "claudeCode",
+  "description": "保存的令牌恰好到期：不发请求，报告登录过期并回退状态行",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/.credentials.json": {
+        "json": {
+          "claudeAiOauth": {
+            "accessToken": "<<TOKEN>>",
+            "expiresAt": 1797753600000
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

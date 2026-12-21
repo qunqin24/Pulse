@@ -1,0 +1,42 @@
+{
+  "provider": "claudeCode",
+  "description": "重置时间已过或百分比超出 0 到 101 的状态行窗口被丢弃；全部丢弃后报告未连接",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/pulse-usage.json": {
+        "json": {
+          "capturedAt": 1797753600.0,
+          "rate_limits": {
+            "five_hour": {
+              "used_percentage": 12,
+              "resets_at": 1797753599.0
+            },
+            "seven_day": {
+              "used_percentage": 102,
+              "resets_at": 1797853600.0
+            },
+            "spend_limit": {
+              "used_percentage": 10,
+              "resets_at": 1797753600.0
+            }
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "tooling"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}

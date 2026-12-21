@@ -1,0 +1,175 @@
+{
+  "provider": "claudeCode",
+  "description": "限额数组里的分模型窗口、严重程度和锁定原因，以及旧版顶层字段回退和空结果",
+  "swiftTests": [
+    "ClaudeCodeSeverityTests.warningIsNotSpent",
+    "ClaudeCodeSeverityTests.unknownIsSpent",
+    "ClaudeCodeSeverityTests.lockedIsSpent"
+  ],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/.credentials.json": {
+        "json": {
+          "claudeAiOauth": {
+            "accessToken": "<<TOKEN>>",
+            "expiresAt": 1900000000000
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic"
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "limits": [
+                  {
+                    "kind": "weekly_scoped",
+                    "percent": 76,
+                    "severity": "warning",
+                    "scope": {
+                      "model": {
+                        "display_name": "Opus"
+                      }
+                    },
+                    "resets_at": "2026-12-25T12:00:00.500Z"
+                  },
+                  {
+                    "kind": "session",
+                    "percent": 12,
+                    "locked_reason": "weekly_limit",
+                    "resets_at": "2026-12-21T09:00:00Z"
+                  },
+                  {
+                    "kind": "other_kind",
+                    "percent": 5
+                  },
+                  {
+                    "kind": "weekly_all"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/profile",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 500,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "limits": [],
+                "five_hour": {
+                  "utilization": 50,
+                  "resets_at": "2026-12-21T10:00:00+00:00",
+                  "severity": "warn"
+                },
+                "seven_day": {
+                  "utilization": 110,
+                  "resets_at": "not-a-date",
+                  "locked_reason": null
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "advance": 60,
+      "exchanges": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "https://api.anthropic.com/api/oauth/usage",
+            "headers": {
+              "Authorization": "Bearer <<TOKEN>>",
+              "anthropic-beta": "oauth-2025-04-20",
+              "User-Agent": "claude-cli (external, cli)",
+              "Accept": "application/json"
+            }
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "json": {
+                "five_hour": {
+                  "utilization": "50"
+                },
+                "seven_day": null,
+                "limits": "bad"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

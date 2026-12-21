@@ -1,0 +1,46 @@
+{
+  "provider": "claudeCode",
+  "description": "钥匙串有 JSON 但没有可用令牌时不再读取凭据文件",
+  "swiftTests": [],
+  "input": {
+    "account": "claudeCode",
+    "credential": null,
+    "files": {
+      "/home/user/.claude/.credentials.json": {
+        "json": {
+          "claudeAiOauth": {
+            "accessToken": "<<TOKEN>>",
+            "expiresAt": 1900000000000
+          }
+        }
+      }
+    },
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": null,
+    "source": "automatic",
+    "processes": [
+      {
+        "command": "security",
+        "arguments": [
+          "find-generic-password",
+          "-s",
+          "Claude Code-credentials",
+          "-w"
+        ],
+        "exitCode": 0,
+        "stdout": {
+          "text": "{}"
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": []
+    }
+  ]
+}
