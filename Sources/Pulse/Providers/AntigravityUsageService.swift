@@ -5,10 +5,10 @@ import Foundation
 ///
 /// There is no account endpoint to ask and no stored login to borrow:
 /// Antigravity starts a `language_server` process of its own and talks to it
-/// over HTTPS on the loopback interface, and that process is the only thing
-/// that knows the quota. So these figures exist **only while something of
-/// Antigravity's is running** — which is what `.antigravityNotRunning` says,
-/// rather than dressing it up as a failure.
+/// over the loopback interface (HTTPS until 2.42, plain HTTP since), and that
+/// process is the only thing that knows the quota. So these figures exist
+/// **only while something of Antigravity's is running** — which is what
+/// `.antigravityNotRunning` says, rather than dressing it up as a failure.
 ///
 /// Three things have to be found, and not one of them can be assumed:
 /// - **the process**, which lives inside an app bundle rather than on `PATH`;
@@ -83,38 +83,41 @@ struct AntigravityUsageService: Sendable {
 
         for server in servers {
             // A server listens on more than one port and only one of them
-            // speaks this. Which is which isn't advertised, so they are tried.
+            // speaks this. Which is which isn't advertised, so they are tried,
+            // each in both schemes.
             for port in server.ports {
-                switch await Self.ask(port: port, token: server.token) {
-                case .success(let windows) where !windows.isEmpty:
-                    return ProviderUsage(
-                        account: AccountKey(.antigravity),
-                        windows: windows,
-                        observedAt: ProviderInputs.current.now(),
-                        state: .live,
-                        // A second call, because the quota reply doesn't name
-                        // the plan. Its absence is not worth failing over.
-                        plan: await Self.plan(port: port, token: server.token),
-                        // Antigravity reports a monthly credit *allowance*,
-                        // never a balance; here it would read as what is left.
-                        creditBalance: nil
-                    )
-                case .success:
-                    answeredEmpty = true
-                    somethingAnswered = true
-                case .failure(.wrongPort):
-                    continue
-                case .failure(.refused):
-                    // The other of Antigravity IDE's two servers answers 401 to
-                    // this RPC: this process saying "not me", not the account
-                    // being refused.
-                    somethingAnswered = true
-                    continue
-                case .failure(.unreadable):
-                    // A 200 whose body would not decode. Not a reason to stop,
-                    // or the server that would have answered is never asked.
-                    somethingAnswered = true
-                    continue
+                for scheme in Scheme.allCases {
+                    switch await Self.ask(scheme, port: port, token: server.token) {
+                    case .success(let windows) where !windows.isEmpty:
+                        return ProviderUsage(
+                            account: AccountKey(.antigravity),
+                            windows: windows,
+                            observedAt: ProviderInputs.current.now(),
+                            state: .live,
+                            // A second call, because the quota reply doesn't name
+                            // the plan. Its absence is not worth failing over.
+                            plan: await Self.plan(scheme, port: port, token: server.token),
+                            // Antigravity reports a monthly credit *allowance*,
+                            // never a balance; here it would read as what is left.
+                            creditBalance: nil
+                        )
+                    case .success:
+                        answeredEmpty = true
+                        somethingAnswered = true
+                    case .failure(.wrongPort):
+                        continue
+                    case .failure(.refused):
+                        // The other of Antigravity IDE's two servers answers 401 to
+                        // this RPC: this process saying "not me", not the account
+                        // being refused.
+                        somethingAnswered = true
+                        continue
+                    case .failure(.unreadable):
+                        // A 200 whose body would not decode. Not a reason to stop,
+                        // or the server that would have answered is never asked.
+                        somethingAnswered = true
+                        continue
+                    }
                 }
             }
         }
@@ -306,8 +309,18 @@ struct AntigravityUsageService: Sendable {
         }
     }
 
-    private static func ask(port: Int, token: String) async -> Result<[UsageWindow], Failure> {
-        switch await post(quotaMethod, port: port, token: token) {
+    /// How a port is spoken to, in the order tried. Until 2.42 the quota
+    /// answered over HTTPS; Antigravity 2.42 answers it only on the server's
+    /// plain-HTTP port and no longer completes a TLS handshake on any (#142;
+    /// measured 2026-12-21 with Antigravity.app 2.42.0, against 2.41.1 on the
+    /// same Mac). Loopback only, so nothing crosses the network either way.
+    enum Scheme: String, CaseIterable {
+        case https
+        case http
+    }
+
+    private static func ask(_ scheme: Scheme, port: Int, token: String) async -> Result<[UsageWindow], Failure> {
+        switch await post(quotaMethod, scheme: scheme, port: port, token: token) {
         case .failure(let failure):
             return .failure(failure)
         case .success(let data):
@@ -323,8 +336,8 @@ struct AntigravityUsageService: Sendable {
     /// `GetUserStatus` answers with a good deal more than this, the account's
     /// name and email address among it. Only the plan's names are decoded:
     /// the rest is the user's, not ours, and nothing here has any use for it.
-    private static func plan(port: Int, token: String) async -> String? {
-        guard case .success(let data) = await post(statusMethod, port: port, token: token) else { return nil }
+    private static func plan(_ scheme: Scheme, port: Int, token: String) async -> String? {
+        guard case .success(let data) = await post(statusMethod, scheme: scheme, port: port, token: token) else { return nil }
         return plan(from: data)
     }
 
@@ -347,8 +360,8 @@ struct AntigravityUsageService: Sendable {
         return trimmed(status.userTier?.name) ?? trimmed(status.planStatus?.planInfo?.planName)
     }
 
-    private static func post(_ method: String, port: Int, token: String) async -> Result<Data, Failure> {
-        guard let url = URL(string: "https://127.0.0.1:\(port)/\(method)") else {
+    private static func post(_ method: String, scheme: Scheme, port: Int, token: String) async -> Result<Data, Failure> {
+        guard let url = URL(string: "\(scheme.rawValue)://127.0.0.1:\(port)/\(method)") else {
             return .failure(.wrongPort)
         }
 
@@ -359,8 +372,13 @@ struct AntigravityUsageService: Sendable {
         request.httpBody = Data("{}".utf8)
         request.timeoutInterval = 6
 
+        // Never through a proxy. Plain HTTP to 127.0.0.1 is sent to one that
+        // is set explicitly, where HTTPS was not (measured 2026-12-21), and
+        // a proxy cannot reach this Mac's own server.
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.connectionProxyDictionary = [:]
         let session = URLSession(
-            configuration: .ephemeral,
+            configuration: configuration,
             delegate: LoopbackTrust(),
             delegateQueue: nil
         )

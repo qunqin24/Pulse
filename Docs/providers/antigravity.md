@@ -8,7 +8,7 @@ The odd one out. Extra accounts are not supported, and cannot be without breakin
 
 ## The language server
 
-Antigravity starts a `language_server` of its own and talks to it over HTTPS on loopback. On this route **the figures exist only while something of Antigravity’s is running** — `.antigravityNotRunning` says that plainly rather than dressing it up as a failure. With Antigravity closed, the `agy` CLI is asked instead when it is installed (below).
+Antigravity starts a `language_server` of its own and talks to it on loopback. On this route **the figures exist only while something of Antigravity’s is running** — `.antigravityNotRunning` says that plainly rather than dressing it up as a failure. With Antigravity closed, the `agy` CLI is asked instead when it is installed (below).
 
 Three things are discovered and **none may be assumed**:
 
@@ -18,7 +18,9 @@ Three things are discovered and **none may be assumed**:
 
 RPC: `exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary`, POST `{}`.
 
-The server signs its own certificate. `LoopbackTrust` accepts it — **only for `127.0.0.1`**. Anything else is refused exactly as it would be anywhere else in the app.
+**Each port is asked over HTTPS, then over plain HTTP** (`Scheme`). Until 2.41 the quota answered over HTTPS. **Antigravity 2.42 answers it only on its plain-HTTP port**: no listening port completes a TLS handshake, though the app still passes `--https_server_port 0` (measured 2026-12-21 with Antigravity.app 2.42.0: two listening ports, HTTP 200 with the quota on one and 401 on the other; 2.41.1 on the same Mac answered over HTTPS). Asking only HTTPS turned every port into `.wrongPort`, and a running app read as `.antigravityNotRunning` (#142). Both schemes stay, HTTPS first, so an older build is still read. Either way the request goes to `127.0.0.1` and **never through a proxy** (`connectionProxyDictionary` is empty): plain HTTP to `127.0.0.1` is sent to a proxy that is set explicitly, where HTTPS was not.
+
+Over HTTPS the server signs its own certificate. `LoopbackTrust` accepts it — **only for `127.0.0.1`**. Anything else is refused exactly as it would be anywhere else in the app.
 
 ### Two origins, several processes
 
