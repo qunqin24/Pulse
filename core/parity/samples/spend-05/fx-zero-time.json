@@ -1,46 +1,71 @@
 {
-  "input": {
-    "client": "fx",
-    "files": {
-      ".fx/sessions/fx-3/session.json": {
-        "json": {
-          "created_at_ms": 1700000000000,
-          "updated_at_ms": 0
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "fx:fx-3:fx-unknown",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "fx-unknown",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "fx-3",
+        "sessionName" : "fx-3",
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "fx",
+    "files" : {
+      ".fx/sessions/fx-3/session.json" : {
+        "json" : {
+          "created_at_ms" : 1700000000000,
+          "updated_at_ms" : 0
         }
       },
-      ".fx/sessions/fx-3/usage-v2.json": {
-        "json": {
-          "session_id": "fx-3",
-          "snapshot": {
-            "input_tokens": 5,
-            "models": [],
-            "output_tokens": 1
+      ".fx/sessions/fx-3/usage-v2.json" : {
+        "json" : {
+          "session_id" : "fx-3",
+          "snapshot" : {
+            "input_tokens" : 5,
+            "models" : [
+
+            ],
+            "output_tokens" : 1
           }
         }
       },
-      ".fx/sessions/fx-4/session.json": {
-        "json": {
-          "created_at_ms": 0,
-          "updated_at_ms": 0
+      ".fx/sessions/fx-4/session.json" : {
+        "json" : {
+          "created_at_ms" : 0,
+          "updated_at_ms" : 0
         }
       },
-      ".fx/sessions/fx-4/usage-v2.json": {
-        "json": {
-          "session_id": "fx-4",
-          "snapshot": {
-            "input_tokens": 5,
-            "output_tokens": 1
+      ".fx/sessions/fx-4/usage-v2.json" : {
+        "json" : {
+          "session_id" : "fx-4",
+          "snapshot" : {
+            "input_tokens" : 5,
+            "output_tokens" : 1
           }
         }
       }
     },
-    "kind": "records",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
       ".fx/sessions"
     ]
   },
-  "swiftTests": [
+  "swiftTests" : [
     "StructuredLogReadersTests.fxZeroUpdatedFallsBackToCreated"
   ]
 }
