@@ -1,0 +1,129 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m2",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-badhistory",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 2,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m-third",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-env",
+        "sessionName" : "slug-third",
+        "tally" : {
+          "cacheRead" : 3,
+          "cacheWrite" : 4,
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-15T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m-zero",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-env",
+        "sessionName" : "slug-third",
+        "tally" : {
+          "input" : 1,
+          "output" : 1
+        },
+        "timestamp" : "1970-01-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "padded-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-env",
+        "sessionName" : "slug-third",
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-nohistory",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 6,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-15T11:00:00.500Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "roocode",
+    "files" : {
+      "tasks/task-bad-messages/ui_messages.json" : {
+        "text" : "{}"
+      },
+      "tasks/task-badhistory/api_conversation_history.json" : {
+        "base64" : "//79"
+      },
+      "tasks/task-badhistory/ui_messages.json" : {
+        "text" : "[{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":3,\\\"tokensOut\\\":1,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\"},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":2,\\\"tokensOut\\\":1,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"m2\"}}]"
+      },
+      "tasks/task-env/api_conversation_history.json" : {
+        "text" : "start\n<environment_details>\n<model>m-first</model>\n<name>Fallback Name</name>\n</environment_details>\n<environment_details>\n<model>  </model>\n<slug>  </slug>\n<name>  Second Name  </name>\n</environment_details>\n<environment_details>\n<model>m-third</model>\n<slug>slug-third</slug>\n<name>ignored</name>\n</environment_details>\n<environment_details>\n<model>never-seen"
+      },
+      "tasks/task-env/ui_messages.json" : {
+        "text" : "[{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"1789466400000\",\"text\":\"{\\\"tokensIn\\\":\\\"10\\\",\\\"tokensOut\\\":\\\"2\\\",\\\"cacheReads\\\":\\\"3\\\",\\\"cacheWrites\\\":\\\"4\\\"}\",\"modelInfo\":{\"modelId\":\"   \"}},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":0,\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":1,\\\"tokensOut\\\":1,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"m-zero\"}},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":true,\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":1,\\\"tokensOut\\\":1,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"m-true\"}},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"not a timestamp\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":1,\\\"tokensOut\\\":1,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"m-bad\"}},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":-5,\\\"tokensOut\\\":0,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"m-neg\"}},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":5,\\\"tokensOut\\\":1,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"  padded-model  \"}}]"
+      },
+      "tasks/task-mixed/ui_messages.json" : {
+        "text" : "[{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":100,\\\"tokensOut\\\":40,\\\"cacheReads\\\":30,\\\"cacheWrites\\\":20,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"providerId\":\"anthropic\",\"modelId\":\"claude-sonnet\"}},\"bad\"]"
+      },
+      "tasks/task-nohistory/ui_messages.json" : {
+        "text" : "[{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T11:00:00.500Z\",\"text\":\"  { \\\"tokensIn\\\": 6, \\\"tokensOut\\\": 1 }  \",\"modelInfo\":{\"modelId\":\"  claude-model  \"}}]"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "tasks"
+    ]
+  },
+  "swiftTests" : [
+    "VSCodeTaskLogReaderTests.readsRequests"
+  ]
+}

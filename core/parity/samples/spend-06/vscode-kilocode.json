@@ -1,0 +1,63 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "kilo-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "kilo-task",
+        "sessionName" : "roo",
+        "tally" : {
+          "cacheRead" : 2,
+          "cacheWrite" : 1,
+          "input" : 12,
+          "output" : 4
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "kilo-fallback",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "kilo-task",
+        "sessionName" : "roo",
+        "tally" : {
+          "input" : 3,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-15T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "kilocode",
+    "files" : {
+      "tasks/kilo-task/api_conversation_history.json" : {
+        "text" : "[{\"role\":\"user\",\"content\":\"do the thing <environment_details>\\n<model>kilo-fallback</model>\\n<slug>roo</slug>\\n<name>Roo Code</name>\\n</environment_details>\"}]"
+      },
+      "tasks/kilo-task/ui_messages.json" : {
+        "text" : "[{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":12,\\\"tokensOut\\\":4,\\\"cacheReads\\\":2,\\\"cacheWrites\\\":1,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"kilo-model\"}},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":1789466400000,\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":3,\\\"tokensOut\\\":2,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\"}]"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "tasks"
+    ]
+  },
+  "swiftTests" : [
+    "VSCodeTaskLogReaderTests.siblingsShareTheFormat"
+  ]
+}
