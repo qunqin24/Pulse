@@ -1,0 +1,82 @@
+{
+  "description" : "state.vscdb 不是数据库时报告计划不可读",
+  "input" : {
+    "account" : "devin",
+    "credential" : null,
+    "files" : {
+      "/home/user/Library/Application Support/Devin/User/globalStorage/state.vscdb" : {
+        "text" : "not a database"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-27T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "devin",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "appCache",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "devinPlanUnread"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "devinPlanUnread"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "DevinSnapshotTests.scratchStoreMissingPlan"
+  ]
+}
