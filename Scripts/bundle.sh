@@ -58,6 +58,7 @@ fi
 echo "  SDK $SDK_VERSION"
 
 # Both architectures, so the same download runs on Apple Silicon and Intel.
+bash Scripts/build-rust.sh --universal
 swift build -c release --product Pulse --arch arm64 --arch x86_64
 
 BUILT="$(swift build -c release --product Pulse --arch arm64 --arch x86_64 --show-bin-path)"

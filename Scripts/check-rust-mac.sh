@@ -28,6 +28,7 @@ run() {
     run replay cargo run --locked --bin pulse-core -- parity
 ) &
 rust=$!
+run library bash Scripts/build-rust.sh
 run build swift build
 run swift swift test
 run localization ./Scripts/check-localization.sh

@@ -2,6 +2,9 @@
 // swift-tools-version: 6.0
 
 import PackageDescription
+import Foundation
+
+let rust = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "build.noindex/Rust")
 
 let package = Package(
     name: "Pulse",
@@ -22,12 +25,16 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0")
     ],
     targets: [
+        .systemLibrary(name: "pulse_ffiFFI"),
+        .target(name: "PulseRust", dependencies: ["pulse_ffiFFI"],
+                swiftSettings: [.swiftLanguageMode(.v5)],
+                linkerSettings: [.unsafeFlags(["-L", rust.path]), .linkedLibrary("pulse_ffi")]),
         .executableTarget(
             name: "Pulse",
             dependencies: [
                 .product(name: "Sparkle", package: "Sparkle"),
                 .product(name: "KubaiIcons", package: "kubai-icons-swift"),
-                "CZstd"
+                "CZstd", "PulseRust"
             ],
             path: "Sources/Pulse",
             resources: [

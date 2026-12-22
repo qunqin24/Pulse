@@ -80,6 +80,8 @@ jobs:
       - name: Localization keys
         run: ./Scripts/check-localization.sh
 
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: bash Scripts/build-rust.sh
       - name: Build
         run: |
           set -o pipefail

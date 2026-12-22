@@ -982,7 +982,7 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     }
 
     /// Money the provider says is left, and what it is denominated in.
-    struct CreditAmount: Equatable, Sendable {
+    struct CreditAmount: Equatable, Sendable, Codable {
         let amount: Double
         /// An ISO code, as the provider gave it.
         let currency: String

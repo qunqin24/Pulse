@@ -30,6 +30,7 @@ target=${CARGO_TARGET_DIR:-"$PWD/core/target"}
 cargo build --manifest-path core/Cargo.toml --target-dir "$target" --locked --offline --bin pulse-core
 cp "$target/debug/pulse-core" "$dir/pulse-core"
 if [[ "$1" != --self-test && ( "$*" == *claudeCode* || "$*" == *antigravity* ) ]]; then
+    bash Scripts/build-rust.sh >&2
     swift build --disable-automatic-resolution --product Pulse >&2
     ln -s "$(swift build --show-bin-path)/Pulse" "$dir/pulse-desktop"
 fi

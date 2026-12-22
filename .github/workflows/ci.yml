@@ -92,6 +92,7 @@ jobs:
       RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@v4
+      - run: bash Scripts/build-rust.sh
       - run: PULSE_PARITY=check swift test --filter ParityExport
       - run: rustup toolchain install stable --profile minimal
       - run: cargo run --locked --bin pulse-core -- parity
@@ -133,6 +134,7 @@ jobs:
       # `#Preview` is expanded by a plugin that ships with Xcode, so the
       # previews are compiled here too — which is the point. Stripping them
       # would leave any error inside them completely unreported.
+      - run: bash Scripts/build-rust.sh
       - name: Build
         run: |
           set -o pipefail

@@ -638,6 +638,59 @@ fn encode_stored(stored: &Stored) -> Value {
     Value::Object(object)
 }
 
+/// Reuse the on-disk formats for windows, dates, scopes and metrics. The
+/// outer fields are transient and never change last-readings.json.
+pub fn encode_reading(usage: &ProviderUsage) -> Option<Vec<u8>> {
+    let stored = Stored {
+        windows: usage.windows.clone(),
+        observed_at: usage.observed_at.unwrap_or(Instant::UNIX_EPOCH),
+        plan: usage.plan.clone(),
+        credit_balance: usage.cached_balance_text.clone(),
+        unit_balance: usage.unit_balance.clone(),
+        credit_remaining: usage.credit_remaining.clone(),
+        metrics: Some(usage.metrics.clone()),
+        product_share: usage.product_share.clone(),
+        origin: usage.origin,
+        scope: usage.source_scope.clone(),
+    };
+    let mut value = encode_stored(&stored);
+    let o = value.as_object_mut()?;
+    if usage.observed_at.is_none() {
+        o.remove("observedAt");
+    }
+    o.insert("account".into(), json!(usage.account.id()));
+    o.insert("state".into(), json!(usage.state));
+    o.insert("cached".into(), json!(usage.is_cached));
+    o.insert("hasBalance".into(), json!(usage.has_balance));
+    o.insert("balanceExhausted".into(), json!(usage.balance_exhausted));
+    o.insert("attempts".into(), json!(usage.attempts));
+    serde_json::to_vec(&value).ok()
+}
+
+pub fn decode_reading(bytes: &[u8]) -> Option<ProviderUsage> {
+    let mut o: Map<String, Value> = serde_json::from_slice(bytes).ok()?;
+    let account = o.get("account")?.as_str()?.parse().ok()?;
+    let state = serde_json::from_value(o.get("state")?.clone()).ok()?;
+    let at = o.get("observedAt").and_then(instant_from_swift);
+    o.entry("observedAt").or_insert(json!(0));
+    let mut usage = ProviderUsage::new(account, state, at);
+    usage.is_cached = o.get("cached")?.as_bool()?;
+    usage.has_balance = o.get("hasBalance")?.as_bool()?;
+    usage.balance_exhausted = o.get("balanceExhausted")?.as_bool()?;
+    usage.attempts = serde_json::from_value(o.get("attempts")?.clone()).ok()?;
+    let stored = parse_stored(&Value::Object(o))?;
+    usage.windows = stored.windows;
+    usage.plan = stored.plan;
+    usage.cached_balance_text = stored.credit_balance;
+    usage.unit_balance = stored.unit_balance;
+    usage.credit_remaining = stored.credit_remaining;
+    usage.metrics = stored.metrics.unwrap_or_default();
+    usage.product_share = stored.product_share;
+    usage.origin = stored.origin;
+    usage.source_scope = stored.scope;
+    Some(usage)
+}
+
 fn decode_all(bytes: &[u8]) -> Option<BTreeMap<String, Stored>> {
     let value: Value = serde_json::from_slice(bytes).ok()?;
     let object = value.as_object()?;

@@ -1,13 +1,13 @@
 # Rust 核心迁移规划
 
-状态（2026-12-22）：**第 2 步的 24 个包已在本地合并，85 个服务商通过离线对拍。** 第 3 步已进行集中检查和逐包审查，结果及待验证项见[集成审查](integration.md)。尚未用真实账号冒烟或接入 Mac 版。Mac 版仍使用 Swift，当前行为以各主题文档和 Swift 代码为准。
+状态（2026-12-22）：**第 2 步的 24 个包已在本地合并，85 个服务商通过离线对拍。** 第 3 步的集中检查见[集成审查](integration.md)。Mac 版的构建和验证见 [Mac 接入](mac.md)，默认使用 Swift。
 
 | 文档 | 内容 |
 |---|---|
 | 本文 | 目标、决定、架构、阶段、迁移期间的同步规则 |
 | [parity.md](parity.md) | 对拍：怎么证明 Rust 与 Swift 的结果一致 |
 | [integration.md](integration.md) | 本地合并、逐包检查、发现的问题和真机验证范围 |
-| [smoke.md](smoke.md) | 在 Mac 上自行核对 12 个服务商的实时读数 |
+| [smoke.md](smoke.md) | 在 Mac 上自行核对 13 个服务商的实时读数 |
 | [packages.md](packages.md) | 任务分包：每个执行者负责哪些服务商 |
 | [lead-brief.md](lead-brief.md) | 负责人任务书：原样交给带领执行者的模型 |
 | [worker-brief.md](worker-brief.md) | 执行者任务书：原样交给每个执行者 |
