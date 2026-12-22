@@ -11,4 +11,5 @@ readers! {
     tencent_buddy,
     zcode,
     qwen_session,
+    minimax_code_session,
 }

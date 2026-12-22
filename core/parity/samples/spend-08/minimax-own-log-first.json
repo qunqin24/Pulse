@@ -1,0 +1,47 @@
+{
+  "description" : "minimax-own-log-first",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : true,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:message:a-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "MiniMax-M2.7",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "03-00-00-000-session_APP",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1000,
+          "output" : 100
+        },
+        "timestamp" : "2026-09-21T14:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      ".config/tokscale/headless/mcode/capture.jsonl" : {
+        "text" : "{\"type\":\"message\",\"message\":{\"id\":\"m-1\",\"turnId\":\"turn-1\",\"role\":\"assistant\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":100,\"outputTokens\":20}}}\n{\"type\":\"exec.result\",\"sessionId\":\"sess-1\",\"turnId\":\"turn-1\",\"status\":\"ok\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"MiniMax-M2.7\"}}\n"
+      },
+      ".minimax/v2/sessions/2026/09/22/03-00-00-000-session_APP/messages.jsonl" : {
+        "text" : "{\"message_id\":\"a-1\",\"turn_id\":\"turn-a-1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"MiniMax-M2.7\",\"provider\":\"minimax\",\"usage\":{\"input\":1000,\"output\":100,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":1100,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".minimax/v2/sessions",
+      ".config/tokscale/headless/mcode",
+      "Library/Application Support/Pulse/UsageImports/mcode"
+    ]
+  },
+  "swiftTests" : [
+    "MiniMaxCodeSessionReaderTests.ownLogFirst"
+  ]
+}
