@@ -4,9 +4,10 @@ use pulse_model::{
     Attempt, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageRoute,
     UsageSource, UsageWindow,
 };
-use pulse_platform::{Headers, Request};
+use pulse_platform::{Command, Headers, ProcessError, Request};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use std::path::Path;
 use std::time::Duration;
 use url::Url;
 
@@ -390,17 +391,231 @@ fn agent_windows(data: &[u8]) -> Option<Vec<UsageWindow>> {
     )
 }
 
-fn recording(mut usage: ProviderUsage, route: UsageRoute) -> ProviderUsage {
-    if usage.reports_something() {
-        usage.origin = Some(route);
+#[derive(Deserialize)]
+struct ArkcliReply {
+    items: Vec<ArkcliItem>,
+}
+
+#[derive(Deserialize)]
+struct ArkcliItem {
+    product: String,
+    subscribed: Option<bool>,
+    periods: Option<Vec<ArkcliPeriod>>,
+    #[serde(rename = "updated_at")]
+    updated_at: Option<f64>,
+}
+
+#[derive(Deserialize)]
+struct ArkcliPeriod {
+    label: String,
+    percent: f64,
+    #[serde(rename = "reset_at")]
+    reset_at: Option<ArkcliStamp>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ArkcliStamp {
+    Number(f64),
+    Text(String),
+}
+
+impl ArkcliStamp {
+    fn date(&self) -> Option<Instant> {
+        match self {
+            Self::Number(value) => epoch_instant(*value),
+            Self::Text(text) => {
+                if text.is_empty() {
+                    return None;
+                }
+                chrono::DateTime::parse_from_rfc3339(text)
+                    .ok()
+                    .map(|date| date.to_utc())
+            }
+        }
     }
+}
+
+fn arkcli_plan_name(product: &str) -> Option<&'static str> {
+    match product.to_lowercase().as_str() {
+        "coding-plan" => Some("Coding Plan"),
+        "agent-plan" => Some("Agent Plan"),
+        "coding-plan-team" => Some("Coding Plan · Team"),
+        "agent-plan-team" => Some("Agent Plan · Team"),
+        _ => None,
+    }
+}
+
+fn arkcli_windows(reply: &ArkcliReply) -> Vec<UsageWindow> {
+    let mut out = vec![];
+    for item in &reply.items {
+        if item.subscribed == Some(false) {
+            continue;
+        }
+        let Some(plan) = arkcli_plan_name(&item.product) else {
+            continue;
+        };
+        let mut windows: Vec<UsageWindow> = item
+            .periods
+            .as_deref()
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|period| {
+                make_window(
+                    format!(
+                        "{}.{}",
+                        item.product.to_lowercase(),
+                        period.label.to_lowercase()
+                    ),
+                    &period.label,
+                    period.percent,
+                    plan,
+                    period.reset_at.as_ref().and_then(ArkcliStamp::date),
+                )
+            })
+            .collect();
+        windows.sort_by_key(|window| window.window_seconds);
+        out.extend(windows);
+    }
+    out
+}
+
+fn arkcli_observed_at(reply: &ArkcliReply) -> Option<Instant> {
+    reply
+        .items
+        .iter()
+        .filter_map(|item| item.updated_at.and_then(epoch_instant))
+        .max()
+}
+
+fn arkcli_reason(stderr: &str) -> Unavailability {
+    const PHRASES: [&str; 10] = [
+        "not signed in",
+        "not logged in",
+        "unauthorized",
+        "unauthenticated",
+        "auth login",
+        "please login",
+        "please log in",
+        "login required",
+        "credentials expired",
+        "token expired",
+    ];
+    let text = stderr.to_lowercase();
+    if PHRASES.iter().any(|phrase| text.contains(phrase)) {
+        Unavailability::VolcengineSignInRequired
+    } else {
+        Unavailability::UnreadableReply
+    }
+}
+
+fn command_name(binary: &Path, fallback: &str) -> String {
+    binary
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| !name.is_empty())
+        .unwrap_or(fallback)
+        .to_owned()
+}
+
+async fn cli(ctx: &FetchContext<'_>) -> ProviderUsage {
+    use Unavailability::*;
+    let Some(binary) = ctx.env.processes.find("arkcli") else {
+        return ProviderUsage::unavailable(ctx.account.clone(), VolcengineCLIMissing);
+    };
+    let command = Command {
+        command: command_name(&binary, "arkcli"),
+        arguments: vec![
+            "usage".into(),
+            "plan".into(),
+            "--format".into(),
+            "json".into(),
+        ],
+        stdin: None,
+    };
+    match ctx
+        .env
+        .processes
+        .run_bounded(command, Duration::from_secs(15), 512 * 1024, &|| true)
+        .await
+    {
+        Ok(output) => {
+            if output.exit_code != 0 {
+                return ProviderUsage::unavailable(
+                    ctx.account.clone(),
+                    arkcli_reason(&String::from_utf8_lossy(&output.stderr)),
+                );
+            }
+            let Ok(reply) = serde_json::from_slice::<ArkcliReply>(&output.stdout) else {
+                return ProviderUsage::unavailable(ctx.account.clone(), UnreadableReply);
+            };
+            let windows = arkcli_windows(&reply);
+            if windows.is_empty() {
+                return ProviderUsage::unavailable(ctx.account.clone(), NoLimitsReported);
+            }
+            let observed = arkcli_observed_at(&reply).unwrap_or_else(|| ctx.env.clock.now());
+            let mut usage = ProviderUsage::new(ctx.account.clone(), State::Live, Some(observed));
+            usage.windows = windows;
+            usage
+        }
+        Err(ProcessError::TimedOut) => ProviderUsage::unavailable(ctx.account.clone(), Unreachable),
+        Err(_) => ProviderUsage::unavailable(ctx.account.clone(), VolcengineCLIMissing),
+    }
+}
+
+async fn signed(ctx: &FetchContext<'_>, credentials: &Credentials) -> ProviderUsage {
+    let coding = decode_ask(ctx, CODING_PLAN_URL, credentials, coding_windows).await;
+    let agent = decode_ask(ctx, AGENT_PLAN_URL, credentials, agent_windows).await;
+    let (coding, agent) = match (coding, agent) {
+        (Err(coding_reason), Err(agent_reason)) => {
+            let reason = if coding_reason == Unavailability::ApiKeyRefused
+                || coding_reason == Unavailability::RateLimited
+            {
+                coding_reason
+            } else if agent_reason == Unavailability::ApiKeyRefused
+                || agent_reason == Unavailability::RateLimited
+            {
+                agent_reason
+            } else {
+                coding_reason
+            };
+            return ProviderUsage::unavailable(ctx.account.clone(), reason);
+        }
+        (coding, agent) => (coding, agent),
+    };
+    let mut windows = Vec::new();
+    if let Ok(mut items) = coding {
+        windows.append(&mut items);
+    }
+    if let Ok(mut items) = agent {
+        windows.append(&mut items);
+    }
+    if windows.is_empty() {
+        return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::NoLimitsReported);
+    }
+    let mut usage = ProviderUsage::new(ctx.account.clone(), State::Live, Some(ctx.env.clock.now()));
+    usage.windows = windows;
+    usage
+}
+
+fn recording_after(
+    mut usage: ProviderUsage,
+    route: UsageRoute,
+    earlier: Vec<Attempt>,
+) -> ProviderUsage {
+    usage.origin = usage.reports_something().then_some(route);
     let state = usage.state;
+    usage.attempts = earlier;
     usage.attempts.push(Attempt {
         route,
         state,
         discarded_for_account_mismatch: false,
     });
     usage
+}
+
+fn recording(usage: ProviderUsage, route: UsageRoute) -> ProviderUsage {
+    recording_after(usage, route, Vec::new())
 }
 
 async fn ask_body(
@@ -443,56 +658,56 @@ impl UsageProvider for Volcengine {
         &META
     }
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
+        use Unavailability::*;
+        use UsageSource::*;
         let entered = ctx.credential.as_deref().map(str::trim).unwrap_or("");
-        let Some(credentials) = credentials_from(ctx.credential.as_deref()) else {
-            let reason = if entered.is_empty() {
-                Unavailability::ApiKeyMissing
-            } else {
-                Unavailability::ApiKeyRefused
-            };
-            return recording(
-                ProviderUsage::unavailable(ctx.account, reason),
-                UsageRoute::Endpoint,
-            );
-        };
-        let coding = decode_ask(&ctx, CODING_PLAN_URL, &credentials, coding_windows).await;
-        let agent = decode_ask(&ctx, AGENT_PLAN_URL, &credentials, agent_windows).await;
-        let (coding, agent) = match (coding, agent) {
-            (Err(coding_reason), Err(agent_reason)) => {
-                let reason = if coding_reason == Unavailability::ApiKeyRefused
-                    || coding_reason == Unavailability::RateLimited
-                {
-                    coding_reason
-                } else if agent_reason == Unavailability::ApiKeyRefused
-                    || agent_reason == Unavailability::RateLimited
-                {
-                    agent_reason
-                } else {
-                    coding_reason
+        let credentials = credentials_from(ctx.credential.as_deref());
+        let has_unreadable_key = credentials.is_none() && !entered.is_empty();
+        match ctx.source {
+            Endpoint => {
+                let Some(credentials) = credentials.as_ref() else {
+                    let reason = if has_unreadable_key {
+                        ApiKeyRefused
+                    } else {
+                        ApiKeyMissing
+                    };
+                    return recording(
+                        ProviderUsage::unavailable(ctx.account, reason),
+                        UsageRoute::Endpoint,
+                    );
                 };
-                return recording(
-                    ProviderUsage::unavailable(ctx.account, reason),
-                    UsageRoute::Endpoint,
-                );
+                let usage = signed(&ctx, credentials).await;
+                recording(usage, UsageRoute::Endpoint)
             }
-            (coding, agent) => (coding, agent),
-        };
-        let mut windows = Vec::new();
-        if let Ok(mut items) = coding {
-            windows.append(&mut items);
+            Tooling => {
+                let usage = cli(&ctx).await;
+                recording(usage, UsageRoute::ArkCLI)
+            }
+            _ => {
+                if credentials.is_none() && has_unreadable_key {
+                    return recording(
+                        ProviderUsage::unavailable(ctx.account, ApiKeyRefused),
+                        UsageRoute::Endpoint,
+                    );
+                }
+                let Some(credentials) = credentials.as_ref() else {
+                    let usage = cli(&ctx).await;
+                    return recording(usage, UsageRoute::ArkCLI);
+                };
+                let keyed = recording(signed(&ctx, credentials).await, UsageRoute::Endpoint);
+                if matches!(
+                    keyed.state,
+                    State::Unavailable {
+                        reason: Unreachable
+                    }
+                ) {
+                    let earlier = keyed.attempts.clone();
+                    let usage = cli(&ctx).await;
+                    return recording_after(usage, UsageRoute::ArkCLI, earlier);
+                }
+                keyed
+            }
         }
-        if let Ok(mut items) = agent {
-            windows.append(&mut items);
-        }
-        if windows.is_empty() {
-            return recording(
-                ProviderUsage::unavailable(ctx.account, Unavailability::NoLimitsReported),
-                UsageRoute::Endpoint,
-            );
-        }
-        let mut usage = ProviderUsage::new(ctx.account, State::Live, Some(ctx.env.clock.now()));
-        usage.windows = windows;
-        recording(usage, UsageRoute::Endpoint)
     }
 }
 
@@ -530,6 +745,105 @@ mod tests {
 
     fn stamp(instant: Instant) -> String {
         instant.to_rfc3339_opts(SecondsFormat::Millis, true)
+    }
+
+    // VolcengineParsingTests.plansBecomeScopedWindows, percentIsUsedNotRemaining,
+    // exhaustedAtItsOwnCeiling, unsubscribedAndUnknownPlansAreDropped, aFailedBucketIsSkipped
+    #[test]
+    fn arkcli_windows_from_fixture() {
+        let body =
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/volcengine-arkcli-usage.json");
+        let reply: ArkcliReply = serde_json::from_slice(body).expect("reply");
+        let windows = arkcli_windows(&reply);
+        let ids: Vec<&str> = windows.iter().map(|w| w.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "coding-plan.5h",
+                "coding-plan.weekly",
+                "coding-plan.monthly",
+                "agent-plan.5h"
+            ]
+        );
+        let scopes: Vec<&str> = windows.iter().filter_map(|w| w.scope.as_deref()).collect();
+        assert_eq!(
+            scopes,
+            ["Coding Plan", "Coding Plan", "Coding Plan", "Agent Plan"]
+        );
+        let kinds: Vec<Kind> = windows.iter().map(|w| w.kind).collect();
+        assert_eq!(
+            kinds,
+            [Kind::FiveHour, Kind::Weekly, Kind::Monthly, Kind::FiveHour]
+        );
+        let weekly = windows
+            .iter()
+            .find(|w| w.id == "coding-plan.weekly")
+            .expect("weekly");
+        assert!((weekly.used_fraction - 0.415).abs() < 0.000_001);
+        assert!(!weekly.is_exhausted);
+        let spent = windows
+            .iter()
+            .find(|w| w.id == "agent-plan.5h")
+            .expect("agent");
+        assert!(spent.is_exhausted);
+        let monthly = windows
+            .iter()
+            .find(|w| w.id == "coding-plan.monthly")
+            .expect("monthly");
+        assert!(!monthly.reports_length);
+    }
+
+    // VolcengineParsingTests.resetTimesInBothForms, observedAtHandlesBothUnits
+    #[test]
+    fn arkcli_resets_and_observed_at() {
+        let body =
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/volcengine-arkcli-usage.json");
+        let reply: ArkcliReply = serde_json::from_slice(body).expect("reply");
+        let windows = arkcli_windows(&reply);
+        let weekly = windows
+            .iter()
+            .find(|w| w.id == "coding-plan.weekly")
+            .expect("weekly");
+        let expected = chrono::DateTime::parse_from_rfc3339("2026-09-11T06:11:46Z")
+            .expect("date")
+            .to_utc();
+        assert_eq!(weekly.resets_at, Some(expected));
+        let five = windows
+            .iter()
+            .find(|w| w.id == "coding-plan.5h")
+            .expect("five");
+        assert_eq!(
+            five.resets_at,
+            Some(DateTime::from_timestamp(1_788_780_000, 0).expect("date"))
+        );
+        assert_eq!(
+            arkcli_observed_at(&reply),
+            Some(DateTime::from_timestamp(1_788_773_400, 0).expect("date"))
+        );
+    }
+
+    // VolcengineProcessTests.signedOutPhrases, helpTextIsNotSignedOut
+    #[test]
+    fn arkcli_exit_reasons() {
+        for stderr in [
+            "Error: not signed in",
+            "please run `arkcli auth login`",
+            "unauthorized",
+            "credentials expired",
+        ] {
+            assert_eq!(
+                arkcli_reason(stderr),
+                Unavailability::VolcengineSignInRequired,
+                "missed: {stderr}"
+            );
+        }
+        let usage = "Usage: arkcli [command]\n\nAvailable commands:\n  auth        Manage authentication\n  usage       Show plan usage\n";
+        assert_eq!(arkcli_reason(usage), Unavailability::UnreadableReply);
+        assert_eq!(
+            arkcli_reason("unknown flag: --format"),
+            Unavailability::UnreadableReply
+        );
+        assert_eq!(arkcli_reason(""), Unavailability::UnreadableReply);
     }
 
     // VolcengineSignerTests.stampsAreUTC, VolcengineSignerTests.credentialScope

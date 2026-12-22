@@ -1,0 +1,184 @@
+{
+  "description" : "arkcli 输出各计划窗口并取最近更新时间",
+  "input" : {
+    "account" : "volcengine",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "plan",
+          "--format",
+          "json"
+        ],
+        "command" : "arkcli",
+        "exitCode" : 0,
+        "stdout" : {
+          "fixture" : "volcengine-arkcli-usage.json"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "volcengine",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "plan",
+              "--format",
+              "json"
+            ],
+            "command" : "arkcli",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "volcengine",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "arkCLI",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-07T09:30:00.000Z",
+          "origin" : "arkCLI",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "coding-plan.5h",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-07T11:20:00.000Z",
+              "scope" : "Coding Plan",
+              "usedFraction" : 0.12,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "coding-plan.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-11T06:11:46.000Z",
+              "scope" : "Coding Plan",
+              "usedFraction" : 0.41499999999999998,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "coding-plan.monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : "Coding Plan",
+              "usedFraction" : 0.082500000000000004,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "agent-plan.5h",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-07T11:20:00.000Z",
+              "scope" : "Agent Plan",
+              "usedFraction" : 1,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "VolcengineParsingTests.plansBecomeScopedWindows",
+    "VolcengineParsingTests.percentIsUsedNotRemaining",
+    "VolcengineParsingTests.exhaustedAtItsOwnCeiling",
+    "VolcengineParsingTests.unsubscribedAndUnknownPlansAreDropped",
+    "VolcengineParsingTests.aFailedBucketIsSkipped",
+    "VolcengineParsingTests.resetTimesInBothForms",
+    "VolcengineParsingTests.observedAtHandlesBothUnits",
+    "VolcengineParsingTests.monthlyDoesNotClaimALength"
+  ]
+}
