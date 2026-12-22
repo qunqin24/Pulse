@@ -1,0 +1,99 @@
+{
+  "description" : "版本过旧的 agy 不发送用量命令",
+  "input" : {
+    "account" : "antigravity",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "--version"
+        ],
+        "command" : "agy",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "1.0.16\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "antigravity",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "--version"
+            ],
+            "command" : "agy",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "antigravity",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "antigravityCLI",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "antigravityCLIOutdated"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "antigravityCLIOutdated"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AntigravityCLITests.versionGate",
+    "AntigravityCLITests.cliOnlyReportsItsOwnReasons"
+  ]
+}

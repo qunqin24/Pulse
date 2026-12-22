@@ -5,6 +5,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::aixy::Aixy,
     &providers::alibaba_coding_plan::AlibabaCodingPlan,
     &providers::amp::Amp,
+    &providers::antigravity::Antigravity,
     &providers::atlas_cloud::AtlasCloud,
     &providers::bifrost::Bifrost,
     &providers::chutes::Chutes,

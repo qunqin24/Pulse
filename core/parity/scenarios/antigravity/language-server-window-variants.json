@@ -1,0 +1,461 @@
+{
+  "description" : "窗口长度变体、范围名、被略过的桶和上下限",
+  "input" : {
+    "account" : "antigravity",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "-axww",
+          "-o",
+          "pid=,command="
+        ],
+        "command" : "ps",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "101 /Applications/Antigravity.app/Contents/Resources/app/bin/language_server --csrf_token <<TOKEN>> --https_server_port 0\n"
+        }
+      },
+      {
+        "arguments" : [
+          "-nP",
+          "-a",
+          "-p",
+          "101",
+          "-iTCP",
+          "-sTCP:LISTEN",
+          "-F",
+          "n"
+        ],
+        "command" : "lsof",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "p101\nn127.0.0.1:8123\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "desktopApp"
+  },
+  "provider" : "antigravity",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "response" : {
+                  "groups" : [
+                    {
+                      "buckets" : [
+                        {
+                          "bucketId" : "g-monthly",
+                          "remainingFraction" : 1,
+                          "resetTime" : "2026-12-31T00:00:00Z",
+                          "window" : "monthly"
+                        },
+                        {
+                          "bucketId" : "g-daily",
+                          "remainingFraction" : 0.5,
+                          "resetTime" : "2026-12-21T00:00:00Z",
+                          "window" : "daily"
+                        },
+                        {
+                          "bucketId" : "g-3d",
+                          "remainingFraction" : 0.20000000000000001,
+                          "resetTime" : "not-a-date",
+                          "window" : "3d"
+                        },
+                        {
+                          "bucketId" : "g-5h",
+                          "remainingFraction" : 0.90000000000000002,
+                          "window" : "5H"
+                        },
+                        {
+                          "bucketId" : "g-bad-window",
+                          "remainingFraction" : 0.5,
+                          "window" : "fortnightly"
+                        },
+                        {
+                          "remainingFraction" : 0.5,
+                          "window" : "5h"
+                        },
+                        {
+                          "bucketId" : "g-no-fraction",
+                          "window" : "5h"
+                        },
+                        {
+                          "bucketId" : "g-negative",
+                          "remainingFraction" : -0.5,
+                          "window" : "5h"
+                        },
+                        {
+                          "bucketId" : "g-over-one",
+                          "remainingFraction" : 1.5,
+                          "window" : "5h"
+                        }
+                      ],
+                      "displayName" : "Gemini Models"
+                    },
+                    {
+                      "buckets" : [
+                        {
+                          "bucketId" : "single",
+                          "remainingFraction" : 1,
+                          "window" : "weekly"
+                        }
+                      ],
+                      "displayName" : "Models"
+                    },
+                    {
+                      "buckets" : [
+                        {
+                          "bucketId" : "unscoped",
+                          "remainingFraction" : 1,
+                          "window" : "weekly"
+                        }
+                      ]
+                    },
+                    {
+                      "buckets" : [
+                        {
+                          "bucketId" : "blank-scope",
+                          "remainingFraction" : 1,
+                          "window" : "weekly"
+                        }
+                      ],
+                      "displayName" : "   "
+                    }
+                  ]
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/GetUserStatus"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "userStatus" : {
+                  "planStatus" : {
+                    "planInfo" : {
+                      "planName" : "Pro"
+                    }
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "-axww",
+              "-o",
+              "pid=,command="
+            ],
+            "command" : "ps",
+            "stdin" : null
+          },
+          {
+            "arguments" : [
+              "-nP",
+              "-a",
+              "-p",
+              "101",
+              "-iTCP",
+              "-sTCP:LISTEN",
+              "-F",
+              "n"
+            ],
+            "command" : "lsof",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/GetUserStatus"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "antigravity",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "languageServer",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "languageServer",
+          "plan" : "Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "g-5h",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Gemini",
+              "usedFraction" : 0.099999999999999978,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "g-negative",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Gemini",
+              "usedFraction" : 1,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "g-over-one",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Gemini",
+              "usedFraction" : 0,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "g-daily",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 86400
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-12-21T00:00:00.000Z",
+              "scope" : "Gemini",
+              "usedFraction" : 0.5,
+              "windowSeconds" : 86400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "g-3d",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 259200
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Gemini",
+              "usedFraction" : 0.80000000000000004,
+              "windowSeconds" : 259200
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "g-monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 2592000
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-12-31T00:00:00.000Z",
+              "scope" : "Gemini",
+              "usedFraction" : 0,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "single",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Models",
+              "usedFraction" : 0,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "unscoped",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "blank-scope",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

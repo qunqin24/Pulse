@@ -2,6 +2,7 @@
 pub mod aixy;
 pub mod alibaba_coding_plan;
 pub mod amp;
+pub mod antigravity;
 pub mod atlas_cloud;
 pub mod bifrost;
 pub mod chutes;

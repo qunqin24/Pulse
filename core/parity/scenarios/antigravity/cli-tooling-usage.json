@@ -1,0 +1,201 @@
+{
+  "description" : "固定到 CLI 时用 agy 的用量回答生成读数",
+  "input" : {
+    "account" : "antigravity",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "--version"
+        ],
+        "command" : "agy",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "1.3.5\n"
+        }
+      },
+      {
+        "arguments" : [
+          "--log-file",
+          "/dev/null",
+          "-p",
+          "/usage",
+          "--output-format",
+          "json"
+        ],
+        "command" : "agy",
+        "exitCode" : 0,
+        "stdout" : {
+          "fixture" : "antigravity-cli-usage.json"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "antigravity",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "--version"
+            ],
+            "command" : "agy",
+            "stdin" : null
+          },
+          {
+            "arguments" : [
+              "--log-file",
+              "/dev/null",
+              "-p",
+              "/usage",
+              "--output-format",
+              "json"
+            ],
+            "command" : "agy",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "antigravity",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "antigravityCLI",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "antigravityCLI",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "gemini-5h",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-14T11:34:51.000Z",
+              "scope" : "Gemini",
+              "usedFraction" : 0.59999999999999998,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "gemini-weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-18T10:19:51.000Z",
+              "scope" : "Gemini",
+              "usedFraction" : 0.25,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "3p-5h",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-14T11:34:51.000Z",
+              "scope" : "Claude and GPT",
+              "usedFraction" : 0,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "3p-weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-21T06:34:51.000Z",
+              "scope" : "Claude and GPT",
+              "usedFraction" : 0,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AntigravityCLITests.capturedReply",
+    "AntigravityCLITests.remainingIsInverted",
+    "AntigravityCLITests.resetTimes",
+    "AntigravityCLITests.cliOnlyReportsItsOwnReasons"
+  ]
+}
