@@ -6,7 +6,7 @@ use std::path::PathBuf;
 pub const READER: Reader = Reader {
     clients: &["mux"],
     inputs: None,
-    read: read,
+    read,
 };
 
 fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
