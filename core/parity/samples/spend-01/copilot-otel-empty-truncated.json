@@ -1,0 +1,45 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "copilot-otel:T1:S1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-4o",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-01T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "copilot",
+    "files" : {
+      ".copilot/otel/empty.jsonl" : {
+        "text" : ""
+      },
+      ".copilot/otel/truncated.jsonl" : {
+        "text" : "{\"attributes\":{\"gen_ai.operation.name\":\"chat\",\"gen_ai.response.model\":\"gpt-4o\",\"gen_ai.usage.input_tokens\":10,\"gen_ai.usage.output_tokens\":2},\"name\":\"chat gpt-4o\",\"spanId\":\"S1\",\"startTime\":\"2026-09-01T10:00:00Z\",\"traceId\":\"T1\",\"type\":\"span\"}\n{\"type\":\"span\",\"name\":\"chat gpt-4o\",\"traceId\":\"T2\""
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".copilot/otel",
+      ".copilot/otel"
+    ]
+  },
+  "swiftTests" : [
+    "CopilotLogReaderTests.otel"
+  ]
+}

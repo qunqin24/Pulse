@@ -1,0 +1,84 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "copilot-otel:span-unnamed:0",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-4o",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2026-09-01T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "copilot-otel:span-unnamed:1",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-4o",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2026-09-01T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "copilot-otel:TR:SP",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-4o",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "input" : 40,
+          "output" : 4
+        },
+        "timestamp" : "2026-09-01T11:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "copilot",
+    "files" : {
+      ".copilot/otel/a.jsonl" : {
+        "text" : "{\"attributes\":{\"gen_ai.operation.name\":\"chat\",\"gen_ai.response.model\":\"gpt-4o\",\"gen_ai.usage.input_tokens\":100,\"gen_ai.usage.output_tokens\":10},\"name\":\"chat gpt-4o\",\"startTime\":\"2026-09-01T10:00:00Z\",\"type\":\"span\"}\n"
+      },
+      ".copilot/otel/b.jsonl" : {
+        "text" : "{\"attributes\":{\"gen_ai.operation.name\":\"chat\",\"gen_ai.response.model\":\"gpt-4o\",\"gen_ai.usage.input_tokens\":100,\"gen_ai.usage.output_tokens\":10},\"name\":\"chat gpt-4o\",\"startTime\":\"2026-09-01T10:00:00Z\",\"type\":\"span\"}\n"
+      },
+      ".copilot/otel/c.jsonl" : {
+        "text" : "{\"attributes\":{\"gen_ai.operation.name\":\"chat\",\"gen_ai.response.model\":\"gpt-4o\",\"gen_ai.usage.input_tokens\":40,\"gen_ai.usage.output_tokens\":4},\"name\":\"chat gpt-4o\",\"spanId\":\"SP\",\"startTime\":\"2026-09-01T11:00:00Z\",\"traceId\":\"TR\",\"type\":\"span\"}\n"
+      },
+      ".copilot/otel/d.jsonl" : {
+        "text" : "{\"attributes\":{\"gen_ai.operation.name\":\"chat\",\"gen_ai.response.model\":\"gpt-4o\",\"gen_ai.usage.input_tokens\":40,\"gen_ai.usage.output_tokens\":4},\"name\":\"chat gpt-4o\",\"spanId\":\"SP\",\"startTime\":\"2026-09-01T11:00:00Z\",\"traceId\":\"TR\",\"type\":\"span\"}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".copilot/otel"
+    ]
+  },
+  "swiftTests" : [
+    "CopilotLogReaderTests.otelIdentity"
+  ]
+}
