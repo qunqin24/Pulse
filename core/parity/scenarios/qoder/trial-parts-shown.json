@@ -1,0 +1,141 @@
+{
+  "description" : "试用回复只有一个有额度的部分时不重复画部分",
+  "input" : {
+    "account" : "qoder",
+    "credential" : "sid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-23T16:08:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+      "showsParts" : true
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "qoder",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://qoder.com",
+              "Referer" : "https://qoder.com/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits-trial-stale-reset.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://qoder.com",
+              "Referer" : "https://qoder.com/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com/api/v2/me/usages/big_model_credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-23T16:08:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "9364310a57bacd9f351d28a35547358b2d741e246db206cbcdec0fe4e79ebc04",
+            "organization" : "qoder.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 600,
+                "remaining" : 586,
+                "used" : 14
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : {
+                "amount" : 86,
+                "at" : "2026-10-18T08:59:31.562Z",
+                "coversRemainder" : true,
+                "lots" : 6,
+                "totalAmount" : 586
+              },
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.023333333333333334,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "QoderParsingTests.onePartIsTheTotal"
+  ]
+}
