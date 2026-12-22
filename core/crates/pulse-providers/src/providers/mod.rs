@@ -47,6 +47,7 @@ pub mod venice;
 pub mod vercel_ai_gateway;
 pub mod volcengine;
 pub mod warp;
+pub mod windsurf;
 pub mod xai_api;
 pub mod xkiro;
 pub mod zai;
