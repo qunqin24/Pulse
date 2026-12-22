@@ -1,0 +1,294 @@
+{
+  "description" : "app-server 用量：分组用完标记与并列最满窗口",
+  "input" : {
+    "account" : "codex",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "-c",
+          "features.plugins=false",
+          "app-server"
+        ],
+        "command" : "codex",
+        "exitCode" : 0,
+        "stdin" : {
+          "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+        },
+        "stdout" : {
+          "text" : "{\"id\":1,\"result\":{}}\n{\"id\":2,\"result\":{\"ordinaryUsageAllowed\":true,\"rateLimitsByLimitId\":{\"aaa\":{\"limitName\":\"Alpha\",\"primary\":{\"usedPercent\":30,\"windowDurationMins\":300},\"rateLimitReachedType\":null,\"secondary\":{\"usedPercent\":30,\"windowDurationMins\":300}},\"bbb\":{\"limitName\":\"Beta\",\"primary\":{\"usedPercent\":40,\"windowDurationMins\":300},\"rateLimitReachedType\":\"rate_limit\",\"secondary\":{\"usedPercent\":50,\"windowDurationMins\":300}},\"ccc\":{\"limitName\":\"Gamma\",\"primary\":{\"usedPercent\":60,\"windowDurationMins\":300},\"secondary\":{\"usedPercent\":50,\"windowDurationMins\":300}},\"codex\":{\"primary\":{\"usedPercent\":10,\"windowDurationMins\":300},\"secondary\":{\"usedPercent\":20,\"windowDurationMins\":10080},\"spendControlReached\":true},\"ddd\":{\"limitName\":\"Delta\",\"primary\":{\"usedPercent\":70,\"windowDurationMins\":300},\"rateLimitReachedType\":false,\"secondary\":{\"usedPercent\":70,\"windowDurationMins\":300}}}}}\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "codex",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "-c",
+              "features.plugins=false",
+              "app-server"
+            ],
+            "command" : "codex",
+            "stdin" : {
+              "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+            }
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codex",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "appServer",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "appServer",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "codex.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "codex.secondary_window",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.20000000000000001,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "aaa.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Alpha",
+              "usedFraction" : 0.29999999999999999,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "aaa.secondary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Alpha",
+              "usedFraction" : 0.29999999999999999,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bbb.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Beta",
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bbb.secondary_window",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Beta",
+              "usedFraction" : 0.5,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "ccc.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Gamma",
+              "usedFraction" : 0.59999999999999998,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "ccc.secondary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Gamma",
+              "usedFraction" : 0.5,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "ddd.primary_window",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Delta",
+              "usedFraction" : 0.69999999999999996,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "ddd.secondary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Delta",
+              "usedFraction" : 0.69999999999999996,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

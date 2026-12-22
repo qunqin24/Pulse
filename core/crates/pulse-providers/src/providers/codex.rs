@@ -5,7 +5,7 @@ use pulse_model::{
     AccountKey, Attempt, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageRoute, UsageSource, UsageWindow,
 };
-use pulse_platform::{Command, Env, ProcessError, Request};
+use pulse_platform::{Command, Env, ProcessError, ProcessSession, Request};
 use serde_json::{Map, Value};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -47,8 +47,8 @@ fn swift_bool(value: Option<&Value>) -> Option<bool> {
     match value? {
         Value::Bool(flag) => Some(*flag),
         Value::Number(number) => match number.as_f64()? {
-            n if n == 1.0 => Some(true),
-            n if n == 0.0 => Some(false),
+            1.0 => Some(true),
+            0.0 => Some(false),
             _ => None,
         },
         _ => None,
@@ -137,8 +137,7 @@ fn credit_balance(node: Option<&Map<String, Value>>) -> Option<String> {
     }
     let raw = node.get("balance");
     let parsed = swift_number(raw).or_else(|| {
-        swift_string(raw)
-            .and_then(|text| text.trim_matches(swift_whitespace).parse::<f64>().ok())
+        swift_string(raw).and_then(|text| text.trim_matches(swift_whitespace).parse::<f64>().ok())
     });
     match parsed {
         Some(value) if value.is_finite() => Some(format_credit_number(value)),
@@ -250,7 +249,10 @@ fn parse_http_usage(root: &Map<String, Value>, account: AccountKey, now: Instant
         let reached_type = root
             .get("rate_limit_reached_type")
             .is_some_and(|value| !value.is_null());
-        marking_spent(&mut group, is_group_spent(limit) || reached_type || spend_reached);
+        marking_spent(
+            &mut group,
+            is_group_spent(limit) || reached_type || spend_reached,
+        );
         windows.extend(group);
     }
     if let Some(extras) = root
@@ -293,10 +295,12 @@ fn parse_http_usage(root: &Map<String, Value>, account: AccountKey, now: Instant
 }
 
 fn parse_app_server_usage(result: &Map<String, Value>, now: Instant) -> ProviderUsage {
-    let by_id = result.get("rateLimitsByLimitId").and_then(|value| match value {
-        Value::Object(map) if map.values().all(Value::is_object) => Some(map),
-        _ => None,
-    });
+    let by_id = result
+        .get("rateLimitsByLimitId")
+        .and_then(|value| match value {
+            Value::Object(map) if map.values().all(Value::is_object) => Some(map),
+            _ => None,
+        });
     let legacy = result.get("rateLimits").and_then(Value::as_object);
     let mut groups: Vec<(String, Map<String, Value>)> = if let Some(map) = by_id {
         map.iter()
@@ -340,7 +344,9 @@ fn parse_app_server_usage(result: &Map<String, Value>, now: Instant) -> Provider
             let minutes = swift_number(node.get("windowDurationMins")).and_then(int_from_number);
             let resets = swift_number(node.get("resetsAt")).and_then(instant_from_epoch_seconds);
             let seconds = minutes.and_then(|value| value.checked_mul(60));
-            let kind = seconds.map(window_kind).unwrap_or(Kind::Other { seconds: 0 });
+            let kind = seconds
+                .map(window_kind)
+                .unwrap_or(Kind::Other { seconds: 0 });
             let mut window = UsageWindow::new(
                 format!("{key}.{slot}_window"),
                 kind,
@@ -408,7 +414,7 @@ fn usage_request(token: &str, account_id: &str) -> Request {
 }
 
 enum HttpOutcome {
-    Success(ProviderUsage),
+    Success(Box<ProviderUsage>),
     NeedsFreshCredentials,
     Failed(Unavailability),
 }
@@ -426,14 +432,15 @@ async fn fetch_over_http(
         match ctx.env.http.send(request.clone()).await {
             Ok(reply) => match reply.status {
                 200 => {
-                    let Ok(Value::Object(root)) = serde_json::from_slice::<Value>(&reply.body) else {
+                    let Ok(Value::Object(root)) = serde_json::from_slice::<Value>(&reply.body)
+                    else {
                         return HttpOutcome::Failed(Unavailability::UnreadableReply);
                     };
-                    return HttpOutcome::Success(parse_http_usage(
+                    return HttpOutcome::Success(Box::new(parse_http_usage(
                         &root,
                         account,
                         ctx.env.clock.now(),
-                    ));
+                    )));
                 }
                 401 | 403 => return HttpOutcome::NeedsFreshCredentials,
                 429 => return HttpOutcome::Failed(Unavailability::RateLimited),
@@ -456,7 +463,7 @@ async fn fetch_over_http(
 
 fn recording(mut usage: ProviderUsage, route: UsageRoute, earlier: Vec<Attempt>) -> ProviderUsage {
     usage.origin = usage.reports_something().then_some(route);
-    let state = usage.state.clone();
+    let state = usage.state;
     let mut attempts = earlier;
     attempts.push(Attempt {
         route,
@@ -496,61 +503,26 @@ fn app_failure_reason(failure: AppFailure) -> Unavailability {
     }
 }
 
-enum AttemptOutcome {
-    Success(Map<String, Value>),
-    Server(String),
+enum SendOutcome {
+    Result(Map<String, Value>),
+    Error(String),
     StartFailed,
     TimedOut,
     Exited,
 }
 
-fn transcript(init_id: u64, method: &str) -> Vec<u8> {
-    let initialize = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": init_id,
-        "method": "initialize",
-        "params": {"clientInfo": {"name": "Pulse", "title": "Pulse", "version": "0.1"}}
-    });
-    let initialized = serde_json::json!({
-        "jsonrpc": "2.0",
-        "method": "initialized",
-        "params": {}
-    });
-    let request = serde_json::json!({
-        "jsonrpc": "2.0",
-        "id": init_id + 1,
-        "method": method,
-        "params": {}
-    });
-    let mut data = Vec::new();
-    for message in [initialize, initialized, request] {
-        if let Ok(line) = serde_json::to_string(&message) {
-            data.extend_from_slice(line.as_bytes());
-            data.push(b'\n');
-        }
-    }
-    data
+enum InitError {
+    LaunchFailed,
+    ReplyFailed,
+    Server(String),
+    TimedOut,
+    Exited,
 }
 
-enum Reply {
-    Result(Map<String, Value>),
-    Error(String),
-    Missing,
-}
-
-fn reply_lines(stdout: &[u8]) -> Vec<Value> {
-    let mut lines = vec![];
-    let mut rest = stdout;
-    while let Some(position) = rest.iter().position(|&byte| byte == b'\n') {
-        let line = rest.get(..position).unwrap_or(&[]);
-        if !line.is_empty() {
-            if let Ok(value) = serde_json::from_slice::<Value>(line) {
-                lines.push(value);
-            }
-        }
-        rest = rest.get(position + 1..).unwrap_or(&[]);
-    }
-    lines
+fn json_line(message: &Value) -> Option<Vec<u8>> {
+    let mut line = serde_json::to_string(message).ok()?.into_bytes();
+    line.push(b'\n');
+    Some(line)
 }
 
 fn reply_id_matches(message: &Map<String, Value>, id: u64) -> bool {
@@ -567,34 +539,11 @@ fn reply_id_matches(message: &Map<String, Value>, id: u64) -> bool {
     }
 }
 
-fn next_reply(lines: &mut impl Iterator<Item = Value>, id: u64) -> Reply {
-    for message in lines {
-        let Value::Object(message) = message else {
-            continue;
-        };
-        if !reply_id_matches(&message, id) {
-            continue;
-        }
-        if let Some(Value::Object(error)) = message.get("error") {
-            let text = match error.get("message") {
-                Some(Value::String(text)) => text.clone(),
-                _ => "unknown".into(),
-            };
-            return Reply::Error(text);
-        }
-        let result = match message.get("result") {
-            Some(Value::Object(result)) => result.clone(),
-            _ => Map::new(),
-        };
-        return Reply::Result(result);
-    }
-    Reply::Missing
-}
-
 struct CodexAppServer<'a> {
     env: &'a Env,
     plain_only: bool,
     next_id: u64,
+    session: Option<Box<dyn ProcessSession>>,
 }
 
 impl<'a> CodexAppServer<'a> {
@@ -603,6 +552,7 @@ impl<'a> CodexAppServer<'a> {
             env,
             plain_only: false,
             next_id: 1,
+            session: None,
         }
     }
 
@@ -620,90 +570,166 @@ impl<'a> CodexAppServer<'a> {
         self.request("account/usage/read").await
     }
 
-    async fn attempt(
-        &mut self,
-        arguments: &[&str],
-        init_id: u64,
-        method: &str,
-    ) -> AttemptOutcome {
-        let command = Command {
-            command: APP_SERVER.into(),
-            arguments: arguments.iter().map(|arg| (*arg).to_owned()).collect(),
-            stdin: Some(transcript(init_id, method)),
+    #[allow(dead_code)]
+    fn shut_down(&mut self) {
+        self.session = None;
+    }
+
+    async fn notify(&mut self, method: &str) {
+        let message = serde_json::json!({
+            "jsonrpc": "2.0",
+            "method": method,
+            "params": {}
+        });
+        let Some(line) = json_line(&message) else {
+            return;
         };
-        match self.env.processes.run(command, REQUEST_TIMEOUT).await {
-            Err(ProcessError::TimedOut) => {
-                self.next_id = init_id + 1;
-                AttemptOutcome::TimedOut
-            }
-            Err(ProcessError::Failed) | Err(ProcessError::Missing) => {
-                self.next_id = init_id;
-                AttemptOutcome::StartFailed
-            }
-            Ok(output) if output.exit_code != 0 => {
-                self.next_id = init_id + 1;
-                AttemptOutcome::Exited
-            }
-            Ok(output) => {
-                let mut lines = reply_lines(&output.stdout).into_iter();
-                match next_reply(&mut lines, init_id) {
-                    Reply::Error(message) => {
-                        self.next_id = init_id + 1;
-                        AttemptOutcome::Server(message)
+        if let Some(session) = self.session.as_mut() {
+            let _ = session.write(&line).await;
+        }
+    }
+
+    async fn send_with_id(&mut self, id: u64, method: &str, params: Value) -> SendOutcome {
+        let message = serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "method": method,
+            "params": params
+        });
+        let Some(line) = json_line(&message) else {
+            return SendOutcome::StartFailed;
+        };
+        let Some(session) = self.session.as_mut() else {
+            return SendOutcome::StartFailed;
+        };
+        match session.write(&line).await {
+            Ok(()) => {}
+            Err(ProcessError::TimedOut) => return SendOutcome::TimedOut,
+            Err(_) => return SendOutcome::StartFailed,
+        }
+        loop {
+            match session.read_line(REQUEST_TIMEOUT).await {
+                Ok(Some(line)) => {
+                    let Ok(Value::Object(message)) = serde_json::from_slice::<Value>(&line) else {
+                        continue;
+                    };
+                    if !reply_id_matches(&message, id) {
+                        continue;
                     }
-                    Reply::Missing => {
-                        self.next_id = init_id + 1;
-                        AttemptOutcome::StartFailed
+                    if let Some(Value::Object(error)) = message.get("error") {
+                        let text = match error.get("message") {
+                            Some(Value::String(text)) => text.clone(),
+                            _ => "unknown".into(),
+                        };
+                        return SendOutcome::Error(text);
                     }
-                    Reply::Result(_) => {
-                        self.next_id = init_id + 2;
-                        match next_reply(&mut lines, init_id + 1) {
-                            Reply::Error(message) => AttemptOutcome::Server(message),
-                            Reply::Missing => AttemptOutcome::StartFailed,
-                            Reply::Result(result) => AttemptOutcome::Success(result),
-                        }
-                    }
+                    let result = match message.get("result") {
+                        Some(Value::Object(result)) => result.clone(),
+                        _ => Map::new(),
+                    };
+                    return SendOutcome::Result(result);
                 }
+                Ok(None) => {
+                    return match session.exit_code() {
+                        Some(0) | None => SendOutcome::StartFailed,
+                        Some(_) => SendOutcome::Exited,
+                    };
+                }
+                Err(ProcessError::TimedOut) => return SendOutcome::TimedOut,
+                Err(_) => return SendOutcome::StartFailed,
             }
         }
     }
 
-    async fn request(&mut self, method: &str) -> Result<Map<String, Value>, AppFailure> {
+    async fn initialize(&mut self) -> Result<(), InitError> {
+        let id = self.next_id;
+        self.next_id += 1;
+        let params = serde_json::json!({
+            "clientInfo": {"name": "Pulse", "title": "Pulse", "version": "0.1"}
+        });
+        match self.send_with_id(id, "initialize", params).await {
+            SendOutcome::Result(_) => {
+                self.notify("initialized").await;
+                Ok(())
+            }
+            SendOutcome::Error(message) => Err(InitError::Server(message)),
+            SendOutcome::StartFailed => Err(InitError::ReplyFailed),
+            SendOutcome::TimedOut => Err(InitError::TimedOut),
+            SendOutcome::Exited => Err(InitError::Exited),
+        }
+    }
+
+    async fn start_session(&mut self, arguments: &[&str]) -> Result<(), InitError> {
+        let command = Command {
+            command: APP_SERVER.into(),
+            arguments: arguments.iter().map(|arg| (*arg).to_owned()).collect(),
+            stdin: None,
+        };
+        match self.env.processes.start(command).await {
+            Ok(session) => {
+                self.session = Some(session);
+                self.initialize().await
+            }
+            Err(ProcessError::TimedOut) => Err(InitError::TimedOut),
+            Err(_) => Err(InitError::LaunchFailed),
+        }
+    }
+
+    async fn ensure_running(&mut self) -> Result<(), AppFailure> {
+        if self
+            .session
+            .as_ref()
+            .is_some_and(|session| session.exit_code().is_none())
+        {
+            return Ok(());
+        }
+        self.shut_down();
         if self.env.processes.find(APP_SERVER).is_none() {
             return Err(AppFailure::ExecutableNotFound);
         }
         if self.plain_only {
-            let init_id = self.next_id;
-            self.next_id += 1;
-            return match self.attempt(PLAIN_ARGUMENTS, init_id, method).await {
-                AttemptOutcome::Success(result) => Ok(result),
-                AttemptOutcome::Server(message) => Err(AppFailure::Server(message)),
-                AttemptOutcome::StartFailed => Err(AppFailure::StartFailed),
-                AttemptOutcome::TimedOut => Err(AppFailure::TimedOut),
-                AttemptOutcome::Exited => Err(AppFailure::Exited),
+            return match self.start_session(PLAIN_ARGUMENTS).await {
+                Ok(()) => Ok(()),
+                Err(InitError::LaunchFailed | InitError::ReplyFailed) => {
+                    Err(AppFailure::StartFailed)
+                }
+                Err(InitError::Server(message)) => Err(AppFailure::Server(message)),
+                Err(InitError::TimedOut) => Err(AppFailure::TimedOut),
+                Err(InitError::Exited) => Err(AppFailure::Exited),
             };
         }
-        let init_id = self.next_id;
-        self.next_id += 1;
-        match self.attempt(APP_SERVER_ARGUMENTS, init_id, method).await {
-            AttemptOutcome::Success(result) => Ok(result),
-            AttemptOutcome::Server(message) => Err(AppFailure::Server(message)),
-            AttemptOutcome::StartFailed => Err(AppFailure::StartFailed),
-            AttemptOutcome::TimedOut => Err(AppFailure::TimedOut),
-            AttemptOutcome::Exited => {
-                let retry_id = self.next_id;
-                self.next_id += 1;
-                match self.attempt(PLAIN_ARGUMENTS, retry_id, method).await {
-                    AttemptOutcome::Success(result) => {
+        match self.start_session(APP_SERVER_ARGUMENTS).await {
+            Ok(()) => Ok(()),
+            Err(InitError::Exited) => {
+                self.shut_down();
+                match self.start_session(PLAIN_ARGUMENTS).await {
+                    Ok(()) => {
                         self.plain_only = true;
-                        Ok(result)
+                        Ok(())
                     }
-                    AttemptOutcome::Server(message) => Err(AppFailure::Server(message)),
-                    AttemptOutcome::StartFailed => Err(AppFailure::Exited),
-                    AttemptOutcome::TimedOut => Err(AppFailure::TimedOut),
-                    AttemptOutcome::Exited => Err(AppFailure::Exited),
+                    Err(InitError::ReplyFailed) => Err(AppFailure::StartFailed),
+                    Err(InitError::LaunchFailed) => Err(AppFailure::Exited),
+                    Err(InitError::Server(message)) => Err(AppFailure::Server(message)),
+                    Err(InitError::TimedOut) => Err(AppFailure::TimedOut),
+                    Err(InitError::Exited) => Err(AppFailure::Exited),
                 }
             }
+            Err(InitError::LaunchFailed | InitError::ReplyFailed) => Err(AppFailure::StartFailed),
+            Err(InitError::Server(message)) => Err(AppFailure::Server(message)),
+            Err(InitError::TimedOut) => Err(AppFailure::TimedOut),
+        }
+    }
+
+    async fn request(&mut self, method: &str) -> Result<Map<String, Value>, AppFailure> {
+        self.ensure_running().await?;
+        let id = self.next_id;
+        self.next_id += 1;
+        match self.send_with_id(id, method, serde_json::json!({})).await {
+            SendOutcome::Result(result) => Ok(result),
+            SendOutcome::Error(message) => Err(AppFailure::Server(message)),
+            SendOutcome::StartFailed => Err(AppFailure::StartFailed),
+            SendOutcome::TimedOut => Err(AppFailure::TimedOut),
+            SendOutcome::Exited => Err(AppFailure::Exited),
         }
     }
 }
@@ -712,10 +738,9 @@ async fn fetch_via_app_server(ctx: &FetchContext<'_>) -> ProviderUsage {
     let mut server = CodexAppServer::new(ctx.env);
     match server.rate_limits().await {
         Ok(result) => parse_app_server_usage(&result, ctx.env.clock.now()),
-        Err(failure) => ProviderUsage::unavailable(
-            ctx.account.clone(),
-            app_failure_reason(failure),
-        ),
+        Err(failure) => {
+            ProviderUsage::unavailable(ctx.account.clone(), app_failure_reason(failure))
+        }
     }
 }
 
@@ -728,14 +753,10 @@ impl UsageProvider for Codex {
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
         if !ctx.account.is_primary() {
             let token = ctx.credential.clone().unwrap_or_default();
-            return match fetch_over_http(
-                &ctx,
-                Some((token, String::new())),
-                ctx.account.clone(),
-            )
-            .await
+            return match fetch_over_http(&ctx, Some((token, String::new())), ctx.account.clone())
+                .await
             {
-                HttpOutcome::Success(usage) => usage,
+                HttpOutcome::Success(usage) => *usage,
                 HttpOutcome::NeedsFreshCredentials => {
                     ProviderUsage::unavailable(ctx.account.clone(), Unavailability::SignInRequired)
                 }
@@ -750,7 +771,7 @@ impl UsageProvider for Codex {
         }
         let credentials = load_credentials(&ctx);
         match fetch_over_http(&ctx, credentials, ctx.account.clone()).await {
-            HttpOutcome::Success(usage) => recording(usage, UsageRoute::Endpoint, vec![]),
+            HttpOutcome::Success(usage) => recording(*usage, UsageRoute::Endpoint, vec![]),
             HttpOutcome::NeedsFreshCredentials => {
                 let failure = recording(
                     ProviderUsage::unavailable(ctx.account.clone(), Unavailability::SignInRequired),
@@ -828,16 +849,17 @@ struct CodexResetCreditsReading {
 
 fn object_array(value: Option<&Value>) -> Vec<&Map<String, Value>> {
     match value {
-        Some(Value::Array(items)) if items.iter().all(Value::is_object) => items
-            .iter()
-            .filter_map(Value::as_object)
-            .collect(),
+        Some(Value::Array(items)) if items.iter().all(Value::is_object) => {
+            items.iter().filter_map(Value::as_object).collect()
+        }
         _ => vec![],
     }
 }
 
 fn reset_credits_block(limits: &Map<String, Value>) -> Option<&Map<String, Value>> {
-    limits.get("rateLimitResetCredits").and_then(Value::as_object)
+    limits
+        .get("rateLimitResetCredits")
+        .and_then(Value::as_object)
 }
 
 fn available_credits(limits: &Map<String, Value>) -> Vec<&Map<String, Value>> {
@@ -861,7 +883,7 @@ fn reset_credits(limits: &Map<String, Value>) -> CodexResetCredits {
     };
     let available = available_credits(limits);
     let stated = swift_number(credits.get("availableCount")).and_then(|value| {
-        if value.is_finite() && value >= 0.0 && value < 1_000_000.0 {
+        if value.is_finite() && (0.0..1_000_000.0).contains(&value) {
             int_from_number(value)
         } else {
             None
@@ -906,13 +928,11 @@ fn expiring_credits(limits: &Map<String, Value>) -> Option<Vec<CodexResetCredit>
                     return None;
                 }
                 let stated = credit.get("id").and_then(numeric_string);
-                let id = stated
-                    .filter(|id| !id.is_empty())
-                    .unwrap_or_else(|| {
-                        let title = swift_string(credit.get("title")).unwrap_or("");
-                        let rounded = int_from_number(seconds.round()).unwrap_or(0);
-                        format!("{title}@{rounded}")
-                    });
+                let id = stated.filter(|id| !id.is_empty()).unwrap_or_else(|| {
+                    let title = swift_string(credit.get("title")).unwrap_or("");
+                    let rounded = int_from_number(seconds.round()).unwrap_or(0);
+                    format!("{title}@{rounded}")
+                });
                 Some(CodexResetCredit {
                     id,
                     expires_at: instant_from_epoch_seconds(seconds)?,
@@ -955,8 +975,7 @@ fn parse_account_usage(
         };
         let candidate = CodexAccountUsageResetCredit {
             title: title.to_owned(),
-            expires_at: swift_number(credit.get("expiresAt"))
-                .and_then(instant_from_epoch_seconds),
+            expires_at: swift_number(credit.get("expiresAt")).and_then(instant_from_epoch_seconds),
         };
         let replace = match &soonest {
             None => true,
@@ -971,9 +990,8 @@ fn parse_account_usage(
             soonest = Some(candidate);
         }
     }
-    let field = |key: &str| {
-        int_from_number(swift_number(summary.get(key)).unwrap_or(0.0)).unwrap_or(0)
-    };
+    let field =
+        |key: &str| int_from_number(swift_number(summary.get(key)).unwrap_or(0.0)).unwrap_or(0);
     CodexAccountUsage {
         days,
         lifetime_tokens: field("lifetimeTokens"),
@@ -1014,7 +1032,10 @@ async fn read_reset_credits(env: &Env) -> CodexResetCreditsReading {
 
 // BoundedProcess.swift helpers shared by the Codex helper.
 #[allow(dead_code)]
-fn helper_environment(leading: &str, inherited: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+fn helper_environment(
+    leading: &str,
+    inherited: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
     let mut environment = inherited.clone();
     let folder = Path::new(leading)
         .parent()
@@ -1062,10 +1083,7 @@ fn managed_commands(home: &str, versions: impl Fn(&str) -> Vec<String>) -> Vec<S
             format!("{home}/.local/share/fnm/node-versions"),
             "installation/bin",
         ),
-        (
-            format!("{home}/.local/share/mise/installs/node"),
-            "bin",
-        ),
+        (format!("{home}/.local/share/mise/installs/node"), "bin"),
     ];
     let mut out = vec![];
     for (root, bin) in managers {
@@ -1129,9 +1147,9 @@ fn append_with_ceiling(target: &mut Vec<u8>, chunk: &[u8], ceiling: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pulse_platform::{replay, Processes};
+    use pulse_platform::{Processes, replay};
     use std::collections::VecDeque;
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
 
     fn object(text: &str) -> Map<String, Value> {
         match serde_json::from_str::<Value>(text) {
@@ -1147,16 +1165,21 @@ mod tests {
     // CodexCreditBalanceTests.trailingZeros, twoPlaces, numericBalance, unlimitedAndProse
     #[test]
     fn credit_balance_formatting() {
-        let shown = credit_balance(object(r#"{"balance":"2500.0000000000"}"#).as_ref());
+        let shown = credit_balance(Some(&object(r#"{"balance":"2500.0000000000"}"#)));
         assert!(shown.is_some());
         let text = shown.unwrap_or_default();
         assert!(!text.contains("0000"));
-        assert_eq!(text.chars().filter(char::is_ascii_digit).collect::<String>(), "2500");
         assert_eq!(
-            credit_balance(object(r#"{"balance":"0.0000000000"}"#).as_ref()),
+            text.chars()
+                .filter(char::is_ascii_digit)
+                .collect::<String>(),
+            "2500"
+        );
+        assert_eq!(
+            credit_balance(Some(&object(r#"{"balance":"0.0000000000"}"#))),
             Some("0".into())
         );
-        let shown = credit_balance(object(r#"{"balance":"12.3456000000"}"#).as_ref());
+        let shown = credit_balance(Some(&object(r#"{"balance":"12.3456000000"}"#)));
         assert!(shown.is_some());
         assert_eq!(
             shown
@@ -1167,19 +1190,19 @@ mod tests {
             "1235"
         );
         assert_eq!(
-            credit_balance(object(r#"{"balance":7}"#).as_ref()),
+            credit_balance(Some(&object(r#"{"balance":7}"#))),
             Some("7".into())
         );
         assert_eq!(
-            credit_balance(object(r#"{"unlimited":true,"balance":"0"}"#).as_ref()),
+            credit_balance(Some(&object(r#"{"unlimited":true,"balance":"0"}"#))),
             None
         );
         assert_eq!(
-            credit_balance(object(r#"{"balance":"n/a"}"#).as_ref()),
+            credit_balance(Some(&object(r#"{"balance":"n/a"}"#))),
             Some("n/a".into())
         );
         assert_eq!(credit_balance(None), None);
-        assert_eq!(credit_balance(object("{}").as_ref()), None);
+        assert_eq!(credit_balance(Some(&object("{}"))), None);
     }
 
     // CodexWindowIdTests.sameIds, pinHolds
@@ -1194,7 +1217,8 @@ mod tests {
         let now = at(1_900_000_000);
         let over_http = parse_http_usage(&http, AccountKey::primary(ProviderId::Codex), now);
         let over_server = parse_app_server_usage(&app_server, now);
-        let ids: std::collections::BTreeSet<_> = over_http.windows.iter().map(|w| w.id.clone()).collect();
+        let ids: std::collections::BTreeSet<_> =
+            over_http.windows.iter().map(|w| w.id.clone()).collect();
         let server_ids: std::collections::BTreeSet<_> =
             over_server.windows.iter().map(|w| w.id.clone()).collect();
         assert_eq!(ids, server_ids);
@@ -1300,7 +1324,11 @@ mod tests {
         let root = object(
             r#"{"rate_limit":{"primary_window":{"used_percent":0,"limit_window_seconds":18000,"reset_at":0}}}"#,
         );
-        let usage = parse_http_usage(&root, AccountKey::primary(ProviderId::Codex), at(1_900_000_000));
+        let usage = parse_http_usage(
+            &root,
+            AccountKey::primary(ProviderId::Codex),
+            at(1_900_000_000),
+        );
         let window = usage.windows.first();
         assert!(window.is_some());
         assert_eq!(window.map(|w| w.resets_at), Some(Some(at(0))));
@@ -1317,7 +1345,8 @@ mod tests {
             ),
             ("HTTPS_PROXY".to_owned(), "http://proxy:8080".to_owned()),
         ]);
-        let environment = helper_environment("/Users/me/.nvm/versions/node/v24/bin/codex", &inherited);
+        let environment =
+            helper_environment("/Users/me/.nvm/versions/node/v24/bin/codex", &inherited);
         assert_eq!(
             environment.get("PATH").map(String::as_str),
             Some("/Users/me/.nvm/versions/node/v24/bin:/usr/bin:/bin")
@@ -1346,7 +1375,9 @@ mod tests {
         assert_eq!(listed.first().map(String::as_str), Some("/usr/bin/codex"));
         assert!(listed.contains(&"/Applications/Codex.app/Contents/Resources/codex".into()));
         assert!(listed.contains(&"/Applications/ChatGPT.app/Contents/Resources/codex".into()));
-        assert!(listed.contains(&"/Users/me/Applications/ChatGPT.app/Contents/Resources/codex".into()));
+        assert!(
+            listed.contains(&"/Users/me/Applications/ChatGPT.app/Contents/Resources/codex".into())
+        );
         let nvm: Vec<_> = listed.iter().filter(|path| path.contains(".nvm")).collect();
         assert_eq!(
             nvm,
@@ -1362,14 +1393,12 @@ mod tests {
             |_| vec![],
         );
         assert_eq!(
-            listed.get(..2),
-            Some(
-                [
-                    "/Volumes/Apps/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
-                    "/Volumes/Apps/ChatGPT.app/Contents/Resources/codex",
-                ]
-                .as_slice()
-            )
+            listed.first().map(String::as_str),
+            Some("/Volumes/Apps/ChatGPT.app/Contents/Resources/codex-cli/bin/codex")
+        );
+        assert_eq!(
+            listed.get(1).map(String::as_str),
+            Some("/Volumes/Apps/ChatGPT.app/Contents/Resources/codex")
         );
         let listed = codex_candidates("/Users/me", None, None, |_| vec![]);
         let new = listed
@@ -1382,7 +1411,9 @@ mod tests {
         if let (Some(new), Some(old)) = (new, old) {
             assert!(new < old);
         }
-        assert!(listed.contains(&"/Users/me/Applications/Codex.app/Contents/Resources/codex-cli/bin/codex".into()));
+        assert!(listed.contains(
+            &"/Users/me/Applications/Codex.app/Contents/Resources/codex-cli/bin/codex".into()
+        ));
     }
 
     // BoundedProcessCeilingTests.ceilingIsExact, underCeilingIsWhole
@@ -1421,14 +1452,54 @@ mod tests {
         );
     }
 
+    enum ScriptResult {
+        Output { exit_code: i32, stdout: Vec<u8> },
+        Failed,
+        TimedOut,
+    }
+
     struct Script {
         args: Vec<String>,
-        result: Result<pulse_platform::Output, ProcessError>,
+        result: ScriptResult,
+    }
+
+    struct MockSession {
+        invocation: Arc<Mutex<Command>>,
+        lines: VecDeque<Vec<u8>>,
+        status: Option<i32>,
+        eof: bool,
+    }
+
+    #[async_trait]
+    impl ProcessSession for MockSession {
+        async fn write(&mut self, bytes: &[u8]) -> Result<(), ProcessError> {
+            match self.invocation.lock() {
+                Ok(mut command) => {
+                    command
+                        .stdin
+                        .get_or_insert_with(Vec::new)
+                        .extend_from_slice(bytes);
+                    Ok(())
+                }
+                Err(_) => Err(ProcessError::Failed),
+            }
+        }
+        async fn read_line(&mut self, _timeout: Duration) -> Result<Option<Vec<u8>>, ProcessError> {
+            if self.status.is_none() {
+                return Err(ProcessError::TimedOut);
+            }
+            let line = self.lines.pop_front();
+            self.eof = line.is_none();
+            Ok(line)
+        }
+        fn exit_code(&self) -> Option<i32> {
+            self.status.filter(|_| self.eof)
+        }
     }
 
     struct ScriptedProcesses {
         scripts: Mutex<VecDeque<Script>>,
-        invocations: Mutex<Vec<Command>>,
+        invocations: Mutex<Vec<Arc<Mutex<Command>>>>,
     }
 
     impl ScriptedProcesses {
@@ -1438,11 +1509,21 @@ mod tests {
                 invocations: Mutex::new(vec![]),
             }
         }
-        fn invocations(&self) -> Vec<(Vec<String>, Option<Vec<u8>>)> {
+        fn invocations(&self) -> Vec<(Vec<String>, String)> {
             match self.invocations.lock() {
                 Ok(list) => list
                     .iter()
-                    .map(|command| (command.arguments.clone(), command.stdin.clone()))
+                    .filter_map(|command| command.lock().ok())
+                    .map(|command| {
+                        (
+                            command.arguments.clone(),
+                            command
+                                .stdin
+                                .as_ref()
+                                .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
+                                .unwrap_or_default(),
+                        )
+                    })
                     .collect(),
                 Err(_) => vec![],
             }
@@ -1459,27 +1540,54 @@ mod tests {
             });
             (found && command == APP_SERVER).then(|| std::path::PathBuf::from(command))
         }
-        async fn run(&self, command: Command, _timeout: Duration) -> Result<pulse_platform::Output, ProcessError> {
-            if let Ok(mut invocations) = self.invocations.lock() {
-                invocations.push(command.clone());
-            }
+        async fn run(
+            &self,
+            _command: Command,
+            _timeout: Duration,
+        ) -> Result<pulse_platform::Output, ProcessError> {
+            Err(ProcessError::Failed)
+        }
+        async fn start(&self, command: Command) -> Result<Box<dyn ProcessSession>, ProcessError> {
             let mut scripts = match self.scripts.lock() {
                 Ok(scripts) => scripts,
-                Err(_) => return Err(ProcessError::Missing),
+                Err(_) => return Err(ProcessError::Failed),
             };
-            match scripts.pop_front() {
-                Some(script) if script.args == command.arguments => script.result,
-                _ => Err(ProcessError::Failed),
+            let Some(script) = scripts.pop_front() else {
+                return Err(ProcessError::Missing);
+            };
+            if script.args != command.arguments || command.stdin.is_some() {
+                return Err(ProcessError::Failed);
+            }
+            let recorded = Arc::new(Mutex::new(command));
+            if let Ok(mut list) = self.invocations.lock() {
+                list.push(recorded.clone());
+            }
+            match script.result {
+                ScriptResult::Failed => Err(ProcessError::Failed),
+                ScriptResult::TimedOut => Ok(Box::new(MockSession {
+                    invocation: recorded,
+                    lines: VecDeque::new(),
+                    status: None,
+                    eof: false,
+                })),
+                ScriptResult::Output { exit_code, stdout } => {
+                    let mut lines = VecDeque::new();
+                    let mut rest = stdout.as_slice();
+                    while let Some(position) = rest.iter().position(|&byte| byte == b'\n') {
+                        if let Some(line) = rest.get(..position) {
+                            lines.push_back(line.to_vec());
+                        }
+                        rest = rest.get(position + 1..).unwrap_or(&[]);
+                    }
+                    Ok(Box::new(MockSession {
+                        invocation: recorded,
+                        lines,
+                        status: Some(exit_code),
+                        eof: false,
+                    }))
+                }
             }
         }
-    }
-
-    async fn codex_app_server_with(processes: ScriptedProcesses) -> CodexAppServer<'static> {
-        let env = Box::leak(Box::new(pulse_platform::Env {
-            processes: std::sync::Arc::new(processes),
-            ..replay::offline("/home/user".into(), at(1_900_000_000))
-        }));
-        CodexAppServer::new(env)
     }
 
     fn stdout_for(ids: &[u64], result_json: &str) -> Vec<u8> {
@@ -1493,96 +1601,115 @@ mod tests {
         text.into_bytes()
     }
 
+    fn args_of(parts: &[&str]) -> Vec<String> {
+        parts.iter().map(|part| (*part).to_owned()).collect()
+    }
+
     // CodexAppServerLaunchTests.pluginsOff
     #[tokio::test]
     async fn app_server_uses_plugins_off_arguments() {
-        let processes = ScriptedProcesses::new(vec![Script {
-            args: APP_SERVER_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect(),
-            result: Ok(pulse_platform::Output {
+        let mut stdout = stdout_for(&[1, 2], r#"{"rateLimitsByLimitId":{}}"#);
+        stdout.extend_from_slice(b"{\"id\":3,\"result\":{\"models\":[]}}\n");
+        let processes = Arc::new(ScriptedProcesses::new(vec![Script {
+            args: args_of(APP_SERVER_ARGUMENTS),
+            result: ScriptResult::Output {
                 exit_code: 0,
-                stdout: stdout_for(&[1, 2], r#"{"rateLimitsByLimitId":{}}"#),
-                stderr: vec![],
-            }),
-        }]);
-        let processes = std::sync::Arc::new(processes);
+                stdout,
+            },
+        }]));
         let env = Box::leak(Box::new(pulse_platform::Env {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
         let mut server = CodexAppServer::new(env);
         assert!(server.rate_limits().await.is_ok());
+        assert!(server.models().await.is_ok());
         let invocations = processes.invocations();
         assert_eq!(invocations.len(), 1);
         assert_eq!(
             invocations.first().map(|i| i.0.clone()),
-            Some(APP_SERVER_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect())
+            Some(args_of(APP_SERVER_ARGUMENTS))
         );
-        let stdin = invocations.first().and_then(|i| i.1.clone()).unwrap_or_default();
         assert_eq!(
-            String::from_utf8_lossy(&stdin),
-            "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+            invocations.first().map(|i| i.1.clone()),
+            Some("{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"method\":\"model/list\",\"params\":{}}\n".to_owned())
         );
     }
 
     // CodexAppServerLaunchTests.olderCLI
     #[tokio::test]
     async fn app_server_falls_back_to_plain_and_keeps_it() {
-        let override_args: Vec<String> = APP_SERVER_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect();
-        let plain_args: Vec<String> = PLAIN_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect();
-        let processes = ScriptedProcesses::new(vec![
+        let override_args = args_of(APP_SERVER_ARGUMENTS);
+        let plain_args = args_of(PLAIN_ARGUMENTS);
+        let processes = Arc::new(ScriptedProcesses::new(vec![
             Script {
                 args: override_args.clone(),
-                result: Ok(pulse_platform::Output { exit_code: 2, stdout: vec![], stderr: vec![] }),
+                result: ScriptResult::Output {
+                    exit_code: 2,
+                    stdout: vec![],
+                },
             },
             Script {
                 args: plain_args.clone(),
-                result: Ok(pulse_platform::Output {
+                result: ScriptResult::Output {
                     exit_code: 0,
                     stdout: stdout_for(&[2, 3], r#"{"rateLimitsByLimitId":{}}"#),
-                    stderr: vec![],
-                }),
+                },
             },
             Script {
                 args: plain_args.clone(),
-                result: Ok(pulse_platform::Output {
+                result: ScriptResult::Output {
                     exit_code: 0,
                     stdout: stdout_for(&[4, 5], r#"{"rateLimitsByLimitId":{}}"#),
-                    stderr: vec![],
-                }),
+                },
             },
-        ]);
-        let processes = std::sync::Arc::new(processes);
+        ]));
         let env = Box::leak(Box::new(pulse_platform::Env {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
         let mut server = CodexAppServer::new(env);
         assert!(server.rate_limits().await.is_ok());
+        server.shut_down();
         assert!(server.rate_limits().await.is_ok());
-        let arguments: Vec<Vec<String>> = processes
-            .invocations()
-            .into_iter()
-            .map(|(args, _)| args)
-            .collect();
-        assert_eq!(arguments, vec![override_args, plain_args.clone(), plain_args]);
+        let invocations = processes.invocations();
+        let arguments: Vec<Vec<String>> = invocations.iter().map(|i| i.0.clone()).collect();
+        assert_eq!(
+            arguments,
+            vec![override_args, plain_args.clone(), plain_args]
+        );
+        assert_eq!(
+            invocations.first().map(|i| i.1.as_str()),
+            Some(
+                "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n"
+            )
+        );
+        assert_eq!(
+            invocations.get(1).map(|i| i.1.as_str()),
+            Some(
+                "{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+            )
+        );
     }
 
     // CodexAppServerLaunchTests.diesEitherWay
     #[tokio::test]
     async fn app_server_dies_either_way_keeps_override() {
-        let override_args: Vec<String> = APP_SERVER_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect();
-        let plain_args: Vec<String> = PLAIN_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect();
-        let failed = || Script {
-            args: vec![],
-            result: Ok(pulse_platform::Output { exit_code: 3, stdout: vec![], stderr: vec![] }),
+        let override_args = args_of(APP_SERVER_ARGUMENTS);
+        let plain_args = args_of(PLAIN_ARGUMENTS);
+        let failed = |args: Vec<String>| Script {
+            args,
+            result: ScriptResult::Output {
+                exit_code: 3,
+                stdout: vec![],
+            },
         };
-        let scripts = vec![
-            Script { args: override_args.clone(), ..failed() },
-            Script { args: plain_args.clone(), ..failed() },
-            Script { args: override_args.clone(), ..failed() },
-            Script { args: plain_args.clone(), ..failed() },
-        ];
-        let processes = std::sync::Arc::new(ScriptedProcesses::new(scripts));
+        let processes = Arc::new(ScriptedProcesses::new(vec![
+            failed(override_args.clone()),
+            failed(plain_args.clone()),
+            failed(override_args.clone()),
+            failed(plain_args.clone()),
+        ]));
         let env = Box::leak(Box::new(pulse_platform::Env {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
@@ -1590,11 +1717,8 @@ mod tests {
         let mut server = CodexAppServer::new(env);
         assert_eq!(server.rate_limits().await, Err(AppFailure::Exited));
         assert_eq!(server.rate_limits().await, Err(AppFailure::Exited));
-        let arguments: Vec<Vec<String>> = processes
-            .invocations()
-            .into_iter()
-            .map(|(args, _)| args)
-            .collect();
+        let invocations = processes.invocations();
+        let arguments: Vec<Vec<String>> = invocations.iter().map(|i| i.0.clone()).collect();
         assert_eq!(
             arguments,
             vec![
@@ -1607,19 +1731,73 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn app_server_failure_mapping() {
-        let processes = ScriptedProcesses::new(vec![]);
-        let processes = std::sync::Arc::new(processes);
+    async fn app_server_timeout_then_fresh_connection_continues_ids() {
+        let override_args = args_of(APP_SERVER_ARGUMENTS);
+        let processes = Arc::new(ScriptedProcesses::new(vec![
+            Script {
+                args: override_args.clone(),
+                result: ScriptResult::TimedOut,
+            },
+            Script {
+                args: override_args,
+                result: ScriptResult::Output {
+                    exit_code: 0,
+                    stdout: stdout_for(&[2, 3], r#"{"rateLimitsByLimitId":{}}"#),
+                },
+            },
+        ]));
         let env = Box::leak(Box::new(pulse_platform::Env {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut missing = CodexAppServer::new(env);
-        assert_eq!(missing.rate_limits().await, Err(AppFailure::ExecutableNotFound));
-        assert_eq!(app_failure_reason(AppFailure::ExecutableNotFound), Unavailability::SignInRequired);
-        assert_eq!(app_failure_reason(AppFailure::StartFailed), Unavailability::CodexServerFailed);
-        assert_eq!(app_failure_reason(AppFailure::TimedOut), Unavailability::Unreachable);
-        assert_eq!(app_failure_reason(AppFailure::Exited), Unavailability::ServerError);
+        let mut server = CodexAppServer::new(env);
+        assert_eq!(server.rate_limits().await, Err(AppFailure::TimedOut));
+        server.shut_down();
+        assert!(server.rate_limits().await.is_ok());
+        let invocations = processes.invocations();
+        assert_eq!(invocations.len(), 2);
+        assert_eq!(
+            invocations.first().map(|i| i.1.as_str()),
+            Some(
+                "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n"
+            )
+        );
+        assert_eq!(
+            invocations.get(1).map(|i| i.1.as_str()),
+            Some(
+                "{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+            )
+        );
+    }
+
+    #[tokio::test]
+    async fn app_server_failure_mapping() {
+        let empty = Arc::new(ScriptedProcesses::new(vec![]));
+        let empty_env = Box::leak(Box::new(pulse_platform::Env {
+            processes: empty,
+            ..replay::offline("/home/user".into(), at(1_900_000_000))
+        }));
+        let mut missing = CodexAppServer::new(empty_env);
+        assert_eq!(
+            missing.rate_limits().await,
+            Err(AppFailure::ExecutableNotFound)
+        );
+        assert_eq!(
+            app_failure_reason(AppFailure::ExecutableNotFound),
+            Unavailability::SignInRequired
+        );
+        assert_eq!(
+            app_failure_reason(AppFailure::StartFailed),
+            Unavailability::CodexServerFailed
+        );
+        assert_eq!(
+            app_failure_reason(AppFailure::TimedOut),
+            Unavailability::Unreachable
+        );
+        assert_eq!(
+            app_failure_reason(AppFailure::Exited),
+            Unavailability::ServerError
+        );
         assert_eq!(
             app_failure_reason(AppFailure::Server("Please sign in first".into())),
             Unavailability::SignInRequired
@@ -1629,38 +1807,37 @@ mod tests {
             Unavailability::ServerError
         );
 
-        let timeout_processes = ScriptedProcesses::new(vec![Script {
-            args: APP_SERVER_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect(),
-            result: Err(ProcessError::TimedOut),
-        }]);
+        let timeout_processes = Arc::new(ScriptedProcesses::new(vec![Script {
+            args: args_of(APP_SERVER_ARGUMENTS),
+            result: ScriptResult::TimedOut,
+        }]));
         let timeout_env = Box::leak(Box::new(pulse_platform::Env {
-            processes: std::sync::Arc::new(timeout_processes),
+            processes: timeout_processes,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
         let mut server = CodexAppServer::new(timeout_env);
         assert_eq!(server.rate_limits().await, Err(AppFailure::TimedOut));
 
-        let failed_processes = ScriptedProcesses::new(vec![Script {
-            args: APP_SERVER_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect(),
-            result: Err(ProcessError::Failed),
-        }]);
+        let failed_processes = Arc::new(ScriptedProcesses::new(vec![Script {
+            args: args_of(APP_SERVER_ARGUMENTS),
+            result: ScriptResult::Failed,
+        }]));
         let failed_env = Box::leak(Box::new(pulse_platform::Env {
-            processes: std::sync::Arc::new(failed_processes),
+            processes: failed_processes,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
         let mut server = CodexAppServer::new(failed_env);
         assert_eq!(server.rate_limits().await, Err(AppFailure::StartFailed));
 
-        let error_processes = ScriptedProcesses::new(vec![Script {
-            args: APP_SERVER_ARGUMENTS.iter().map(|a| (*a).to_owned()).collect(),
-            result: Ok(pulse_platform::Output {
+        let error_processes = Arc::new(ScriptedProcesses::new(vec![Script {
+            args: args_of(APP_SERVER_ARGUMENTS),
+            result: ScriptResult::Output {
                 exit_code: 0,
                 stdout: b"{\"id\":1,\"result\":{}}\n{\"id\":2,\"error\":{\"message\":\"fixture refusal\"}}\n".to_vec(),
-                stderr: vec![],
-            }),
-        }]);
+            },
+        }]));
         let error_env = Box::leak(Box::new(pulse_platform::Env {
-            processes: std::sync::Arc::new(error_processes),
+            processes: error_processes,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
         let mut server = CodexAppServer::new(error_env);
@@ -1669,6 +1846,18 @@ mod tests {
             Err(AppFailure::Server("fixture refusal".into()))
         );
 
-        let _ = codex_app_server_with(ScriptedProcesses::new(vec![])).await;
+        let no_reply_processes = Arc::new(ScriptedProcesses::new(vec![Script {
+            args: args_of(APP_SERVER_ARGUMENTS),
+            result: ScriptResult::Output {
+                exit_code: 0,
+                stdout: b"{\"id\":1,\"result\":{}}\n".to_vec(),
+            },
+        }]));
+        let no_reply_env = Box::leak(Box::new(pulse_platform::Env {
+            processes: no_reply_processes,
+            ..replay::offline("/home/user".into(), at(1_900_000_000))
+        }));
+        let mut server = CodexAppServer::new(no_reply_env);
+        assert_eq!(server.rate_limits().await, Err(AppFailure::StartFailed));
     }
 }
