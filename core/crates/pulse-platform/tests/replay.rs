@@ -1,6 +1,75 @@
-use pulse_model::{Instant, Unavailability};
+use pulse_model::{AccountKey, Instant, ProviderId, Unavailability};
 use pulse_platform::{replay::*, *};
 use std::{path::Path, time::Duration};
+
+#[test]
+fn runtime_is_scoped_to_an_environment() {
+    use std::sync::Arc;
+    #[derive(Default)]
+    struct Session;
+    let env = offline("/home/sample".into(), Instant::UNIX_EPOCH);
+    let session = env.runtime.shared::<Session>();
+    assert!(Arc::ptr_eq(
+        &session,
+        &env.clone().runtime.shared::<Session>()
+    ));
+    let other = offline("/home/sample".into(), Instant::UNIX_EPOCH);
+    assert!(!Arc::ptr_eq(&session, &other.runtime.shared::<Session>()));
+    let day = env.clock.local_day(Instant::UNIX_EPOCH);
+    assert_eq!(env.clock.start_of_day(day), Some(Instant::UNIX_EPOCH));
+    assert!(!env.processes.may_prompt());
+}
+
+#[test]
+fn renew_only_the_same_active_login() {
+    let store = MemoryStore::default();
+    let account = AccountKey::primary(ProviderId::JetBrainsAI);
+    let login = AccountCredentials {
+        access_token: "test-access".into(),
+        refresh_token: "test-refresh".into(),
+        id_token: None,
+        expires_at: Instant::UNIX_EPOCH,
+        account_id: Some("first".into()),
+        account_name: None,
+        sign_in: "session-1".into(),
+    };
+    let next = AccountCredentials {
+        expires_at: login.expires_at + Duration::from_secs(3600),
+        ..login.clone()
+    };
+    assert!(!store.renew(&account, next.clone()));
+    store.set_login(&account, StoredLogin::Unreadable);
+    assert!(!store.renew(&account, next.clone()));
+    assert!(matches!(store.login(&account), StoredLogin::Unreadable));
+    store.set_login(&account, StoredLogin::Login(login.clone()));
+    assert!(!store.renew(
+        &account,
+        AccountCredentials {
+            sign_in: "session-2".into(),
+            ..next.clone()
+        }
+    ));
+    assert!(!store.renew(
+        &account,
+        AccountCredentials {
+            account_id: Some("second".into()),
+            ..next.clone()
+        }
+    ));
+    let other = AccountKey {
+        slot: "other".into(),
+        ..account.clone()
+    };
+    assert!(!store.renew(&other, next.clone()));
+    assert!(store.renew(&account, next.clone()));
+    assert!(!store.renew(&account, next.clone()));
+    assert!(!store.renew(&account, login));
+    assert!(
+        matches!(store.login(&account), StoredLogin::Login(current) if current.expires_at == next.expires_at)
+    );
+    store.set_login(&account, StoredLogin::Absent);
+    assert!(!store.renew(&account, next));
+}
 
 #[test]
 fn request_rules() {

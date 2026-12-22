@@ -153,6 +153,9 @@ impl Clock for FixedClock {
     fn local_day(&self, at: Instant) -> chrono::NaiveDate {
         at.date_naive()
     }
+    fn start_of_day(&self, day: chrono::NaiveDate) -> Option<Instant> {
+        Some(day.and_hms_opt(0, 0, 0)?.and_utc())
+    }
     async fn sleep(&self, delay: Duration) {
         if !self.1 {
             return;
@@ -360,13 +363,38 @@ fn update<T>(map: &Mutex<BTreeMap<String, T>>, key: &str, value: Option<T>) {
     }
 }
 #[derive(Default)]
-pub struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>);
+pub struct MemoryStore {
+    values: Mutex<BTreeMap<String, Vec<u8>>>,
+    logins: Mutex<BTreeMap<String, StoredLogin>>,
+}
+impl MemoryStore {
+    pub fn set_login(&self, account: &AccountKey, login: StoredLogin) {
+        locked(&self.logins).insert(account.id(), login);
+    }
+}
 impl SecretStore for MemoryStore {
     fn get(&self, key: &str) -> Option<Vec<u8>> {
-        locked(&self.0).get(key).cloned()
+        locked(&self.values).get(key).cloned()
     }
     fn set(&self, key: &str, value: Option<Vec<u8>>) {
-        update(&self.0, key, value)
+        update(&self.values, key, value)
+    }
+    fn login(&self, account: &AccountKey) -> StoredLogin {
+        locked(&self.logins)
+            .get(&account.id())
+            .cloned()
+            .unwrap_or(StoredLogin::Absent)
+    }
+    fn renew(&self, account: &AccountKey, next: AccountCredentials) -> bool {
+        let mut logins = locked(&self.logins);
+        let Some(StoredLogin::Login(held)) = logins.get_mut(&account.id()) else {
+            return false;
+        };
+        if !held.accepts_renewal(&next) {
+            return false;
+        }
+        *held = next;
+        true
     }
 }
 #[derive(Default)]
@@ -396,6 +424,7 @@ impl Storage for MemoryStorage {
 
 pub fn offline(home: PathBuf, now: Instant) -> Env {
     Env {
+        runtime: Arc::default(),
         trace_id: || "00000000-0000-4000-8000-000000000001".into(),
         os_version: "15.4.1".into(),
         app_version: "0".into(),
