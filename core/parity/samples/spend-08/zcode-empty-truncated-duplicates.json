@@ -1,0 +1,66 @@
+{
+  "description" : "zcode-empty-truncated-duplicates",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/partial.jsonl:0:z1:1767344400.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 1,
+          "cacheWrite" : 1,
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/partial.jsonl:1:z1:1767344400.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 1,
+          "cacheWrite" : 1,
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "zcode",
+    "files" : {
+      ".zcode/projects/slug/empty.jsonl" : {
+        "text" : ""
+      },
+      ".zcode/projects/slug/partial.jsonl" : {
+        "text" : "{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gateway/gpt-5\",\"timestamp\":\"2026-01-02T09:00:00.000Z\",\"usage\":{\"input_tokens\":10,\"output_tokens\":2,\"cache_read_tokens\":1,\"cache_write_tokens\":1}}\n{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gateway/gpt-5\",\"timestamp\":\"2026-01-02T09:00:00.000Z\",\"usage\":{\"input_tokens\":10,\"output_tokens\":2,\"cache_read_tokens\":1,\"cache_write_tokens\":1}}\n{\"role\":\"assistant\",\"timestamp\":\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".zcode/projects"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
