@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 pub const READER: Reader = Reader {
     clients: &["crush"],
     inputs: Some(inputs),
-    read: read,
+    read,
 };
 
 /// The registry candidates — every one watched, so a registry appearing
@@ -18,9 +18,7 @@ fn inputs(env: &Env, _client: &str, vars: &Environment) -> Vec<PathBuf> {
     if let Some(global) = environment(vars, "CRUSH_GLOBAL_DATA") {
         candidates.push(PathBuf::from(global).join("projects.json"));
     }
-    candidates.push(
-        xdg_data_home(env.paths.home(), vars).join("crush/projects.json"),
-    );
+    candidates.push(xdg_data_home(env.paths.home(), vars).join("crush/projects.json"));
     if let Some(local) = environment(vars, "LOCALAPPDATA") {
         candidates.push(PathBuf::from(local).join("crush/projects.json"));
     }

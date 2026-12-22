@@ -1,25 +1,32 @@
 {
-  "swiftTests": [
-    "DatabaseLogReadersTests.crushIsInputsOnly"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "crush",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".local/share/crush/projects.json"
-    ],
-    "files": {
-      ".local/share/crush/projects.json": {
-        "json": {
-          "projects": [
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "crush",
+    "files" : {
+      ".local/share/crush/projects.json" : {
+        "json" : {
+          "projects" : [
             {
-              "path": "/home/user/work",
-              "data_dir": "data"
+              "data_dir" : "data",
+              "path" : "/home/user/work"
             }
           ]
         }
       }
-    }
-  }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".local/share/crush/projects.json"
+    ]
+  },
+  "swiftTests" : [
+    "DatabaseLogReadersTests.crushIsInputsOnly"
+  ]
 }
