@@ -1,8 +1,8 @@
 //! JetBrains Junie's event stream, matching `JunieUsageReader`.
 use crate::{AgentUsageRecord, Reader, TokenTally, support::*};
-use chrono::{Local, NaiveDateTime, TimeZone, Utc};
+use chrono::NaiveDateTime;
 use pulse_engine::Instant;
-use pulse_platform::Env;
+use pulse_platform::{Clock, Env};
 use serde_json::{Map, Value};
 use std::path::PathBuf;
 
@@ -32,7 +32,7 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> crate::Read {
             .and_then(|name| name.to_str())
             .unwrap_or_default()
             .to_owned();
-        let session_start = session_id_time(&session_id);
+        let session_start = session_id_time(env.clock.as_ref(), &session_id);
         let Some(data) = fs.read(&file) else {
             continue;
         };
@@ -162,13 +162,12 @@ fn event_time_instant(
     }
 }
 
-fn session_id_time(id: &str) -> Option<Instant> {
+fn session_id_time(clock: &dyn Clock, id: &str) -> Option<Instant> {
     let marker = id.find("session-")?;
     let rest = id.get(marker + "session-".len()..)?;
     let stamp: String = rest.chars().take(13).collect();
     let naive = NaiveDateTime::parse_from_str(&stamp, "%y%m%d-%H%M%S").ok()?;
-    let local = Local.from_local_datetime(&naive).earliest()?;
-    Some(local.with_timezone(&Utc))
+    clock.local_instant(naive)
 }
 
 #[cfg(test)]
@@ -186,7 +185,12 @@ mod tests {
             crate::support::epoch(1_700_000_008.0)
         );
         assert_eq!(event_time_instant(None, 1_000, Some(one)), Some(one));
-        assert!(session_id_time("session-240102-030405").is_some());
-        assert!(session_id_time("no-stamp").is_none());
+        let env = pulse_platform::replay::offline(PathBuf::from("/home/user"), Instant::UNIX_EPOCH);
+        let clock = env.clock.as_ref();
+        assert_eq!(
+            session_id_time(clock, "session-240102-030405"),
+            crate::support::iso("2024-01-02T03:04:05Z")
+        );
+        assert!(session_id_time(clock, "no-stamp").is_none());
     }
 }
