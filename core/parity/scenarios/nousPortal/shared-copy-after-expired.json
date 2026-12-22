@@ -1,0 +1,124 @@
+{
+  "description" : "过期的个人登录跳过后使用共享副本的登录",
+  "input" : {
+    "account" : "nousPortal",
+    "credential" : null,
+    "files" : {
+      "/home/user/.hermes/auth.json" : {
+        "text" : "{\"providers\":{\"nous\":{\"access_token\":\"<<TOKEN>>\",\"portal_base_url\":\"https://preview.nousresearch.com/\",\"expires_at\":\"2026-07-16T11:00:00Z\"}}}"
+      },
+      "/home/user/.hermes/shared/nous_auth.json" : {
+        "text" : "{\"access_token\":\"<<KEY2>>\",\"expires_at\":\"2026-07-16T12:00:00Z\"}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T10:59:30.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "nousPortal",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY2>>"
+            },
+            "method" : "GET",
+            "url" : "https://portal.nousresearch.com/api/oauth/account"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "nous-portal-account.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY2>>"
+            },
+            "method" : "GET",
+            "url" : "https://portal.nousresearch.com/api/oauth/account"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "nousPortal",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 74.25,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-07-16T10:59:30.000Z",
+          "origin" : null,
+          "plan" : "Ultra",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "nousportal.monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-12T04:29:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.75,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "NousPortalTests.expired"
+  ]
+}

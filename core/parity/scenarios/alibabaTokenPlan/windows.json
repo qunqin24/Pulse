@@ -1,0 +1,160 @@
+{
+  "description" : "国际站 CLI 输出的三个滚动窗口",
+  "input" : {
+    "account" : "alibabaTokenPlan",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-08-17T20:53:20.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "token-plan",
+          "--console-region",
+          "ap-southeast-1",
+          "--console-site",
+          "international",
+          "--output",
+          "json"
+        ],
+        "command" : "bl",
+        "exitCode" : 0,
+        "stdout" : {
+          "fixture" : "alibaba-token-plan-cli-usage.json"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "alibabaTokenPlan",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "token-plan",
+              "--console-region",
+              "ap-southeast-1",
+              "--console-site",
+              "international",
+              "--output",
+              "json"
+            ],
+            "command" : "bl",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "alibabaTokenPlan",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-08-17T20:53:20.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "alibabaTokenPlan.fiveHour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-08-17T21:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "alibabaTokenPlan.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-08-17T21:13:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.69999999999999996,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "alibabaTokenPlan.monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-09-10T00:26:40.000Z",
+              "scope" : null,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AlibabaTokenPlanTests.windows"
+  ]
+}

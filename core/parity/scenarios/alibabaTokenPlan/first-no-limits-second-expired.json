@@ -1,0 +1,136 @@
+{
+  "description" : "第二个站点登录过期时保留第一个站点的无限制原因",
+  "input" : {
+    "account" : "alibabaTokenPlan",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-08-17T20:53:20.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "token-plan",
+          "--console-region",
+          "ap-southeast-1",
+          "--console-site",
+          "international",
+          "--output",
+          "json"
+        ],
+        "command" : "bl",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "{}"
+        }
+      },
+      {
+        "arguments" : [
+          "usage",
+          "token-plan",
+          "--console-region",
+          "cn-beijing",
+          "--console-site",
+          "domestic",
+          "--output",
+          "json"
+        ],
+        "command" : "bl",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "{\"code\":\"ConsoleNeedLogin\",\"message\":\"login required\",\"successResponse\":false}"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "alibabaTokenPlan",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "token-plan",
+              "--console-region",
+              "ap-southeast-1",
+              "--console-site",
+              "international",
+              "--output",
+              "json"
+            ],
+            "command" : "bl",
+            "stdin" : null
+          },
+          {
+            "arguments" : [
+              "usage",
+              "token-plan",
+              "--console-region",
+              "cn-beijing",
+              "--console-site",
+              "domestic",
+              "--output",
+              "json"
+            ],
+            "command" : "bl",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "alibabaTokenPlan",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

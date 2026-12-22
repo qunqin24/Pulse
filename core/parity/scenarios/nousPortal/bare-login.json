@@ -1,0 +1,121 @@
+{
+  "description" : "裸登录状态对象也能读取并使用默认门户",
+  "input" : {
+    "account" : "nousPortal",
+    "credential" : null,
+    "files" : {
+      "/home/user/.hermes/auth.json" : {
+        "text" : "{\"access_token\":\"<<TOKEN>>\"}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T10:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "nousPortal",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://portal.nousresearch.com/api/oauth/account"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "nous-portal-account.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://portal.nousresearch.com/api/oauth/account"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "nousPortal",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 74.25,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-07-16T10:00:00.000Z",
+          "origin" : null,
+          "plan" : "Ultra",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "nousportal.monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-12T04:29:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.75,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "NousPortalTests.otherShapes"
+  ]
+}

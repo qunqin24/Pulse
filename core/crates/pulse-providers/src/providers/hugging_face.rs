@@ -103,6 +103,68 @@ fn reading(body: &[u8], now: Instant) -> Result<ProviderUsage, Unavailability> {
     Ok(usage)
 }
 
+fn saved_token_from(bytes: &[u8]) -> Option<String> {
+    let text = String::from_utf8(bytes.to_vec()).ok()?;
+    let mut current = String::new();
+    let mut first: Option<String> = None;
+    for c in text.chars() {
+        if matches!(c, '\n' | '\r' | '\u{0085}' | '\u{2028}' | '\u{2029}') {
+            if !current.is_empty() {
+                first = Some(std::mem::take(&mut current));
+                break;
+            }
+            continue;
+        }
+        current.push(c);
+    }
+    let line = first.or_else(|| (!current.is_empty()).then_some(current))?;
+    let mut token = line
+        .trim_matches(|c: char| {
+            c == '\t'
+                || matches!(
+                    c,
+                    ' ' | '\u{00A0}' | '\u{1680}' | '\u{2000}'
+                        ..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+                )
+        })
+        .to_owned();
+    let chars: Vec<char> = token.chars().collect();
+    if chars.len() >= 2 {
+        if let (Some(first), Some(last)) = (chars.first(), chars.last()) {
+            if first == last && (*first == '"' || *first == '\'') {
+                token = chars
+                    .get(1..chars.len().saturating_sub(1))
+                    .unwrap_or(&[])
+                    .iter()
+                    .collect();
+                token = token
+                    .trim_matches(|c: char| {
+                        c == '\t'
+                            || matches!(
+                                c,
+                                ' ' | '\u{00A0}' | '\u{1680}' | '\u{2000}'
+                                    ..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+                            )
+                    })
+                    .to_owned();
+            }
+        }
+    }
+    (!token.is_empty()).then_some(token)
+}
+
+fn saved_token(ctx: &FetchContext<'_>) -> Option<String> {
+    let path = ctx
+        .env
+        .paths
+        .home()
+        .join(".cache")
+        .join("huggingface")
+        .join("token");
+    let data = ctx.env.files.read(&path)?;
+    saved_token_from(&data)
+}
+
 #[async_trait]
 impl UsageProvider for HuggingFace {
     fn meta(&self) -> &'static ProviderMeta {
@@ -110,29 +172,37 @@ impl UsageProvider for HuggingFace {
     }
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
         use Unavailability::*;
-        let token = if ctx.source == UsageSource::SavedLogin {
-            None
-        } else {
-            ctx.trimmed_credential()
-        };
-        let Some(token) = token else {
-            let reason = if ctx.source == UsageSource::SavedLogin {
-                LocalLoginMissing
+        let (token, refused) = if ctx.source != UsageSource::SavedLogin {
+            if let Some(pasted) = ctx.trimmed_credential() {
+                (pasted.to_owned(), ApiKeyRefused)
+            } else if ctx.source != UsageSource::ApiKey {
+                match saved_token(&ctx) {
+                    Some(saved) => (saved, LocalLoginExpired),
+                    None => {
+                        return ProviderUsage::unavailable(ctx.account, ApiKeyMissing);
+                    }
+                }
             } else {
-                ApiKeyMissing
-            };
-            return ProviderUsage::unavailable(ctx.account, reason);
+                return ProviderUsage::unavailable(ctx.account, ApiKeyMissing);
+            }
+        } else {
+            match saved_token(&ctx) {
+                Some(saved) => (saved, LocalLoginExpired),
+                None => {
+                    return ProviderUsage::unavailable(ctx.account, LocalLoginMissing);
+                }
+            }
         };
         let reply = match ctx
             .env
             .http
-            .send(profile_http::bearer(ENDPOINT, token))
+            .send(profile_http::bearer(ENDPOINT, &token))
             .await
         {
             Ok(reply) => reply,
             Err(_) => return ProviderUsage::unavailable(ctx.account, Unreachable),
         };
-        let body = match profile_http::classify(reply, ApiKeyRefused) {
+        let body = match profile_http::classify(reply, refused) {
             Ok(body) => body,
             Err(reason) => return ProviderUsage::unavailable(ctx.account, reason),
         };
@@ -149,6 +219,15 @@ impl UsageProvider for HuggingFace {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // HuggingFaceTests.savedToken
+    #[test]
+    fn saved_tokens() {
+        assert_eq!(saved_token_from(b"hf_abc\n").as_deref(), Some("hf_abc"));
+        assert_eq!(saved_token_from(b"\"hf_q\"\nnext").as_deref(), Some("hf_q"));
+        assert_eq!(saved_token_from(b"  \n"), None);
+        assert_eq!(saved_token_from(b""), None);
+    }
 
     fn now() -> Instant {
         DateTime::parse_from_rfc3339("2026-12-20T08:00:00.000Z")

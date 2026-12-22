@@ -1,0 +1,122 @@
+{
+  "description" : "控制台信封里的使用比例",
+  "input" : {
+    "account" : "alibabaTokenPlan",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-08-17T20:53:20.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "token-plan",
+          "--console-region",
+          "ap-southeast-1",
+          "--console-site",
+          "international",
+          "--output",
+          "json"
+        ],
+        "command" : "bl",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "{\"code\":\"200\",\"data\":{\"DataV2\":{\"data\":{\"success\":true,\"data\":{\"per5HourPercentage\":0.5,\"per5HourResetTime\":1787000400000}},\"success\":true}},\"successResponse\":true}"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "alibabaTokenPlan",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "token-plan",
+              "--console-region",
+              "ap-southeast-1",
+              "--console-site",
+              "international",
+              "--output",
+              "json"
+            ],
+            "command" : "bl",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "alibabaTokenPlan",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-08-17T20:53:20.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "alibabaTokenPlan.fiveHour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-08-17T21:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.5,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AlibabaTokenPlanTests.envelope"
+  ]
+}

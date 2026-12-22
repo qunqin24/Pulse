@@ -1,0 +1,93 @@
+{
+  "description" : "负用量不显示为额度",
+  "input" : {
+    "account" : "dimAgent",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-27T00:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "--json"
+        ],
+        "command" : "dim",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "{\"credits\":{\"subscription_bucket\":{\"status\":\"active\",\"total_units\":100,\"used_units\":-1}}}"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "dimAgent",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "--json"
+            ],
+            "command" : "dim",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "dimAgent",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "DimAgentTests.absent"
+  ]
+}

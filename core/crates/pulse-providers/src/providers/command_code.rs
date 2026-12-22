@@ -499,19 +499,40 @@ fn org_items(org: Option<&str>) -> Vec<(&'static str, String)> {
         .unwrap_or_default()
 }
 
+fn stored_key(ctx: &FetchContext<'_>) -> Option<String> {
+    let path = ctx.env.paths.home().join(".commandcode").join("auth.json");
+    let data = ctx.env.files.read(&path)?;
+    let value: Value = serde_json::from_slice(&data).ok()?;
+    let root = value.as_object()?;
+    let key = root.get("apiKey")?.as_str()?;
+    (!key.is_empty()).then(|| key.to_owned())
+}
+
 #[async_trait]
 impl UsageProvider for CommandCode {
     fn meta(&self) -> &'static ProviderMeta {
         &META
     }
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
-        if ctx.source == UsageSource::SavedLogin {
-            return ProviderUsage::unavailable(ctx.account, Unavailability::LocalLoginMissing);
-        }
-        let Some(key) = ctx.credential.as_deref().filter(|key| !key.is_empty()) else {
-            return ProviderUsage::unavailable(ctx.account, Unavailability::ApiKeyMissing);
+        let entered = ctx
+            .credential
+            .as_deref()
+            .filter(|key| !key.is_empty())
+            .map(str::to_owned);
+        let key = match ctx.source {
+            UsageSource::ApiKey => entered,
+            UsageSource::SavedLogin => stored_key(&ctx),
+            _ => entered.or_else(|| stored_key(&ctx)),
         };
-        let whoami: Whoami = match get(&ctx, "/alpha/whoami", &[("limits", "1".into())], key).await
+        let Some(key) = key else {
+            let reason = if ctx.source == UsageSource::SavedLogin {
+                Unavailability::LocalLoginMissing
+            } else {
+                Unavailability::ApiKeyMissing
+            };
+            return ProviderUsage::unavailable(ctx.account, reason);
+        };
+        let whoami: Whoami = match get(&ctx, "/alpha/whoami", &[("limits", "1".into())], &key).await
         {
             Ok(value) => value,
             Err(reason) => return ProviderUsage::unavailable(ctx.account, reason),
@@ -525,14 +546,14 @@ impl UsageProvider for CommandCode {
             &ctx,
             "/alpha/billing/credits",
             &org_items(org.as_deref()),
-            key,
+            &key,
         )
         .await;
         let subscription_result: Result<SubscriptionReply, Unavailability> = get(
             &ctx,
             "/alpha/billing/subscriptions",
             &org_items(org.as_deref()),
-            key,
+            &key,
         )
         .await;
         let credits = match credits_result {
@@ -549,7 +570,7 @@ impl UsageProvider for CommandCode {
         {
             summary_items.push(("since", since.to_owned()));
         }
-        let summary = get::<SummaryReply>(&ctx, "/alpha/usage/summary", &summary_items, key)
+        let summary = get::<SummaryReply>(&ctx, "/alpha/usage/summary", &summary_items, &key)
             .await
             .ok();
         let reading = Reading {

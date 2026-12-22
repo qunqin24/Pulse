@@ -1,0 +1,75 @@
+{
+  "description" : "临近过期的令牌不发请求，直接报告登录过期",
+  "input" : {
+    "account" : "nousPortal",
+    "credential" : null,
+    "files" : {
+      "/home/user/.hermes/auth.json" : {
+        "text" : "{\"providers\":{\"nous\":{\"access_token\":\"<<TOKEN>>\",\"portal_base_url\":\"https://preview.nousresearch.com/\",\"expires_at\":\"2026-07-16T11:00:00Z\"}}}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T10:59:30.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "nousPortal",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "nousPortal",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "localLoginExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "NousPortalTests.expired"
+  ]
+}

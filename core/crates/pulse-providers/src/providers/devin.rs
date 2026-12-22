@@ -3,13 +3,16 @@ use crate::{
     profile_http,
 };
 use async_trait::async_trait;
-use chrono::Utc;
+use chrono::{NaiveDate, NaiveTime, Utc};
 use pulse_model::{
     Attempt, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageRoute,
     UsageScope, UsageSource, UsageWindow,
 };
+use pulse_platform::{Clock, Files};
+use rusqlite::Connection;
 use serde_json::Value;
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use url::Url;
 
 pub struct Devin;
@@ -48,7 +51,7 @@ static META: ProviderMeta = ProviderMeta {
 };
 
 /// A pasted bearer token and, beside it, the organization its quota path is
-/// scoped by. The app-cache route is not part of this phase.
+/// scoped by. The app-cache route needs no credential.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Credential {
     token: String,
@@ -391,13 +394,342 @@ async fn live(ctx: &FetchContext<'_>, credential: &Credential) -> ProviderUsage 
     ProviderUsage::unavailable(ctx.account.clone(), last_reason)
 }
 
-fn record_endpoint(usage: &mut ProviderUsage) {
-    usage.origin = usage.reports_something().then_some(UsageRoute::Endpoint);
+fn record_route(usage: &mut ProviderUsage, route: UsageRoute) {
+    usage.origin = usage.reports_something().then_some(route);
     usage.attempts = vec![Attempt {
-        route: UsageRoute::Endpoint,
+        route,
         state: usage.state,
         discarded_for_account_mismatch: false,
     }];
+}
+
+struct Plan {
+    plan_name: Option<String>,
+    account_id: Option<String>,
+    daily_remaining_percent: Option<f64>,
+    weekly_remaining_percent: Option<f64>,
+    daily_reset_at_unix: Option<f64>,
+    weekly_reset_at_unix: Option<f64>,
+    hide_daily_quota: bool,
+    hide_weekly_quota: bool,
+    remaining_messages: Option<i64>,
+    total_messages: Option<i64>,
+    overage_balance_micros: Option<f64>,
+    end_timestamp: Option<f64>,
+}
+
+fn plan_number(value: Option<&Value>) -> Option<f64> {
+    match value? {
+        Value::Number(number) => number.as_f64().filter(|number| number.is_finite()),
+        _ => None,
+    }
+}
+
+fn int_from_double(value: f64) -> Option<i64> {
+    if !value.is_finite() || value < i64::MIN as f64 || value > i64::MAX as f64 {
+        return None;
+    }
+    Some(value.trunc() as i64)
+}
+
+fn account_id_from_key(key: &str) -> Option<String> {
+    key.rsplit_once(':')
+        .map(|(_, suffix)| suffix)
+        .filter(|suffix| !suffix.is_empty())
+        .map(str::to_owned)
+}
+
+impl Plan {
+    fn parse(data: &[u8], account_id: Option<String>) -> Option<Self> {
+        let value: Value = serde_json::from_slice(data).ok()?;
+        let object = value.as_object()?;
+        let plan_name = object
+            .get("planName")
+            .and_then(Value::as_str)
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned);
+        Some(Self {
+            plan_name,
+            account_id,
+            daily_remaining_percent: plan_number(object.get("dailyRemainingPercent")),
+            weekly_remaining_percent: plan_number(object.get("weeklyRemainingPercent")),
+            daily_reset_at_unix: plan_number(object.get("dailyResetAtUnix")),
+            weekly_reset_at_unix: plan_number(object.get("weeklyResetAtUnix")),
+            hide_daily_quota: matches!(object.get("hideDailyQuota"), Some(Value::Bool(true))),
+            hide_weekly_quota: matches!(object.get("hideWeeklyQuota"), Some(Value::Bool(true))),
+            remaining_messages: plan_number(object.get("remainingMessages"))
+                .and_then(int_from_double),
+            total_messages: plan_number(object.get("totalMessages")).and_then(int_from_double),
+            overage_balance_micros: plan_number(object.get("overageBalanceMicros")),
+            end_timestamp: plan_number(object.get("endTimestamp")),
+        })
+    }
+
+    fn overage_balance(&self) -> Option<f64> {
+        self.overage_balance_micros
+            .map(|micros| micros / 1_000_000.0)
+    }
+}
+
+fn open_database(bytes: &[u8]) -> Option<Connection> {
+    if !bytes.starts_with(b"SQLite format 3\0") {
+        return None;
+    }
+    let mut database = Connection::open_in_memory().ok()?;
+    database
+        .deserialize_read_exact("main", bytes, bytes.len(), true)
+        .ok()?;
+    database
+        .execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY;")
+        .ok()?;
+    Some(database)
+}
+
+fn rows(database: &Connection, pattern: &str) -> Vec<(String, String)> {
+    let Ok(mut statement) = database.prepare("SELECT key, value FROM ItemTable WHERE key LIKE ?1")
+    else {
+        return vec![];
+    };
+    let Ok(mapped) = statement.query_map([pattern], |row| {
+        Ok((
+            row.get::<_, Option<String>>(0)?,
+            row.get::<_, Option<String>>(1)?,
+        ))
+    }) else {
+        return vec![];
+    };
+    let mut values = vec![];
+    for row in mapped {
+        if let Ok((Some(key), Some(value))) = row {
+            values.push((key, value));
+        }
+    }
+    values
+}
+
+fn plan_from_files(files: &dyn Files, path: &Path) -> Option<Plan> {
+    let bytes = files.read(path)?;
+    let database = open_database(&bytes)?;
+    let patterns = [
+        "windsurf.reactSettings.cachedPlanInfoData%",
+        "windsurf.settings.cachedPlanInfo%",
+    ];
+    for pattern in patterns {
+        let mut found: Vec<Plan> = rows(&database, pattern)
+            .into_iter()
+            .filter_map(|(key, value)| Plan::parse(value.as_bytes(), account_id_from_key(&key)))
+            .collect();
+        if !found.is_empty() {
+            let mut best: Option<Plan> = None;
+            for plan in found.drain(..) {
+                let replace = match &best {
+                    None => true,
+                    Some(current) => {
+                        current.end_timestamp.unwrap_or(0.0) < plan.end_timestamp.unwrap_or(0.0)
+                    }
+                };
+                if replace {
+                    best = Some(plan);
+                }
+            }
+            return best;
+        }
+    }
+    None
+}
+
+fn instant_from_seconds(seconds: f64) -> Option<Instant> {
+    if !seconds.is_finite() {
+        return None;
+    }
+    let millis = (seconds * 1000.0).round();
+    if !millis.is_finite() || millis < i64::MIN as f64 || millis > i64::MAX as f64 {
+        return None;
+    }
+    chrono::DateTime::from_timestamp_millis(millis as i64)
+}
+
+fn plan_window(
+    id: &str,
+    kind: Kind,
+    seconds: i64,
+    remaining_percent: Option<f64>,
+    reset_at: Option<f64>,
+) -> Option<UsageWindow> {
+    let remaining_percent = remaining_percent?;
+    let used = (1.0 - remaining_percent / 100.0).clamp(0.0, 1.0);
+    let reset = reset_at.and_then(instant_from_seconds);
+    Some(UsageWindow::new(id, kind, used, seconds, reset))
+}
+
+fn plan_windows(plan: &Plan) -> Vec<UsageWindow> {
+    let mut windows = vec![];
+    if !plan.hide_daily_quota {
+        if let Some(window) = plan_window(
+            "devin-daily",
+            Kind::Daily,
+            86_400,
+            plan.daily_remaining_percent,
+            plan.daily_reset_at_unix,
+        ) {
+            windows.push(window);
+        }
+    }
+    if !plan.hide_weekly_quota {
+        if let Some(window) = plan_window(
+            "devin-weekly",
+            Kind::Weekly,
+            604_800,
+            plan.weekly_remaining_percent,
+            plan.weekly_reset_at_unix,
+        ) {
+            windows.push(window);
+        }
+    }
+    if let (Some(total), Some(remaining)) = (plan.total_messages, plan.remaining_messages) {
+        if total > 0 && remaining >= 0 {
+            let used = ((total as f64 - remaining as f64) / total as f64).clamp(0.0, 1.0);
+            let mut window =
+                UsageWindow::new("devin-messages", Kind::Messages, used, 2_592_000, None);
+            window.reports_length = false;
+            windows.push(window);
+        }
+    }
+    windows
+}
+
+fn app_cache_reading(
+    account: pulse_model::AccountKey,
+    plan: &Plan,
+    launched_at: Option<Instant>,
+    now: Instant,
+) -> ProviderUsage {
+    use Unavailability::*;
+    let Some(launched_at) = launched_at else {
+        return ProviderUsage::unavailable(account, DevinPlanUnread);
+    };
+    if launched_at > now || now - launched_at > chrono::TimeDelta::hours(24) {
+        return ProviderUsage::unavailable(account, DevinPlanUnread);
+    }
+    let windows: Vec<UsageWindow> = plan_windows(plan)
+        .into_iter()
+        .filter(|window| window.resets_at.is_none_or(|reset| reset > now))
+        .collect();
+    let balance = plan.overage_balance();
+    if windows.is_empty() && balance.is_none() {
+        return ProviderUsage::unavailable(account, NoLimitsReported);
+    }
+    let state = if now - launched_at <= chrono::TimeDelta::seconds(600) {
+        State::Live
+    } else {
+        State::Stale
+    };
+    let mut usage = ProviderUsage::new(account, state, Some(launched_at));
+    usage.windows = windows;
+    usage.plan = plan.plan_name.clone();
+    usage.has_balance = balance.is_some();
+    usage.source_scope = Some(UsageScope {
+        route: UsageRoute::AppCache,
+        organization: None,
+        identity: plan.account_id.clone(),
+    });
+    usage
+}
+
+fn default_support_directory(ctx: &FetchContext<'_>) -> Option<PathBuf> {
+    let support = ctx
+        .env
+        .paths
+        .home()
+        .join("Library")
+        .join("Application Support");
+    let mut best: Option<(PathBuf, Option<Instant>)> = None;
+    for name in ["Devin", "Windsurf"] {
+        let directory = support.join(name);
+        let database = directory
+            .join("User")
+            .join("globalStorage")
+            .join("state.vscdb");
+        if !ctx.env.files.exists(&database) {
+            continue;
+        }
+        let modified = ctx.env.files.modified(&directory);
+        let replace = match &best {
+            None => true,
+            Some((_, current)) => {
+                let current = current.unwrap_or(chrono::DateTime::<Utc>::MIN_UTC);
+                let candidate = modified.unwrap_or(chrono::DateTime::<Utc>::MIN_UTC);
+                current < candidate
+            }
+        };
+        if replace {
+            best = Some((directory, modified));
+        }
+    }
+    best.map(|(directory, _)| directory)
+}
+
+fn launch_stamp(clock: &dyn Clock, name: &str) -> Option<Instant> {
+    if name.len() != 15 || !name.is_ascii() {
+        return None;
+    }
+    let (date_part, time_part) = name.split_once('T')?;
+    if date_part.len() != 8
+        || time_part.len() != 6
+        || !date_part.bytes().all(|byte| byte.is_ascii_digit())
+        || !time_part.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    let year = date_part.get(0..4)?.parse::<i32>().ok()?;
+    let month = date_part.get(4..6)?.parse::<u32>().ok()?;
+    let day = date_part.get(6..8)?.parse::<u32>().ok()?;
+    let hour = time_part.get(0..2)?.parse::<u32>().ok()?;
+    let minute = time_part.get(2..4)?.parse::<u32>().ok()?;
+    let second = time_part.get(4..6)?.parse::<u32>().ok()?;
+    let date = NaiveDate::from_ymd_opt(year, month, day)?;
+    let time = NaiveTime::from_hms_opt(hour, minute, second)?;
+    let naive = date.and_time(time);
+    if naive.format("%Y%m%dT%H%M%S").to_string() != name {
+        return None;
+    }
+    clock.local_instant(naive)
+}
+
+fn last_launch(ctx: &FetchContext<'_>, support: &Path) -> Option<Instant> {
+    let logs = support.join("logs");
+    let mut latest: Option<Instant> = None;
+    for entry in ctx.env.files.list(&logs) {
+        if ctx.env.files.is_file(&entry) {
+            continue;
+        }
+        let Some(name) = entry.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        let Some(at) = launch_stamp(ctx.env.clock.as_ref(), name) else {
+            continue;
+        };
+        if latest.is_none_or(|current| at > current) {
+            latest = Some(at);
+        }
+    }
+    latest
+}
+
+fn app_cache(ctx: &FetchContext<'_>) -> ProviderUsage {
+    use Unavailability::*;
+    let Some(support) = default_support_directory(ctx) else {
+        return ProviderUsage::unavailable(ctx.account.clone(), DevinAppMissing);
+    };
+    let database = support
+        .join("User")
+        .join("globalStorage")
+        .join("state.vscdb");
+    let Some(plan) = plan_from_files(ctx.env.files.as_ref(), &database) else {
+        return ProviderUsage::unavailable(ctx.account.clone(), DevinPlanUnread);
+    };
+    let launched_at = last_launch(ctx, &support);
+    app_cache_reading(ctx.account.clone(), &plan, launched_at, ctx.env.clock.now())
 }
 
 #[async_trait]
@@ -407,26 +739,50 @@ impl UsageProvider for Devin {
     }
 
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
-        // Phase 1 ports only the pasted token and organization endpoint route.
-        // The saved-plan app-cache route is left for phase 2.
-        if ctx.source == UsageSource::Tooling {
-            return ProviderUsage::unavailable(ctx.account, Unavailability::DevinAppMissing);
-        }
-        let Some(credential) = Credential::pasted(ctx.credential.as_deref()) else {
-            let mut usage = ProviderUsage::unavailable(ctx.account, Unavailability::ApiKeyMissing);
-            record_endpoint(&mut usage);
-            return usage;
+        let credential = if ctx.source == UsageSource::Tooling {
+            None
+        } else {
+            Credential::pasted(ctx.credential.as_deref())
         };
-        let mut usage = live(&ctx, &credential).await;
-        usage.source_scope = Some(credential.endpoint_scope());
-        record_endpoint(&mut usage);
-        usage
+        match ctx.source {
+            UsageSource::Endpoint => {
+                let Some(credential) = credential else {
+                    let mut usage =
+                        ProviderUsage::unavailable(ctx.account, Unavailability::ApiKeyMissing);
+                    record_route(&mut usage, UsageRoute::Endpoint);
+                    return usage;
+                };
+                let mut usage = live(&ctx, &credential).await;
+                usage.source_scope = Some(credential.endpoint_scope());
+                record_route(&mut usage, UsageRoute::Endpoint);
+                usage
+            }
+            UsageSource::Tooling => {
+                let mut usage = app_cache(&ctx);
+                record_route(&mut usage, UsageRoute::AppCache);
+                usage
+            }
+            _ => match credential {
+                Some(credential) => {
+                    let mut usage = live(&ctx, &credential).await;
+                    usage.source_scope = Some(credential.endpoint_scope());
+                    record_route(&mut usage, UsageRoute::Endpoint);
+                    usage
+                }
+                None => {
+                    let mut usage = app_cache(&ctx);
+                    record_route(&mut usage, UsageRoute::AppCache);
+                    usage
+                }
+            },
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     // DevinParsingTests.credentialAcceptsWhatPeopleActuallyCopy
     #[test]
@@ -574,5 +930,191 @@ mod tests {
     fn unrelated_reply() {
         assert_eq!(Reply::parse(br#"{"detail":"Not Found"}"#), None);
         assert_eq!(Reply::parse(b"<html>"), None);
+    }
+    fn devin_account() -> pulse_model::AccountKey {
+        pulse_model::AccountKey::primary(ProviderId::Devin)
+    }
+
+    fn snapshot_reading(
+        json: &str,
+        launched_at: Option<Instant>,
+        now: Instant,
+        account_id: Option<&str>,
+    ) -> ProviderUsage {
+        let plan = Plan::parse(json.as_bytes(), account_id.map(str::to_owned)).unwrap();
+        app_cache_reading(devin_account(), &plan, launched_at, now)
+    }
+
+    // DevinSnapshotTests.freshSnapshotIsLive, olderSnapshotIsStale,
+    // resetWindowIsDropped, unreliableStampsAreRefused, balanceOnlyPlanAges,
+    // everythingResetIsNoLimits
+    #[test]
+    fn saved_plan_reading() {
+        let before_resets = Instant::from_timestamp(1_789_000_000, 0).unwrap();
+        let daily_reset = Instant::from_timestamp(1_789_372_800, 0).unwrap();
+        let paid = r#"{"planName":"Pro","dailyRemainingPercent":98,"weeklyRemainingPercent":99,
+         "dailyResetAtUnix":1789372800,"weeklyResetAtUnix":1789891200,
+         "overageBalanceMicros":10000000}"#;
+        let fresh = snapshot_reading(
+            paid,
+            Some(before_resets - chrono::TimeDelta::seconds(60)),
+            before_resets,
+            Some("user-current"),
+        );
+        assert_eq!(fresh.state, State::Live);
+        assert_eq!(
+            fresh
+                .windows
+                .iter()
+                .map(|w| w.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["devin-daily", "devin-weekly"]
+        );
+        assert!(
+            fresh.source_scope
+                == Some(UsageScope {
+                    route: UsageRoute::AppCache,
+                    organization: None,
+                    identity: Some("user-current".into()),
+                })
+        );
+        assert!(fresh.requires_scope_match());
+
+        let launched = before_resets - chrono::TimeDelta::hours(3);
+        let older = snapshot_reading(paid, Some(launched), before_resets, Some("user-current"));
+        assert_eq!(older.state, State::Stale);
+        assert_eq!(older.observed_at, Some(launched));
+
+        let now = daily_reset + chrono::TimeDelta::hours(1);
+        let dropped = snapshot_reading(
+            paid,
+            Some(now - chrono::TimeDelta::hours(1)),
+            now,
+            Some("user-current"),
+        );
+        assert_eq!(
+            dropped
+                .windows
+                .iter()
+                .map(|w| w.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["devin-weekly"]
+        );
+        assert_eq!(dropped.state, State::Stale);
+
+        for launched_at in [
+            None,
+            Some(before_resets + chrono::TimeDelta::seconds(60)),
+            Some(before_resets - chrono::TimeDelta::hours(25)),
+        ] {
+            let refused = snapshot_reading(paid, launched_at, before_resets, Some("user-current"));
+            assert_eq!(
+                refused.state,
+                State::Unavailable {
+                    reason: Unavailability::DevinPlanUnread
+                }
+            );
+        }
+
+        let balance_only = r#"{"planName":"Pro","overageBalanceMicros":10000000}"#;
+        let fresh_balance = snapshot_reading(
+            balance_only,
+            Some(before_resets - chrono::TimeDelta::seconds(60)),
+            before_resets,
+            None,
+        );
+        assert!(fresh_balance.windows.is_empty());
+        assert!(fresh_balance.has_balance);
+        assert_eq!(fresh_balance.state, State::Live);
+        let aging = snapshot_reading(
+            balance_only,
+            Some(before_resets - chrono::TimeDelta::hours(1)),
+            before_resets,
+            None,
+        );
+        assert_eq!(aging.state, State::Stale);
+        for launched_at in [None, Some(before_resets - chrono::TimeDelta::hours(25))] {
+            assert_eq!(
+                snapshot_reading(balance_only, launched_at, before_resets, None).state,
+                State::Unavailable {
+                    reason: Unavailability::DevinPlanUnread
+                }
+            );
+        }
+
+        let now = daily_reset + chrono::TimeDelta::hours(2);
+        let reset = snapshot_reading(
+            r#"{"planName":"Free","dailyRemainingPercent":50,"dailyResetAtUnix":1789372800}"#,
+            Some(now - chrono::TimeDelta::hours(1)),
+            now,
+            None,
+        );
+        assert_eq!(
+            reset.state,
+            State::Unavailable {
+                reason: Unavailability::NoLimitsReported
+            }
+        );
+    }
+
+    // DevinSnapshotTests.unrecognizedLogEntriesAreNotLaunches
+    #[test]
+    fn launch_stamps() {
+        let clock = pulse_platform::replay::FixedClock::new(Instant::UNIX_EPOCH);
+        assert_eq!(launch_stamp(&clock, "20260914T092003.log"), None);
+        assert_eq!(launch_stamp(&clock, "window1"), None);
+        assert_eq!(launch_stamp(&clock, "20260230T000000"), None);
+        assert_eq!(launch_stamp(&clock, "20261301T000000"), None);
+        let at = Instant::from_timestamp(1_789_000_000, 0).unwrap();
+        let name = at.format("%Y%m%dT%H%M%S").to_string();
+        assert_eq!(launch_stamp(&clock, &name), Some(at));
+    }
+
+    // DevinSnapshotTests.toolingRouteReadsTheLaunchStamp
+    #[tokio::test]
+    async fn tooling_route_reads_launch_stamp() {
+        let before_resets = Instant::from_timestamp(1_789_000_000, 0).unwrap();
+        let launch = before_resets - chrono::TimeDelta::hours(3);
+        let name = launch.format("%Y%m%dT%H%M%S").to_string();
+        let home = PathBuf::from("/home/user");
+        let support = home
+            .join("Library")
+            .join("Application Support")
+            .join("Devin");
+        let database = support
+            .join("User")
+            .join("globalStorage")
+            .join("state.vscdb");
+        let db_bytes =
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/devin-state.vscdb").to_vec();
+        let marker = support.join("logs").join(&name).join("main.log");
+        let mut files = pulse_platform::replay::MemoryFiles::default();
+        files.0.insert(database, (db_bytes, before_resets));
+        files.0.insert(marker, (b"x".to_vec(), before_resets));
+        let mut env = pulse_platform::replay::offline(home, before_resets);
+        env.files = Arc::new(files);
+        let settings = serde_json::Map::new();
+        let ctx = FetchContext {
+            account: devin_account(),
+            credential: None,
+            server_address: None,
+            site: None,
+            source: UsageSource::Tooling,
+            settings: &settings,
+            env: &env,
+        };
+        let usage = Devin.fetch(ctx).await;
+        assert_eq!(usage.state, State::Stale);
+        assert_eq!(usage.plan.as_deref(), Some("Pro"));
+        assert_eq!(
+            usage
+                .source_scope
+                .as_ref()
+                .and_then(|scope| scope.identity.as_deref()),
+            Some("user-current")
+        );
+        assert_eq!(usage.attempts.len(), 1);
+        assert_eq!(usage.attempts[0].route, UsageRoute::AppCache);
+        assert_eq!(usage.attempts[0].state, State::Stale);
     }
 }

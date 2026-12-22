@@ -202,9 +202,64 @@ fn windows(limits: &[Limit], provider: ProviderId) -> Vec<UsageWindow> {
     result
 }
 
+fn first_nonempty_line(bytes: &[u8]) -> Option<String> {
+    let text = String::from_utf8(bytes.to_vec()).ok()?;
+    let mut current = String::new();
+    let mut first: Option<String> = None;
+    for c in text.chars() {
+        if matches!(c, '\n' | '\r' | '\u{0085}' | '\u{2028}' | '\u{2029}') {
+            if !current.is_empty() {
+                first = Some(std::mem::take(&mut current));
+                break;
+            }
+            continue;
+        }
+        current.push(c);
+    }
+    let line = first.or_else(|| (!current.is_empty()).then_some(current))?;
+    let key = line.trim_matches(char::is_whitespace);
+    (!key.is_empty()).then(|| key.to_owned())
+}
+
+fn stored_key(ctx: &FetchContext<'_>, provider: ProviderId) -> Option<String> {
+    if provider != ProviderId::GlmCoding {
+        return None;
+    }
+    let home = ctx.env.paths.home();
+    let candidates = [
+        ".coding-relay/glm-api-key",
+        ".config/bigmodel/api_key",
+        ".config/zhipu/api_key",
+    ];
+    for candidate in candidates {
+        let Some(data) = ctx.env.files.read(&home.join(candidate)) else {
+            continue;
+        };
+        if let Some(key) = first_nonempty_line(&data) {
+            return Some(key);
+        }
+    }
+    None
+}
+
+fn select_key(
+    source: UsageSource,
+    entered: Option<&str>,
+    saved: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    let entered = entered.filter(|key| !key.is_empty()).map(str::to_owned);
+    match source {
+        UsageSource::ApiKey => entered,
+        UsageSource::SavedLogin => saved(),
+        _ => entered.or_else(saved),
+    }
+}
+
 pub(crate) async fn fetch(ctx: FetchContext<'_>, provider: ProviderId) -> ProviderUsage {
     use Unavailability::*;
-    let key = ctx.credential.as_deref().filter(|key| !key.is_empty());
+    let key = select_key(ctx.source, ctx.credential.as_deref(), || {
+        stored_key(&ctx, provider)
+    });
     let Some(key) = key else {
         let reason = if ctx.source == UsageSource::SavedLogin {
             LocalLoginMissing
@@ -219,7 +274,7 @@ pub(crate) async fn fetch(ctx: FetchContext<'_>, provider: ProviderId) -> Provid
         "https://api.z.ai"
     };
     let url = format!("{host}/api/monitor/usage/quota/limit");
-    let reply = match ctx.env.http.send(profile_http::bearer(url, key)).await {
+    let reply = match ctx.env.http.send(profile_http::bearer(url, &key)).await {
         Ok(reply) => reply,
         Err(_) => return ProviderUsage::unavailable(ctx.account, Unreachable),
     };
@@ -265,6 +320,43 @@ impl UsageProvider for Zai {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // AccountHistoryModelTests.pinnedKey
+    #[test]
+    fn pinned_key_source() {
+        assert_eq!(
+            select_key(UsageSource::SavedLogin, Some("a"), || Some("b".into())).as_deref(),
+            Some("b")
+        );
+        assert_eq!(
+            select_key(UsageSource::SavedLogin, Some("a"), || None),
+            None
+        );
+        assert_eq!(
+            select_key(UsageSource::ApiKey, None, || Some("b".into())),
+            None
+        );
+        assert_eq!(
+            select_key(UsageSource::Automatic, Some("a"), || Some("b".into())).as_deref(),
+            Some("a")
+        );
+        assert_eq!(
+            select_key(UsageSource::Automatic, Some(""), || Some("b".into())).as_deref(),
+            Some("b")
+        );
+    }
+
+    // Supplementary: the saved key is the first line from any of the three files.
+    #[test]
+    fn first_line_saved_key() {
+        assert_eq!(
+            first_nonempty_line(b"  key-1  \r\nsecond").as_deref(),
+            Some("key-1")
+        );
+        assert_eq!(first_nonempty_line(b"\nkey-2").as_deref(), Some("key-2"));
+        assert_eq!(first_nonempty_line(b"  \nkey-3"), None);
+        assert_eq!(first_nonempty_line(b""), None);
+    }
 
     fn reply(code: Option<i64>, msg: Option<&str>) -> Reply {
         Reply {

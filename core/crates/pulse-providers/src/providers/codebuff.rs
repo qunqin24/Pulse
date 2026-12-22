@@ -29,38 +29,101 @@ static META: ProviderMeta = ProviderMeta {
     formats_unit_balance: false,
 };
 
+fn saved_token_from(data: &[u8]) -> Option<String> {
+    let value: Value = serde_json::from_slice(data).ok()?;
+    let root = value.as_object()?;
+    let profile = root.get("default").and_then(Value::as_object);
+    for candidate in [
+        profile.and_then(|p| p.get("authToken")),
+        root.get("authToken"),
+    ] {
+        let Some(text) = candidate.and_then(Value::as_str) else {
+            continue;
+        };
+        let token = text.trim_matches(char::is_whitespace);
+        if !token.is_empty() {
+            return Some(token.to_owned());
+        }
+    }
+    None
+}
+
+fn saved_token(ctx: &FetchContext<'_>) -> Option<String> {
+    let path = ctx
+        .env
+        .paths
+        .home()
+        .join(".config")
+        .join("manicode")
+        .join("credentials.json");
+    let data = ctx.env.files.read(&path)?;
+    saved_token_from(&data)
+}
+
 #[async_trait]
 impl UsageProvider for Codebuff {
     fn meta(&self) -> &'static ProviderMeta {
         &META
     }
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
-        if ctx.source == UsageSource::SavedLogin {
-            return ProviderUsage::unavailable(
-                ctx.account.clone(),
-                Unavailability::LocalLoginMissing,
-            );
-        }
-        let Some(token) = ctx.trimmed_credential() else {
-            return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::ApiKeyMissing);
+        use Unavailability::*;
+        let (token, cli_login) = if ctx.source != UsageSource::SavedLogin {
+            if let Some(pasted) = ctx.trimmed_credential() {
+                (pasted.to_owned(), false)
+            } else if ctx.source != UsageSource::ApiKey {
+                match saved_token(&ctx) {
+                    Some(saved) => (saved, true),
+                    None => return ProviderUsage::unavailable(ctx.account.clone(), ApiKeyMissing),
+                }
+            } else {
+                return ProviderUsage::unavailable(ctx.account.clone(), ApiKeyMissing);
+            }
+        } else {
+            match saved_token(&ctx) {
+                Some(saved) => (saved, true),
+                None => {
+                    return ProviderUsage::unavailable(ctx.account.clone(), LocalLoginMissing);
+                }
+            }
         };
-        let mut request = profile_http::bearer("https://www.codebuff.com/api/v1/usage", token);
+        let mut request = profile_http::bearer("https://www.codebuff.com/api/v1/usage", &token);
         request.method = "POST".into();
         request
             .headers
             .insert("Content-Type".into(), "application/json".into());
         request.body = Some(br#"{"fingerprintId":"pulse-usage"}"#.to_vec());
-        let body = match ctx
+        let refused = if cli_login {
+            LocalLoginExpired
+        } else {
+            ApiKeyRefused
+        };
+        let usage_result = ctx
             .env
             .http
             .send(request)
             .await
-            .and_then(|reply| profile_http::classify(reply, Unavailability::ApiKeyRefused))
-        {
+            .and_then(|reply| profile_http::classify(reply, refused));
+        let subscription: Option<Vec<u8>> = if cli_login {
+            match ctx
+                .env
+                .http
+                .send(profile_http::bearer(
+                    "https://www.codebuff.com/api/user/subscription",
+                    &token,
+                ))
+                .await
+            {
+                Ok(reply) => profile_http::classify(reply, ApiKeyRefused).ok(),
+                Err(_) => None,
+            }
+        } else {
+            None
+        };
+        let body = match usage_result {
             Ok(body) => body,
             Err(reason) => return ProviderUsage::unavailable(ctx.account.clone(), reason),
         };
-        match read_reply(&body, None) {
+        match read_reply(&body, subscription.as_deref()) {
             Ok(reading) => {
                 let mut usage =
                     ProviderUsage::new(ctx.account.clone(), State::Live, Some(ctx.env.clock.now()));
@@ -220,6 +283,21 @@ fn epoch(value: f64) -> Option<Instant> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // CodebuffTests.savedToken
+    #[test]
+    fn saved_tokens() {
+        assert_eq!(
+            saved_token_from(br#"{"default":{"authToken":" a "}}"#).as_deref(),
+            Some("a")
+        );
+        assert_eq!(
+            saved_token_from(br#"{"authToken":"b","fingerprintId":"fp"}"#).as_deref(),
+            Some("b")
+        );
+        assert_eq!(saved_token_from(br#"{"default":{}}"#), None);
+        assert_eq!(saved_token_from(b"not json"), None);
+    }
 
     // CodebuffTests.credits
     #[test]

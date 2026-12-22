@@ -1,0 +1,102 @@
+{
+  "description" : "bl 无法启动时不再询问第二个站点",
+  "input" : {
+    "account" : "alibabaTokenPlan",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-08-17T20:53:20.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "token-plan",
+          "--console-region",
+          "ap-southeast-1",
+          "--console-site",
+          "international",
+          "--output",
+          "json"
+        ],
+        "command" : "bl",
+        "error" : "failed"
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "alibabaTokenPlan",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "token-plan",
+              "--console-region",
+              "ap-southeast-1",
+              "--console-site",
+              "international",
+              "--output",
+              "json"
+            ],
+            "command" : "bl",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "alibabaTokenPlan",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "localLoginMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
