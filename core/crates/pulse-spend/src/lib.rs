@@ -1,3 +1,14 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented,
+        clippy::indexing_slicing
+    )
+)]
 pub use pulse_engine::{AgentUsageRecord, TokenTally};
 use pulse_platform::Env;
 use std::{collections::BTreeMap, path::PathBuf};
@@ -36,6 +47,14 @@ pub fn inputs(env: &Env, client: &str, vars: &Environment) -> Vec<PathBuf> {
         }
     }
     roots
+}
+/// Match AgentLedgers: suppress desktop mirrors only when counting CLI usage too.
+pub fn read_for_ledger(env: &Env, client: &str, roots: &[PathBuf]) -> Read {
+    if client == "devin-desktop" {
+        let stores = [env.paths.home().join(".local/share/devin/cli/sessions.db")];
+        return readers::devin_desktop::records_with_authoritative(env, roots, &stores);
+    }
+    read(env, client, roots)
 }
 pub fn read(env: &Env, client: &str, roots: &[PathBuf]) -> Read {
     let mut result = Read::default();

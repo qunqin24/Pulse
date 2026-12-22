@@ -1,0 +1,1287 @@
+{
+  "description" : "缺少分页、记录、日期或任一金额时拒绝整页；兼容驼峰字段。",
+  "input" : {
+    "account" : "qoder",
+    "credential" : "_ga=<<COOKIE>>; sid=<<TOKEN>>; _gid=<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2024-08-31T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+      "creditDays" : true
+    },
+    "site" : "china",
+    "source" : "automatic"
+  },
+  "provider" : "qoder",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : [
+
+                ]
+              }
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "creditDays" : {
+
+        },
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com.cn",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "page_result" : {
+                  "last_page" : 1
+                }
+              }
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "creditDays" : {
+
+        },
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com.cn",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : [
+                  {
+                    "credits" : 1,
+                    "original_credits" : 2
+                  }
+                ],
+                "page_result" : {
+                  "last_page" : 1,
+                  "next_page" : null
+                }
+              }
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "creditDays" : {
+
+        },
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com.cn",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : [
+                  {
+                    "begin_at" : 1725062400000,
+                    "credits" : 1
+                  }
+                ],
+                "page_result" : {
+                  "last_page" : 1,
+                  "next_page" : null
+                }
+              }
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "creditDays" : {
+
+        },
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com.cn",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : [
+                  {
+                    "begin_at" : 1725062400000,
+                    "original_credits" : 1
+                  }
+                ],
+                "page_result" : {
+                  "last_page" : 1,
+                  "next_page" : null
+                }
+              }
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "creditDays" : {
+
+        },
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com.cn",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : [
+                  {
+                    "begin_at" : 1725062400000,
+                    "credits" : -1,
+                    "original_credits" : 1
+                  }
+                ],
+                "page_result" : {
+                  "last_page" : 1,
+                  "next_page" : null
+                }
+              }
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "creditDays" : {
+
+        },
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com.cn",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "data" : [
+                  {
+                    "beginAt" : 1725062400000,
+                    "credits" : 1,
+                    "originalCredits" : 2
+                  }
+                ],
+                "pageResult" : {
+                  "lastPage" : 1
+                }
+              }
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "creditDays" : {
+          "days" : [
+            {
+              "charged" : 0,
+              "date" : "2024-08-01T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-02T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-03T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-04T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-05T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-06T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-07T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-08T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-09T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-10T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-11T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-12T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-13T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-14T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-15T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-16T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-17T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-18T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-19T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-20T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-21T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-22T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-23T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-24T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-25T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-26T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-27T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-28T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-29T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 0,
+              "date" : "2024-08-30T00:00:00.000Z",
+              "used" : 0
+            },
+            {
+              "charged" : 1,
+              "date" : "2024-08-31T00:00:00.000Z",
+              "used" : 2
+            }
+          ]
+        },
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v2/me/usages/big_model_credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com.cn",
+              "Referer" : "https://qoder.com.cn/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com.cn/api/v1/me/usages/big_model_credits/histories?page=1&page_size=500&start_time=1722470400000&end_time=1725062400000&order_by=begin_at&order=-1"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com.cn",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "QoderCreditDaysTests.strictShape"
+  ]
+}

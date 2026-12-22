@@ -151,9 +151,10 @@ fn valid_profile_name(profile: &str) -> bool {
     if bytes.is_empty() || bytes.len() > 64 {
         return false;
     }
-    bytes[0].is_ascii_alphanumeric()
-        && bytes[1..]
+    bytes.first().is_some_and(u8::is_ascii_alphanumeric)
+        && bytes
             .iter()
+            .skip(1)
             .all(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'-')
 }
 

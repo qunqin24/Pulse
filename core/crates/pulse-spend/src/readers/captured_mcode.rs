@@ -129,13 +129,9 @@ fn merge(
             .get(turn)
             .and_then(|map| map.get(identity))
             .copied();
-        if let Some(index) = index {
-            if let Some(entries) = buffered.get_mut(turn) {
-                if index < entries.len() {
-                    entries[index] = entry;
-                    return;
-                }
-            }
+        if let Some(slot) = index.and_then(|i| buffered.get_mut(turn)?.get_mut(i)) {
+            *slot = entry;
+            return;
         }
     }
     let entries = buffered.entry(turn.to_owned()).or_default();

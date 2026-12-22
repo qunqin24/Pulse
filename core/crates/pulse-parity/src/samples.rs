@@ -13,6 +13,8 @@ struct Records {
     client: String,
     now: pulse_model::Instant,
     roots: Vec<PathBuf>,
+    #[serde(default)]
+    ledger: bool,
     files: BTreeMap<PathBuf, Body>,
 }
 
@@ -56,11 +58,32 @@ fn reader_samples() -> Check<()> {
                     .0
                     .insert(home.join(path), (spec.bytes(&fixtures)?, input.now));
             }
-            env.files = Arc::new(files);
+            let files = Arc::new(files);
+            env.files = files.clone();
             let roots: Vec<_> = input.roots.iter().map(|p| home.join(p)).collect();
-            let read = pulse_spend::read(&env, &input.client, &roots);
-            let result = serde_json::json!({"records":read.records,"readsOwnLog":read.reads_own_log,"noteCount":read.notes.len()});
-            usage(&sample.expected, &result, &label)?;
+            let scan = if input.ledger {
+                pulse_spend::read_for_ledger
+            } else {
+                pulse_spend::read
+            };
+            for _ in 0..2 {
+                let read = scan(&env, &input.client, &roots);
+                let result = serde_json::json!({"records":read.records,"readsOwnLog":read.reads_own_log,"noteCount":read.notes.len()});
+                usage(&sample.expected, &result, &label)?;
+            }
+            // Exercise every file shape, including SQLite and compressed streams.
+            // These checks are additional robustness tests, not Swift expectations.
+            for empty in [true, false] {
+                let mut damaged = MemoryFiles(files.0.clone());
+                for (bytes, _) in damaged.0.values_mut() {
+                    bytes.truncate(if empty { 0 } else { bytes.len() / 2 });
+                }
+                env.files = Arc::new(damaged);
+                let read = scan(&env, &input.client, &roots);
+                if empty && !read.records.is_empty() {
+                    return Err(format!("{label}: usage from empty files"));
+                }
+            }
         }
     }
     Ok(())

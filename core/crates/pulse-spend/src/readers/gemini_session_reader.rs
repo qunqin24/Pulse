@@ -72,7 +72,8 @@ fn is_chat_path(url: &Path) -> bool {
     if chats < 2 {
         return false;
     }
-    components[chats - 2] == "tmp" && !components[chats - 1].is_empty()
+    components.get(chats - 2).is_some_and(|s| s == "tmp")
+        && components.get(chats - 1).is_some_and(|s| !s.is_empty())
 }
 
 fn stem(url: &Path) -> String {

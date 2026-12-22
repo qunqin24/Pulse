@@ -1,9 +1,14 @@
 use std::process::ExitCode;
+mod report;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    if std::env::args_os().skip(1).ne(["parity"]) {
-        eprintln!("usage: pulse-core parity");
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args == ["--json"] {
+        return report::run();
+    }
+    if args != ["parity"] {
+        eprintln!("usage: pulse-core parity | --json");
         return ExitCode::from(2);
     }
     match pulse_parity::run_all().await {

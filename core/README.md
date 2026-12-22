@@ -12,7 +12,7 @@ and the local day function explicitly. Serialize dates at UTC millisecond precis
 Keep formatted balance text in the shell: `hasBalance` preserves the presence of
 Swift's display value, independently of the optional numeric amounts.
 
-`pulse-platform` defines the eight capabilities and offline implementations.
+`pulse-platform` defines the platform interfaces and their offline implementations.
 Create one `MemoryMemo` per scenario. Always call `finish()` on both replay
 tapes after a fetch, even on a failed reading. A mismatch is sticky and is
 reported by position and field only; never print a request or response.
@@ -23,15 +23,19 @@ the repository root on macOS to check their Swift origin. Only the Swift test
 with `PULSE_PARITY=export` may write results. The Rust runner refuses missing
 expectations, unknown providers and registered providers without scenarios.
 
-## Phase 1 coverage
+## Integration coverage
 
-The first 48 ports add 753 offline scenarios, 918 readings and 1,070 HTTP
-exchanges. Together with the two reference providers that is 50 providers,
-786 scenarios, 1,004 readings and 1,195 exchanges. See the
-[package list](../Docs/rust-core/packages.md) for the scope of each route.
-`ProviderMeta.routes` mirrors Swift's picker, including fallback routes scheduled
-for phase 2. The exporter only runs explicit offline routes. Refresh pacing uses
-`watches_local_spending()` to account for spendable balances.
+All 85 providers have offline scenarios. `parity` checks the provider scenarios;
+`cargo test --locked` also checks the engine and spend samples. Run
+`rustfmt --edition 2024 --check crates/pulse-spend/src/readers/*.rs` separately
+for modules registered through the reader macro. See the
+[integration review](../Docs/rust-core/integration.md) for counts, known
+differences and the routes that still need a platform implementation.
+
+On macOS, `pulse-core --json` reads the saved Pulse preferences and last readings
+from disk. It never polls providers, runs extensions or opens a credential store.
+Use a temporary `HOME` with synthetic files for testing. See the
+[JSON contract](../Docs/json-output.md). The Mac app still uses Swift.
 
 ## Reference scenarios
 

@@ -681,6 +681,99 @@ mod tests {
         Instant::from_timestamp(1_800_000_000, 0).unwrap()
     }
 
+    // DimAgentReviewTests.newGrant / legacyGrant / signedOut and
+    // DimAgentTests.pooledExpiry / alertsAfterExpiry across engine boundaries.
+    #[test]
+    fn dim_agent_grants_survive_restarts_and_expire_without_an_alert() {
+        use crate::usage_cache::UsageCache;
+        let now = Instant::from_timestamp(1_793_059_200, 0).unwrap();
+        let expiry = now + TimeDelta::seconds(60);
+        let account = AccountKey::primary(ProviderId::DimAgent);
+        let env = offline("/home/user".into(), now);
+        let mut cache = UsageCache::new(env.storage.clone());
+        let mut usage = ProviderUsage::new(account.clone(), State::Live, Some(now));
+        let mut grant = UsageWindow::new("dimagent.subscription", Kind::PlanCredits, 0.95, 0, None);
+        grant.next_expiry = Some(crate::Expiry {
+            amount: 5.0,
+            at: expiry,
+            covers_remainder: Some(true),
+            lots: None,
+            total_amount: None,
+        });
+        usage.windows.push(grant);
+        let alerts = |memory: &mut AlertMemory, usage: &ProviderUsage, at| {
+            kinds(&memory.alerts(
+                usage,
+                State::Live,
+                &account,
+                AlertThreshold::Ninety,
+                false,
+                false,
+                None,
+                true,
+                at,
+            ))
+        };
+        let restart = |m: &AlertMemory| AlertMemory::from_json(&m.to_json().unwrap());
+        let mut memory = AlertMemory::new();
+        let warning = [AlertKind::Approaching { percent: 90 }];
+        assert_eq!(alerts(&mut memory, &usage, now), warning);
+        memory = restart(&memory);
+        let legacy = usage.clone();
+        usage.windows[0].cycle_id = Some("grant-1".into());
+        for reading in [&usage, &legacy, &usage] {
+            assert!(alerts(&mut memory, reading, now).is_empty());
+        }
+        assert_eq!(
+            alerts(
+                &mut AlertMemory::new(),
+                &usage,
+                expiry - TimeDelta::seconds(1)
+            ),
+            warning
+        );
+        assert!(alerts(&mut AlertMemory::new(), &usage, expiry).is_empty());
+        for provider in [ProviderId::Qoder, ProviderId::ClinePass] {
+            let mut pooled = usage.clone();
+            pooled.account = AccountKey::primary(provider);
+            assert_eq!(pooled.current(expiry).unwrap().windows.len(), 1);
+        }
+        cache.reconciled(usage.clone(), now);
+        let failure = |reason| ProviderUsage::unavailable(account.clone(), reason);
+        assert_eq!(
+            cache
+                .reconciled(failure(Unavailability::Unreachable), now)
+                .state,
+            State::Stale
+        );
+        assert!(
+            cache
+                .reconciled(failure(Unavailability::LocalLoginMissing), now)
+                .windows
+                .is_empty()
+        );
+        let next = expiry + TimeDelta::seconds(1);
+        usage.observed_at = Some(next);
+        usage.windows[0].cycle_id = Some("grant-2".into());
+        usage.windows[0].next_expiry.as_mut().unwrap().at = expiry + TimeDelta::days(1);
+        usage.windows[0].used_fraction = 0.1;
+        assert!(alerts(&mut memory, &usage, next).is_empty());
+        memory = restart(&memory);
+        usage.windows[0].used_fraction = 0.95;
+        cache.reconciled(usage, next);
+        let restored = UsageCache::new(env.storage.clone())
+            .last_reading(&account, next)
+            .unwrap();
+        assert_eq!(restored.windows[0].cycle_id.as_deref(), Some("grant-2"));
+        let live = ProviderUsage {
+            state: State::Live,
+            is_cached: false,
+            ..restored
+        };
+        assert_eq!(alerts(&mut memory, &live, next), warning);
+        assert!(alerts(&mut restart(&memory), &live, next).is_empty());
+    }
+
     fn window(used: f64, resets_at: Option<Instant>, exhausted: bool) -> UsageWindow {
         UsageWindow {
             is_exhausted: exhausted,

@@ -13,5 +13,13 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+pulse-engine.workspace = true
+pulse-platform.workspace = true
 pulse-parity.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+plist = { version = "1.7", default-features = false }
 tokio.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSObjCRuntime"] }

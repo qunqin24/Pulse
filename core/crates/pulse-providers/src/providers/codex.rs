@@ -855,6 +855,15 @@ pub mod account {
         pub expiring: Option<Vec<CodexResetCredit>>,
     }
 
+    impl Default for CodexResetCreditsReading {
+        fn default() -> Self {
+            Self {
+                summary: CodexResetCredits::Unreported,
+                expiring: None,
+            }
+        }
+    }
+
     fn object_array(value: Option<&Value>) -> Vec<&Map<String, Value>> {
         match value {
             Some(Value::Array(items)) if items.iter().all(Value::is_object) => {

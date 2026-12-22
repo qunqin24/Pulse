@@ -1,11 +1,12 @@
 # Rust 核心迁移规划
 
-状态：**第 0、1 阶段共 50 个服务商已通过本地离线对拍**（2026-12-20）。共 786 个场景、1,004 次读取、1,195 个请求。2026-12-21 起规划简化为[两步](#阶段)：其余工作全部同时开工，验证集中在最后。独立的 `core/` 只用于离线验证，Mac 版仍使用 Swift。Pulse 现在如何工作，以各主题文档和 Swift 代码为准。规划中的文件名和行数取自 `main` 的 `9f71b5b3`。
+状态（2026-12-22）：**第 2 步的 24 个包已在本地合并，85 个服务商通过离线对拍。** 第 3 步已进行集中检查和逐包审查，结果及待验证项见[集成审查](integration.md)。尚未用真实账号冒烟或接入 Mac 版。Mac 版仍使用 Swift，当前行为以各主题文档和 Swift 代码为准。
 
 | 文档 | 内容 |
 |---|---|
 | 本文 | 目标、决定、架构、阶段、迁移期间的同步规则 |
 | [parity.md](parity.md) | 对拍：怎么证明 Rust 与 Swift 的结果一致 |
+| [integration.md](integration.md) | 本地合并、逐包检查、发现的问题和真机验证范围 |
 | [packages.md](packages.md) | 任务分包：每个执行者负责哪些服务商 |
 | [lead-brief.md](lead-brief.md) | 负责人任务书：原样交给带领执行者的模型 |
 | [worker-brief.md](worker-brief.md) | 执行者任务书：原样交给每个执行者 |
@@ -58,7 +59,7 @@ core/
     pulse-engine/               刷新、缓存、账本、预测、提醒            第 2 步
     pulse-spend/                Token 消耗读取器                       第 2 步
     pulse-parity/               对拍运行器
-    pulse-cli/                  pulse-core 可执行文件：--json、--serve、对拍
+    pulse-cli/                  pulse-core 可执行文件：--json（macOS）、parity
     pulse-ffi/                  给 Swift（UniFFI）和 C# 的接口          第 2 步搭好，第 3 步接入
   parity/
     scenarios/<provider-id>/*.json
@@ -78,7 +79,7 @@ core/
 | 错误 | `thiserror` | 只在内部用；服务商的结果永远是值，不是错误 |
 | 日志 | `tracing` | 不得记录凭据、Cookie、令牌、请求头的值 |
 
-Rust 版本：stable，edition 2024。CI 用 `RUSTFLAGS=-D warnings`、`cargo clippy -- -D warnings`；`pulse-providers` 和 `pulse-engine` 另外禁止 `unwrap`、`expect`、`panic!`、`todo!`、`unimplemented!`（`clippy::unwrap_used` 等设为 deny，测试代码除外）。
+Rust 版本：stable，edition 2024。CI 用 `RUSTFLAGS=-D warnings`、`cargo clippy -- -D warnings`；`pulse-providers`、`pulse-engine` 和 `pulse-spend` 另外禁止 `unwrap`、`expect`、`panic!`、`todo!`、`unimplemented!`（`clippy::unwrap_used` 等设为 deny，测试代码除外）。
 
 ### 核心类型（`pulse-model`）
 
@@ -130,13 +131,14 @@ pub trait UsageProvider: Send + Sync {
 | `Http` | 发请求、收响应；代理设置由实现处理 | 回放：按场景里的请求返回预先录好的响应，并记录实际发出的请求 |
 | `Clock` | 当前时间、睡眠 | 固定时间，可手动推进 |
 | `Files` | 读文件、列目录、文件是否存在、修改时间 | 内存文件系统 |
+| `Storage` | Pulse 自己的文件及元数据 | 内存 |
 | `Paths` | 家目录、Pulse 数据目录、其他工具的配置目录 | 固定的虚拟路径 |
 | `Processes` | 启动子进程、超时结束、找命令 | 预设的输出 |
 | `SecretStore` | Pulse 自己保存的密钥与会话（`keys.dat`、`accounts.dat`） | 内存 |
 | `Notifier` | 发通知 | 记录发了什么 |
 | `LaunchMemo` | 本次运行内的记忆 | 内存 |
 
-macOS 与 Windows 的真实实现在第 3 步之前只需要 `Http`、`Clock`、`Files`、`Paths`，足够运行 `pulse-core --json` 和手工冒烟测试。
+`pulse_platform::system` 提供系统时钟、只读文件与路径。独立 CLI 在 macOS 用 `plist` 读取已落盘的偏好，用 Foundation 按面板规则排序。`--json` 只看缓存，实时请求、登录与子进程仍需平台实现和用户授权验证。
 
 ## 阶段
 
@@ -168,6 +170,7 @@ macOS 与 Windows 的真实实现在第 3 步之前只需要 `Http`、`Clock`、
 - `pulse_spend::{inputs, read}` 负责分派。每个主读取器文件定义 `pub const READER: crate::Reader`，在 `src/readers/mod.rs` 的 `readers!` 中加一行 `模块名,`；纯辅助文件在宏外加 `pub mod 模块名;`。`clients` 填 Swift 标识，两个 Cline 读取器都注册 `cline`，VS Code 排在 CLI 前；MiniMax 原生日志注册 `mcode-native`，捕获文件注册 `mcode`。`inputs` 对会话、结构化日志和捕获组填 `None`（公共 `paths` 已处理），其余填 `Some(fn(&Env, &str, &Environment) -> Vec<PathBuf>)`。`read` 为 `fn(&Env, &str, &[PathBuf]) -> Read`，返回记录和稳定的提示标记。`support` 提供文件遍历、内存 SQLite、JSONL、CSV、日期、计数、去重和编辑器用量合并。每个新读取器文件也单独运行 `rustfmt --edition 2024`，宏内声明的文件不会由 `cargo fmt` 自动发现。
 - 引擎和读取器的整段对拍见 [样例格式](parity.md#引擎和读取器的样例)。各包用各自工作目录的 `.build` 和 `core/target`，同机执行时 Swift 用 `swift test -j 2`，Rust 用 `CARGO_BUILD_JOBS=2`。只把对应包的场景或样例加入提交。
 - `pulse_spend::pi::{parse, usage}` 解析 Pi、Prime、MiniMax Code 共用的日志结构，`paths::cwd_values` 读取项目目录。`pulse_engine::compression::decode` 为账本、DSH 和 Zed 解压 zstd，结果的 `complete` 区分完整帧与截断帧。账本只接受完整帧。
+- `pulse_spend::read_for_ledger` 在合并 Devin 桌面端和 CLI 时抑制重复记录。`BudgetEstimator` 直接使用 `UsageLedger` 的时间段。`UsageStore` 通过 `UsageCache` 的存储恢复余额基准，重置账号时调用 `UsageServices::forget_observations`；Codex 卡片和提醒共用 `codex_account` 的重置额度，提醒通过 `observe_reset_credits` 接收结果。宿主还需实现回调、驱动调度并接入系统通知。
 
 ### 第 3 步：验证与切换
 
@@ -178,6 +181,8 @@ macOS 与 Windows 的真实实现在第 3 步之前只需要 `Http`、`Clock`、
 3. **真实凭据冒烟。** 用户用自己的凭据运行 `pulse-core --json`，每类服务商抽查几个，本机进程类（Claude Code、Codex、Antigravity、Kiro）全部看一遍。
 4. **Mac 接入。** `pulse-ffi` 用 UniFFI 生成 Swift 绑定；一个总开关决定读取走 Swift 还是 Rust。`SecretStore` 的 macOS 实现必须能打开现有的 `keys.dat`（密钥由 `IOPlatformUUID` 派生），否则用户要重新填写全部密钥。在真机上打开 Rust 读取，与 Swift 的读数逐个对照，并检查缓存、账本和历史在切换后仍在。
 5. **发版。** 默认走 Rust。Swift 读取代码保留一个发版周期，有问题时关掉总开关退回；之后删除。
+
+第 3 项的验证边界：按 [JSON 输出约定](../json-output.md)，`--json` 只能验证账号列表、读数和缓存年龄。即使输出正确，也可能完全来自 Swift 版留下的缓存。要验证 Rust 实时读取，须先与用户确认单独的验证方式及范围，不能把实时请求加入 `--json`。
 
 Windows 外壳（C# 通过 `pulse-ffi` 的 C 接口调用，`SecretStore` 用 DPAPI）另行规划，见 [../windows-shell.md](../windows-shell.md)。
 

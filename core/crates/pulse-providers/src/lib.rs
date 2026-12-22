@@ -14,6 +14,9 @@ mod profile_http;
 mod providers;
 pub use providers::codex::account as codex_account;
 pub use providers::deep_seek::{BalanceBasis, DeepSeekBaseline, Mark as DeepSeekMark};
+pub use providers::qoder::{
+    QoderCreditDay, QoderCreditDays, fetch_credit_days as fetch_qoder_credit_days,
+};
 pub mod registry;
 use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, UsageSource};

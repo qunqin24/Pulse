@@ -75,7 +75,7 @@ fn parse_file(env: &Env, file: &Path, notes: &mut Vec<&'static str>) -> Vec<Agen
         Ok(data) => data,
         Err(_failure) => {
             if decoder::is_zstd(&raw) {
-                notes.push("dsh compressed transcript could not be decoded");
+                notes.push("dsh.decodeFailed");
             }
             return vec![];
         }

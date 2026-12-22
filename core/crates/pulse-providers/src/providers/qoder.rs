@@ -77,6 +77,14 @@ impl SiteChoice {
     fn usage_url(self) -> String {
         format!("{}/api/v2/me/usages/big_model_credits", self.origin())
     }
+    fn histories_url(self, page: i64, from: Instant, to: Instant) -> String {
+        format!(
+            "{}/api/v1/me/usages/big_model_credits/histories?page={page}&page_size=500&start_time={}&end_time={}&order_by=begin_at&order=-1",
+            self.origin(),
+            from.timestamp_millis(),
+            to.timestamp_millis()
+        )
+    }
     fn account_page(self) -> String {
         format!("{}/account/usage", self.origin())
     }
@@ -575,6 +583,108 @@ async fn fetch_snapshot(
     }
 }
 
+pub struct QoderCreditDay {
+    pub date: Instant,
+    pub used: f64,
+    pub charged: f64,
+}
+
+pub struct QoderCreditDays {
+    pub days: Vec<QoderCreditDay>,
+}
+
+impl QoderCreditDays {
+    pub const SPAN: usize = 31;
+
+    pub fn total(&self, count: usize) -> (f64, f64) {
+        self.days
+            .iter()
+            .skip(self.days.len().saturating_sub(count))
+            .fold((0., 0.), |(used, charged), d| {
+                (used + d.used, charged + d.charged)
+            })
+    }
+}
+
+// Outer None means the page did not establish a usable continuation.
+fn following(info: &Map<String, Value>, page: i64) -> Option<Option<i64>> {
+    let integer = |camel, snake| {
+        let value = either_value(info, camel, snake)?;
+        value.as_i64().or_else(|| {
+            let n = value.as_f64()?;
+            (n.fract() == 0. && n >= i64::MIN as f64 && n < -(i64::MIN as f64)).then_some(n as i64)
+        })
+    };
+    let last = integer("lastPage", "last_page");
+    match integer("nextPage", "next_page") {
+        Some(next) if next > 0 && last.is_none_or(|end| page < end) => {
+            (next > page && last.is_none_or(|end| next <= end)).then_some(Some(next))
+        }
+        _ => Some(None),
+    }
+}
+
+/// Called separately when opening Qoder's credit history. Never part of a
+/// regular refresh. An incomplete month must not be reported as a quiet one.
+pub async fn fetch_credit_days(
+    env: &pulse_platform::Env,
+    raw_cookie: &str,
+    site: Option<&Site>,
+) -> Option<QoderCreditDays> {
+    let cookie = normalize_cookie(raw_cookie).ok()?;
+    let site = SiteChoice::from_context(site);
+    let clock = env.clock.as_ref();
+    let now = clock.now();
+    let today = clock.local_day(now);
+    let first = today.checked_sub_days(chrono::Days::new((QoderCreditDays::SPAN - 1) as u64))?;
+    let mut result = QoderCreditDays {
+        days: Vec::with_capacity(QoderCreditDays::SPAN),
+    };
+    for day in first.iter_days().take(QoderCreditDays::SPAN) {
+        result.days.push(QoderCreditDay {
+            date: clock.start_of_day(day)?,
+            used: 0.,
+            charged: 0.,
+        });
+    }
+    let from = result.days.first()?.date;
+    let mut page = 1;
+    for _ in 0..6 {
+        let url = site.histories_url(page, from, now);
+        let reply = env.http.send(request(&url, &cookie, site)).await.ok()?;
+        if reply.status != 200 {
+            return None;
+        }
+        let body: Value = serde_json::from_slice(&reply.body).ok()?;
+        let info = either_value(body.as_object()?, "pageResult", "page_result")?.as_object()?;
+        for record in body.get("data")?.as_array()? {
+            let fields = record.as_object()?;
+            let begin = date_field(fields, "beginAt").or_else(|| date_field(fields, "begin_at"))?;
+            let used = double_value(either_value(fields, "originalCredits", "original_credits")?)?;
+            let charged = double_value(fields.get("credits")?)?;
+            if used < 0. || charged < 0. || !used.is_finite() || !charged.is_finite() {
+                return None;
+            }
+            if begin >= from {
+                let offset = (clock.local_day(begin) - first).num_days();
+                if let Some(day) = result.days.get_mut(usize::try_from(offset).ok()?) {
+                    day.used += used;
+                    day.charged += charged;
+                }
+            }
+        }
+        match following(info, page)? {
+            Some(next) => page = next,
+            None => {
+                let (used, charged) = result.total(QoderCreditDays::SPAN);
+                let fits = |value: f64| value.round() < -(i64::MIN as f64);
+                return (fits(used * 100.) && fits(charged)).then_some(result);
+            }
+        }
+    }
+    None
+}
+
 fn scope(site: SiteChoice, cookie: Option<&str>) -> Option<UsageScope> {
     let cookie = cookie.filter(|cookie| !cookie.is_empty())?;
     let identity = format!("{:x}", Sha256::digest(cookie.as_bytes()));
@@ -646,6 +756,21 @@ mod tests {
 
     fn date(seconds: i64) -> Instant {
         DateTime::from_timestamp(seconds, 0).unwrap()
+    }
+
+    // QoderCreditDaysTests.paging
+    #[test]
+    fn history_paging() {
+        for (page, next, last, expected) in [
+            (1, None, 1, Some(None)),
+            (1, Some(2), 3, Some(Some(2))),
+            (3, Some(4), 3, Some(None)),
+            (2, Some(1), 3, None),
+            (2, Some(5), 3, None),
+        ] {
+            let info = serde_json::json!({"next_page": next, "last_page": last});
+            assert_eq!(following(info.as_object().unwrap(), page), expected);
+        }
     }
 
     // QoderParsingTests.normalizeDropsAnalytics

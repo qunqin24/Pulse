@@ -1,53 +1,125 @@
 {
-  "description": "NaN Builders 合成会话输入（当前导出结果为会话缺失）",
-  "input": {
-    "account": "helmcode",
-    "credential": "<<NAN_SESSION>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-12-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": "nanBuilders",
-    "source": "automatic"
+  "description" : "NaN Builders 只向 API 发送域名和路径匹配的会话 Cookie",
+  "input" : {
+    "account" : "helmcode",
+    "credential" : "<<NAN_SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "nanBuilders",
+    "source" : "automatic"
   },
-  "provider": "helmcode",
-  "steps": [
+  "provider" : "helmcode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [],
-      "expected": {
-        "memo": {},
-        "processes": [],
-        "requests": [],
-        "usage": {
-          "account": {
-            "provider": "helmcode",
-            "slot": ""
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "api=<<TOKEN>>; session=<<COOKIE>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/credits"
           },
-          "attempts": [],
-          "balanceExhausted": false,
-          "creditRemaining": null,
-          "hasBalance": false,
-          "isCached": false,
-          "metrics": [],
-          "observedAt": null,
-          "origin": null,
-          "plan": null,
-          "productShare": null,
-          "responses": [],
-          "sourceScope": null,
-          "state": {
-            "case": "unavailable",
-            "reason": "sessionMissing"
+          "response" : {
+            "body" : {
+              "fixture" : "helmcode-credits.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "api=<<TOKEN>>; session=<<COOKIE>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "helmcode",
+            "slot" : ""
           },
-          "unitBalance": null,
-          "windows": []
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 7000,
+                "remaining" : 5249.5,
+                "used" : 1750.5
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "helmcode.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : true,
+              "reportsLength" : true,
+              "resetsAt" : "2026-12-06T16:01:55.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25007142857142856,
+              "windowSeconds" : 2592000
+            }
+          ]
         }
       }
     }
   ],
-  "swiftTests": [
+  "swiftTests" : [
     "HelmcodeTests.scopedSession"
   ]
 }

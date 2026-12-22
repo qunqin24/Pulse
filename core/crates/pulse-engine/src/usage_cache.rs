@@ -95,29 +95,7 @@ pub fn sole_route(account: &AccountKey) -> Option<UsageRoute> {
         }
         return Some(UsageRoute::Endpoint);
     }
-    match provider {
-        ProviderId::Abacus
-        | ProviderId::Augment
-        | ProviderId::Helmcode
-        | ProviderId::LongCat
-        | ProviderId::Manus
-        | ProviderId::Mistral
-        | ProviderId::NotionAI
-        | ProviderId::OpenDesign
-        | ProviderId::Perplexity
-        | ProviderId::QwenCloud
-        | ProviderId::RaycastAI
-        | ProviderId::Replicate
-        | ProviderId::Sakana
-        | ProviderId::SiliconFlowChina
-        | ProviderId::T3Chat
-        | ProviderId::TypeSafe
-        | ProviderId::Windsurf
-        | ProviderId::WorkBuddy
-        | ProviderId::Zed
-        | ProviderId::ZoomMate => Some(UsageRoute::WebSession),
-        _ => Some(UsageRoute::Endpoint),
-    }
+    None
 }
 
 pub fn recording(
@@ -686,6 +664,10 @@ pub struct UsageCache {
 }
 
 impl UsageCache {
+    pub(crate) fn storage(&self) -> Arc<dyn Storage> {
+        Arc::clone(&self.storage)
+    }
+
     pub fn new(storage: Arc<dyn Storage>) -> Self {
         Self::with_file(storage, FILE)
     }
@@ -1230,6 +1212,77 @@ mod tests {
         let storage = Arc::new(MemoryStorage::default());
         let cache = UsageCache::new(storage.clone());
         (storage, cache)
+    }
+
+    // QoderParsingTests.expiryIsBanked
+    #[test]
+    fn optional_credit_expiry_round_trip() {
+        let mut window = UsageWindow::new("qoder.credits", Kind::Credits, 0.02, 30 * 86_400, None);
+        window.reports_length = false;
+        assert!(
+            parse_window(&encode_window(&window))
+                .unwrap()
+                .next_expiry
+                .is_none()
+        );
+        window.next_expiry = Some(Expiry {
+            amount: 86.,
+            at: Instant::from_timestamp(1_792_313_971, 0).unwrap(),
+            covers_remainder: None,
+            lots: None,
+            total_amount: None,
+        });
+        assert!(parse_window(&encode_window(&window)).unwrap().next_expiry == window.next_expiry);
+    }
+
+    // DevinSnapshotTests.cacheAgesADirectSnapshot, cacheDropsTheResetWindowOnAFetch;
+    // DevinAccountMixingTests.legacyCredentialDoesNotMatchAppCache, scopeMatchNeedsAllThree.
+    #[test]
+    fn devin_snapshot_age_and_endpoint_isolation() {
+        let account = AccountKey::primary(ProviderId::Devin);
+        let (_, mut cache) = new_cache();
+        let mut snapshot = live(account.clone(), 0.5, now() - TimeDelta::hours(25));
+        snapshot.windows = vec![UsageWindow::new(
+            "devin-daily",
+            Kind::Daily,
+            0.5,
+            86_400,
+            Some(now() - TimeDelta::hours(1)),
+        )];
+        snapshot.origin = Some(UsageRoute::AppCache);
+        snapshot.source_scope = Some(UsageScope {
+            route: UsageRoute::AppCache,
+            organization: None,
+            identity: Some("user-current".into()),
+        });
+        assert_eq!(
+            cache.reconciled(snapshot.clone(), now()).state,
+            State::Unavailable {
+                reason: Unavailability::NoLimitsReported
+            }
+        );
+        assert!(cache.last_reading(&account, now()).is_none());
+        snapshot.observed_at = Some(now() - TimeDelta::hours(1));
+        snapshot.windows.push(UsageWindow::new(
+            "devin-weekly",
+            Kind::Weekly,
+            0.2,
+            604_800,
+            Some(now() + TimeDelta::days(3)),
+        ));
+        let shown = cache.reconciled(snapshot, now());
+        assert_eq!(shown.windows.len(), 1);
+        assert_eq!(shown.windows[0].id, "devin-weekly");
+        for identity in [None, Some("user-current".into()), Some("other".into())] {
+            let mut failed =
+                ProviderUsage::unavailable(account.clone(), Unavailability::Unreachable);
+            failed.source_scope = Some(UsageScope {
+                route: UsageRoute::Endpoint,
+                organization: Some("organizations/org-aaa".into()),
+                identity,
+            });
+            assert!(cache.reconciled(failed, now()).windows.is_empty());
+        }
     }
 
     // UsageCacheTests.liveIsStored, failureFallsBackToCache

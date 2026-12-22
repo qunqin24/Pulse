@@ -599,6 +599,21 @@ mod tests {
         assert!(!redacted_text("ghp_abcdefghijklmnop").contains("ghp_"));
     }
 
+    // JetBrainsAIOnlineTests.diagnosticsMask
+    #[test]
+    fn jetbrains_quota_header_is_masked() {
+        let mut req = request("https://example.invalid/quota", "POST");
+        let value = "test-grazie-jwt-value";
+        req.headers
+            .insert("Grazie-Authenticate-JWT".into(), value.into());
+        assert!(credentials(&req).iter().any(|v| v == value));
+        assert!(
+            !entry(&req, None, Some(value.as_bytes()), None, now())
+                .body
+                .contains(value)
+        );
+    }
+
     // ResponseLogTests.echoedCredentials
     #[test]
     fn echoed_credentials() {

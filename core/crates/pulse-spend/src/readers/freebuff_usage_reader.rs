@@ -8,8 +8,8 @@ pub const READER: Reader = Reader {
     read,
 };
 
-/// The line a caller shows in place of a figure: no counters are persisted.
-const LIMITATION: &str = "Freebuff stores no token counters; only character-based estimates exist, which Pulse does not report as usage.";
+/// The shell explains why the character estimate cannot be reported as tokens.
+const LIMITATION: &str = "freebuff.noTokenCounters";
 
 /// Always empty: the store has no reported counters to hand over.
 fn read(_env: &Env, _client: &str, _roots: &[PathBuf]) -> Read {

@@ -2,13 +2,13 @@
 //! Mirrors the scheduling portion of Swift's `UsageStore`.
 use crate::Instant;
 use crate::adaptive_refresh::{self, Signals};
+use crate::balance_ring::{BalanceBaselines, BalanceRing};
 use crate::connection_diagnostic::ConnectionDiagnostic;
 use crate::usage_cache::{UsageCache, recording_sole_route};
 use crate::usage_store_pacing::{self, BatchResult, PASS_CEILING};
 use chrono::TimeDelta;
 use pulse_model::{
-    AccountKey, Attempt, BalanceDenominator, Estimate, Kind, ProviderId, ProviderUsage, State,
-    Unavailability, UsageRoute, UsageSource, UsageWindow,
+    AccountKey, Attempt, ProviderId, ProviderUsage, State, Unavailability, UsageRoute, UsageSource,
 };
 use pulse_platform::Clock;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -22,38 +22,19 @@ use std::task::{Context, Poll, Wake, Waker};
 pub type BoxFetch = Pin<Box<dyn Future<Output = ProviderUsage> + Send>>;
 pub type BoxCredit = Pin<Box<dyn Future<Output = CodexResetCreditsReading> + Send>>;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CodexResetCredit {
-    pub id: String,
-    pub expires_at: Instant,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum CodexResetCredits {
-    Available {
-        count: usize,
-        next_expiry: Option<Instant>,
-    },
-    Unreported,
-    CodexMissing,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CodexResetCreditsReading {
-    pub summary: CodexResetCredits,
-    pub expiring: Option<Vec<CodexResetCredit>>,
-}
-
-impl Default for CodexResetCreditsReading {
-    fn default() -> Self {
-        Self {
-            summary: CodexResetCredits::Unreported,
-            expiring: None,
-        }
-    }
-}
+pub use pulse_providers::codex_account::{
+    CodexResetCredit, CodexResetCredits, CodexResetCreditsReading,
+};
 
 pub trait UsageServices: Send + Sync {
+    fn observe_reset_credits(
+        &self,
+        _credits: Option<&[CodexResetCredit]>,
+        _account: &AccountKey,
+        _at: Instant,
+    ) {
+    }
+    fn forget_observations(&self, _account: &AccountKey) {}
     fn prepare_console(&self, _provider: ProviderId) {}
     fn clear_console_flag(&self, _provider: ProviderId) {}
     fn stored_key(&self, _provider: ProviderId) -> Option<String> {
@@ -243,40 +224,6 @@ impl Timer {
     }
 }
 
-#[derive(Default)]
-struct Balances {
-    normal: BTreeMap<String, pulse_providers::DeepSeekMark>,
-    deep_seek: BTreeMap<String, pulse_providers::DeepSeekMark>,
-}
-
-impl Balances {
-    fn advance(&mut self, account: &AccountKey, currency: &str, balance: f64, at: Instant) -> f64 {
-        let deep = *account == AccountKey::primary(ProviderId::DeepSeek);
-        let key = if deep {
-            currency.to_owned()
-        } else {
-            format!("{}|{}", account.id(), currency)
-        };
-        let map = if deep {
-            &mut self.deep_seek
-        } else {
-            &mut self.normal
-        };
-        let mark = pulse_providers::DeepSeekBaseline::advanced(map.get(&key).cloned(), balance, at);
-        map.insert(key, mark.clone());
-        mark.peak
-    }
-
-    fn forget(&mut self, account: &AccountKey) {
-        if *account == AccountKey::primary(ProviderId::DeepSeek) {
-            self.deep_seek.clear();
-        } else {
-            let prefix = format!("{}|", account.id());
-            self.normal.retain(|key, _| !key.starts_with(&prefix));
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsageChange {
     Schedule,
@@ -340,63 +287,7 @@ fn poll_credit(future: &mut BoxCredit) -> Poll<CodexResetCreditsReading> {
 }
 
 pub fn spending_is_watched_locally(provider: ProviderId) -> bool {
-    if let Some(meta) = pulse_providers::registry::lookup(provider) {
-        return meta.meta().watches_local_spending();
-    }
-    use ProviderId::*;
-    !matches!(
-        provider,
-        DeepSeek
-            | CommandCode
-            | Sub2api
-            | NewAPI
-            | V2ex
-            | DevPass
-            | Synthetic
-            | Meshy
-            | Perplexity
-            | Aixy
-            | ClawRouter
-            | Manus
-            | V0
-            | Poe
-            | Sakana
-            | DimAgent
-            | GitKraken
-            | Venice
-            | Amp
-            | Abacus
-            | LiteLLM
-            | SiliconFlow
-            | T3Chat
-            | OpenAIPlatform
-            | RaycastAI
-            | Mistral
-            | VercelAIGateway
-            | ZoomMate
-            | KiloCode
-            | Bifrost
-            | Neuralwatt
-            | ZenMux
-            | Tripo
-            | XaiAPI
-            | XKiro
-            | Chutes
-            | LlmProxy
-            | TypeSafe
-            | Moonshot
-            | Replicate
-            | NousPortal
-            | DeepInfra
-            | SiliconFlowChina
-            | HuggingFace
-            | ElevenLabs
-            | AtlasCloud
-            | Hyper
-            | TrustedRouter
-            | NotionAI
-            | Factory
-    )
+    pulse_providers::registry::lookup(provider).is_none_or(|p| p.meta().watches_local_spending())
 }
 
 fn hand_written(provider: ProviderId) -> bool {
@@ -460,13 +351,8 @@ fn keeps_own_credential(provider: ProviderId) -> bool {
 }
 
 fn billing_is_api(provider: ProviderId) -> bool {
-    if let Some(meta) = pulse_providers::registry::lookup(provider) {
-        return matches!(meta.meta().billing, pulse_providers::Billing::Api);
-    }
-    matches!(
-        provider,
-        ProviderId::DeepSeek | ProviderId::Sub2api | ProviderId::NewAPI
-    )
+    pulse_providers::registry::lookup(provider)
+        .is_some_and(|p| matches!(p.meta().billing, pulse_providers::Billing::Api))
 }
 
 fn initial_state(account: &AccountKey) -> ProviderUsage {
@@ -476,6 +362,18 @@ fn initial_state(account: &AccountKey) -> ProviderUsage {
     }
     if provider == ProviderId::Copilot {
         return ProviderUsage::unavailable(account.clone(), Unavailability::NotSignedIn);
+    }
+    // Swift only consults profile.credential for profiled providers. Hand-written
+    // services also have Rust metadata, but use different initial remedies.
+    if hand_written(provider) {
+        let reason = match provider {
+            ProviderId::OllamaCloud
+            | ProviderId::XiaomiMiMo
+            | ProviderId::Qoder
+            | ProviderId::StepFun => Unavailability::OllamaSessionMissing,
+            _ => Unavailability::ApiKeyMissing,
+        };
+        return ProviderUsage::unavailable(account.clone(), reason);
     }
     if let Some(meta) = pulse_providers::registry::lookup(provider) {
         let meta = meta.meta();
@@ -495,50 +393,7 @@ fn initial_state(account: &AccountKey) -> ProviderUsage {
         }
         return ProviderUsage::unavailable(account.clone(), Unavailability::ApiKeyMissing);
     }
-    if matches!(
-        provider,
-        ProviderId::OllamaCloud | ProviderId::XiaomiMiMo | ProviderId::Qoder | ProviderId::StepFun
-    ) {
-        return ProviderUsage::unavailable(account.clone(), Unavailability::OllamaSessionMissing);
-    }
     ProviderUsage::unavailable(account.clone(), Unavailability::ApiKeyMissing)
-}
-
-fn balance_window(
-    balance: f64,
-    currency: &str,
-    basis: pulse_providers::BalanceBasis,
-    budget: Option<f64>,
-    peak: f64,
-    is_exhausted: bool,
-) -> Option<UsageWindow> {
-    use pulse_providers::BalanceBasis;
-    let measured: Option<(f64, Estimate, f64)> = match basis {
-        BalanceBasis::BalanceOnly => None,
-        BalanceBasis::SinceTopUp => pulse_providers::DeepSeekBaseline::used_fraction(balance, peak)
-            .map(|fraction| (fraction, Estimate::SinceTopUp, peak)),
-        BalanceBasis::Budget => budget.and_then(|budget| {
-            if budget.is_finite() && budget > 0.0 {
-                Some((
-                    ((budget - balance) / budget).clamp(0.0, 1.0),
-                    Estimate::YourBudget,
-                    budget,
-                ))
-            } else {
-                None
-            }
-        }),
-    };
-    let (fraction, estimate, denominator) = measured?;
-    let mut window = UsageWindow::new("balance", Kind::Balance, fraction, 30 * 86_400, None);
-    window.reports_length = false;
-    window.estimate = Some(estimate);
-    window.is_exhausted = is_exhausted;
-    window.balance_denominator = Some(BalanceDenominator {
-        amount: denominator,
-        currency: currency.to_owned(),
-    });
-    Some(window)
 }
 
 pub struct UsageStore {
@@ -576,7 +431,7 @@ pub struct UsageStore {
     next_timer_id: u64,
     codex_reset_credits: Option<CodexResetCredits>,
     codex_reset_credits_ask: u64,
-    balances: Balances,
+    balances: BalanceBaselines,
 }
 
 impl UsageStore {
@@ -587,6 +442,7 @@ impl UsageStore {
         clock: Arc<dyn Clock>,
     ) -> Self {
         let mut store = Self {
+            balances: BalanceBaselines::with_storage(cache.storage()),
             routes: BTreeMap::new(),
             settings,
             services,
@@ -621,7 +477,6 @@ impl UsageStore {
             next_timer_id: 1,
             codex_reset_credits: None,
             codex_reset_credits_ask: 0,
-            balances: Balances::default(),
         };
         store.enabled = store.settings.shown_accounts();
         store.routes = store.compute_routes();
@@ -1049,6 +904,7 @@ impl UsageStore {
 
     fn forget_observations(&mut self, account: &AccountKey) {
         self.balances.forget(account);
+        self.services.forget_observations(account);
     }
 
     fn invalidate_reading(&mut self, account: &AccountKey) {
@@ -1103,31 +959,13 @@ impl UsageStore {
         if !takes_ring {
             return raw;
         }
-        if raw.state != State::Live || !raw.windows.is_empty() {
-            return raw;
-        }
-        let Some(money) = raw.credit_remaining.clone() else {
-            return raw;
-        };
-        let now = self.clock.now();
-        let peak = self
-            .balances
-            .advance(&account, &money.currency, money.amount, now);
-        let basis = self.settings.balance_basis(&account);
-        let budget = self.settings.balance_budget(&account);
-        let Some(window) = balance_window(
-            money.amount,
-            &money.currency,
-            basis,
-            budget,
-            peak,
-            raw.balance_exhausted,
-        ) else {
-            return raw;
-        };
-        let mut ringed = raw;
-        ringed.windows = vec![window];
-        ringed
+        BalanceRing::applying(
+            self.settings.balance_basis(&account),
+            self.settings.balance_budget(&account),
+            &raw,
+            &mut self.balances,
+            self.clock.now(),
+        )
     }
 
     fn settle(&mut self, raw: ProviderUsage) -> (ProviderUsage, ProviderUsage) {
@@ -1634,6 +1472,13 @@ impl UsageStore {
         if self.settings.card_part_shown(&codex, "resetCredits") {
             self.codex_reset_credits = Some(reading.summary);
         }
+        if self.settings.alerts_before_credit_expiry {
+            self.services.observe_reset_credits(
+                reading.expiring.as_deref(),
+                &codex,
+                self.clock.now(),
+            );
+        }
     }
 
     pub fn refresh_codex_reset_credits(&mut self) {
@@ -1953,6 +1798,8 @@ mod tests {
         cleared: Mutex<Vec<ProviderId>>,
         answer: Answer,
         credits_started: AtomicUsize,
+        credits_observed: AtomicUsize,
+        forgotten: Mutex<Vec<AccountKey>>,
         credit_answer: Mutex<CreditAnswer>,
     }
 
@@ -1967,6 +1814,8 @@ mod tests {
                 cleared: Mutex::new(Vec::new()),
                 answer,
                 credits_started: AtomicUsize::new(0),
+                credits_observed: AtomicUsize::new(0),
+                forgotten: Mutex::new(Vec::new()),
                 credit_answer: Mutex::new(default_credit),
             })
         }
@@ -1996,6 +1845,18 @@ mod tests {
     }
 
     impl UsageServices for FakeServices {
+        fn forget_observations(&self, account: &AccountKey) {
+            lock(&self.forgotten).push(account.clone());
+        }
+        fn observe_reset_credits(
+            &self,
+            _: Option<&[CodexResetCredit]>,
+            account: &AccountKey,
+            _: Instant,
+        ) {
+            assert_eq!(account.provider, ProviderId::Codex);
+            self.credits_observed.fetch_add(1, Ordering::SeqCst);
+        }
         fn prepare_console(&self, provider: ProviderId) {
             lock(&self.warmed).push(provider);
         }
@@ -2228,6 +2089,45 @@ mod tests {
         }
     }
 
+    #[test]
+    fn expiry_only_does_not_show_the_card_or_observe_a_late_reply() {
+        let account = AccountKey::primary(ProviderId::Codex);
+        let mut settings = StoreSettings::new(vec![account.clone()]);
+        settings.alerts_before_credit_expiry = true;
+        let services = FakeServices::immediate_used(0.2);
+        let (mut store, _) = make_store(settings, services.clone(), new_clock());
+        store.set_card_part(&account, "resetCredits", false);
+        store.refresh_codex_reset_credits();
+        store.drive();
+        assert!(store.codex_reset_credits().is_none());
+        let before = services.credits_observed.load(Ordering::SeqCst);
+        assert!(before > 0);
+        let ask = store.codex_reset_credits_ask;
+        store.set_enabled(false, &account);
+        store.finish_credit(ask, CodexResetCreditsReading::default());
+        assert_eq!(services.credits_observed.load(Ordering::SeqCst), before);
+    }
+
+    #[test]
+    fn store_reuses_and_forgets_a_banked_peak() {
+        let account = AccountKey::primary(ProviderId::DeepSeek);
+        let settings = || StoreSettings::new(vec![account.clone()]);
+        let services = FakeServices::immediate_used(0.2);
+        let (mut store, storage) = make_store(settings(), services.clone(), new_clock());
+        store.ringed(balance_reading(account.clone(), 20.0));
+        let mut reopened = UsageStore::new(
+            settings(),
+            services,
+            UsageCache::new(storage.clone()),
+            new_clock(),
+        );
+        reopened.set_balance_basis(pulse_providers::BalanceBasis::SinceTopUp, &account);
+        let usage = reopened.ringed(balance_reading(account.clone(), 10.0));
+        assert_eq!(usage.windows.first().unwrap().used_fraction, 0.5);
+        reopened.forget_observations(&account);
+        assert!(BalanceBaselines::load(storage).marks.is_empty());
+    }
+
     // UsageStoreSchedulingTests.disabledCodexCredits
     #[test]
     fn disabled_codex_credits() {
@@ -2255,7 +2155,7 @@ mod tests {
                 finished.fetch_add(1, Ordering::SeqCst);
                 CodexResetCreditsReading {
                     summary: CodexResetCredits::Available {
-                        count: number,
+                        count: number as i64,
                         next_expiry: None,
                     },
                     expiring: Some(Vec::new()),
@@ -2777,6 +2677,25 @@ mod tests {
         store.stop();
     }
 
+    #[test]
+    fn initial_remedy_distinguishes_profiles_from_hand_written_services() {
+        use ProviderId::*;
+        for (provider, reason) in [
+            (OllamaCloud, Unavailability::OllamaSessionMissing),
+            (Qoder, Unavailability::OllamaSessionMissing),
+            (XiaomiMiMo, Unavailability::OllamaSessionMissing),
+            (StepFun, Unavailability::OllamaSessionMissing),
+            (Devin, Unavailability::ApiKeyMissing),
+            (Helmcode, Unavailability::SessionMissing),
+            (Copilot, Unavailability::NotSignedIn),
+        ] {
+            assert_eq!(
+                initial_state(&AccountKey::primary(provider)).state,
+                State::Unavailable { reason }
+            );
+        }
+    }
+
     // UsageStoreSchedulingTests.replacedLogin (scheduling part; quota history
     // belongs to engine-02).
     #[test]
@@ -2807,6 +2726,7 @@ mod tests {
             assert!(services.asks.accounts().contains(&extra_account));
             store.reset_reading(&extra_account);
             assert_eq!(store.login_revision(&extra_account), 1);
+            assert!(lock(&services.forgotten).as_slice() == std::slice::from_ref(&extra_account));
             gate.open();
             store.drive();
             assert_eq!(services.asks.count(&extra_account), 2);

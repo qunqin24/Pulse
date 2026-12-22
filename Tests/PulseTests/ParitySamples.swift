@@ -112,7 +112,13 @@ extension ParityExport {
             }
             let read = try SessionLogPaths.$replayHome.withValue(scratch) {
                 try SessionLogPaths.$replayZone.withValue(.gmt) {
-                    AgentRecordReaders.read(client: client, roots: try roots.map(path))
+                    let paths = try roots.map(path)
+                    if input["ledger"] as? Bool == true, client == "devin-desktop" {
+                        let stores = SpendAgent.devinCLI.stores(home: scratch, environment: [:])
+                        return AgentRecordReaders.Read(records: DevinDesktopReader.records(
+                            roots: paths, authoritativeDatabases: stores), notes: [])
+                    }
+                    return AgentRecordReaders.read(client: client, roots: paths)
                 }
             }
             let records = try read.records.map { record -> ParityObject in

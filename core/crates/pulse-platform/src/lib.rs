@@ -10,6 +10,7 @@ use std::{
     time::Duration,
 };
 pub mod replay;
+pub mod system;
 
 pub type Headers = BTreeMap<String, String>;
 // Never derive Debug for requests, responses, command lines or secret storage.

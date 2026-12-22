@@ -100,9 +100,13 @@ WorkBuddy 可用 `settings.userAgents: ["<<AGENT1>>", "<<AGENT2>>"]` 注入两�
 
 Qwen Cloud 的 `feTraceId` 由 `(ctx.env.trace_id)()` 提供。Swift 和 Rust 回放都返回 `00000000-0000-4000-8000-000000000001`，原始请求仍逐项核对。应用的默认实现每次生成新的 UUID。
 
-Codebuff 的 CLI 登录并发请求按用量、订阅顺序回放。Helmcode 的 NaN Builders 路线可用 `<<NAN_SESSION>>` 验证域名和路径范围，`/api/usage` 的请求头只包含 `api=<<TOKEN>>; session=<<COOKIE>>`。
+Codebuff 的 CLI 登录并发请求按用量、订阅顺序回放。两条请求都到达 Swift 回放器后才返回第一条响应，避免模拟的 401 过早取消订阅任务。Rust 另测用量被拒绝时不等待未完成的订阅请求。Helmcode 的 NaN Builders 路线可用 `<<NAN_SESSION>>` 验证域名和路径范围，`/api/usage` 的请求头只包含 `api=<<TOKEN>>; session=<<COOKIE>>`。
 
 Codex 的用量历史、重置额度和关闭接口由 `pulse_providers::codex_account` 导出，与重置提醒共用额度类型。交互式子进程非零退出时不消费标准输出中的回复。Antigravity 通过 `Processes::network_offline()` 判断是否应跳过 CLI；测试脚本默认模拟网络可用，但不会发出实际请求。
+
+JetBrains AI 的 `settings.expiringLogin: true` 把合成登录的剩余有效期设为 30 秒，核对续期顺序、新身份的使用和拒绝续期后的停止条件。每一步重新注入登录。
+
+Qoder 的 `settings.creditDays: true` 模拟刷新后打开明细。回放器另行调用 `fetch_qoder_credit_days`，与 Swift 一起核对逐页请求和 `expected.creditDays`。完整月份包含 31 个本地日的 `date`、`used`、`charged`，无记录的日期为零；未取得完整月份时返回空对象。普通刷新不会请求明细。
 
 ## 引擎和读取器的样例
 
@@ -117,7 +121,9 @@ Codex 的用量历史、重置额度和关闭接口由 `pulse_providers::codex_a
 | `ledger` | `disk.json` 是 Swift `FileCache`，或指定 `binary:true`、用 `disk.base64` 提供待解码的二进制文件。导出是否有效和经 Swift 编解码的 `json`；对只有单条记录、无需字典排序的样例，`exportBinary:true` 也导出 Swift 写出的 `base64`。 |
 | `extension` | `account` 用 `extension#sample`，`report` 为合成程序输出；调用 `ExtensionReport.reading`，不运行程序。 |
 
-读取器的 `records` 样例由 `cargo test` 自动比对。引擎包在自己模块的单元测试中用 `include_str!("../../../parity/samples/engine-01/文件名.json")`（按包改目录）读入样例，比较 Swift 输出；反向测试把 Rust 写出的内容放到另一份样例的 `input.disk`，再由 Swift 导出，并在 Rust 测试里核对写出的内容与这份输入一致。其他纯函数按 Swift 测试的原值写单元测试。
+读取器的 `records` 样例由 `cargo test` 自动比对。`devin-desktop` 配合 `ledger: true` 时，额外检查同一虚拟家目录中的 CLI 会话数据库，避免重复计入桌面镜像。`mcode` 先试原生日志，有记录时忽略捕获文件。每份样例连续读取两次，都要与 Swift 一致；再分别清空文件、截断一半，检查空文件不产生读数、损坏文件不触发崩溃。这两次破坏性测试只改内存副本，不计入对拍数。
+
+引擎包在自己模块的单元测试中用 `include_str!("../../../parity/samples/engine-01/文件名.json")`（按包改目录）读入样例，比较 Swift 输出；反向测试把 Rust 写出的内容放到另一份样例的 `input.disk`，再由 Swift 导出，并在 Rust 测试里核对写出的内容与这份输入一致。其他纯函数按 Swift 测试的原值写单元测试。
 
 ## 期望结果怎么生成
 

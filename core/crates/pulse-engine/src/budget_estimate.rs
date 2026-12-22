@@ -1,6 +1,6 @@
 //! What a rate-limit window is worth, estimated from reported percentage and
 //! the local ledger's spending over the same stretch.
-use crate::{Instant, ProviderId, ProviderUsage, TokenTally, UsageWindow};
+use crate::{Instant, ProviderId, ProviderUsage, UsageWindow, usage_ledger::UsageLedger};
 use chrono::TimeDelta;
 use std::collections::BTreeMap;
 
@@ -41,30 +41,7 @@ impl ModelFilter {
     }
 }
 
-/// One quarter-hour of ledger work, mirroring `UsageLedger.Slot` for the
-/// fields the estimate reads.
-#[derive(Clone, Debug, PartialEq)]
-pub struct BudgetSlot {
-    pub start: Instant,
-    pub tokens: i64,
-    pub cost: f64,
-    pub unpriced_tokens: i64,
-    pub models: BTreeMap<String, TokenTally>,
-    pub model_costs: BTreeMap<String, f64>,
-}
-
-impl BudgetSlot {
-    pub fn new(start: Instant, tokens: i64, cost: f64) -> Self {
-        Self {
-            start,
-            tokens,
-            cost,
-            unpriced_tokens: 0,
-            models: BTreeMap::new(),
-            model_costs: BTreeMap::new(),
-        }
-    }
-}
+pub use crate::usage_ledger::LedgerSlot as BudgetSlot;
 
 /// The ledger view the estimate needs. A full `UsageLedger` can implement it
 /// without copying slots.
@@ -112,6 +89,12 @@ pub trait BudgetLedger {
             total += money * (overlap / quarter).min(1.);
         }
         Some(total)
+    }
+}
+
+impl BudgetLedger for UsageLedger {
+    fn slots(&self) -> &[BudgetSlot] {
+        &self.slots
     }
 }
 
@@ -235,7 +218,7 @@ impl BudgetEstimator {
 mod tests {
     #![allow(clippy::cloned_ref_to_slice_refs)]
     use super::*;
-    use crate::{AccountKey, Kind, UsageWindow};
+    use crate::{AccountKey, Kind, TokenTally, UsageWindow};
     use chrono::TimeDelta;
 
     // BudgetEstimateTests and ScopedBudgetEstimateTests, original values.
@@ -264,7 +247,10 @@ mod tests {
     // BudgetEstimateTests.openingQuarterCounts
     #[test]
     fn opening_quarter_counts() {
-        let l = ledger(&[(0, 9.), (QUARTER, 1.)]);
+        let l = UsageLedger {
+            slots: ledger(&[(0, 9.), (QUARTER, 1.)]),
+            ..Default::default()
+        };
         let e = BudgetEstimator::estimate(
             &window(0.1),
             &l,

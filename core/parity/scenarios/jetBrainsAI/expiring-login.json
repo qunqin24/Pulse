@@ -1,0 +1,428 @@
+{
+  "description" : "登录即将过期，先续期，再用新身份查询许可；续期被拒绝后停止。",
+  "input" : {
+    "account" : "jetBrainsAI",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+      "expiringLogin" : true
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "jetBrainsAI",
+  "steps" : [
+    {
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "grant_type=refresh_token&refresh_token=<<KEY>>&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "access_token" : "<<KEY2>>",
+                "expires_in" : 3600,
+                "id_token" : "<<TOKEN>>"
+              }
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "access_token" : "test-jcp-token",
+                "expires_in" : 300,
+                "refresh_token" : "test-new-refresh"
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer test-jcp-token"
+            },
+            "method" : "GET",
+            "url" : "https://api.jetbrains.cloud/user-management/api/ai-access-options"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "aiAccessOptions" : [
+                  {
+                    "aiAccessEnabled" : true,
+                    "licenseId" : "test-license-id",
+                    "name" : "AIP",
+                    "type" : "license"
+                  }
+                ]
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "licenseId" : "test-license-id"
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://api.jetbrains.ai/auth/jetbrains-jwt/provide-access/license/v2"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "token" : "test-grazie-jwt"
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Grazie-Agent" : "{\"name\":\"Pulse\",\"version\":\"1\"}",
+              "Grazie-Authenticate-JWT" : "test-grazie-jwt"
+            },
+            "method" : "POST",
+            "url" : "https://api.jetbrains.ai/user/v5/quota/get"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "current" : {
+                  "current" : {
+                    "amount" : "1187.525"
+                  },
+                  "license" : "x",
+                  "maximum" : {
+                    "amount" : "1000000.0"
+                  },
+                  "tariffQuota" : {
+                    "current" : {
+                      "amount" : "1187.525"
+                    },
+                    "maximum" : {
+                      "amount" : "1000000.0"
+                    }
+                  },
+                  "topUpQuota" : {
+                    "current" : {
+                      "amount" : "0"
+                    },
+                    "maximum" : {
+                      "amount" : "0"
+                    }
+                  },
+                  "until" : 1777550400000
+                }
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Grazie-Agent" : "{\"name\":\"Pulse\",\"version\":\"1\"}",
+              "Grazie-Authenticate-JWT" : "test-grazie-jwt"
+            },
+            "method" : "POST",
+            "url" : "https://api.jetbrains.ai/user/v5/quota/metadata/refill"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "current" : {
+                  "last" : 1775001600000,
+                  "next" : 1777593600000,
+                  "tariff" : {
+                    "amount" : {
+                      "amount" : "50"
+                    },
+                    "period" : {
+                      "millis" : 2592000000
+                    }
+                  }
+                }
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "grant_type=refresh_token&refresh_token=<<KEY>>&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          },
+          {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer test-jcp-token"
+            },
+            "method" : "GET",
+            "url" : "https://api.jetbrains.cloud/user-management/api/ai-access-options"
+          },
+          {
+            "body" : {
+              "text" : "{\"licenseId\":\"test-license-id\"}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://api.jetbrains.ai/auth/jetbrains-jwt/provide-access/license/v2"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Grazie-Agent" : "{\"name\":\"Pulse\",\"version\":\"1\"}",
+              "Grazie-Authenticate-JWT" : "test-grazie-jwt"
+            },
+            "method" : "POST",
+            "url" : "https://api.jetbrains.ai/user/v5/quota/get"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Grazie-Agent" : "{\"name\":\"Pulse\",\"version\":\"1\"}",
+              "Grazie-Authenticate-JWT" : "test-grazie-jwt"
+            },
+            "method" : "POST",
+            "url" : "https://api.jetbrains.ai/user/v5/quota/metadata/refill"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "JetBrains AI Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "jetbrains.quota",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 2592000
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-05-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.001187525,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "grant_type=refresh_token&refresh_token=<<KEY>>&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "error" : "invalid_grant"
+              }
+            },
+            "status" : 400
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "grant_type=refresh_token&refresh_token=<<KEY>>&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "signedOut"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "JetBrainsAIOnlineTests.renewsFirst",
+    "JetBrainsAIOnlineTests.renewalRefused"
+  ]
+}

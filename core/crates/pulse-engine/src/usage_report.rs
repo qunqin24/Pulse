@@ -292,7 +292,11 @@ pub fn balance_text(reading: &ProviderUsage, formatting: &dyn BalanceFormatting)
             return Some(text);
         }
     }
-    if let Some(text) = reading.cached_balance_text.as_ref() {
+    if let Some(text) = reading
+        .cached_balance_text
+        .as_ref()
+        .filter(|s| !s.is_empty())
+    {
         return Some(text.clone());
     }
     reading
@@ -1028,6 +1032,8 @@ mod tests {
         });
         let mut money = ProviderUsage::new(deep_infra.clone(), State::Live, Some(generated_at()));
         money.has_balance = true;
+        // A cache marker without display text must not hide a numeric balance.
+        money.cached_balance_text = Some(String::new());
         money.credit_remaining = Some(crate::CreditAmount {
             amount: 12.5,
             currency: "USD".into(),

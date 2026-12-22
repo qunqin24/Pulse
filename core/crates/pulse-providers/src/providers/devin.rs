@@ -945,6 +945,53 @@ mod tests {
         app_cache_reading(devin_account(), &plan, launched_at, now)
     }
 
+    // DevinParsingTests.paidPlanReportsBothWindows, negativeMessageCountersAreNotAnAllowance,
+    // overageBalanceIsScaled, freePlanReportsMessages, hiddenDailyQuotaIsDropped.
+    #[test]
+    fn paid_free_and_hidden_windows() {
+        let paid = Plan::parse(
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/devin-pro.json"),
+            None,
+        )
+        .unwrap();
+        let windows = plan_windows(&paid);
+        assert_eq!(windows.len(), 2);
+        assert_eq!(windows[0].id, "devin-daily");
+        assert!((windows[0].used_fraction - 0.02).abs() < 0.0001);
+        assert_eq!(windows[0].kind, Kind::Daily);
+        assert_eq!(windows[0].window_seconds, 86_400);
+        assert_eq!(
+            windows[0].resets_at,
+            Instant::from_timestamp(1_789_372_800, 0)
+        );
+        assert!(windows[0].reports_length && windows[0].estimate.is_none());
+        assert_eq!(windows[1].id, "devin-weekly");
+        assert!((windows[1].used_fraction - 0.01).abs() < 0.0001);
+        assert_eq!(windows[1].window_seconds, 604_800);
+        assert!(windows.iter().all(|w| w.kind != Kind::Messages));
+        assert_eq!(paid.overage_balance(), Some(10.));
+        let free = Plan::parse(
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/devin-free.json"),
+            None,
+        )
+        .unwrap();
+        let messages = plan_windows(&free)
+            .into_iter()
+            .find(|w| w.kind == Kind::Messages)
+            .unwrap();
+        assert!((messages.used_fraction - 0.3).abs() < 0.0001);
+        assert!(!messages.reports_length && messages.resets_at.is_none());
+        let hidden = Plan::parse(
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/devin-hidden-daily.json"),
+            None,
+        )
+        .unwrap();
+        let windows = plan_windows(&hidden);
+        assert_eq!(windows.len(), 1);
+        assert_eq!(windows[0].id, "devin-weekly");
+        assert!((windows[0].used_fraction - 0.58).abs() < 0.0001);
+    }
+
     // DevinSnapshotTests.freshSnapshotIsLive, olderSnapshotIsStale,
     // resetWindowIsDropped, unreliableStampsAreRefused, balanceOnlyPlanAges,
     // everythingResetIsNoLimits
@@ -1057,10 +1104,14 @@ mod tests {
         );
     }
 
-    // DevinSnapshotTests.unrecognizedLogEntriesAreNotLaunches
+    // DevinSnapshotTests.unrecognizedLogEntriesAreNotLaunches, DevinParsingTests.launchStampIsReadFromTheName
     #[test]
     fn launch_stamps() {
         let clock = pulse_platform::replay::FixedClock::new(Instant::UNIX_EPOCH);
+        assert_eq!(
+            launch_stamp(&clock, "20260914T092003"),
+            Some("2026-09-14T09:20:03Z".parse().unwrap())
+        );
         assert_eq!(launch_stamp(&clock, "20260914T092003.log"), None);
         assert_eq!(launch_stamp(&clock, "window1"), None);
         assert_eq!(launch_stamp(&clock, "20260230T000000"), None);
@@ -1070,7 +1121,7 @@ mod tests {
         assert_eq!(launch_stamp(&clock, &name), Some(at));
     }
 
-    // DevinSnapshotTests.toolingRouteReadsTheLaunchStamp
+    // DevinSnapshotTests.toolingRouteReadsTheLaunchStamp, DevinParsingTests.theLongestRunningPlanIsChosen
     #[tokio::test]
     async fn tooling_route_reads_launch_stamp() {
         let before_resets = Instant::from_timestamp(1_789_000_000, 0).unwrap();
@@ -1093,6 +1144,13 @@ mod tests {
         files.0.insert(marker, (b"x".to_vec(), before_resets));
         let mut env = pulse_platform::replay::offline(home, before_resets);
         env.files = Arc::new(files);
+        let chosen = plan_from_files(
+            env.files.as_ref(),
+            &support.join("User/globalStorage/state.vscdb"),
+        )
+        .unwrap();
+        assert_eq!(chosen.plan_name.as_deref(), Some("Pro"));
+        assert_eq!(chosen.overage_balance(), Some(10.));
         let settings = serde_json::Map::new();
         let ctx = FetchContext {
             account: devin_account(),

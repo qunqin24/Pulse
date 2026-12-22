@@ -118,9 +118,15 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
             // Never manufacture refresh or identity tokens in the provider.
             let store = MemoryStore::default();
             if let Some(key) = &credential {
+                let lifetime =
+                    if input.settings.get("expiringLogin").and_then(Value::as_bool) == Some(true) {
+                        chrono::TimeDelta::seconds(30)
+                    } else {
+                        chrono::TimeDelta::hours(1)
+                    };
                 let expires_at = clock
                     .now()
-                    .checked_add_signed(chrono::TimeDelta::hours(1))
+                    .checked_add_signed(lifetime)
                     .ok_or("login expiry")?;
                 store.set_login(
                     &account,
@@ -147,6 +153,35 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
             env: &env,
         };
         let actual = p.fetch(ctx).await;
+        if input.settings.get("creditDays").and_then(Value::as_bool) == Some(true) {
+            if s.provider != ProviderId::Qoder {
+                return Err("creditDays provider".into());
+            }
+            let key = input
+                .credential(s.provider)?
+                .ok_or("creditDays credential")?;
+            let history = pulse_providers::fetch_qoder_credit_days(&env, &key, site).await;
+            let result = match history {
+                Some(history) => {
+                    let days: Vec<_> = history.days.iter().map(|day| serde_json::json!({
+                        "date": day.date.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                        "used": day.used, "charged": day.charged,
+                    })).collect();
+                    serde_json::json!({"days": days})
+                }
+                None => serde_json::json!({}),
+            };
+            usage(
+                step.expected
+                    .credit_days
+                    .as_ref()
+                    .ok_or("missing creditDays")?,
+                &result,
+                &format!("{prefix}: creditDays"),
+            )?;
+        } else if step.expected.credit_days.is_some() {
+            return Err("unexpected creditDays".into());
+        }
         let requests = http
             .finish()
             .map_err(|(n, d)| format!("{prefix}: request {n}: {d:?}"))?;

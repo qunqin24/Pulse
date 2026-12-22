@@ -97,31 +97,38 @@ impl UsageProvider for Codebuff {
         } else {
             ApiKeyRefused
         };
-        let usage_result = ctx
-            .env
-            .http
-            .send(request)
-            .await
-            .and_then(|reply| profile_http::classify(reply, refused));
-        let subscription: Option<Vec<u8>> = if cli_login {
-            match ctx
-                .env
-                .http
-                .send(profile_http::bearer(
-                    "https://www.codebuff.com/api/user/subscription",
-                    &token,
-                ))
-                .await
-            {
-                Ok(reply) => profile_http::classify(reply, ApiKeyRefused).ok(),
-                Err(_) => None,
+        let usage = ctx.env.http.send(request);
+        let subscription = async {
+            if !cli_login {
+                return None;
             }
-        } else {
-            None
+            let request =
+                profile_http::bearer("https://www.codebuff.com/api/user/subscription", &token);
+            let reply = ctx.env.http.send(request).await.ok()?;
+            profile_http::classify(reply, ApiKeyRefused).ok()
         };
+        // Start both siblings, in replay order. As with Swift's async let,
+        // drop an outstanding subscription immediately on a usage failure.
+        tokio::pin!(usage, subscription);
+        let mut extra = None;
+        let usage_result = std::future::poll_fn(|cx| {
+            let reply = usage.as_mut().poll(cx);
+            if extra.is_none() {
+                if let std::task::Poll::Ready(value) = subscription.as_mut().poll(cx) {
+                    extra = Some(value);
+                }
+            }
+            reply
+        })
+        .await
+        .and_then(|reply| profile_http::classify(reply, refused));
         let body = match usage_result {
             Ok(body) => body,
             Err(reason) => return ProviderUsage::unavailable(ctx.account.clone(), reason),
+        };
+        let subscription = match extra {
+            Some(value) => value,
+            None => subscription.await,
         };
         match read_reply(&body, subscription.as_deref()) {
             Ok(reading) => {
@@ -283,6 +290,72 @@ fn epoch(value: f64) -> Option<Instant> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A refused CLI request must not wait for the optional subscription.
+    #[test]
+    fn cli_refusal_cancels_a_slow_subscription() {
+        use pulse_platform::{
+            Http, Request, Response,
+            replay::{MemoryFiles, offline},
+        };
+        use std::{
+            sync::{
+                Arc,
+                atomic::{AtomicBool, Ordering},
+            },
+            task::{Context, Waker},
+        };
+
+        struct SlowSubscription(AtomicBool);
+        #[async_trait]
+        impl Http for SlowSubscription {
+            async fn send(&self, request: Request) -> Result<Response, Unavailability> {
+                if request.method == "GET" {
+                    self.0.store(true, Ordering::SeqCst);
+                    return std::future::pending().await;
+                }
+                Ok(Response {
+                    status: 401,
+                    headers: Default::default(),
+                    body: Vec::new(),
+                })
+            }
+        }
+        let http = Arc::new(SlowSubscription(AtomicBool::new(false)));
+        let mut env = offline("/home/user".into(), Instant::UNIX_EPOCH);
+        env.http = http.clone();
+        let mut files = MemoryFiles::default();
+        files.0.insert(
+            env.paths.home().join(".config/manicode/credentials.json"),
+            (
+                br#"{"authToken":"synthetic"}"#.to_vec(),
+                Instant::UNIX_EPOCH,
+            ),
+        );
+        env.files = Arc::new(files);
+        let settings = Default::default();
+        let mut read = Codebuff.fetch(FetchContext {
+            account: pulse_model::AccountKey::primary(ProviderId::Codebuff),
+            credential: None,
+            server_address: None,
+            site: None,
+            source: UsageSource::SavedLogin,
+            settings: &settings,
+            env: &env,
+        });
+        let mut cx = Context::from_waker(Waker::noop());
+        let answer = read.as_mut().poll(&mut cx);
+        assert!(http.0.load(Ordering::SeqCst));
+        assert!(matches!(
+            answer,
+            std::task::Poll::Ready(ProviderUsage {
+                state: State::Unavailable {
+                    reason: Unavailability::LocalLoginExpired
+                },
+                ..
+            })
+        ));
+    }
 
     // CodebuffTests.savedToken
     #[test]

@@ -16,7 +16,7 @@ pub type Check<T> = Result<T, String>;
 const SAMPLES: &[(&str, &str)] = &[
     (
         "<<NAN_SESSION>>",
-        r#"{"pulseSession":1,"browser":"chrome","cookies":[{"name":"session","value":"test-cookie-0001","host":".nan.builders","path":"/","secure":true},{"name":"dash","value":"test-other-0001","host":"cloud.nan.builders","path":"/","secure":true},{"name":"api","value":"test-token-0001","host":"cloud-api.nan.builders","path":"/api/usage","secure":true},{"name":"_ga","value":"test-key-0001","host":".nan.builders","path":"/","secure":false}]}"#,
+        r#"{"pulseSession":1,"browser":"chrome","cookies":[{"name":"session","value":"test-cookie-0001","domain":"nan.builders","hostOnly":false,"path":"/","secure":true},{"name":"dash","value":"test-other-0001","domain":"cloud.nan.builders","hostOnly":true,"path":"/","secure":true},{"name":"api","value":"test-token-0001","domain":"cloud-api.nan.builders","hostOnly":true,"path":"/api/usage","secure":true},{"name":"_ga","value":"test-key-0001","domain":"nan.builders","hostOnly":false,"path":"/","secure":false}]}"#,
     ),
     ("<<AGENT1>>", "PulseTestBrowser/1"),
     ("<<AGENT2>>", "PulseTestBrowser/2"),
@@ -198,6 +198,8 @@ impl Step {
 #[serde(deny_unknown_fields)]
 pub struct Expected {
     pub usage: Value,
+    #[serde(rename = "creditDays")]
+    pub credit_days: Option<Value>,
     pub requests: Vec<RequestSpec>,
     pub processes: Vec<Process>,
     pub memo: BTreeMap<String, String>,

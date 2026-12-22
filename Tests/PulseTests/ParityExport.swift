@@ -160,12 +160,27 @@ import Testing
                 case .xiaomiMiMo: 0..<3
                 default: 0..<0
                 }
-                ParityReplay.begin(exchanges, concurrent: concurrent)
+                ParityReplay.begin(exchanges, concurrent: concurrent, awaitBatch: provider == .codebuff && exchanges.count == 2)
                 let currency = settings["currency"] as? String
                 let parts = settings["showsParts"] as? Bool ?? false
+                let renew = provider == .jetBrainsAI && settings["expiringLogin"] as? Bool == true
                 let usage = try await ProviderInputs.$current.withValue(inputs) {
                     try await read(context, account: account, accepted: accepted, site: siteID, currency: currency,
-                                   console: console, parts: parts, agents: agents.map(ParityData.expand))
+                                   console: console, parts: parts, agents: agents.map(ParityData.expand), renew: renew)
+                }
+                var history: ParityObject?
+                if settings["creditDays"] as? Bool == true {
+                    guard provider == .qoder, let key, let selected = QoderSite(rawValue: siteID ?? "international")
+                    else { throw ParityFailure.input }
+                    var calendar = Calendar(identifier: .gregorian)
+                    calendar.timeZone = .gmt
+                    let credits = await QoderClient(session: session).fetchCreditDays(
+                        cookie: key, site: selected, now: fixed, calendar: calendar)
+                    history = credits.map { creditDays in
+                        ["days": creditDays.days.map { day -> ParityObject in
+                            ["date": ParityUsage.timestamp(day.date), "used": day.used, "charged": day.charged]
+                        }]
+                    } ?? [:]
                 }
                 let requests = try ParityReplay.finish()
                 var memo: [String: String] = [:]
@@ -193,8 +208,9 @@ import Testing
                         memo["claudeCode.desktop.at"] = ParityUsage.timestamp(entry.at)
                     }
                 }
-                let result: ParityObject = ["usage": ParityUsage.encode(usage), "requests": requests,
-                                             "processes": try processes.finish(last: index == steps.count - 1), "memo": memo]
+                var result: ParityObject = ["usage": ParityUsage.encode(usage), "requests": requests,
+                                            "processes": try processes.finish(last: index == steps.count - 1), "memo": memo]
+                if let history { result["creditDays"] = history }
                 let masked = ParityData.masked(String(decoding: try ParityData.json(result), as: UTF8.self))
                 let expected = try JSONSerialization.jsonObject(with: Data(masked.utf8))
                 if !export {
@@ -245,13 +261,14 @@ import Testing
 
     /// Require the offline transports before dispatching any local route.
     private func read(_ c: ProfileContext, account: AccountKey, accepted: MoonshotUsageService.Accepted,
-                      site: String?, currency: String?, console: String?, parts: Bool, agents: [String]) async throws -> ProviderUsage {
+                      site: String?, currency: String?, console: String?, parts: Bool, agents: [String],
+                      renew: Bool) async throws -> ProviderUsage {
         guard ProviderInputs.current.processes != nil, let session = ProviderInputs.current.session else {
             throw ParityFailure.input
         }
         let key = c.credential
         let login = AccountCredentials(accessToken: key ?? "", refreshToken: key ?? "",
-                                       expiresAt: ProviderInputs.current.now().addingTimeInterval(3600),
+                                       expiresAt: ProviderInputs.current.now().addingTimeInterval(renew ? 30 : 3600),
                                        accountID: nil, idToken: key)
         switch c.provider {
         case .claudeCode:

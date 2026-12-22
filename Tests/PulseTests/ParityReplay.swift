@@ -9,7 +9,7 @@ enum ParityFailure: Error {
 
 enum ParityData {
     static let substitutions = [
-        "<<NAN_SESSION>>": #"{"pulseSession":1,"browser":"chrome","cookies":[{"name":"session","value":"test-cookie-0001","host":".nan.builders","path":"/","secure":true},{"name":"dash","value":"test-other-0001","host":"cloud.nan.builders","path":"/","secure":true},{"name":"api","value":"test-token-0001","host":"cloud-api.nan.builders","path":"/api/usage","secure":true},{"name":"_ga","value":"test-key-0001","host":".nan.builders","path":"/","secure":false}]}"#,
+        "<<NAN_SESSION>>": #"{"pulseSession":1,"browser":"chrome","cookies":[{"name":"session","value":"test-cookie-0001","domain":"nan.builders","hostOnly":false,"path":"/","secure":true},{"name":"dash","value":"test-other-0001","domain":"cloud.nan.builders","hostOnly":true,"path":"/","secure":true},{"name":"api","value":"test-token-0001","domain":"cloud-api.nan.builders","hostOnly":true,"path":"/api/usage","secure":true},{"name":"_ga","value":"test-key-0001","domain":"nan.builders","hostOnly":false,"path":"/","secure":false}]}"#,
         "<<AGENT1>>": "PulseTestBrowser/1",
         "<<AGENT2>>": "PulseTestBrowser/2",
         "<<PASTED_AGENT>>": "PulseTestPasted/1",
@@ -98,15 +98,17 @@ final class ParityReplay: URLProtocol, @unchecked Sendable {
         var exchanges: [ParityObject] = []
         var sent: [ParityObject] = []
         var concurrent = 0..<0
+        var awaitBatch = false
         var pending: [Int: ParityReplay] = [:]
         var failure: ParityFailure?
     }
     private static let tape = Tape()
 
-    static func begin(_ exchanges: [ParityObject], concurrent: Range<Int> = 0..<0) {
+    static func begin(_ exchanges: [ParityObject], concurrent: Range<Int> = 0..<0, awaitBatch: Bool = false) {
         tape.lock.withLock {
             tape.exchanges = exchanges
             tape.concurrent = concurrent
+            tape.awaitBatch = awaitBatch
             tape.pending = [:]
             tape.sent = []
             tape.failure = nil
@@ -152,6 +154,12 @@ final class ParityReplay: URLProtocol, @unchecked Sendable {
                 slot = index
             }
             tape.pending[slot] = self
+            // Codebuff cancels its subscription task on a usage error. Let
+            // both siblings reach URLProtocol before delivering either reply.
+            if tape.awaitBatch, tape.concurrent.contains(first),
+               !tape.concurrent.allSatisfy({ tape.pending[$0] != nil }) {
+                return []
+            }
             while let task = tape.pending.removeValue(forKey: tape.sent.count) {
                 do {
                     let (response, data) = try task.replay(tape)

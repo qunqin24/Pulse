@@ -94,20 +94,20 @@ fn thread(fs: &dyn Files, path: &Path) -> Thread {
     for call in message_calls {
         let mut matched = false;
         if let Some(id) = call.message_id {
-            if let Some(index) = events
+            if let Some((_, used)) = events
                 .iter()
-                .enumerate()
-                .position(|(index, event)| !consumed[index] && event.to_message_id == Some(id))
+                .zip(&mut consumed)
+                .find(|(event, used)| !**used && event.to_message_id == Some(id))
             {
-                consumed[index] = true;
+                *used = true;
                 matched = true;
             }
         }
         if !matched {
-            if let Some(index) = events.iter().enumerate().position(|(index, event)| {
-                !consumed[index] && event.model == call.model && event.tally == call.tally
+            if let Some((_, used)) = events.iter().zip(&mut consumed).find(|(event, used)| {
+                !**used && event.model == call.model && event.tally == call.tally
             }) {
-                consumed[index] = true;
+                *used = true;
                 matched = true;
             }
         }

@@ -132,6 +132,10 @@ mod tests {
     fn routes_and_refresh_pacing() {
         use ProviderId::*;
         use UsageSource::*;
+        assert_eq!(ALL.len(), 85);
+        for &id in ProviderId::ALL {
+            assert_eq!(lookup(id).is_some(), id != PulseExtension, "{id:?}");
+        }
         let mut seen = std::collections::HashSet::new();
         for provider in ALL {
             let meta = provider.meta();

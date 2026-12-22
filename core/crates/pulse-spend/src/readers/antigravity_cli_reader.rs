@@ -248,8 +248,7 @@ pub fn annotation_title(text: &str) -> Option<String> {
     let bytes = text.as_bytes();
     let mut result: Vec<u8> = Vec::new();
     let mut index = start;
-    while index < bytes.len() {
-        let byte = bytes[index];
+    while let Some(&byte) = bytes.get(index) {
         if byte == b'"' {
             return Some(String::from_utf8_lossy(&result).into_owned());
         }
@@ -258,8 +257,9 @@ pub fn annotation_title(text: &str) -> Option<String> {
             index += 1;
             continue;
         }
-        let next = bytes[index + 1];
-        let octal: Vec<u8> = bytes[index + 1..]
+        let tail = bytes.get(index + 1..)?;
+        let next = *tail.first()?;
+        let octal: Vec<u8> = tail
             .iter()
             .take(3)
             .take_while(|b| (b'0'..=b'7').contains(*b))
@@ -360,12 +360,8 @@ impl ByteReader<'_> {
             1 => Some((number, Value::Fixed64(self.fixed64()?))),
             2 => {
                 let length = self.varint()?;
-                let remaining = (self.bytes.len() - self.index) as u64;
-                if length > remaining {
-                    return None;
-                }
-                let end = self.index + length as usize;
-                let value = self.bytes[self.index..end].to_vec();
+                let end = self.index.checked_add(usize::try_from(length).ok()?)?;
+                let value = self.bytes.get(self.index..end)?.to_vec();
                 self.index = end;
                 Some((number, Value::Length(value)))
             }
@@ -391,24 +387,12 @@ impl ByteReader<'_> {
         None
     }
     fn fixed64(&mut self) -> Option<u64> {
-        if self.bytes.len() - self.index < 8 {
-            return None;
-        }
-        let mut value = 0u64;
-        for offset in 0..8 {
-            value |= u64::from(self.bytes[self.index + offset]) << (8 * offset);
-        }
+        let value = u64::from_le_bytes(*self.bytes.get(self.index..)?.first_chunk()?);
         self.index += 8;
         Some(value)
     }
     fn fixed32(&mut self) -> Option<u32> {
-        if self.bytes.len() - self.index < 4 {
-            return None;
-        }
-        let mut value = 0u32;
-        for offset in 0..4 {
-            value |= u32::from(self.bytes[self.index + offset]) << (8 * offset);
-        }
+        let value = u32::from_le_bytes(*self.bytes.get(self.index..)?.first_chunk()?);
         self.index += 4;
         Some(value)
     }

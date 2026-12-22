@@ -215,13 +215,11 @@ fn is_zstd(blob: &[u8]) -> bool {
 fn payload(data_type: &str, blob: &[u8], raw_limit: usize, decoded_limit: usize) -> Payload {
     if data_type == "zstd" || is_zstd(blob) {
         return match compression::decode(blob, raw_limit, decoded_limit) {
-            Err(ZstdFailure::TooLarge) => {
-                Payload::Unreadable("zstd stream exceeded the decoding ceiling")
-            }
-            Err(ZstdFailure::Corrupt) => Payload::Unreadable("zstd decode failed"),
+            Err(ZstdFailure::TooLarge) => Payload::Unreadable("zed.decodeLimit"),
+            Err(ZstdFailure::Corrupt) => Payload::Unreadable("zed.decodeFailed"),
             Ok(decoded) => match json_document(&decoded.bytes) {
                 Some(value) => Payload::Json(value),
-                None => Payload::Unreadable("zstd frame decoded but is not a thread"),
+                None => Payload::Unreadable("zed.invalidThread"),
             },
         };
     }
