@@ -1,0 +1,93 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "mux:workspace-1:anthropic:claude",
+        "isAggregate" : true,
+        "isPartial" : true,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "workspace-1",
+        "sessionName" : "workspace-1",
+        "tally" : {
+          "cacheRead" : 40,
+          "cacheWrite" : 10,
+          "input" : 100,
+          "output" : 50
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mux:workspace-1:openai:gpt",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "workspace-1",
+        "sessionName" : "workspace-1",
+        "tally" : {
+          "input" : 5,
+          "output" : 6
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mux",
+    "files" : {
+      ".mux/sessions/workspace-1/session-usage.json" : {
+        "json" : {
+          "byModel" : {
+            "anthropic:claude" : {
+              "cacheCreate" : {
+                "tokens" : 10
+              },
+              "cached" : {
+                "tokens" : 40
+              },
+              "input" : {
+                "tokens" : 100
+              },
+              "output" : {
+                "tokens" : 50
+              },
+              "reasoning" : {
+                "tokens" : 7
+              }
+            },
+            "openai:gpt" : {
+              "input" : {
+                "tokens" : 5
+              },
+              "output" : {
+                "tokens" : 6
+              }
+            }
+          },
+          "lastRequest" : {
+            "model" : "claude",
+            "timestamp" : 1700000000000
+          },
+          "version" : 1
+        }
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".mux/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.mux"
+  ]
+}

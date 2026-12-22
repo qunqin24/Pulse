@@ -1,0 +1,64 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "codebuff:manicode/ring/2024-01-02T03-04-05.000Z:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "manicode/ring/2024-01-02T03-04-05.000Z",
+        "sessionName" : "2024-01-02T03-04-05.000Z",
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 70,
+          "output" : 20
+        },
+        "timestamp" : "2024-01-02T03:04:06.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "codebuff",
+    "files" : {
+      ".config/manicode/projects/ring/chats/2024-01-02T03-04-05.000Z/chat-messages.json" : {
+        "json" : [
+          {
+            "id" : "m1",
+            "metadata" : {
+              "model" : "claude-sonnet",
+              "usage" : {
+                "cache_read_input_tokens" : 30,
+                "input_tokens" : 100,
+                "output_tokens" : 20,
+                "promptTokensDetails" : {
+                  "cachedTokens" : 0
+                }
+              }
+            },
+            "role" : "assistant",
+            "timestamp" : "2024-01-02T03:04:06Z"
+          },
+          {
+            "content" : "hi",
+            "id" : "u1",
+            "role" : "user"
+          }
+        ]
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".config/manicode"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.codebuff"
+  ]
+}

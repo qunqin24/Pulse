@@ -1,0 +1,94 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "opencodereview:sess-a:fragment:f7fa986750ca5f3af420cc15c95d17080410a871ad5e7b15c795bb979af695b1:line:1",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "claude-sonnet",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "input" : 60,
+          "output" : 10
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "opencodereview:sess-a:fragment:f7fa986750ca5f3af420cc15c95d17080410a871ad5e7b15c795bb979af695b1:line:2",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "claude-sonnet",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "cacheWrite" : 5,
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2026-09-14T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "opencodereview:sess-a:fragment:f7fa986750ca5f3af420cc15c95d17080410a871ad5e7b15c795bb979af695b1:line:3",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "claude-sonnet",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2026-09-14T11:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 130
+      },
+      {
+        "deduplicationID" : "opencodereview:sess-a:fragment:f7fa986750ca5f3af420cc15c95d17080410a871ad5e7b15c795bb979af695b1:line:4",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "claude-sonnet",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 7,
+          "output" : 3
+        },
+        "timestamp" : "2026-09-14T12:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "opencodereview",
+    "files" : {
+      ".opencodereview/sessions/repo-1/session-a.jsonl" : {
+        "text" : "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":110}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789380000000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"cache_write_tokens\":5,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":155}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789383600000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100,\"total_tokens\":130}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789387200000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":3,\"prompt_tokens\":7}}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789390800000,\"type\":\"llm_response\",\"usage\":{\"cache_read_tokens\":40,\"completion_tokens\":10,\"prompt_tokens\":100}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".opencodereview/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "OpenCodeReviewReaderTests.totalSettlesTheCacheRelation"
+  ]
+}

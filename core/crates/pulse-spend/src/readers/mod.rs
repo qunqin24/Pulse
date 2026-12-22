@@ -12,6 +12,13 @@ pub mod copilot_log_reader_otel;
 pub mod copilot_log_reader_vscode;
 pub mod dsh_zstd_decoder;
 readers! {
+    codebuff_usage_reader,
+    command_code_reader,
+    crush_reader,
+    freebuff_usage_reader,
+    goose_reader,
+    mux_usage_reader,
+    open_code_review_reader,
     // VS Code task logs precede the Cline CLI when both supply `cline`.
     amp_session_reader,
     antigravity_cli_reader,

@@ -1,0 +1,38 @@
+{
+  "expected" : {
+    "noteCount" : 1,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "freebuff",
+    "files" : {
+      ".config/manicode/projects/p/chats/2024-03-04T05-06-07Z/chat-messages.json" : {
+        "json" : [
+          {
+            "metadata" : {
+              "runState" : {
+                "sessionState" : {
+                  "mainAgentState" : {
+                    "agentType" : "base2-free-lite"
+                  }
+                }
+              }
+            },
+            "role" : "assistant"
+          }
+        ]
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".config/manicode"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.freebuff"
+  ]
+}
