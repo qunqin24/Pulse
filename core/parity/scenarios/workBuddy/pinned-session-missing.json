@@ -1,0 +1,80 @@
+{
+  "description" : "固定为浏览器会话而没有会话时报会话缺失",
+  "input" : {
+    "account" : "workBuddy",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "browserSession"
+  },
+  "provider" : "workBuddy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "workBuddy",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "webSession",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "sessionMissing"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "WorkBuddyTests.pinnedToSession"
+  ]
+}

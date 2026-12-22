@@ -1,0 +1,144 @@
+{
+  "description" : "周期积分与订阅信息",
+  "input" : {
+    "account" : "augment",
+    "credential" : "_session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "augment",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "_session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.augmentcode.com/api/credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "augment-credits.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "_session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.augmentcode.com/api/subscription"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "augment-subscription.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "_session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.augmentcode.com/api/credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "_session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.augmentcode.com/api/subscription"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "augment",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-11-26T00:00:00.000Z",
+          "origin" : null,
+          "plan" : "Max",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "augment.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-06-09T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.29099111111111109,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AugmentTests.credits"
+  ]
+}

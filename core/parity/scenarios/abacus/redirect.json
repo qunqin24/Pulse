@@ -1,0 +1,134 @@
+{
+  "description" : "重定向是过期会话",
+  "input" : {
+    "account" : "abacus",
+    "credential" : "sessionid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "abacus",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://apps.abacus.ai/api/_getOrganizationComputePoints"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 302
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "POST",
+            "url" : "https://apps.abacus.ai/api/_getBillingInfo"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://apps.abacus.ai/api/_getOrganizationComputePoints"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "POST",
+            "url" : "https://apps.abacus.ai/api/_getBillingInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "abacus",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AbacusTests.refusals"
+  ]
+}

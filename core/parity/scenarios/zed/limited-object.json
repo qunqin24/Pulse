@@ -1,0 +1,116 @@
+{
+  "description" : "limit 写成对象时按相同方式读取",
+  "input" : {
+    "account" : "zed",
+    "credential" : "zed.session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "zed",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "zed.session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.zed.dev/frontend/billing/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"plan\":\"zed_pro_trial\",\"current_usage\":{\"edit_predictions\":{\"used\":10,\"limit\":{\"limited\":20}}}}"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "zed.session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.zed.dev/frontend/billing/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "zed",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-11-26T00:00:00.000Z",
+          "origin" : null,
+          "plan" : "Zed Pro Trial",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "zed.editPredictions",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : "Edit Predictions",
+              "usedFraction" : 0.5,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "ZedTests.limitedObject"
+  ]
+}

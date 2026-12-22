@@ -2,11 +2,13 @@ use crate::{UsageProvider, providers};
 use pulse_model::ProviderId;
 
 pub static ALL: &[&dyn UsageProvider] = &[
+    &providers::abacus::Abacus,
     &providers::aixy::Aixy,
     &providers::alibaba_coding_plan::AlibabaCodingPlan,
     &providers::amp::Amp,
     &providers::antigravity::Antigravity,
     &providers::atlas_cloud::AtlasCloud,
+    &providers::augment::Augment,
     &providers::bifrost::Bifrost,
     &providers::chutes::Chutes,
     &providers::claude_code::ClaudeCode,
@@ -58,9 +60,11 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::vercel_ai_gateway::VercelAIGateway,
     &providers::volcengine::Volcengine,
     &providers::warp::Warp,
+    &providers::work_buddy::WorkBuddy,
     &providers::xai_api::XaiAPI,
     &providers::xkiro::XKiro,
     &providers::zai::Zai,
+    &providers::zed::Zed,
     &providers::zen_mux::ZenMux,
 ];
 

@@ -1,0 +1,1260 @@
+{
+  "description" : "列表超过一页时读到最后一页",
+  "input" : {
+    "account" : "workBuddy",
+    "credential" : "sid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "workBuddy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "workbuddy-summary.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "PackageCodes" : [
+                  "TCACA_code_002_AkiJS3ZHF5",
+                  "TCACA_code_005_maRGyrHhw1",
+                  "TCACA_code_003_FAnt7lcmRT",
+                  "TCACA_code_023_4xbGhMrE6q",
+                  "TCACA_code_026_BaESVICNoi",
+                  "TCACA_code_027_0FCGVA6vSa",
+                  "TCACA_code_043_6oIkxT7Z0S",
+                  "TCACA_code_009_0XmEQc2xOf",
+                  "TCACA_code_038_OhvqZtiPKr",
+                  "TCACA_code_036_lupO5WgNdG"
+                ],
+                "PageNumber" : 1,
+                "PageSize" : 100,
+                "Status" : [
+                  0,
+                  3
+                ]
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-paid-packages"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "workbuddy-paid-packages.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "PackageCodes" : [
+                  "TCACA_code_001_PqouKr6QWV",
+                  "TCACA_code_008_cfWoLwvjU4",
+                  "TCACA_code_035_ArVxJcGDsm",
+                  "TCACA_code_006_DbXS0lrypC",
+                  "TCACA_code_039_KRcQj7wUat",
+                  "TCACA_code_040_mi9rCYg46x",
+                  "TCACA_code_007_nzdH5h4Nl0",
+                  "TCACA_code_028_NtpWi0jzXs",
+                  "TCACA_code_037_WxOD3MpI2o",
+                  "TCACA_code_029_6wCGEWquYy",
+                  "TCACA_code_030_BjSt89qTvr"
+                ],
+                "PageNumber" : 1,
+                "PageSize" : 100,
+                "Status" : [
+                  0,
+                  3
+                ]
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-free-packages"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 0,
+                "data" : {
+                  "Accounts" : [
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    }
+                  ],
+                  "TotalCount" : 150
+                }
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "PackageCodes" : [
+                  "TCACA_code_001_PqouKr6QWV",
+                  "TCACA_code_008_cfWoLwvjU4",
+                  "TCACA_code_035_ArVxJcGDsm",
+                  "TCACA_code_006_DbXS0lrypC",
+                  "TCACA_code_039_KRcQj7wUat",
+                  "TCACA_code_040_mi9rCYg46x",
+                  "TCACA_code_007_nzdH5h4Nl0",
+                  "TCACA_code_028_NtpWi0jzXs",
+                  "TCACA_code_037_WxOD3MpI2o",
+                  "TCACA_code_029_6wCGEWquYy",
+                  "TCACA_code_030_BjSt89qTvr"
+                ],
+                "PageNumber" : 2,
+                "PageSize" : 100,
+                "Status" : [
+                  0,
+                  3
+                ]
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-free-packages"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 0,
+                "data" : {
+                  "Accounts" : [
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "0",
+                      "CycleEndTime" : "2026-12-28 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    },
+                    {
+                      "CapacityUnit" : "credits",
+                      "CycleCapacityRemain" : "7",
+                      "CycleEndTime" : "2026-12-02 10:00:00",
+                      "PackageCode" : "TCACA_code_007_nzdH5h4Nl0"
+                    }
+                  ],
+                  "TotalCount" : 150
+                }
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
+          },
+          {
+            "body" : {
+              "text" : "{\"PackageCodes\":[\"TCACA_code_002_AkiJS3ZHF5\",\"TCACA_code_005_maRGyrHhw1\",\"TCACA_code_003_FAnt7lcmRT\",\"TCACA_code_023_4xbGhMrE6q\",\"TCACA_code_026_BaESVICNoi\",\"TCACA_code_027_0FCGVA6vSa\",\"TCACA_code_043_6oIkxT7Z0S\",\"TCACA_code_009_0XmEQc2xOf\",\"TCACA_code_038_OhvqZtiPKr\",\"TCACA_code_036_lupO5WgNdG\"],\"PageNumber\":1,\"PageSize\":100,\"Status\":[0,3]}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-paid-packages"
+          },
+          {
+            "body" : {
+              "text" : "{\"PackageCodes\":[\"TCACA_code_001_PqouKr6QWV\",\"TCACA_code_008_cfWoLwvjU4\",\"TCACA_code_035_ArVxJcGDsm\",\"TCACA_code_006_DbXS0lrypC\",\"TCACA_code_039_KRcQj7wUat\",\"TCACA_code_040_mi9rCYg46x\",\"TCACA_code_007_nzdH5h4Nl0\",\"TCACA_code_028_NtpWi0jzXs\",\"TCACA_code_037_WxOD3MpI2o\",\"TCACA_code_029_6wCGEWquYy\",\"TCACA_code_030_BjSt89qTvr\"],\"PageNumber\":1,\"PageSize\":100,\"Status\":[0,3]}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-free-packages"
+          },
+          {
+            "body" : {
+              "text" : "{\"PackageCodes\":[\"TCACA_code_001_PqouKr6QWV\",\"TCACA_code_008_cfWoLwvjU4\",\"TCACA_code_035_ArVxJcGDsm\",\"TCACA_code_006_DbXS0lrypC\",\"TCACA_code_039_KRcQj7wUat\",\"TCACA_code_040_mi9rCYg46x\",\"TCACA_code_007_nzdH5h4Nl0\",\"TCACA_code_028_NtpWi0jzXs\",\"TCACA_code_037_WxOD3MpI2o\",\"TCACA_code_029_6wCGEWquYy\",\"TCACA_code_030_BjSt89qTvr\"],\"PageNumber\":2,\"PageSize\":100,\"Status\":[0,3]}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-free-packages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "workBuddy",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "webSession",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-11-26T00:00:00.000Z",
+          "origin" : "webSession",
+          "plan" : "标准版",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 6000,
+                "remaining" : 4200.5,
+                "used" : 1799.5
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "workbuddy.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : true,
+              "reportsLength" : false,
+              "resetsAt" : "2026-12-24T04:44:14.000Z",
+              "scope" : null,
+              "usedFraction" : 0.29991666666666666,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 2000,
+                "remaining" : 700.5,
+                "used" : 1299.5
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "workbuddy.rewards",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "rewardCredits"
+              },
+              "label" : null,
+              "nextExpiry" : {
+                "amount" : 7,
+                "at" : "2026-12-02T02:00:01.000Z",
+                "coversRemainder" : null,
+                "lots" : null,
+                "totalAmount" : null
+              },
+              "reportsExhaustion" : true,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.64975000000000005,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "WorkBuddyTests.pages"
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "description" : "服务端错误不会尝试下一个候选浏览器标识",
+  "input" : {
+    "account" : "workBuddy",
+    "credential" : "sid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+      "userAgents" : [
+        "<<AGENT1>>",
+        "<<AGENT2>>"
+      ]
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "workBuddy",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage",
+              "User-Agent" : "<<AGENT1>>"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage",
+              "User-Agent" : "<<AGENT1>>"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "workBuddy",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "webSession",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "serverError"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

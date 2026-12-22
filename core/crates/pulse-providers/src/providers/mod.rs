@@ -1,9 +1,11 @@
 //! One module per provider, in alphabetical order.
+pub mod abacus;
 pub mod aixy;
 pub mod alibaba_coding_plan;
 pub mod amp;
 pub mod antigravity;
 pub mod atlas_cloud;
+pub mod augment;
 pub mod bifrost;
 pub mod chutes;
 pub mod claude_code;
@@ -55,7 +57,9 @@ pub mod venice;
 pub mod vercel_ai_gateway;
 pub mod volcengine;
 pub mod warp;
+pub mod work_buddy;
 pub mod xai_api;
 pub mod xkiro;
 pub mod zai;
+pub mod zed;
 pub mod zen_mux;
