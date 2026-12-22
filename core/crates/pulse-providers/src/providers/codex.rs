@@ -1,6 +1,6 @@
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider};
 use async_trait::async_trait;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate};
 use pulse_model::{
     AccountKey, Attempt, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageRoute, UsageSource, UsageWindow,
@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 pub struct Codex;
@@ -539,38 +540,46 @@ fn reply_id_matches(message: &Map<String, Value>, id: u64) -> bool {
     }
 }
 
-struct CodexAppServer<'a> {
-    env: &'a Env,
+#[derive(Default)]
+struct SharedAppServer {
+    server: tokio::sync::Mutex<CodexAppServer>,
+}
+
+struct CodexAppServer {
     plain_only: bool,
     next_id: u64,
     session: Option<Box<dyn ProcessSession>>,
 }
 
-impl<'a> CodexAppServer<'a> {
-    fn new(env: &'a Env) -> Self {
+impl Default for CodexAppServer {
+    fn default() -> Self {
         Self {
-            env,
             plain_only: false,
             next_id: 1,
             session: None,
         }
     }
+}
 
-    async fn rate_limits(&mut self) -> Result<Map<String, Value>, AppFailure> {
-        self.request("account/rateLimits/read").await
+fn shared_server(env: &Env) -> Arc<SharedAppServer> {
+    env.runtime.shared::<SharedAppServer>()
+}
+
+impl CodexAppServer {
+    async fn rate_limits(&mut self, env: &Env) -> Result<Map<String, Value>, AppFailure> {
+        self.request(env, "account/rateLimits/read").await
     }
 
     #[allow(dead_code)]
-    async fn models(&mut self) -> Result<Map<String, Value>, AppFailure> {
-        self.request("model/list").await
+    async fn models(&mut self, env: &Env) -> Result<Map<String, Value>, AppFailure> {
+        self.request(env, "model/list").await
     }
 
     #[allow(dead_code)]
-    async fn account_usage(&mut self) -> Result<Map<String, Value>, AppFailure> {
-        self.request("account/usage/read").await
+    async fn account_usage(&mut self, env: &Env) -> Result<Map<String, Value>, AppFailure> {
+        self.request(env, "account/usage/read").await
     }
 
-    #[allow(dead_code)]
     fn shut_down(&mut self) {
         self.session = None;
     }
@@ -659,13 +668,13 @@ impl<'a> CodexAppServer<'a> {
         }
     }
 
-    async fn start_session(&mut self, arguments: &[&str]) -> Result<(), InitError> {
+    async fn start_session(&mut self, env: &Env, arguments: &[&str]) -> Result<(), InitError> {
         let command = Command {
             command: APP_SERVER.into(),
             arguments: arguments.iter().map(|arg| (*arg).to_owned()).collect(),
             stdin: None,
         };
-        match self.env.processes.start(command).await {
+        match env.processes.start(command).await {
             Ok(session) => {
                 self.session = Some(session);
                 self.initialize().await
@@ -675,7 +684,7 @@ impl<'a> CodexAppServer<'a> {
         }
     }
 
-    async fn ensure_running(&mut self) -> Result<(), AppFailure> {
+    async fn ensure_running(&mut self, env: &Env) -> Result<(), AppFailure> {
         if self
             .session
             .as_ref()
@@ -684,11 +693,11 @@ impl<'a> CodexAppServer<'a> {
             return Ok(());
         }
         self.shut_down();
-        if self.env.processes.find(APP_SERVER).is_none() {
+        if env.processes.find(APP_SERVER).is_none() {
             return Err(AppFailure::ExecutableNotFound);
         }
         if self.plain_only {
-            return match self.start_session(PLAIN_ARGUMENTS).await {
+            return match self.start_session(env, PLAIN_ARGUMENTS).await {
                 Ok(()) => Ok(()),
                 Err(InitError::LaunchFailed | InitError::ReplyFailed) => {
                     Err(AppFailure::StartFailed)
@@ -698,11 +707,11 @@ impl<'a> CodexAppServer<'a> {
                 Err(InitError::Exited) => Err(AppFailure::Exited),
             };
         }
-        match self.start_session(APP_SERVER_ARGUMENTS).await {
+        match self.start_session(env, APP_SERVER_ARGUMENTS).await {
             Ok(()) => Ok(()),
             Err(InitError::Exited) => {
                 self.shut_down();
-                match self.start_session(PLAIN_ARGUMENTS).await {
+                match self.start_session(env, PLAIN_ARGUMENTS).await {
                     Ok(()) => {
                         self.plain_only = true;
                         Ok(())
@@ -720,8 +729,8 @@ impl<'a> CodexAppServer<'a> {
         }
     }
 
-    async fn request(&mut self, method: &str) -> Result<Map<String, Value>, AppFailure> {
-        self.ensure_running().await?;
+    async fn request(&mut self, env: &Env, method: &str) -> Result<Map<String, Value>, AppFailure> {
+        self.ensure_running(env).await?;
         let id = self.next_id;
         self.next_id += 1;
         match self.send_with_id(id, method, serde_json::json!({})).await {
@@ -735,8 +744,9 @@ impl<'a> CodexAppServer<'a> {
 }
 
 async fn fetch_via_app_server(ctx: &FetchContext<'_>) -> ProviderUsage {
-    let mut server = CodexAppServer::new(ctx.env);
-    match server.rate_limits().await {
+    let shared = shared_server(ctx.env);
+    let mut server = shared.server.lock().await;
+    match server.rate_limits(ctx.env).await {
         Ok(result) => parse_app_server_usage(&result, ctx.env.clock.now()),
         Err(failure) => {
             ProviderUsage::unavailable(ctx.account.clone(), app_failure_reason(failure))
@@ -795,238 +805,250 @@ impl UsageProvider for Codex {
     }
 }
 
-// CodexAccountUsage.swift: the account history and reset-credit reading.
-#[allow(dead_code)]
-#[derive(Clone, Debug, PartialEq)]
-struct CodexAccountUsageDay {
-    date: Instant,
-    tokens: i64,
-}
+/// Account-level Codex reads and the shared app-server lifecycle.
+#[allow(dead_code, unused_imports)]
+pub mod account {
+    use super::*;
 
-#[allow(dead_code)]
-#[derive(Clone, Debug, PartialEq)]
-struct CodexResetCredit {
-    id: String,
-    expires_at: Instant,
-}
-
-#[allow(dead_code)]
-#[derive(Clone, Debug, PartialEq)]
-struct CodexAccountUsageResetCredit {
-    title: String,
-    expires_at: Option<Instant>,
-}
-
-#[allow(dead_code)]
-#[derive(Clone, Debug, PartialEq)]
-struct CodexAccountUsage {
-    days: Vec<CodexAccountUsageDay>,
-    lifetime_tokens: i64,
-    peak_daily_tokens: i64,
-    current_streak_days: i64,
-    longest_streak_days: i64,
-    available_reset_credits: i64,
-    next_expiring_credit: Option<CodexAccountUsageResetCredit>,
-}
-
-#[allow(dead_code)]
-#[derive(Clone, Debug, PartialEq)]
-enum CodexResetCredits {
-    Available {
-        count: i64,
-        next_expiry: Option<Instant>,
-    },
-    Unreported,
-    CodexMissing,
-}
-
-#[allow(dead_code)]
-#[derive(Clone, Debug, PartialEq)]
-struct CodexResetCreditsReading {
-    summary: CodexResetCredits,
-    expiring: Option<Vec<CodexResetCredit>>,
-}
-
-fn object_array(value: Option<&Value>) -> Vec<&Map<String, Value>> {
-    match value {
-        Some(Value::Array(items)) if items.iter().all(Value::is_object) => {
-            items.iter().filter_map(Value::as_object).collect()
-        }
-        _ => vec![],
+    // CodexAccountUsage.swift: the account history and reset-credit reading.
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct CodexAccountUsageDay {
+        pub date: Instant,
+        pub tokens: i64,
     }
-}
 
-fn reset_credits_block(limits: &Map<String, Value>) -> Option<&Map<String, Value>> {
-    limits
-        .get("rateLimitResetCredits")
-        .and_then(Value::as_object)
-}
-
-fn available_credits(limits: &Map<String, Value>) -> Vec<&Map<String, Value>> {
-    reset_credits_block(limits)
-        .and_then(|block| match block.get("credits") {
-            Some(Value::Array(items)) if items.iter().all(Value::is_object) => Some(
-                items
-                    .iter()
-                    .filter_map(Value::as_object)
-                    .filter(|credit| swift_string(credit.get("status")) == Some("available"))
-                    .collect(),
-            ),
-            _ => None,
-        })
-        .unwrap_or_default()
-}
-
-fn reset_credits(limits: &Map<String, Value>) -> CodexResetCredits {
-    let Some(credits) = reset_credits_block(limits) else {
-        return CodexResetCredits::Unreported;
-    };
-    let available = available_credits(limits);
-    let stated = swift_number(credits.get("availableCount")).and_then(|value| {
-        if value.is_finite() && (0.0..1_000_000.0).contains(&value) {
-            int_from_number(value)
-        } else {
-            None
-        }
-    });
-    let counted = stated.or_else(|| {
-        credits
-            .get("credits")
-            .is_some()
-            .then_some(available.len() as i64)
-    });
-    let Some(count) = counted else {
-        return CodexResetCredits::Unreported;
-    };
-    let next_expiry = available
-        .iter()
-        .filter_map(|credit| {
-            swift_number(credit.get("expiresAt")).and_then(instant_from_epoch_seconds)
-        })
-        .min();
-    CodexResetCredits::Available { count, next_expiry }
-}
-
-fn numeric_string(value: &Value) -> Option<String> {
-    match value {
-        Value::String(text) => Some(text.clone()),
-        Value::Number(number) => Some(number.to_string()),
-        Value::Bool(flag) => Some(if *flag { "1".into() } else { "0".into() }),
-        _ => None,
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct CodexResetCredit {
+        pub id: String,
+        pub expires_at: Instant,
     }
-}
 
-fn expiring_credits(limits: &Map<String, Value>) -> Option<Vec<CodexResetCredit>> {
-    reset_credits_block(limits)?;
-    let credits = available_credits(limits);
-    Some(
-        credits
-            .into_iter()
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct CodexAccountUsageResetCredit {
+        pub title: String,
+        pub expires_at: Option<Instant>,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct CodexAccountUsage {
+        pub days: Vec<CodexAccountUsageDay>,
+        pub lifetime_tokens: i64,
+        pub peak_daily_tokens: i64,
+        pub current_streak_days: i64,
+        pub longest_streak_days: i64,
+        pub available_reset_credits: i64,
+        pub next_expiring_credit: Option<CodexAccountUsageResetCredit>,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum CodexResetCredits {
+        Available {
+            count: i64,
+            next_expiry: Option<Instant>,
+        },
+        Unreported,
+        CodexMissing,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct CodexResetCreditsReading {
+        pub summary: CodexResetCredits,
+        pub expiring: Option<Vec<CodexResetCredit>>,
+    }
+
+    fn object_array(value: Option<&Value>) -> Vec<&Map<String, Value>> {
+        match value {
+            Some(Value::Array(items)) if items.iter().all(Value::is_object) => {
+                items.iter().filter_map(Value::as_object).collect()
+            }
+            _ => vec![],
+        }
+    }
+
+    fn reset_credits_block(limits: &Map<String, Value>) -> Option<&Map<String, Value>> {
+        limits
+            .get("rateLimitResetCredits")
+            .and_then(Value::as_object)
+    }
+
+    fn available_credits(limits: &Map<String, Value>) -> Vec<&Map<String, Value>> {
+        reset_credits_block(limits)
+            .and_then(|block| match block.get("credits") {
+                Some(Value::Array(items)) if items.iter().all(Value::is_object) => Some(
+                    items
+                        .iter()
+                        .filter_map(Value::as_object)
+                        .filter(|credit| swift_string(credit.get("status")) == Some("available"))
+                        .collect(),
+                ),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
+    pub(super) fn reset_credits(limits: &Map<String, Value>) -> CodexResetCredits {
+        let Some(credits) = reset_credits_block(limits) else {
+            return CodexResetCredits::Unreported;
+        };
+        let available = available_credits(limits);
+        let stated = swift_number(credits.get("availableCount")).and_then(|value| {
+            if value.is_finite() && (0.0..1_000_000.0).contains(&value) {
+                int_from_number(value)
+            } else {
+                None
+            }
+        });
+        let counted = stated.or_else(|| {
+            credits
+                .get("credits")
+                .is_some()
+                .then_some(available.len() as i64)
+        });
+        let Some(count) = counted else {
+            return CodexResetCredits::Unreported;
+        };
+        let next_expiry = available
+            .iter()
             .filter_map(|credit| {
-                let seconds = swift_number(credit.get("expiresAt"))?;
-                if !seconds.is_finite() {
-                    return None;
-                }
-                let stated = credit.get("id").and_then(numeric_string);
-                let id = stated.filter(|id| !id.is_empty()).unwrap_or_else(|| {
-                    let title = swift_string(credit.get("title")).unwrap_or("");
-                    let rounded = int_from_number(seconds.round()).unwrap_or(0);
-                    format!("{title}@{rounded}")
-                });
-                Some(CodexResetCredit {
-                    id,
-                    expires_at: instant_from_epoch_seconds(seconds)?,
+                swift_number(credit.get("expiresAt")).and_then(instant_from_epoch_seconds)
+            })
+            .min();
+        CodexResetCredits::Available { count, next_expiry }
+    }
+
+    fn numeric_string(value: &Value) -> Option<String> {
+        match value {
+            Value::String(text) => Some(text.clone()),
+            Value::Number(number) => Some(number.to_string()),
+            Value::Bool(flag) => Some(if *flag { "1".into() } else { "0".into() }),
+            _ => None,
+        }
+    }
+
+    pub(super) fn expiring_credits(limits: &Map<String, Value>) -> Option<Vec<CodexResetCredit>> {
+        reset_credits_block(limits)?;
+        let credits = available_credits(limits);
+        Some(
+            credits
+                .into_iter()
+                .filter_map(|credit| {
+                    let seconds = swift_number(credit.get("expiresAt"))?;
+                    if !seconds.is_finite() {
+                        return None;
+                    }
+                    let stated = credit.get("id").and_then(numeric_string);
+                    let id = stated.filter(|id| !id.is_empty()).unwrap_or_else(|| {
+                        let title = swift_string(credit.get("title")).unwrap_or("");
+                        let rounded = int_from_number(seconds.round()).unwrap_or(0);
+                        format!("{title}@{rounded}")
+                    });
+                    Some(CodexResetCredit {
+                        id,
+                        expires_at: instant_from_epoch_seconds(seconds)?,
+                    })
+                })
+                .collect(),
+        )
+    }
+
+    pub(super) fn parse_account_usage(
+        env: &Env,
+        usage: &Map<String, Value>,
+        limits: &Map<String, Value>,
+    ) -> CodexAccountUsage {
+        let empty = Map::new();
+        let summary = usage
+            .get("summary")
+            .and_then(Value::as_object)
+            .unwrap_or(&empty);
+        let days = object_array(usage.get("dailyUsageBuckets"))
+            .into_iter()
+            .filter_map(|bucket| {
+                let text = swift_string(bucket.get("startDate"))?;
+                let date = NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()?;
+                let date = env.clock.start_of_day(date)?;
+                let tokens = swift_number(bucket.get("tokens"))?;
+                Some(CodexAccountUsageDay {
+                    date,
+                    tokens: int_from_number(tokens)?,
                 })
             })
-            .collect(),
-    )
-}
-
-fn parse_account_usage(
-    usage: &Map<String, Value>,
-    limits: &Map<String, Value>,
-) -> CodexAccountUsage {
-    let empty = Map::new();
-    let summary = usage
-        .get("summary")
-        .and_then(Value::as_object)
-        .unwrap_or(&empty);
-    let days = object_array(usage.get("dailyUsageBuckets"))
-        .into_iter()
-        .filter_map(|bucket| {
-            let text = swift_string(bucket.get("startDate"))?;
-            let date = NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()?;
-            let midnight = date.and_hms_opt(0, 0, 0)?;
-            let tokens = swift_number(bucket.get("tokens"))?;
-            Some(CodexAccountUsageDay {
-                date: DateTime::from_naive_utc_and_offset(midnight, Utc),
-                tokens: int_from_number(tokens)?,
-            })
-        })
-        .collect();
-    let count = match reset_credits(limits) {
-        CodexResetCredits::Available { count, .. } => count,
-        CodexResetCredits::Unreported | CodexResetCredits::CodexMissing => 0,
-    };
-    let mut soonest: Option<CodexAccountUsageResetCredit> = None;
-    for credit in available_credits(limits) {
-        let Some(title) = swift_string(credit.get("title")) else {
-            continue;
+            .collect();
+        let count = match reset_credits(limits) {
+            CodexResetCredits::Available { count, .. } => count,
+            CodexResetCredits::Unreported | CodexResetCredits::CodexMissing => 0,
         };
-        let candidate = CodexAccountUsageResetCredit {
-            title: title.to_owned(),
-            expires_at: swift_number(credit.get("expiresAt")).and_then(instant_from_epoch_seconds),
-        };
-        let replace = match &soonest {
-            None => true,
-            Some(current) => match (current.expires_at, candidate.expires_at) {
-                (None, Some(_)) => true,
-                (Some(_), None) => false,
-                (Some(current), Some(candidate)) => candidate < current,
-                (None, None) => false,
-            },
-        };
-        if replace {
-            soonest = Some(candidate);
+        let mut soonest: Option<CodexAccountUsageResetCredit> = None;
+        for credit in available_credits(limits) {
+            let Some(title) = swift_string(credit.get("title")) else {
+                continue;
+            };
+            let candidate = CodexAccountUsageResetCredit {
+                title: title.to_owned(),
+                expires_at: swift_number(credit.get("expiresAt"))
+                    .and_then(instant_from_epoch_seconds),
+            };
+            let replace = match &soonest {
+                None => true,
+                Some(current) => match (current.expires_at, candidate.expires_at) {
+                    (None, Some(_)) => true,
+                    (Some(_), None) => false,
+                    (Some(current), Some(candidate)) => candidate < current,
+                    (None, None) => false,
+                },
+            };
+            if replace {
+                soonest = Some(candidate);
+            }
+        }
+        let field =
+            |key: &str| int_from_number(swift_number(summary.get(key)).unwrap_or(0.0)).unwrap_or(0);
+        CodexAccountUsage {
+            days,
+            lifetime_tokens: field("lifetimeTokens"),
+            peak_daily_tokens: field("peakDailyTokens"),
+            current_streak_days: field("currentStreakDays"),
+            longest_streak_days: field("longestStreakDays"),
+            available_reset_credits: count,
+            next_expiring_credit: soonest,
         }
     }
-    let field =
-        |key: &str| int_from_number(swift_number(summary.get(key)).unwrap_or(0.0)).unwrap_or(0);
-    CodexAccountUsage {
-        days,
-        lifetime_tokens: field("lifetimeTokens"),
-        peak_daily_tokens: field("peakDailyTokens"),
-        current_streak_days: field("currentStreakDays"),
-        longest_streak_days: field("longestStreakDays"),
-        available_reset_credits: count,
-        next_expiring_credit: soonest,
+
+    pub async fn fetch_account_usage(env: &Env) -> Option<CodexAccountUsage> {
+        let shared = shared_server(env);
+        let mut server = shared.server.lock().await;
+        let usage = server.account_usage(env).await.ok()?;
+        let limits = server.rate_limits(env).await.unwrap_or_default();
+        Some(parse_account_usage(env, &usage, &limits))
     }
-}
 
-#[allow(dead_code)]
-async fn fetch_account_usage(env: &Env) -> Option<CodexAccountUsage> {
-    let mut server = CodexAppServer::new(env);
-    let usage = server.account_usage().await.ok()?;
-    let limits = server.rate_limits().await.unwrap_or_default();
-    Some(parse_account_usage(&usage, &limits))
-}
+    pub async fn read_reset_credits(env: &Env) -> CodexResetCreditsReading {
+        let shared = shared_server(env);
+        let mut server = shared.server.lock().await;
+        match server.rate_limits(env).await {
+            Err(AppFailure::ExecutableNotFound) => CodexResetCreditsReading {
+                summary: CodexResetCredits::CodexMissing,
+                expiring: None,
+            },
+            Ok(root) => CodexResetCreditsReading {
+                summary: reset_credits(&root),
+                expiring: expiring_credits(&root),
+            },
+            Err(_) => CodexResetCreditsReading {
+                summary: CodexResetCredits::Unreported,
+                expiring: None,
+            },
+        }
+    }
 
-#[allow(dead_code)]
-async fn read_reset_credits(env: &Env) -> CodexResetCreditsReading {
-    let mut server = CodexAppServer::new(env);
-    match server.rate_limits().await {
-        Err(AppFailure::ExecutableNotFound) => CodexResetCreditsReading {
-            summary: CodexResetCredits::CodexMissing,
-            expiring: None,
-        },
-        Ok(root) => CodexResetCreditsReading {
-            summary: reset_credits(&root),
-            expiring: expiring_credits(&root),
-        },
-        Err(_) => CodexResetCreditsReading {
-            summary: CodexResetCredits::Unreported,
-            expiring: None,
-        },
+    pub async fn shutdown(env: &Env) {
+        let shared = shared_server(env);
+        let mut server = shared.server.lock().await;
+        server.shut_down();
+    }
+
+    pub async fn fetch_reset_credits(env: &Env) -> CodexResetCreditsReading {
+        read_reset_credits(env).await
     }
 }
 
@@ -1261,8 +1283,8 @@ mod tests {
             r#"{"rateLimitResetCredits":{"availableCount":2,"credits":[{"title":"a","status":"available","expiresAt":1900000000},{"title":"b","status":"available","expiresAt":1800000000},{"title":"c","status":"used","expiresAt":1700000000}]}}"#,
         );
         assert_eq!(
-            reset_credits(&limits),
-            CodexResetCredits::Available {
+            account::reset_credits(&limits),
+            account::CodexResetCredits::Available {
                 count: 2,
                 next_expiry: Some(at(1_800_000_000))
             }
@@ -1271,24 +1293,27 @@ mod tests {
             r#"{"rateLimitResetCredits":{"credits":[{"status":"available"},{"status":"used"}]}}"#,
         );
         assert_eq!(
-            reset_credits(&counted),
-            CodexResetCredits::Available {
+            account::reset_credits(&counted),
+            account::CodexResetCredits::Available {
                 count: 1,
                 next_expiry: None
             }
         );
         let none = object(r#"{"rateLimitResetCredits":{"credits":[]}}"#);
         assert_eq!(
-            reset_credits(&none),
-            CodexResetCredits::Available {
+            account::reset_credits(&none),
+            account::CodexResetCredits::Available {
                 count: 0,
                 next_expiry: None
             }
         );
-        assert_eq!(reset_credits(&object("{}")), CodexResetCredits::Unreported);
         assert_eq!(
-            reset_credits(&object(r#"{"rateLimitResetCredits":{}}"#)),
-            CodexResetCredits::Unreported
+            account::reset_credits(&object("{}")),
+            account::CodexResetCredits::Unreported
+        );
+        assert_eq!(
+            account::reset_credits(&object(r#"{"rateLimitResetCredits":{}}"#)),
+            account::CodexResetCredits::Unreported
         );
     }
 
@@ -1299,21 +1324,21 @@ mod tests {
             r#"{"rateLimitResetCredits":{"availableCount":2,"credits":[{"id":"a","status":"available","expiresAt":1800003600},{"id":"b","status":"used","expiresAt":1800003600},{"id":"c","status":"available"},{"status":"available","title":"Bonus","expiresAt":1800090000}]}}"#,
         );
         assert_eq!(
-            expiring_credits(&limits),
+            account::expiring_credits(&limits),
             Some(vec![
-                CodexResetCredit {
+                account::CodexResetCredit {
                     id: "a".into(),
                     expires_at: at(1_800_003_600),
                 },
-                CodexResetCredit {
+                account::CodexResetCredit {
                     id: "Bonus@1800090000".into(),
                     expires_at: at(1_800_090_000),
                 },
             ])
         );
-        assert_eq!(expiring_credits(&object("{}")), None);
+        assert_eq!(account::expiring_credits(&object("{}")), None);
         assert_eq!(
-            expiring_credits(&object(r#"{"rateLimitResetCredits":{"credits":[]}}"#)),
+            account::expiring_credits(&object(r#"{"rateLimitResetCredits":{"credits":[]}}"#)),
             Some(vec![])
         );
     }
@@ -1438,14 +1463,15 @@ mod tests {
         let limits = object(
             r#"{"rateLimitResetCredits":{"credits":[{"status":"available","title":"Later","expiresAt":1800003600},{"status":"available","title":"Soon","expiresAt":1800000000}]}}"#,
         );
-        let parsed = parse_account_usage(&usage, &limits);
+        let env = replay::offline("/home/user".into(), at(1_900_000_000));
+        let parsed = account::parse_account_usage(&env, &usage, &limits);
         assert_eq!(parsed.days.len(), 2);
         assert_eq!(parsed.days.first().map(|day| day.tokens), Some(400));
         assert_eq!(parsed.lifetime_tokens, 1000);
         assert_eq!(parsed.available_reset_credits, 2);
         assert_eq!(
             parsed.next_expiring_credit,
-            Some(CodexAccountUsageResetCredit {
+            Some(account::CodexAccountUsageResetCredit {
                 title: "Soon".into(),
                 expires_at: Some(at(1_800_000_000)),
             })
@@ -1621,9 +1647,9 @@ mod tests {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(env);
-        assert!(server.rate_limits().await.is_ok());
-        assert!(server.models().await.is_ok());
+        let mut server = CodexAppServer::default();
+        assert!(server.rate_limits(env).await.is_ok());
+        assert!(server.models(env).await.is_ok());
         let invocations = processes.invocations();
         assert_eq!(invocations.len(), 1);
         assert_eq!(
@@ -1668,10 +1694,10 @@ mod tests {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(env);
-        assert!(server.rate_limits().await.is_ok());
+        let mut server = CodexAppServer::default();
+        assert!(server.rate_limits(env).await.is_ok());
         server.shut_down();
-        assert!(server.rate_limits().await.is_ok());
+        assert!(server.rate_limits(env).await.is_ok());
         let invocations = processes.invocations();
         let arguments: Vec<Vec<String>> = invocations.iter().map(|i| i.0.clone()).collect();
         assert_eq!(
@@ -1714,9 +1740,9 @@ mod tests {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(env);
-        assert_eq!(server.rate_limits().await, Err(AppFailure::Exited));
-        assert_eq!(server.rate_limits().await, Err(AppFailure::Exited));
+        let mut server = CodexAppServer::default();
+        assert_eq!(server.rate_limits(env).await, Err(AppFailure::Exited));
+        assert_eq!(server.rate_limits(env).await, Err(AppFailure::Exited));
         let invocations = processes.invocations();
         let arguments: Vec<Vec<String>> = invocations.iter().map(|i| i.0.clone()).collect();
         assert_eq!(
@@ -1750,10 +1776,10 @@ mod tests {
             processes: processes.clone(),
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(env);
-        assert_eq!(server.rate_limits().await, Err(AppFailure::TimedOut));
+        let mut server = CodexAppServer::default();
+        assert_eq!(server.rate_limits(env).await, Err(AppFailure::TimedOut));
         server.shut_down();
-        assert!(server.rate_limits().await.is_ok());
+        assert!(server.rate_limits(env).await.is_ok());
         let invocations = processes.invocations();
         assert_eq!(invocations.len(), 2);
         assert_eq!(
@@ -1777,9 +1803,9 @@ mod tests {
             processes: empty,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut missing = CodexAppServer::new(empty_env);
+        let mut missing = CodexAppServer::default();
         assert_eq!(
-            missing.rate_limits().await,
+            missing.rate_limits(empty_env).await,
             Err(AppFailure::ExecutableNotFound)
         );
         assert_eq!(
@@ -1815,8 +1841,11 @@ mod tests {
             processes: timeout_processes,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(timeout_env);
-        assert_eq!(server.rate_limits().await, Err(AppFailure::TimedOut));
+        let mut server = CodexAppServer::default();
+        assert_eq!(
+            server.rate_limits(timeout_env).await,
+            Err(AppFailure::TimedOut)
+        );
 
         let failed_processes = Arc::new(ScriptedProcesses::new(vec![Script {
             args: args_of(APP_SERVER_ARGUMENTS),
@@ -1826,8 +1855,11 @@ mod tests {
             processes: failed_processes,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(failed_env);
-        assert_eq!(server.rate_limits().await, Err(AppFailure::StartFailed));
+        let mut server = CodexAppServer::default();
+        assert_eq!(
+            server.rate_limits(failed_env).await,
+            Err(AppFailure::StartFailed)
+        );
 
         let error_processes = Arc::new(ScriptedProcesses::new(vec![Script {
             args: args_of(APP_SERVER_ARGUMENTS),
@@ -1840,9 +1872,9 @@ mod tests {
             processes: error_processes,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(error_env);
+        let mut server = CodexAppServer::default();
         assert_eq!(
-            server.rate_limits().await,
+            server.rate_limits(error_env).await,
             Err(AppFailure::Server("fixture refusal".into()))
         );
 
@@ -1857,7 +1889,184 @@ mod tests {
             processes: no_reply_processes,
             ..replay::offline("/home/user".into(), at(1_900_000_000))
         }));
-        let mut server = CodexAppServer::new(no_reply_env);
-        assert_eq!(server.rate_limits().await, Err(AppFailure::StartFailed));
+        let mut server = CodexAppServer::default();
+        assert_eq!(
+            server.rate_limits(no_reply_env).await,
+            Err(AppFailure::StartFailed)
+        );
+    }
+
+    struct LocalClock;
+
+    #[async_trait]
+    impl pulse_platform::Clock for LocalClock {
+        fn now(&self) -> Instant {
+            at(0)
+        }
+        fn local_day(&self, day: Instant) -> NaiveDate {
+            day.date_naive()
+        }
+        fn start_of_day(&self, day: NaiveDate) -> Option<Instant> {
+            let eight = day.and_hms_opt(8, 0, 0)?;
+            Some(DateTime::from_naive_utc_and_offset(eight, chrono::Utc))
+        }
+        async fn sleep(&self, _delay: Duration) {}
+    }
+
+    #[test]
+    fn account_usage_days_use_clock_start_of_day() {
+        let env = pulse_platform::Env {
+            clock: Arc::new(LocalClock),
+            ..replay::offline("/home/user".into(), at(1_900_000_000))
+        };
+        let usage = object(r#"{"dailyUsageBuckets":[{"startDate":"2026-12-20","tokens":600}]}"#);
+        let parsed = account::parse_account_usage(&env, &usage, &Map::new());
+        let expected = NaiveDate::from_ymd_opt(2026, 12, 20)
+            .and_then(|day| day.and_hms_opt(8, 0, 0))
+            .map(|naive| DateTime::from_naive_utc_and_offset(naive, chrono::Utc));
+        assert_eq!(parsed.days.first().map(|day| day.date), expected);
+    }
+
+    #[tokio::test]
+    async fn shared_account_usage_and_reset_credits_reuse_connection_and_reconnect() {
+        let rate_limits_result = r#"{"rateLimitsByLimitId":{"codex":{"planType":"plus","primary":{"usedPercent":10,"windowDurationMins":300}}}}"#;
+        let usage_result = r#"{"summary":{"lifetimeTokens":100},"dailyUsageBuckets":[{"startDate":"2026-12-20","tokens":50}]}"#;
+        let limits_result = r#"{"rateLimitResetCredits":{"availableCount":1,"credits":[{"id":"c","status":"available","expiresAt":1800000000}]}}"#;
+        let mut first_stdout = stdout_for(&[1, 2], rate_limits_result);
+        first_stdout
+            .extend_from_slice(format!("{{\"id\":3,\"result\":{usage_result}}}\n").as_bytes());
+        first_stdout
+            .extend_from_slice(format!("{{\"id\":4,\"result\":{limits_result}}}\n").as_bytes());
+        first_stdout
+            .extend_from_slice(format!("{{\"id\":5,\"result\":{limits_result}}}\n").as_bytes());
+        let mut second_stdout = stdout_for(&[6, 7], limits_result);
+        second_stdout
+            .extend_from_slice(format!("{{\"id\":8,\"result\":{limits_result}}}\n").as_bytes());
+        let processes = Arc::new(ScriptedProcesses::new(vec![
+            Script {
+                args: args_of(APP_SERVER_ARGUMENTS),
+                result: ScriptResult::Output {
+                    exit_code: 0,
+                    stdout: first_stdout,
+                },
+            },
+            Script {
+                args: args_of(APP_SERVER_ARGUMENTS),
+                result: ScriptResult::Output {
+                    exit_code: 0,
+                    stdout: second_stdout,
+                },
+            },
+        ]));
+        let env = pulse_platform::Env {
+            processes: processes.clone(),
+            ..replay::offline("/home/user".into(), at(1_900_000_000))
+        };
+        let settings = Map::new();
+        let ctx = crate::FetchContext {
+            account: AccountKey::primary(ProviderId::Codex),
+            credential: None,
+            server_address: None,
+            site: None,
+            source: UsageSource::Tooling,
+            settings: &settings,
+            env: &env,
+        };
+        let usage = UsageProvider::fetch(&Codex, ctx).await;
+        assert_eq!(usage.state, State::Live);
+        assert_eq!(usage.windows.len(), 1);
+
+        let account = account::fetch_account_usage(&env)
+            .await
+            .expect("account usage");
+        assert_eq!(account.lifetime_tokens, 100);
+        assert_eq!(account.days.len(), 1);
+        assert_eq!(account.available_reset_credits, 1);
+
+        let reading = account::read_reset_credits(&env).await;
+        assert_eq!(
+            reading.summary,
+            account::CodexResetCredits::Available {
+                count: 1,
+                next_expiry: Some(at(1_800_000_000)),
+            }
+        );
+        assert_eq!(reading.expiring.as_ref().map(Vec::len), Some(1));
+        let invocations = processes.invocations();
+        assert_eq!(invocations.len(), 1);
+        let first_stdin = invocations.first().map(|i| i.1.clone()).unwrap_or_default();
+        for id in [1, 2, 3, 4, 5] {
+            assert!(first_stdin.contains(&format!("\"id\":{id}")));
+        }
+
+        account::shutdown(&env).await;
+        let again = account::fetch_reset_credits(&env).await;
+        assert_eq!(again.summary, reading.summary);
+        let invocations = processes.invocations();
+        assert_eq!(invocations.len(), 2);
+        let second_stdin = invocations.get(1).map(|i| i.1.clone()).unwrap_or_default();
+        assert!(second_stdin.contains("\"id\":6"));
+        assert!(second_stdin.contains("\"id\":7"));
+        assert_eq!(
+            invocations.get(1).map(|i| i.0.clone()),
+            Some(args_of(APP_SERVER_ARGUMENTS))
+        );
+    }
+
+    #[tokio::test]
+    async fn shared_reset_credits_keeps_plain_cli_after_shutdown() {
+        let override_args = args_of(APP_SERVER_ARGUMENTS);
+        let plain_args = args_of(PLAIN_ARGUMENTS);
+        let limits_result = r#"{"rateLimitResetCredits":{"availableCount":1}}"#;
+        let processes = Arc::new(ScriptedProcesses::new(vec![
+            Script {
+                args: override_args.clone(),
+                result: ScriptResult::Output {
+                    exit_code: 2,
+                    stdout: vec![],
+                },
+            },
+            Script {
+                args: plain_args.clone(),
+                result: ScriptResult::Output {
+                    exit_code: 0,
+                    stdout: stdout_for(&[2, 3], limits_result),
+                },
+            },
+            Script {
+                args: plain_args.clone(),
+                result: ScriptResult::Output {
+                    exit_code: 0,
+                    stdout: stdout_for(&[4, 5], limits_result),
+                },
+            },
+        ]));
+        let env = pulse_platform::Env {
+            processes: processes.clone(),
+            ..replay::offline("/home/user".into(), at(1_900_000_000))
+        };
+        let first = account::read_reset_credits(&env).await;
+        assert_eq!(
+            first.summary,
+            account::CodexResetCredits::Available {
+                count: 1,
+                next_expiry: None,
+            }
+        );
+        account::shutdown(&env).await;
+        let second = account::read_reset_credits(&env).await;
+        assert_eq!(second.summary, first.summary);
+        let invocations = processes.invocations();
+        let arguments: Vec<Vec<String>> = invocations.iter().map(|i| i.0.clone()).collect();
+        assert_eq!(
+            arguments,
+            vec![override_args, plain_args.clone(), plain_args]
+        );
+        let second_stdin = invocations.get(1).map(|i| i.1.clone()).unwrap_or_default();
+        assert!(second_stdin.contains("\"id\":2"));
+        assert!(second_stdin.contains("\"id\":3"));
+        let third_stdin = invocations.get(2).map(|i| i.1.clone()).unwrap_or_default();
+        assert!(third_stdin.contains("\"id\":4"));
+        assert!(third_stdin.contains("\"id\":5"));
     }
 }
