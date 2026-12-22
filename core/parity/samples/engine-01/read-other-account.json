@@ -1,0 +1,143 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "observedAt" : 819446100,
+        "windows" : [
+          {
+            "id" : "5h",
+            "kind" : {
+              "fiveHour" : {
+
+              }
+            },
+            "usedFraction" : 0.20000000000000001,
+            "windowSeconds" : 18000
+          }
+        ]
+      },
+      "qoder" : {
+        "observedAt" : 819446100,
+        "scope" : {
+          "identity" : "sample-identity",
+          "organization" : "qoder.com",
+          "route" : "webSession"
+        },
+        "windows" : [
+          {
+            "id" : "qoder.credits",
+            "kind" : {
+              "credits" : {
+
+              }
+            },
+            "reportsLength" : false,
+            "usedFraction" : 0.25,
+            "windowSeconds" : 0
+          }
+        ]
+      }
+    },
+    "usage" : {
+      "account" : {
+        "provider" : "qoder",
+        "slot" : ""
+      },
+      "attempts" : [
+
+      ],
+      "balanceExhausted" : false,
+      "creditRemaining" : null,
+      "hasBalance" : false,
+      "isCached" : true,
+      "metrics" : [
+
+      ],
+      "observedAt" : "2026-12-20T07:55:00.000Z",
+      "origin" : null,
+      "plan" : null,
+      "productShare" : null,
+      "responses" : [
+
+      ],
+      "sourceScope" : {
+        "identity" : "sample-identity",
+        "organization" : "qoder.com",
+        "route" : "webSession"
+      },
+      "state" : {
+        "case" : "stale"
+      },
+      "unitBalance" : null,
+      "windows" : [
+        {
+          "amounts" : null,
+          "balanceDenominator" : null,
+          "cycleID" : null,
+          "estimate" : null,
+          "id" : "qoder.credits",
+          "isExhausted" : false,
+          "kind" : {
+            "case" : "credits"
+          },
+          "label" : null,
+          "nextExpiry" : null,
+          "reportsExhaustion" : false,
+          "reportsLength" : false,
+          "resetsAt" : null,
+          "scope" : null,
+          "usedFraction" : 0.25,
+          "windowSeconds" : 0
+        }
+      ]
+    }
+  },
+  "input" : {
+    "account" : "qoder",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "observedAt" : 819446100,
+          "windows" : [
+            {
+              "id" : "5h",
+              "kind" : {
+                "fiveHour" : {
+
+                }
+              },
+              "usedFraction" : 0.20000000000000001,
+              "windowSeconds" : 18000
+            }
+          ]
+        },
+        "qoder" : {
+          "observedAt" : 819446100,
+          "scope" : {
+            "identity" : "sample-identity",
+            "organization" : "qoder.com",
+            "route" : "webSession"
+          },
+          "windows" : [
+            {
+              "id" : "qoder.credits",
+              "kind" : {
+                "credits" : {
+
+                }
+              },
+              "reportsLength" : false,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 0
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "QoderCacheTests.confirmedEmptyInvalidatesCache"
+  ]
+}

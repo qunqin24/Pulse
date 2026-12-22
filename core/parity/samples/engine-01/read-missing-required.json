@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "windows" : [
+
+        ]
+      },
+      "other" : {
+        "observedAt" : 819446100,
+        "windows" : [
+
+        ]
+      }
+    },
+    "usage" : null
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "windows" : [
+
+          ]
+        },
+        "other" : {
+          "observedAt" : 819446100,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "ConnectionDiagnosticTests.legacyCacheSource"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "expected" : {
+    "disk" : {
+      "deepSeek" : {
+        "creditBalance" : "$9.40",
+        "creditRemaining" : {
+          "amount" : 9.4000000000000004,
+          "currency" : "CNY"
+        },
+        "observedAt" : 819446100,
+        "windows" : [
+
+        ]
+      }
+    },
+    "usage" : {
+      "account" : {
+        "provider" : "deepSeek",
+        "slot" : ""
+      },
+      "attempts" : [
+
+      ],
+      "balanceExhausted" : false,
+      "creditRemaining" : {
+        "amount" : 9.4000000000000004,
+        "currency" : "CNY"
+      },
+      "hasBalance" : true,
+      "isCached" : true,
+      "metrics" : [
+
+      ],
+      "observedAt" : "2026-12-20T07:55:00.000Z",
+      "origin" : null,
+      "plan" : null,
+      "productShare" : null,
+      "responses" : [
+
+      ],
+      "sourceScope" : null,
+      "state" : {
+        "case" : "stale"
+      },
+      "unitBalance" : null,
+      "windows" : [
+
+      ]
+    }
+  },
+  "input" : {
+    "account" : "deepSeek",
+    "disk" : {
+      "json" : {
+        "deepSeek" : {
+          "creditBalance" : "$9.40",
+          "creditRemaining" : {
+            "amount" : 9.4000000000000004,
+            "currency" : "CNY"
+          },
+          "observedAt" : 819446100,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "UsageCacheTests.aBankedBalanceComesBackOut",
+    "UsageReportTests.serviceUnits"
+  ]
+}

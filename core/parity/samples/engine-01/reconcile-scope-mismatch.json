@@ -1,0 +1,106 @@
+{
+  "expected" : {
+    "disk" : {
+      "qoder" : {
+        "observedAt" : 819446100,
+        "scope" : {
+          "identity" : "sample-identity",
+          "organization" : "qoder.com",
+          "route" : "webSession"
+        },
+        "windows" : [
+          {
+            "id" : "qoder.credits",
+            "kind" : {
+              "credits" : {
+
+              }
+            },
+            "reportsLength" : false,
+            "usedFraction" : 0.25,
+            "windowSeconds" : 0
+          }
+        ]
+      }
+    },
+    "usage" : {
+      "account" : {
+        "provider" : "qoder",
+        "slot" : ""
+      },
+      "attempts" : [
+        {
+          "discardedForAccountMismatch" : false,
+          "route" : "webSession",
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          }
+        }
+      ],
+      "balanceExhausted" : false,
+      "creditRemaining" : null,
+      "hasBalance" : false,
+      "isCached" : false,
+      "metrics" : [
+
+      ],
+      "observedAt" : null,
+      "origin" : null,
+      "plan" : null,
+      "productShare" : null,
+      "responses" : [
+
+      ],
+      "sourceScope" : null,
+      "state" : {
+        "case" : "unavailable",
+        "reason" : "unreachable"
+      },
+      "unitBalance" : null,
+      "windows" : [
+
+      ]
+    }
+  },
+  "input" : {
+    "account" : "qoder",
+    "disk" : {
+      "json" : {
+        "qoder" : {
+          "observedAt" : 819446100,
+          "scope" : {
+            "identity" : "sample-identity",
+            "organization" : "qoder.com",
+            "route" : "webSession"
+          },
+          "windows" : [
+            {
+              "id" : "qoder.credits",
+              "kind" : {
+                "credits" : {
+
+                }
+              },
+              "reportsLength" : false,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 0
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "schemaVersion" : 1,
+        "status" : "unreachable"
+      }
+    }
+  },
+  "swiftTests" : [
+    "UsageCacheTests.qoderCacheIsScopedToItsSite",
+    "DevinAccountMixingTests.endpointFallbackMatchesScope"
+  ]
+}

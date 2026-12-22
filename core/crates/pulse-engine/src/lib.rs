@@ -10,18 +10,25 @@
     )
 )]
 pub use pulse_model::*;
+pub mod adaptive_refresh;
 pub mod balance_ring;
 pub mod budget_estimate;
 pub mod burn_rate;
 pub mod compression;
+pub mod connection_diagnostic;
 pub mod money;
+pub mod outage_memory;
 pub mod prices;
 pub mod quota_history;
 pub mod recap_notice;
 pub mod reset_reminders;
 pub mod reset_watch;
+pub mod response_log;
 pub mod tokens;
 pub mod usage_alerts;
+pub mod usage_cache;
+pub mod usage_store;
+pub mod usage_store_pacing;
 pub mod window_primer;
 pub use money::*;
 pub use prices::*;
