@@ -1,0 +1,75 @@
+{
+  "description" : "固定密钥路线不会改用保存的登录",
+  "input" : {
+    "account" : "commandCode",
+    "credential" : null,
+    "files" : {
+      "/home/user/.commandcode/auth.json" : {
+        "text" : "{\"apiKey\":\"<<KEY2>>\",\"userId\":\"<<USER>>\",\"userName\":\"<<USER>>\",\"keyName\":\"sample\",\"authenticatedAt\":\"2026-09-01T00:00:00Z\"}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
+  },
+  "provider" : "commandCode",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "commandCode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
