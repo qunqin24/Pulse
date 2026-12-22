@@ -25,6 +25,7 @@ pub mod hyper;
 pub mod ibm_bob;
 pub mod kilo_code;
 pub mod kimi_code;
+pub mod kiro;
 pub mod lite_llm;
 pub mod llm_proxy;
 pub mod meshy;

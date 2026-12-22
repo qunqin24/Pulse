@@ -28,6 +28,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::ibm_bob::IbmBob,
     &providers::kilo_code::KiloCode,
     &providers::kimi_code::KimiCode,
+    &providers::kiro::Kiro,
     &providers::lite_llm::LiteLLM,
     &providers::llm_proxy::LLMProxy,
     &providers::meshy::Meshy,

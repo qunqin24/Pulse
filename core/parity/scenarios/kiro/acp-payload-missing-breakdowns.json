@@ -1,0 +1,111 @@
+{
+  "description" : "data 缺少 usageBreakdowns 时解码失败",
+  "input" : {
+    "account" : "kiro",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "acp",
+          "--agent-engine",
+          "v3",
+          "--auth-method",
+          "cli"
+        ],
+        "command" : "kiro-cli",
+        "exitCode" : 0,
+        "stdin" : {
+          "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientCapabilities\":{},\"clientInfo\":{\"name\":\"Pulse\",\"version\":\"0.1\"},\"protocolVersion\":1}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"_kiro/account/getUsage\",\"params\":{}}\n"
+        },
+        "stdout" : {
+          "text" : "{\"id\":1,\"result\":{}}\n{\"id\":2,\"result\":{\"success\":true,\"data\":{\"planName\":\"X\"}}}\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "kiro",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "acp",
+              "--agent-engine",
+              "v3",
+              "--auth-method",
+              "cli"
+            ],
+            "command" : "kiro-cli",
+            "stdin" : {
+              "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientCapabilities\":{},\"clientInfo\":{\"name\":\"Pulse\",\"version\":\"0.1\"},\"protocolVersion\":1}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"_kiro/account/getUsage\",\"params\":{}}\n"
+            }
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kiro",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "kiroACP",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

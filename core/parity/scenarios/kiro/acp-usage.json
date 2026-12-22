@@ -1,0 +1,147 @@
+{
+  "description" : "ACP 返回套餐、两个有上限的信用池和重置日期",
+  "input" : {
+    "account" : "kiro",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "acp",
+          "--agent-engine",
+          "v3",
+          "--auth-method",
+          "cli"
+        ],
+        "command" : "kiro-cli",
+        "exitCode" : 0,
+        "stdin" : {
+          "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientCapabilities\":{},\"clientInfo\":{\"name\":\"Pulse\",\"version\":\"0.1\"},\"protocolVersion\":1}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"_kiro/account/getUsage\",\"params\":{}}\n"
+        },
+        "stdout" : {
+          "text" : "{\"id\":1,\"result\":{}}\n{\"id\":2,\"result\":{\"success\":true,\"message\":\"Plan: KIRO PRO+ | 2 usage breakdowns\",\"data\":{\"planName\":\"KIRO PRO+\",\"billingCycleReset\":\"2099-10-01\",\"overagesEnabled\":false,\"isEnterprise\":true,\"usageBreakdowns\":[{\"resourceType\":\"CREDIT\",\"displayName\":\"Credits\",\"used\":123.45,\"limit\":2000,\"percentage\":6,\"currentOverages\":0,\"overageRate\":0.04,\"overageCharges\":0,\"currency\":\"USD\",\"hasLimit\":true},{\"resourceType\":\"BONUS_CREDIT\",\"displayName\":\"Bonus credits\",\"used\":25,\"limit\":100,\"percentage\":25,\"hasLimit\":true}],\"bonusCredits\":[],\"addOnCredits\":[],\"overageCapable\":true}}}\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "kiro",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "acp",
+              "--agent-engine",
+              "v3",
+              "--auth-method",
+              "cli"
+            ],
+            "command" : "kiro-cli",
+            "stdin" : {
+              "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientCapabilities\":{},\"clientInfo\":{\"name\":\"Pulse\",\"version\":\"0.1\"},\"protocolVersion\":1}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"_kiro/account/getUsage\",\"params\":{}}\n"
+            }
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "kiro",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "kiroACP",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "kiroACP",
+          "plan" : "KIRO PRO+",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "credit",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2099-10-01T00:00:00.000Z",
+              "scope" : "Credits",
+              "usedFraction" : 0.061725000000000002,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bonus_credit",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2099-10-01T00:00:00.000Z",
+              "scope" : "Bonus credits",
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "KiroUsageTests.parsesUsage",
+    "KiroUsageTests.stableWindowIDs"
+  ]
+}
