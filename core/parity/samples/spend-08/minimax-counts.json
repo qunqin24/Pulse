@@ -1,0 +1,82 @@
+{
+  "description" : "minimax-counts",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : true,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:message:m-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "MiniMax-M2.7",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "14-05-00-000-session_ABC",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 439298,
+          "input" : 132719,
+          "output" : 16692
+        },
+        "timestamp" : "2026-09-21T14:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:message:m-2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "MiniMax-M2.7",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "14-05-00-000-session_ABC",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 300,
+          "cacheWrite" : 7,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2026-09-21T14:06:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:message:m-3",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "kimi-for-coding",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "14-05-00-000-session_ABC",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 5
+        },
+        "timestamp" : "2026-09-21T14:35:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      ".minimax/v2/sessions/2026/09/20/14-05-00-000-session_ABC/messages.jsonl" : {
+        "text" : "{\"message_id\":\"u-1\",\"turn_id\":\"turn-u-1\",\"message\":{\"role\":\"user\",\"timestamp\":1789999499000}}\n{\"message_id\":\"m-1\",\"turn_id\":\"turn-m-1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"MiniMax-M2.7\",\"provider\":\"minimax\",\"usage\":{\"input\":132719,\"output\":16692,\"cacheRead\":439298,\"cacheWrite\":0,\"totalTokens\":588709,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"message_id\":\"m-2\",\"turn_id\":\"turn-m-2\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999560000,\"model\":\"MiniMax-M2.7\",\"provider\":\"minimax\",\"usage\":{\"input\":100,\"output\":20,\"cacheRead\":300,\"cacheWrite\":7,\"totalTokens\":427,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"message_id\":\"m-3\",\"turn_id\":\"turn-m-3\",\"message\":{\"role\":\"assistant\",\"timestamp\":1790001300000,\"model\":\"kimi-for-coding\",\"provider\":\"minimax\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"message_id\":\"legacy-1\",\"turn_id\":\"turn-legacy-1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"historical-transcript\",\"provider\":\"minimax\",\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\nnot json\n"
+      },
+      ".minimax/v2/sessions/2026/09/20/14-05-00-000-session_ABC/task-1.readable.v1.jsonl" : {
+        "text" : "{\"message_id\":\"x\",\"turn_id\":\"turn-x\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"MiniMax-M2.7\",\"provider\":\"minimax\",\"usage\":{\"input\":999,\"output\":999,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":1998,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".minimax/v2/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "MiniMaxCodeSessionReaderTests.counts"
+  ]
+}

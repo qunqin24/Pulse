@@ -1,0 +1,79 @@
+{
+  "description" : "zcode-reasoning",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/session-a.jsonl:0:z1:1767362400.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 20,
+          "cacheWrite" : 5,
+          "input" : 75,
+          "output" : 50
+        },
+        "timestamp" : "2026-01-02T14:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/session-a.jsonl:1:z1:1767366000.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 50
+        },
+        "timestamp" : "2026-01-02T15:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/session-a.jsonl:2:z1:1767369600.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 57
+        },
+        "timestamp" : "2026-01-02T16:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "zcode",
+    "files" : {
+      ".zcode/projects/slug/session-a.jsonl" : {
+        "text" : "{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gpt-5\",\"timestamp\":\"2026-01-02T14:00:00.000Z\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"cache_read_tokens\":20,\"cache_write_tokens\":5,\"reasoningTokens\":7,\"totalTokens\":150}}\n{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gpt-5\",\"timestamp\":\"2026-01-02T15:00:00.000Z\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"reasoningTokens\":7}}\n{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gpt-5\",\"timestamp\":\"2026-01-02T16:00:00.000Z\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"reasoningTokens\":7,\"totalTokens\":157}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".zcode/projects",
+      ".zcode/cli/db/db.sqlite"
+    ]
+  },
+  "swiftTests" : [
+    "ZCodeReaderTests.reasoningIsCountedOnce"
+  ]
+}

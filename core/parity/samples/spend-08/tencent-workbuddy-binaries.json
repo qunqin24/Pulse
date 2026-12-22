@@ -1,0 +1,45 @@
+{
+  "description" : "tencent-workbuddy-binaries",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "workbuddy:sess-a:replayed-message",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "workbuddy",
+    "files" : {
+      "workbuddy/binaries/runtime/noise.jsonl" : {
+        "text" : "{\"id\":\"bin-1\",\"timestamp\":1767344400000,\"type\":\"message\",\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\"},\"status\":\"completed\",\"role\":\"assistant\",\"message\":{\"model\":\"gpt-5\",\"usage\":{\"input_tokens\":9000,\"output_tokens\":1}}}\n"
+      },
+      "workbuddy/projects/s.jsonl" : {
+        "text" : "{\"id\":\"replayed-message\",\"timestamp\":1767344400000,\"type\":\"message\",\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\"},\"status\":\"completed\",\"role\":\"assistant\",\"message\":{\"model\":\"gpt-5\",\"usage\":{\"input_tokens\":100,\"output_tokens\":20}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "workbuddy"
+    ]
+  },
+  "swiftTests" : [
+    "SpendReadingTests.skipsBinaries"
+  ]
+}

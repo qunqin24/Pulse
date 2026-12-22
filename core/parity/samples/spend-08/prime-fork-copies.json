@@ -1,0 +1,83 @@
+{
+  "description" : "prime-fork-copies",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "prime-agent:response:child-reply",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "helper",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "child",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 30,
+          "output" : 10
+        },
+        "timestamp" : "2026-01-02T03:04:30.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "prime-agent:response:parent-reply",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "fork",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 170,
+          "output" : 90
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "prime-agent:response:parent-reply",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "parent",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 170,
+          "output" : 90
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "prime-agent",
+    "files" : {
+      ".prime/agent/session-artifacts/run/sub-1/child.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"child\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/pulse\",\"parentSession\":\"/nonexistent/parent.jsonl\",\"rlmDepth\":1}\n{\"type\":\"message\",\"id\":\"cm1\",\"timestamp\":\"2026-01-02T03:04:30Z\",\"message\":{\"role\":\"assistant\",\"model\":\"helper\",\"usage\":{\"input\":30,\"output\":10,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":40},\"responseId\":\"child-reply\"}}\n"
+      },
+      ".prime/agent/sessions/fork.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"fork\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/pulse\",\"parentSession\":\"/nonexistent/parent.jsonl\"}\n{\"type\":\"message\",\"id\":\"pm1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":200,\"output\":100,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":300},\"responseId\":\"parent-reply\"}}\n{\"type\":\"child_usage_attributed\",\"id\":\"deadbeef\",\"targetId\":\"pm1\",\"childUsage\":{\"input\":30,\"output\":10,\"cacheRead\":0,\"cacheWrite\":0},\"aggregateUsage\":{\"input\":200,\"output\":100,\"cacheRead\":0,\"cacheWrite\":0}}\n"
+      },
+      ".prime/agent/sessions/parent.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"parent\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"pm1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":200,\"output\":100,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":300},\"responseId\":\"parent-reply\"}}\n{\"type\":\"child_usage_attributed\",\"id\":\"deadbeef\",\"targetId\":\"pm1\",\"childUsage\":{\"input\":30,\"output\":10,\"cacheRead\":0,\"cacheWrite\":0},\"aggregateUsage\":{\"input\":200,\"output\":100,\"cacheRead\":0,\"cacheWrite\":0}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".prime/agent/sessions",
+      ".prime/agent/session-artifacts"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

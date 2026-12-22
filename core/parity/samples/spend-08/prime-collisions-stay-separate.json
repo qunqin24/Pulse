@@ -1,0 +1,103 @@
+{
+  "description" : "prime-collisions-stay-separate",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "prime-agent:response:child-one",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "helper",
+        "project" : "/work/one",
+        "provider" : null,
+        "sessionID" : "c-one",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 5
+        },
+        "timestamp" : "2026-01-02T03:04:30.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "prime-agent:response:child-two",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "helper",
+        "project" : "/work/two",
+        "provider" : null,
+        "sessionID" : "c-two",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 5
+        },
+        "timestamp" : "2026-01-02T03:04:30.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "prime-agent:response:reply-one",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/one",
+        "provider" : null,
+        "sessionID" : "p-one",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 90,
+          "output" : 45
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "prime-agent:response:reply-two",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/two",
+        "provider" : null,
+        "sessionID" : "p-two",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 90,
+          "output" : 45
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "prime-agent",
+    "files" : {
+      ".prime/agent/session-artifacts/one/sub/child.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"c-one\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/one\",\"parentSession\":\"/synthetic/one.jsonl\",\"rlmDepth\":1}\n{\"type\":\"message\",\"id\":\"cm-one\",\"timestamp\":\"2026-01-02T03:04:30Z\",\"message\":{\"role\":\"assistant\",\"model\":\"helper\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":15},\"responseId\":\"child-one\"}}\n"
+      },
+      ".prime/agent/session-artifacts/two/sub/child.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"c-two\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/two\",\"parentSession\":\"/synthetic/two.jsonl\",\"rlmDepth\":1}\n{\"type\":\"message\",\"id\":\"cm-two\",\"timestamp\":\"2026-01-02T03:04:30Z\",\"message\":{\"role\":\"assistant\",\"model\":\"helper\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":15},\"responseId\":\"child-two\"}}\n"
+      },
+      ".prime/agent/sessions/one.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"p-one\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/one\",\"parentSession\":\"/synthetic/one.jsonl\"}\n{\"type\":\"message\",\"id\":\"pm-one\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":100,\"output\":50,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":150},\"responseId\":\"reply-one\"}}\n{\"type\":\"child_usage_attributed\",\"id\":\"cafebabe\",\"targetId\":\"pm-one\",\"childUsage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0},\"aggregateUsage\":{\"input\":100,\"output\":50,\"cacheRead\":0,\"cacheWrite\":0}}\n"
+      },
+      ".prime/agent/sessions/two.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"p-two\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/two\",\"parentSession\":\"/synthetic/two.jsonl\"}\n{\"type\":\"message\",\"id\":\"pm-two\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":100,\"output\":50,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":150},\"responseId\":\"reply-two\"}}\n{\"type\":\"child_usage_attributed\",\"id\":\"cafebabe\",\"targetId\":\"pm-two\",\"childUsage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0},\"aggregateUsage\":{\"input\":100,\"output\":50,\"cacheRead\":0,\"cacheWrite\":0}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".prime/agent/sessions",
+      ".prime/agent/session-artifacts"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersTests.primeAttributionCollisionsStaySeparate"
+  ]
+}

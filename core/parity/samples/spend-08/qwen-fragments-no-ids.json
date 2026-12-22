@@ -1,0 +1,62 @@
+{
+  "description" : "qwen-fragments-no-ids",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "qwen:q-bare:f662273e8ce6004faad54ac5858a1af7afee23b69c95f2651b69ee703d009d69:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "qwen3-coder",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "q-bare",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 7,
+          "output" : 1
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "qwen:q-bare:f63a3774bec4177256408678596015a20c647290081a7cd4c24059595c1f9ac3:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "qwen3-coder",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "q-bare",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 9,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:05:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "qwen",
+    "files" : {
+      "bare/p/chats/c.jsonl" : {
+        "text" : "{\"type\":\"assistant\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"sessionId\":\"q-bare\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":7,\"candidatesTokenCount\":1}}\n"
+      },
+      "bare/p/chats/d.jsonl" : {
+        "text" : "{\"type\":\"assistant\",\"timestamp\":\"2026-01-02T03:05:05Z\",\"sessionId\":\"q-bare\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":9,\"candidatesTokenCount\":2}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "bare"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.qwenFragmentsAreNotLost"
+  ]
+}

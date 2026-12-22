@@ -1,0 +1,45 @@
+{
+  "description" : "minimax-empty-truncated",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : true,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:message:ok-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "MiniMax-M2.7",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "partial-session",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-21T14:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      ".minimax/v2/sessions/2026/09/22/empty-session/messages.jsonl" : {
+        "text" : ""
+      },
+      ".minimax/v2/sessions/2026/09/22/partial-session/messages.jsonl" : {
+        "text" : "{\"message_id\":\"ok-1\",\"turn_id\":\"turn-ok-1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"MiniMax-M2.7\",\"provider\":\"minimax\",\"usage\":{\"input\":10,\"output\":2,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":12,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"message_id\":\"cut\",\"message\":{\"role\":\"assistant\",\"model\":\"MiniMax-M2.7\",\"timestamp\":1789999500000,\"usage\":{\"input\":\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".minimax/v2/sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

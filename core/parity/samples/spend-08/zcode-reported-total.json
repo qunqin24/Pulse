@@ -1,0 +1,97 @@
+{
+  "description" : "zcode-reported-total",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/session-a.jsonl:0:z1:1767344400.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 20,
+          "cacheWrite" : 5,
+          "input" : 75,
+          "output" : 50
+        },
+        "timestamp" : "2026-01-02T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/session-a.jsonl:1:z1:1767348000.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 20,
+          "cacheWrite" : 5,
+          "input" : 100,
+          "output" : 57
+        },
+        "timestamp" : "2026-01-02T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/session-a.jsonl:2:z1:1767351600.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2026-01-02T11:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 500
+      },
+      {
+        "deduplicationID" : "zcode:/home/user/.zcode/projects/slug/session-a.jsonl:3:z1:1767355200.0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "z1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3,
+          "output" : 4
+        },
+        "timestamp" : "2026-01-02T12:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "zcode",
+    "files" : {
+      ".zcode/projects/slug/session-a.jsonl" : {
+        "text" : "{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"claude-sonnet\",\"timestamp\":\"2026-01-02T09:00:00.000Z\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"cache_read_tokens\":20,\"cache_write_tokens\":5,\"totalTokens\":150}}\n{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"claude-sonnet\",\"timestamp\":\"2026-01-02T10:00:00.000Z\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"cache_read_tokens\":20,\"cache_write_tokens\":5,\"reasoningTokens\":7,\"totalTokens\":182}}\n{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gpt-5\",\"timestamp\":\"2026-01-02T11:00:00.000Z\",\"usage\":{\"totalTokens\":500}}\n{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gpt-5\",\"timestamp\":\"2026-01-02T12:00:00.000Z\",\"token_usage\":{\"input_tokens\":3,\"output_tokens\":4,\"cache_read_tokens\":0,\"cache_write_tokens\":0}}\n{\"role\":\"assistant\",\"sessionId\":\"z1\",\"model\":\"gpt-5\",\"timestamp\":\"2026-01-02T13:00:00.000Z\",\"usage\":{}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".zcode/projects",
+      ".zcode/cli/db/db.sqlite"
+    ]
+  },
+  "swiftTests" : [
+    "ZCodeReaderTests.reportedTotalSettlesInclusion"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "description" : "minimax-empty-log",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      ".minimax/v2/sessions/2026/09/22/03-00-00-000-session_OLD/messages.jsonl" : {
+        "text" : "{\"message_id\":\"legacy-1\",\"turn_id\":\"turn-legacy-1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"historical-transcript\",\"provider\":\"minimax\",\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".minimax/v2/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "MiniMaxCodeSessionReaderTests.emptyLogIsNotOwnLog"
+  ]
+}

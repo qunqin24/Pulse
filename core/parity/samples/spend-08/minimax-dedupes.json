@@ -1,0 +1,64 @@
+{
+  "description" : "minimax-dedupes",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : true,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:message:dup-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "MiniMax-M2.7",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "09-10-00-000-session_ONE",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 45,
+          "input" : 50,
+          "output" : 5
+        },
+        "timestamp" : "2026-09-21T14:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:message:dup-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "MiniMax-M2.7",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "09-20-00-000-session_TWO",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 45,
+          "input" : 50,
+          "output" : 5
+        },
+        "timestamp" : "2026-09-21T14:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      ".minimax/v2/sessions/2026/09/21/09-10-00-000-session_ONE/messages.jsonl" : {
+        "text" : "{\"message_id\":\"dup-1\",\"turn_id\":\"turn-dup-1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"MiniMax-M2.7\",\"provider\":\"minimax\",\"usage\":{\"input\":50,\"output\":5,\"cacheRead\":45,\"cacheWrite\":0,\"totalTokens\":100,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n"
+      },
+      ".minimax/v2/sessions/2026/09/21/09-20-00-000-session_TWO/messages.jsonl" : {
+        "text" : "{\"message_id\":\"dup-1\",\"turn_id\":\"turn-dup-1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1789999500000,\"model\":\"MiniMax-M2.7\",\"provider\":\"minimax\",\"usage\":{\"input\":50,\"output\":5,\"cacheRead\":45,\"cacheWrite\":0,\"totalTokens\":100,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".minimax/v2/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "MiniMaxCodeSessionReaderTests.dedupes"
+  ]
+}

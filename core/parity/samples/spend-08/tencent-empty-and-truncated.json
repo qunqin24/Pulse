@@ -1,0 +1,45 @@
+{
+  "description" : "tencent-empty-and-truncated",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "codebuddy:sess-a:ok-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "codebuddy",
+    "files" : {
+      ".codebuddy/projects/empty/s.jsonl" : {
+        "text" : ""
+      },
+      ".codebuddy/projects/partial/s.jsonl" : {
+        "text" : "{\"id\":\"ok-1\",\"timestamp\":1767344400000,\"type\":\"message\",\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\",\"messageId\":\"ok-1\"},\"status\":\"completed\",\"role\":\"assistant\",\"message\":{\"model\":\"gpt-5\",\"usage\":{\"input_tokens\":10,\"output_tokens\":2}}}\n{\"id\":\"cut\",\"type\":\"mess{\"id\":\"nousage\",\"type\":\"message\",\"role\":\"assistant\",\"timestamp\":1767344400000,\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\",\"messageId\":\"msg-no\"},\"message\":{\"model\":\"gpt-5\"}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".codebuddy"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

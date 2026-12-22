@@ -1,0 +1,79 @@
+{
+  "description" : "tencent-extension-log",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "Pulse",
+        "provider" : null,
+        "sessionID" : "agent-7",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-01-02T03:05:04.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "Pulse",
+        "provider" : null,
+        "sessionID" : "agent-7",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-01-02T03:05:04.400Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "Pulse",
+        "provider" : null,
+        "sessionID" : "agent-7",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2026-01-02T03:06:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 500
+      }
+    ]
+  },
+  "input" : {
+    "client" : "workbuddy",
+    "files" : {
+      ".workbuddy/logs/Pulse__2026.log" : {
+        "text" : "2026/01/02 03:05:00.123 [CraftInvokableAgent] [agent-7] Model prepared: GPT Five (gpt-5)\n2026/01/02 03:05:04.000 [AgentReporter] [agent-7] Agent execution successful with usage: {\"inputTokens\":100,\"outputTokens\":40,\"cacheTokens\":30,\"cachedWriteTokens\":20,\"totalTokens\":190}\n2026/01/02 03:05:04.400 [AgentReporter] [agent-7] Agent execution successful with usage: {\"inputTokens\":100,\"outputTokens\":40,\"cacheTokens\":30,\"cachedWriteTokens\":20,\"totalTokens\":190}\n2026/01/02 03:06:00.000 [AgentReporter] [agent-7] Agent execution successful with usage: {\"totalTokens\":500}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".workbuddy"
+    ]
+  },
+  "swiftTests" : [
+    "TencentBuddyReaderTests.extensionLog"
+  ]
+}

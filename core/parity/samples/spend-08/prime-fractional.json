@@ -1,0 +1,42 @@
+{
+  "description" : "prime-fractional",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "prime-agent:message:mfrac:1767323100123::gpt-5:10:2:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "tfrac",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:05:00.123Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "prime-agent",
+    "files" : {
+      ".prime/agent/sessions/fractional.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"tfrac\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"mfrac\",\"timestamp\":\"2026-01-02T03:05:00.123Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":10,\"output\":2,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":12}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".prime/agent/sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
