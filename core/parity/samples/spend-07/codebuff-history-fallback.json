@@ -1,33 +1,46 @@
 {
-  "swiftTests": [
-    "StructuredLogReadersTests.codebuffHistoryFallback"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "codebuff",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".config/manicode"
-    ],
-    "files": {
-      ".config/manicode/projects/p/chats/2024-05-06T07-08-09Z/chat-messages.json": {
-        "json": [
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "codebuff:manicode/p/2024-05-06T07-08-09Z:m2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-x",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "manicode/p/2024-05-06T07-08-09Z",
+        "sessionName" : "2024-05-06T07-08-09Z",
+        "tally" : {
+          "input" : 11,
+          "output" : 4
+        },
+        "timestamp" : "2024-05-06T07:08:09.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "codebuff",
+    "files" : {
+      ".config/manicode/projects/p/chats/2024-05-06T07-08-09Z/chat-messages.json" : {
+        "json" : [
           {
-            "id": "m2",
-            "variant": "ai",
-            "timestamp": 0,
-            "metadata": {
-              "runState": {
-                "sessionState": {
-                  "mainAgentState": {
-                    "messageHistory": [
+            "id" : "m2",
+            "metadata" : {
+              "runState" : {
+                "sessionState" : {
+                  "mainAgentState" : {
+                    "messageHistory" : [
                       {
-                        "providerOptions": {
-                          "codebuff": {
-                            "model": "gpt-x",
-                            "usage": {
-                              "prompt_tokens": 11,
-                              "completion_tokens": 4
+                        "providerOptions" : {
+                          "codebuff" : {
+                            "model" : "gpt-x",
+                            "usage" : {
+                              "completion_tokens" : 4,
+                              "prompt_tokens" : 11
                             }
                           }
                         }
@@ -36,10 +49,20 @@
                   }
                 }
               }
-            }
+            },
+            "timestamp" : 0,
+            "variant" : "ai"
           }
         ]
       }
-    }
-  }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".config/manicode"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.codebuffHistoryFallback"
+  ]
 }

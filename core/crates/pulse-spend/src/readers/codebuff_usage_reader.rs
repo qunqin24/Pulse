@@ -7,7 +7,7 @@ use std::path::{Component, Path, PathBuf};
 pub const READER: Reader = Reader {
     clients: &["codebuff"],
     inputs: None,
-    read: read,
+    read,
 };
 
 const INPUT_ALIASES: &[&str] = &[
@@ -352,9 +352,7 @@ mod tests {
         let mut store = MemoryFiles::default();
         let root = PathBuf::from("/home/user/.config/manicode");
         let chat_id = "2024-01-02T03-04-05.000Z";
-        let file = root.join(format!(
-            "projects/ring/chats/{chat_id}/chat-messages.json"
-        ));
+        let file = root.join(format!("projects/ring/chats/{chat_id}/chat-messages.json"));
         store.0.insert(
             file.clone(),
             (
@@ -384,7 +382,10 @@ mod tests {
                 ..Default::default()
             }
         );
-        assert_eq!(record.session_id.as_deref(), Some(&format!("manicode/ring/{chat_id}")[..]));
+        assert_eq!(
+            record.session_id.as_deref(),
+            Some(&format!("manicode/ring/{chat_id}")[..])
+        );
         assert_eq!(
             record.deduplication_id.as_deref(),
             Some(&format!("codebuff:manicode/ring/{chat_id}:m1")[..])
