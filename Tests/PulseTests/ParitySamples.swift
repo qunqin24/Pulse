@@ -38,7 +38,7 @@ extension ParityExport {
     @Test @MainActor func samples() async throws {
         guard let mode = ProcessInfo.processInfo.environment["PULSE_PARITY"] else { return }
         guard ["check", "export"].contains(mode) else { throw ParityFailure.input }
-        let root = Self.root.deletingLastPathComponent().appending(path: "samples")
+        let root = try Self.scenarioRoot().deletingLastPathComponent().appending(path: "samples")
         let fm = FileManager.default
         guard fm.fileExists(atPath: root.path) else { return }
         func entries(_ directory: URL) throws -> [URL] {

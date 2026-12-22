@@ -94,6 +94,10 @@ Cookie 可以写 `token_v2=<<COOKIE>>; session=<<TOKEN>>` 这样的模板，值�
 
 多步场景的 `memo` 以导出值为准。`typeSafe.action` 和 `typeSafe.foundAt` 保存动作和发现时间；`openCodeGo.workspace.<Cookie 的 SHA256 小写十六进制>` 保存工作区标识；`claudeCode.<账号 id>.plan`、`.checked` 保存套餐与查询时间，`claudeCode.desktop.organization`、`.plan`、`.at` 保存桌面会话选择。时间用带三位毫秒的 UTC 字符串，没有值的键省略。DeepSeek 的离线回放不从浏览器续期。
 
+交互式进程用 `env.processes.start`，传入的 `Command.stdin` 为 `None`。逐条 `write` 包含换行的请求，`read_line` 返回不含换行的完整行，忽略被截断的末行；读到 `None` 后检查 `exit_code()`，超时返回 `ProcessError::TimedOut`。最终核对整个输入流。一次性调用可用 `run_bounded` 检查启动授权并限制输出。场景内的重试延迟不改变固定时间，只有步骤的 `advance` 推进时间。
+
+Qwen Cloud 的 `feTraceId` 由 `(ctx.env.trace_id)()` 提供。Swift 和 Rust 回放都返回 `00000000-0000-4000-8000-000000000001`，原始请求仍逐项核对。应用的默认实现每次生成新的 UUID。
+
 ## 引擎和读取器的样例
 
 每包只写 `core/parity/samples/<包名>/*.json`。同一组 `ParityExport` 命令导出和核对。文件顶层写 `swiftTests`（字符串数组）和 `input`，由导出器添加 `expected`。`input.now` 必填，格式同上。每个样例使用全新的临时目录。
