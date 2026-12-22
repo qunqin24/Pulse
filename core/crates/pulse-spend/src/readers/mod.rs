@@ -12,5 +12,6 @@ readers! {
     captured_mcode,
     captured_trae,
     captured_warp,
+    devin_desktop,
     // VS Code task logs precede the Cline CLI when both supply `cline`.
 }
