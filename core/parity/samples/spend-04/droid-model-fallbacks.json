@@ -1,24 +1,64 @@
 {
-  "swiftTests": [
-    "SessionLogReadersParsingTests.droidModelFallbacks"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "droid",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".factory/sessions"
-    ],
-    "files": {
-      ".factory/sessions/with-transcript.settings.json": {
-        "text": "{\"model\":\"\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":10,\"outputTokens\":1,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "droid:defaulted",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "claude-unknown",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "defaulted",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 1
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".factory/sessions/with-transcript.jsonl": {
-        "text": "{\"type\":\"message\",\"message\":{\"role\":\"assistant\"},\"timestamp\":\"2026-01-02T03:04:00Z\",\"content\":\"<system-reminder>Model: gpt-5.1-codex</system-reminder>\"}\n"
-      },
-      ".factory/sessions/defaulted.settings.json": {
-        "text": "{\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":10,\"outputTokens\":1,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      {
+        "deduplicationID" : "droid:with-transcript",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt-5.1-codex",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "with-transcript",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 1
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "droid",
+    "files" : {
+      ".factory/sessions/defaulted.settings.json" : {
+        "text" : "{\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":10,\"outputTokens\":1,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      },
+      ".factory/sessions/with-transcript.jsonl" : {
+        "text" : "{\"type\":\"message\",\"message\":{\"role\":\"assistant\"},\"timestamp\":\"2026-01-02T03:04:00Z\",\"content\":\"<system-reminder>Model: gpt-5.1-codex</system-reminder>\"}\n"
+      },
+      ".factory/sessions/with-transcript.settings.json" : {
+        "text" : "{\"model\":\"\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":10,\"outputTokens\":1,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".factory/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.droidModelFallbacks"
+  ]
 }

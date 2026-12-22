@@ -126,16 +126,18 @@ fn normalize(raw: Option<&Value>) -> Option<String> {
     let mut chars = value.chars();
     while let Some(c) = chars.next() {
         if c == '[' {
+            let mut inside = String::new();
             let mut closed = false;
             for next in chars.by_ref() {
                 if next == ']' {
                     closed = true;
                     break;
                 }
+                inside.push(next);
             }
             if !closed {
                 stripped.push('[');
-                break;
+                stripped.push_str(&inside);
             }
         } else {
             stripped.push(c);
@@ -156,8 +158,7 @@ fn transcript_model(fs: &dyn Files, path: &Path) -> Option<String> {
         let Some(index) = text_line.find("Model:") else {
             continue;
         };
-        let remainder = text_line[index + "Model:".len()..]
-            .trim_start_matches([' ', '\t']);
+        let remainder = text_line[index + "Model:".len()..].trim_start_matches([' ', '\t']);
         let name: String = remainder
             .chars()
             .take_while(|c| !c.is_whitespace() && !['<', '"', '\\'].contains(c))
@@ -271,4 +272,26 @@ fn decode(usage: &serde_json::Map<String, Value>) -> Option<Decoded> {
         unclassified: i,
         is_partial: true,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Environment;
+    use pulse_engine::Instant;
+    use pulse_platform::replay::offline;
+
+    // SessionLogReadersTests.inputsNameDocumentedRoots,
+    // SpendAgentCatalogTests.missingRootYieldsNothing
+    #[test]
+    fn documented_root_and_missing_root() {
+        let env = offline("/Users/test".into(), Instant::UNIX_EPOCH);
+        assert_eq!(
+            crate::inputs(&env, "droid", &Environment::new()).first(),
+            Some(&PathBuf::from("/Users/test/.factory/sessions"))
+        );
+        let missing = PathBuf::from("/tmp/pulse-catalog-missing");
+        let read = (READER.read)(&env, "droid", &[missing]);
+        assert!(read.records.is_empty() && read.notes.is_empty());
+    }
 }
