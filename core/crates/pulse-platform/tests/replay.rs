@@ -48,6 +48,57 @@ async fn mismatch_cannot_be_swallowed() {
     assert_eq!(tape.finish().err(), Some((1, Difference::Method)));
 }
 #[tokio::test]
+async fn interactive_replay() -> Result<(), ProcessError> {
+    let cmd = Command {
+        command: "sample".into(),
+        arguments: vec![],
+        stdin: None,
+    };
+    let tape = || {
+        ReplayProcesses::new(vec![Invocation {
+            command: Command {
+                stdin: Some(b"open\nread\n".to_vec()),
+                ..cmd.clone()
+            },
+            result: Ok(Output {
+                stdout: b"ready\nanswer\npartial".to_vec(),
+                stderr: vec![],
+                exit_code: 0,
+            }),
+            duration: Duration::ZERO,
+        }])
+    };
+    let timeout = Duration::from_secs(1);
+    let p = tape();
+    let mut session = p.start(cmd.clone()).await?;
+    session.write(b"open\n").await?;
+    assert_eq!(
+        session.read_line(timeout).await?.as_deref(),
+        Some(b"ready".as_slice())
+    );
+    assert!(p.finish().is_err());
+    session.write(b"read\n").await?;
+    assert_eq!(
+        session.read_line(timeout).await?.as_deref(),
+        Some(b"answer".as_slice())
+    );
+    assert!(session.read_line(timeout).await?.is_none());
+    assert_eq!(session.exit_code(), Some(0));
+    assert!(p.finish().is_ok());
+    let p = tape();
+    let mut session = p.start(cmd.clone()).await?;
+    assert!(session.write(b"wrong\n").await.is_err());
+    assert!(p.finish().is_err());
+    let clock = FixedClock::frozen(Instant::UNIX_EPOCH);
+    clock.sleep(timeout).await;
+    assert_eq!(clock.now(), Instant::UNIX_EPOCH);
+    let p = ReplayProcesses::default();
+    assert!(p.run_bounded(cmd, timeout, 1, &|| false).await.is_err());
+    assert!(p.finish().is_ok());
+    Ok(())
+}
+
+#[tokio::test]
 async fn isolated_platform() {
     let clock = FixedClock::new(Instant::UNIX_EPOCH);
     clock.sleep(Duration::from_secs(1)).await;

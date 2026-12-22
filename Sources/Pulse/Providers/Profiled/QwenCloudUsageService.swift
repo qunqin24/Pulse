@@ -174,7 +174,7 @@ enum QwenCloudUsageService {
 
         // The envelope the console page wraps every call in.
         var cornerstone: [String: String] = [
-            "feTraceId": UUID().uuidString.lowercased(),
+            "feTraceId": ProviderInputs.current.traceID(),
             "feURL": page.absoluteString,
             "protocol": "V2",
             "console": "ONE_CONSOLE",
