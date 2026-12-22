@@ -1,22 +1,124 @@
 {
-  "swiftTests": [
-    "CommandCodeReaderTests.rewindAndReplayProductionChain"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "commandcode",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "commandcode:s:a1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "alpha",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "commandcode:s:a2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "beta",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "commandcode:s:a3",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "alpha",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "commandcode:s:a1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "alpha",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "commandcode:s:a2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "beta",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "commandcode:s:a3",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "alpha",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "commandcode",
+    "files" : {
+      ".commandcode/projects/slug/replay.jsonl" : {
+        "text" : "{\"id\":\"s\",\"type\":\"session\"}\n{\"id\":\"model\",\"model\":\"openai/alpha\",\"type\":\"model_change\"}\n{\"id\":\"u1\",\"message\":{\"role\":\"user\"},\"parentId\":\"model\",\"type\":\"message\"}\n{\"id\":\"a1\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":100}}\n{\"id\":\"beta\",\"model\":\"openai/beta\",\"parentId\":\"a1\",\"type\":\"model_change\"}\n{\"id\":\"a2\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"beta\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":5}}\n{\"id\":\"a3\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":10}}\n"
+      },
+      ".commandcode/projects/slug/session.jsonl" : {
+        "text" : "{\"id\":\"s\",\"type\":\"session\"}\n{\"id\":\"model\",\"model\":\"openai/alpha\",\"type\":\"model_change\"}\n{\"id\":\"u1\",\"message\":{\"role\":\"user\"},\"parentId\":\"model\",\"type\":\"message\"}\n{\"id\":\"a1\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":100}}\n{\"id\":\"beta\",\"model\":\"openai/beta\",\"parentId\":\"a1\",\"type\":\"model_change\"}\n{\"id\":\"a2\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"beta\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":5}}\n{\"id\":\"a3\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":10}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
       ".commandcode/projects",
       ".commandcode/config.json"
-    ],
-    "files": {
-      ".commandcode/projects/slug/session.jsonl": {
-        "text": "{\"id\":\"s\",\"type\":\"session\"}\n{\"id\":\"model\",\"model\":\"openai/alpha\",\"type\":\"model_change\"}\n{\"id\":\"u1\",\"message\":{\"role\":\"user\"},\"parentId\":\"model\",\"type\":\"message\"}\n{\"id\":\"a1\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":100}}\n{\"id\":\"beta\",\"model\":\"openai/beta\",\"parentId\":\"a1\",\"type\":\"model_change\"}\n{\"id\":\"a2\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"beta\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":5}}\n{\"id\":\"a3\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":10}}\n"
-      },
-      ".commandcode/projects/slug/replay.jsonl": {
-        "text": "{\"id\":\"s\",\"type\":\"session\"}\n{\"id\":\"model\",\"model\":\"openai/alpha\",\"type\":\"model_change\"}\n{\"id\":\"u1\",\"message\":{\"role\":\"user\"},\"parentId\":\"model\",\"type\":\"message\"}\n{\"id\":\"a1\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":100}}\n{\"id\":\"beta\",\"model\":\"openai/beta\",\"parentId\":\"a1\",\"type\":\"model_change\"}\n{\"id\":\"a2\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"beta\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":5}}\n{\"id\":\"a3\",\"message\":{\"role\":\"assistant\"},\"parentId\":\"u1\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"type\":\"message\",\"usage\":{\"inputTokens\":10}}\n"
-      }
-    }
-  }
+    ]
+  },
+  "swiftTests" : [
+    "CommandCodeReaderTests.rewindAndReplayProductionChain"
+  ]
 }

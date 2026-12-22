@@ -10,7 +10,7 @@ use std::{
 pub const READER: Reader = Reader {
     clients: &["commandcode"],
     inputs: Some(inputs),
-    read: read,
+    read,
 };
 
 fn inputs(env: &Env, _client: &str, _vars: &Environment) -> Vec<PathBuf> {
@@ -22,29 +22,19 @@ fn inputs(env: &Env, _client: &str, _vars: &Environment) -> Vec<PathBuf> {
 
 fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
     let config_model = config_model(env.files.as_ref(), roots);
-    let mut files = files(
-        env.files.as_ref(),
-        roots,
-        &["jsonl"],
-        &[],
-        &[],
-    )
-    .into_iter()
-    .filter(|path| {
-        !path
-            .file_name()
-            .and_then(|s| s.to_str())
-            .is_some_and(|name| name.ends_with(".checkpoints.jsonl"))
-    })
-    .collect::<Vec<_>>();
+    let mut files = files(env.files.as_ref(), roots, &["jsonl"], &[], &[])
+        .into_iter()
+        .filter(|path| {
+            !path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .is_some_and(|name| name.ends_with(".checkpoints.jsonl"))
+        })
+        .collect::<Vec<_>>();
     files.sort_by(|a, b| a.to_string_lossy().cmp(&b.to_string_lossy()));
     let mut records = Vec::new();
     for file in files {
-        records.extend(parse(
-            env.files.as_ref(),
-            &file,
-            config_model.as_deref(),
-        ));
+        records.extend(parse(env.files.as_ref(), &file, config_model.as_deref()));
     }
     Read::from(records)
 }
@@ -104,8 +94,7 @@ fn parse(fs: &dyn Files, file: &Path, config_model: Option<&str>) -> Vec<AgentUs
         } else {
             None
         };
-        let model = field(&row, "model")
-            .and_then(|raw| model_id(&raw).map(str::to_owned));
+        let model = field(&row, "model").and_then(|raw| model_id(&raw).map(str::to_owned));
         entries.push(Entry {
             index,
             id: field(&row, "id"),
