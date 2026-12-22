@@ -1,0 +1,83 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+      {
+        "discardedForAccountMismatch" : false,
+        "route" : "extension",
+        "state" : {
+          "case" : "live"
+        }
+      }
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : null,
+    "hasBalance" : false,
+    "isCached" : false,
+    "metrics" : [
+
+    ],
+    "observedAt" : "2026-12-20T08:00:00.000Z",
+    "origin" : "extension",
+    "plan" : null,
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "live"
+    },
+    "unitBalance" : null,
+    "windows" : [
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.a",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "First",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : null,
+        "scope" : null,
+        "usedFraction" : 0.10000000000000001,
+        "windowSeconds" : 0
+      }
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "id" : "a",
+            "label" : "First",
+            "usedPercent" : 10
+          },
+          {
+            "id" : "a",
+            "label" : "Second",
+            "usedPercent" : 20
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.duplicateLimitIDs"
+  ]
+}

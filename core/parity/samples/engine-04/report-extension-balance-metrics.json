@@ -1,0 +1,84 @@
+{
+  "expected" : {
+    "accounts" : [
+      {
+        "ageSeconds" : 0,
+        "creditBalance" : "$2.00",
+        "id" : "extension#sample",
+        "label" : "Extension",
+        "metrics" : [
+          {
+            "history" : [
+              {
+                "t" : "2027-01-15T06:00:00Z",
+                "v" : 410
+              },
+              {
+                "t" : "2027-01-15T08:00:00Z",
+                "v" : 320.25
+              }
+            ],
+            "id" : "ttft",
+            "label" : "TTFT",
+            "unit" : "ms",
+            "value" : 320.25
+          },
+          {
+            "id" : "1",
+            "label" : "Output rate",
+            "value" : 87.400000000000006
+          }
+        ],
+        "name" : "Extension",
+        "observedAt" : "2026-12-20T08:00:00Z",
+        "provider" : "extension",
+        "settingsURL" : "pulse://account/extension%23sample",
+        "source" : "extension",
+        "windows" : [
+
+        ]
+      }
+    ],
+    "generatedAt" : "2026-12-20T08:00:00Z"
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "report",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "balance" : {
+          "amount" : 2,
+          "currency" : "USD"
+        },
+        "metrics" : [
+          {
+            "history" : [
+              {
+                "t" : "2027-01-15T06:00:00Z",
+                "v" : 410
+              },
+              {
+                "t" : "2027-01-15T08:00:00Z",
+                "v" : 320.25
+              }
+            ],
+            "id" : "ttft",
+            "label" : "TTFT",
+            "unit" : "ms",
+            "value" : 320.25
+          },
+          {
+            "id" : "1",
+            "label" : "Output rate",
+            "value" : 87.400000000000006
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "UsageReportTests.extensionMetrics"
+  ]
+}

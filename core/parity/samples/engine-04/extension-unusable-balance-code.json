@@ -1,0 +1,51 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : null,
+    "hasBalance" : false,
+    "isCached" : false,
+    "metrics" : [
+
+    ],
+    "observedAt" : null,
+    "origin" : null,
+    "plan" : null,
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "unavailable",
+      "reason" : "noLimitsReported"
+    },
+    "unitBalance" : null,
+    "windows" : [
+
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "balance" : {
+          "amount" : 5,
+          "currency" : "U1D"
+        },
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.unusableBalance"
+  ]
+}

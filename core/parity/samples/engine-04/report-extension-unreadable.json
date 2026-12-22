@@ -1,0 +1,28 @@
+{
+  "expected" : {
+    "accounts" : [
+      {
+        "id" : "extension#sample",
+        "label" : "Extension",
+        "name" : "Extension",
+        "provider" : "extension",
+        "settingsURL" : "pulse://account/extension%23sample",
+        "windows" : [
+
+        ]
+      }
+    ],
+    "generatedAt" : "2026-12-20T08:00:00Z"
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "report",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "text" : "not json"
+    }
+  },
+  "swiftTests" : [
+    "UsageReportTests.railOrderAndGaps"
+  ]
+}

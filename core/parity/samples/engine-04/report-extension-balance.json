@@ -1,0 +1,38 @@
+{
+  "expected" : {
+    "accounts" : [
+      {
+        "ageSeconds" : 0,
+        "creditBalance" : "-¥2.00",
+        "id" : "extension#sample",
+        "label" : "Extension",
+        "name" : "Extension",
+        "observedAt" : "2026-12-20T08:00:00Z",
+        "provider" : "extension",
+        "settingsURL" : "pulse://account/extension%23sample",
+        "source" : "extension",
+        "windows" : [
+
+        ]
+      }
+    ],
+    "generatedAt" : "2026-12-20T08:00:00Z"
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "report",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "balance" : {
+          "amount" : -2,
+          "currency" : "CNY"
+        },
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "UsageReportTests.extensionAccount"
+  ]
+}

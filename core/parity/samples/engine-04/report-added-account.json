@@ -1,0 +1,28 @@
+{
+  "expected" : {
+    "accounts" : [
+      {
+        "id" : "claudeCode#work",
+        "label" : "Work",
+        "name" : "Claude Code",
+        "provider" : "claudeCode",
+        "settingsURL" : "pulse://account/claudeCode%23work",
+        "windows" : [
+
+        ]
+      }
+    ],
+    "generatedAt" : "2026-12-20T08:00:00Z"
+  },
+  "input" : {
+    "account" : "claudeCode#work",
+    "kind" : "report",
+    "labels" : {
+      "claudeCode#work" : "Work"
+    },
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "UsageReportTests.addedAccountsCarryTheirLabel"
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+      {
+        "discardedForAccountMismatch" : false,
+        "route" : "extension",
+        "state" : {
+          "case" : "live"
+        }
+      }
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : {
+      "amount" : 16.329999999999998,
+      "currency" : "USD"
+    },
+    "hasBalance" : true,
+    "isCached" : false,
+    "metrics" : [
+
+    ],
+    "observedAt" : "2026-12-20T08:00:00.000Z",
+    "origin" : "extension",
+    "plan" : null,
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "live"
+    },
+    "unitBalance" : null,
+    "windows" : [
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.month",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "Monthly requests",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : null,
+        "scope" : null,
+        "usedFraction" : 0.42499999999999999,
+        "windowSeconds" : 0
+      },
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.2",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "Tokens",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : null,
+        "scope" : null,
+        "usedFraction" : 0.25,
+        "windowSeconds" : 0
+      },
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.6",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "Still kept",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : null,
+        "scope" : null,
+        "usedFraction" : 0.59999999999999998,
+        "windowSeconds" : 0
+      }
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "balance" : {
+          "amount" : 16.329999999999998,
+          "currency" : "USD"
+        },
+        "limits" : [
+          {
+            "id" : "month",
+            "label" : "Monthly requests",
+            "usedPercent" : 42.5
+          },
+          {
+            "label" : "Text percent",
+            "usedPercent" : "42"
+          },
+          {
+            "label" : "Tokens",
+            "limit" : 120,
+            "used" : 30
+          },
+          "not an object",
+          {
+            "usedPercent" : 10
+          },
+          {
+            "label" : 5,
+            "usedPercent" : 10
+          },
+          {
+            "label" : "Still kept",
+            "usedPercent" : 60
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.unusableLimits"
+  ]
+}
