@@ -41,6 +41,15 @@ fn usage(a: &Value, b: &Value, path: &str) -> Check<()> {
 async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
     let p = registry::lookup(s.provider).ok_or("unregistered provider")?;
     let mut input = s.input;
+    if let Some(agents) = input.settings.get_mut("userAgents") {
+        if *agents != serde_json::json!([])
+            && (s.provider != ProviderId::WorkBuddy
+                || *agents != serde_json::json!(["<<AGENT1>>", "<<AGENT2>>"]))
+        {
+            return Err("userAgents".into());
+        }
+        expand_json(agents);
+    }
     if let Some(v) = input.settings.get_mut("console") {
         let raw = v.as_str().ok_or("console")?;
         if !valid_cookie(raw) && !matches!(raw, "<<COOKIE>>" | "<<TOKEN>>") {
@@ -98,7 +107,12 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
                 .collect::<Check<_>>()?,
         ));
         env.http = http.clone();
-        let credential = input.credential()?;
+        // The Swift exporter constructs a new RPC client for each reading.
+        // Keep the shared process tape, clock, and observable memo across steps.
+        if matches!(s.provider, ProviderId::Codex | ProviderId::Kiro) {
+            env.runtime = Arc::default();
+        }
+        let credential = input.credential(s.provider)?;
         if s.provider == ProviderId::JetBrainsAI {
             // Swift's exporter creates a fresh synthetic login at each step.
             // Never manufacture refresh or identity tokens in the provider.
