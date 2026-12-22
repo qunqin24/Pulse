@@ -1,0 +1,75 @@
+{
+  "description" : "auth.json 里的空密钥视为没有",
+  "input" : {
+    "account" : "openCodeGo",
+    "credential" : null,
+    "files" : {
+      "/home/user/.local/share/opencode/auth.json" : {
+        "text" : "{\"opencode-go\":{\"key\":\"\"}}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-01T12:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "apiKey"
+  },
+  "provider" : "openCodeGo",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

@@ -1,0 +1,376 @@
+{
+  "description" : "多个工作区都没有 Go 权限时用第一个但不记住",
+  "input" : {
+    "account" : "openCodeGo",
+    "credential" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-01T12:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "browserSession"
+  },
+  "provider" : "openCodeGo",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          "response" : {
+            "body" : {
+              "json" : [
+                {
+                  "id" : "wrk_A",
+                  "name" : "Mine"
+                },
+                {
+                  "id" : "wrk_B",
+                  "name" : null
+                }
+              ]
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "product" : null
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_B"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "product" : null
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "product" : null
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_B"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noPlan"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          "response" : {
+            "body" : {
+              "json" : [
+                {
+                  "id" : "wrk_A",
+                  "name" : "Mine"
+                },
+                {
+                  "id" : "wrk_B",
+                  "name" : null
+                }
+              ]
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "product" : null
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_B"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "product" : null
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "product" : null
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_B"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noPlan"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "OpenCodeConsoleTests.noPlanIsNoWindows"
+  ]
+}

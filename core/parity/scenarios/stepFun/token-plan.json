@@ -1,0 +1,199 @@
+{
+  "description" : "Token Plan 的月套餐画成一个积分环并读取套餐名",
+  "input" : {
+    "account" : "stepFun",
+    "credential" : "Oasis-Token=<<COOKIE>>; Oasis-Webid=<<USER>>; _ga=<<TOKEN>>; INGRESSCOOKIE=<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-24T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "china",
+    "source" : "automatic"
+  },
+  "provider" : "stepFun",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>; Oasis-Webid=<<USER>>; INGRESSCOOKIE=<<KEY>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "oasis-webid" : "test-user-0001",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "stepfun-token-plan.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>; Oasis-Webid=<<USER>>; INGRESSCOOKIE=<<KEY>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "oasis-webid" : "test-user-0001",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/GetStepPlanStatus"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "stepfun-plan-status.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>; Oasis-Webid=<<USER>>; INGRESSCOOKIE=<<KEY>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "oasis-webid" : "<<USER>>",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>; Oasis-Webid=<<USER>>; INGRESSCOOKIE=<<KEY>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "oasis-webid" : "<<USER>>",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/GetStepPlanStatus"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "stepFun",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-24T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Plus",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "d1641955bb9c7e0d85e700042c4b5bdf084e02a3626ccf73807a7b2a53228c84",
+            "organization" : "platform.stepfun.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "stepfun.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : {
+                "amount" : 1599913834,
+                "at" : "2026-10-05T08:00:56.000Z",
+                "coversRemainder" : null,
+                "lots" : null,
+                "totalAmount" : null
+              },
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 5.3853749999999999e-05,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "StepFunParsingTests.tokenPlan",
+    "StepFunParsingTests.planName",
+    "StepFunParsingTests.normalizeKeepsTheSession",
+    "StepFunParsingTests.webIDFollowsTheToken"
+  ]
+}

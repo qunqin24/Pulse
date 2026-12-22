@@ -1,0 +1,122 @@
+{
+  "description" : "200 里的普通拒绝是不可读回答",
+  "input" : {
+    "account" : "stepFun",
+    "credential" : "Oasis-Token=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-24T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "china",
+    "source" : "automatic"
+  },
+  "provider" : "stepFun",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"status\":0,\"desc\":\"busy\"}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "stepFun",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "cdac0d69a526a8aafe16c399644f1c8bd3650ee4c9ada221676d217eb255f5f0",
+            "organization" : "platform.stepfun.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "StepFunParsingTests.refusalInsideSuccess"
+  ]
+}

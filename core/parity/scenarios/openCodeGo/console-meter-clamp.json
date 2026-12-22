@@ -1,0 +1,188 @@
+{
+  "description" : "控制台比例裁剪到零一且用完由数字判断",
+  "input" : {
+    "account" : "openCodeGo",
+    "credential" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-01T12:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "browserSession"
+  },
+  "provider" : "openCodeGo",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          "response" : {
+            "body" : {
+              "json" : [
+                {
+                  "id" : "wrk_A",
+                  "name" : "Mine"
+                }
+              ]
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "access" : {
+                  "meters" : {
+                    "fiveHour" : {
+                      "limitMicroCents" : "100",
+                      "usedMicroCents" : "150"
+                    },
+                    "month" : {
+                      "limitMicroCents" : "0",
+                      "usedMicroCents" : "0"
+                    },
+                    "week" : {
+                      "limitMicroCents" : "100",
+                      "usedMicroCents" : "-1"
+                    }
+                  }
+                },
+                "product" : "go"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "openCodeGo.workspace.e12347293cd65f4f22d59d58259db45fcc8ca23a4a83dcf47cb3a8363571f7c9" : "wrk_A"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-10-01T12:00:00.000Z",
+          "origin" : "webSession",
+          "plan" : "Go",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "rolling",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

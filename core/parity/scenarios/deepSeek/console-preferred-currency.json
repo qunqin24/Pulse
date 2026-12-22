@@ -1,0 +1,120 @@
+{
+  "description" : "控制台余额遵循设置的币种",
+  "input" : {
+    "account" : "deepSeek",
+    "credential" : "<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-03T07:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+      "currency" : "USD"
+    },
+    "site" : null,
+    "source" : "browserSession"
+  },
+  "provider" : "deepSeek",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://platform.deepseek.com/api/v0/users/get_user_summary"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 0,
+                "data" : {
+                  "biz_code" : 0,
+                  "biz_data" : {
+                    "bonus_wallets" : [
+                      {
+                        "balance" : "1.00",
+                        "currency" : "USD"
+                      }
+                    ],
+                    "normal_wallets" : [
+                      {
+                        "balance" : "2.00",
+                        "currency" : "USD"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://platform.deepseek.com/api/v0/users/get_user_summary"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "deepSeek",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 3,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-10-03T07:00:00.000Z",
+          "origin" : "webSession",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
