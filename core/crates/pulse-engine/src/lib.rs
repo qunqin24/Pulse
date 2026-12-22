@@ -27,6 +27,7 @@ pub mod response_log;
 pub mod tokens;
 pub mod usage_alerts;
 pub mod usage_cache;
+pub mod usage_ledger;
 pub mod usage_store;
 pub mod usage_store_pacing;
 pub mod window_primer;

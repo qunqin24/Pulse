@@ -1,0 +1,75 @@
+{
+  "expected" : {
+    "base64" : "UExEQwEGAAAAJQAAAC9ob21lL3VzZXIvLmNsYXVkZS9wcm9qZWN0cy9wL3MuanNvbmwMAAAARml4IHRoZSByaW5nEQAAAC9Vc2Vycy9tZS9wcm9qZWN0EAAAADIwMjYtMTAtMTQgMTY6MTUMAAAAc2FtcGxlLW1vZGVsEAAAADEyMDA6MzAwOjgwOjE1ODABAAAAAAAAABXNWwcAAAAAtOYHoGQ72kHPAQAAAAIAAAABAAAAAwAAAAEAAAAEAAAABQAAAAAAAAAGAAAAAAAAAAcAAAAAAAAACAAAAAAAAAACAAAAAAAAAAEAAAAAAAAAAAAAAAEAAAAFAAAA",
+    "json" : {
+      "files" : {
+        "/home/user/.claude/projects/p/s.jsonl" : {
+          "checkedCounts" : true,
+          "cwd" : "/Users/me/project",
+          "days" : {
+            "2026-10-14 16:15" : {
+              "sample-model" : {
+                "cacheRead" : 7,
+                "cacheWrite" : 6,
+                "cacheWrite1h" : 2,
+                "input" : 5,
+                "output" : 8,
+                "repliesWithoutCacheFields" : 1
+              }
+            }
+          },
+          "isReview" : true,
+          "runningTotals" : [
+            "1200:300:80:1580"
+          ],
+          "stamp" : {
+            "modified" : 1760400000.123456,
+            "size" : 123456789
+          },
+          "title" : "Fix the ring"
+        }
+      }
+    },
+    "valid" : true
+  },
+  "input" : {
+    "disk" : {
+      "json" : {
+        "files" : {
+          "/home/user/.claude/projects/p/s.jsonl" : {
+            "checkedCounts" : true,
+            "cwd" : "/Users/me/project",
+            "days" : {
+              "2026-10-14 16:15" : {
+                "sample-model" : {
+                  "cacheRead" : 7,
+                  "cacheWrite" : 6,
+                  "cacheWrite1h" : 2,
+                  "input" : 5,
+                  "output" : 8,
+                  "repliesWithoutCacheFields" : 1
+                }
+              }
+            },
+            "isReview" : true,
+            "runningTotals" : [
+              "1200:300:80:1580"
+            ],
+            "stamp" : {
+              "modified" : 1760400000.123456,
+              "size" : 123456789
+            },
+            "title" : "Fix the ring"
+          }
+        }
+      }
+    },
+    "exportBinary" : true,
+    "kind" : "ledger",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "TranscriptCacheCodecTests.roundTrip",
+    "TranscriptCacheCodecTests.partialRoundTrip"
+  ]
+}
