@@ -110,6 +110,7 @@ final class UsageStore {
     /// abandoned pass put 5% back. Every write checks this first.
     private var generation = 0
     private var currentPass = 0
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
     /// Slots whose credential or site changed after this pass captured its fetches.
     private var invalidatedAccounts = Set<AccountKey>()
     /// When hovering last forced a refresh, and how long before it may again.
@@ -402,6 +403,7 @@ final class UsageStore {
             usesRustCore = settings.usesRustCore
             // Disown the old batch before touching the credential cache.
             // A late completion cannot bank data or post a second alert.
+            refreshTask?.cancel()
             generation += 1
             currentPass = generation
             isRefreshing = false
@@ -580,7 +582,7 @@ final class UsageStore {
         let extensionAccounts = accounts.filter { settings.pulseExtension(for: $0) != nil }
         let extensions = extensionAccounts.map { fetch(for: $0, liveKey: false) }
 
-        Task {
+        refreshTask = Task {
             let rawPrimaries = await Self.fetchTogether(primaries)
 
             // **The disowning is checked before anything is written.**
@@ -781,7 +783,7 @@ final class UsageStore {
         let startedAt = ContinuousClock.now
         let fetch = fetch(for: account, liveKey: true)
 
-        Task {
+        refreshTask = Task {
             let raw = await fetch()
 
             guard pass == self.currentPass else { return }
@@ -956,7 +958,11 @@ final class UsageStore {
         // The replies belong to the diagnostics, not to the table every view
         // of the panel reads.
         guard let account = AccountKey(id: id), accepts(account) else { return }
+        if let identity = raw.pendingClaudeIdentity {
+            ClaudeAccountIdentity.remember(identity, for: account)
+        }
         var fetched = fetched
+        fetched.pendingClaudeIdentity = nil
         fetched.responses = []
         usage[id] = fetched
         diagnostics[id] = ConnectionDiagnostic(

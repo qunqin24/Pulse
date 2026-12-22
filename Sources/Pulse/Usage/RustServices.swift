@@ -5,7 +5,8 @@ import os
 
 extension LiveUsageServices {
     @MainActor
-    func rustFetch(for account: AccountKey, key: String?, readOnly: Bool = false) -> UsageFetch {
+    func rustFetch(for account: AccountKey, key: String?, readOnly: Bool = false,
+                   editorLogin: @escaping @Sendable () -> CursorAppLogin.Load = CursorAppLogin.load) -> UsageFetch {
         let provider = account.provider
         let source = settings.source(for: account)
         let browser = settings.sessionBrowser(for: account)
@@ -38,6 +39,7 @@ extension LiveUsageServices {
         return {
             var prepared = input
             var credential = key
+            var usesEditorLogin = false
             if !account.isPrimary && !provider.addsAccountsByAddress {
                 guard var login = AccountCredentialStore.credentials(for: account) else {
                     return .unavailable(account, reason: .signedOut)
@@ -70,6 +72,10 @@ extension LiveUsageServices {
                             result.attempts = desktop.attempts + result.attempts
                             return result
                         }
+                        // A missing or old binary never ran /usage. As in
+                        // Swift's automatic mode, keep only the desktop attempt.
+                        if result.state == .unavailable(.antigravityCLIMissing) ||
+                            result.state == .unavailable(.antigravityCLIOutdated) { return desktop }
                         var failure = desktop
                         failure.attempts += result.attempts
                         return failure
@@ -89,9 +95,12 @@ extension LiveUsageServices {
                         }
                     }
                     if credential == nil {
-                        switch CursorAppLogin.load() {
-                        case .token(let token): credential = token
-                        case .absent: return .unavailable(account, reason: .notSignedIn)
+                        switch editorLogin() {
+                        case .token(let token):
+                            credential = token
+                            usesEditorLogin = true
+                        case .absent:
+                            return .unavailable(account, reason: provider == .cursor ? .cursorSignInRequired : .notSignedIn)
                         case .keychainRefused: return .unavailable(account, reason: .cursorKeyRefused)
                         case .unreadable: return .unavailable(account, reason: .cursorLoginExpired)
                         }
@@ -119,6 +128,9 @@ extension LiveUsageServices {
                 }
                 return held
             }
+            if usesEditorLogin, provider == .grokBot, reading.state == .unavailable(.signedOut) {
+                return .unavailable(account, reason: GrokBotUsageService.refusedReason(usesStoredLogin: false))
+            }
             if account.isPrimary, provider == .claudeCode, source == .automatic,
                let first = reading.attempts.first, first.route == .endpoint,
                first.state == .unavailable(.claudeSignInRequired) || first.state == .unavailable(.claudeLoginExpired) {
@@ -130,11 +142,18 @@ extension LiveUsageServices {
 
     nonisolated private static func rustDesktop(_ provider: Provider, readOnly: Bool) async -> ProviderUsage {
         let (observed, body) = await DesktopProbe.read(provider, readOnly: readOnly)
-        guard let body else { return observed }
+        guard let body else {
+            if readOnly, observed.reportsSomething { return .unavailable(provider, reason: .unreadableReply) }
+            return observed
+        }
         let parsed = RustBridge.core.desktop(provider: provider.rawValue, body: body, plan: observed.plan)
-        return RustReading.decode(parsed, for: observed.account)?.recording(
+        let result = RustReading.decode(parsed, for: observed.account)?.recording(
             provider == .antigravity ? .languageServer : .desktopSession
         ) ?? .unavailable(provider, reason: .unreadableReply)
+        // A comparison must expose parser failures, never compare Swift
+        // against a Swift fallback. Normal refreshes keep the usable reply.
+        if !readOnly, observed.reportsSomething, !result.reportsSomething { return observed }
+        return result
     }
 
     nonisolated private static func claudeFallback(_ reading: ProviderUsage, readOnly: Bool) async -> ProviderUsage {

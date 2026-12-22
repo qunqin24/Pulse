@@ -418,13 +418,13 @@ fn sync_workspace_memo(ctx: &FetchContext<'_>) {
         ctx.settings.get("console").and_then(Value::as_str)
     };
     let mut state = cache.0.lock().unwrap_or_else(|error| error.into_inner());
-    let desired = match (state.workspace.as_ref(), effective_cookie) {
-        (Some(workspace), Some(cookie)) => Some((
-            format!("openCodeGo.workspace.{}", profile_http::fingerprint(cookie)),
-            workspace.clone(),
-        )),
-        _ => None,
-    };
+    // A failed lookup leaves the previous session's cache intact. Publish
+    // it only for that session, just like cached_for() above.
+    let desired = effective_cookie
+        .map(profile_http::fingerprint)
+        .filter(|hash| state.cookie_hash.as_ref() == Some(hash))
+        .zip(state.workspace.clone())
+        .map(|(hash, workspace)| (format!("openCodeGo.workspace.{hash}"), workspace));
     if let Some(previous) = state.memo_key.as_deref() {
         if desired.as_ref().map(|(key, _)| key.as_str()) != Some(previous) {
             ctx.env.memo.set(previous, None);
@@ -967,7 +967,8 @@ mod tests {
             }
         );
         assert_eq!(http.requests().len(), 1);
-        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_A"));
+        assert_eq!(env.memo.get(&key_b), None);
+        assert_cached_only_for_a(&env);
         assert_eq!(env.memo.get(&key_a), None);
 
         let (usage, http) = fetch_cookie(&mut env, Some("cookie-B"), vec![status_only(401)]).await;
@@ -978,7 +979,8 @@ mod tests {
             }
         );
         assert_eq!(http.requests().len(), 1);
-        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_A"));
+        assert_eq!(env.memo.get(&key_b), None);
+        assert_cached_only_for_a(&env);
 
         let (usage, http) = fetch_cookie(&mut env, Some("cookie-A"), vec![live_status()]).await;
         assert_eq!(usage.state, State::Live);
@@ -996,6 +998,13 @@ mod tests {
         assert_eq!(http.requests().len(), 2);
         assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_B"));
         assert_eq!(env.memo.get(&key_a), None);
+    }
+
+    fn assert_cached_only_for_a(env: &pulse_platform::Env) {
+        let cache = env.runtime.shared::<ConsoleWorkspaceCache>();
+        let cached = |cookie| cache.cached_for(&profile_http::fingerprint(cookie));
+        assert_eq!(cached("cookie-A").as_deref(), Some("wrk_A"));
+        assert_eq!(cached("cookie-B"), None);
     }
 
     #[tokio::test]
@@ -1028,7 +1037,8 @@ mod tests {
             }
         );
         assert_eq!(http.requests().len(), 4);
-        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_A"));
+        assert_eq!(env.memo.get(&key_b), None);
+        assert_cached_only_for_a(&env);
         assert_eq!(env.memo.get(&key_a), None);
 
         let (usage, http) = fetch_cookie(&mut env, Some("cookie-B"), replies()).await;

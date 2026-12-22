@@ -83,6 +83,8 @@ actor UsageCache {
     /// anything, otherwise whatever was last banked — and, when both have
     /// something, whichever was actually taken later.
     func reconciled(_ result: ProviderUsage, rust: Bool = RustMode.enabled) -> ProviderUsage {
+        // A switch may cancel a pass while it waits to enter this actor.
+        guard !Task.isCancelled else { return result }
         if rust, let bytes = RustReading.encode(result),
            var reading = rustReading(result.account, input: bytes) {
             if !reading.isCached { reading.responses = result.responses }
@@ -96,7 +98,7 @@ actor UsageCache {
         // cached JSON export. A failed or unreadable request still uses the
         // ordinary fallback.
         if case .unavailable(let reason) = fetched.state, Self.confirmsNoPlan(reason) {
-            discard(for: fetched.account)
+            if !Task.isCancelled { discard(for: fetched.account) }
             return fetched
         }
         let now = ProviderInputs.current.now()
@@ -267,7 +269,7 @@ actor UsageCache {
             scope: usage.sourceScope
         )
         // Push and app-cache routes can return the very same observation.
-        guard all[usage.account.id] != next || retryWrite else { return }
+        guard !Task.isCancelled, all[usage.account.id] != next || retryWrite else { return }
         all[usage.account.id] = next
         readings = all
         write(all)
@@ -293,7 +295,7 @@ actor UsageCache {
                                        now: ProviderInputs.current.now().timeIntervalSince1970),
               let result = RustReading.decode(change.result, for: account),
               let rows = try? JSONDecoder().decode([String: Stored].self, from: change.stored) else { return nil }
-        if input != nil, rows != one || retryWrite {
+        if input != nil, !Task.isCancelled, rows != one || retryWrite {
             all[account.id] = rows[account.id]
             readings = all
             write(all)

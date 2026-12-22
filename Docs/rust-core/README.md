@@ -1,6 +1,6 @@
 # Rust 核心迁移规划
 
-状态（2026-12-22）：**第 2 步的 24 个包已在本地合并，85 个服务商通过离线对拍。** 第 3 步的集中检查见[集成审查](integration.md)。Mac 版的构建和验证见 [Mac 接入](mac.md)，默认使用 Swift。
+状态（2026-12-22）：**24 个包已在本地合并，85 个服务商通过离线对拍。** Mac 版已接入 UniFFI，默认使用 Swift，可在通用设置中切换。构建和核对命令见 [Mac 接入](mac.md)，已启用的 4 个主账号的核对范围和限制见[集成审查](integration.md#真机验证进度)。
 
 | 文档 | 内容 |
 |---|---|
@@ -166,12 +166,12 @@ pub trait UsageProvider: Send + Sync {
 - `pulse_platform::replay::offline(home, now)` 生成完全离线的 `Env`。用 `MemoryFiles` 放其他工具的合成文件，`storage` 存 Pulse 自己的数据，`secrets` 和 `notifier` 分别注入凭据存储和通知替身。离线环境默认没有进程或 HTTP 回答，按需换成脚本。禁止绕过这些接口。
 - Pulse 自己管理的登录通过 `env.secrets.login(&account)` 区分不存在、无法读取和已登录。平台负责为旧记录补上与 Swift 一致的登录标识。续期沿用原登录标识，`renew` 在同一个锁内检查当前登录、账号和到期时间后才写入，避免恢复已退出的登录。JetBrains AI 对拍在每一步用 `MemoryStore` 注入与 Swift 导出器一致的合成登录。Cursor 编辑器登录由平台提供，核心只处理传入的令牌。
 - `env.runtime.shared::<T>()` 在同一个环境中持有进程会话、并发控制和登录代次等运行状态。每个服务商使用独立类型，按账号隔离。不要在其中持有 `Env` 本身或保存原始凭据。可对拍的业务值仍写入 `memo`，每个场景有独立的环境。`Processes::may_prompt` 标识可能触发系统授权弹窗的进程实现。`Clock::start_of_day` 将本地日期转换为当日开始的时间，离线默认使用 UTC。
-- 读大日志时可用 `Files::length`、`identity` 与 `read_range` 检查大小、替换和追加。`Storage::metadata` 可返回 Pulse 文件的大小和修改时间。`ProviderUsage.cached_balance_text` 只保留旧缓存已有的文本，供缓存写回和 JSON 输出使用，不加入服务商对拍结果。
-- `pulse_engine` 导出 `Money`、`DisplayCurrency`、`ExchangeRates`、`ExchangeRateKeeper`、`ModelPrices`、`CustomModelPrices`、`PriceTable`、`ModelPriceLookup`、`TokenTally`、`TokenCost` 和 `AgentUsageRecord`。`swift_date` 处理 Foundation 默认的 2001 年时间原点。价格表、汇率通过注入的 `Http` 和 `Storage` 读写；对拍只用回放。`pulse-ffi` 只定义持有环境与价格表的 `Core`，没有改动应用入口。
+- 读大日志时可用 `Files::length`、`identity` 与 `read_range` 检查大小、替换和追加。`Storage::metadata` 可返回 Pulse 文件的大小和修改时间。`ProviderUsage.cached_balance_text` 保留余额文字，供缓存写回和 JSON 输出使用。Codex 的 `codex_credits` 在进程内另传未舍入的数值，由 Mac 版按界面语言格式化，不改变缓存文件。两个字段都不加入离线服务商对拍结果，真机核对会比较余额。
+- `pulse_engine` 导出 `Money`、`DisplayCurrency`、`ExchangeRates`、`ExchangeRateKeeper`、`ModelPrices`、`CustomModelPrices`、`PriceTable`、`ModelPriceLookup`、`TokenTally`、`TokenCost` 和 `AgentUsageRecord`。`swift_date` 处理 Foundation 默认的 2001 年时间原点。价格表、汇率通过注入的 `Http` 和 `Storage` 读写；对拍只用回放。`pulse-ffi` 通过 UniFFI 提供 `MacCore` 和 `MacHost`，详见 [Mac 接入](mac.md)。
 - `pulse_spend::{inputs, read}` 负责分派。每个主读取器文件定义 `pub const READER: crate::Reader`，在 `src/readers/mod.rs` 的 `readers!` 中加一行 `模块名,`；纯辅助文件在宏外加 `pub mod 模块名;`。`clients` 填 Swift 标识，两个 Cline 读取器都注册 `cline`，VS Code 排在 CLI 前；MiniMax 原生日志注册 `mcode-native`，捕获文件注册 `mcode`。`inputs` 对会话、结构化日志和捕获组填 `None`（公共 `paths` 已处理），其余填 `Some(fn(&Env, &str, &Environment) -> Vec<PathBuf>)`。`read` 为 `fn(&Env, &str, &[PathBuf]) -> Read`，返回记录和稳定的提示标记。`support` 提供文件遍历、内存 SQLite、JSONL、CSV、日期、计数、去重和编辑器用量合并。每个新读取器文件也单独运行 `rustfmt --edition 2024`，宏内声明的文件不会由 `cargo fmt` 自动发现。
 - 引擎和读取器的整段对拍见 [样例格式](parity.md#引擎和读取器的样例)。各包用各自工作目录的 `.build` 和 `core/target`，同机执行时 Swift 用 `swift test -j 2`，Rust 用 `CARGO_BUILD_JOBS=2`。只把对应包的场景或样例加入提交。
 - `pulse_spend::pi::{parse, usage}` 解析 Pi、Prime、MiniMax Code 共用的日志结构，`paths::cwd_values` 读取项目目录。`pulse_engine::compression::decode` 为账本、DSH 和 Zed 解压 zstd，结果的 `complete` 区分完整帧与截断帧。账本只接受完整帧。
-- `pulse_spend::read_for_ledger` 在合并 Devin 桌面端和 CLI 时抑制重复记录。`BudgetEstimator` 直接使用 `UsageLedger` 的时间段。`UsageStore` 通过 `UsageCache` 的存储恢复余额基准，重置账号时调用 `UsageServices::forget_observations`；Codex 卡片和提醒共用 `codex_account` 的重置额度，提醒通过 `observe_reset_credits` 接收结果。宿主还需实现回调、驱动调度并接入系统通知。
+- `pulse_spend::read_for_ledger` 在合并 Devin 桌面端和 CLI 时抑制重复记录。`BudgetEstimator` 直接使用 `UsageLedger` 的时间段。`UsageStore` 通过 `UsageCache` 的存储恢复余额基准，重置账号时调用 `UsageServices::forget_observations`；Codex 卡片和提醒共用 `codex_account` 的重置额度，提醒通过 `observe_reset_credits` 接收结果。Mac 版由 Swift 驱动调度并接入系统通知。
 
 ### 第 3 步：验证与切换
 
@@ -181,7 +181,7 @@ pub trait UsageProvider: Send + Sync {
 2. **审查。** 负责人按 [lead-brief.md](lead-brief.md#审查) 的清单逐包检查，把各包的“发现的问题”汇总交给用户。
 3. **真实凭据冒烟。** 用户本人在 Mac 上运行[独立验证脚本](smoke.md)，每类服务商抽查几个，本机进程类（Claude Code、Codex、Antigravity、Kiro）全部看一遍。
 4. **Mac 接入。** `pulse-ffi` 用 UniFFI 生成 Swift 绑定；一个总开关决定读取走 Swift 还是 Rust。`SecretStore` 的 macOS 实现必须能打开现有的 `keys.dat`（密钥由 `IOPlatformUUID` 派生），否则用户要重新填写全部密钥。在真机上打开 Rust 读取，与 Swift 的读数逐个对照，并检查缓存、账本和历史在切换后仍在。
-5. **发版。** 默认走 Rust。Swift 读取代码保留一个发版周期，有问题时关掉总开关退回；之后删除。
+5. **后续发版计划（未执行）。** 是否更换默认核心、发版及移除 Swift 读取代码均需另行确认。当前版本默认走 Swift。
 
 第 3 项的验证边界：按 [JSON 输出约定](../json-output.md)，`--json` 只能验证账号列表、读数和缓存年龄。即使输出正确，也可能完全来自 Swift 版留下的缓存。实时读取的结果由用户在本机核对。
 

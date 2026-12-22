@@ -81,9 +81,8 @@ struct CodexAccountUsageService: Sendable {
         if RustMode.enabled {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .secondsSince1970
-            guard let data = RustBridge.core.codexDetails(usage: usageData, limits: limitData ?? Data("{}".utf8))
-            else { return nil }
-            return try? decoder.decode(CodexAccountUsage.self, from: data)
+            if let data = RustBridge.core.codexDetails(usage: usageData, limits: limitData ?? Data("{}".utf8)),
+               let result = try? decoder.decode(CodexAccountUsage.self, from: data) { return result }
         }
         let limitsRoot = limitData
             .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]

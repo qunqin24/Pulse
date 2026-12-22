@@ -10,6 +10,14 @@ import SwiftUI
 @main
 enum PulseMain {
     static func main() {
+        if CommandLine.arguments.dropFirst().first == "--rust-compare" {
+            guard CommandLine.arguments.count == 3 else { exit(2) }
+            Task { @MainActor in
+                let passed = await ReadingComparison.run(CommandLine.arguments[2])
+                exit(passed ? 0 : 1)
+            }
+            dispatchMain()
+        }
         if CommandLine.arguments.dropFirst().first == "--rust-switch-check" {
             Task { @MainActor in
                 let passed = await CoreSwitchCheck.run()

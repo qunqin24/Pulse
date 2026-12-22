@@ -131,19 +131,24 @@ fn format_credit_number(value: f64) -> String {
     format!("{sign}{grouped}")
 }
 
+fn credit_number(node: &Map<String, Value>) -> Option<f64> {
+    let raw = node.get("balance");
+    swift_number(raw)
+        .or_else(|| {
+            swift_string(raw)
+                .and_then(|text| text.trim_matches(swift_whitespace).parse::<f64>().ok())
+        })
+        .filter(|v| v.is_finite())
+}
+
 fn credit_balance(node: Option<&Map<String, Value>>) -> Option<String> {
     let node = node?;
     if swift_bool(node.get("unlimited")) == Some(true) {
         return None;
     }
-    let raw = node.get("balance");
-    let parsed = swift_number(raw).or_else(|| {
-        swift_string(raw).and_then(|text| text.trim_matches(swift_whitespace).parse::<f64>().ok())
-    });
-    match parsed {
-        Some(value) if value.is_finite() => Some(format_credit_number(value)),
-        _ => swift_string(raw).map(str::to_owned),
-    }
+    credit_number(node)
+        .map(format_credit_number)
+        .or_else(|| swift_string(node.get("balance")).map(str::to_owned))
 }
 
 fn plan_name(raw: &str) -> String {
@@ -280,7 +285,8 @@ fn parse_http_usage(root: &Map<String, Value>, account: AccountKey, now: Instant
         }
     }
     let plan = swift_string(root.get("plan_type")).map(plan_name);
-    let balance = credit_balance(root.get("credits").and_then(Value::as_object));
+    let node = root.get("credits").and_then(Value::as_object);
+    let balance = credit_balance(node);
     let state = if windows.is_empty() {
         State::Unavailable {
             reason: Unavailability::NoLimitsReported,
@@ -292,6 +298,9 @@ fn parse_http_usage(root: &Map<String, Value>, account: AccountKey, now: Instant
     usage.windows = windows;
     usage.plan = plan;
     usage.has_balance = balance.is_some();
+    if usage.has_balance {
+        usage.codex_credits = node.and_then(credit_number);
+    }
     usage.cached_balance_text = balance;
     usage
 }
@@ -333,6 +342,7 @@ fn parse_app_server_usage(result: &Map<String, Value>, now: Instant) -> Provider
     let mut windows = vec![];
     let mut plan: Option<String> = None;
     let mut credits: Option<String> = None;
+    let mut amount = None;
     for (key, group) in groups {
         let scope = swift_string(group.get("limitName"));
         let mut of_group = vec![];
@@ -370,7 +380,11 @@ fn parse_app_server_usage(result: &Map<String, Value>, now: Instant) -> Provider
             plan = swift_string(group.get("planType")).map(str::to_owned);
         }
         if credits.is_none() {
-            credits = credit_balance(group.get("credits").and_then(Value::as_object));
+            let node = group.get("credits").and_then(Value::as_object);
+            credits = credit_balance(node);
+            if credits.is_some() {
+                amount = node.and_then(credit_number);
+            }
         }
     }
     let state = if windows.is_empty() {
@@ -384,6 +398,7 @@ fn parse_app_server_usage(result: &Map<String, Value>, now: Instant) -> Provider
     usage.windows = windows;
     usage.plan = plan.as_deref().map(plan_name);
     usage.has_balance = credits.is_some();
+    usage.codex_credits = amount;
     usage.cached_balance_text = credits;
     usage
 }
@@ -1200,6 +1215,26 @@ mod tests {
     }
 
     // CodexCreditBalanceTests.trailingZeros, twoPlaces, numericBalance, unlimitedAndProse
+    #[test]
+    fn credits_reach_the_host_before_rounding_on_both_routes() {
+        let http = object(r#"{"credits":{"balance":"2500.125"}}"#);
+        let app = object(r#"{"rateLimits":{"credits":{"balance":2500.125}}}"#);
+        let account = AccountKey::primary(ProviderId::Codex);
+        assert_eq!(
+            parse_http_usage(&http, account, at(0)).codex_credits,
+            Some(2500.125)
+        );
+        assert_eq!(
+            parse_app_server_usage(&app, at(0)).codex_credits,
+            Some(2500.125)
+        );
+        let unlimited = object(r#"{"rateLimits":{"credits":{"balance":1,"unlimited":true}}}"#);
+        assert_eq!(
+            parse_app_server_usage(&unlimited, at(0)).codex_credits,
+            None
+        );
+    }
+
     #[test]
     fn credit_balance_formatting() {
         let shown = credit_balance(Some(&object(r#"{"balance":"2500.0000000000"}"#)));

@@ -1,8 +1,8 @@
 # Mac 接入
 
-「设置 → 通用 → 使用 Rust 核心」默认为关，开关值单独保存在 `settings.usesRustCore`。切换会废弃旧批次，保留已有数据，立即按新选择刷新。原来的 Swift 入口继续可用。
+「设置 → 通用 → 使用 Rust 核心」默认为关，开关值单独保存在 `settings.usesRustCore`。切换会取消旧批次，保留已有数据，立即按新选择刷新。缓存写入前检查取消状态，Rust 读取的 Claude 主账号身份也要等该批次通过检查后才保存。
 
-打包后执行 `build.noindex/Pulse.app/Contents/MacOS/Pulse --rust-switch-check`。它用独立偏好、临时缓存和模拟网络检查三次实时刷新（Swift → Rust → Swift），不改当前设置，不启动常驻应用。
+打包后执行 `build.noindex/Pulse.app/Contents/MacOS/Pulse --rust-switch-check`。它用独立偏好、临时缓存和模拟网络检查三次刷新（Swift → Rust → Swift）。两条请求途径使用不同的模拟读数，以确认开关实际改变了读取途径。检查不改当前设置，不启动常驻应用。
 
 先安装稳定版 Rust。在根目录执行 `bash Scripts/build-rust.sh`，再运行 `swift build`、`swift test`。修改 Rust 后要重新构建静态库。修改导出接口时改用 `bash Scripts/build-rust.sh --bindings` 并提交生成的 Swift、头文件及模块映射。两处 Cargo.lock 分别锁定运行库和仅在开发时用的 UniFFI 生成器。
 
@@ -15,3 +15,20 @@ Rust 计算自动刷新间隔和下一次唤醒时间。Swift 管理系统定时
 `bash Scripts/check-rust-copies.sh` 在临时目录核对本机已有的缓存、额度历史、账本与 `keys.dat` 副本。密钥仍由 APIKeyStore 解封；只比较结果，不打印内容。另用合成数据检查 Swift 写、Rust 读写、Swift 再读。
 
 浏览器导入沿用 Pulse 的浏览器选择、Cookie 作用域、密钥解封和保存入口。Devin 的本地存储、Cursor 登录和 Claude Desktop 的账号匹配留在 Swift。Claude Desktop 与 Antigravity 由 Swift 发现并连接，Rust 解析成功回复。WorkBuddy 由 Swift 打开已认证连接，只允许四个固定用量路径，Rust 处理企业和个人额度。额外账号按原 slot 获取登录或网关密钥；续期仍须通过原登录存储的并发检查。Codex 额外账号带自己的账号标识。用户安装的扩展程序仍由 Swift 调用。
+
+## 打包后的只读核对
+
+`./Scripts/bundle.sh` 完成后，在根目录运行：
+
+```bash
+python3 Scripts/compare-rust-mac.py enabled
+python3 Scripts/compare-rust-mac.py codex-server
+python3 Scripts/compare-rust-mac.py agy
+python3 Scripts/compare-rust-mac.py console
+```
+
+第一条检查已启用主账号中的 Claude Desktop、Codex 用量接口、Antigravity 桌面和 OpenCode Go。为避免自动启动外部命令，Codex 和 Antigravity 的命令行路线用第二、三条单独核对。脚本使用 macOS 沙盒限制外部工具的文件写入，Codex 使用独立目录和私有管道，不传续期凭据。最后一条只试用已经保存的 OpenCode Go 网页会话，不启动浏览器导入。其他账号、缓存、过期结果和两边都失败的请求都不能计为通过。
+
+本地重新打包后，macOS 可能再次询问是否允许读取 Claude Desktop 的钥匙串项目。若出现 `claudeDesktopKeyRefused`，可在解锁的 Mac 上重跑第一条命令，并在系统询问时允许本次读取。`sessionMissing` 表示没有可用的网页会话。核对脚本不会更改授权选择或登录状态。
+
+每次按同一途径分别调用 Swift 和 Rust，比较账号位置、途径、各窗口的标识、时长、用量、耗尽标记、重置时间和余额。Codex 同时比较未舍入的余额和按界面语言格式化的文字。已用比例允许 `1e-9` 的浮点误差，重置时间差须小于 1 毫秒。结果只列服务商、序号、窗口数、重置时间数量、是否报告余额及差异类别。两次请求之间的实际用量可能变化。检查入口在应用启动前退出，避开偏好迁移、历史写入和提醒。日常刷新遇到 Rust 无法解析的桌面回复或 Codex 历史时，保留 Swift 可读的结果；只读核对禁用桌面回退，以免把 Swift 的结果算成 Rust 通过。

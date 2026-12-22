@@ -192,8 +192,8 @@ import Testing
                     memo["typeSafe.action"] = action
                     memo["typeSafe.foundAt"] = ParityUsage.timestamp(found)
                 }
-                if provider == .openCodeGo, let org = await workspace.workspaceID,
-                   let cookie = source == .browserSession ? key : console {
+                if provider == .openCodeGo, let cookie = source == .browserSession ? key : console,
+                   let org = await workspace.workspaceID(for: cookie) {
                     let id = SHA256.hash(data: Data(cookie.utf8)).map { String(format: "%02x", $0) }.joined()
                     memo["openCodeGo.workspace.\(id)"] = org
                 }

@@ -161,14 +161,17 @@ struct CodexUsageService: Sendable {
             )
         }
 
-        return ProviderUsage(
+        let credits = creditReading(root["credits"] as? [String: Any])
+        var usage = ProviderUsage(
             account: account,
             windows: windows,
             observedAt: ProviderInputs.current.now(),
             state: windows.isEmpty ? .unavailable(.noLimitsReported) : .live,
             plan: (root["plan_type"] as? String).map(planName),
-            creditBalance: creditBalance(root["credits"] as? [String: Any])
+            creditBalance: credits.text
         )
+        if ProviderInputs.current.readOnly { usage.comparisonCredits = credits.amount }
+        return usage
     }
 
     private static func httpWindows(
@@ -241,7 +244,7 @@ struct CodexUsageService: Sendable {
 
         var windows: [UsageWindow] = []
         var plan: String?
-        var credits: String?
+        var credits: (text: String?, amount: Double?) = (nil, nil)
 
         // The server's last word on whether included usage may still be spent;
         // a sibling of the groups, so it applies to all. `nil` is "unavailable",
@@ -283,17 +286,19 @@ struct CodexUsageService: Sendable {
             windows += ofThisGroup
 
             plan = plan ?? group["planType"] as? String
-            credits = credits ?? creditBalance(group["credits"] as? [String: Any])
+            if credits.text == nil { credits = creditReading(group["credits"] as? [String: Any]) }
         }
 
-        return ProviderUsage(
+        var usage = ProviderUsage(
             account: AccountKey(.codex),
             windows: windows,
             observedAt: ProviderInputs.current.now(),
             state: windows.isEmpty ? .unavailable(.noLimitsReported) : .live,
             plan: plan.map(planName),
-            creditBalance: credits
+            creditBalance: credits.text
         )
+        if ProviderInputs.current.readOnly { usage.comparisonCredits = credits.amount }
+        return usage
     }
 
     private static func isGroupSpent(_ limit: [String: Any]) -> Bool {
@@ -346,11 +351,16 @@ struct CodexUsageService: Sendable {
     /// not money, so shown as a locale number with at most two places. A
     /// non-number passes through; unlimited is no balance.
     static func creditBalance(_ node: [String: Any]?) -> String? {
-        guard let node, node["unlimited"] as? Bool != true else { return nil }
+        creditReading(node).text
+    }
+
+    private static func creditReading(_ node: [String: Any]?) -> (text: String?, amount: Double?) {
+        guard let node, node["unlimited"] as? Bool != true else { return (nil, nil) }
         let raw = node["balance"]
         let value = number(raw) ?? (raw as? String).flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
-        guard let value, value.isFinite else { return raw as? String }
-        return value.formatted(.number.precision(.fractionLength(0...2)).locale(LocalizationSource.locale))
+        guard let value, value.isFinite else { return (raw as? String, nil) }
+        let locale = ProviderInputs.current.creditLocale ?? LocalizationSource.locale
+        return (value.formatted(.number.precision(.fractionLength(0...2)).locale(locale)), value)
     }
 
     private static func number(_ value: Any?) -> Double? {

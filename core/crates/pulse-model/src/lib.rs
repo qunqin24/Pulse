@@ -133,6 +133,10 @@ pub struct ProviderUsage {
     /// The wire comparison only exposes hasBalance and the numeric fields.
     #[serde(skip)]
     pub cached_balance_text: Option<String>,
+    /// Unrounded service credits for the host's number formatter. Not money
+    /// and never a new field in the persisted cache.
+    #[serde(skip)]
+    pub codex_credits: Option<f64>,
     pub credit_remaining: Option<CreditAmount>,
     pub balance_exhausted: bool,
     pub metrics: Vec<UsageMetric>,
@@ -154,6 +158,7 @@ impl ProviderUsage {
             unit_balance: None,
             has_balance: false,
             cached_balance_text: None,
+            codex_credits: None,
             credit_remaining: None,
             balance_exhausted: false,
             metrics: vec![],

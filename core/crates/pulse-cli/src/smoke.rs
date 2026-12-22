@@ -96,6 +96,7 @@ fn summary(usage: &ProviderUsage, source: UsageSource) -> Value {
         .credit_remaining
         .as_ref()
         .map(|b| b.amount)
+        .or(usage.codex_credits)
         .or_else(|| {
             if usage.account.provider != ProviderId::Codex {
                 return None;

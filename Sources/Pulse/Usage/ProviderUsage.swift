@@ -943,6 +943,11 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     /// for the connection diagnostics (`ResponseLog`). Only on a raw reading
     /// fresh from a check; the table the panel draws from never keeps it.
     var responses: [ResponseLog.Entry] = []
+    /// In memory until the store accepts the originating refresh and login.
+    /// Never encoded in readings or sent back across the bridge.
+    var pendingClaudeIdentity: ClaudeAccountIdentity.Fingerprint?
+    /// Only populated for a read-only comparison, before display rounding.
+    var comparisonCredits: Double?
 
     var origin: UsageRoute?
     /// The account *and organization* the figures belong to, where the route

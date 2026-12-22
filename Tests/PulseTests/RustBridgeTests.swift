@@ -3,6 +3,21 @@ import Testing
 @testable import Pulse
 
 struct RustBridgeTests {
+    @Test @MainActor func editorLoginIsDistinctFromPulseLogin() async {
+        let (defaults, cleanup) = TestDefaults.make("RustEditorLogin")
+        defer { cleanup() }
+        let settings = AppSettings(enabledAccounts: ["cursor", "grokBot"], defaults: defaults)
+        let services = LiveUsageServices(settings: settings, appServer: CodexAppServer())
+        let cursor = AccountKey(.cursor), bot = AccountKey(.grokBot)
+        settings.setSource(.savedLogin, for: bot)
+        let missing = await services.rustFetch(for: cursor, key: nil, editorLogin: { .absent })()
+        let absent = await services.rustFetch(for: bot, key: nil, editorLogin: { .absent })()
+        let expired = await services.rustFetch(for: bot, key: nil, editorLogin: { .token("invalid") })()
+        #expect(missing.state == .unavailable(.cursorSignInRequired))
+        #expect(absent.state == .unavailable(.notSignedIn))
+        #expect(expired.state == .unavailable(.cursorLoginExpired))
+    }
+
     @Test func accountScopedRequest() async throws {
         let account = AccountKey(.openCodeGo)
         let key = UUID().uuidString
@@ -38,19 +53,27 @@ struct RustBridgeTests {
         #expect(observe() == [])
     }
 
-    @Test func additionalAccountAndCredits() async throws {
+    @Test(arguments: ["12.30", "2500.125"], ["en_US", "ru_RU"])
+    func additionalAccountAndCredits(balance: String, language: String) async throws {
         let account = AccountKey(.codex, slot: "fixture")
         let key = UUID().uuidString
-        let body = Data(#"{"credits":{"balance":"12.30"},"rate_limit":{"primary_window":{"used_percent":14,"limit_window_seconds":18000}}}"#.utf8)
+        let body = Data(#"{"credits":{"balance":"\#(balance)"},"rate_limit":{"primary_window":{"used_percent":14,"limit_window_seconds":18000}}}"#.utf8)
         KeyedReplyProtocol.file(200, body, for: key)
         var inputs = ProviderInputs()
         inputs.session = KeyedReplyProtocol.session
         inputs.home = { "/nonexistent" }
-        let result = await ProviderInputs.$current.withValue(inputs) {
-            await RustBridge.read(RustBridge.request(account, source: .endpoint), for: account) { key }
+        inputs.readOnly = true
+        inputs.creditLocale = Locale(identifier: language)
+        let (result, expected) = await ProviderInputs.$current.withValue(inputs) {
+            let reading = await RustBridge.read(RustBridge.request(account, source: .endpoint), for: account) { key }
+            return (reading, CodexUsageService.creditBalance(["balance": balance]))
         }
         #expect(result.account == account)
-        #expect(result.creditBalance == "12.3")
+        #expect(result.comparisonCredits == Double(balance))
+        #expect(result.creditBalance == expected)
+        if balance == "12.30" {
+            #expect(result.creditBalance == (language == "en_US" ? "12.3" : "12,3"))
+        }
         #expect(result.windows.first?.usedFraction == 0.14)
         let data = Data(#"{"rateLimitResetCredits":{"availableCount":3}}"#.utf8)
         let bytes = try #require(RustBridge.core.codexDetails(usage: nil, limits: data))

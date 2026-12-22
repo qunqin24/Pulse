@@ -22,6 +22,9 @@ struct ProviderInputs: Sendable {
     /// A desktop adapter may pass the successful quota body to a second
     /// parser. Authentication and the identity response stay in Swift.
     var desktopQuota: (@Sendable (Data) -> Void)?
+    /// Keep a replay's number formatting independent of other tests changing
+    /// the application language.
+    var creditLocale: Locale?
     var readOnly = false
     var traceID: @Sendable () -> String = { UUID().uuidString.lowercased() }
 }

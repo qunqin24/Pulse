@@ -776,6 +776,36 @@ struct UsageStoreSchedulingTests {
         await until("the first pass to finish") { !store.isRefreshing }
     }
 
+    @Test("Switching cores twice discards preceding passes before they reach the panel or cache")
+    func coreSwitchDuringRefresh() async {
+        let (defaults, cleanup) = TestDefaults.make("SwitchDuringRefresh")
+        defer { cleanup() }
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = UsageCache(file: file, prepare: {})
+        let gate = Gate()
+        let services = FakeServices { account, count in
+            if count < 3 { await gate.wait() }
+            return Self.reading(account, used: count < 3 ? 0.9 : 0.1)
+        }
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [Self.kiro.id], defaults: defaults)
+        let store = UsageStore(settings: settings, services: services, cache: cache)
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh()
+        await until("initial fetch") { services.asks.all.count == 1 }
+        settings.usesRustCore = true
+        await until("Rust fetch") { services.asks.all.count == 2 }
+        settings.usesRustCore = false
+        await until("Swift fetch") { services.asks.all.count == 3 && !store.isRefreshing }
+        await gate.open()
+        await settle()
+        #expect(services.asks.all.count == 3)
+        #expect(store.usage(for: Self.kiro).windows.first?.usedFraction == 0.1)
+        let cached = await cache.lastReading(for: Self.kiro)
+        #expect(cached?.windows.first?.usedFraction == 0.1)
+    }
+
     @Test("A pass past the ceiling is given up on, the next runs, and the ghost's late answer is not written")
     func pastTheCeiling() async {
         let clock = TestClock()

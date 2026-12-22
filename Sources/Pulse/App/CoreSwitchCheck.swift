@@ -13,7 +13,10 @@ enum CoreSwitchCheck {
             guard let url = request.url, url.host == "api.kimi.com",
                   let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
             else { client?.urlProtocol(self, didFailWithError: URLError(.badURL)); return }
-            let body = Data(#"{"usage":{"limit":"1000","used":"250","resetTime":"2099-01-01T00:00:00.000Z"}}"#.utf8)
+            // The bridge explicitly bypasses URLCache. Give that request a
+            // distinct reading, so a switch that only flips a flag fails.
+            let used = request.cachePolicy == .reloadIgnoringLocalCacheData ? 500 : 250
+            let body = Data(#"{"usage":{"limit":"1000","used":"\#(used)","resetTime":"2099-01-01T00:00:00.000Z"}}"#.utf8)
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: body)
             client?.urlProtocolDidFinishLoading(self)
@@ -64,7 +67,7 @@ enum CoreSwitchCheck {
                 while store.isRefreshing && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
                 let reading = store.usage(for: AccountKey(.kimiCode))
                 guard !store.isRefreshing, reading.state == .live, !reading.isCached,
-                      reading.windows.first?.usedFraction == 0.25 else { return false }
+                      reading.windows.first?.usedFraction == (rust ? 0.5 : 0.25) else { return false }
             }
             return true
         }

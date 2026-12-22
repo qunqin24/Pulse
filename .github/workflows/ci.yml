@@ -92,9 +92,9 @@ jobs:
       RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
       - run: bash Scripts/build-rust.sh
       - run: PULSE_PARITY=check swift test --filter ParityExport
-      - run: rustup toolchain install stable --profile minimal
       - run: cargo run --locked --bin pulse-core -- parity
         working-directory: core
 
@@ -169,8 +169,11 @@ jobs:
 
       # Proves the thing that actually ships can be assembled, not just that
       # the sources compile.
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: Assemble Pulse.app
         run: ./Scripts/bundle.sh
+      - name: Check offline core switching in Pulse.app
+        run: build.noindex/Pulse.app/Contents/MacOS/Pulse --rust-switch-check
 
       # One shared finished-product check, also run by bundle.sh and the
       # release preflight: versions, resources, both slices' Frameworks rpath,

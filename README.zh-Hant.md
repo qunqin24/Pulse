@@ -143,12 +143,13 @@
 
 ## 從原始碼建置
 
-Pulse 以原生 Swift 與 SwiftUI 建置。建置目前原始碼需要完整的 **Xcode**（而非 Command Line Tools），並包含 **macOS 26 SDK**；應用程式可在 **macOS 14+** 上執行。
+Pulse 支援 **macOS 14 以上版本**。從原始碼建置需要包含 **macOS 26 SDK** 的完整版 **Xcode**，以及透過 [rustup](https://rustup.rs/) 安裝的穩定版 Rust。
 
 ```bash
 # 複製儲存庫
 git clone https://github.com/qunqin24/Pulse.git
 cd Pulse
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
 # 建置應用程式套件
 ./Scripts/bundle.sh
@@ -157,7 +158,7 @@ cd Pulse
 open build.noindex/Pulse.app
 ```
 
-`swift run Pulse` 是不打包套件、快速建置並執行的方式，但通知與應用程式內更新只有在打包後的應用程式才能運作。工具鏈設定請見 [Docs/build-from-source.md](Docs/build-from-source.md)。發佈版本：[Docs/releasing.md](Docs/releasing.md)。
+若要在本機快速執行，請先執行 `bash Scripts/build-rust.sh`，再執行 `swift run Pulse`。通知與應用程式內更新僅在打包後可用。工具鏈設定請見 [Docs/build-from-source.md](Docs/build-from-source.md)。發佈版本：[Docs/releasing.md](Docs/releasing.md)。
 
 ---
 

@@ -143,12 +143,13 @@
 
 ## Сборка из исходного кода
 
-Pulse написан на Swift и SwiftUI. Для сборки текущих исходников нужен полный **Xcode** (не Command Line Tools) с **macOS 26 SDK**; приложение работает на **macOS 14+**.
+Pulse работает на **macOS 14 и новее**. Для сборки из исходников нужны полный **Xcode** с **macOS 26 SDK** и стабильная версия Rust, установленная через [rustup](https://rustup.rs/).
 
 ```bash
 # Клонировать репозиторий
 git clone https://github.com/qunqin24/Pulse.git
 cd Pulse
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
 # Собрать пакет приложения
 ./Scripts/bundle.sh
@@ -157,7 +158,7 @@ cd Pulse
 open build.noindex/Pulse.app
 ```
 
-`swift run Pulse` позволяет быстро собрать и запустить приложение без пакета, но уведомления и обновления внутри приложения работают только в собранном пакете. Настройка инструментов — в [Docs/build-from-source.md](Docs/build-from-source.md); выпуск новой версии — в [Docs/releasing.md](Docs/releasing.md) (на английском).
+Для запуска без пакета выполните `bash Scripts/build-rust.sh`, затем `swift run Pulse`. Уведомления и обновления внутри приложения работают только в собранном пакете. Настройка инструментов — в [Docs/build-from-source.md](Docs/build-from-source.md); выпуск новой версии — в [Docs/releasing.md](Docs/releasing.md) (на английском).
 
 ---
 

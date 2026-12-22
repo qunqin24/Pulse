@@ -950,6 +950,21 @@ struct DesktopIdentity {
     plan: Option<String>,
 }
 
+#[derive(Default)]
+struct DesktopScope(Mutex<Option<(String, Option<String>)>>);
+
+// Mac discovery supplies the session and active organization separately:
+// lastActiveOrg is a local selection and never part of the Cookie header.
+fn desktop_scope(ctx: &FetchContext<'_>) -> (String, Option<String>) {
+    (
+        crate::profile_http::fingerprint(ctx.credential.as_deref().unwrap_or_default()),
+        ctx.settings
+            .get("lastActiveOrg")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    )
+}
+
 enum DesktopRead {
     Success(Map<String, Value>),
     OrganizationGone,
@@ -1003,6 +1018,11 @@ async fn desktop_get(ctx: &FetchContext<'_>, url: &str, cookie: &str) -> Desktop
 }
 
 fn desktop_cached(ctx: &FetchContext<'_>) -> Option<DesktopIdentity> {
+    let scope = ctx.env.runtime.shared::<DesktopScope>();
+    let stored = lock(&scope.0);
+    if stored.as_ref() != Some(&desktop_scope(ctx)) {
+        return None;
+    }
     let organization = ctx.env.memo.get(DESKTOP_ORG_KEY)?;
     let checked = parse_memo_time(&ctx.env.memo.get(DESKTOP_AT_KEY)?)?;
     let now = ctx.env.clock.now();
@@ -1017,12 +1037,18 @@ fn desktop_cached(ctx: &FetchContext<'_>) -> Option<DesktopIdentity> {
 }
 
 fn desktop_forget(ctx: &FetchContext<'_>) {
+    let scope = ctx.env.runtime.shared::<DesktopScope>();
+    let mut stored = lock(&scope.0);
+    *stored = None;
     ctx.env.memo.set(DESKTOP_ORG_KEY, None);
     ctx.env.memo.set(DESKTOP_PLAN_KEY, None);
     ctx.env.memo.set(DESKTOP_AT_KEY, None);
 }
 
 fn desktop_remember(ctx: &FetchContext<'_>, identity: &DesktopIdentity) {
+    let scope = ctx.env.runtime.shared::<DesktopScope>();
+    let mut stored = lock(&scope.0);
+    *stored = Some(desktop_scope(ctx));
     ctx.env
         .memo
         .set(DESKTOP_ORG_KEY, Some(identity.organization.clone()));
@@ -1041,6 +1067,16 @@ async fn desktop_identity(
         DesktopRead::OrganizationGone => return Err(Unavailability::UnreadableReply),
         DesktopRead::Failure(reason) => return Err(reason),
     };
+    desktop_membership(
+        &root,
+        ctx.settings.get("lastActiveOrg").and_then(Value::as_str),
+    )
+}
+
+fn desktop_membership(
+    root: &Map<String, Value>,
+    active: Option<&str>,
+) -> Result<DesktopIdentity, Unavailability> {
     let account = root
         .get("account")
         .and_then(Value::as_object)
@@ -1051,7 +1087,6 @@ async fn desktop_identity(
         .filter_map(|membership| membership.get("organization"))
         .filter_map(Value::as_object)
         .collect();
-    let active: Option<&str> = None;
     let organization = organizations
         .iter()
         .copied()
@@ -1065,7 +1100,7 @@ async fn desktop_identity(
     let mut plan_root = Map::new();
     plan_root.insert("organization".into(), Value::Object(organization.clone()));
     let plan = plan_name(&plan_root);
-    let _fingerprint = fingerprint_from_bootstrap(&root);
+    let _fingerprint = fingerprint_from_bootstrap(root);
     Ok(DesktopIdentity {
         organization: id.to_owned(),
         plan,
@@ -1184,6 +1219,28 @@ mod tests {
     fn parse_value(value: Value) -> ProviderUsage {
         let root = value.as_object().unwrap();
         parse_reply(root, &primary(), None, fixed_now())
+    }
+
+    #[test]
+    fn desktop_uses_active_membership_and_invalidates_on_session_change() {
+        let root = json!({"account":{"memberships":[
+            {"organization":{"uuid":"first"}},{"organization":{"uuid":"second"}}
+        ]}});
+        let selected = desktop_membership(root.as_object().unwrap(), Some("second")).unwrap();
+        assert_eq!(selected.organization, "second");
+        let (env, _) = test_env(fixed_now());
+        let mut settings = Map::new();
+        settings.insert("lastActiveOrg".into(), json!("second"));
+        let mut ctx = context(&env, &settings, &primary());
+        ctx.credential = Some("fixture-A".into());
+        desktop_remember(&ctx, &selected);
+        assert_eq!(desktop_cached(&ctx).unwrap().organization, "second");
+        ctx.credential = Some("fixture-B".into());
+        assert!(desktop_cached(&ctx).is_none());
+        settings.insert("lastActiveOrg".into(), json!("first"));
+        let mut ctx = context(&env, &settings, &primary());
+        ctx.credential = Some("fixture-A".into());
+        assert!(desktop_cached(&ctx).is_none());
     }
 
     // ClaudeCodeSeverityTests.warningIsNotSpent

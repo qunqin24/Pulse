@@ -143,12 +143,13 @@
 
 ## ソースからビルド
 
-Pulse はネイティブの Swift と SwiftUI でビルドされています。現在のソースをビルドするには、完全な **Xcode**（Command Line Tools ではなく）と **macOS 26 SDK** が必要です。アプリの動作要件は **macOS 14+** です。
+Pulse は **macOS 14 以降**で動作します。ソースからビルドするには、**macOS 26 SDK** を含む **Xcode** 本体と、[rustup](https://rustup.rs/) でインストールした安定版 Rust が必要です。
 
 ```bash
 # リポジトリをクローン
 git clone https://github.com/qunqin24/Pulse.git
 cd Pulse
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
 # アプリバンドルをビルド
 ./Scripts/bundle.sh
@@ -157,7 +158,7 @@ cd Pulse
 open build.noindex/Pulse.app
 ```
 
-`swift run Pulse` はバンドルなしで手早くビルドして実行する方法ですが、通知とアプリ内更新はバンドルしたアプリでのみ動作します。ツールチェーンの設定は [Docs/build-from-source.md](Docs/build-from-source.md) を参照してください。リリースの手順：[Docs/releasing.md](Docs/releasing.md)。
+バンドルせずに実行するには、`bash Scripts/build-rust.sh` に続けて `swift run Pulse` を実行します。通知とアプリ内更新はバンドルしたアプリでのみ動作します。ツールチェーンの設定は [Docs/build-from-source.md](Docs/build-from-source.md) を参照してください。リリースの手順：[Docs/releasing.md](Docs/releasing.md)。
 
 ---
 

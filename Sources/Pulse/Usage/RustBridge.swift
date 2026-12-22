@@ -131,10 +131,8 @@ final class RustHost: MacHost {
         events.withLock { $0.append((event, window, detail)) }
     }
 
-    func rememberIdentity(for account: AccountKey) {
-        if !Task.isCancelled, !readOnly, let seen = identity.withLock({ $0 }) {
-            ClaudeAccountIdentity.remember(seen, for: account)
-        }
+    var pendingIdentity: ClaudeAccountIdentity.Fingerprint? {
+        readOnly || Task.isCancelled ? nil : identity.withLock { $0 }
     }
 
     func alerts(for usage: ProviderUsage) -> [UsageAlert] {
@@ -192,6 +190,7 @@ struct RustReading: Codable {
     let state: State
     let plan: String?
     let creditBalance: String?
+    var codexCredits: Double?
     let unitBalance: ProviderUsage.UnitBalance?
     let creditRemaining: ProviderUsage.CreditAmount?
     let balanceExhausted: Bool
@@ -221,6 +220,9 @@ struct RustReading: Codable {
         guard let bytes, let row = try? JSONDecoder().decode(Self.self, from: bytes),
               row.account == account.id else { return nil }
         var balance = row.creditBalance
+        if account.provider == .codex, let credits = row.codexCredits {
+            balance = CodexUsageService.creditBalance(["balance": credits])
+        }
         if balance == nil, let money = row.creditRemaining {
             balance = money.amount.formatted(.currency(code: money.currency).locale(LocalizationSource.locale))
         }
@@ -230,6 +232,7 @@ struct RustReading: Codable {
                                     balanceExhausted: row.balanceExhausted, metrics: row.metrics,
                                     productShare: row.productShare, origin: row.origin)
         reading.sourceScope = row.scope
+        if ProviderInputs.current.readOnly, account.provider == .codex { reading.comparisonCredits = row.codexCredits }
         reading.isCached = row.cached
         reading.attempts = row.attempts.map {
             ConnectionDiagnostic.Attempt(route: $0.route, state: $0.state.value,
@@ -254,8 +257,11 @@ enum RustBridge {
                      key: @escaping @Sendable () -> String?) async -> ProviderUsage {
         let host = RustHost(account: account, key: key)
         let bytes = await core.fetch(input: input, host: host)
-        host.rememberIdentity(for: account)
-        return RustReading.decode(bytes, for: account) ?? .unavailable(account, reason: .unreadableReply)
+        guard var reading = RustReading.decode(bytes, for: account) else {
+            return .unavailable(account, reason: .unreadableReply)
+        }
+        reading.pendingClaudeIdentity = host.pendingIdentity
+        return reading
     }
 
     static func alerts(memory: inout AlertMemory, reading: ProviderUsage, raw: ProviderUsage,

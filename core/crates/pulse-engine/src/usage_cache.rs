@@ -662,6 +662,9 @@ pub fn encode_reading(usage: &ProviderUsage) -> Option<Vec<u8>> {
     o.insert("state".into(), json!(usage.state));
     o.insert("cached".into(), json!(usage.is_cached));
     o.insert("hasBalance".into(), json!(usage.has_balance));
+    if let Some(amount) = usage.codex_credits {
+        o.insert("codexCredits".into(), json!(amount));
+    }
     o.insert("balanceExhausted".into(), json!(usage.balance_exhausted));
     o.insert("attempts".into(), json!(usage.attempts));
     serde_json::to_vec(&value).ok()
@@ -676,6 +679,7 @@ pub fn decode_reading(bytes: &[u8]) -> Option<ProviderUsage> {
     let mut usage = ProviderUsage::new(account, state, at);
     usage.is_cached = o.get("cached")?.as_bool()?;
     usage.has_balance = o.get("hasBalance")?.as_bool()?;
+    usage.codex_credits = o.get("codexCredits").and_then(Value::as_f64);
     usage.balance_exhausted = o.get("balanceExhausted")?.as_bool()?;
     usage.attempts = serde_json::from_value(o.get("attempts")?.clone()).ok()?;
     let stored = parse_stored(&Value::Object(o))?;

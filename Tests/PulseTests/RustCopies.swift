@@ -4,6 +4,26 @@ import PulseRust
 @testable import Pulse
 
 struct RustCopies {
+    @Test(arguments: [true, false])
+    func cancelledPassCannotReplaceOrRemoveCache(rust: Bool) async {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let account = AccountKey(.codex)
+        let cache = UsageCache(file: file, prepare: {})
+        let live = ProviderUsage(account: account, windows: [], observedAt: Date(), state: .live,
+                                 plan: nil, creditBalance: "21")
+        _ = await cache.reconciled(live, rust: rust)
+        await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            let late = ProviderUsage(account: account, windows: [], observedAt: Date(), state: .live,
+                                     plan: nil, creditBalance: "9")
+            _ = await cache.reconciled(late, rust: rust)
+            _ = await cache.reconciled(.unavailable(account, reason: .noPlan), rust: rust)
+        }.value
+        let restored = UsageCache(file: file, prepare: {})
+        #expect(await restored.lastReading(for: account, rust: !rust)?.creditBalance == "21")
+    }
+
     @Test @MainActor func switchingReaders() async throws {
         let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }
