@@ -1,0 +1,25 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "warp",
+    "files" : {
+      "warp-cache/usage.json" : {
+        "text" : "{\"syncedAt\":\"2024-06-01T00:00:00Z\",\"usage\":{\"requestsUsed\":42,\"spendCents\":1234},\"workspaces\":[{\"id\":\"ws 1\",\"name\":\"Work\",\"requestsUsed\":10,\"spendCents\":99}]}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "warp-cache"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.warpHasNoTokens"
+  ]
+}

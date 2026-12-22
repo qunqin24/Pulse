@@ -7,5 +7,6 @@ macro_rules! readers {
     };
 }
 readers! {
+    captured_warp,
     // VS Code task logs precede the Cline CLI when both supply `cline`.
 }
