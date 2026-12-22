@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "augment:aug-1:r1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "aug-1",
+        "sessionName" : "aug-1",
+        "tally" : {
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "augment",
+    "files" : {
+      ".augment/sessions/aug-1.json" : {
+        "text" : "{\"sessionId\":\"aug-1\",\"agentState\":{\"modelId\":\"default-model\"},\"chatHistory\":[{\"finishedAt\":\"2024-01-02T03:04:05Z\",\"completed\":true,\"sequenceId\":1,\"exchange\":{\"model_id\":\"claude\",\"request_id\":\"r1\",\"response_nodes\":[{\"token_usage\":{\"input_tokens\":10,\"output_tokens\":1}},{\"token_usage\":{\"input_tokens\":100,\"output_tokens\":20}}]}},{\"finishedAt\":\"2024-01-02T03:10:00Z\",\"completed\":false,\"sequenceId\":2,\"exchange\":{\"request_id\":\"r2\",\"response_nodes\":[{\"token_usage\":{\"input_tokens\":999,\"output_tokens\":999}}]}}]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".augment/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.augment"
+  ]
+}
