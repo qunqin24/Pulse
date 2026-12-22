@@ -1,0 +1,100 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "observedAt" : 819446100,
+        "windows" : [
+          {
+            "id" : "monthly",
+            "isEstimated" : true,
+            "kind" : {
+              "monthly" : {
+
+              }
+            },
+            "usedFraction" : 0.57999999999999996,
+            "windowSeconds" : 2592000
+          }
+        ]
+      }
+    },
+    "usage" : {
+      "account" : {
+        "provider" : "codex",
+        "slot" : ""
+      },
+      "attempts" : [
+
+      ],
+      "balanceExhausted" : false,
+      "creditRemaining" : null,
+      "hasBalance" : false,
+      "isCached" : true,
+      "metrics" : [
+
+      ],
+      "observedAt" : "2026-12-20T07:55:00.000Z",
+      "origin" : null,
+      "plan" : null,
+      "productShare" : null,
+      "responses" : [
+
+      ],
+      "sourceScope" : null,
+      "state" : {
+        "case" : "stale"
+      },
+      "unitBalance" : null,
+      "windows" : [
+        {
+          "amounts" : null,
+          "balanceDenominator" : null,
+          "cycleID" : null,
+          "estimate" : "planPrice",
+          "id" : "monthly",
+          "isExhausted" : false,
+          "kind" : {
+            "case" : "monthly"
+          },
+          "label" : null,
+          "nextExpiry" : null,
+          "reportsExhaustion" : false,
+          "reportsLength" : true,
+          "resetsAt" : null,
+          "scope" : null,
+          "usedFraction" : 0.57999999999999996,
+          "windowSeconds" : 2592000
+        }
+      ]
+    }
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "observedAt" : 819446100,
+          "windows" : [
+            {
+              "id" : "monthly",
+              "isEstimated" : true,
+              "kind" : {
+                "monthly" : {
+
+                }
+              },
+              "usedFraction" : 0.57999999999999996,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "UsageCacheTests.aLegacyEstimateSurvivesTheUpgrade",
+    "ConnectionDiagnosticTests.legacyCacheSource"
+  ]
+}

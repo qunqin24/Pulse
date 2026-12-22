@@ -11,9 +11,13 @@
 )]
 pub use pulse_model::*;
 pub mod compression;
+pub mod connection_diagnostic;
 pub mod money;
+pub mod outage_memory;
 pub mod prices;
+pub mod response_log;
 pub mod tokens;
+pub mod usage_cache;
 pub use money::*;
 pub use prices::*;
 pub use tokens::*;

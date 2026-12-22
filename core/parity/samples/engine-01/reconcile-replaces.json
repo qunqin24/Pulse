@@ -1,0 +1,127 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "observedAt" : 819446400,
+        "origin" : "extension",
+        "plan" : "New",
+        "windows" : [
+          {
+            "id" : "extension.0",
+            "isExhausted" : false,
+            "kind" : {
+              "other" : {
+                "seconds" : 604800
+              }
+            },
+            "label" : "Weekly",
+            "reportsLength" : true,
+            "resetsAt" : 820051200,
+            "usedFraction" : 0.25,
+            "windowSeconds" : 604800
+          }
+        ]
+      }
+    },
+    "usage" : {
+      "account" : {
+        "provider" : "codex",
+        "slot" : ""
+      },
+      "attempts" : [
+        {
+          "discardedForAccountMismatch" : false,
+          "route" : "extension",
+          "state" : {
+            "case" : "live"
+          }
+        }
+      ],
+      "balanceExhausted" : false,
+      "creditRemaining" : null,
+      "hasBalance" : false,
+      "isCached" : false,
+      "metrics" : [
+
+      ],
+      "observedAt" : "2026-12-20T08:00:00.000Z",
+      "origin" : "extension",
+      "plan" : "New",
+      "productShare" : null,
+      "responses" : [
+
+      ],
+      "sourceScope" : null,
+      "state" : {
+        "case" : "live"
+      },
+      "unitBalance" : null,
+      "windows" : [
+        {
+          "amounts" : null,
+          "balanceDenominator" : null,
+          "cycleID" : null,
+          "estimate" : null,
+          "id" : "extension.0",
+          "isExhausted" : false,
+          "kind" : {
+            "case" : "other",
+            "seconds" : 604800
+          },
+          "label" : "Weekly",
+          "nextExpiry" : null,
+          "reportsExhaustion" : false,
+          "reportsLength" : true,
+          "resetsAt" : "2026-12-27T08:00:00.000Z",
+          "scope" : null,
+          "usedFraction" : 0.25,
+          "windowSeconds" : 604800
+        }
+      ]
+    }
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "observedAt" : 819445000,
+          "plan" : "Old",
+          "windows" : [
+            {
+              "id" : "old",
+              "kind" : {
+                "fiveHour" : {
+
+                }
+              },
+              "resetsAt" : 819453600,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "label" : "Weekly",
+            "resetsAt" : "2026-12-27T08:00:00Z",
+            "usedPercent" : 25,
+            "windowSeconds" : 604800
+          }
+        ],
+        "plan" : "New",
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "UsageCacheTests.olderReadingDoesNotWin",
+    "UsageCacheTests.duplicateObservation"
+  ]
+}

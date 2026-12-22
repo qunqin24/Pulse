@@ -1,0 +1,111 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "observedAt" : 819446400,
+        "origin" : "extension",
+        "plan" : "Pro",
+        "windows" : [
+          {
+            "id" : "extension.five",
+            "isExhausted" : false,
+            "kind" : {
+              "other" : {
+                "seconds" : 18000
+              }
+            },
+            "label" : "5-hour",
+            "reportsLength" : true,
+            "resetsAt" : 819464400,
+            "usedFraction" : 0.40000000000000002,
+            "windowSeconds" : 18000
+          }
+        ]
+      }
+    },
+    "usage" : {
+      "account" : {
+        "provider" : "codex",
+        "slot" : ""
+      },
+      "attempts" : [
+
+      ],
+      "balanceExhausted" : false,
+      "creditRemaining" : null,
+      "hasBalance" : false,
+      "isCached" : true,
+      "metrics" : [
+
+      ],
+      "observedAt" : "2026-12-20T08:00:00.000Z",
+      "origin" : "extension",
+      "plan" : "Pro",
+      "productShare" : null,
+      "responses" : [
+
+      ],
+      "sourceScope" : null,
+      "state" : {
+        "case" : "stale"
+      },
+      "unitBalance" : null,
+      "windows" : [
+        {
+          "amounts" : null,
+          "balanceDenominator" : null,
+          "cycleID" : null,
+          "estimate" : null,
+          "id" : "extension.five",
+          "isExhausted" : false,
+          "kind" : {
+            "case" : "other",
+            "seconds" : 18000
+          },
+          "label" : "5-hour",
+          "nextExpiry" : null,
+          "reportsExhaustion" : false,
+          "reportsLength" : true,
+          "resetsAt" : "2026-12-20T13:00:00.000Z",
+          "scope" : null,
+          "usedFraction" : 0.40000000000000002,
+          "windowSeconds" : 18000
+        }
+      ]
+    }
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "observedAt" : 819446400,
+          "origin" : "extension",
+          "plan" : "Pro",
+          "windows" : [
+            {
+              "id" : "extension.five",
+              "isExhausted" : false,
+              "kind" : {
+                "other" : {
+                  "seconds" : 18000
+                }
+              },
+              "label" : "5-hour",
+              "reportsLength" : true,
+              "resetsAt" : 819464400,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "UsageCacheTests.liveIsStored",
+    "ParityExport.syntheticStores"
+  ]
+}

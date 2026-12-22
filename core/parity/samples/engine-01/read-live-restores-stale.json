@@ -1,0 +1,272 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "creditBalance" : "$9.40",
+        "creditRemaining" : {
+          "amount" : 9.4000000000000004,
+          "currency" : "USD"
+        },
+        "metrics" : [
+          {
+            "history" : [
+              {
+                "at" : 819445000,
+                "value" : 300
+              }
+            ],
+            "id" : "latency",
+            "label" : "Latency",
+            "unit" : "ms",
+            "value" : 320
+          }
+        ],
+        "observedAt" : 819446100,
+        "origin" : "endpoint",
+        "plan" : "Pro",
+        "productShare" : {
+          "asOf" : 819445000,
+          "rows" : [
+            {
+              "name" : "Codex",
+              "percent" : 60
+            }
+          ]
+        },
+        "scope" : {
+          "identity" : "identity-sample",
+          "organization" : "org-sample",
+          "route" : "endpoint"
+        },
+        "unitBalance" : {
+          "amount" : 23.75,
+          "reserved" : 1.5,
+          "unit" : "credits"
+        },
+        "windows" : [
+          {
+            "amounts" : {
+              "currency" : "USD",
+              "limit" : 10,
+              "remaining" : 6,
+              "used" : 4
+            },
+            "balanceDenominator" : {
+              "amount" : 10,
+              "currency" : "USD"
+            },
+            "cycleID" : "cycle-1",
+            "estimate" : "planPrice",
+            "id" : "5h",
+            "isExhausted" : true,
+            "kind" : {
+              "fiveHour" : {
+
+              }
+            },
+            "label" : "sample-label",
+            "nextExpiry" : {
+              "amount" : 2.5,
+              "at" : 819453600,
+              "coversRemainder" : false,
+              "lots" : 2,
+              "totalAmount" : 5
+            },
+            "reportsExhaustion" : true,
+            "reportsLength" : true,
+            "resetsAt" : 819453600,
+            "scope" : "sample-scope",
+            "usedFraction" : 0.40000000000000002,
+            "windowSeconds" : 18000
+          }
+        ]
+      }
+    },
+    "usage" : {
+      "account" : {
+        "provider" : "codex",
+        "slot" : ""
+      },
+      "attempts" : [
+
+      ],
+      "balanceExhausted" : false,
+      "creditRemaining" : {
+        "amount" : 9.4000000000000004,
+        "currency" : "USD"
+      },
+      "hasBalance" : true,
+      "isCached" : true,
+      "metrics" : [
+        {
+          "history" : [
+            {
+              "at" : "2026-12-20T07:36:40.000Z",
+              "value" : 300
+            }
+          ],
+          "id" : "latency",
+          "label" : "Latency",
+          "unit" : "ms",
+          "value" : 320
+        }
+      ],
+      "observedAt" : "2026-12-20T07:55:00.000Z",
+      "origin" : "endpoint",
+      "plan" : "Pro",
+      "productShare" : {
+        "asOf" : "2026-12-20T07:36:40.000Z",
+        "rows" : [
+          {
+            "name" : "Codex",
+            "percent" : 60
+          }
+        ]
+      },
+      "responses" : [
+
+      ],
+      "sourceScope" : {
+        "identity" : "identity-sample",
+        "organization" : "org-sample",
+        "route" : "endpoint"
+      },
+      "state" : {
+        "case" : "stale"
+      },
+      "unitBalance" : {
+        "amount" : 23.75,
+        "reserved" : 1.5,
+        "unit" : "credits"
+      },
+      "windows" : [
+        {
+          "amounts" : {
+            "currency" : "USD",
+            "limit" : 10,
+            "remaining" : 6,
+            "used" : 4
+          },
+          "balanceDenominator" : {
+            "amount" : 10,
+            "currency" : "USD"
+          },
+          "cycleID" : "cycle-1",
+          "estimate" : "planPrice",
+          "id" : "5h",
+          "isExhausted" : true,
+          "kind" : {
+            "case" : "fiveHour"
+          },
+          "label" : "sample-label",
+          "nextExpiry" : {
+            "amount" : 2.5,
+            "at" : "2026-12-20T10:00:00.000Z",
+            "coversRemainder" : false,
+            "lots" : 2,
+            "totalAmount" : 5
+          },
+          "reportsExhaustion" : true,
+          "reportsLength" : true,
+          "resetsAt" : "2026-12-20T10:00:00.000Z",
+          "scope" : "sample-scope",
+          "usedFraction" : 0.40000000000000002,
+          "windowSeconds" : 18000
+        }
+      ]
+    }
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "creditBalance" : "$9.40",
+          "creditRemaining" : {
+            "amount" : 9.4000000000000004,
+            "currency" : "USD"
+          },
+          "metrics" : [
+            {
+              "history" : [
+                {
+                  "at" : 819445000,
+                  "value" : 300
+                }
+              ],
+              "id" : "latency",
+              "label" : "Latency",
+              "unit" : "ms",
+              "value" : 320
+            }
+          ],
+          "observedAt" : 819446100,
+          "origin" : "endpoint",
+          "plan" : "Pro",
+          "productShare" : {
+            "asOf" : 819445000,
+            "rows" : [
+              {
+                "name" : "Codex",
+                "percent" : 60
+              }
+            ]
+          },
+          "scope" : {
+            "identity" : "identity-sample",
+            "organization" : "org-sample",
+            "route" : "endpoint"
+          },
+          "unitBalance" : {
+            "amount" : 23.75,
+            "reserved" : 1.5,
+            "unit" : "credits"
+          },
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : "USD",
+                "limit" : 10,
+                "remaining" : 6,
+                "used" : 4
+              },
+              "balanceDenominator" : {
+                "amount" : 10,
+                "currency" : "USD"
+              },
+              "cycleID" : "cycle-1",
+              "estimate" : "planPrice",
+              "id" : "5h",
+              "isExhausted" : true,
+              "kind" : {
+                "fiveHour" : {
+
+                }
+              },
+              "label" : "sample-label",
+              "nextExpiry" : {
+                "amount" : 2.5,
+                "at" : 819453600,
+                "coversRemainder" : false,
+                "lots" : 2,
+                "totalAmount" : 5
+              },
+              "reportsExhaustion" : true,
+              "reportsLength" : true,
+              "resetsAt" : 819453600,
+              "scope" : "sample-scope",
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "UsageCacheTests.liveIsStored",
+    "QoderCacheTests.confirmedEmptyInvalidatesCache"
+  ]
+}

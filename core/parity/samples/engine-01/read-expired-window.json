@@ -1,0 +1,51 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "observedAt" : 819446100,
+        "windows" : [
+          {
+            "id" : "5h",
+            "kind" : {
+              "fiveHour" : {
+
+              }
+            },
+            "resetsAt" : 819445000,
+            "usedFraction" : 0.90000000000000002,
+            "windowSeconds" : 18000
+          }
+        ]
+      }
+    },
+    "usage" : null
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "observedAt" : 819446100,
+          "windows" : [
+            {
+              "id" : "5h",
+              "kind" : {
+                "fiveHour" : {
+
+                }
+              },
+              "resetsAt" : 819445000,
+              "usedFraction" : 0.90000000000000002,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "UsageCacheTests.expiredWindowIsDropped"
+  ]
+}

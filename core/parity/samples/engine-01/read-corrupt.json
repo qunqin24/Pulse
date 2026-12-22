@@ -1,0 +1,17 @@
+{
+  "expected" : {
+    "disk" : null,
+    "usage" : null
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "text" : "{broken"
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "ConnectionDiagnosticTests.legacyCacheSource"
+  ]
+}

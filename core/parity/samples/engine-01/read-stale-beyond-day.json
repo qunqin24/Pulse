@@ -1,0 +1,51 @@
+{
+  "expected" : {
+    "disk" : {
+      "codex" : {
+        "observedAt" : 819250000,
+        "windows" : [
+          {
+            "id" : "weekly",
+            "kind" : {
+              "weekly" : {
+
+              }
+            },
+            "resetsAt" : 819700000,
+            "usedFraction" : 0.90000000000000002,
+            "windowSeconds" : 604800
+          }
+        ]
+      }
+    },
+    "usage" : null
+  },
+  "input" : {
+    "account" : "codex",
+    "disk" : {
+      "json" : {
+        "codex" : {
+          "observedAt" : 819250000,
+          "windows" : [
+            {
+              "id" : "weekly",
+              "kind" : {
+                "weekly" : {
+
+                }
+              },
+              "resetsAt" : 819700000,
+              "usedFraction" : 0.90000000000000002,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    },
+    "kind" : "cache",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "UsageCacheTests.staleBeyondADayIsDropped"
+  ]
+}
