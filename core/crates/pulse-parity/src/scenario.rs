@@ -15,6 +15,13 @@ use std::{
 pub type Check<T> = Result<T, String>;
 const SAMPLES: &[(&str, &str)] = &[
     (
+        "<<NAN_SESSION>>",
+        r#"{"pulseSession":1,"browser":"chrome","cookies":[{"name":"session","value":"test-cookie-0001","host":".nan.builders","path":"/","secure":true},{"name":"dash","value":"test-other-0001","host":"cloud.nan.builders","path":"/","secure":true},{"name":"api","value":"test-token-0001","host":"cloud-api.nan.builders","path":"/api/usage","secure":true},{"name":"_ga","value":"test-key-0001","host":".nan.builders","path":"/","secure":false}]}"#,
+    ),
+    ("<<AGENT1>>", "PulseTestBrowser/1"),
+    ("<<AGENT2>>", "PulseTestBrowser/2"),
+    ("<<PASTED_AGENT>>", "PulseTestPasted/1"),
+    (
         "<<WINDSURF>>",
         r#"{"devin_session_token":"test-token-0001","devin_auth1_token":"test-key-0002","devin_account_id":"test-user-0001","devin_primary_org_id":"org_test0001"}"#,
     ),
@@ -85,8 +92,20 @@ pub struct Input {
     pub processes: Vec<Process>,
 }
 impl Input {
-    pub fn credential(&self) -> Check<Option<String>> {
+    pub fn credential(&self, provider: ProviderId) -> Check<Option<String>> {
         if let Some(cookie) = &self.credential {
+            if provider == ProviderId::Helmcode && cookie == "<<NAN_SESSION>>" {
+                return Ok(Some(expand(cookie)));
+            }
+            if provider == ProviderId::WorkBuddy
+                && matches!(
+                    cookie.as_str(),
+                    "Cookie: _ga=<<KEY>>; sid=<<COOKIE>>\nUser-Agent: <<PASTED_AGENT>>"
+                        | "sid=<<COOKIE>> User-Agent: <<PASTED_AGENT>>"
+                )
+            {
+                return Ok(Some(expand(cookie)));
+            }
             if valid_cookie(cookie) {
                 return Ok(Some(expand(cookie)));
             }

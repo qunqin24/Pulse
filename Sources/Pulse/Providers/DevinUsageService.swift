@@ -653,7 +653,7 @@ struct DevinUsageService: Sendable {
         guard name.count == 15 else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone.current
+        formatter.timeZone = ProviderInputs.current.calendar().timeZone
         formatter.dateFormat = "yyyyMMdd'T'HHmmss"
         formatter.isLenient = false
         guard let date = formatter.date(from: name), formatter.string(from: date) == name else { return nil }

@@ -129,6 +129,10 @@ pub struct ProviderUsage {
     pub plan: Option<String>,
     pub unit_balance: Option<UnitBalance>,
     pub has_balance: bool,
+    /// Opaque legacy cache value, retained for round trips and JSON reports.
+    /// The wire comparison only exposes hasBalance and the numeric fields.
+    #[serde(skip)]
+    pub cached_balance_text: Option<String>,
     pub credit_remaining: Option<CreditAmount>,
     pub balance_exhausted: bool,
     pub metrics: Vec<UsageMetric>,
@@ -149,6 +153,7 @@ impl ProviderUsage {
             plan: None,
             unit_balance: None,
             has_balance: false,
+            cached_balance_text: None,
             credit_remaining: None,
             balance_exhausted: false,
             metrics: vec![],

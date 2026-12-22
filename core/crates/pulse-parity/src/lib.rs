@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod samples;
 mod scenario;
-use pulse_model::AccountKey;
+use pulse_model::{AccountKey, ProviderId};
 use pulse_platform::{replay::*, *};
 use pulse_providers::{FetchContext, registry};
 use scenario::*;
@@ -41,6 +41,15 @@ fn usage(a: &Value, b: &Value, path: &str) -> Check<()> {
 async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
     let p = registry::lookup(s.provider).ok_or("unregistered provider")?;
     let mut input = s.input;
+    if let Some(agents) = input.settings.get_mut("userAgents") {
+        if *agents != serde_json::json!([])
+            && (s.provider != ProviderId::WorkBuddy
+                || *agents != serde_json::json!(["<<AGENT1>>", "<<AGENT2>>"]))
+        {
+            return Err("userAgents".into());
+        }
+        expand_json(agents);
+    }
     if let Some(v) = input.settings.get_mut("console") {
         let raw = v.as_str().ok_or("console")?;
         if !valid_cookie(raw) && !matches!(raw, "<<COOKIE>>" | "<<TOKEN>>") {
@@ -98,9 +107,39 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
                 .collect::<Check<_>>()?,
         ));
         env.http = http.clone();
+        // The Swift exporter constructs a new RPC client for each reading.
+        // Keep the shared process tape, clock, and observable memo across steps.
+        if matches!(s.provider, ProviderId::Codex | ProviderId::Kiro) {
+            env.runtime = Arc::default();
+        }
+        let credential = input.credential(s.provider)?;
+        if s.provider == ProviderId::JetBrainsAI {
+            // Swift's exporter creates a fresh synthetic login at each step.
+            // Never manufacture refresh or identity tokens in the provider.
+            let store = MemoryStore::default();
+            if let Some(key) = &credential {
+                let expires_at = clock
+                    .now()
+                    .checked_add_signed(chrono::TimeDelta::hours(1))
+                    .ok_or("login expiry")?;
+                store.set_login(
+                    &account,
+                    StoredLogin::Login(AccountCredentials {
+                        access_token: key.clone(),
+                        refresh_token: key.clone(),
+                        id_token: Some(key.clone()),
+                        expires_at,
+                        account_id: None,
+                        account_name: None,
+                        sign_in: "replay".into(),
+                    }),
+                );
+            }
+            env.secrets = Arc::new(store);
+        }
         let ctx = FetchContext {
             account: account.clone(),
-            credential: input.credential()?,
+            credential,
             server_address: input.address()?,
             site,
             source: input.source,
