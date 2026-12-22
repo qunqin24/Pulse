@@ -1,87 +1,215 @@
 {
-  "provider": "cursor",
-  "description": "周度计划用一周窗口替换月度模型池",
-  "swiftTests": [
-    "CursorParsingTests.weeklyPlanReplacesThePools",
-    "CursorParsingTests.onDemandIsAThirdWindowWhenEnabled"
-  ],
-  "input": {
-    "account": "cursor",
-    "credential": "<<SESSION>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "周度计划用一周窗口替换月度模型池",
+  "input" : {
+    "account" : "cursor",
+    "credential" : "<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "cursor",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cursor.com/api/usage-summary",
-            "headers": {
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "cursor-ondemand.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-ondemand.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cursor.com/api/dashboard/get-plan-info",
-            "headers": {
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Origin": "https://cursor.com"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "body": {
-              "text": "{}"
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "cursor-plan-info-weekly.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-plan-info-weekly.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cursor.com/api/dashboard/get-current-period-usage",
-            "headers": {
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Origin": "https://cursor.com"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "body": {
-              "text": "{}"
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-current-period-usage"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "cursor-period-usage-weekly.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-period-usage-weekly.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-current-period-usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "cursor",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-20T05:43:30.907Z",
+              "scope" : null,
+              "usedFraction" : 0.35514626218851569,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : {
+                "currency" : "USD",
+                "limit" : 10,
+                "remaining" : 6.5,
+                "used" : 3.5
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "onDemand",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.34999999999999998,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "CursorParsingTests.weeklyPlanReplacesThePools",
+    "CursorParsingTests.onDemandIsAThirdWindowWhenEnabled"
   ]
 }

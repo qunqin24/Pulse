@@ -1,64 +1,158 @@
 {
-  "provider": "cursor",
-  "description": "没有模型池时回退到计划金额",
-  "swiftTests": [
-    "CursorParsingTests.fallbackWhenNoPoolsReported"
-  ],
-  "input": {
-    "account": "cursor",
-    "credential": "<<SESSION>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有模型池时回退到计划金额",
+  "input" : {
+    "account" : "cursor",
+    "credential" : "<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "cursor",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cursor.com/api/usage-summary",
-            "headers": {
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "cursor-fallback-no-pools.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-fallback-no-pools.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cursor.com/api/dashboard/get-plan-info",
-            "headers": {
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Origin": "https://cursor.com"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "body": {
-              "text": "{}"
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "cursor-plan-info-monthly.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-plan-info-monthly.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "cursor",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Free",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : "USD",
+                "limit" : 0.20000000000000001,
+                "remaining" : 0.14999999999999999,
+                "used" : 0.050000000000000003
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "plan",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "CursorParsingTests.fallbackWhenNoPoolsReported"
   ]
 }

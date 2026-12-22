@@ -1,37 +1,96 @@
 {
-  "provider": "cursor",
-  "description": "摘要请求连接失败",
-  "swiftTests": [],
-  "input": {
-    "account": "cursor",
-    "credential": "<<SESSION>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "摘要请求连接失败",
+  "input" : {
+    "account" : "cursor",
+    "credential" : "<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "cursor",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cursor.com/api/usage-summary",
-            "headers": {
-              "Cookie": "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
           },
-          "response": {
-            "error": "unreachable",
-            "headers": {}
+          "response" : {
+            "error" : "unreachable",
+            "headers" : {
+
+            }
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "cursor",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

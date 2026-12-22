@@ -98,16 +98,11 @@ fn session_cookie(token: &str, now: Instant) -> Option<String> {
     if expiry - now_seconds(now) <= EXPIRY_HEADROOM {
         return None;
     }
-    let account = subject
-        .split('|')
-        .filter(|part| !part.is_empty())
-        .last()?;
+    let account = subject.split('|').rfind(|part| !part.is_empty())?;
     if account.is_empty() {
         return None;
     }
-    Some(format!(
-        "WorkosCursorSessionToken={account}%3A%3A{token}"
-    ))
+    Some(format!("WorkosCursorSessionToken={account}%3A%3A{token}"))
 }
 
 #[derive(Deserialize)]
@@ -353,13 +348,7 @@ fn windows(reply: &Reply) -> Vec<UsageWindow> {
         found.push(window);
     }
     if found.is_empty() {
-        if let Some(window) = money(
-            plan.or(overall),
-            "plan",
-            Kind::Monthly,
-            resets,
-            length,
-        ) {
+        if let Some(window) = money(plan.or(overall), "plan", Kind::Monthly, resets, length) {
             found.push(window);
         }
     }
@@ -401,7 +390,11 @@ fn weekly_windows(
         window.is_exhausted = percent >= 100.0;
         found.push(window);
     }
-    found.extend(summary.into_iter().filter(|window| window.kind == Kind::Spend));
+    found.extend(
+        summary
+            .into_iter()
+            .filter(|window| window.kind == Kind::Spend),
+    );
     found
 }
 
@@ -527,22 +520,19 @@ impl UsageProvider for Cursor {
                     if let Some(_reason) = status_reason(response.status) {
                         Err(Unavailability::CursorLoginExpired)
                     } else {
-                        parse_plan_info_reply(&response.body).map_err(|_| Unavailability::UnreadableReply)
+                        parse_plan_info_reply(&response.body)
+                            .map_err(|_| Unavailability::UnreadableReply)
                     }
                 }
                 Err(_) => Err(Unavailability::Unreachable),
             };
         if let Ok(Some(plan)) = plan_reply {
             if plan.is_weekly {
-                let usage: PeriodUsageReply = match read_value(
-                    &ctx,
-                    post_request(PERIOD_USAGE, &cookie),
-                )
-                .await
-                {
-                    Ok(usage) => usage,
-                    Err(reason) => return unavailable(reason),
-                };
+                let usage: PeriodUsageReply =
+                    match read_value(&ctx, post_request(PERIOD_USAGE, &cookie)).await {
+                        Ok(usage) => usage,
+                        Err(reason) => return unavailable(reason),
+                    };
                 found = weekly_windows(&plan, &usage, found);
             }
         }
@@ -574,24 +564,18 @@ mod tests {
         include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-missing-fields.json");
     const EXHAUSTED: &str =
         include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-exhausted.json");
-    const FALLBACK: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/cursor-fallback-no-pools.json"
-    );
-    const ENTERPRISE: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/cursor-enterprise-overall.json"
-    );
-    const PLAN_WEEKLY: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/cursor-plan-info-weekly.json"
-    );
-    const PLAN_MONTHLY: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/cursor-plan-info-monthly.json"
-    );
-    const PERIOD_WEEKLY: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/cursor-period-usage-weekly.json"
-    );
-    const PERIOD_NO_FIGURE: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/cursor-period-usage-no-figure.json"
-    );
+    const FALLBACK: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-fallback-no-pools.json");
+    const ENTERPRISE: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-enterprise-overall.json");
+    const PLAN_WEEKLY: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-plan-info-weekly.json");
+    const PLAN_MONTHLY: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-plan-info-monthly.json");
+    const PERIOD_WEEKLY: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-period-usage-weekly.json");
+    const PERIOD_NO_FIGURE: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/cursor-period-usage-no-figure.json");
 
     fn reply(text: &str) -> Reply {
         serde_json::from_str(text).expect("reply")
@@ -723,10 +707,7 @@ mod tests {
         let week = &windows[0];
         assert_eq!(week.kind, Kind::Weekly);
         assert!((week.used_fraction - 0.3551462621885157).abs() < 0.000_000_1);
-        assert_eq!(
-            week.resets_at,
-            instant_from_millis(1_792_475_010_907.0)
-        );
+        assert_eq!(week.resets_at, instant_from_millis(1_792_475_010_907.0));
         assert!(week.reports_length);
         assert!(!week.is_exhausted);
     }
@@ -823,7 +804,11 @@ mod tests {
             assert!(windows.iter().all(|w| w.window_seconds == 30 * 86_400));
             assert!(windows.iter().all(|w| !w.reports_length));
             let now = DateTime::from_timestamp(1_793_491_200, 0);
-            assert!(windows.iter().all(|w| w.elapsed_fraction(now.unwrap_or_default()).is_none()));
+            assert!(
+                windows
+                    .iter()
+                    .all(|w| w.elapsed_fraction(now.unwrap_or_default()).is_none())
+            );
         }
     }
 
@@ -866,9 +851,7 @@ mod tests {
         let cookie = session_cookie(&token, now).expect("cookie");
         assert!(cookie.starts_with("WorkosCursorSessionToken=user_test%3A%3A"));
         assert_eq!(session_cookie("not-a-jwt", now), None);
-        let expired = format!(
-            "{header}.eyJzdWIiOiJhdXRoMHx1c2VyX3Rlc3QiLCJleHAiOjF9.sig"
-        );
+        let expired = format!("{header}.eyJzdWIiOiJhdXRoMHx1c2VyX3Rlc3QiLCJleHAiOjF9.sig");
         assert_eq!(session_cookie(&expired, now), None);
     }
 }
