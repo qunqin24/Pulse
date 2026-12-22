@@ -1,0 +1,42 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "cherrystudio:pulse/once.jsonl:req-once",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "pulse",
+        "provider" : null,
+        "sessionID" : "once",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 11,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cherrystudio",
+    "files" : {
+      "Library/Application Support/CherryStudio/Data/Agents/.claude/projects/pulse/once.jsonl" : {
+        "text" : "{\"type\":\"assistant\",\"sessionId\":\"session-a\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":11,\"output_tokens\":2,\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}},\"requestId\":\"req-once\",\"uuid\":\"u1\"}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "Library/Application Support/CherryStudio/Data/Agents/.claude/projects",
+      "Library/Application Support/CherryStudio/Data/Agents/.claude/projects"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

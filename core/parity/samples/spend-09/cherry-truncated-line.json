@@ -1,0 +1,43 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "cherrystudio:pulse/truncated.jsonl:req-trunc",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "pulse",
+        "provider" : null,
+        "sessionID" : "truncated",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 2,
+          "cacheWrite" : 1,
+          "input" : 12,
+          "output" : 3
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cherrystudio",
+    "files" : {
+      "Library/Application Support/CherryStudio/Data/Agents/.claude/projects/pulse/truncated.jsonl" : {
+        "text" : "{\"type\":\"assistant\",\"sessionId\":\"session-a\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":12,\"output_tokens\":3,\"cache_read_input_tokens\":2,\"cache_creation_input_tokens\":1}},\"requestId\":\"req-trunc\",\"uuid\":\"u1\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":50"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "Library/Application Support/CherryStudio/Data/Agents/.claude/projects"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
