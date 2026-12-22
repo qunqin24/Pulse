@@ -50,6 +50,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::vercel_ai_gateway::VercelAIGateway,
     &providers::volcengine::Volcengine,
     &providers::warp::Warp,
+    &providers::work_buddy::WorkBuddy,
     &providers::xai_api::XaiAPI,
     &providers::xkiro::XKiro,
     &providers::zai::Zai,

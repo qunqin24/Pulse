@@ -1,46 +1,119 @@
 {
-  "provider": "workBuddy",
-  "description": "成功响应的 data 不是对象时不可读",
-  "swiftTests": "WorkBuddyTests.dataNotAnObject",
-  "input": {
-    "account": "workBuddy",
-    "credential": "sid=<<COOKIE>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-11-26T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "成功响应的 data 不是对象时不可读",
+  "input" : {
+    "account" : "workBuddy",
+    "credential" : "sid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "workBuddy",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://www.workbuddy.cn/billing/meter/get-user-resource-summary",
-            "headers": {
-              "Cookie": "sid=<<COOKIE>>",
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-              "Origin": "https://www.workbuddy.cn",
-              "Referer": "https://www.workbuddy.cn/profile/plans-usage"
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
             },
-            "body": {
-              "json": {}
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "text": "{\"code\":0,\"data\":null}"
-            }
+          "response" : {
+            "body" : {
+              "text" : "{\"code\":0,\"data\":null}"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "workBuddy",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "webSession",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreadableReply"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "WorkBuddyTests.dataNotAnObject"
   ]
 }

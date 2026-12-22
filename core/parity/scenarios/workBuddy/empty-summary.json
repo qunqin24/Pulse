@@ -1,61 +1,57 @@
 {
-  "provider": "workBuddy",
-  "description": "没有任何套餐时报告没有限额",
-  "swiftTests": "WorkBuddyTests.noAllowance",
-  "input": {
-    "account": "workBuddy",
-    "credential": "sid=<<COOKIE>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-11-26T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有任何套餐时报告没有限额",
+  "input" : {
+    "account" : "workBuddy",
+    "credential" : "sid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "workBuddy",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://www.workbuddy.cn/billing/meter/get-user-resource-summary",
-            "headers": {
-              "Cookie": "sid=<<COOKIE>>",
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-              "Origin": "https://www.workbuddy.cn",
-              "Referer": "https://www.workbuddy.cn/profile/plans-usage"
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
             },
-            "body": {
-              "json": {}
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "workbuddy-summary-empty.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "workbuddy-summary-empty.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://www.workbuddy.cn/billing/meter/get-user-resource-paid-packages",
-            "headers": {
-              "Cookie": "sid=<<COOKIE>>",
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-              "Origin": "https://www.workbuddy.cn",
-              "Referer": "https://www.workbuddy.cn/profile/plans-usage"
-            },
-            "body": {
-              "json": {
-                "PageNumber": 1,
-                "PageSize": 100,
-                "PackageCodes": [
+          "request" : {
+            "body" : {
+              "json" : {
+                "PackageCodes" : [
                   "TCACA_code_002_AkiJS3ZHF5",
                   "TCACA_code_005_maRGyrHhw1",
                   "TCACA_code_003_FAnt7lcmRT",
@@ -67,22 +63,115 @@
                   "TCACA_code_038_OhvqZtiPKr",
                   "TCACA_code_036_lupO5WgNdG"
                 ],
-                "Status": [
+                "PageNumber" : 1,
+                "PageSize" : 100,
+                "Status" : [
                   0,
                   3
                 ]
               }
-            }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-paid-packages"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "workbuddy-paid-packages.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "workbuddy-paid-packages.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-summary"
+          },
+          {
+            "body" : {
+              "text" : "{\"PackageCodes\":[\"TCACA_code_002_AkiJS3ZHF5\",\"TCACA_code_005_maRGyrHhw1\",\"TCACA_code_003_FAnt7lcmRT\",\"TCACA_code_023_4xbGhMrE6q\",\"TCACA_code_026_BaESVICNoi\",\"TCACA_code_027_0FCGVA6vSa\",\"TCACA_code_043_6oIkxT7Z0S\",\"TCACA_code_009_0XmEQc2xOf\",\"TCACA_code_038_OhvqZtiPKr\",\"TCACA_code_036_lupO5WgNdG\"],\"PageNumber\":1,\"PageSize\":100,\"Status\":[0,3]}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://www.workbuddy.cn",
+              "Referer" : "https://www.workbuddy.cn/profile/plans-usage"
+            },
+            "method" : "POST",
+            "url" : "https://www.workbuddy.cn/billing/meter/get-user-resource-paid-packages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "workBuddy",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "webSession",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "noLimitsReported"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "WorkBuddyTests.noAllowance"
   ]
 }
