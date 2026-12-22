@@ -36,6 +36,7 @@ struct AppSettingsPersistenceTests {
         // Each flag is flipped away from its shipped default.
         let flips: [(String, ReferenceWritableKeyPath<AppSettings, Bool>, Bool)] = [
             ("settings.panelVisible", \.isPanelVisible, false),
+            ("settings.usesRustCore", \.usesRustCore, true),
             ("settings.hidesMenuBarIcon", \.hidesMenuBarIcon, true),
             ("settings.showsDockIconInSettings", \.showsDockIconInSettings, false),
             ("settings.showsUsageInMenuBar", \.showsUsageInMenuBar, true),

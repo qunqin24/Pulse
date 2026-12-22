@@ -46,6 +46,21 @@ final class AppSettings {
     }
 
     var onChange: ((UsageChange) -> Void)?
+    @ObservationIgnored private var ownsCore = false
+
+    func activateCore() {
+        ownsCore = true
+        RustMode.enabled = usesRustCore
+    }
+
+    var usesRustCore: Bool {
+        didSet {
+            guard usesRustCore != oldValue else { return }
+            defaults.set(usesRustCore, forKey: Key.usesRustCore)
+            if ownsCore { RustMode.enabled = usesRustCore }
+            onChange?(.all)
+        }
+    }
     /// Revocation must reach queued launches synchronously, even across a
     /// disable/re-enable pair coalesced by SwiftUI observation.
     @ObservationIgnored var onPrimerDisarm: ((Provider) -> Void)?
@@ -989,6 +1004,7 @@ final class AppSettings {
         defaults: UserDefaults = .standard
     ) {
         self.defaults = defaults
+        self.usesRustCore = defaults.bool(forKey: Key.usesRustCore)
         self.isPanelVisible = isPanelVisible
         self.hidesMenuBarIcon = hidesMenuBarIcon
         self.showsDockIconInSettings = showsDockIconInSettings
@@ -1182,6 +1198,7 @@ final class AppSettings {
     /// Everything outside this object that has to agree with what was just
     /// restored, and only then the right to move `PanelMetrics` afterwards.
     private func applyRestored() {
+        activateCore()
         applyLanguage()
         NetworkSession.apply(networkProxy)
         applyPanelMetrics()

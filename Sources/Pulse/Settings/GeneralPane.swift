@@ -169,6 +169,17 @@ struct GeneralPane: View {
                     .toggleStyle(.switch)
                 }
                 .disabled(settings.hidesMenuBarIcon)
+
+                SettingsRowDivider()
+
+                SettingsRow(String.localized("Use the Rust core"), symbol: .cpu) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.usesRustCore },
+                        set: { settings.usesRustCore = $0 }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
             }
 
             SettingsGroup(String.localized("Shortcuts")) {

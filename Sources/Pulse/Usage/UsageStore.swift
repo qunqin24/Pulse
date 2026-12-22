@@ -42,6 +42,7 @@ final class UsageStore {
 
     private let settings: AppSettings
     private var networkProxy: NetworkProxySettings
+    private var usesRustCore: Bool
     /// A slot can point at a different login without changing its account id.
     private struct Route: Equatable {
         let site: String?
@@ -152,6 +153,7 @@ final class UsageStore {
         self.quotaHistory = quotaHistory ?? QuotaHistory(file: nil)
         self.elsewhere = elsewhere
         networkProxy = settings.networkProxy
+        usesRustCore = settings.usesRustCore
         routes = Self.routes(in: settings)
         enabled = Set(settings.shownAccounts)
         self.alerts = alerts
@@ -396,6 +398,22 @@ final class UsageStore {
 
     /// Recompute the clock separately from changing the set of requests.
     func settingsChanged(_ change: AppSettings.UsageChange = .all) {
+        if settings.usesRustCore != usesRustCore {
+            usesRustCore = settings.usesRustCore
+            // Disown the old batch before touching the credential cache.
+            // A late completion cannot bank data or post a second alert.
+            generation += 1
+            currentPass = generation
+            isRefreshing = false
+            refreshStartedAt = nil
+            refreshingAccount = nil
+            queued.removeAll()
+            queuedSettings.removeAll()
+            queuedTimer.removeAll()
+            queuedFullPass = false
+            codexResetCreditsAsk += 1
+            if usesRustCore { Task { [appServer] in await appServer.shutDown() } }
+        }
         if settings.needsProviderSelection {
             guard change == .selection, !enabled.isEmpty else { return }
             for account in enabled { disownRequests(for: account) }

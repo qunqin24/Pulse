@@ -8,6 +8,7 @@ import Foundation
 
 extension AppSettings.Key {
     static let hidesMenuBarIcon = "settings.hidesMenuBarIcon"
+    static let usesRustCore = "settings.usesRustCore"
     static let showsDockIconInSettings = "settings.showsDockIconInSettings"
     static let showsUsageInMenuBar = "settings.showsUsageInMenuBar"
     static let showsMenuDashboard = "settings.showsMenuDashboard"

@@ -56,6 +56,8 @@ Settings stays reachable after dismissing the initial chooser; Appearance points
 
 ## Panes
 
+**General → Use the Rust core** switches the running monitor and refreshes enabled accounts. It defaults to off. Turning it off restores Swift without clearing credentials, history or cached readings.
+
 The former single General pane is split by subject (`SettingsPane`). Panel and Application sit **above** the accounts because they are what Settings is opened for (under twenty-odd provider rows they were below the fold); Integrations and About are rarely visited and stay below. The window opens on **Appearance**, the first row (`SettingsNavigation.pane`, and the `pulse://settings` link).
 
 | Sidebar section | Pane | Holds |

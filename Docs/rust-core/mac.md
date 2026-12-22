@@ -1,5 +1,9 @@
 # Mac 接入
 
+「设置 → 通用 → 使用 Rust 核心」默认为关，开关值单独保存在 `settings.usesRustCore`。切换会废弃旧批次，保留已有数据，立即按新选择刷新。原来的 Swift 入口继续可用。
+
+打包后执行 `build.noindex/Pulse.app/Contents/MacOS/Pulse --rust-switch-check`。它用独立偏好、临时缓存和模拟网络检查三次实时刷新（Swift → Rust → Swift），不改当前设置，不启动常驻应用。
+
 先安装稳定版 Rust。在根目录执行 `bash Scripts/build-rust.sh`，再运行 `swift build`、`swift test`。修改 Rust 后要重新构建静态库。修改导出接口时改用 `bash Scripts/build-rust.sh --bindings` 并提交生成的 Swift、头文件及模块映射。两处 Cargo.lock 分别锁定运行库和仅在开发时用的 UniFFI 生成器。
 
 打包前运行 `rustup target add aarch64-apple-darwin x86_64-apple-darwin`。`Scripts/bundle.sh` 会重新构建两个架构的发布库并静态链接。签名和系统授权仍归 Pulse。

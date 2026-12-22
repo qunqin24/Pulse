@@ -6,10 +6,14 @@ export CARGO_TARGET_DIR="$PWD/target"
 out="$PWD/../build.noindex/Rust"
 mkdir -p "$out"
 if [[ ${1:-} == --universal ]]; then
+    # Stripping host proc macros can produce an unaligned LINKEDIT string
+    # pool on newer macOS. The final executable is linked by SwiftPM.
+    export CARGO_PROFILE_RELEASE_STRIP=none
     for target in aarch64-apple-darwin x86_64-apple-darwin; do
         cargo build --locked --release --target "$target" -p pulse-ffi
     done
-    lipo -create target/{aarch64,x86_64}-apple-darwin/release/libpulse_ffi.a -output "$out/libpulse_ffi.a"
+    mkdir -p "$out/release"
+    lipo -create target/{aarch64,x86_64}-apple-darwin/release/libpulse_ffi.a -output "$out/release/libpulse_ffi.a"
 else
     cargo build --locked -p pulse-ffi
     cp target/debug/libpulse_ffi.a "$out/libpulse_ffi.a"

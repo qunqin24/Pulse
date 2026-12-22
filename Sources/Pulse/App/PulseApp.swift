@@ -10,6 +10,14 @@ import SwiftUI
 @main
 enum PulseMain {
     static func main() {
+        if CommandLine.arguments.dropFirst().first == "--rust-switch-check" {
+            Task { @MainActor in
+                let passed = await CoreSwitchCheck.run()
+                print(passed ? "Swift → Rust → Swift: OK" : "Core switch failed")
+                exit(passed ? 0 : 1)
+            }
+            dispatchMain()
+        }
         if CommandLine.arguments.dropFirst().first == "--rust-desktop" {
             Task { await DesktopProbe.run() }
             dispatchMain()

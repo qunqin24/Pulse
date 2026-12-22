@@ -28,7 +28,10 @@ let package = Package(
         .systemLibrary(name: "pulse_ffiFFI"),
         .target(name: "PulseRust", dependencies: ["pulse_ffiFFI"],
                 swiftSettings: [.swiftLanguageMode(.v5)],
-                linkerSettings: [.unsafeFlags(["-L", rust.path]), .linkedLibrary("pulse_ffi")]),
+                linkerSettings: [
+                    .unsafeFlags(["-L", rust.appending(path: "release").path], .when(configuration: .release)),
+                    .unsafeFlags(["-L", rust.path]), .linkedLibrary("pulse_ffi")
+                ]),
         .executableTarget(
             name: "Pulse",
             dependencies: [
