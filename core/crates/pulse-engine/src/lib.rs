@@ -13,6 +13,7 @@ pub use pulse_model::*;
 pub mod compression;
 pub mod money;
 pub mod prices;
+pub mod pulse_extension;
 pub mod tokens;
 pub use money::*;
 pub use prices::*;

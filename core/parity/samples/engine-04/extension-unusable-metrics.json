@@ -1,0 +1,112 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+      {
+        "discardedForAccountMismatch" : false,
+        "route" : "extension",
+        "state" : {
+          "case" : "live"
+        }
+      }
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : null,
+    "hasBalance" : false,
+    "isCached" : false,
+    "metrics" : [
+      {
+        "history" : [
+
+        ],
+        "id" : "a",
+        "label" : "Kept",
+        "unit" : null,
+        "value" : 1
+      }
+    ],
+    "observedAt" : "2026-12-20T08:00:00.000Z",
+    "origin" : "extension",
+    "plan" : null,
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "live"
+    },
+    "unitBalance" : null,
+    "windows" : [
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.0",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "Daily",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : null,
+        "scope" : null,
+        "usedFraction" : 0.29999999999999999,
+        "windowSeconds" : 0
+      }
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "label" : "Daily",
+            "usedPercent" : 30
+          }
+        ],
+        "metrics" : [
+          {
+            "label" : "Text value",
+            "value" : "320"
+          },
+          {
+            "label" : "No value"
+          },
+          {
+            "value" : 5
+          },
+          {
+            "label" : "  ",
+            "value" : 5
+          },
+          "not an object",
+          {
+            "id" : "a",
+            "label" : "Kept",
+            "value" : 1
+          },
+          {
+            "id" : "a",
+            "label" : "Same id",
+            "value" : 2
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.unusableMetrics"
+  ]
+}

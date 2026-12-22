@@ -1,0 +1,107 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+      {
+        "discardedForAccountMismatch" : false,
+        "route" : "extension",
+        "state" : {
+          "case" : "live"
+        }
+      }
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : null,
+    "hasBalance" : false,
+    "isCached" : false,
+    "metrics" : [
+
+    ],
+    "observedAt" : "2026-12-20T08:00:00.000Z",
+    "origin" : "extension",
+    "plan" : "Team",
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "live"
+    },
+    "unitBalance" : null,
+    "windows" : [
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.month",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 2592000
+        },
+        "label" : "Monthly requests",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : true,
+        "resetsAt" : "2026-10-01T00:00:00.000Z",
+        "scope" : null,
+        "usedFraction" : 0.42499999999999999,
+        "windowSeconds" : 2592000
+      },
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.1",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "Tokens",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : "2026-10-01T00:00:00.250Z",
+        "scope" : null,
+        "usedFraction" : 0.25,
+        "windowSeconds" : 0
+      }
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "id" : "month",
+            "label" : "Monthly requests",
+            "resetsAt" : "2026-10-01T00:00:00Z",
+            "usedPercent" : 42.5,
+            "windowSeconds" : 2592000
+          },
+          {
+            "label" : "Tokens",
+            "limit" : 120,
+            "resetsAt" : "2026-10-01T00:00:00.250Z",
+            "used" : 30
+          }
+        ],
+        "plan" : " Team ",
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.limits"
+  ]
+}

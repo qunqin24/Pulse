@@ -1,0 +1,128 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+      {
+        "discardedForAccountMismatch" : false,
+        "route" : "extension",
+        "state" : {
+          "case" : "live"
+        }
+      }
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : {
+      "amount" : 16.329999999999998,
+      "currency" : "USD"
+    },
+    "hasBalance" : true,
+    "isCached" : false,
+    "metrics" : [
+      {
+        "history" : [
+          {
+            "at" : "2026-10-12T06:00:00.000Z",
+            "value" : 410
+          },
+          {
+            "at" : "2026-10-12T07:00:00.500Z",
+            "value" : 355
+          },
+          {
+            "at" : "2026-10-12T08:00:00.000Z",
+            "value" : 320
+          }
+        ],
+        "id" : "ttft",
+        "label" : "首字时间",
+        "unit" : "ms",
+        "value" : 320
+      },
+      {
+        "history" : [
+
+        ],
+        "id" : "1",
+        "label" : "Output rate",
+        "unit" : "tok/s",
+        "value" : 87.400000000000006
+      },
+      {
+        "history" : [
+
+        ],
+        "id" : "ok",
+        "label" : "Success",
+        "unit" : null,
+        "value" : -0.5
+      }
+    ],
+    "observedAt" : "2026-12-20T08:00:00.000Z",
+    "origin" : "extension",
+    "plan" : null,
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "live"
+    },
+    "unitBalance" : null,
+    "windows" : [
+
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "balance" : {
+          "amount" : 16.329999999999998,
+          "currency" : "USD"
+        },
+        "metrics" : [
+          {
+            "history" : [
+              {
+                "t" : "2026-10-12T16:00:00+08:00",
+                "v" : 320
+              },
+              {
+                "t" : "2026-10-12T14:00:00+08:00",
+                "v" : 410
+              },
+              {
+                "t" : "2026-10-12T15:00:00.500+08:00",
+                "v" : 355
+              }
+            ],
+            "id" : "ttft",
+            "label" : " 首字时间 ",
+            "unit" : "ms",
+            "value" : 320
+          },
+          {
+            "label" : "Output rate",
+            "unit" : "tok/s",
+            "value" : 87.400000000000006
+          },
+          {
+            "id" : "ok",
+            "label" : "Success",
+            "value" : -0.5
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.metrics"
+  ]
+}

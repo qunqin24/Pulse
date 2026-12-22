@@ -1,0 +1,80 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+      {
+        "discardedForAccountMismatch" : false,
+        "route" : "extension",
+        "state" : {
+          "case" : "live"
+        }
+      }
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : null,
+    "hasBalance" : false,
+    "isCached" : false,
+    "metrics" : [
+
+    ],
+    "observedAt" : "2026-12-20T08:00:00.000Z",
+    "origin" : "extension",
+    "plan" : null,
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "live"
+    },
+    "unitBalance" : null,
+    "windows" : [
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.0",
+        "isExhausted" : false,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "x",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : null,
+        "scope" : null,
+        "usedFraction" : 0.01,
+        "windowSeconds" : 0
+      }
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "label" : "x",
+            "usedPercent" : 1
+          }
+        ],
+        "metrics" : {
+          "a" : 1
+        },
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.unusableMetrics"
+  ]
+}

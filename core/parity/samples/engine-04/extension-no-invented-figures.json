@@ -1,0 +1,97 @@
+{
+  "expected" : {
+    "account" : {
+      "provider" : "extension",
+      "slot" : "sample"
+    },
+    "attempts" : [
+      {
+        "discardedForAccountMismatch" : false,
+        "route" : "extension",
+        "state" : {
+          "case" : "live"
+        }
+      }
+    ],
+    "balanceExhausted" : false,
+    "creditRemaining" : null,
+    "hasBalance" : false,
+    "isCached" : false,
+    "metrics" : [
+
+    ],
+    "observedAt" : "2026-12-20T08:00:00.000Z",
+    "origin" : "extension",
+    "plan" : null,
+    "productShare" : null,
+    "responses" : [
+
+    ],
+    "sourceScope" : null,
+    "state" : {
+      "case" : "live"
+    },
+    "unitBalance" : null,
+    "windows" : [
+      {
+        "amounts" : null,
+        "balanceDenominator" : null,
+        "cycleID" : null,
+        "estimate" : null,
+        "id" : "extension.5",
+        "isExhausted" : true,
+        "kind" : {
+          "case" : "other",
+          "seconds" : 0
+        },
+        "label" : "Kept",
+        "nextExpiry" : null,
+        "reportsExhaustion" : false,
+        "reportsLength" : false,
+        "resetsAt" : null,
+        "scope" : null,
+        "usedFraction" : 1.1000000000000001,
+        "windowSeconds" : 0
+      }
+    ]
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "extension",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "label" : "No figure"
+          },
+          {
+            "label" : "Only used",
+            "used" : 10
+          },
+          {
+            "label" : "Zero limit",
+            "limit" : 0,
+            "used" : 1
+          },
+          {
+            "label" : "Negative",
+            "usedPercent" : -5
+          },
+          {
+            "label" : "   ",
+            "usedPercent" : 10
+          },
+          {
+            "label" : "Kept",
+            "usedPercent" : 110
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.noInventedFigures"
+  ]
+}
