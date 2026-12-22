@@ -7,6 +7,7 @@ macro_rules! readers {
     };
 }
 readers! {
+    captured_cursor,
     captured_hindsight,
     captured_mcode,
     captured_trae,

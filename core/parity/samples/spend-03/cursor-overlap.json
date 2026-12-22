@@ -1,0 +1,60 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:active:a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:active:b",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 20
+        },
+        "timestamp" : "2024-06-01T06:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cursor",
+    "files" : {
+      "cache/usage.json" : {
+        "text" : "{\"usageEventsDisplay\":[{\"conversationId\":\"a\",\"timestamp\":\"2024-06-01T00:00:00Z\",\"model\":\"gpt-5.4\",\"tokenUsage\":{\"inputTokens\":10}}]}"
+      },
+      "imports/usage.json" : {
+        "text" : "{\"usageEventsDisplay\":[{\"conversationId\":\"a\",\"timestamp\":\"2024-06-01T00:00:00Z\",\"model\":\"gpt-5.4\",\"tokenUsage\":{\"inputTokens\":10}},{\"conversationId\":\"b\",\"timestamp\":\"2024-06-01T06:00:00Z\",\"model\":\"gpt-5.4\",\"tokenUsage\":{\"inputTokens\":20}}]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "cache",
+      "imports"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.cursorOverlappingJSON"
+  ]
+}

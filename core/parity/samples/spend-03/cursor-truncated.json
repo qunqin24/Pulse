@@ -1,0 +1,43 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "input" : 7
+        },
+        "timestamp" : "2024-06-02T13:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cursor",
+    "files" : {
+      "cache/usage.csv" : {
+        "text" : "Date,Kind,Model,Max Mode,Input (w/ Cache Write),Input (w/o Cache Write),Cache Read,Output Tokens,Total Tokens,Cost\n2024-06-02T12:00:00Z,chat,broken,false,1\n2024-06-02T13:00:00Z,chat,gpt-5.4,false,0,7,0,0,7,0\n"
+      },
+      "cache/usage.json" : {
+        "text" : "{\"usageEventsDisplay\":[{\"conversationId\":\"bad\""
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "cache"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
