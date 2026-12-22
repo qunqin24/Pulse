@@ -1,5 +1,7 @@
 # Kiro
 
+**Windows port (需实测).** Check whether a native `kiro-cli.exe` on `PATH` supports `acp --agent-engine v3`. An installation inside WSL needs separate verification.
+
 Pulse reads Kiro's subscription credits through Kiro CLI's native Agent Client
 Protocol (ACP). It starts a short-lived `kiro-cli acp --agent-engine v3`
 process, completes the ACP handshake, calls `_kiro/account/getUsage`, and then

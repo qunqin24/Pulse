@@ -1,10 +1,12 @@
 //! Platform capabilities. Replay has no dependency on a live network or filesystem.
 use async_trait::async_trait;
-use pulse_model::{Instant, Unavailability};
+use chrono::TimeZone;
+use pulse_model::{AccountKey, Instant, Unavailability};
 use std::{
-    collections::BTreeMap,
+    any::{Any, TypeId},
+    collections::{BTreeMap, HashMap},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 pub mod replay;
@@ -49,11 +51,46 @@ pub trait Http: Send + Sync {
 #[async_trait]
 pub trait Clock: Send + Sync {
     fn now(&self) -> Instant;
-    fn local_day(&self, at: Instant) -> chrono::NaiveDate;
+    fn zone(&self) -> chrono_tz::Tz {
+        chrono_tz::UTC
+    }
+    fn local_day(&self, at: Instant) -> chrono::NaiveDate {
+        at.with_timezone(&self.zone()).date_naive()
+    }
+    /// Like DateFormatter, prefer the second occurrence of a repeated wall time.
+    fn local_instant(&self, local: chrono::NaiveDateTime) -> Option<Instant> {
+        self.zone()
+            .from_local_datetime(&local)
+            .latest()
+            .map(|t| t.to_utc())
+    }
+    /// Resolve a calendar label in the platform's local time zone.
+    fn start_of_day(&self, day: chrono::NaiveDate) -> Option<Instant> {
+        let zone = self.zone();
+        let start = day.and_hms_opt(0, 0, 0)?;
+        // Some civil days skip midnight. Never advance into a different day.
+        (0..1440).find_map(|minute| {
+            let local = start.checked_add_signed(chrono::TimeDelta::minutes(minute))?;
+            zone.from_local_datetime(&local)
+                .earliest()
+                .map(|t| t.to_utc())
+        })
+    }
     async fn sleep(&self, delay: Duration);
 }
 pub trait Files: Send + Sync {
     fn read(&self, path: &Path) -> Option<Vec<u8>>;
+    fn length(&self, path: &Path) -> Option<u64> {
+        Some(self.read(path)?.len() as u64)
+    }
+    /// Stable file identity across appends; changes when the file is replaced.
+    fn identity(&self, _path: &Path) -> Option<u64> {
+        None
+    }
+    fn read_range(&self, path: &Path, offset: u64, limit: usize) -> Option<Vec<u8>> {
+        let data = self.read(path)?;
+        copy_range(&data, offset, limit)
+    }
     fn list(&self, path: &Path) -> Vec<PathBuf>;
     fn exists(&self, path: &Path) -> bool;
     fn modified(&self, path: &Path) -> Option<Instant>;
@@ -64,10 +101,17 @@ pub trait Files: Send + Sync {
         self.modified(path).is_some()
     }
 }
+fn copy_range(data: &[u8], offset: u64, limit: usize) -> Option<Vec<u8>> {
+    let tail = data.get(usize::try_from(offset).ok()?..)?;
+    Some(tail.get(..limit).unwrap_or(tail).to_vec())
+}
 /// Writes are confined to Pulse's own data, never a provider's files.
 pub trait Storage: Send + Sync {
     fn load(&self, name: &str) -> Option<Vec<u8>>;
     fn save(&self, name: &str, bytes: Option<Vec<u8>>) -> bool;
+    fn metadata(&self, _name: &str) -> Option<(u64, Instant)> {
+        None
+    }
 }
 pub trait Paths: Send + Sync {
     fn home(&self) -> &Path;
@@ -101,6 +145,11 @@ pub trait ProcessSession: Send {
 }
 #[async_trait]
 pub trait Processes: Send + Sync {
+    /// A timed-out permission dialog should not be raised again on every refresh.
+    /// Scripted process replies never present a dialog.
+    fn may_prompt(&self) -> bool {
+        false
+    }
     fn find(&self, command: &str) -> Option<PathBuf>;
     async fn run(&self, command: Command, timeout: Duration) -> Result<Output, ProcessError>;
     async fn start(&self, _command: Command) -> Result<Box<dyn ProcessSession>, ProcessError> {
@@ -122,9 +171,38 @@ pub trait Processes: Send + Sync {
         Ok(output)
     }
 }
+/// Pulse-managed OAuth login. The platform supplies the stable sign-in ID
+/// (including the legacy fallback) and keeps the on-disk format private.
+#[derive(Clone)]
+pub struct AccountCredentials {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub id_token: Option<String>,
+    pub expires_at: Instant,
+    pub account_id: Option<String>,
+    pub account_name: Option<String>,
+    pub sign_in: String,
+}
+impl AccountCredentials {
+    pub fn accepts_renewal(&self, next: &Self) -> bool {
+        self.expires_at < next.expires_at
+            && self.sign_in == next.sign_in
+            && !matches!((&self.account_id, &next.account_id), (Some(a), Some(b)) if a != b)
+    }
+}
+#[derive(Clone)]
+pub enum StoredLogin {
+    Absent,
+    Unreadable,
+    Login(AccountCredentials),
+}
 pub trait SecretStore: Send + Sync {
     fn get(&self, key: &str) -> Option<Vec<u8>>;
     fn set(&self, key: &str, value: Option<Vec<u8>>);
+    fn login(&self, account: &AccountKey) -> StoredLogin;
+    /// Check `accepts_renewal` and replace the held login atomically.
+    /// A late response must never undo sign-out or replace another sign-in.
+    fn renew(&self, account: &AccountKey, next: AccountCredentials) -> bool;
 }
 pub trait Notifier: Send + Sync {
     fn notify(&self, event: &str);
@@ -133,8 +211,24 @@ pub trait LaunchMemo: Send + Sync {
     fn get(&self, key: &str) -> Option<String>;
     fn set(&self, key: &str, value: Option<String>);
 }
+/// Long-lived handles and synchronization state belonging to one environment.
+/// Unlike `LaunchMemo`, this owns resources which cannot be serialized.
+/// Do not put an `Env` or a clone of this container in one of its own slots.
+#[derive(Default)]
+pub struct RuntimeState(Mutex<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>);
+impl RuntimeState {
+    /// Use a distinct private type per service. The caller owns account scoping.
+    pub fn shared<T: Default + Send + Sync + 'static>(&self) -> Arc<T> {
+        let mut slots = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let slot = slots
+            .entry(TypeId::of::<T>())
+            .or_insert_with(|| Arc::new(T::default()));
+        slot.clone().downcast::<T>().unwrap_or_default()
+    }
+}
 #[derive(Clone)]
 pub struct Env {
+    pub runtime: Arc<RuntimeState>,
     pub trace_id: fn() -> String,
     pub os_version: String,
     pub app_version: String,

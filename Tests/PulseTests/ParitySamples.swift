@@ -111,7 +111,9 @@ extension ParityExport {
                 try fm.setAttributes([.modificationDate: now], ofItemAtPath: file.path)
             }
             let read = try SessionLogPaths.$replayHome.withValue(scratch) {
-                AgentRecordReaders.read(client: client, roots: try roots.map(path))
+                try SessionLogPaths.$replayZone.withValue(.gmt) {
+                    AgentRecordReaders.read(client: client, roots: try roots.map(path))
+                }
             }
             let records = try read.records.map { record -> ParityObject in
                 let tally = try JSONSerialization.jsonObject(with: JSONEncoder().encode(record.tally))

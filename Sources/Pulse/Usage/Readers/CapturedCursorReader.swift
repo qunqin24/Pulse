@@ -315,6 +315,7 @@ enum CapturedCursorReader {
         for format in ["yyyy-MM-dd HH:mm:ssZ", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"] {
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
+            if let zone = SessionLogPaths.replayZone { formatter.timeZone = zone }
             formatter.dateFormat = format
             if let date = formatter.date(from: raw) { return date }
         }
