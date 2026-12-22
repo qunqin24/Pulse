@@ -5,10 +5,14 @@ use pulse_model::{
     AccountKey, Attempt, Instant, Kind, ProductRow, ProductShare, ProviderId, ProviderUsage, State,
     Unavailability, UsageRoute, UsageSource, UsageWindow,
 };
-use pulse_platform::{Command, Headers, Request, Storage};
+use pulse_platform::{Command, Headers, ProcessError, Request, Storage};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeSet, HashMap};
+use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 pub struct ClaudeCode;
@@ -420,12 +424,65 @@ fn may_substitute(desktop: &Fingerprint, store: &dyn Storage) -> bool {
     }
 }
 
-struct PlanEntry {
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+const KEYCHAIN_PAUSE_SECONDS: i64 = 30 * 60;
+
+/// Runtime-only state for Claude Code's login generations, concurrency gate
+/// and keychain pause. No raw token ever enters this structure.
+#[derive(Default)]
+struct ClaudeRuntime {
+    next_login: AtomicU64,
+    accounts: Mutex<HashMap<AccountKey, Arc<Mutex<AccountControl>>>>,
+    keychain_paused_until: Mutex<Option<Instant>>,
+}
+
+#[derive(Clone, Copy)]
+struct LoginGeneration {
     id: u64,
-    token: String,
-    name: Option<String>,
-    checked: Option<Instant>,
+    token_tag: u64,
+}
+
+#[derive(Default)]
+struct AccountControl {
+    login: Option<LoginGeneration>,
     asking: bool,
+}
+
+impl ClaudeRuntime {
+    fn account(&self, account: &AccountKey) -> Arc<Mutex<AccountControl>> {
+        let mut accounts = lock(&self.accounts);
+        accounts
+            .entry(account.clone())
+            .or_insert_with(|| Arc::new(Mutex::new(AccountControl::default())))
+            .clone()
+    }
+
+    fn keychain_paused(&self, now: Instant) -> bool {
+        lock(&self.keychain_paused_until).is_some_and(|until| now < until)
+    }
+
+    fn pause_keychain(&self, now: Instant) {
+        if let Some(until) = now.checked_add_signed(TimeDelta::seconds(KEYCHAIN_PAUSE_SECONDS)) {
+            *lock(&self.keychain_paused_until) = Some(until);
+        }
+    }
+}
+
+fn token_tag(token: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    token.hash(&mut hasher);
+    hasher.finish()
+}
+
+fn plan_memo_key(account: &AccountKey) -> String {
+    format!("claudeCode.{}.plan", account.id())
+}
+
+fn checked_memo_key(account: &AccountKey) -> String {
+    format!("claudeCode.{}.checked", account.id())
 }
 
 #[derive(PartialEq, Eq, Debug)]
@@ -434,100 +491,81 @@ enum PlanStep {
     Fetch(Option<String>),
 }
 
-struct ClaudePlan {
-    entries: HashMap<AccountKey, PlanEntry>,
-    next_id: u64,
+fn login_account(ctx: &FetchContext<'_>, account: &AccountKey, token: &str) -> u64 {
+    let runtime = ctx.env.runtime.shared::<ClaudeRuntime>();
+    let tag = token_tag(token);
+    let slot = runtime.account(account);
+    let mut control = lock(&slot);
+    if let Some(login) = control.login {
+        if login.token_tag == tag {
+            return login.id;
+        }
+    }
+    let id = runtime
+        .next_login
+        .fetch_add(1, Ordering::Relaxed)
+        .wrapping_add(1);
+    control.login = Some(LoginGeneration { id, token_tag: tag });
+    control.asking = false;
+    ctx.env.memo.set(&plan_memo_key(account), None);
+    ctx.env.memo.set(&checked_memo_key(account), None);
+    id
 }
 
-impl ClaudePlan {
-    fn new() -> Self {
-        Self {
-            entries: HashMap::new(),
-            next_id: 1,
-        }
+fn plan_step(
+    ctx: &FetchContext<'_>,
+    account: &AccountKey,
+    login: u64,
+    tag: u64,
+    now: Instant,
+) -> PlanStep {
+    let runtime = ctx.env.runtime.shared::<ClaudeRuntime>();
+    let slot = runtime.account(account);
+    let mut control = lock(&slot);
+    let Some(current) = control.login else {
+        return PlanStep::Use(None);
+    };
+    if current.id != login || current.token_tag != tag {
+        return PlanStep::Use(None);
     }
+    if control.asking {
+        return PlanStep::Use(ctx.env.memo.get(&plan_memo_key(account)));
+    }
+    let checked = ctx
+        .env
+        .memo
+        .get(&checked_memo_key(account))
+        .and_then(|text| parse_memo_time(&text));
+    if checked.is_some_and(|checked| now - checked < TimeDelta::seconds(6 * 3600)) {
+        return PlanStep::Use(ctx.env.memo.get(&plan_memo_key(account)));
+    }
+    control.asking = true;
+    PlanStep::Fetch(ctx.env.memo.get(&plan_memo_key(account)))
+}
 
-    fn login(&mut self, account: &AccountKey, token: &str) -> u64 {
-        if let Some(entry) = self.entries.get(account) {
-            if entry.token == token {
-                return entry.id;
-            }
-        }
-        let id = self.next_id;
-        self.next_id = self.next_id.wrapping_add(1);
-        self.entries.insert(
-            account.clone(),
-            PlanEntry {
-                id,
-                token: token.to_owned(),
-                name: None,
-                checked: None,
-                asking: false,
-            },
-        );
-        id
+fn finish_plan(
+    ctx: &FetchContext<'_>,
+    account: &AccountKey,
+    login: u64,
+    tag: u64,
+    name: Option<String>,
+    now: Instant,
+) -> bool {
+    let runtime = ctx.env.runtime.shared::<ClaudeRuntime>();
+    let slot = runtime.account(account);
+    let mut control = lock(&slot);
+    let Some(current) = control.login else {
+        return false;
+    };
+    if current.id != login || current.token_tag != tag {
+        return false;
     }
-
-    fn restore(
-        &mut self,
-        account: &AccountKey,
-        login: u64,
-        name: Option<String>,
-        checked: Option<Instant>,
-    ) {
-        let Some(checked) = checked else {
-            return;
-        };
-        if let Some(entry) = self.entries.get_mut(account) {
-            if entry.id == login {
-                entry.name = name;
-                entry.checked = Some(checked);
-            }
-        }
-    }
-
-    fn step(&mut self, account: &AccountKey, login: u64, token: &str, now: Instant) -> PlanStep {
-        let Some(entry) = self.entries.get_mut(account) else {
-            return PlanStep::Use(None);
-        };
-        if entry.id != login || entry.token != token {
-            return PlanStep::Use(None);
-        }
-        if entry.asking
-            || entry
-                .checked
-                .is_some_and(|checked| now - checked < TimeDelta::seconds(6 * 3600))
-        {
-            return PlanStep::Use(entry.name.clone());
-        }
-        entry.asking = true;
-        PlanStep::Fetch(entry.name.clone())
-    }
-
-    fn finish(
-        &mut self,
-        account: &AccountKey,
-        login: u64,
-        token: &str,
-        name: Option<String>,
-        now: Instant,
-    ) -> bool {
-        let Some(entry) = self.entries.get_mut(account) else {
-            return false;
-        };
-        if entry.id != login || entry.token != token {
-            return false;
-        }
-        entry.name = name;
-        entry.checked = Some(now);
-        entry.asking = false;
-        true
-    }
-
-    fn snapshot(&self, account: &AccountKey) -> Option<(Option<String>, Instant)> {
-        let entry = self.entries.get(account)?;
-        Some((entry.name.clone(), entry.checked?))
-    }
+    control.asking = false;
+    ctx.env.memo.set(&plan_memo_key(account), name);
+    ctx.env
+        .memo
+        .set(&checked_memo_key(account), Some(timestamp(now)));
+    true
 }
 
 struct Profile {
@@ -563,23 +601,17 @@ async fn plan_for(
     ctx: &FetchContext<'_>,
     account: &AccountKey,
     token: &str,
-    plans: &mut ClaudePlan,
     login: u64,
 ) -> Option<String> {
+    let tag = token_tag(token);
     let now = ctx.env.clock.now();
-    match plans.step(account, login, token, now) {
+    match plan_step(ctx, account, login, tag, now) {
         PlanStep::Use(name) => name,
         PlanStep::Fetch(previous) => {
             let profile = fetch_profile(ctx, token).await;
             let name = profile.as_ref().and_then(|profile| profile.plan.clone());
             let finished_at = ctx.env.clock.now();
-            if plans.finish(account, login, token, name, finished_at) {
-                if let Some((name, checked)) = plans.snapshot(account) {
-                    let plan_key = format!("claudeCode.{}.plan", account.id());
-                    let checked_key = format!("claudeCode.{}.checked", account.id());
-                    ctx.env.memo.set(&plan_key, name);
-                    ctx.env.memo.set(&checked_key, Some(timestamp(checked)));
-                }
+            if finish_plan(ctx, account, login, tag, name, finished_at) {
                 if let Some(profile) = profile {
                     remember_identity(ctx.env.storage.as_ref(), account, &profile.identity);
                 }
@@ -596,18 +628,7 @@ enum HttpOutcome {
 }
 
 async fn endpoint_http(ctx: &FetchContext<'_>, account: &AccountKey, token: &str) -> HttpOutcome {
-    let mut plans = ClaudePlan::new();
-    let login = plans.login(account, token);
-    let plan_key = format!("claudeCode.{}.plan", account.id());
-    let checked_key = format!("claudeCode.{}.checked", account.id());
-    let checked = ctx
-        .env
-        .memo
-        .get(&checked_key)
-        .and_then(|text| parse_memo_time(&text));
-    if checked.is_some() {
-        plans.restore(account, login, ctx.env.memo.get(&plan_key), checked);
-    }
+    let login = login_account(ctx, account, token);
     for attempt in 0..=2u64 {
         let mut request = Request::get("https://api.anthropic.com/api/oauth/usage");
         request.headers = endpoint_headers(token);
@@ -618,7 +639,7 @@ async fn endpoint_http(ctx: &FetchContext<'_>, account: &AccountKey, token: &str
                     let Some(root) = json_object(&reply.body) else {
                         return HttpOutcome::Failed(Unavailability::UnreadableReply);
                     };
-                    let plan = plan_for(ctx, account, token, &mut plans, login).await;
+                    let plan = plan_for(ctx, account, token, login).await;
                     let usage = parse_reply(&root, account, plan, ctx.env.clock.now());
                     return HttpOutcome::Success(Box::new(usage));
                 }
@@ -641,6 +662,11 @@ async fn endpoint_http(ctx: &FetchContext<'_>, account: &AccountKey, token: &str
 }
 
 async fn read_keychain_credentials(ctx: &FetchContext<'_>) -> Option<Map<String, Value>> {
+    let runtime = ctx.env.runtime.shared::<ClaudeRuntime>();
+    let may_prompt = ctx.env.processes.may_prompt();
+    if may_prompt && runtime.keychain_paused(ctx.env.clock.now()) {
+        return None;
+    }
     ctx.env.processes.find("security")?;
     let command = Command {
         command: "security".into(),
@@ -653,16 +679,22 @@ async fn read_keychain_credentials(ctx: &FetchContext<'_>) -> Option<Map<String,
         stdin: None,
     };
     let may_start = || true;
-    let output = ctx
+    match ctx
         .env
         .processes
         .run_bounded(command, Duration::from_secs(60), 1 << 20, &may_start)
         .await
-        .ok()?;
-    if output.exit_code != 0 {
-        return None;
+    {
+        Ok(output) if output.exit_code == 0 => json_object(&output.stdout),
+        Ok(_) => None,
+        Err(ProcessError::TimedOut) => {
+            if may_prompt {
+                runtime.pause_keychain(ctx.env.clock.now());
+            }
+            None
+        }
+        Err(_) => None,
     }
-    json_object(&output.stdout)
 }
 
 fn read_credentials_file(ctx: &FetchContext<'_>) -> Option<Map<String, Value>> {
@@ -1108,8 +1140,13 @@ async fn desktop_source(ctx: &FetchContext<'_>) -> ProviderUsage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pulse_platform::replay::MemoryStorage;
+    use pulse_platform::replay::{FixedClock, MemoryFiles, MemoryStorage};
+    use pulse_platform::{Env, Output, Processes, Response};
     use serde_json::json;
+    use std::collections::VecDeque;
+    use std::path::PathBuf;
+    use std::sync::atomic::AtomicUsize;
+    use tokio::sync::Notify;
 
     fn primary() -> AccountKey {
         AccountKey::primary(ProviderId::ClaudeCode)
@@ -1119,6 +1156,29 @@ mod tests {
         DateTime::parse_from_rfc3339("2026-12-20T08:00:00.000Z")
             .unwrap()
             .with_timezone(&Utc)
+    }
+
+    fn test_env(now: Instant) -> (Env, Arc<FixedClock>) {
+        let clock = Arc::new(FixedClock::new(now));
+        let mut env = pulse_platform::replay::offline(PathBuf::from("/home/user"), now);
+        env.clock = clock.clone();
+        (env, clock)
+    }
+
+    fn context<'a>(
+        env: &'a Env,
+        settings: &'a Map<String, Value>,
+        account: &AccountKey,
+    ) -> FetchContext<'a> {
+        FetchContext {
+            account: account.clone(),
+            credential: None,
+            server_address: None,
+            site: None,
+            source: UsageSource::Automatic,
+            settings,
+            env,
+        }
     }
 
     fn parse_value(value: Value) -> ProviderUsage {
@@ -1414,22 +1474,323 @@ mod tests {
     // ClaudeAccountIdentityTests.latePlan
     #[test]
     fn late_plan() {
-        let mut plans = ClaudePlan::new();
+        let (env, _clock) = test_env(fixed_now());
+        let settings = Map::new();
+        let account = primary();
+        let ctx = context(&env, &settings, &account);
         let added = AccountKey {
             provider: ProviderId::ClaudeCode,
             slot: "work".into(),
         };
-        let first = plans.login(&primary(), "a");
-        let _ = plans.login(&added, "c");
-        assert_eq!(plans.login(&primary(), "a"), first);
-        let second = plans.login(&primary(), "b");
+        let first = login_account(&ctx, &account, "a");
+        let _ = login_account(&ctx, &added, "c");
+        assert_eq!(login_account(&ctx, &account, "a"), first);
+        let second = login_account(&ctx, &account, "b");
         assert_ne!(first, second);
-        let latest = plans.login(&primary(), "a");
+        let latest = login_account(&ctx, &account, "a");
         assert_ne!(first, latest);
         assert_eq!(
-            plans.step(&primary(), first, "a", fixed_now()),
+            plan_step(&ctx, &account, first, token_tag("a"), fixed_now()),
             PlanStep::Use(None)
         );
+    }
+
+    #[test]
+    fn token_switch_clears_memo_and_rejects_old_generation() {
+        let (env, _clock) = test_env(fixed_now());
+        let settings = Map::new();
+        let account = primary();
+        let ctx = context(&env, &settings, &account);
+        let first = login_account(&ctx, &account, "token-a");
+        assert!(finish_plan(
+            &ctx,
+            &account,
+            first,
+            token_tag("token-a"),
+            Some("Old Plan".into()),
+            fixed_now()
+        ));
+        assert_eq!(
+            env.memo.get(&plan_memo_key(&account)),
+            Some("Old Plan".into())
+        );
+        assert_eq!(login_account(&ctx, &account, "token-a"), first);
+        assert_eq!(
+            env.memo.get(&plan_memo_key(&account)),
+            Some("Old Plan".into())
+        );
+
+        let second = login_account(&ctx, &account, "token-b");
+        assert_ne!(first, second);
+        assert_eq!(env.memo.get(&plan_memo_key(&account)), None);
+        assert_eq!(env.memo.get(&checked_memo_key(&account)), None);
+        assert_eq!(
+            plan_step(&ctx, &account, first, token_tag("token-a"), fixed_now()),
+            PlanStep::Use(None)
+        );
+        assert!(!finish_plan(
+            &ctx,
+            &account,
+            first,
+            token_tag("token-a"),
+            Some("Late".into()),
+            fixed_now()
+        ));
+        assert_eq!(env.memo.get(&plan_memo_key(&account)), None);
+        assert_eq!(
+            plan_step(&ctx, &account, second, token_tag("token-b"), fixed_now()),
+            PlanStep::Fetch(None)
+        );
+        assert!(finish_plan(
+            &ctx,
+            &account,
+            second,
+            token_tag("token-b"),
+            Some("New Plan".into()),
+            fixed_now()
+        ));
+        assert_eq!(
+            env.memo.get(&plan_memo_key(&account)),
+            Some("New Plan".into())
+        );
+        let runtime = env.runtime.shared::<ClaudeRuntime>();
+        let slot = runtime.account(&account);
+        let control = lock(&slot);
+        assert_eq!(control.login.unwrap().token_tag, token_tag("token-b"));
+    }
+
+    #[test]
+    fn asking_plan_returns_cached_and_isolates_accounts() {
+        let (env, _clock) = test_env(fixed_now());
+        let settings = Map::new();
+        let account = primary();
+        let added = AccountKey {
+            provider: ProviderId::ClaudeCode,
+            slot: "work".into(),
+        };
+        let ctx = context(&env, &settings, &account);
+        let login = login_account(&ctx, &account, "same");
+        env.memo
+            .set(&plan_memo_key(&account), Some("Cached".into()));
+        env.memo
+            .set(&checked_memo_key(&account), Some(timestamp(fixed_now())));
+        assert_eq!(login_account(&ctx, &account, "same"), login);
+        assert_eq!(
+            plan_step(&ctx, &account, login, token_tag("same"), fixed_now()),
+            PlanStep::Use(Some("Cached".into()))
+        );
+        env.memo.set(
+            &checked_memo_key(&account),
+            Some(timestamp(fixed_now() - TimeDelta::seconds(6 * 3600))),
+        );
+        assert_eq!(
+            plan_step(&ctx, &account, login, token_tag("same"), fixed_now()),
+            PlanStep::Fetch(Some("Cached".into()))
+        );
+        assert_eq!(
+            plan_step(&ctx, &account, login, token_tag("same"), fixed_now()),
+            PlanStep::Use(Some("Cached".into()))
+        );
+        let added_login = login_account(&ctx, &added, "same");
+        assert_eq!(
+            plan_step(&ctx, &added, added_login, token_tag("same"), fixed_now()),
+            PlanStep::Fetch(None)
+        );
+        assert!(finish_plan(
+            &ctx,
+            &account,
+            login,
+            token_tag("same"),
+            Some("Fresh".into()),
+            fixed_now()
+        ));
+        assert_eq!(
+            plan_step(&ctx, &account, login, token_tag("same"), fixed_now()),
+            PlanStep::Use(Some("Fresh".into()))
+        );
+    }
+
+    struct DelayedProfileHttp {
+        calls: AtomicUsize,
+        arrived: Arc<Notify>,
+        release: Arc<Notify>,
+    }
+
+    fn profile_reply(tier: &str) -> Response {
+        Response {
+            status: 200,
+            headers: Headers::new(),
+            body: format!(r#"{{"organization":{{"rate_limit_tier":"{tier}"}}}}"#).into_bytes(),
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl pulse_platform::Http for DelayedProfileHttp {
+        async fn send(&self, _request: Request) -> Result<Response, Unavailability> {
+            let call = self.calls.fetch_add(1, Ordering::SeqCst) + 1;
+            if call == 1 {
+                self.arrived.notify_one();
+                self.release.notified().await;
+                Ok(profile_reply("plan_old"))
+            } else {
+                Ok(profile_reply("plan_new"))
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn late_profile_reply_is_dropped() {
+        let now = fixed_now();
+        let (mut env, _clock) = test_env(now);
+        let arrived = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        env.http = Arc::new(DelayedProfileHttp {
+            calls: AtomicUsize::new(0),
+            arrived: arrived.clone(),
+            release: release.clone(),
+        });
+        let settings = Map::new();
+        let account = primary();
+        let ctx = context(&env, &settings, &account);
+        let old_login = login_account(&ctx, &account, "old-token");
+        let old_env = env.clone();
+        let old_account = account.clone();
+        let old_task = tokio::spawn(async move {
+            let settings = Map::new();
+            let ctx = context(&old_env, &settings, &old_account);
+            plan_for(&ctx, &old_account, "old-token", old_login).await
+        });
+        arrived.notified().await;
+        let new_login = login_account(&ctx, &account, "new-token");
+        assert_ne!(old_login, new_login);
+        assert_eq!(plan_for(&ctx, &account, "new-token", new_login).await, None);
+        assert_eq!(
+            env.memo.get(&plan_memo_key(&account)),
+            Some("Plan New".into())
+        );
+        release.notify_one();
+        assert_eq!(old_task.await.unwrap(), None);
+        assert_eq!(
+            env.memo.get(&plan_memo_key(&account)),
+            Some("Plan New".into())
+        );
+        assert_eq!(
+            env.memo.get(&checked_memo_key(&account)),
+            Some(timestamp(now))
+        );
+        assert_eq!(
+            plan_step(&ctx, &account, new_login, token_tag("new-token"), now),
+            PlanStep::Use(Some("Plan New".into()))
+        );
+    }
+
+    struct PromptProcesses {
+        prompt: bool,
+        runs: AtomicUsize,
+        results: Mutex<VecDeque<Result<Output, ProcessError>>>,
+    }
+
+    impl PromptProcesses {
+        fn new(prompt: bool, results: Vec<Result<Output, ProcessError>>) -> Self {
+            Self {
+                prompt,
+                runs: AtomicUsize::new(0),
+                results: Mutex::new(results.into()),
+            }
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl Processes for PromptProcesses {
+        fn may_prompt(&self) -> bool {
+            self.prompt
+        }
+
+        fn find(&self, command: &str) -> Option<PathBuf> {
+            (command == "security").then(|| PathBuf::from("/virtual/bin/security"))
+        }
+
+        async fn run(&self, _command: Command, _timeout: Duration) -> Result<Output, ProcessError> {
+            self.runs.fetch_add(1, Ordering::SeqCst);
+            lock(&self.results)
+                .pop_front()
+                .unwrap_or(Err(ProcessError::Missing))
+        }
+    }
+
+    fn security_output(token: &str) -> Output {
+        Output {
+            exit_code: 0,
+            stdout: format!(r#"{{"claudeAiOauth":{{"accessToken":"{token}"}}}}"#).into_bytes(),
+            stderr: Vec::new(),
+        }
+    }
+
+    fn files_with_credentials(now: Instant) -> MemoryFiles {
+        let mut files = MemoryFiles::default();
+        files.0.insert(
+            PathBuf::from("/home/user/.claude/.credentials.json"),
+            (
+                br#"{"claudeAiOauth":{"accessToken":"file-token"}}"#.to_vec(),
+                now,
+            ),
+        );
+        files
+    }
+
+    #[tokio::test]
+    async fn prompting_keychain_timeout_pauses_thirty_minutes() {
+        let now = fixed_now();
+        let (mut env, clock) = test_env(now);
+        let processes = Arc::new(PromptProcesses::new(
+            true,
+            vec![
+                Err(ProcessError::TimedOut),
+                Ok(security_output("keychain-token")),
+            ],
+        ));
+        env.processes = processes.clone();
+        env.files = Arc::new(files_with_credentials(now));
+        let settings = Map::new();
+        let ctx = context(&env, &settings, &primary());
+        assert!(read_keychain_credentials(&ctx).await.is_none());
+        assert_eq!(processes.runs.load(Ordering::SeqCst), 1);
+        assert!(env.runtime.shared::<ClaudeRuntime>().keychain_paused(now));
+
+        clock.advance(TimeDelta::seconds(KEYCHAIN_PAUSE_SECONDS - 1));
+        let fallback = stored_credentials(&ctx).await;
+        assert!(
+            fallback
+                .as_ref()
+                .and_then(|credentials| credentials.get("claudeAiOauth"))
+                .is_some()
+        );
+        assert_eq!(processes.runs.load(Ordering::SeqCst), 1);
+
+        clock.advance(TimeDelta::seconds(1));
+        assert!(read_keychain_credentials(&ctx).await.is_some());
+        assert_eq!(processes.runs.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn replay_timeout_does_not_pause_keychain() {
+        let now = fixed_now();
+        let (mut env, _clock) = test_env(now);
+        let processes = Arc::new(PromptProcesses::new(
+            false,
+            vec![
+                Err(ProcessError::TimedOut),
+                Ok(security_output("keychain-token")),
+            ],
+        ));
+        env.processes = processes.clone();
+        let settings = Map::new();
+        let ctx = context(&env, &settings, &primary());
+        assert!(read_keychain_credentials(&ctx).await.is_none());
+        assert_eq!(processes.runs.load(Ordering::SeqCst), 1);
+        assert!(!env.runtime.shared::<ClaudeRuntime>().keychain_paused(now));
+        assert!(read_keychain_credentials(&ctx).await.is_some());
+        assert_eq!(processes.runs.load(Ordering::SeqCst), 2);
     }
 
     // ClaudeAccountIdentityTests.compare
