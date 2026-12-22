@@ -1,0 +1,57 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "junie:partial:1700000020.0:claude:4:0:0:2:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "partial",
+        "sessionName" : "agent-id",
+        "tally" : {
+          "input" : 4,
+          "output" : 2
+        },
+        "timestamp" : "2023-11-14T22:13:40.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "junie",
+    "files" : {
+      ".junie/sessions/bad-usage/events.jsonl" : {
+        "text" : "{\"timestampMs\":1700000020000,\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"modelUsage\":[{\"model\":\"claude\",\"inputTokens\":1,\"outputTokens\":1},\"bad\"]}}}\n"
+      },
+      ".junie/sessions/empty/events.jsonl" : {
+        "text" : ""
+      },
+      ".junie/sessions/garbage/events.jsonl" : {
+        "text" : "not json\n[1,2]\n{\"event\":1}\n"
+      },
+      ".junie/sessions/ignored/other.jsonl" : {
+        "text" : "{\"timestampMs\":1700000000000,\"kind\":\"UserPromptEvent\",\"event\":{\"agentEvent\":{\"kind\":\"UserPromptEvent\"}}}\n{\"timestampMs\":1700000010000,\"kind\":\"AgentEvent\",\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"agent\":{\"name\":\"junie\"},\"modelUsage\":[{\"model\":\"claude\",\"time\":2000,\"inputTokens\":100,\"outputTokens\":30,\"cacheInputTokens\":10,\"reasoningTokens\":5,\"cost\":0.25},{\"model\":\"gpt\",\"input\":7,\"output\":3}]}}}\n"
+      },
+      ".junie/sessions/partial/events.jsonl" : {
+        "text" : "{\"timestampMs\":1700000020000,\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"agent\":{\"id\":\"agent-id\"},\"modelUsage\":[{\"model\":\"claude\",\"inputTokens\":4,\"outputTokens\":2,\"time\":0}]}}}\n{\"timestampMs\":1700000020000,\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"modelUsage\":[{\"model\":\"claude\",\"inputTokens\":99"
+      },
+      ".junie/sessions/zero-entries/events.jsonl" : {
+        "text" : "{\"timestampMs\":1700000020000,\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"modelUsage\":[{\"model\":\"claude\",\"inputTokens\":0,\"outputTokens\":0},{\"model\":\"  \",\"inputTokens\":5},{\"inputTokens\":5}]}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".junie/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.junie",
+    "StructuredLogReadersTests.junieZeroTimeFallback"
+  ]
+}

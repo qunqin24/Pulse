@@ -9,5 +9,6 @@ macro_rules! readers {
 readers! {
     zed_reader,
     kiro_reader,
+    junie_usage_reader,
     // VS Code task logs precede the Cline CLI when both supply `cline`.
 }

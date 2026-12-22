@@ -1,0 +1,42 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "junie:session-dup:1700000030.0:claude:6:0:0:2:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "session-dup",
+        "sessionName" : "dup-agent",
+        "tally" : {
+          "input" : 6,
+          "output" : 2
+        },
+        "timestamp" : "2023-11-14T22:13:50.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "junie",
+    "files" : {
+      ".junie/sessions/session-dup/events.jsonl" : {
+        "text" : "{\"timestampMs\":1700000030000,\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"agent\":{\"name\":\"dup-agent\"},\"modelUsage\":[{\"model\":\"claude\",\"inputTokens\":6,\"outputTokens\":2}]}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".junie/sessions",
+      ".junie/sessions/session-dup/events.jsonl"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.junie"
+  ]
+}
