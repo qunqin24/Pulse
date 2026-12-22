@@ -1,0 +1,60 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "gemini:session:g-1:g1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gemini-2.5-pro",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "g-1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 80,
+          "output" : 25
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "gemini:session:g-1:g2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gemini-2.5-pro",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "g-1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 110,
+          "output" : 25
+        },
+        "timestamp" : "2026-01-02T03:05:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "gemini",
+    "files" : {
+      ".gemini/tmp/abc/chats/chat.json" : {
+        "text" : "{\"sessionId\":\"g-1\",\"projectHash\":\"abc\",\"startTime\":\"2026-01-02T03:00:00Z\",\"lastUpdated\":\"2026-01-02T03:10:00Z\",\"messages\":[\n  {\"id\":\"g1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":100,\"output\":20,\"thoughts\":5,\"cached\":30,\"tool\":10,\"total\":135}},\n  {\"id\":\"g2\",\"timestamp\":\"2026-01-02T03:05:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":100,\"output\":20,\"thoughts\":5,\"cached\":30,\"tool\":10}},\n  {\"id\":\"g3\",\"timestamp\":\"2026-01-02T03:06:05Z\",\"type\":\"user\",\"tokens\":{\"input\":999}}\n]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".gemini/tmp"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.geminiSessionShape"
+  ]
+}
