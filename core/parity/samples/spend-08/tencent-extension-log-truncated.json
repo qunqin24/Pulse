@@ -1,0 +1,76 @@
+{
+  "description" : "tencent-extension-log-truncated",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "Truncated",
+        "provider" : null,
+        "sessionID" : "agent-8",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-01-01T19:05:04.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "Truncated",
+        "provider" : null,
+        "sessionID" : "agent-8",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2026-01-01T19:05:06.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 7
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "workbuddy",
+        "project" : "Truncated",
+        "provider" : null,
+        "sessionID" : "agent-9",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2026-01-01T19:05:07.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 7
+      }
+    ]
+  },
+  "input" : {
+    "client" : "workbuddy",
+    "files" : {
+      ".workbuddy/logs/Truncated__2026.log" : {
+        "text" : "2026/01/02 03:05:00.123 [CraftInvokableAgent] [agent-8] Model prepared: GPT Five (anthropic/claude-sonnet)\n2026/01/02 03:05:04.000 [AgentReporter] [agent-8] Agent execution successful with usage: {\"inputTokens\":100,\"outputTokens\":40,\"cacheTokens\":30,\"cachedWriteTokens\":20,\"totalTokens\":190}\n2026/01/02 03:05:05.000 [AgentReporter] [agent-8] Agent execution successful with usage: {\"totalTokens\":\nnot a timestamp [AgentReporter] [agent-8] usage: {\"totalTokens\":99}\n2026/01/02 03:05:06.000 [AgentReporter] [agent-8] Agent execution successful with usage: {\"totalTokens\":7}\n2026/01/02 03:05:07.000 [AgentReporter] [agent-9] Agent execution successful with usage: {\"totalTokens\":7}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".workbuddy"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

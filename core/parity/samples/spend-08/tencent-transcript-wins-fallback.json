@@ -1,0 +1,47 @@
+{
+  "description" : "tencent-transcript-wins-fallback",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "codebuddy:sess-a:msg-1",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-01-02T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "codebuddy",
+    "files" : {
+      ".codebuddy/logs/Pulse__2026.log" : {
+        "text" : "2026/01/02 03:05:00.123 [CraftInvokableAgent] [agent-7] Model prepared: GPT Five (gpt-5)\n2026/01/02 03:05:04.000 [AgentReporter] [agent-7] Agent execution successful with usage: {\"inputTokens\":100,\"outputTokens\":40,\"cacheTokens\":30,\"cachedWriteTokens\":20}\n"
+      },
+      ".codebuddy/projects/slug/s.jsonl" : {
+        "text" : "{\"id\":\"line-1\",\"timestamp\":1767344400000,\"type\":\"message\",\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\",\"messageId\":\"msg-1\"},\"status\":\"completed\",\"role\":\"assistant\",\"message\":{\"model\":\"gpt-5\",\"usage\":{\"input_tokens\":100,\"output_tokens\":40,\"cache_read_input_tokens\":30,\"cache_creation_input_tokens\":20}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".codebuddy"
+    ]
+  },
+  "swiftTests" : [
+    "TencentBuddyReaderTests.transcriptWinsOverFallback"
+  ]
+}

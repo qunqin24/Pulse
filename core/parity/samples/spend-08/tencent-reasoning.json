@@ -1,0 +1,79 @@
+{
+  "description" : "tencent-reasoning",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "codebuddy:sess-a:r1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "cacheWrite" : 5,
+          "input" : 100,
+          "output" : 57
+        },
+        "timestamp" : "2026-01-02T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "codebuddy:sess-a:r2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "input" : 60,
+          "output" : 50
+        },
+        "timestamp" : "2026-01-02T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "codebuddy:sess-a:r3",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 50
+        },
+        "timestamp" : "2026-01-02T11:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "codebuddy",
+    "files" : {
+      ".codebuddy/projects/slug/reasoning.jsonl" : {
+        "text" : "{\"id\":\"r1\",\"timestamp\":1767344400000,\"type\":\"message\",\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\",\"messageId\":\"r1\"},\"status\":\"completed\",\"role\":\"assistant\",\"message\":{\"model\":\"gpt-5\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"cache_read_input_tokens\":40,\"cache_creation_input_tokens\":5,\"reasoningTokens\":7,\"total_tokens\":202}}}\n{\"id\":\"r2\",\"timestamp\":1767348000000,\"type\":\"message\",\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\",\"messageId\":\"r2\"},\"status\":\"completed\",\"role\":\"assistant\",\"message\":{\"model\":\"gpt-5\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"cache_read_input_tokens\":40,\"reasoningTokens\":7,\"total_tokens\":150}}}\n{\"id\":\"r3\",\"timestamp\":1767351600000,\"type\":\"message\",\"sessionId\":\"sess-a\",\"cwd\":\"/work/pulse\",\"providerData\":{\"model\":\"gpt-5\",\"messageId\":\"r3\"},\"status\":\"completed\",\"role\":\"assistant\",\"message\":{\"model\":\"gpt-5\",\"usage\":{\"input_tokens\":100,\"output_tokens\":50,\"reasoningTokens\":7}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".codebuddy"
+    ]
+  },
+  "swiftTests" : [
+    "TencentBuddyReaderTests.reasoningIsCountedOnce"
+  ]
+}
