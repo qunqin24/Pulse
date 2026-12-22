@@ -1,0 +1,167 @@
+{
+  "description" : "无法解析的重置时间留空而不是丢弃额度",
+  "input" : {
+    "account" : "sakana",
+    "credential" : "theme=<<KEY>>; __Secure-authjs.session-token=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "sakana",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "__Secure-authjs.session-token=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.sakana.ai/billing"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<main>\n  <div data-slot=\"card-title\"><span>Standard</span><span>$20/mo</span></div>\n  <div data-slot=\"card-title\">Usage limit</div>\n  <p class=\"font-medium text-sm\">5-hour</p>\n  <p class=\"text-muted-foreground text-xs tabular-nums\">Resets on soon-ish</p>\n  <button aria-label=\"The 5-hour window starts with your first request.\"></button>\n  <p class=\"text-muted-foreground text-sm\">92% used</p>\n  <p class=\"font-medium text-sm\">Weekly</p>\n  <p class=\"text-muted-foreground text-xs tabular-nums\">Resets on June 29, 2026 at 12:00 AM</p>\n  <button aria-label=\"Weekly usage resets every Monday at 00:00 UTC.\"></button>\n  <p class=\"text-muted-foreground text-sm\">32% used</p>\n</main>"
+            },
+            "headers" : {
+              "Content-Type" : "text/html"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "__Secure-authjs.session-token=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.sakana.ai/billing?tab=payAsYouGo"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "__Secure-authjs.session-token=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.sakana.ai/billing"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "__Secure-authjs.session-token=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.sakana.ai/billing?tab=payAsYouGo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "sakana",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Standard",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "sakana.five_hour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.92000000000000004,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "sakana.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-06-29T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.32000000000000001,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "SakanaTests.unreadableReset"
+  ]
+}

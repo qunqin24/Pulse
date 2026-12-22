@@ -1,0 +1,310 @@
+{
+  "description" : "动作 id 满 12 小时后重新发现",
+  "input" : {
+    "account" : "typeSafe",
+    "credential" : "session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "typeSafe",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<html><script src=\"/_next/static/chunks/app.js\"></script></html>"
+            },
+            "headers" : {
+              "Content-Type" : "text/html"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/_next/static/chunks/app.js"
+          },
+          "response" : {
+            "body" : {
+              "text" : "\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",c.callServer,void 0,c.findSourceMapURL,\"getBillingOverviewResult\""
+            },
+            "headers" : {
+              "Content-Type" : "application/javascript"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "[]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "application/json",
+              "Cookie" : "session=<<COOKIE>>",
+              "Next-Action" : "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "Origin" : "https://console.typesafe.ai"
+            },
+            "method" : "POST",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          },
+          "response" : {
+            "body" : {
+              "text" : "0:{\"a\":\"$@1\"}\n1:{\"ok\":true,\"data\":{\"billing\":{\"plan\":\"free_plan\",\"spent\":0.01,\"freeCreditsRemaining\":4.98,\"balance\":4.98,\"purchased\":0,\"resetsInDays\":12,\"cycleLabel\":\"September 2026\",\"credits\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"amount\":5,\"remaining\":4.98,\"expiresAt\":\"2026-10-19T00:00:00Z\"},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"amount\":2,\"remaining\":0,\"expiresAt\":\"2026-10-19T00:00:00Z\"}]}}}\n"
+            },
+            "headers" : {
+              "Content-Type" : "text/x-component"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "typeSafe.action" : "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "typeSafe.foundAt" : "2026-05-20T08:00:00.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          },
+          {
+            "body" : null,
+            "headers" : {
+
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/_next/static/chunks/app.js"
+          },
+          {
+            "body" : {
+              "text" : "[]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "application/json",
+              "Cookie" : "session=<<COOKIE>>",
+              "Next-Action" : "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "Origin" : "https://console.typesafe.ai"
+            },
+            "method" : "POST",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "typeSafe",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 4.9800000000000004,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Free",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 43200,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<html><script src=\"/_next/static/chunks/app.js\"></script></html>"
+            },
+            "headers" : {
+              "Content-Type" : "text/html"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/_next/static/chunks/app.js"
+          },
+          "response" : {
+            "body" : {
+              "text" : "\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",c.callServer,void 0,c.findSourceMapURL,\"getBillingOverviewResult\""
+            },
+            "headers" : {
+              "Content-Type" : "application/javascript"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "[]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "application/json",
+              "Cookie" : "session=<<COOKIE>>",
+              "Next-Action" : "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "Origin" : "https://console.typesafe.ai"
+            },
+            "method" : "POST",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          },
+          "response" : {
+            "body" : {
+              "text" : "0:{\"a\":\"$@1\"}\n1:{\"ok\":true,\"data\":{\"billing\":{\"plan\":\"free_plan\",\"spent\":0.01,\"freeCreditsRemaining\":4.98,\"balance\":4.98,\"purchased\":0,\"resetsInDays\":12,\"cycleLabel\":\"September 2026\",\"credits\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"amount\":5,\"remaining\":4.98,\"expiresAt\":\"2026-10-19T00:00:00Z\"},{\"id\":\"00000000-0000-4000-8000-000000000002\",\"amount\":2,\"remaining\":0,\"expiresAt\":\"2026-10-19T00:00:00Z\"}]}}}\n"
+            },
+            "headers" : {
+              "Content-Type" : "text/x-component"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "typeSafe.action" : "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "typeSafe.foundAt" : "2026-05-20T20:00:00.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          },
+          {
+            "body" : null,
+            "headers" : {
+
+            },
+            "method" : "GET",
+            "url" : "https://console.typesafe.ai/_next/static/chunks/app.js"
+          },
+          {
+            "body" : {
+              "text" : "[]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "application/json",
+              "Cookie" : "session=<<COOKIE>>",
+              "Next-Action" : "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "Origin" : "https://console.typesafe.ai"
+            },
+            "method" : "POST",
+            "url" : "https://console.typesafe.ai/settings/billing"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "typeSafe",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 4.9800000000000004,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T20:00:00.000Z",
+          "origin" : null,
+          "plan" : "Free",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

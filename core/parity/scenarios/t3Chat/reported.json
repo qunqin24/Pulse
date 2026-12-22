@@ -1,0 +1,146 @@
+{
+  "description" : "四小时和月度窗口按服务商报告读取",
+  "input" : {
+    "account" : "t3Chat",
+    "credential" : "wos-session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "t3Chat",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "*/*",
+              "Cookie" : "wos-session=<<COOKIE>>",
+              "Origin" : "https://t3.chat",
+              "Referer" : "https://t3.chat/settings/customization",
+              "trpc-accept" : "application/jsonl",
+              "x-trpc-batch" : "true",
+              "x-trpc-source" : "web-client"
+            },
+            "method" : "GET",
+            "url" : "https://t3.chat/api/trpc/getCustomerData?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22sessionId%22%3Anull%7D%2C%22meta%22%3A%7B%22values%22%3A%7B%22sessionId%22%3A%5B%22undefined%22%5D%7D%7D%7D%7D"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "t3-chat-customer-data.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "*/*",
+              "Cookie" : "wos-session=<<COOKIE>>",
+              "Origin" : "https://t3.chat",
+              "Referer" : "https://t3.chat/settings/customization",
+              "trpc-accept" : "application/jsonl",
+              "x-trpc-batch" : "true",
+              "x-trpc-source" : "web-client"
+            },
+            "method" : "GET",
+            "url" : "https://t3.chat/api/trpc/getCustomerData?batch=1&input=%7B%220%22:%7B%22json%22:%7B%22sessionId%22:null%7D,%22meta%22:%7B%22values%22:%7B%22sessionId%22:%5B%22undefined%22%5D%7D%7D%7D%7D"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "t3Chat",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "t3chat.four_hour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 14400
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-05-21T12:23:36.920Z",
+              "scope" : null,
+              "usedFraction" : 0.125,
+              "windowSeconds" : 14400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "t3chat.monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-06-06T16:23:29.000Z",
+              "scope" : null,
+              "usedFraction" : 0.34250000000000003,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "T3ChatTests.windows"
+  ]
+}

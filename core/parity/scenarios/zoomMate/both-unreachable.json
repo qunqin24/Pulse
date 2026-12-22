@@ -1,0 +1,123 @@
+{
+  "description" : "两个主机都不可达时保持不可达",
+  "input" : {
+    "account" : "zoomMate",
+    "credential" : "_zm_ssid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "zoomMate",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://ai.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          },
+          "response" : {
+            "error" : "unreachable"
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://zoommate.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          },
+          "response" : {
+            "error" : "unreachable"
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://ai.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://zoommate.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "zoomMate",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

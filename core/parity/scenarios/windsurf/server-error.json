@@ -1,0 +1,118 @@
+{
+  "description" : "服务端错误保持服务端错误",
+  "input" : {
+    "account" : "windsurf",
+    "credential" : "<<WINDSURF>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "windsurf",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "base64" : "Cg90ZXN0LXRva2VuLTAwMDEQAQ=="
+            },
+            "headers" : {
+              "Connect-Protocol-Version" : "1",
+              "Content-Type" : "application/proto",
+              "Origin" : "https://windsurf.com",
+              "Referer" : "https://windsurf.com/profile",
+              "x-auth-token" : "test-token-0001",
+              "x-devin-account-id" : "test-user-0001",
+              "x-devin-auth1-token" : "test-key-0002",
+              "x-devin-primary-org-id" : "org_test0001",
+              "x-devin-session-token" : "test-token-0001"
+            },
+            "method" : "POST",
+            "url" : "https://windsurf.com/_backend/exa.seat_management_pb.SeatManagementService/GetPlanStatus"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 503
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "\n\u000f<<TOKEN>>\u0010\u0001"
+            },
+            "headers" : {
+              "Connect-Protocol-Version" : "1",
+              "Content-Type" : "application/proto",
+              "Origin" : "https://windsurf.com",
+              "Referer" : "https://windsurf.com/profile",
+              "x-auth-token" : "<<TOKEN>>",
+              "x-devin-account-id" : "<<USER>>",
+              "x-devin-auth1-token" : "<<KEY2>>",
+              "x-devin-primary-org-id" : "<<ORG>>",
+              "x-devin-session-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://windsurf.com/_backend/exa.seat_management_pb.SeatManagementService/GetPlanStatus"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "windsurf",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

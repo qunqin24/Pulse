@@ -1,0 +1,134 @@
+{
+  "description" : "登录后将账单页的 subject 连同同一会话发给钱包并读取人民币余额",
+  "input" : {
+    "account" : "siliconFlowChina",
+    "credential" : "_ga=<<KEY>>; sf_locale=<<USER>>; __SF_auth.session-token=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "siliconFlowChina",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "__SF_auth.session-token=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.siliconflow.cn/me/expensebill"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<html></html>"
+            },
+            "headers" : {
+              "Content-Type" : "text/html; charset=utf-8",
+              "X-Subject-Id" : "subject-fixture"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__SF_auth.session-token=<<COOKIE>>",
+              "Referer" : "https://cloud.siliconflow.cn/me/expensebill",
+              "x-subject-id" : "subject-fixture"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.siliconflow.cn/walletd-server/api/v1/subject/profile/peek"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "siliconflow-china-wallet.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "__SF_auth.session-token=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.siliconflow.cn/me/expensebill"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__SF_auth.session-token=<<COOKIE>>",
+              "Referer" : "https://cloud.siliconflow.cn/me/expensebill",
+              "x-subject-id" : "subject-fixture"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.siliconflow.cn/walletd-server/api/v1/subject/profile/peek"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "siliconFlowChina",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 88.879999999999995,
+            "currency" : "CNY"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "SiliconFlowChinaTests.signedIn"
+  ]
+}
