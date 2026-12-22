@@ -1,21 +1,44 @@
 {
-  "input": {
-    "client": "gjc",
-    "files": {
-      ".gjc/agent/sessions/only-zero/session.jsonl": {
-        "text": "{\"cwd\":\"/w\",\"id\":\"g2\",\"type\":\"session\"}\n{\"id\":\"e1\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":0,\"usage\":{\"input\":10,\"output\":5}},\"type\":\"message\"}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "gjc:g1:e1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/w",
+        "provider" : null,
+        "sessionID" : "g1",
+        "sessionName" : "g1",
+        "tally" : {
+          "input" : 10,
+          "output" : 5
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "gjc",
+    "files" : {
+      ".gjc/agent/sessions/only-zero/session.jsonl" : {
+        "text" : "{\"cwd\":\"/w\",\"id\":\"g2\",\"type\":\"session\"}\n{\"id\":\"e1\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":0,\"usage\":{\"input\":10,\"output\":5}},\"type\":\"message\"}\n"
       },
-      ".gjc/agent/sessions/with-time/session.jsonl": {
-        "text": "{\"cwd\":\"/w\",\"id\":\"g1\",\"type\":\"session\"}\n{\"id\":\"e1\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":0,\"usage\":{\"input\":10,\"output\":5}},\"timestamp\":\"2024-01-02T03:04:05Z\",\"type\":\"message\"}\n"
+      ".gjc/agent/sessions/with-time/session.jsonl" : {
+        "text" : "{\"cwd\":\"/w\",\"id\":\"g1\",\"type\":\"session\"}\n{\"id\":\"e1\",\"message\":{\"model\":\"gpt-5\",\"provider\":\"openai\",\"role\":\"assistant\",\"timestamp\":0,\"usage\":{\"input\":10,\"output\":5}},\"timestamp\":\"2024-01-02T03:04:05Z\",\"type\":\"message\"}\n"
       }
     },
-    "kind": "records",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
       ".gjc/agent/sessions"
     ]
   },
-  "swiftTests": [
+  "swiftTests" : [
     "StructuredLogReadersTests.gjcZeroMessageTimeFallsBack"
   ]
 }
