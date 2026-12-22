@@ -10,4 +10,5 @@ readers! {
     // VS Code task logs precede the Cline CLI when both supply `cline`.
     tencent_buddy,
     zcode,
+    qwen_session,
 }

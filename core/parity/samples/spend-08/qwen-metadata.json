@@ -1,0 +1,43 @@
+{
+  "description" : "qwen-metadata",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "qwen:q-1:0d322155950147b6d216c50ce42b874195a3fa799354c8e944b926adb7720228:0",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "qwen3-coder",
+        "project" : "myproject",
+        "provider" : null,
+        "sessionID" : "q-1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 70,
+          "output" : 25
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "qwen",
+    "files" : {
+      ".qwen/projects/myproject/chats/session.jsonl" : {
+        "text" : "{\"type\":\"user\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"sessionId\":\"q-1\",\"usageMetadata\":{\"promptTokenCount\":1}}\n{\"type\":\"assistant\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"sessionId\":\"q-1\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":100,\"candidatesTokenCount\":20,\"thoughtsTokenCount\":5,\"cachedContentTokenCount\":30}}\n{\"type\":\"assistant\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":7}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".qwen/projects"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.qwenMetadata"
+  ]
+}

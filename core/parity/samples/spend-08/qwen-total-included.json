@@ -1,0 +1,43 @@
+{
+  "description" : "qwen-total-included",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "qwen:q-inc:m-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "qwen3-coder",
+        "project" : "p",
+        "provider" : null,
+        "sessionID" : "q-inc",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "input" : 60,
+          "output" : 10
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "qwen",
+    "files" : {
+      ".qwen/projects/p/chats/a.jsonl" : {
+        "text" : "{\"type\":\"assistant\",\"id\":\"m-1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"sessionId\":\"q-inc\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":100,\"candidatesTokenCount\":10,\"cachedContentTokenCount\":40,\"totalTokenCount\":110}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".qwen/projects"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.qwenTotalProvesInclusion"
+  ]
+}

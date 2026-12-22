@@ -1,0 +1,62 @@
+{
+  "description" : "qwen-empty-truncated-duplicates",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "qwen:qt:t-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "qwen3-coder",
+        "project" : "trunc",
+        "provider" : null,
+        "sessionID" : "qt",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "qwen:qt:t-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "qwen3-coder",
+        "project" : "trunc",
+        "provider" : null,
+        "sessionID" : "qt",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "qwen",
+    "files" : {
+      ".qwen/projects/empty/e.jsonl" : {
+        "text" : ""
+      },
+      ".qwen/projects/trunc/m/chats/x.jsonl" : {
+        "text" : "{\"type\":\"assistant\",\"id\":\"t-1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"sessionId\":\"qt\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":10,\"candidatesTokenCount\":2}}\n{\"type\":\"assistant\",\"id\":\"t-1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"sessionId\":\"qt\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":10,\"candidatesTokenCount\":2}}\n{\"type\":\"assistant\",\"id\":\"zero\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"sessionId\":\"qt\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":0,\"candidatesTokenCount\":0}}\n{\"type\":\"assistant\",\"id\":\"cut\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"model\":\"qwen3-coder\",\"usageMetadata\":{\"promptTokenCount\":\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".qwen/projects"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
