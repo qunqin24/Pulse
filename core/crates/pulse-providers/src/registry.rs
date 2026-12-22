@@ -18,6 +18,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::deep_seek::DeepSeek,
     &providers::dev_pass::DevPass,
     &providers::devin::Devin,
+    &providers::dim_agent::DimAgent,
     &providers::eleven_labs::ElevenLabs,
     &providers::factory::Factory,
     &providers::git_kraken::GitKraken,

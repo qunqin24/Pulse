@@ -1,0 +1,145 @@
+{
+  "description" : "套餐积分与搜索额度分开显示并保留报告金额",
+  "input" : {
+    "account" : "dimAgent",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-27T00:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "--json"
+        ],
+        "command" : "dim",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "{\"subscription\":{\"product\":{\"name\":\"Max套餐\"}},\"credits\":{\"subscription_bucket\":{\"id\":1,\"status\":\"active\",\"total_units\":100000,\"used_units\":88000,\"remaining_units\":12000,\"expires_at\":\"2026-11-13T02:33:55.398Z\"},\"addon_buckets\":[]},\"feature_meters\":[{\"feature_key\":\"web_search\",\"total_allowance\":5500,\"total_used\":100,\"total_remaining\":5400,\"unlimited\":false,\"period_end\":\"2026-11-13T02:33:55.398Z\"}]}"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "dimAgent",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "--json"
+            ],
+            "command" : "dim",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "dimAgent",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-10-27T00:00:00.000Z",
+          "origin" : null,
+          "plan" : "Max套餐",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 100000,
+                "remaining" : 12000,
+                "used" : 88000
+              },
+              "balanceDenominator" : null,
+              "cycleID" : "bucket:1",
+              "estimate" : null,
+              "id" : "dimagent.subscription",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "planCredits"
+              },
+              "label" : null,
+              "nextExpiry" : {
+                "amount" : 12000,
+                "at" : "2026-11-13T02:33:55.398Z",
+                "coversRemainder" : true,
+                "lots" : null,
+                "totalAmount" : null
+              },
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.88,
+              "windowSeconds" : 0
+            },
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 5500,
+                "remaining" : 5400,
+                "used" : 100
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "dimagent.web_search",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-11-13T02:33:55.398Z",
+              "scope" : "Web Search",
+              "usedFraction" : 0.018181818181818181,
+              "windowSeconds" : 0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "DimAgentTests.reading"
+  ]
+}

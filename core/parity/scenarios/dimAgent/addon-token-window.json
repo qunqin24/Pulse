@@ -1,0 +1,139 @@
+{
+  "description" : "附加包保留自己报告的令牌窗口",
+  "input" : {
+    "account" : "dimAgent",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-27T00:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "usage",
+          "--json"
+        ],
+        "command" : "dim",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "{\"credits\":{\"addon_buckets\":[{\"id\":9,\"status\":\"active\",\"total_units\":100,\"used_units\":10,\"remaining_units\":90,\"window_states\":[{\"id\":1,\"window_duration_hours\":24,\"window_token_cap\":1000,\"window_token_used\":950}]}]}}"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "dimAgent",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "usage",
+              "--json"
+            ],
+            "command" : "dim",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "dimAgent",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-10-27T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 100,
+                "remaining" : 90,
+                "used" : 10
+              },
+              "balanceDenominator" : null,
+              "cycleID" : "bucket:9",
+              "estimate" : null,
+              "id" : "dimagent.addon.9",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "topUp"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 0
+            },
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 1000,
+                "remaining" : null,
+                "used" : 950
+              },
+              "balanceDenominator" : null,
+              "cycleID" : "bucket:9",
+              "estimate" : null,
+              "id" : "dimagent.addon.9.tokens.id:1.0",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.94999999999999996,
+              "windowSeconds" : 86400
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "DimAgentReviewTests.addonTokenWindow"
+  ]
+}

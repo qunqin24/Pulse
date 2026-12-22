@@ -15,6 +15,7 @@ pub mod deep_infra;
 pub mod deep_seek;
 pub mod dev_pass;
 pub mod devin;
+pub mod dim_agent;
 pub mod eleven_labs;
 pub mod factory;
 pub mod git_kraken;
