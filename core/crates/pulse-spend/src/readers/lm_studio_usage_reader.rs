@@ -1,5 +1,4 @@
 use crate::{Read, Reader, support};
-use chrono::TimeZone;
 use pulse_engine::{AgentUsageRecord, Instant, TokenTally};
 use pulse_platform::Env;
 use regex::Regex;
@@ -81,7 +80,7 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
 
             let context_start = preceding_start(&text, marker_start);
             let context = text.get(context_start..marker_start).unwrap_or("");
-            let Some(timestamp) = log_timestamp(context) else {
+            let Some(timestamp) = log_timestamp(env, context) else {
                 continue;
             };
             let Some(model) = last_capture(MODEL_PATTERN, context) else {
@@ -278,12 +277,11 @@ fn last_capture(pattern: &str, text: &str) -> Option<String> {
     support::non_blank(captured).map(str::to_owned)
 }
 
-fn log_timestamp(text: &str) -> Option<Instant> {
+fn log_timestamp(env: &Env, text: &str) -> Option<Instant> {
     let raw = last_capture(TIME_PATTERN, text)?;
     let normalized = raw.replace('T', " ");
     let naive = chrono::NaiveDateTime::parse_from_str(&normalized, "%Y-%m-%d %H:%M:%S").ok()?;
-    let local = chrono::Local.from_local_datetime(&naive).earliest()?;
-    Some(local.with_timezone(&chrono::Utc))
+    env.clock.local_instant(naive)
 }
 
 #[cfg(test)]
