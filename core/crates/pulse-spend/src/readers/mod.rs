@@ -13,4 +13,5 @@ readers! {
     qwen_session,
     minimax_code_session,
     micode,
+    prime_agent_session,
 }

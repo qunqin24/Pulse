@@ -1,0 +1,44 @@
+{
+  "description" : "prime-family-route",
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "prime-agent:message:m1:1767323100000::gpt-5:100:40:30:20",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "prime-agent",
+    "files" : {
+      ".prime/agent/sessions/s.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:00:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"m1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":100,\"output\":40,\"cacheRead\":30,\"cacheWrite\":20,\"totalTokens\":190}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".prime/agent/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersTests.familyRoutesEachID"
+  ]
+}
