@@ -22,6 +22,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::git_kraken::GitKraken,
     &providers::glm_coding::GlmCoding,
     &providers::grok_bot::GrokBot,
+    &providers::helmcode::Helmcode,
     &providers::hugging_face::HuggingFace,
     &providers::hyper::Hyper,
     &providers::ibm_bob::IbmBob,

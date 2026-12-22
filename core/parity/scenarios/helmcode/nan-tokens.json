@@ -1,80 +1,203 @@
 {
-  "provider": "helmcode",
-  "description": "NaN Builders 租户按令牌计量，保留整个会话",
-  "swiftTests": "HelmcodeTests.tenant",
-  "input": {
-    "account": "helmcode",
-    "credential": "session=<<COOKIE>>; theme=<<USER>>",
-    "serverAddress": null,
-    "site": "nanBuilders",
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "NaN Builders 租户按令牌计量，保留整个会话",
+  "input" : {
+    "account" : "helmcode",
+    "credential" : "session=<<COOKIE>>; theme=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "nanBuilders",
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "helmcode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud-api.nan.builders/api/usage/credits",
-            "headers": {
-              "Accept": "application/json",
-              "Origin": "https://cloud.nan.builders",
-              "Referer": "https://cloud.nan.builders/dashboard",
-              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/credits"
           },
-          "response": {
-            "status": 404,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 404
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud-api.nan.builders/api/usage/quota",
-            "headers": {
-              "Accept": "application/json",
-              "Origin": "https://cloud.nan.builders",
-              "Referer": "https://cloud.nan.builders/dashboard",
-              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/quota"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "helmcode-quota.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "helmcode-quota.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud-api.nan.builders/api/billing",
-            "headers": {
-              "Accept": "application/json",
-              "Origin": "https://cloud.nan.builders",
-              "Referer": "https://cloud.nan.builders/dashboard",
-              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/billing"
           },
-          "response": {
-            "status": 500,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/quota"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/billing"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "helmcode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "helmcode.model.fixture-monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-12-01T00:00:00.000Z",
+              "scope" : "fixture-monthly",
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "helmcode.model.fixture-spent",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-12-01T00:00:00.000Z",
+              "scope" : "fixture-spent",
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "HelmcodeTests.tenant"
   ]
 }

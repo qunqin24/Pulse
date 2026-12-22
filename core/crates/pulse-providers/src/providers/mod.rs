@@ -19,6 +19,7 @@ pub mod factory;
 pub mod git_kraken;
 pub mod glm_coding;
 pub mod grok_bot;
+pub mod helmcode;
 pub mod hugging_face;
 pub mod hyper;
 pub mod ibm_bob;

@@ -1,80 +1,203 @@
 {
-  "provider": "helmcode",
-  "description": "云租户按令牌计量，请求到本租户 API",
-  "swiftTests": "HelmcodeTests.tenant",
-  "input": {
-    "account": "helmcode",
-    "credential": "__Host-session=<<COOKIE>>",
-    "serverAddress": null,
-    "site": "cloud",
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "云租户按令牌计量，请求到本租户 API",
+  "input" : {
+    "account" : "helmcode",
+    "credential" : "__Host-session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "cloud",
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "helmcode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud-api.helmcode.com/api/usage/credits",
-            "headers": {
-              "Accept": "application/json",
-              "Origin": "https://cloud.helmcode.com",
-              "Referer": "https://cloud.helmcode.com/dashboard",
-              "Cookie": "__Host-session=<<COOKIE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-session=<<COOKIE>>",
+              "Origin" : "https://cloud.helmcode.com",
+              "Referer" : "https://cloud.helmcode.com/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.helmcode.com/api/usage/credits"
           },
-          "response": {
-            "status": 404,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 404
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud-api.helmcode.com/api/usage/quota",
-            "headers": {
-              "Accept": "application/json",
-              "Origin": "https://cloud.helmcode.com",
-              "Referer": "https://cloud.helmcode.com/dashboard",
-              "Cookie": "__Host-session=<<COOKIE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-session=<<COOKIE>>",
+              "Origin" : "https://cloud.helmcode.com",
+              "Referer" : "https://cloud.helmcode.com/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.helmcode.com/api/usage/quota"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "helmcode-quota.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "helmcode-quota.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud-api.helmcode.com/api/billing",
-            "headers": {
-              "Accept": "application/json",
-              "Origin": "https://cloud.helmcode.com",
-              "Referer": "https://cloud.helmcode.com/dashboard",
-              "Cookie": "__Host-session=<<COOKIE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-session=<<COOKIE>>",
+              "Origin" : "https://cloud.helmcode.com",
+              "Referer" : "https://cloud.helmcode.com/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.helmcode.com/api/billing"
           },
-          "response": {
-            "status": 500,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-session=<<COOKIE>>",
+              "Origin" : "https://cloud.helmcode.com",
+              "Referer" : "https://cloud.helmcode.com/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.helmcode.com/api/usage/credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-session=<<COOKIE>>",
+              "Origin" : "https://cloud.helmcode.com",
+              "Referer" : "https://cloud.helmcode.com/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.helmcode.com/api/usage/quota"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-session=<<COOKIE>>",
+              "Origin" : "https://cloud.helmcode.com",
+              "Referer" : "https://cloud.helmcode.com/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.helmcode.com/api/billing"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "helmcode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "helmcode.model.fixture-monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-12-01T00:00:00.000Z",
+              "scope" : "fixture-monthly",
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "helmcode.model.fixture-spent",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-12-01T00:00:00.000Z",
+              "scope" : "fixture-spent",
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "HelmcodeTests.tenant"
   ]
 }

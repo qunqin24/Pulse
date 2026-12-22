@@ -1,45 +1,106 @@
 {
-  "provider": "helmcode",
-  "description": "credits 回复缺少 enabled 时不可读且不回退",
-  "swiftTests": "HelmcodeTests.noFlag",
-  "input": {
-    "account": "helmcode",
-    "credential": "session=<<COOKIE>>; theme=<<USER>>",
-    "serverAddress": null,
-    "site": "nanBuilders",
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "credits 回复缺少 enabled 时不可读且不回退",
+  "input" : {
+    "account" : "helmcode",
+    "credential" : "session=<<COOKIE>>; theme=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "nanBuilders",
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "helmcode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud-api.nan.builders/api/usage/credits",
-            "headers": {
-              "Accept": "application/json",
-              "Origin": "https://cloud.nan.builders",
-              "Referer": "https://cloud.nan.builders/dashboard",
-              "Cookie": "session=<<COOKIE>>; theme=<<USER>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/credits"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "json": {
-                "allowanceCredits": 7000,
-                "usedCredits": 1
+          "response" : {
+            "body" : {
+              "json" : {
+                "allowanceCredits" : 7000,
+                "usedCredits" : 1
               }
-            }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "session=<<COOKIE>>; theme=<<USER>>",
+              "Origin" : "https://cloud.nan.builders",
+              "Referer" : "https://cloud.nan.builders/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://cloud-api.nan.builders/api/usage/credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "helmcode",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "HelmcodeTests.noFlag"
   ]
 }
