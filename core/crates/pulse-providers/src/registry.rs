@@ -49,6 +49,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::volcengine::Volcengine,
     &providers::warp::Warp,
     &providers::xai_api::XaiAPI,
+    &providers::xiaomi_mimo::XiaomiMiMo,
     &providers::xkiro::XKiro,
     &providers::zai::Zai,
     &providers::zen_mux::ZenMux,

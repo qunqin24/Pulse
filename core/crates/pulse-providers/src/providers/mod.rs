@@ -46,6 +46,7 @@ pub mod vercel_ai_gateway;
 pub mod volcengine;
 pub mod warp;
 pub mod xai_api;
+pub mod xiaomi_mimo;
 pub mod xkiro;
 pub mod zai;
 pub mod zen_mux;

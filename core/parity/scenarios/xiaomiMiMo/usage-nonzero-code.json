@@ -1,0 +1,167 @@
+{
+  "description" : "用量路线非零信封是服务器错误",
+  "input" : {
+    "account" : "xiaomiMiMo",
+    "credential" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-24T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "xiaomiMiMo",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
+              "Origin" : "https://platform.xiaomimimo.com",
+              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+            },
+            "method" : "GET",
+            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/detail"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "xiaomi-plan-detail.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
+              "Origin" : "https://platform.xiaomimimo.com",
+              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+            },
+            "method" : "GET",
+            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"code\":500,\"message\":\"internal error\",\"data\":{\"monthUsage\":{\"percent\":0,\"items\":[{\"name\":\"Coding Plan\",\"used\":1,\"limit\":100,\"percent\":1}]}}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
+              "Origin" : "https://platform.xiaomimimo.com",
+              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+            },
+            "method" : "GET",
+            "url" : "https://platform.xiaomimimo.com/api/v1/balance"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "xiaomi-balance.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
+              "Origin" : "https://platform.xiaomimimo.com",
+              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+            },
+            "method" : "GET",
+            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/detail"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
+              "Origin" : "https://platform.xiaomimimo.com",
+              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+            },
+            "method" : "GET",
+            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
+              "Origin" : "https://platform.xiaomimimo.com",
+              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+            },
+            "method" : "GET",
+            "url" : "https://platform.xiaomimimo.com/api/v1/balance"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "xiaomiMiMo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "XiaomiMiMoTests.nonZeroCodeIsNotAPlan"
+  ]
+}
