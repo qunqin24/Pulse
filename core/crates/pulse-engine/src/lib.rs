@@ -14,6 +14,7 @@ pub mod compression;
 pub mod money;
 pub mod prices;
 pub mod tokens;
+pub mod usage_ledger;
 pub use money::*;
 pub use prices::*;
 pub use tokens::*;

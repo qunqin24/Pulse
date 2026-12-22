@@ -1,0 +1,168 @@
+{
+  "expected" : {
+    "json" : {
+      "files" : {
+        "/home/user/.claude/projects/p/old.jsonl" : {
+          "checkedCounts" : false,
+          "days" : {
+            "2025-01-01 00:00" : {
+              "m" : {
+                "input" : 9223372036854775807
+              }
+            }
+          },
+          "stamp" : {
+            "modified" : -1.5,
+            "size" : 9223372036854775807
+          },
+          "title" : ""
+        },
+        "/home/user/.claude/projects/p/s.jsonl" : {
+          "days" : {
+
+          },
+          "isReview" : false,
+          "replies" : {
+
+          },
+          "runningTotals" : [
+
+          ],
+          "stamp" : {
+            "modified" : 0,
+            "size" : 0
+          },
+          "timings" : {
+
+          }
+        },
+        "/home/user/.codex/sessions/2026/10/14/rollout-a.jsonl" : {
+          "cwd" : "/Users/me/项目",
+          "days" : {
+            "2026-10-14 16:15" : {
+              "claude-opus-4-5" : {
+                "cacheRead" : 11,
+                "cacheWrite" : 10,
+                "cacheWrite1h" : 4,
+                "contextBands" : {
+                  "128000" : {
+                    "cacheRead" : 7
+                  },
+                  "200000" : {
+                    "input" : 9,
+                    "output" : 1
+                  }
+                },
+                "input" : 9,
+                "output" : 12
+              },
+              "gpt-5.6" : {
+                "cacheRead" : 7,
+                "cacheWrite" : 6,
+                "cacheWrite1h" : 2,
+                "contextBands" : {
+                  "128000" : {
+                    "cacheRead" : 7
+                  },
+                  "200000" : {
+                    "input" : 5,
+                    "output" : 1
+                  }
+                },
+                "input" : 5,
+                "output" : 8,
+                "repliesWithoutCacheFields" : 1
+              }
+            },
+            "2026-10-14 16:30" : {
+              "gpt-5.6" : {
+                "cacheRead" : -1,
+                "cacheWrite" : -2,
+                "input" : -3
+              }
+            }
+          },
+          "isReview" : true,
+          "replies" : {
+            "msg_01" : {
+              "fromFork" : true,
+              "model" : "gpt-5.6",
+              "runningTotal" : "1200|300|80",
+              "slot" : "2026-10-14 16:15",
+              "tally" : {
+                "cacheRead" : 7,
+                "cacheWrite" : 6,
+                "cacheWrite1h" : 2,
+                "input" : 5,
+                "output" : 8,
+                "repliesWithoutCacheFields" : 1
+              }
+            },
+            "msg_02" : {
+              "fromFork" : false,
+              "model" : "claude-opus-4-5",
+              "slot" : "2026-10-14 16:15",
+              "tally" : {
+                "cacheRead" : 11,
+                "cacheWrite" : 10,
+                "cacheWrite1h" : 4,
+                "contextBands" : {
+                  "128000" : {
+                    "cacheRead" : 7
+                  },
+                  "200000" : {
+                    "input" : 9,
+                    "output" : 1
+                  }
+                },
+                "input" : 9,
+                "output" : 12
+              },
+              "timing" : {
+                "firstTokenSeconds" : 0.75,
+                "firstTokenTurns" : 1,
+                "outputTokens" : 400,
+                "replies" : 2,
+                "seconds" : 12.5
+              }
+            }
+          },
+          "runningTotals" : [
+            "1200|300|80",
+            ""
+          ],
+          "stamp" : {
+            "modified" : 1760400000.123456,
+            "size" : 123456789
+          },
+          "timings" : {
+            "2026-10-14 16:15" : {
+              "gpt-5.6" : {
+                "firstTokenSeconds" : 0.75,
+                "firstTokenTurns" : 1,
+                "outputTokens" : 400,
+                "replies" : 2,
+                "seconds" : 12.5
+              }
+            }
+          },
+          "title" : "修复 #85 · «quoted» 🚀"
+        }
+      }
+    },
+    "valid" : true
+  },
+  "input" : {
+    "binary" : true,
+    "disk" : {
+      "base64" : "UExEQwIPAAAAJwAAAC9ob21lL3VzZXIvLmNsYXVkZS9wcm9qZWN0cy9wL29sZC5qc29ubAAAAAAQAAAAMjAyNS0wMS0wMSAwMDowMAEAAABtJQAAAC9ob21lL3VzZXIvLmNsYXVkZS9wcm9qZWN0cy9wL3MuanNvbmw1AAAAL2hvbWUvdXNlci8uY29kZXgvc2Vzc2lvbnMvMjAyNi8xMC8xNC9yb2xsb3V0LWEuanNvbmwdAAAA5L+u5aSNICM4NSDCtyDCq3F1b3RlZMK7IPCfmoAQAAAAL1VzZXJzL21lL+mhueebrhAAAAAyMDI2LTEwLTE0IDE2OjE1DwAAAGNsYXVkZS1vcHVzLTQtNQcAAABncHQtNS42EAAAADIwMjYtMTAtMTQgMTY6MzAGAAAAbXNnXzAxCwAAADEyMDB8MzAwfDgwBgAAAG1zZ18wMgMAAAAAAAAAAf////////9/AAAAAAAA+L8BAQAAAAEAAAACAAAAAQAAAAMAAAD/////////fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAdAAAAAAAAAAAAAAAAAAAAAAFAAAAABXNWwcAAAAAtOYHoGQ72kF/BgAAAAcAAAACAAAACAAAAAIAAAAJAAAACQAAAAAAAAAKAAAAAAAAAAsAAAAAAAAADAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAgAAAAD0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEANAwAAAAAACQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoAAAAFAAAAAAAAAAYAAAAAAAAABwAAAAAAAAAIAAAAAAAAAAIAAAAAAAAAAQAAAAAAAAACAAAAAPQBAAAAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQA0DAAAAAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwAAAAEAAAAKAAAA/f/////////+////////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAIAAAAAQAAAAoAAACQAQAAAAAAAAAAAAAAAClAAgAAAAAAAAAAAAAAAADoPwEAAAAAAAAAAgAAAAwAAAAIAAAACgAAAAUAAAAAAAAABgAAAAAAAAAHAAAAAAAAAAgAAAAAAAAAAgAAAAAAAAABAAAAAAAAAAAAAAAODQAAAA4AAAAIAAAACQAAAAkAAAAAAAAACgAAAAAAAAALAAAAAAAAAAwAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAIAAAAA9AEAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABADQMAAAAAAAkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFkAEAAAAAAAAAAAAAAAApQAIAAAAAAAAAAAAAAAAA6D8BAAAAAAAAAAIAAAANAAAAAQAAAA=="
+    },
+    "kind" : "ledger",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "TranscriptCacheCodecTests.roundTrip",
+    "TranscriptCacheCodecTests.partialRoundTrip",
+    "TranscriptCacheCodecTests.sameAsJSON"
+  ]
+}

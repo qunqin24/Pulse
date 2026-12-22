@@ -1,0 +1,55 @@
+{
+  "expected" : {
+    "json" : {
+      "files" : {
+        "/home/user/.claude/projects/p/legacy.jsonl" : {
+          "days" : {
+            "2026-09-20 10:00" : {
+              "claude-opus-4-5" : {
+                "cacheRead" : 3,
+                "cacheWrite" : 2,
+                "input" : 1,
+                "output" : 4
+              }
+            }
+          },
+          "stamp" : {
+            "modified" : 1.25,
+            "size" : 7
+          }
+        }
+      }
+    },
+    "valid" : true
+  },
+  "input" : {
+    "disk" : {
+      "json" : {
+        "files" : {
+          "/home/user/.claude/projects/p/legacy.jsonl" : {
+            "days" : {
+              "2026-09-20 10:00" : {
+                "claude-opus-4-5" : {
+                  "cacheRead" : 3,
+                  "cacheWrite" : 2,
+                  "input" : 1,
+                  "output" : 4
+                }
+              }
+            },
+            "stamp" : {
+              "modified" : 1.25,
+              "size" : 7
+            }
+          }
+        }
+      }
+    },
+    "kind" : "ledger",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "CacheWritePricingTests.oldShape",
+    "TranscriptCacheCodecTests.sameAsJSON"
+  ]
+}

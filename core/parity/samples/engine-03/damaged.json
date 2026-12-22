@@ -1,0 +1,16 @@
+{
+  "expected" : {
+    "valid" : false
+  },
+  "input" : {
+    "binary" : true,
+    "disk" : {
+      "base64" : "UExEQwEAAAAC"
+    },
+    "kind" : "ledger",
+    "now" : "2026-12-20T08:00:00.000Z"
+  },
+  "swiftTests" : [
+    "TranscriptCacheCodecTests.damaged"
+  ]
+}
