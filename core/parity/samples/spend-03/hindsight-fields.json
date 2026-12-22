@@ -1,0 +1,73 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "hindsight:h1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mistral",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "h1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : "chat",
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "hindsight:h2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mistral",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "h2",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 2,
+          "output" : 4
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : "bank-b",
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "hindsight:h3",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mistral",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "h3",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : "same",
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "hindsight",
+    "files" : {
+      "usage/fields.jsonl" : {
+        "text" : "{\"id\":\"h1\",\"model\":\"mistral\",\"operation\":\"chat\",\"started_at\":1717200000,\"input_tokens\":3}\n{\"id\":\"h2\",\"model\":\"mistral\",\"scope\":\"bank-b\",\"started_at\":\"2024-06-01T00:00:00Z\",\"output_tokens\":4,\"total_tokens\":\"9\",\"cached_tokens\":2}\n{\"id\":\"h3\",\"model\":\"mistral\",\"operation\":\"same\",\"scope\":\"same\",\"started_at\":\"2024-06-01T00:00:00Z\",\"input_tokens\":1,\"total_tokens\":-1}\n{\"id\":\"h4\",\"model\":\"mistral\",\"started_at\":\"2024-06-01T00:00:00Z\",\"output_tokens\":0,\"input_tokens\":0,\"total_tokens\":1}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "usage"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
