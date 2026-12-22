@@ -8,4 +8,5 @@ macro_rules! readers {
 }
 readers! {
     // VS Code task logs precede the Cline CLI when both supply `cline`.
+    cherry_studio_reader,
 }

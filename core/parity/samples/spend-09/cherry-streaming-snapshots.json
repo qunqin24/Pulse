@@ -1,0 +1,79 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "pulse",
+        "provider" : null,
+        "sessionID" : "session-a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 6
+        },
+        "timestamp" : "2026-09-14T11:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "cherrystudio:pulse/session-a.jsonl:req-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "pulse",
+        "provider" : null,
+        "sessionID" : "session-a",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "cherrystudio:pulse/session-a.jsonl:req-2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "pulse",
+        "provider" : null,
+        "sessionID" : "session-a",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-09-14T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cherrystudio",
+    "files" : {
+      "Library/Application Support/CherryStudio/Data/Agents/.claude/projects/pulse/session-a.jsonl" : {
+        "text" : "{\"type\":\"assistant\",\"sessionId\":\"session-a\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":10,\"output_tokens\":1,\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}},\"requestId\":\"req-1\",\"uuid\":\"u1\"}\n{\"type\":\"assistant\",\"sessionId\":\"session-a\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":100,\"output_tokens\":5,\"cache_read_input_tokens\":30,\"cache_creation_input_tokens\":20}},\"requestId\":\"req-1\",\"uuid\":\"u2\"}\n{\"type\":\"assistant\",\"sessionId\":\"session-a\",\"timestamp\":\"2026-09-14T09:00:00Z\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":100,\"output_tokens\":40,\"cache_read_input_tokens\":30,\"cache_creation_input_tokens\":20}},\"requestId\":\"req-1\",\"uuid\":\"u3\"}\n{\"type\":\"assistant\",\"sessionId\":\"session-a\",\"timestamp\":\"2026-09-14T10:00:00Z\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":100,\"output_tokens\":40,\"cache_read_input_tokens\":30,\"cache_creation_input_tokens\":20}},\"requestId\":\"req-2\",\"uuid\":\"u4\"}\n{\"type\":\"assistant\",\"sessionId\":\"session-a\",\"timestamp\":\"2026-09-14T11:00:00Z\",\"message\":{\"model\":\"claude-sonnet\",\"usage\":{\"input_tokens\":5,\"output_tokens\":6,\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}}}\n{\"type\":\"user\",\"message\":{\"usage\":{\"input_tokens\":999}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "Library/Application Support/CherryStudio/Data/Agents/.claude/projects"
+    ]
+  },
+  "swiftTests" : [
+    "CherryStudioReaderTests.streamingSnapshotsMerge"
+  ]
+}
