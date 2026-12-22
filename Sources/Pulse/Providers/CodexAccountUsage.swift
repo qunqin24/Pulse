@@ -8,15 +8,15 @@ import Foundation
 /// the refresh loop. Codex reports tokens, never money; cost comes from
 /// `UsageLedger` (local transcripts priced by `ModelPrices`). What stays here
 /// is only Codex's: the lifetime total and the reset credits.
-struct CodexAccountUsage: Equatable, Sendable {
-    struct Day: Identifiable, Equatable, Sendable {
+struct CodexAccountUsage: Equatable, Sendable, Decodable {
+    struct Day: Identifiable, Equatable, Sendable, Decodable {
         let date: Date
         let tokens: Int
 
         var id: Date { date }
     }
 
-    struct ResetCredit: Equatable, Sendable {
+    struct ResetCredit: Equatable, Sendable, Decodable {
         let title: String
         let expiresAt: Date?
     }
@@ -51,7 +51,7 @@ enum CodexResetCredits: Equatable, Sendable {
 
 /// What the expiry reminder works from (`ResetReminderRule.creditDeadlines`):
 /// only `available` credits **with** an `expiresAt`.
-struct CodexResetCredit: Equatable, Sendable {
+struct CodexResetCredit: Equatable, Sendable, Decodable {
     /// Codex's `id`; else title and expiry, which tell credits apart on the page.
     let id: String
     let expiresAt: Date
@@ -77,7 +77,15 @@ struct CodexAccountUsageService: Sendable {
             let usageRoot = try? JSONSerialization.jsonObject(with: usageData) as? [String: Any]
         else { return nil }
 
-        let limitsRoot = (try? await limits)
+        let limitData = try? await limits
+        if RustMode.enabled {
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .secondsSince1970
+            guard let data = RustBridge.core.codexDetails(usage: usageData, limits: limitData ?? Data("{}".utf8))
+            else { return nil }
+            return try? decoder.decode(CodexAccountUsage.self, from: data)
+        }
+        let limitsRoot = limitData
             .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
 
         return parse(usage: usageRoot, limits: limitsRoot)
@@ -93,6 +101,20 @@ struct CodexAccountUsageService: Sendable {
             return CodexResetCreditsReading(summary: .codexMissing, expiring: nil)
         } catch {
             return CodexResetCreditsReading(summary: .unreported, expiring: nil)
+        }
+        if RustMode.enabled {
+            struct Summary: Decodable {
+                let count: Int?
+                let expiry: Date?
+                let expiring: [CodexResetCredit]?
+            }
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .secondsSince1970
+            if let bytes = RustBridge.core.codexDetails(usage: nil, limits: data),
+               let result = try? decoder.decode(Summary.self, from: bytes) {
+                return .init(summary: result.count.map { .available(count: $0, nextExpiry: result.expiry) } ?? .unreported,
+                             expiring: result.expiring)
+            }
         }
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return CodexResetCreditsReading(summary: .unreported, expiring: nil)

@@ -29,8 +29,96 @@ pub struct MacReply {
 #[async_trait]
 pub trait MacHost: Send + Sync {
     async fn exchange(&self, request: MacRequest) -> Option<MacReply>;
+    async fn tool(&self, name: String, arguments: Vec<String>) -> Option<ToolReply>;
+    fn login(&self) -> Option<MacLogin>;
+    fn renew(&self, login: MacLogin) -> bool;
     fn credential(&self) -> Option<String>;
     fn notify(&self, event: String, window: Option<String>, detail: Option<String>);
+}
+
+#[derive(uniffi::Record)]
+pub struct ToolReply {
+    pub status: i32,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
+}
+
+#[derive(uniffi::Record)]
+pub struct MacLogin {
+    pub access: String,
+    pub refresh: String,
+    pub id_token: Option<String>,
+    pub expires: f64,
+    pub sign_in: String,
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+impl pulse_platform::SecretStore for Transport {
+    fn get(&self, _: &str) -> Option<Vec<u8>> {
+        None
+    }
+    fn set(&self, _: &str, _: Option<Vec<u8>>) {}
+    fn login(&self, account: &AccountKey) -> pulse_platform::StoredLogin {
+        use pulse_platform::{AccountCredentials, StoredLogin};
+        if account.provider != ProviderId::JetBrainsAI {
+            return StoredLogin::Absent;
+        }
+        let Some(data) = self.0.login() else {
+            return StoredLogin::Absent;
+        };
+        let Some(expires_at) = pulse_engine::swift_date::unix(data.expires) else {
+            return StoredLogin::Unreadable;
+        };
+        StoredLogin::Login(AccountCredentials {
+            access_token: data.access,
+            refresh_token: data.refresh,
+            id_token: data.id_token,
+            expires_at,
+            sign_in: data.sign_in,
+            account_id: data.id,
+            account_name: data.name,
+        })
+    }
+    fn renew(&self, account: &AccountKey, next: pulse_platform::AccountCredentials) -> bool {
+        account.provider == ProviderId::JetBrainsAI
+            && self.0.renew(MacLogin {
+                access: next.access_token,
+                refresh: next.refresh_token,
+                id_token: next.id_token,
+                expires: next.expires_at.timestamp_millis() as f64 / 1000.,
+                sign_in: next.sign_in,
+                id: next.account_id,
+                name: next.account_name,
+            })
+    }
+}
+
+#[async_trait]
+impl pulse_platform::Processes for Transport {
+    fn find(&self, command: &str) -> Option<PathBuf> {
+        matches!(command, "dim" | "bl" | "arkcli").then(|| command.into())
+    }
+    async fn run(
+        &self,
+        cmd: pulse_platform::Command,
+        _: Duration,
+    ) -> Result<pulse_platform::Output, pulse_platform::ProcessError> {
+        use pulse_platform::ProcessError;
+        let reply = self
+            .0
+            .tool(cmd.command, cmd.arguments)
+            .await
+            .ok_or(ProcessError::Missing)?;
+        if reply.status == -1 {
+            return Err(ProcessError::TimedOut);
+        }
+        Ok(pulse_platform::Output {
+            exit_code: reply.status,
+            stdout: reply.stdout,
+            stderr: reply.stderr,
+        })
+    }
 }
 
 #[derive(uniffi::Record)]
@@ -111,6 +199,42 @@ impl MacCore {
         usage_cache::encode_reading(&reading)
     }
 
+    pub fn codex_details(&self, usage: Option<Vec<u8>>, limits: Vec<u8>) -> Option<Vec<u8>> {
+        use pulse_providers::codex_account as codex;
+        use serde_json::json;
+        let limits = serde_json::from_slice(&limits).ok()?;
+        let date = |at: pulse_engine::Instant| at.timestamp_millis() as f64 / 1000.;
+        let result = if let Some(usage) = usage {
+            let stats = codex::parse_account_usage(
+                &self.base,
+                &serde_json::from_slice(&usage).ok()?,
+                &limits,
+            );
+            json!({
+                "days": stats.days.iter().map(|day|json!({"date":date(day.date),"tokens":day.tokens})).collect::<Vec<_>>(),
+                "lifetimeTokens":stats.lifetime_tokens,"peakDailyTokens":stats.peak_daily_tokens,
+                "currentStreakDays":stats.current_streak_days,"longestStreakDays":stats.longest_streak_days,
+                "availableResetCredits":stats.available_reset_credits,
+                "nextExpiringCredit":stats.next_expiring_credit.map(|credit|json!({"title":credit.title,"expiresAt":credit.expires_at.map(date)}))
+            })
+        } else {
+            let (count, expiry) = match codex::reset_credits(&limits) {
+                codex::CodexResetCredits::Available { count, next_expiry } => {
+                    (Some(count), next_expiry.map(date))
+                }
+                _ => (None, None),
+            };
+            let expiring = codex::expiring_credits(&limits).map(|credits| {
+                credits
+                    .iter()
+                    .map(|item| json!({"id":item.id,"expiresAt":date(item.expires_at)}))
+                    .collect::<Vec<_>>()
+            });
+            json!({"count":count,"expiry":expiry,"expiring":expiring})
+        };
+        serde_json::to_vec(&result).ok()
+    }
+
     #[uniffi::method(async_runtime = "tokio")]
     pub async fn fetch(&self, input: MacRead, host: Arc<dyn MacHost>) -> Option<Vec<u8>> {
         let account: AccountKey = input.account.parse().ok()?;
@@ -132,6 +256,7 @@ impl MacCore {
             configs: Default::default(),
         });
         env.http = Arc::new(Transport(host.clone()));
+        env.secrets = Arc::new(Transport(host.clone()));
         env.os_version = input.os;
         #[cfg(target_os = "macos")]
         {
@@ -145,6 +270,13 @@ impl MacCore {
                 offline: input.offline,
             });
         }
+        if matches!(
+            account.provider,
+            ProviderId::DimAgent | ProviderId::AlibabaTokenPlan | ProviderId::Volcengine
+        ) {
+            env.processes = Arc::new(Transport(host.clone()));
+        }
+        let codex = account.provider == ProviderId::Codex && account.is_primary();
         let context = FetchContext {
             account,
             credential: host.credential(),
@@ -154,10 +286,11 @@ impl MacCore {
             settings: &settings,
             env: &env,
         };
-        let result = tokio::time::timeout(Duration::from_secs(155), provider.fetch(context))
-            .await
-            .ok()?;
-        usage_cache::encode_reading(&result)
+        let result = tokio::time::timeout(Duration::from_secs(155), provider.fetch(context)).await;
+        if codex {
+            pulse_providers::codex_account::shutdown(&env).await;
+        }
+        usage_cache::encode_reading(&result.ok()?)
     }
 
     /// Called only after the Swift store has accepted the generation.

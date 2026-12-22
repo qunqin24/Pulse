@@ -7,19 +7,97 @@ import PulseRust
 /// UniFFI callbacks may run on a different task from the original check.
 final class RustHost: MacHost {
     private let key: @Sendable () -> String?
+    private let connection: WorkBuddyDesktop.Connection?
+    private let account: AccountKey?
+    private let readOnly: Bool
     private let session: URLSession
     private let collector: ResponseLog.Collector?
     private let events = OSAllocatedUnfairLock(initialState: [(String, String?, String?)]())
+    private let identity = OSAllocatedUnfairLock<ClaudeAccountIdentity.Fingerprint?>(initialState: nil)
 
-    init(key: @escaping @Sendable () -> String? = { nil }) {
+    init(account: AccountKey? = nil, connection: WorkBuddyDesktop.Connection? = nil,
+         key: @escaping @Sendable () -> String? = { nil }) {
         self.key = key
+        self.account = account
+        readOnly = ProviderInputs.current.readOnly
+        self.connection = connection
         session = ProviderInputs.current.session ?? NetworkSession.shared
         collector = ResponseLog.collector
     }
 
     func credential() -> String? { key() }
 
+    func login() -> MacLogin? {
+        guard let account, account == AccountKey(.jetBrainsAI), !readOnly else { return nil }
+        switch AccountCredentialStore.storedLogin(for: account) {
+        case .none: return nil
+        case .unreadable:
+            return MacLogin(access: "", refresh: "", idToken: nil, expires: .nan, signIn: "", id: nil, name: nil)
+        case .login(let value):
+            return MacLogin(access: value.accessToken, refresh: value.refreshToken, idToken: value.idToken,
+                            expires: value.expiresAt.timeIntervalSince1970,
+                            signIn: value.signIn ?? AccountCredentials.signIn(derivedFrom: value.refreshToken),
+                            id: value.accountID, name: value.accountName)
+        }
+    }
+
+    func renew(login: MacLogin) -> Bool {
+        guard let account, account == AccountKey(.jetBrainsAI), !readOnly else { return false }
+        let next = AccountCredentials(accessToken: login.access, refreshToken: login.refresh,
+                                      expiresAt: Date(timeIntervalSince1970: login.expires), accountName: login.name,
+                                      accountID: login.id, signIn: login.signIn, idToken: login.idToken)
+        return AccountCredentialStore.renewed(next, for: account)
+    }
+
+    func tool(name: String, arguments: [String]) async -> ToolReply? {
+        guard let account, account.isPrimary, !readOnly else { return nil }
+        let binary: URL
+        let environment: [String: String]
+        switch (account.provider, name) {
+        case (.dimAgent, "dim"):
+            guard arguments == ["usage", "--json"], let located = CommandLocator.locate("dim", extra: [
+                NSHomeDirectory() + "/.local/share/mise/shims/dim"
+            ]) else { return nil }
+            binary = located
+            environment = DimAgentUsageService.environment(for: binary)
+        case (.alibabaTokenPlan, "bl"):
+            guard [("international", "ap-southeast-1"), ("domestic", "cn-beijing")].contains(where: {
+                arguments == ["usage", "token-plan", "--console-region", $0.1, "--console-site", $0.0, "--output", "json"]
+            }), let located = AlibabaTokenPlanUsageService.locateCLI() else { return nil }
+            binary = located
+            environment = AlibabaTokenPlanUsageService.environment(for: binary)
+        case (.volcengine, "arkcli"):
+            guard arguments == ["usage", "plan", "--format", "json"],
+                  let located = VolcengineUsageService.locateArkcli() else { return nil }
+            binary = located
+            environment = BoundedProcess.environment(leading: binary, over: BoundedProcess.inheritedEnvironment)
+        default: return nil
+        }
+        switch await BoundedProcess.run(binary, arguments, environment: environment,
+                                         currentDirectory: name == "dim" ? FileManager.default.temporaryDirectory : nil,
+                                         deadline: name == "dim" ? 20 : 15,
+                                         outputCeiling: name == "arkcli" ? 524288 : 262144) {
+        case .success(let data): return ToolReply(status: 0, stdout: data, stderr: Data())
+        case .failure(.timedOut): return ToolReply(status: -1, stdout: Data(), stderr: Data())
+        case .failure(.couldNotStart): return nil
+        case .failure(.exited(let status, let error)): return ToolReply(status: status, stdout: Data(), stderr: Data(error.utf8))
+        }
+    }
+
     func exchange(request: MacRequest) async -> MacReply? {
+        if let connection {
+            guard request.method == "POST", let body = request.body,
+                  let path = [WorkBuddyUsageService.summaryPath, WorkBuddyUsageService.enterprisePath,
+                              WorkBuddyUsageService.freePath, WorkBuddyUsageService.paidPath]
+                    .first(where: { request.url == "pulse-workbuddy://desktop" + $0 }) else { return nil }
+            switch await connection.post(path, body: body) {
+            case .success(let data): return MacReply(status: 200, headers: [:], body: data)
+            case .failure(.notSignedIn): return MacReply(status: 401, headers: [:], body: Data())
+            case .failure(.notRunning): return MacReply(status: 404, headers: [:], body: Data())
+            case .failure(.failed(let reason)):
+                return MacReply(status: 500, headers: [:], body: Data(reason.rawValue.utf8))
+            }
+        }
         guard let url = URL(string: request.url), let scheme = url.scheme,
               ["http", "https"].contains(scheme), url.host != nil,
               url.user == nil, url.password == nil, !Task.isCancelled else { return nil }
@@ -31,6 +109,12 @@ final class RustHost: MacHost {
         do {
             let (data, response) = try await session.data(for: query, delegate: NoRedirects())
             guard let http = response as? HTTPURLResponse else { return nil }
+            if !readOnly, !Task.isCancelled, account == AccountKey(.claudeCode), http.statusCode == 200,
+               request.url == "https://api.anthropic.com/api/oauth/profile",
+               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                let seen = ClaudeAccountIdentity.fingerprint(fromProfile: root)
+                identity.withLock { $0 = seen }
+            }
             collector?.append(ResponseLog.entry(query, response: http, data: data, error: nil, at: Date()))
             var headers = [String: String]()
             for (name, value) in http.allHeaderFields {
@@ -45,6 +129,12 @@ final class RustHost: MacHost {
 
     func notify(event: String, window: String?, detail: String?) {
         events.withLock { $0.append((event, window, detail)) }
+    }
+
+    func rememberIdentity(for account: AccountKey) {
+        if !Task.isCancelled, !readOnly, let seen = identity.withLock({ $0 }) {
+            ClaudeAccountIdentity.remember(seen, for: account)
+        }
     }
 
     func alerts(for usage: ProviderUsage) -> [UsageAlert] {
@@ -162,7 +252,9 @@ enum RustBridge {
 
     static func read(_ input: MacRead, for account: AccountKey,
                      key: @escaping @Sendable () -> String?) async -> ProviderUsage {
-        let bytes = await core.fetch(input: input, host: RustHost(key: key))
+        let host = RustHost(account: account, key: key)
+        let bytes = await core.fetch(input: input, host: host)
+        host.rememberIdentity(for: account)
         return RustReading.decode(bytes, for: account) ?? .unavailable(account, reason: .unreadableReply)
     }
 

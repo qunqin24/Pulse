@@ -37,4 +37,24 @@ struct RustBridgeTests {
         #expect(observe()?.first?.kind == .approaching(percent: 80))
         #expect(observe() == [])
     }
+
+    @Test func additionalAccountAndCredits() async throws {
+        let account = AccountKey(.codex, slot: "fixture")
+        let key = UUID().uuidString
+        let body = Data(#"{"credits":{"balance":"12.30"},"rate_limit":{"primary_window":{"used_percent":14,"limit_window_seconds":18000}}}"#.utf8)
+        KeyedReplyProtocol.file(200, body, for: key)
+        var inputs = ProviderInputs()
+        inputs.session = KeyedReplyProtocol.session
+        inputs.home = { "/nonexistent" }
+        let result = await ProviderInputs.$current.withValue(inputs) {
+            await RustBridge.read(RustBridge.request(account, source: .endpoint), for: account) { key }
+        }
+        #expect(result.account == account)
+        #expect(result.creditBalance == "12.3")
+        #expect(result.windows.first?.usedFraction == 0.14)
+        let data = Data(#"{"rateLimitResetCredits":{"availableCount":3}}"#.utf8)
+        let bytes = try #require(RustBridge.core.codexDetails(usage: nil, limits: data))
+        let object = try JSONSerialization.jsonObject(with: bytes) as? [String: Any]
+        #expect(object?["count"] as? Int == 3)
+    }
 }

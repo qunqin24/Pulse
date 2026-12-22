@@ -38,7 +38,7 @@ extension UsageServiceFactory {
 
 @MainActor
 final class LiveUsageServices: UsageServiceFactory {
-    private let settings: AppSettings
+    let settings: AppSettings
     private let codex: CodexUsageService
     private let kiro = KiroUsageService()
     private let claudeCode = ClaudeCodeUsageService()
@@ -94,6 +94,11 @@ final class LiveUsageServices: UsageServiceFactory {
     }
 
     func fetch(for account: AccountKey, key: String?) -> UsageFetch {
+        if RustMode.enabled { return rustFetch(for: account, key: key) }
+        return swiftFetch(for: account, key: key)
+    }
+
+    func swiftFetch(for account: AccountKey, key: String?) -> UsageFetch {
         let provider = account.provider
         if provider == .pulseExtension {
             // Gone from the folder since it was listed: say so rather than

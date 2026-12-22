@@ -175,6 +175,14 @@ impl Credential {
             identity: Some(profile_http::fingerprint(&self.token)),
         }
     }
+
+    fn live_scope(&self, ctx: &FetchContext<'_>) -> UsageScope {
+        let mut scope = self.endpoint_scope();
+        if let Some(id) = ctx.settings.get("accountID").and_then(Value::as_str) {
+            scope.identity = Some(id.to_owned());
+        }
+        scope
+    }
 }
 
 fn number(value: Option<&Value>) -> Option<f64> {
@@ -753,7 +761,7 @@ impl UsageProvider for Devin {
                     return usage;
                 };
                 let mut usage = live(&ctx, &credential).await;
-                usage.source_scope = Some(credential.endpoint_scope());
+                usage.source_scope = Some(credential.live_scope(&ctx));
                 record_route(&mut usage, UsageRoute::Endpoint);
                 usage
             }
@@ -765,7 +773,7 @@ impl UsageProvider for Devin {
             _ => match credential {
                 Some(credential) => {
                     let mut usage = live(&ctx, &credential).await;
-                    usage.source_scope = Some(credential.endpoint_scope());
+                    usage.source_scope = Some(credential.live_scope(&ctx));
                     record_route(&mut usage, UsageRoute::Endpoint);
                     usage
                 }

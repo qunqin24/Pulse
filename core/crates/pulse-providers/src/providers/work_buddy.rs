@@ -5,12 +5,10 @@ use pulse_model::{
     AccountKey, Amounts, Attempt, Expiry, Instant, Kind, ProviderId, ProviderUsage, State,
     Unavailability, UsageRoute, UsageSource, UsageWindow,
 };
-#[cfg(test)]
 use pulse_platform::Files;
 use pulse_platform::Request;
 use serde::Deserialize;
 use serde_json::{Value, json};
-#[cfg(test)]
 use std::path::Path;
 
 pub struct WorkBuddy;
@@ -42,6 +40,7 @@ static META: ProviderMeta = ProviderMeta {
 
 const ORIGIN: &str = "https://www.workbuddy.cn";
 const SUMMARY_PATH: &str = "/billing/meter/get-user-resource-summary";
+const ENTERPRISE_PATH: &str = "/v2/billing/meter/get-enterprise-user-usage";
 const PAID_PATH: &str = "/billing/meter/get-user-resource-paid-packages";
 const FREE_PATH: &str = "/billing/meter/get-user-resource-free-packages";
 const PAYMENT_PLAN_PAGE_SIZE: i64 = 100;
@@ -573,6 +572,22 @@ async fn post(
     credential: &WorkBuddyCredential,
     user_agent: Option<&str>,
 ) -> Result<Value, Unavailability> {
+    if ctx.source == UsageSource::DesktopApp {
+        let mut request = Request::get(format!("pulse-workbuddy://desktop{path}"));
+        request.method = "POST".into();
+        request.body =
+            Some(serde_json::to_vec(&body).map_err(|_| Unavailability::UnreadableReply)?);
+        let reply = ctx.env.http.send(request).await?;
+        return match reply.status {
+            200 => answer(&reply.body),
+            401 => Err(Unavailability::LocalLoginMissing),
+            404 => Err(Unavailability::LocalAppNotRunning),
+            _ => Err(serde_json::from_value(Value::String(
+                String::from_utf8_lossy(&reply.body).into(),
+            ))
+            .unwrap_or(Unavailability::Unreachable)),
+        };
+    }
     let Some(cookie) = credential.cookie_for(path) else {
         return Err(Unavailability::SessionMissing);
     };
@@ -733,14 +748,12 @@ fn recording(mut usage: ProviderUsage, route: UsageRoute, earlier: Vec<Attempt>)
     usage
 }
 
-#[cfg(test)]
 #[derive(Clone, Debug, PartialEq)]
 struct Enterprise {
     limit: Option<f64>,
     used: f64,
     cycle_end: Option<Instant>,
 }
-#[cfg(test)]
 impl Enterprise {
     fn read(data: &Value) -> Option<Self> {
         let object = data.as_object()?;
@@ -771,7 +784,6 @@ impl Enterprise {
     }
 }
 
-#[cfg(test)]
 fn reading_enterprise(figures: &Enterprise, account: AccountKey, now: Instant) -> ProviderUsage {
     let Some(limit) = figures.limit.filter(|limit| *limit > 0.0) else {
         return ProviderUsage::unavailable(account, Unavailability::NoLimitsReported);
@@ -796,7 +808,6 @@ fn reading_enterprise(figures: &Enterprise, account: AccountKey, now: Instant) -
     usage
 }
 
-#[cfg(test)]
 fn is_enterprise(files: &dyn Files, home: &Path) -> bool {
     let login = home.join(
         "Library/Application Support/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info",
@@ -824,6 +835,34 @@ fn is_enterprise(files: &dyn Files, home: &Path) -> bool {
     }
 }
 
+async fn desktop(ctx: &FetchContext<'_>) -> Result<ProviderUsage, Unavailability> {
+    if ctx.settings.get("connected").and_then(Value::as_bool) != Some(true) {
+        return Err(Unavailability::LocalAppNotRunning);
+    }
+    let credential = WorkBuddyCredential {
+        cookie: String::new(),
+        user_agent: None,
+        session: None,
+    };
+    let now = ctx.env.clock.now();
+    let team = async {
+        let reply = post(ctx, ENTERPRISE_PATH, json!({}), &credential, None).await?;
+        let figures = Enterprise::read(&reply).ok_or(Unavailability::UnreadableReply)?;
+        Ok(reading_enterprise(&figures, ctx.account.clone(), now))
+    };
+    if is_enterprise(ctx.env.files.as_ref(), ctx.env.paths.home()) {
+        return team.await;
+    }
+    let reply = post(ctx, SUMMARY_PATH, json!({}), &credential, None).await?;
+    let figures = Summary::read(&reply).ok_or(Unavailability::UnreadableReply)?;
+    if figures.total <= 0. && figures.rewards.is_none() {
+        if let Ok(usage) = team.await {
+            return Ok(usage);
+        }
+    }
+    Ok(reading_after_summary(&figures, ctx, &credential, None, now).await)
+}
+
 #[async_trait]
 impl UsageProvider for WorkBuddy {
     fn meta(&self) -> &'static ProviderMeta {
@@ -841,9 +880,9 @@ impl UsageProvider for WorkBuddy {
                 recording(usage, UsageRoute::WebSession, Vec::new())
             }
             UsageSource::DesktopApp => {
-                // Replay always simulates the desktop app as not running.
-                let usage =
-                    ProviderUsage::unavailable(ctx.account, Unavailability::LocalAppNotRunning);
+                let usage = desktop(&ctx)
+                    .await
+                    .unwrap_or_else(|reason| ProviderUsage::unavailable(ctx.account, reason));
                 recording(usage, UsageRoute::DesktopSession, Vec::new())
             }
             _ => {
@@ -1171,6 +1210,46 @@ mod tests {
         assert_eq!(expiry.amount, 600.5);
         assert_eq!(expiry.lots, Some(2));
         assert_eq!(expiry.total_amount, Some(700.5));
+    }
+
+    #[tokio::test]
+    async fn desktop_uses_private_channel_and_never_sends_browser_cookie() {
+        use pulse_platform::{Response, replay::ReplayHttp};
+        let mut env = pulse_platform::replay::offline("/home/user".into(), now());
+        let mock = |path: &str, data: Value| {
+            let mut request = Request::get(format!("pulse-workbuddy://desktop{path}"));
+            request.method = "POST".into();
+            request.body = Some(b"{}".to_vec());
+            (
+                request,
+                Ok(Response {
+                    status: 200,
+                    headers: Default::default(),
+                    body: json!({"code":0,"data":data}).to_string().into_bytes(),
+                }),
+            )
+        };
+        let http = std::sync::Arc::new(ReplayHttp::new(vec![
+            mock(SUMMARY_PATH, json!({"Packages":[]})),
+            mock(ENTERPRISE_PATH, json!({"limitNum":100,"credit":35})),
+        ]));
+        env.http = http.clone();
+        let mut settings = Map::new();
+        settings.insert("connected".into(), json!(true));
+        let usage = WorkBuddy
+            .fetch(FetchContext {
+                account: account(),
+                credential: Some("sid=test".into()),
+                server_address: None,
+                site: None,
+                source: UsageSource::DesktopApp,
+                settings: &settings,
+                env: &env,
+            })
+            .await;
+        assert!(http.finish().is_ok());
+        assert_eq!(usage.origin, Some(UsageRoute::DesktopSession));
+        assert_eq!(usage.windows[0].used_fraction, 0.35);
     }
 
     // WorkBuddyTests.closed, WorkBuddyTests.pinnedToApp (replay desktop is closed)

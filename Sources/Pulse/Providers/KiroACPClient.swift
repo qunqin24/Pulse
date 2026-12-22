@@ -99,7 +99,7 @@ actor KiroACPClient {
         stdin = input.fileHandleForWriting
     }
 
-    private static func locateKiro() -> URL? {
+    static func locateKiro() -> URL? {
         let home = ProviderInputs.current.home()
         var candidates: [String] = []
         if let path = ProcessInfo.processInfo.environment["PATH"] {

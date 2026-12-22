@@ -251,14 +251,34 @@ typedef void (*UniffiCallbackInterfaceMacHostMethod0)(uint64_t, RustBuffer, Unif
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD1
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD1
-typedef void (*UniffiCallbackInterfaceMacHostMethod1)(uint64_t, RustBuffer* _Nonnull,
-        RustCallStatus *_Nonnull uniffiCallStatus
+typedef void (*UniffiCallbackInterfaceMacHostMethod1)(uint64_t, RustBuffer, RustBuffer, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
     );
 
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD2
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD2
-typedef void (*UniffiCallbackInterfaceMacHostMethod2)(uint64_t, RustBuffer, RustBuffer, RustBuffer, void* _Nonnull,
+typedef void (*UniffiCallbackInterfaceMacHostMethod2)(uint64_t, RustBuffer* _Nonnull,
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD3
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD3
+typedef void (*UniffiCallbackInterfaceMacHostMethod3)(uint64_t, RustBuffer, int8_t* _Nonnull,
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD4
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD4
+typedef void (*UniffiCallbackInterfaceMacHostMethod4)(uint64_t, RustBuffer* _Nonnull,
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD5
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_MAC_HOST_METHOD5
+typedef void (*UniffiCallbackInterfaceMacHostMethod5)(uint64_t, RustBuffer, RustBuffer, RustBuffer, void* _Nonnull,
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
@@ -269,8 +289,11 @@ typedef struct UniffiVTableCallbackInterfaceMacHost {
     UniffiCallbackInterfaceFree _Nonnull uniffiFree;
     UniffiCallbackInterfaceClone _Nonnull uniffiClone;
     UniffiCallbackInterfaceMacHostMethod0 _Nonnull exchange;
-    UniffiCallbackInterfaceMacHostMethod1 _Nonnull credential;
-    UniffiCallbackInterfaceMacHostMethod2 _Nonnull notify;
+    UniffiCallbackInterfaceMacHostMethod1 _Nonnull tool;
+    UniffiCallbackInterfaceMacHostMethod2 _Nonnull login;
+    UniffiCallbackInterfaceMacHostMethod3 _Nonnull renew;
+    UniffiCallbackInterfaceMacHostMethod4 _Nonnull credential;
+    UniffiCallbackInterfaceMacHostMethod5 _Nonnull notify;
 } UniffiVTableCallbackInterfaceMacHost;
 
 #endif
@@ -288,6 +311,11 @@ void uniffi_pulse_ffi_fn_free_maccore(uint64_t handle, RustCallStatus *_Nonnull 
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CONSTRUCTOR_MACCORE_NEW
 uint64_t uniffi_pulse_ffi_fn_constructor_maccore_new(RustCallStatus *_Nonnull out_status
 
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACCORE_CODEX_DETAILS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACCORE_CODEX_DETAILS
+RustBuffer uniffi_pulse_ffi_fn_method_maccore_codex_details(uint64_t ptr, RustBuffer usage, RustBuffer limits, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACCORE_DELIVER
@@ -323,6 +351,21 @@ void uniffi_pulse_ffi_fn_init_callback_vtable_machost(const UniffiVTableCallback
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_EXCHANGE
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_EXCHANGE
 uint64_t uniffi_pulse_ffi_fn_method_machost_exchange(uint64_t ptr, RustBuffer request
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_TOOL
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_TOOL
+uint64_t uniffi_pulse_ffi_fn_method_machost_tool(uint64_t ptr, RustBuffer name, RustBuffer arguments
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_LOGIN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_LOGIN
+RustBuffer uniffi_pulse_ffi_fn_method_machost_login(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_RENEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_RENEW
+int8_t uniffi_pulse_ffi_fn_method_machost_renew(uint64_t ptr, RustBuffer login, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_MACHOST_CREDENTIAL
@@ -714,6 +757,12 @@ uint16_t uniffi_pulse_ffi_checksum_func_valid_snapshot(void
 
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACCORE_CODEX_DETAILS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACCORE_CODEX_DETAILS
+uint16_t uniffi_pulse_ffi_checksum_method_maccore_codex_details(void
+
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACCORE_DELIVER
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACCORE_DELIVER
 uint16_t uniffi_pulse_ffi_checksum_method_maccore_deliver(void
@@ -735,6 +784,24 @@ uint16_t uniffi_pulse_ffi_checksum_method_maccore_fetch(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_EXCHANGE
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_EXCHANGE
 uint16_t uniffi_pulse_ffi_checksum_method_machost_exchange(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_TOOL
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_TOOL
+uint16_t uniffi_pulse_ffi_checksum_method_machost_tool(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_LOGIN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_LOGIN
+uint16_t uniffi_pulse_ffi_checksum_method_machost_login(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_RENEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACHOST_RENEW
+uint16_t uniffi_pulse_ffi_checksum_method_machost_renew(void
 
 );
 #endif

@@ -558,6 +558,8 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 public protocol MacCoreProtocol: AnyObject, Sendable {
 
+    func codexDetails(usage: Data?, limits: Data)  -> Data?
+
     /**
      * Called only after the Swift store has accepted the generation.
      */
@@ -627,6 +629,16 @@ public convenience init() {
 
 
 
+
+open func codexDetails(usage: Data?, limits: Data) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_maccore_codex_details(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionData.lower(usage),
+        FfiConverterData.lower(limits),$0
+    )
+})
+}
 
     /**
      * Called only after the Swift store has accepted the generation.
@@ -724,6 +736,12 @@ public protocol MacHost: AnyObject, Sendable {
 
     func exchange(request: MacRequest) async  -> MacReply?
 
+    func tool(name: String, arguments: [String]) async  -> ToolReply?
+
+    func login()  -> MacLogin?
+
+    func renew(login: MacLogin)  -> Bool
+
     func credential()  -> String?
 
     func notify(event: String, window: String?, detail: String?)
@@ -798,6 +816,41 @@ open func exchange(request: MacRequest)async  -> MacReply?  {
             errorHandler: nil
 
         )
+}
+
+open func tool(name: String, arguments: [String])async  -> ToolReply?  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pulse_ffi_fn_method_machost_tool(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(name),FfiConverterSequenceString.lower(arguments)
+                )
+            },
+            pollFunc: ffi_pulse_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_pulse_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_pulse_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterOptionTypeToolReply.lift,
+            errorHandler: nil
+
+        )
+}
+
+open func login() -> MacLogin?  {
+    return try!  FfiConverterOptionTypeMacLogin.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_machost_login(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+
+open func renew(login: MacLogin) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_machost_renew(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeMacLogin_lower(login),$0
+    )
+})
 }
 
 open func credential() -> String?  {
@@ -887,6 +940,96 @@ fileprivate struct UniffiCallbackInterfaceMacHost {
                 handleSuccess: uniffiHandleSuccess,
                 handleError: uniffiHandleError,
                 droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        tool: { (
+            uniffiHandle: UInt64,
+            name: RustBuffer,
+            arguments: RustBuffer,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteRustBuffer,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> ToolReply? in
+                guard let uniffiObj = try? FfiConverterTypeMacHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return await uniffiObj.tool(
+                     name: try FfiConverterString.lift(name),
+                     arguments: try FfiConverterSequenceString.lift(arguments)
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: ToolReply?) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: FfiConverterOptionTypeToolReply.lower(returnValue),
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: RustBuffer.empty(),
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsync(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        login: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> MacLogin? in
+                guard let uniffiObj = try? FfiConverterTypeMacHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.login(
+                )
+            }
+
+
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterOptionTypeMacLogin.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        renew: { (
+            uniffiHandle: UInt64,
+            login: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeMacHost.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.renew(
+                     login: try FfiConverterTypeMacLogin_lift(login)
+                )
+            }
+
+
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
             )
         },
         credential: { (
@@ -1326,6 +1469,80 @@ public func FfiConverterTypeCacheUpdate_lower(_ value: CacheUpdate) -> RustBuffe
 }
 
 
+public struct MacLogin: Equatable, Hashable {
+    public var access: String
+    public var refresh: String
+    public var idToken: String?
+    public var expires: Double
+    public var signIn: String
+    public var id: String?
+    public var name: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(access: String, refresh: String, idToken: String?, expires: Double, signIn: String, id: String?, name: String?) {
+        self.access = access
+        self.refresh = refresh
+        self.idToken = idToken
+        self.expires = expires
+        self.signIn = signIn
+        self.id = id
+        self.name = name
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension MacLogin: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMacLogin: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MacLogin {
+        return
+            try MacLogin(
+                access: FfiConverterString.read(from: &buf),
+                refresh: FfiConverterString.read(from: &buf),
+                idToken: FfiConverterOptionString.read(from: &buf),
+                expires: FfiConverterDouble.read(from: &buf),
+                signIn: FfiConverterString.read(from: &buf),
+                id: FfiConverterOptionString.read(from: &buf),
+                name: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MacLogin, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.access, into: &buf)
+        FfiConverterString.write(value.refresh, into: &buf)
+        FfiConverterOptionString.write(value.idToken, into: &buf)
+        FfiConverterDouble.write(value.expires, into: &buf)
+        FfiConverterString.write(value.signIn, into: &buf)
+        FfiConverterOptionString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.name, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMacLogin_lift(_ buf: RustBuffer) throws -> MacLogin {
+    return try FfiConverterTypeMacLogin.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMacLogin_lower(_ value: MacLogin) -> RustBuffer {
+    return FfiConverterTypeMacLogin.lower(value)
+}
+
+
 public struct MacRead: Equatable, Hashable {
     public var account: String
     public var source: String
@@ -1609,6 +1826,64 @@ public func FfiConverterTypeRefreshSignals_lower(_ value: RefreshSignals) -> Rus
     return FfiConverterTypeRefreshSignals.lower(value)
 }
 
+
+public struct ToolReply: Equatable, Hashable {
+    public var status: Int32
+    public var stdout: Data
+    public var stderr: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(status: Int32, stdout: Data, stderr: Data) {
+        self.status = status
+        self.stdout = stdout
+        self.stderr = stderr
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ToolReply: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolReply: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolReply {
+        return
+            try ToolReply(
+                status: FfiConverterInt32.read(from: &buf),
+                stdout: FfiConverterData.read(from: &buf),
+                stderr: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolReply, into buf: inout [UInt8]) {
+        FfiConverterInt32.write(value.status, into: &buf)
+        FfiConverterData.write(value.stdout, into: &buf)
+        FfiConverterData.write(value.stderr, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolReply_lift(_ buf: RustBuffer) throws -> ToolReply {
+    return try FfiConverterTypeToolReply.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolReply_lower(_ value: ToolReply) -> RustBuffer {
+    return FfiConverterTypeToolReply.lower(value)
+}
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -1732,6 +2007,30 @@ fileprivate struct FfiConverterOptionTypeCacheUpdate: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeMacLogin: FfiConverterRustBuffer {
+    typealias SwiftType = MacLogin?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMacLogin.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMacLogin.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeMacReply: FfiConverterRustBuffer {
     typealias SwiftType = MacReply?
 
@@ -1748,6 +2047,30 @@ fileprivate struct FfiConverterOptionTypeMacReply: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeMacReply.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeToolReply: FfiConverterRustBuffer {
+    typealias SwiftType = ToolReply?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeToolReply.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeToolReply.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -2106,6 +2429,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pulse_ffi_checksum_func_valid_snapshot() != 2481) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pulse_ffi_checksum_method_maccore_codex_details() != 28279) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pulse_ffi_checksum_method_maccore_deliver() != 33723) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2118,10 +2444,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pulse_ffi_checksum_method_machost_exchange() != 25084) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pulse_ffi_checksum_method_machost_credential() != 30617) {
+    if (uniffi_pulse_ffi_checksum_method_machost_tool() != 9794) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pulse_ffi_checksum_method_machost_notify() != 2362) {
+    if (uniffi_pulse_ffi_checksum_method_machost_login() != 24177) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_method_machost_renew() != 35816) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_method_machost_credential() != 47709) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_method_machost_notify() != 60088) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pulse_ffi_checksum_method_transcriptreader_scan() != 39061) {

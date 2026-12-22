@@ -9,3 +9,5 @@
 Rust 计算自动刷新间隔和下一次唤醒时间。Swift 管理系统定时器、睡眠与网络事件、取消和读取顺序。缓存和额度历史由原来的 Swift 对象持有；一次只把一个账号交给 Rust 合并，仍由原写入队列原子保存。账本沿用原来的二进制文件、增量文件和归档。Rust 读取增长中的 Claude Code、Codex 日志和通用读取器支持的记录；Swift 仍负责文件发现、专用数据库入口、价格和展示。无法转换的格式由原读取器处理。
 
 `bash Scripts/check-rust-copies.sh` 在临时目录核对本机已有的缓存、额度历史、账本与 `keys.dat` 副本。密钥仍由 APIKeyStore 解封；只比较结果，不打印内容。另用合成数据检查 Swift 写、Rust 读写、Swift 再读。
+
+浏览器导入沿用 Pulse 的浏览器选择、Cookie 作用域、密钥解封和保存入口。Devin 的本地存储、Cursor 登录和 Claude Desktop 的账号匹配留在 Swift。Claude Desktop 与 Antigravity 由 Swift 发现并连接，Rust 解析成功回复。WorkBuddy 由 Swift 打开已认证连接，只允许四个固定用量路径，Rust 处理企业和个人额度。额外账号按原 slot 获取登录或网关密钥；续期仍须通过原登录存储的并发检查。Codex 额外账号带自己的账号标识。用户安装的扩展程序仍由 Swift 调用。

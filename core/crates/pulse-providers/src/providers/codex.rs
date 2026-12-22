@@ -765,7 +765,12 @@ impl UsageProvider for Codex {
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
         if !ctx.account.is_primary() {
             let token = ctx.credential.clone().unwrap_or_default();
-            return match fetch_over_http(&ctx, Some((token, String::new())), ctx.account.clone())
+            let id = ctx
+                .settings
+                .get("accountID")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            return match fetch_over_http(&ctx, Some((token, id.to_owned())), ctx.account.clone())
                 .await
             {
                 HttpOutcome::Success(usage) => *usage,
@@ -896,7 +901,7 @@ pub mod account {
             .unwrap_or_default()
     }
 
-    pub(super) fn reset_credits(limits: &Map<String, Value>) -> CodexResetCredits {
+    pub fn reset_credits(limits: &Map<String, Value>) -> CodexResetCredits {
         let Some(credits) = reset_credits_block(limits) else {
             return CodexResetCredits::Unreported;
         };
@@ -935,7 +940,7 @@ pub mod account {
         }
     }
 
-    pub(super) fn expiring_credits(limits: &Map<String, Value>) -> Option<Vec<CodexResetCredit>> {
+    pub fn expiring_credits(limits: &Map<String, Value>) -> Option<Vec<CodexResetCredit>> {
         reset_credits_block(limits)?;
         let credits = available_credits(limits);
         Some(
@@ -961,7 +966,7 @@ pub mod account {
         )
     }
 
-    pub(super) fn parse_account_usage(
+    pub fn parse_account_usage(
         env: &Env,
         usage: &Map<String, Value>,
         limits: &Map<String, Value>,
