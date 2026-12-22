@@ -667,9 +667,21 @@ async fn fetch_with_session(
     ctx: &FetchContext<'_>,
     credential: &WorkBuddyCredential,
 ) -> ProviderUsage {
+    let found: Vec<String> = ctx
+        .settings
+        .get("userAgents")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
     let agents: Vec<Option<String>> = match credential.user_agent.as_ref() {
         Some(pasted) => vec![Some(pasted.clone())],
-        None => vec![None],
+        None if found.is_empty() => vec![None],
+        None => found.into_iter().map(Some).collect(),
     };
     let mut summary: Option<Value> = None;
     let mut agent: Option<String> = None;
@@ -949,6 +961,9 @@ mod tests {
             credential_from("sid=abc User-Agent: Mozilla\u{7}").and_then(|c| c.user_agent),
             None
         );
+        let same_line = credential_from("sid=abc User-Agent: Mozilla/5.0 (X)").expect("credential");
+        assert_eq!(same_line.cookie, "sid=abc");
+        assert_eq!(same_line.user_agent.as_deref(), Some("Mozilla/5.0 (X)"));
     }
 
     // WorkBuddyTests.importedSession, WorkBuddyTests.importedBrowser
