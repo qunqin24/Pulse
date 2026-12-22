@@ -1,6 +1,6 @@
 //! Platform capabilities. Replay has no dependency on a live network or filesystem.
 use async_trait::async_trait;
-use pulse_model::{Instant, Unavailability};
+use pulse_model::{AccountKey, Instant, Unavailability};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -122,9 +122,38 @@ pub trait Processes: Send + Sync {
         Ok(output)
     }
 }
+/// Pulse-managed OAuth login. The platform supplies the stable sign-in ID
+/// (including the legacy fallback) and keeps the on-disk format private.
+#[derive(Clone)]
+pub struct AccountCredentials {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub id_token: Option<String>,
+    pub expires_at: Instant,
+    pub account_id: Option<String>,
+    pub account_name: Option<String>,
+    pub sign_in: String,
+}
+impl AccountCredentials {
+    pub fn accepts_renewal(&self, next: &Self) -> bool {
+        self.expires_at < next.expires_at
+            && self.sign_in == next.sign_in
+            && !matches!((&self.account_id, &next.account_id), (Some(a), Some(b)) if a != b)
+    }
+}
+#[derive(Clone)]
+pub enum StoredLogin {
+    Absent,
+    Unreadable,
+    Login(AccountCredentials),
+}
 pub trait SecretStore: Send + Sync {
     fn get(&self, key: &str) -> Option<Vec<u8>>;
     fn set(&self, key: &str, value: Option<Vec<u8>>);
+    fn login(&self, account: &AccountKey) -> StoredLogin;
+    /// Check `accepts_renewal` and replace the held login atomically.
+    /// A late response must never undo sign-out or replace another sign-in.
+    fn renew(&self, account: &AccountKey, next: AccountCredentials) -> bool;
 }
 pub trait Notifier: Send + Sync {
     fn notify(&self, event: &str);
