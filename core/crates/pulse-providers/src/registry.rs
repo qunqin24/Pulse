@@ -7,6 +7,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::alibaba_coding_plan::AlibabaCodingPlan,
     &providers::amp::Amp,
     &providers::atlas_cloud::AtlasCloud,
+    &providers::augment::Augment,
     &providers::bifrost::Bifrost,
     &providers::chutes::Chutes,
     &providers::claw_router::ClawRouter,

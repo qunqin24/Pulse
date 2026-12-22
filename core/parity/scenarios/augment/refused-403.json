@@ -1,40 +1,99 @@
 {
-  "provider": "augment",
-  "description": "403 是过期会话",
-  "swiftTests": "AugmentTests.refused",
-  "input": {
-    "account": "augment",
-    "credential": "_session=<<COOKIE>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-11-26T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "403 是过期会话",
+  "input" : {
+    "account" : "augment",
+    "credential" : "_session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "augment",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://app.augmentcode.com/api/credits",
-            "headers": {
-              "Accept": "application/json",
-              "Cookie": "_session=<<COOKIE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "_session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.augmentcode.com/api/credits"
           },
-          "response": {
-            "status": 403,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 403
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "_session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://app.augmentcode.com/api/credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "augment",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "AugmentTests.refused"
   ]
 }

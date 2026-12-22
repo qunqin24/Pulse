@@ -4,6 +4,7 @@ pub mod aixy;
 pub mod alibaba_coding_plan;
 pub mod amp;
 pub mod atlas_cloud;
+pub mod augment;
 pub mod bifrost;
 pub mod chutes;
 pub mod claw_router;
