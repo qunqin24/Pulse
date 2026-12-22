@@ -1,0 +1,119 @@
+{
+  "description" : "从 ~/.cache/huggingface/token 首行读取保存的令牌",
+  "input" : {
+    "account" : "huggingFace",
+    "credential" : null,
+    "files" : {
+      "/home/user/.cache/huggingface/token" : {
+        "text" : "<<KEY2>>\n"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "savedLogin"
+  },
+  "provider" : "huggingFace",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY2>>"
+            },
+            "method" : "GET",
+            "url" : "https://huggingface.co/api/spaces/zero-gpu/quota"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "hugging-face-zero-gpu-quota.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY2>>"
+            },
+            "method" : "GET",
+            "url" : "https://huggingface.co/api/spaces/zero-gpu/quota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "huggingFace",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "huggingface.zeroGPU",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2025-08-31T18:00:00.000Z",
+              "scope" : "ZeroGPU",
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 86400
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "HuggingFaceTests.savedToken",
+    "HuggingFaceTests.quota"
+  ]
+}
