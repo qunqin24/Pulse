@@ -3,6 +3,30 @@ use pulse_platform::{replay::*, *};
 use std::{path::Path, time::Duration};
 
 #[test]
+fn local_calendar_and_file_ranges() {
+    let clock = FixedClock::in_zone(Instant::UNIX_EPOCH, chrono_tz::America::New_York);
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 3, 8).unwrap();
+    let start = clock.start_of_day(day).unwrap();
+    let end = clock.start_of_day(day.succ_opt().unwrap()).unwrap();
+    assert_eq!((end - start).num_hours(), 23);
+    assert!(
+        clock
+            .local_instant(day.and_hms_opt(2, 30, 0).unwrap())
+            .is_none()
+    );
+    assert_eq!(clock.local_day(start), day);
+    let mut files = MemoryFiles::default();
+    let path = Path::new("sample");
+    files
+        .0
+        .insert(path.into(), (vec![1, 2, 3], Instant::UNIX_EPOCH));
+    assert_eq!(files.length(path), Some(3));
+    assert_eq!(files.read_range(path, 1, usize::MAX), Some(vec![2, 3]));
+    assert_eq!(files.read_range(path, 3, 2), Some(vec![]));
+    assert!(files.read_range(path, u64::MAX, 1).is_none());
+}
+
+#[test]
 fn runtime_is_scoped_to_an_environment() {
     use std::sync::Arc;
     #[derive(Default)]

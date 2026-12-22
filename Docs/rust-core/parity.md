@@ -100,7 +100,11 @@ WorkBuddy 可用 `settings.userAgents: ["<<AGENT1>>", "<<AGENT2>>"]` 注入两�
 
 Qwen Cloud 的 `feTraceId` 由 `(ctx.env.trace_id)()` 提供。Swift 和 Rust 回放都返回 `00000000-0000-4000-8000-000000000001`，原始请求仍逐项核对。应用的默认实现每次生成新的 UUID。
 
+Codebuff 的 CLI 登录并发请求按用量、订阅顺序回放。Helmcode 的 NaN Builders 路线可用 `<<NAN_SESSION>>` 验证域名和路径范围，`/api/usage` 的请求头只包含 `api=<<TOKEN>>; session=<<COOKIE>>`。
+
 ## 引擎和读取器的样例
+
+离线样例里的本地时间使用 UTC；应用仍按系统时区解析。LM Studio 缺少消息标识时，计算去重摘要前，Swift 导出器先把临时目录映射到与 Rust 相同的 `/home/user`。本地时间转换由 `Clock::local_instant` 和 `Clock::start_of_day` 处理。账本的夏令时测试用 `FixedClock::in_zone` 指定时区。
 
 每包只写 `core/parity/samples/<包名>/*.json`。同一组 `ParityExport` 命令导出和核对。文件顶层写 `swiftTests`（字符串数组）和 `input`，由导出器添加 `expected`。`input.now` 必填，格式同上。每个样例使用全新的临时目录。
 

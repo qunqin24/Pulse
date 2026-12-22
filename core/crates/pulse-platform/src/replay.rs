@@ -127,14 +127,17 @@ impl Http for ReplayHttp {
         })
     }
 }
-pub struct FixedClock(Mutex<Instant>, bool);
+pub struct FixedClock(Mutex<Instant>, bool, chrono_tz::Tz);
 impl FixedClock {
     pub fn new(now: Instant) -> Self {
-        Self(Mutex::new(now), true)
+        Self(Mutex::new(now), true, chrono_tz::UTC)
+    }
+    pub fn in_zone(now: Instant, zone: chrono_tz::Tz) -> Self {
+        Self(Mutex::new(now), true, zone)
     }
     /// Swift parity steps fix `now` across retries. Only `advance` moves it.
     pub fn frozen(now: Instant) -> Self {
-        Self(Mutex::new(now), false)
+        Self(Mutex::new(now), false, chrono_tz::UTC)
     }
     pub fn advance(&self, delta: TimeDelta) -> bool {
         let mut at = locked(&self.0);
@@ -150,11 +153,8 @@ impl Clock for FixedClock {
     fn now(&self) -> Instant {
         *locked(&self.0)
     }
-    fn local_day(&self, at: Instant) -> chrono::NaiveDate {
-        at.date_naive()
-    }
-    fn start_of_day(&self, day: chrono::NaiveDate) -> Option<Instant> {
-        Some(day.and_hms_opt(0, 0, 0)?.and_utc())
+    fn zone(&self) -> chrono_tz::Tz {
+        self.2
     }
     async fn sleep(&self, delay: Duration) {
         if !self.1 {
@@ -168,6 +168,12 @@ impl Clock for FixedClock {
 #[derive(Default)]
 pub struct MemoryFiles(pub BTreeMap<PathBuf, (Vec<u8>, Instant)>);
 impl Files for MemoryFiles {
+    fn length(&self, path: &Path) -> Option<u64> {
+        Some(self.0.get(path)?.0.len() as u64)
+    }
+    fn read_range(&self, path: &Path, offset: u64, limit: usize) -> Option<Vec<u8>> {
+        copy_range(&self.0.get(path)?.0, offset, limit)
+    }
     fn read(&self, path: &Path) -> Option<Vec<u8>> {
         self.0.get(path).map(|(data, _)| data.clone())
     }

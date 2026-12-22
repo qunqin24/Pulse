@@ -96,7 +96,7 @@ import Testing
             let key = try placeholder(input["credential"], allowed: [
                 "<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>", "<<EMPTY>>", "<<SESSION>>", "<<WINDSURF>>",
                 "<<TOKEN>> <<ORG>>", "<<TOKEN>> <<TEAM>>", "<<TEAM>>:<<KEY>>", "<<KEY>>:<<KEY2>>",
-            ] + pasted, cookie: true)
+            ] + pasted + (provider == .helmcode ? ["<<NAN_SESSION>>"] : []), cookie: true)
             guard let agents = (settings["userAgents"] ?? []) as? [String],
                   agents.isEmpty || (provider == .workBuddy && agents == ["<<AGENT1>>", "<<AGENT2>>"])
             else { throw ParityFailure.input }
@@ -156,7 +156,7 @@ import Testing
                 case .commandCode: 1..<3
                 case .volcengine: 0..<2
                 case .newAPI: 0..<3
-                case .abacus, .sakana: 0..<2
+                case .abacus, .sakana, .codebuff: 0..<2
                 case .xiaomiMiMo: 0..<3
                 default: 0..<0
                 }

@@ -1,5 +1,6 @@
 //! Platform capabilities. Replay has no dependency on a live network or filesystem.
 use async_trait::async_trait;
+use chrono::TimeZone;
 use pulse_model::{AccountKey, Instant, Unavailability};
 use std::{
     any::{Any, TypeId},
@@ -50,13 +51,46 @@ pub trait Http: Send + Sync {
 #[async_trait]
 pub trait Clock: Send + Sync {
     fn now(&self) -> Instant;
-    fn local_day(&self, at: Instant) -> chrono::NaiveDate;
+    fn zone(&self) -> chrono_tz::Tz {
+        chrono_tz::UTC
+    }
+    fn local_day(&self, at: Instant) -> chrono::NaiveDate {
+        at.with_timezone(&self.zone()).date_naive()
+    }
+    /// Like DateFormatter, prefer the second occurrence of a repeated wall time.
+    fn local_instant(&self, local: chrono::NaiveDateTime) -> Option<Instant> {
+        self.zone()
+            .from_local_datetime(&local)
+            .latest()
+            .map(|t| t.to_utc())
+    }
     /// Resolve a calendar label in the platform's local time zone.
-    fn start_of_day(&self, day: chrono::NaiveDate) -> Option<Instant>;
+    fn start_of_day(&self, day: chrono::NaiveDate) -> Option<Instant> {
+        let zone = self.zone();
+        let start = day.and_hms_opt(0, 0, 0)?;
+        // Some civil days skip midnight. Never advance into a different day.
+        (0..1440).find_map(|minute| {
+            let local = start.checked_add_signed(chrono::TimeDelta::minutes(minute))?;
+            zone.from_local_datetime(&local)
+                .earliest()
+                .map(|t| t.to_utc())
+        })
+    }
     async fn sleep(&self, delay: Duration);
 }
 pub trait Files: Send + Sync {
     fn read(&self, path: &Path) -> Option<Vec<u8>>;
+    fn length(&self, path: &Path) -> Option<u64> {
+        Some(self.read(path)?.len() as u64)
+    }
+    /// Stable file identity across appends; changes when the file is replaced.
+    fn identity(&self, _path: &Path) -> Option<u64> {
+        None
+    }
+    fn read_range(&self, path: &Path, offset: u64, limit: usize) -> Option<Vec<u8>> {
+        let data = self.read(path)?;
+        copy_range(&data, offset, limit)
+    }
     fn list(&self, path: &Path) -> Vec<PathBuf>;
     fn exists(&self, path: &Path) -> bool;
     fn modified(&self, path: &Path) -> Option<Instant>;
@@ -67,10 +101,17 @@ pub trait Files: Send + Sync {
         self.modified(path).is_some()
     }
 }
+fn copy_range(data: &[u8], offset: u64, limit: usize) -> Option<Vec<u8>> {
+    let tail = data.get(usize::try_from(offset).ok()?..)?;
+    Some(tail.get(..limit).unwrap_or(tail).to_vec())
+}
 /// Writes are confined to Pulse's own data, never a provider's files.
 pub trait Storage: Send + Sync {
     fn load(&self, name: &str) -> Option<Vec<u8>>;
     fn save(&self, name: &str, bytes: Option<Vec<u8>>) -> bool;
+    fn metadata(&self, _name: &str) -> Option<(u64, Instant)> {
+        None
+    }
 }
 pub trait Paths: Send + Sync {
     fn home(&self) -> &Path;
