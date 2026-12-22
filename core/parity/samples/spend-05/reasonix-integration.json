@@ -1,18 +1,59 @@
 {
-  "input": {
-    "client": "reasonix",
-    "files": {
-      ".reasonix/stats/day.jsonl": {
-        "text": "{\"cache_hit\":30,\"completion\":40,\"model\":\"priced\",\"prompt\":100,\"requests\":2,\"total\":140,\"ts\":\"2024-01-02T03:04:05Z\"}\n{\"completion\":5,\"model\":\"mystery\",\"prompt\":10,\"requests\":1,\"total\":15,\"ts\":\"2024-01-02T05:06:07Z\"}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "reasonix:/home/user/.reasonix/stats/day.jsonl:1:2:140",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "priced",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "reasonix-stats:/home/user/.reasonix/stats/day.jsonl",
+        "sessionName" : "reasonix",
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 70,
+          "output" : 40
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "reasonix:/home/user/.reasonix/stats/day.jsonl:2:1:15",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mystery",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "reasonix-stats:/home/user/.reasonix/stats/day.jsonl",
+        "sessionName" : "reasonix",
+        "tally" : {
+          "input" : 10,
+          "output" : 5
+        },
+        "timestamp" : "2024-01-02T05:06:07.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "reasonix",
+    "files" : {
+      ".reasonix/stats/day.jsonl" : {
+        "text" : "{\"cache_hit\":30,\"completion\":40,\"model\":\"priced\",\"prompt\":100,\"requests\":2,\"total\":140,\"ts\":\"2024-01-02T03:04:05Z\"}\n{\"completion\":5,\"model\":\"mystery\",\"prompt\":10,\"requests\":1,\"total\":15,\"ts\":\"2024-01-02T05:06:07Z\"}\n"
       }
     },
-    "kind": "records",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
       ".reasonix/stats"
     ]
   },
-  "swiftTests": [
+  "swiftTests" : [
     "StructuredLogReadersTests.integration"
   ]
 }
