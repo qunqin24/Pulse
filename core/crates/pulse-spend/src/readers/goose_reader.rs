@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 pub const READER: Reader = Reader {
     clients: &["goose"],
     inputs: Some(inputs),
-    read: read,
+    read,
 };
 
 /// Every candidate, in priority order, so the fingerprint watches each
@@ -20,13 +20,9 @@ fn inputs(env: &Env, _client: &str, vars: &Environment) -> Vec<PathBuf> {
     if let Some(root) = environment(vars, "GOOSE_PATH_ROOT") {
         candidates.push(PathBuf::from(root).join("data/sessions/sessions.db"));
     }
-    candidates.push(
-        home.join("Library/Application Support/goose/sessions/sessions.db"),
-    );
+    candidates.push(home.join("Library/Application Support/goose/sessions/sessions.db"));
     candidates.push(xdg_data_home(home, vars).join("goose/sessions/sessions.db"));
-    candidates.push(
-        home.join("Library/Application Support/Block/goose/sessions/sessions.db"),
-    );
+    candidates.push(home.join("Library/Application Support/Block/goose/sessions/sessions.db"));
     candidates.push(home.join(".local/share/Block/goose/sessions/sessions.db"));
     candidates
 }
@@ -36,10 +32,7 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
         .iter()
         .filter(|root| root.file_name().and_then(|s| s.to_str()) == Some("sessions.db"))
         .collect();
-    let Some(database) = candidates
-        .into_iter()
-        .find(|path| env.files.exists(path))
-    else {
+    let Some(database) = candidates.into_iter().find(|path| env.files.exists(path)) else {
         return Read::default();
     };
     Read::from(read_database(env.files.as_ref(), database))
@@ -97,7 +90,7 @@ fn read_database(fs: &dyn Files, file: &Path) -> Vec<AgentUsageRecord> {
     };
     let mut records = Vec::new();
     while let Ok(Some(row)) = rows.next() {
-        if let Some(record) = read_row(&row) {
+        if let Some(record) = read_row(row) {
             records.push(record);
         }
     }
