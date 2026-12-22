@@ -1,78 +1,154 @@
 {
-  "provider": "gemini",
-  "description": "账户查询失败仍查询配额，空额度层报告无限制",
-  "swiftTests": [
-    "GeminiTests.strayBuckets"
-  ],
-  "input": {
-    "account": "gemini",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-07-16T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.gemini/oauth_creds.json": {
-        "text": "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
+  "description" : "账户查询失败仍查询配额，空额度层报告无限制",
+  "input" : {
+    "account" : "gemini",
+    "credential" : null,
+    "files" : {
+      "/home/user/.gemini/oauth_creds.json" : {
+        "text" : "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
       }
-    }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "gemini",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
-            "headers": {
-              "Authorization": "Bearer <<TOKEN>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json"
-            },
-            "body": {
-              "json": {
-                "metadata": {
-                  "ideType": "GEMINI_CLI",
-                  "pluginType": "GEMINI"
+          "request" : {
+            "body" : {
+              "json" : {
+                "metadata" : {
+                  "ideType" : "GEMINI_CLI",
+                  "pluginType" : "GEMINI"
                 }
               }
-            }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
           },
-          "response": {
-            "status": 500,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota",
-            "headers": {
-              "Authorization": "Bearer <<TOKEN>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json"
-            },
-            "body": {
-              "json": {}
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "json": {
-                "buckets": []
+          "request" : {
+            "body" : {
+              "json" : {
+
               }
-            }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "buckets" : [
+
+                ]
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"metadata\":{\"ideType\":\"GEMINI_CLI\",\"pluginType\":\"GEMINI\"}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "gemini",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "GeminiTests.strayBuckets"
   ]
 }

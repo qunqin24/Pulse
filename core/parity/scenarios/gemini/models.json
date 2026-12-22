@@ -1,80 +1,207 @@
 {
-  "provider": "gemini",
-  "description": "Google 登录读取账户与各模型配额",
-  "swiftTests": [
-    "GeminiTests.models",
-    "GeminiTests.lengthNotClaimed",
-    "GeminiTests.strayBuckets"
-  ],
-  "input": {
-    "account": "gemini",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-07-16T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.gemini/oauth_creds.json": {
-        "text": "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
+  "description" : "Google 登录读取账户与各模型配额",
+  "input" : {
+    "account" : "gemini",
+    "credential" : null,
+    "files" : {
+      "/home/user/.gemini/oauth_creds.json" : {
+        "text" : "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
       }
-    }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "gemini",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
-            "headers": {
-              "Authorization": "Bearer <<TOKEN>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json"
-            },
-            "body": {
-              "json": {
-                "metadata": {
-                  "ideType": "GEMINI_CLI",
-                  "pluginType": "GEMINI"
+          "request" : {
+            "body" : {
+              "json" : {
+                "metadata" : {
+                  "ideType" : "GEMINI_CLI",
+                  "pluginType" : "GEMINI"
                 }
               }
-            }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "gemini-load-code-assist.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "gemini-load-code-assist.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota",
-            "headers": {
-              "Authorization": "Bearer <<TOKEN>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json"
-            },
-            "body": {
-              "json": {
-                "project": "cloudaicompanion-123"
+          "request" : {
+            "body" : {
+              "json" : {
+                "project" : "cloudaicompanion-123"
               }
-            }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "gemini-retrieve-user-quota.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "gemini-retrieve-user-quota.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"metadata\":{\"ideType\":\"GEMINI_CLI\",\"pluginType\":\"GEMINI\"}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
+          },
+          {
+            "body" : {
+              "text" : "{\"project\":\"cloudaicompanion-123\"}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "gemini",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-07-16T00:00:00.000Z",
+          "origin" : null,
+          "plan" : "Gemini Code Assist in Google One AI Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "gemini.gemini-2.5-flash",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-07-17T00:00:00.000Z",
+              "scope" : "gemini-2.5-flash",
+              "usedFraction" : 0.125,
+              "windowSeconds" : 86400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "gemini.gemini-2.5-flash-lite",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-07-17T00:00:00.000Z",
+              "scope" : "gemini-2.5-flash-lite",
+              "usedFraction" : 1,
+              "windowSeconds" : 86400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "gemini.gemini-2.5-pro",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-07-17T01:00:00.000Z",
+              "scope" : "gemini-2.5-pro",
+              "usedFraction" : 0.5,
+              "windowSeconds" : 86400
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "GeminiTests.models",
+    "GeminiTests.lengthNotClaimed",
+    "GeminiTests.strayBuckets"
   ]
 }

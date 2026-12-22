@@ -1,53 +1,113 @@
 {
-  "provider": "gemini",
-  "description": "loadCodeAssist 401 报告登录过期",
-  "swiftTests": [],
-  "input": {
-    "account": "gemini",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-07-16T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.gemini/oauth_creds.json": {
-        "text": "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
+  "description" : "loadCodeAssist 401 报告登录过期",
+  "input" : {
+    "account" : "gemini",
+    "credential" : null,
+    "files" : {
+      "/home/user/.gemini/oauth_creds.json" : {
+        "text" : "{\"access_token\":\"<<TOKEN>>\",\"expiry_date\":9999999999999}"
       }
-    }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "gemini",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
-            "headers": {
-              "Authorization": "Bearer <<TOKEN>>",
-              "Accept": "application/json",
-              "Content-Type": "application/json"
-            },
-            "body": {
-              "json": {
-                "metadata": {
-                  "ideType": "GEMINI_CLI",
-                  "pluginType": "GEMINI"
+          "request" : {
+            "body" : {
+              "json" : {
+                "metadata" : {
+                  "ideType" : "GEMINI_CLI",
+                  "pluginType" : "GEMINI"
                 }
               }
-            }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
           },
-          "response": {
-            "status": 401,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 401
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{\"metadata\":{\"ideType\":\"GEMINI_CLI\",\"pluginType\":\"GEMINI\"}}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "Content-Type" : "application/json"
+            },
+            "method" : "POST",
+            "url" : "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "gemini",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "localLoginExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

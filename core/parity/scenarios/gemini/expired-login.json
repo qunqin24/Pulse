@@ -1,29 +1,76 @@
 {
-  "provider": "gemini",
-  "description": "过期的登录报告过期且不发送",
-  "swiftTests": [
-    "GeminiTests.expiredLogin",
-    "GeminiTests.savedLogin"
-  ],
-  "input": {
-    "account": "gemini",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-07-16T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.gemini/oauth_creds.json": {
-        "text": "{\"access_token\":\"<<TOKEN>>\",\"refresh_token\":\"1//r\",\"expiry_date\":1000}"
+  "description" : "过期的登录报告过期且不发送",
+  "input" : {
+    "account" : "gemini",
+    "credential" : null,
+    "files" : {
+      "/home/user/.gemini/oauth_creds.json" : {
+        "text" : "{\"access_token\":\"<<TOKEN>>\",\"refresh_token\":\"1//r\",\"expiry_date\":1000}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "gemini",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "gemini",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "localLoginExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
       }
     }
-  },
-  "steps": [
-    {
-      "advance": 0,
-      "exchanges": []
-    }
+  ],
+  "swiftTests" : [
+    "GeminiTests.expiredLogin",
+    "GeminiTests.savedLogin"
   ]
 }

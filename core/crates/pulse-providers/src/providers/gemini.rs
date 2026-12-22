@@ -118,15 +118,13 @@ fn code_assist(data: &[u8]) -> CodeAssist {
         return CodeAssist::default();
     };
     let companion = json.get("cloudaicompanionProject");
-    let raw_project = companion
-        .and_then(Value::as_str)
-        .or_else(|| {
-            let object = companion.and_then(Value::as_object)?;
-            object
-                .get("id")
-                .and_then(Value::as_str)
-                .or_else(|| object.get("projectId").and_then(Value::as_str))
-        });
+    let raw_project = companion.and_then(Value::as_str).or_else(|| {
+        let object = companion.and_then(Value::as_object)?;
+        object
+            .get("id")
+            .and_then(Value::as_str)
+            .or_else(|| object.get("projectId").and_then(Value::as_str))
+    });
     let project = raw_project
         .map(|text| text.trim_matches(char::is_whitespace).to_owned())
         .filter(|text| !text.is_empty());
@@ -199,12 +197,7 @@ struct Bucket {
     reset_time: Option<String>,
 }
 
-fn reading(
-    data: &[u8],
-    account: AccountKey,
-    plan: Option<String>,
-    now: Instant,
-) -> ProviderUsage {
+fn reading(data: &[u8], account: AccountKey, plan: Option<String>, now: Instant) -> ProviderUsage {
     let Ok(reply) = serde_json::from_slice::<QuotaReply>(data) else {
         return ProviderUsage::unavailable(account, Unavailability::UnreadableReply);
     };
@@ -415,10 +408,12 @@ mod tests {
     #[test]
     fn stray_buckets() {
         let usage = reading(QUOTA.as_bytes(), account(), None, now());
-        assert!(!usage
-            .windows
-            .iter()
-            .any(|w| w.scope.as_deref() == Some("gemini-2.0-flash")));
+        assert!(
+            !usage
+                .windows
+                .iter()
+                .any(|w| w.scope.as_deref() == Some("gemini-2.0-flash"))
+        );
         assert_eq!(usage.windows.len(), 3);
 
         let none = br#"{"buckets":[{"modelId":"gemini-2.5-pro","remainingFraction":1.4},{"remainingFraction":0.2}]}"#;
@@ -519,10 +514,7 @@ mod tests {
         let later = 1_800_000_000_000_i64 + 60_000;
         let earlier = 1_800_000_000_000_i64 - 60_000;
         let ok = format!(r#"{{"access_token":"ya29.token","expiry_date":{later}}}"#);
-        assert_eq!(
-            access_token(ok.as_bytes(), now),
-            Ok("ya29.token".into())
-        );
+        assert_eq!(access_token(ok.as_bytes(), now), Ok("ya29.token".into()));
         let expired = format!(r#"{{"access_token":"ya29.token","expiry_date":{earlier}}}"#);
         assert_eq!(
             access_token(expired.as_bytes(), now),
