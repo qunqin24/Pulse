@@ -5,8 +5,8 @@
 //! contract still carries (`creditBalance`, `settingsURL`).
 
 use crate::{
-    AccountKey, Estimate, Instant, Kind, ProviderId, ProviderUsage, UsageMetric, UsageRoute,
-    UsageWindow,
+    AccountKey, Estimate, Instant, Kind, ProviderId, ProviderUsage, UnitBalance, UsageMetric,
+    UsageRoute, UsageWindow,
 };
 use chrono::SecondsFormat;
 use serde::Serialize;
@@ -20,10 +20,49 @@ pub struct StoredRail {
     pub pinned_windows: BTreeMap<String, String>,
 }
 
+/// Locale-specific formatting of reported balances.
+///
+/// The core supplies an English implementation for offline parity and default
+/// use. A platform shell can inject its own implementation to pass the
+/// localized `creditBalance` display strings it wants in `--json`.
+pub trait BalanceFormatting {
+    /// Format a monetary balance the way the shell displays it.
+    fn format_credit(&self, amount: f64, currency: &str) -> String;
+    /// Format a non-monetary unit balance, or `None` when the provider does
+    /// not have a formatted unit-balance text.
+    fn format_unit_balance(&self, provider: ProviderId, balance: &UnitBalance) -> Option<String>;
+}
+
+/// The default English formatter used by offline reports and tests.
+#[derive(Clone, Copy, Default)]
+pub struct EnglishBalanceFormatting;
+
+impl BalanceFormatting for EnglishBalanceFormatting {
+    fn format_credit(&self, amount: f64, currency: &str) -> String {
+        format_reported(amount, currency)
+    }
+
+    fn format_unit_balance(&self, provider: ProviderId, balance: &UnitBalance) -> Option<String> {
+        format_unit_balance(provider, balance.amount, balance.reserved)
+    }
+}
+
 pub fn encode(
     rail: &StoredRail,
     readings: &BTreeMap<String, ProviderUsage>,
     generated_at: Instant,
+) -> Option<Vec<u8>> {
+    encode_with(rail, readings, generated_at, &EnglishBalanceFormatting)
+}
+
+/// Encodes a report while delegating balance display text to the shell's
+/// formatter. Cached legacy balance text and unit precedence still follow the
+/// Swift report and cache rules.
+pub fn encode_with(
+    rail: &StoredRail,
+    readings: &BTreeMap<String, ProviderUsage>,
+    generated_at: Instant,
+    formatting: &dyn BalanceFormatting,
 ) -> Option<Vec<u8>> {
     if readings.values().any(|reading| !finite_reading(reading)) {
         return None;
@@ -33,7 +72,7 @@ pub fn encode(
         accounts: rail
             .accounts
             .iter()
-            .map(|account| account_out(rail, account, readings, generated_at))
+            .map(|account| account_out(rail, account, readings, generated_at, formatting))
             .collect(),
     };
     let value = serde_json::to_value(report).ok()?;
@@ -142,6 +181,7 @@ fn account_out(
     account: &AccountKey,
     readings: &BTreeMap<String, ProviderUsage>,
     generated_at: Instant,
+    formatting: &dyn BalanceFormatting,
 ) -> AccountOut {
     let id = account.id();
     let provider = account.provider;
@@ -176,7 +216,7 @@ fn account_out(
         name: name.to_owned(),
         label,
         plan: reading.and_then(|reading| reading.plan.clone()),
-        credit_balance: reading.and_then(balance_text),
+        credit_balance: reading.and_then(|reading| balance_text(reading, formatting)),
         unit_balance,
         observed_at: reading
             .and_then(|reading| reading.observed_at)
@@ -246,16 +286,19 @@ fn metric_out(metric: &UsageMetric) -> MetricOut {
     }
 }
 
-fn balance_text(reading: &ProviderUsage) -> Option<String> {
+pub fn balance_text(reading: &ProviderUsage, formatting: &dyn BalanceFormatting) -> Option<String> {
     if let Some(unit) = reading.unit_balance.as_ref() {
-        if let Some(text) = format_unit_balance(reading.provider(), unit.amount, unit.reserved) {
+        if let Some(text) = formatting.format_unit_balance(reading.provider(), unit) {
             return Some(text);
         }
+    }
+    if let Some(text) = reading.cached_balance_text.as_ref() {
+        return Some(text.clone());
     }
     reading
         .credit_remaining
         .as_ref()
-        .map(|remaining| format_reported(remaining.amount, &remaining.currency))
+        .map(|remaining| formatting.format_credit(remaining.amount, &remaining.currency))
 }
 
 fn format_unit_balance(provider: ProviderId, amount: f64, reserved: Option<f64>) -> Option<String> {
@@ -868,6 +911,170 @@ mod tests {
                 assert_eq!(value.contains_key("reserved"), reserved.is_some());
             }
         }
+
+        // The cached balance text in another language does not replace the
+        // unit balance's live formatted text.
+        let mut cached_readings = BTreeMap::new();
+        let mut cached_accounts = Vec::new();
+        for (account, reading_account, unit, _) in &cases {
+            cached_accounts.push(account.clone());
+            let mut value =
+                ProviderUsage::new(reading_account.clone(), State::Stale, Some(generated_at()));
+            value.has_balance = true;
+            value.cached_balance_text = Some("previous language".into());
+            if let Some((amount, unit, reserved)) = unit {
+                value.unit_balance = Some(crate::UnitBalance {
+                    amount: *amount,
+                    unit: (*unit).into(),
+                    reserved: *reserved,
+                });
+            }
+            cached_readings.insert(account.id(), value);
+        }
+        let root = encode_value(
+            StoredRail {
+                accounts: cached_accounts,
+                ..Default::default()
+            },
+            cached_readings,
+        );
+        for (row, (_, _, _, expected_text)) in root["accounts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(cases.iter())
+        {
+            assert_eq!(row["creditBalance"].as_str(), Some(*expected_text));
+        }
+
+        // With the unit balance gone, the legacy cache's own text is restored
+        // verbatim.
+        let mut legacy_readings = BTreeMap::new();
+        let mut legacy_accounts = Vec::new();
+        for (account, reading_account, _, _) in &cases {
+            legacy_accounts.push(account.clone());
+            let mut value =
+                ProviderUsage::new(reading_account.clone(), State::Stale, Some(generated_at()));
+            value.has_balance = true;
+            value.cached_balance_text = Some("previous language".into());
+            legacy_readings.insert(account.id(), value);
+        }
+        let root = encode_value(
+            StoredRail {
+                accounts: legacy_accounts,
+                ..Default::default()
+            },
+            legacy_readings,
+        );
+        for row in root["accounts"].as_array().unwrap() {
+            assert_eq!(row["creditBalance"].as_str(), Some("previous language"));
+        }
+
+        // The same legacy text rule applies to a monetary balance's cached
+        // display string.
+        let account = AccountKey::primary(ProviderId::DeepInfra);
+        let mut value = ProviderUsage::new(account.clone(), State::Stale, Some(generated_at()));
+        value.has_balance = true;
+        value.credit_remaining = Some(crate::CreditAmount {
+            amount: 12.5,
+            currency: "USD".into(),
+        });
+        value.cached_balance_text = Some("previous language".into());
+        let mut legacy_readings = BTreeMap::new();
+        legacy_readings.insert(account.id(), value);
+        let root = encode_value(
+            StoredRail {
+                accounts: vec![account],
+                ..Default::default()
+            },
+            legacy_readings,
+        );
+        assert_eq!(
+            root["accounts"][0]["creditBalance"].as_str(),
+            Some("previous language")
+        );
+    }
+
+    struct ShellFormatting;
+    impl BalanceFormatting for ShellFormatting {
+        fn format_credit(&self, amount: f64, currency: &str) -> String {
+            format!("{currency}:{amount:.2}")
+        }
+
+        fn format_unit_balance(
+            &self,
+            provider: ProviderId,
+            balance: &UnitBalance,
+        ) -> Option<String> {
+            match provider {
+                ProviderId::Meshy => Some(format!("{} 积分", number(balance.amount, 0))),
+                _ => None,
+            }
+        }
+    }
+
+    // UsageReportTests.serviceUnits with an injected shell formatter
+    #[test]
+    fn injectable_balance_formatting() {
+        let meshy = AccountKey::primary(ProviderId::Meshy);
+        let deep_infra = AccountKey::primary(ProviderId::DeepInfra);
+        let legacy = AccountKey::primary(ProviderId::Tripo);
+        let mut unit = ProviderUsage::new(meshy.clone(), State::Live, Some(generated_at()));
+        unit.has_balance = true;
+        unit.unit_balance = Some(crate::UnitBalance {
+            amount: 50.0,
+            unit: "credits".into(),
+            reserved: None,
+        });
+        let mut money = ProviderUsage::new(deep_infra.clone(), State::Live, Some(generated_at()));
+        money.has_balance = true;
+        money.credit_remaining = Some(crate::CreditAmount {
+            amount: 12.5,
+            currency: "USD".into(),
+        });
+        let mut old = ProviderUsage::new(legacy.clone(), State::Stale, Some(generated_at()));
+        old.has_balance = true;
+        old.cached_balance_text = Some("previous language".into());
+        let rail = StoredRail {
+            accounts: vec![meshy.clone(), deep_infra.clone(), legacy.clone()],
+            ..Default::default()
+        };
+        let mut readings = BTreeMap::new();
+        readings.insert(meshy.id(), unit);
+        readings.insert(deep_infra.id(), money);
+        readings.insert(legacy.id(), old);
+
+        let default: Value =
+            serde_json::from_slice(&encode(&rail, &readings, generated_at()).unwrap()).unwrap();
+        assert_eq!(
+            default["accounts"][0]["creditBalance"].as_str(),
+            Some("50 credits")
+        );
+        assert_eq!(
+            default["accounts"][1]["creditBalance"].as_str(),
+            Some("$12.50")
+        );
+        assert_eq!(
+            default["accounts"][2]["creditBalance"].as_str(),
+            Some("previous language")
+        );
+
+        let shell: Value = serde_json::from_slice(
+            &encode_with(&rail, &readings, generated_at(), &ShellFormatting).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            shell["accounts"][0]["creditBalance"].as_str(),
+            Some("50 积分")
+        );
+        assert_eq!(
+            shell["accounts"][1]["creditBalance"].as_str(),
+            Some("USD:12.50")
+        );
+        assert_eq!(
+            shell["accounts"][2]["creditBalance"].as_str(),
+            Some("previous language")
+        );
     }
 
     // UsageReportTests.percentagesFollowTheDisplayRule
