@@ -1,11 +1,12 @@
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider, profile_http};
 use async_trait::async_trait;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use chrono::{DateTime, TimeDelta, Utc};
 use pulse_model::{
     AccountKey, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
     UsageWindow,
 };
-use pulse_platform::Request;
+use pulse_platform::{AccountCredentials, Request, StoredLogin};
 use regex::Regex;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -565,11 +566,26 @@ fn is_current(usage: &ProviderUsage, now: Instant) -> bool {
 
 // ---- Online route ----------------------------------------------------------
 
-#[derive(Clone)]
-struct Login {
-    refresh_token: String,
-    id_token: Option<String>,
-    expires_at: Instant,
+fn needs_refresh(expires_at: Instant, now: Instant) -> bool {
+    expires_at - now <= TimeDelta::seconds(60)
+}
+
+fn jwt_email(token: &str) -> Option<String> {
+    let parts: Vec<&str> = token.split('.').filter(|part| !part.is_empty()).collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let raw = *parts.get(1)?;
+    let mut encoded = raw.replace('-', "+").replace('_', "/");
+    let padding = (4 - encoded.chars().count() % 4) % 4;
+    encoded.push_str(&"=".repeat(padding));
+    let data = STANDARD.decode(encoded.as_bytes()).ok()?;
+    let value = serde_json::from_slice::<Value>(&data).ok()?;
+    value
+        .as_object()?
+        .get("email")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
 }
 
 fn form_encoded(value: &str) -> String {
@@ -967,9 +983,9 @@ async fn read_seat(
 
 async fn refresh(
     ctx: &FetchContext<'_>,
-    login: &Login,
+    login: &AccountCredentials,
     now: Instant,
-) -> Result<Login, Unavailability> {
+) -> Result<AccountCredentials, Unavailability> {
     let request = token_request(&[
         ("grant_type".into(), "refresh_token".into()),
         ("refresh_token".into(), login.refresh_token.clone()),
@@ -989,13 +1005,14 @@ async fn refresh(
     let Some(json) = parse_json_object(&reply.body) else {
         return Err(Unavailability::UnreadableReply);
     };
-    if json
+    let Some(access_token) = json
         .get("access_token")
         .and_then(Value::as_str)
-        .is_none_or(|token| token.is_empty())
-    {
+        .filter(|token| !token.is_empty())
+        .map(str::to_owned)
+    else {
         return Err(Unavailability::UnreadableReply);
-    }
+    };
     let lifetime = ns_number(json.get("expires_in"))
         .filter(|lifetime| lifetime.is_finite() && *lifetime > 0.0)
         .ok_or(Unavailability::UnreadableReply)?;
@@ -1012,28 +1029,39 @@ async fn refresh(
         .filter(|token| !token.is_empty())
         .map(str::to_owned)
         .unwrap_or_else(|| login.refresh_token.clone());
-    let id_token = json
+    let new_id_token = json
         .get("id_token")
         .and_then(Value::as_str)
         .filter(|token| !token.is_empty())
-        .map(str::to_owned)
-        .or_else(|| login.id_token.clone());
-    Ok(Login {
+        .map(str::to_owned);
+    let account_name = new_id_token
+        .as_deref()
+        .and_then(jwt_email)
+        .or_else(|| login.account_name.clone());
+    let id_token = new_id_token.or_else(|| login.id_token.clone());
+    Ok(AccountCredentials {
+        access_token,
         refresh_token,
         id_token,
         expires_at,
+        account_id: login.account_id.clone(),
+        account_name,
+        sign_in: login.sign_in.clone(),
     })
 }
 
-async fn online(ctx: &FetchContext<'_>, stored: &Login, now: Instant) -> ProviderUsage {
+async fn online(
+    ctx: &FetchContext<'_>,
+    stored: &AccountCredentials,
+    now: Instant,
+) -> ProviderUsage {
     let mut login = stored.clone();
-    let remaining = (login.expires_at - now)
-        .num_nanoseconds()
-        .map(|nanos| nanos as f64 / 1_000_000_000.0)
-        .unwrap_or(f64::NEG_INFINITY);
-    if remaining <= 60.0 {
+    if needs_refresh(login.expires_at, now) {
         match refresh(ctx, &login, now).await {
-            Ok(renewed) => login = renewed,
+            Ok(renewed) => {
+                ctx.env.secrets.renew(&ctx.account, renewed.clone());
+                login = renewed;
+            }
             Err(reason) => return unavailable(ctx.account.clone(), reason),
         }
     }
@@ -1151,24 +1179,28 @@ impl UsageProvider for JetBrainsAI {
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
         let now = ctx.env.clock.now();
         let local = local_reading(&ctx, now);
-        let login = ctx.credential.as_deref().map(|token| Login {
-            refresh_token: token.to_owned(),
-            id_token: Some(token.to_owned()),
-            expires_at: now + TimeDelta::seconds(3600),
-        });
+        let stored = ctx.env.secrets.login(&ctx.account);
         match ctx.source {
             UsageSource::DesktopApp => local,
-            UsageSource::PulseSignIn => match login {
-                None => unavailable(ctx.account.clone(), Unavailability::NotSignedIn),
-                Some(login) => online(&ctx, &login, now).await,
+            UsageSource::PulseSignIn => match stored {
+                StoredLogin::Absent => {
+                    unavailable(ctx.account.clone(), Unavailability::NotSignedIn)
+                }
+                StoredLogin::Unreadable => {
+                    unavailable(ctx.account.clone(), Unavailability::SignedOut)
+                }
+                StoredLogin::Login(login) => online(&ctx, &login, now).await,
             },
             _ => {
                 if matches!(local.state, State::Live) && is_current(&local, now) {
                     return local;
                 }
-                match login {
-                    None => local,
-                    Some(login) => online(&ctx, &login, now).await,
+                match stored {
+                    StoredLogin::Absent => local,
+                    StoredLogin::Unreadable => {
+                        unavailable(ctx.account.clone(), Unavailability::SignedOut)
+                    }
+                    StoredLogin::Login(login) => online(&ctx, &login, now).await,
                 }
             }
         }
@@ -1179,8 +1211,11 @@ impl UsageProvider for JetBrainsAI {
 mod tests {
     use super::*;
     use crate::ProviderSettings;
-    use pulse_platform::replay::offline;
+    use async_trait::async_trait;
+    use pulse_platform::SecretStore;
+    use pulse_platform::replay::{MemoryStore, ReplayHttp, offline};
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 
     fn now() -> Instant {
         DateTime::parse_from_rfc3339("2026-10-16T00:00:00.000Z")
@@ -1609,15 +1644,15 @@ mod tests {
             settings: &settings,
             env: &env,
         };
-        let old = Login {
-            refresh_token: "test-refresh".into(),
-            id_token: Some("old-id".into()),
-            expires_at: now,
-        };
+        let old = test_login(now, "test-refresh");
         let renewed = refresh(&ctx, &old, now).await.expect("renewed");
+        assert_eq!(renewed.access_token, "renewed-access");
         assert_eq!(renewed.refresh_token, "test-refresh");
         assert_eq!(renewed.id_token.as_deref(), Some("renewed-id"));
         assert_eq!(renewed.expires_at, now + TimeDelta::seconds(3600));
+        assert_eq!(renewed.sign_in, "session-1");
+        assert_eq!(renewed.account_id.as_deref(), Some("acct-1"));
+        assert_eq!(renewed.account_name.as_deref(), Some("Old Name"));
     }
 
     // JetBrainsAIOnlineTests.renewalRefused
@@ -1659,12 +1694,204 @@ mod tests {
                 settings: &settings,
                 env: &env,
             };
-            let old = Login {
-                refresh_token: "test-refresh".into(),
-                id_token: Some("old-id".into()),
-                expires_at: now,
-            };
+            let old = test_login(now, "test-refresh");
             assert_eq!(refresh(&ctx, &old, now).await.err(), Some(reason));
         }
+    }
+
+    fn test_login(expires_at: Instant, refresh_token: &str) -> AccountCredentials {
+        AccountCredentials {
+            access_token: "old-access".into(),
+            refresh_token: refresh_token.into(),
+            id_token: Some("old-id".into()),
+            expires_at,
+            account_id: Some("acct-1".into()),
+            account_name: Some("Old Name".into()),
+            sign_in: "session-1".into(),
+        }
+    }
+
+    fn fetch_context<'a>(
+        env: &'a pulse_platform::Env,
+        settings: &'a ProviderSettings,
+        source: UsageSource,
+    ) -> FetchContext<'a> {
+        FetchContext {
+            account: account(),
+            credential: None,
+            server_address: None,
+            site: None,
+            source,
+            settings,
+            env,
+        }
+    }
+
+    #[test]
+    fn refresh_boundary_is_exact_sixty_seconds() {
+        let now = now();
+        assert!(needs_refresh(now + TimeDelta::seconds(60), now));
+        assert!(needs_refresh(now - TimeDelta::seconds(1), now));
+        assert!(!needs_refresh(
+            now + TimeDelta::seconds(60) + TimeDelta::milliseconds(1),
+            now
+        ));
+        let payload = STANDARD
+            .encode(br#"{"sub":"jb-user","email":"user@example.invalid"}"#)
+            .replace('+', "-")
+            .replace('/', "_")
+            .replace('=', "");
+        let jwt = format!("header.{payload}.sig");
+        assert_eq!(jwt_email(&jwt).as_deref(), Some("user@example.invalid"));
+        assert_eq!(jwt_email("renewed-id"), None);
+    }
+
+    #[tokio::test]
+    async fn unreadable_store_is_signed_out_without_requests() {
+        let now = now();
+        let settings = ProviderSettings::new();
+        for source in [UsageSource::Automatic, UsageSource::PulseSignIn] {
+            let store = Arc::new(MemoryStore::default());
+            let account = account();
+            store.set_login(&account, StoredLogin::Unreadable);
+            let mut env = offline(std::path::PathBuf::from("/home/user"), now);
+            env.secrets = store;
+            let usage =
+                UsageProvider::fetch(&JetBrainsAI, fetch_context(&env, &settings, source)).await;
+            assert_eq!(
+                usage.state,
+                State::Unavailable {
+                    reason: Unavailability::SignedOut
+                }
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn renewal_is_saved_with_complete_identity() {
+        let now = now();
+        let account = account();
+        let store = Arc::new(MemoryStore::default());
+        let old = test_login(now + TimeDelta::seconds(60), "test-refresh");
+        store.set_login(&account, StoredLogin::Login(old));
+        let refresh_request = token_request(&[
+            ("grant_type".into(), "refresh_token".into()),
+            ("refresh_token".into(), "test-refresh".into()),
+            ("client_id".into(), CLIENT_ID.into()),
+        ]);
+        let switch_request = token_request(&[
+            ("grant_type".into(), "switch_audience".into()),
+            ("refresh_token".into(), "rotated-refresh".into()),
+            ("audience".into(), "jcp-user-management".into()),
+            ("client_id".into(), CLIENT_ID.into()),
+        ]);
+        let http = Arc::new(ReplayHttp::new(vec![
+            (
+                refresh_request,
+                Ok(pulse_platform::Response {
+                    status: 200,
+                    headers: Default::default(),
+                    body: br#"{"access_token":"renewed-access","expires_in":3600,"refresh_token":"rotated-refresh","id_token":"renewed-id"}"#.to_vec(),
+                }),
+            ),
+            (
+                switch_request,
+                Ok(pulse_platform::Response {
+                    status: 503,
+                    headers: Default::default(),
+                    body: Vec::new(),
+                }),
+            ),
+        ]));
+        let settings = ProviderSettings::new();
+        let mut env = offline(std::path::PathBuf::from("/home/user"), now);
+        env.secrets = store.clone();
+        env.http = http.clone();
+        let usage = UsageProvider::fetch(
+            &JetBrainsAI,
+            fetch_context(&env, &settings, UsageSource::Automatic),
+        )
+        .await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::ServerError
+            }
+        );
+        assert!(http.finish().is_ok());
+        match store.login(&account) {
+            StoredLogin::Login(saved) => {
+                assert_eq!(saved.access_token, "renewed-access");
+                assert_eq!(saved.refresh_token, "rotated-refresh");
+                assert_eq!(saved.id_token.as_deref(), Some("renewed-id"));
+                assert_eq!(saved.expires_at, now + TimeDelta::seconds(3600));
+                assert_eq!(saved.sign_in, "session-1");
+                assert_eq!(saved.account_id.as_deref(), Some("acct-1"));
+                assert_eq!(saved.account_name.as_deref(), Some("Old Name"));
+            }
+            _ => panic!("expected the renewed login to be saved"),
+        }
+    }
+
+    struct RevokingHttp {
+        store: Arc<MemoryStore>,
+        account: AccountKey,
+        sends: AtomicUsize,
+    }
+
+    #[async_trait]
+    impl pulse_platform::Http for RevokingHttp {
+        async fn send(&self, request: Request) -> Result<pulse_platform::Response, Unavailability> {
+            let index = self.sends.fetch_add(1, AtomicOrdering::SeqCst);
+            if index == 0 {
+                let body = request.body.as_deref().unwrap_or_default();
+                assert!(String::from_utf8_lossy(body).contains("grant_type=refresh_token"));
+                self.store.set_login(&self.account, StoredLogin::Absent);
+                Ok(pulse_platform::Response {
+                    status: 200,
+                    headers: Default::default(),
+                    body: br#"{"access_token":"late-access","expires_in":3600,"refresh_token":"late-refresh"}"#.to_vec(),
+                })
+            } else {
+                Ok(pulse_platform::Response {
+                    status: 503,
+                    headers: Default::default(),
+                    body: Vec::new(),
+                })
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn late_renewal_does_not_restore_signed_out_login() {
+        let now = now();
+        let account = account();
+        let store = Arc::new(MemoryStore::default());
+        store.set_login(
+            &account,
+            StoredLogin::Login(test_login(now, "test-refresh")),
+        );
+        let http = Arc::new(RevokingHttp {
+            store: store.clone(),
+            account: account.clone(),
+            sends: AtomicUsize::new(0),
+        });
+        let settings = ProviderSettings::new();
+        let mut env = offline(std::path::PathBuf::from("/home/user"), now);
+        env.secrets = store.clone();
+        env.http = http.clone();
+        let usage = UsageProvider::fetch(
+            &JetBrainsAI,
+            fetch_context(&env, &settings, UsageSource::Automatic),
+        )
+        .await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::ServerError
+            }
+        );
+        assert_eq!(http.sends.load(AtomicOrdering::SeqCst), 2);
+        assert!(matches!(store.login(&account), StoredLogin::Absent));
     }
 }
