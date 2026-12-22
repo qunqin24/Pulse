@@ -5,14 +5,16 @@ use crate::{
     swift_date,
 };
 use base64::Engine;
-use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono_tz::Tz;
 use pulse_model::ProviderId;
-use pulse_platform::{Env, Files, Storage};
+use pulse_platform::{Clock, Env, Files, Storage};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use unicode_segmentation::UnicodeSegmentation;
 
 pub const CACHE_VERSION: i64 = 10;
 pub const MAX_COMPRESSED_LINE: usize = 64 * 1024 * 1024;
@@ -54,31 +56,104 @@ impl TokenCountSum {
 /// A plain-side time zone. A fixed offset keeps every calculation deterministic;
 /// a platform calendar with DST transitions can replace these two conversions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CalendarZone {
+    Fixed(i32),
+    Named(Tz),
+}
+
+/// The local calendar used by slot keys, day boundaries and DST transitions.
+/// Fixed offsets remain available for deterministic tests; named zones use
+/// `chrono-tz` like `Clock::zone`, with `Clock`'s repeated/missing wall-time
+/// rules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LedgerCalendar {
+    /// The fixed offset in seconds. Named zones store 0 here; use `tz()`/methods
+    /// for zone-aware conversion.
     pub offset_seconds: i32,
+    zone: CalendarZone,
 }
 
 impl LedgerCalendar {
     pub const fn utc() -> Self {
-        Self { offset_seconds: 0 }
+        Self {
+            offset_seconds: 0,
+            zone: CalendarZone::Fixed(0),
+        }
     }
     pub const fn fixed(offset_seconds: i32) -> Self {
-        Self { offset_seconds }
+        Self {
+            offset_seconds,
+            zone: CalendarZone::Fixed(offset_seconds),
+        }
+    }
+    pub fn in_zone(zone: Tz) -> Self {
+        Self {
+            offset_seconds: 0,
+            zone: CalendarZone::Named(zone),
+        }
+    }
+    pub fn zone(zone: Tz) -> Self {
+        Self::in_zone(zone)
+    }
+    pub fn from_clock(clock: &dyn Clock) -> Self {
+        Self::in_zone(clock.zone())
+    }
+    pub fn tz(&self) -> Option<Tz> {
+        match self.zone {
+            CalendarZone::Named(zone) => Some(zone),
+            CalendarZone::Fixed(_) => None,
+        }
     }
     fn shifted(&self, at: Instant) -> NaiveDateTime {
-        (at + TimeDelta::seconds(i64::from(self.offset_seconds))).naive_utc()
+        match self.zone {
+            CalendarZone::Fixed(offset) => (at + TimeDelta::seconds(i64::from(offset))).naive_utc(),
+            CalendarZone::Named(zone) => at.with_timezone(&zone).naive_local(),
+        }
     }
     fn local_to_instant(&self, local: NaiveDateTime) -> Option<Instant> {
-        DateTime::<Utc>::from_naive_utc_and_offset(local, Utc)
-            .checked_sub_signed(TimeDelta::seconds(i64::from(self.offset_seconds)))
+        match self.zone {
+            CalendarZone::Fixed(offset) => DateTime::<Utc>::from_naive_utc_and_offset(local, Utc)
+                .checked_sub_signed(TimeDelta::seconds(i64::from(offset))),
+            CalendarZone::Named(zone) => zone
+                .from_local_datetime(&local)
+                .latest()
+                .map(|value| value.to_utc()),
+        }
+    }
+    fn start_of_day_date(&self, date: NaiveDate) -> Option<Instant> {
+        match self.zone {
+            CalendarZone::Fixed(_) => self.local_to_instant(date.and_time(NaiveTime::MIN)),
+            CalendarZone::Named(zone) => {
+                let midnight = date.and_time(NaiveTime::MIN);
+                (0..1440).find_map(|minute| {
+                    let local = midnight.checked_add_signed(TimeDelta::minutes(minute))?;
+                    zone.from_local_datetime(&local)
+                        .earliest()
+                        .map(|value| value.to_utc())
+                })
+            }
+        }
     }
     pub fn start_of_day(&self, at: Instant) -> Instant {
         let date = self.shifted(at).date();
-        let midnight = date.and_time(NaiveTime::MIN);
-        self.local_to_instant(midnight).unwrap_or(at)
+        self.start_of_day_date(date).unwrap_or(at)
     }
     pub fn add_days(&self, at: Instant, days: i64) -> Option<Instant> {
-        at.checked_add_signed(TimeDelta::days(days))
+        match self.zone {
+            CalendarZone::Fixed(_) => at.checked_add_signed(TimeDelta::days(days)),
+            CalendarZone::Named(zone) => {
+                let local = at.with_timezone(&zone).naive_local();
+                let target = local.checked_add_signed(TimeDelta::days(days))?;
+                if target.time() == NaiveTime::MIN {
+                    self.start_of_day_date(target.date())
+                } else {
+                    zone.from_local_datetime(&target)
+                        .earliest()
+                        .or_else(|| zone.from_local_datetime(&target).latest())
+                        .map(|value| value.to_utc())
+                }
+            }
+        }
     }
     pub fn add_one_day(&self, at: Instant) -> Option<Instant> {
         self.add_days(at, 1)
@@ -1357,10 +1432,13 @@ impl Stamp {
         Self { size, modified }
     }
     pub fn of_file(files: &dyn Files, path: &Path) -> Option<Self> {
-        let data = files.read(path)?;
+        let length = match files.length(path) {
+            Some(length) => length,
+            None => u64::try_from(files.read(path)?.len()).ok()?,
+        };
         let modified = files.modified(path)?;
         Some(Self {
-            size: i64::try_from(data.len()).ok()?,
+            size: i64::try_from(length).ok()?,
             modified: unix_seconds(modified),
         })
     }
@@ -3014,11 +3092,11 @@ fn claude_title(text: &str) -> Option<String> {
     if cleaned.is_empty() {
         return None;
     }
-    let count = cleaned.chars().count();
+    let count = cleaned.graphemes(true).count();
     if count <= 70 {
         Some(cleaned)
     } else {
-        let prefix: String = cleaned.chars().take(69).collect();
+        let prefix: String = cleaned.graphemes(true).take(69).collect();
         Some(format!("{prefix}…"))
     }
 }
@@ -3070,17 +3148,20 @@ fn codex_title(content: Option<&serde_json::Value>) -> Option<String> {
 // ---------------------------------------------------------------------------
 // File cache scan and ledger reader
 
-#[derive(Clone, Debug, PartialEq)]
-struct ContentStamp {
-    size: usize,
-    digest: [u8; 32],
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ContentStamp {
+    Metadata { size: u64, modified: Instant },
+    Content { size: u64, digest: [u8; 32] },
 }
 
 fn content_stamp(storage: &dyn Storage, name: &str) -> Option<ContentStamp> {
+    if let Some((size, modified)) = storage.metadata(name) {
+        return Some(ContentStamp::Metadata { size, modified });
+    }
     let bytes = storage.load(name)?;
     let digest: [u8; 32] = Sha256::digest(&bytes).into();
-    Some(ContentStamp {
-        size: bytes.len(),
+    Some(ContentStamp::Content {
+        size: u64::try_from(bytes.len()).ok()?,
         digest,
     })
 }
@@ -3092,27 +3173,61 @@ struct Inputs {
     delta: Option<ContentStamp>,
     archive: Option<ContentStamp>,
     prices: PriceTable,
-    zone: i32,
+    zone: LedgerCalendar,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 struct TranscriptBoundary {
+    identity: Option<u64>,
     digest: [u8; 32],
 }
 impl TranscriptBoundary {
-    fn of(data: &[u8], length: usize) -> Option<Self> {
-        if length < 4096 || data.len() < length {
+    fn of_files(files: &dyn Files, path: &Path, length: usize) -> Option<Self> {
+        if length < 4096 {
             return None;
         }
-        let head = data.get(..4096)?;
-        let tail = data.get(length - 4096..length)?;
+        let identity = files.identity(path);
+        let head = files.read_range(path, 0, 4096)?;
+        if head.len() != 4096 {
+            return None;
+        }
+        let tail_offset = u64::try_from(length.checked_sub(4096)?).ok()?;
+        let tail = files.read_range(path, tail_offset, 4096)?;
+        if tail.len() != 4096 {
+            return None;
+        }
         let mut hasher = Sha256::new();
         hasher.update(head);
         hasher.update(tail);
         Some(Self {
+            identity,
             digest: hasher.finalize().into(),
         })
     }
+}
+
+fn read_whole_file(files: &dyn Files, path: &Path) -> Option<Vec<u8>> {
+    match files.length(path) {
+        Some(length) => {
+            let length = usize::try_from(length).ok()?;
+            files
+                .read_range(path, 0, length)
+                .or_else(|| if length == 0 { Some(Vec::new()) } else { None })
+        }
+        None => files.read(path),
+    }
+}
+
+fn read_file_range(
+    files: &dyn Files,
+    path: &Path,
+    offset: usize,
+    length: usize,
+) -> Option<Vec<u8>> {
+    if length == 0 {
+        return Some(Vec::new());
+    }
+    files.read_range(path, u64::try_from(offset).ok()?, length)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -3326,9 +3441,14 @@ impl UsageLedgerReader {
     }
     pub fn from_env(env: &Env) -> Self {
         Self::new(env.paths.home().to_path_buf())
+            .with_calendar(LedgerCalendar::from_clock(env.clock.as_ref()))
     }
     pub fn with_calendar(mut self, calendar: LedgerCalendar) -> Self {
         self.calendar = calendar;
+        self
+    }
+    pub fn with_clock(mut self, clock: &dyn Clock) -> Self {
+        self.calendar = LedgerCalendar::from_clock(clock);
         self
     }
     pub fn parsed_bytes(&self) -> usize {
@@ -3410,7 +3530,7 @@ impl UsageLedgerReader {
         parse_claude_bytes(data, self.calendar)
     }
     pub fn parse_file(&self, files: &dyn Files, file: &Path, provider: ProviderId) -> Scanned {
-        let data = files.read(file).unwrap_or_default();
+        let data = read_whole_file(files, file).unwrap_or_default();
         parse_whole(&data, provider, self.calendar)
     }
     pub fn parse(&self, files: &dyn Files, file: &Path, provider: ProviderId) -> Scanned {
@@ -3425,29 +3545,31 @@ impl UsageLedgerReader {
         previous: Option<Stamp>,
         files: &dyn Files,
     ) -> Scanned {
-        let data = files.read(file).unwrap_or_default();
+        let actual_len = files.length(file).unwrap_or(0);
         let mut cursor = Cursor::default();
         let key = file.to_string_lossy().to_string();
         let mut start = 0usize;
         if let Some(old) = self.cursors.remove(&key) {
             let size_ok = stamp.size > old.stamp.size && stamp.modified >= old.stamp.modified;
-            let boundary_ok = TranscriptBoundary::of(
-                &data,
-                usize::try_from(old.stamp.size).unwrap_or(usize::MAX),
-            )
-            .is_some_and(|boundary| Some(boundary) == old.boundary);
+            let old_size = usize::try_from(old.stamp.size).unwrap_or(usize::MAX);
+            let boundary_ok = old.stamp.size >= 4096
+                && TranscriptBoundary::of_files(files, file, old_size)
+                    .is_some_and(|boundary| Some(boundary) == old.boundary);
             if old.provider == provider && previous == Some(old.stamp) && size_ok && boundary_ok {
                 start = usize::try_from(old.stamp.size).unwrap_or(0);
                 cursor = old.cursor;
             }
         }
-        let slice = data.get(start..).unwrap_or(&[]);
+        let available = usize::try_from(actual_len)
+            .unwrap_or(usize::MAX)
+            .saturating_sub(start);
+        let slice = read_file_range(files, file, start, available).unwrap_or_default();
         let progress_bytes = slice.len();
         let progress_newline = slice.last() == Some(&b'\n');
         let calendar = self.calendar;
         let result = match provider {
-            ProviderId::ClaudeCode => parse_claude_lines(slice, &mut cursor, calendar),
-            ProviderId::Codex => parse_codex_lines(slice, &mut cursor, calendar),
+            ProviderId::ClaudeCode => parse_claude_lines(&slice, &mut cursor, calendar),
+            ProviderId::Codex => parse_codex_lines(&slice, &mut cursor, calendar),
             _ => Scanned::default(),
         };
         self.parsed_bytes = self.parsed_bytes.saturating_add(progress_bytes);
@@ -3456,10 +3578,12 @@ impl UsageLedgerReader {
             return result;
         }
         if (progress_bytes as i64) < expected {
-            return parse_whole(&data, provider, calendar);
+            let full_len = usize::try_from(actual_len).unwrap_or(0);
+            let full = read_file_range(files, file, 0, full_len).unwrap_or_default();
+            return parse_whole(&full, provider, calendar);
         }
         let recomputed = Stamp {
-            size: i64::try_from(data.len()).unwrap_or(i64::MAX),
+            size: i64::try_from(actual_len).unwrap_or(i64::MAX),
             modified: files
                 .modified(file)
                 .map(unix_seconds)
@@ -3474,8 +3598,11 @@ impl UsageLedgerReader {
                     .any(|checkpoint| checkpoint.stamp.modified <= stamp.modified))
             && cursor.scanned.replies.len() + cursor.scanned.running_totals.len() <= 10_000
             && recomputed == stamp
-            && let Some(boundary) =
-                TranscriptBoundary::of(&data, usize::try_from(stamp.size).unwrap_or(usize::MAX))
+            && let Some(boundary) = TranscriptBoundary::of_files(
+                files,
+                file,
+                usize::try_from(stamp.size).unwrap_or(usize::MAX),
+            )
         {
             if self.cursors.len() >= 8 {
                 if let Some(oldest) = self
@@ -3509,7 +3636,7 @@ impl UsageLedgerReader {
         if provider != ProviderId::Codex {
             return Ok(Scanned::default());
         }
-        let Some(data) = files.read(file) else {
+        let Some(data) = read_whole_file(files, file) else {
             return Err("zstd decode failed: the file could not be opened".into());
         };
         if !data.starts_with(compression::MAGIC) {
@@ -3605,7 +3732,7 @@ impl UsageLedgerReader {
             delta: content_stamp(storage, &FileCache::delta_file_name(provider)),
             archive: content_stamp(storage, &FileCache::archive_file_name(provider)),
             prices: prices.clone(),
-            zone: self.calendar.offset_seconds,
+            zone: self.calendar,
         };
         if let Some(existing) = self.cached.get(&provider) {
             if self.validated.get(&provider) == Some(&before) {
@@ -3630,7 +3757,7 @@ impl UsageLedgerReader {
             delta: content_stamp(storage, &FileCache::delta_file_name(provider)),
             archive: content_stamp(storage, &FileCache::archive_file_name(provider)),
             prices: prices.clone(),
-            zone: self.calendar.offset_seconds,
+            zone: self.calendar,
         };
         if after.base.is_some() && scanned.reusable {
             self.validated.insert(provider, after);
@@ -4326,43 +4453,116 @@ mod tests {
             .with_timezone(&Utc)
     }
 
-    type TestFileMap = Arc<Mutex<BTreeMap<PathBuf, (Vec<u8>, Instant)>>>;
+    #[derive(Clone)]
+    struct TestFile {
+        data: Vec<u8>,
+        modified: Instant,
+        identity: u64,
+    }
+
+    type TestFileMap = Arc<Mutex<BTreeMap<PathBuf, TestFile>>>;
 
     #[derive(Clone, Default)]
-    struct TestFiles(TestFileMap);
+    struct TestFiles {
+        files: TestFileMap,
+        next_identity: Arc<std::sync::atomic::AtomicU64>,
+        full_reads: Arc<AtomicUsize>,
+        range_reads: Arc<AtomicUsize>,
+        length_reads: Arc<AtomicUsize>,
+    }
     impl TestFiles {
         fn write(&self, path: &str, bytes: &[u8], at: Instant) {
-            self.0
-                .lock()
-                .unwrap()
-                .insert(PathBuf::from(path), (bytes.to_vec(), at));
+            let identity = self
+                .next_identity
+                .fetch_add(1, Ordering::SeqCst)
+                .saturating_add(1);
+            self.files.lock().unwrap().insert(
+                PathBuf::from(path),
+                TestFile {
+                    data: bytes.to_vec(),
+                    modified: at,
+                    identity,
+                },
+            );
         }
         fn write_text(&self, path: &str, text: &str, at: Instant) {
             self.write(path, text.as_bytes(), at);
         }
+        fn append(&self, path: &str, bytes: &[u8], at: Instant) {
+            let key = PathBuf::from(path);
+            let mut files = self.files.lock().unwrap();
+            if let Some(file) = files.get_mut(&key) {
+                file.data.extend_from_slice(bytes);
+                file.modified = at;
+            } else {
+                drop(files);
+                self.write(path, bytes, at);
+            }
+        }
+        fn append_text(&self, path: &str, text: &str, at: Instant) {
+            self.append(path, text.as_bytes(), at);
+        }
         fn remove(&self, path: &str) {
-            self.0.lock().unwrap().remove(Path::new(path));
+            self.files.lock().unwrap().remove(Path::new(path));
         }
         fn remove_prefix(&self, path: &str) {
-            self.0
+            self.files
                 .lock()
                 .unwrap()
                 .retain(|key, _| !key.starts_with(Path::new(path)));
         }
+        fn full_reads(&self) -> usize {
+            self.full_reads.load(Ordering::SeqCst)
+        }
+        fn range_reads(&self) -> usize {
+            self.range_reads.load(Ordering::SeqCst)
+        }
+        fn length_reads(&self) -> usize {
+            self.length_reads.load(Ordering::SeqCst)
+        }
     }
     impl Files for TestFiles {
         fn read(&self, path: &Path) -> Option<Vec<u8>> {
-            self.0
+            self.full_reads.fetch_add(1, Ordering::SeqCst);
+            self.files
                 .lock()
                 .unwrap()
                 .get(path)
-                .map(|(data, _)| data.clone())
+                .map(|file| file.data.clone())
+        }
+        fn length(&self, path: &Path) -> Option<u64> {
+            self.length_reads.fetch_add(1, Ordering::SeqCst);
+            self.files
+                .lock()
+                .unwrap()
+                .get(path)
+                .and_then(|file| u64::try_from(file.data.len()).ok())
+        }
+        fn identity(&self, path: &Path) -> Option<u64> {
+            self.files
+                .lock()
+                .unwrap()
+                .get(path)
+                .map(|file| file.identity)
+        }
+        fn read_range(&self, path: &Path, offset: u64, limit: usize) -> Option<Vec<u8>> {
+            self.range_reads.fetch_add(1, Ordering::SeqCst);
+            let files = self.files.lock().unwrap();
+            let file = files.get(path)?;
+            let start = usize::try_from(offset).ok()?;
+            let tail = file.data.get(start..)?;
+            let end = limit.min(tail.len());
+            Some(tail.get(..end).unwrap_or(tail).to_vec())
         }
         fn modified(&self, path: &Path) -> Option<Instant> {
-            self.0.lock().unwrap().get(path).map(|(_, at)| *at)
+            self.files
+                .lock()
+                .unwrap()
+                .get(path)
+                .map(|file| file.modified)
         }
         fn exists(&self, path: &Path) -> bool {
-            self.0
+            self.files
                 .lock()
                 .unwrap()
                 .keys()
@@ -4370,7 +4570,7 @@ mod tests {
         }
         fn list(&self, path: &Path) -> Vec<PathBuf> {
             let mut children = BTreeSet::new();
-            for key in self.0.lock().unwrap().keys() {
+            for key in self.files.lock().unwrap().keys() {
                 if let Ok(relative) = key.strip_prefix(path) {
                     if let Some(first) = relative.components().next() {
                         children.insert(path.join(first.as_os_str()));
@@ -4384,6 +4584,7 @@ mod tests {
     #[derive(Clone, Default)]
     struct TestStorage {
         data: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
+        metadata: Arc<Mutex<BTreeMap<String, (u64, Instant)>>>,
         writes: Arc<AtomicUsize>,
     }
     impl TestStorage {
@@ -4402,8 +4603,17 @@ mod tests {
                 .unwrap()
                 .insert(name.to_owned(), bytes.to_vec());
         }
+        fn set_metadata(&self, name: &str, size: u64, modified: Instant) {
+            self.metadata
+                .lock()
+                .unwrap()
+                .insert(name.to_owned(), (size, modified));
+        }
     }
     impl Storage for TestStorage {
+        fn metadata(&self, name: &str) -> Option<(u64, Instant)> {
+            self.metadata.lock().unwrap().get(name).copied()
+        }
         fn load(&self, name: &str) -> Option<Vec<u8>> {
             self.data.lock().unwrap().get(name).cloned()
         }
@@ -6564,11 +6774,7 @@ mod tests {
             let first = reader.ledger(provider, false, &PriceTable::new(), &files, &storage, now);
             assert_eq!(first.all_time().0, 100, "{provider:?}");
             let added = format!("{}\n", event(125));
-            files.write_text(
-                &log,
-                &format!("{start}{added}"),
-                now + TimeDelta::seconds(1),
-            );
+            files.append_text(&log, &added, now + TimeDelta::seconds(1));
             let grown = reader.ledger(
                 provider,
                 true,
@@ -6590,11 +6796,7 @@ mod tests {
             );
             assert!(cold_ledger == grown, "{provider:?}");
             let partial = &event(156)[..event(156).len() - 1];
-            files.write_text(
-                &log,
-                &format!("{start}{added}{partial}"),
-                now + TimeDelta::seconds(2),
-            );
+            files.append_text(&log, partial, now + TimeDelta::seconds(2));
             let _ = reader.ledger(
                 provider,
                 true,
@@ -6603,11 +6805,7 @@ mod tests {
                 &storage,
                 now + TimeDelta::seconds(2),
             );
-            files.write_text(
-                &log,
-                &format!("{start}{added}{partial}}}\n"),
-                now + TimeDelta::seconds(3),
-            );
+            files.append_text(&log, "}\n", now + TimeDelta::seconds(3));
             let completed = reader.ledger(
                 provider,
                 true,
@@ -7954,5 +8152,176 @@ mod tests {
         let notes = reader.notes(ProviderId::Codex);
         assert_eq!(notes.len(), 1);
         assert!(notes[0].contains("ceiling"));
+    }
+
+    #[test]
+    fn slot_dates_dst_matrix() {
+        // SlotDatesTests.matchesTheFormatter / midnights in zones with DST,
+        // including half-hour and midnight changes.
+        let zones = [
+            "America/New_York",
+            "Europe/Berlin",
+            "Australia/Lord_Howe",
+            "America/Santiago",
+            "America/Havana",
+            "Asia/Shanghai",
+        ];
+        for name in zones {
+            let zone: Tz = name.parse().unwrap();
+            let clock =
+                pulse_platform::replay::FixedClock::in_zone(instant("2025-01-01T00:00:00Z"), zone);
+            let calendar = LedgerCalendar::from_clock(&clock);
+            let mut at = instant("2024-12-31T00:00:00Z");
+            let end = at + TimeDelta::seconds(2 * 366 * 86_400);
+            while at < end {
+                let key = calendar.slot_key(at);
+                let fields = SlotDates::fields(&key).unwrap();
+                let local = NaiveDate::from_ymd_opt(fields.year, fields.month, fields.day)
+                    .unwrap()
+                    .and_time(NaiveTime::from_hms_opt(fields.hour, fields.minute, 0).unwrap());
+                let expected = zone
+                    .from_local_datetime(&local)
+                    .latest()
+                    .map(|value| value.to_utc());
+                assert_eq!(calendar.slot_date(&key), expected, "{name} {key}");
+                assert_eq!(SlotDates::date(&key, calendar), expected, "{name} {key}");
+                at += TimeDelta::seconds(900);
+            }
+            let mut day = NaiveDate::from_ymd_opt(2025, 1, 1).unwrap();
+            for _ in 0..730 {
+                let key = format!("{} 00:00", day.format("%Y-%m-%d"));
+                let local = day.and_hms_opt(0, 0, 0).unwrap();
+                let expected = zone
+                    .from_local_datetime(&local)
+                    .latest()
+                    .map(|value| value.to_utc());
+                assert_eq!(calendar.slot_date(&key), expected, "{name} {key}");
+                day = day.succ_opt().unwrap();
+            }
+        }
+        let new_york: Tz = "America/New_York".parse().unwrap();
+        let calendar = LedgerCalendar::in_zone(new_york);
+        let spring = calendar.start_of_day(instant("2026-03-08T12:00:00Z"));
+        let next = calendar.add_one_day(spring).unwrap();
+        assert!((seconds_between(spring, next) - 23.0 * 3600.0).abs() < 0.01);
+        let fall = calendar.start_of_day(instant("2026-11-01T12:00:00Z"));
+        let next = calendar.add_one_day(fall).unwrap();
+        assert!((seconds_between(fall, next) - 25.0 * 3600.0).abs() < 0.01);
+        let santiago: Tz = "America/Santiago".parse().unwrap();
+        let calendar = LedgerCalendar::in_zone(santiago);
+        let skipped_midnight = calendar.start_of_day(instant("2026-09-06T12:00:00Z"));
+        assert_eq!(
+            skipped_midnight
+                .with_timezone(&santiago)
+                .format("%Y-%m-%d %H:%M")
+                .to_string(),
+            "2026-09-06 01:00"
+        );
+    }
+
+    #[test]
+    fn title_uses_extended_grapheme_clusters() {
+        // SessionTitleTests.titlesAreCutToOneLine: Swift String.count/prefix
+        // count extended grapheme clusters, not Unicode scalars.
+        let family = "👨‍👩‍👧‍👦";
+        let seventy = family.repeat(70);
+        assert_eq!(
+            UsageLedgerReader::title(&seventy).as_deref(),
+            Some(seventy.as_str())
+        );
+        let seventy_one = family.repeat(71);
+        let cut = UsageLedgerReader::title(&seventy_one).unwrap();
+        assert_eq!(cut.graphemes(true).count(), 70);
+        assert_eq!(
+            cut.graphemes(true).take(69).collect::<String>(),
+            family.repeat(69)
+        );
+        assert!(cut.ends_with('…'));
+        let combining = format!("{}x", "e\u{0301}".repeat(70));
+        let cut = UsageLedgerReader::title(&combining).unwrap();
+        assert_eq!(cut.graphemes(true).count(), 70);
+        assert_eq!(
+            cut.graphemes(true).take(69).collect::<String>(),
+            "e\u{0301}".repeat(69)
+        );
+    }
+
+    #[test]
+    fn file_range_reads_identity_replacement_and_storage_metadata() {
+        // Files::length/read_range: a plain scan does not read the whole file.
+        // Files::identity: replacing a file (even with the same head/tail)
+        // reparses it from the start instead of resuming as an append.
+        let now = instant("2026-09-20T12:00:00Z");
+        let files = TestFiles::default();
+        let storage = TestStorage::default();
+        let log = "/root/.claude/projects/p/big.jsonl";
+        let row = |id: &str, input: i64| {
+            format!(
+                r#"{{"type":"assistant","timestamp":"2026-09-20T10:00:00Z","message":{{"id":"{id}","model":"m","usage":{{"input_tokens":{input}}}}}}}"#
+            )
+        };
+        let padding = " ".repeat(999);
+        let mut old_lines = vec![row("m1", 100)];
+        old_lines.extend((0..300).map(|_| padding.clone()));
+        let old = format!("{}\n", old_lines.join("\n"));
+        assert!(old.len() > 256 * 1024);
+        files.write_text(log, &old, now);
+        let mut reader = UsageLedgerReader::new("/root");
+        let first = reader.ledger(
+            ProviderId::ClaudeCode,
+            false,
+            &PriceTable::new(),
+            &files,
+            &storage,
+            now,
+        );
+        assert_eq!(first.all_time().0, 100);
+        assert_eq!(files.full_reads(), 0);
+        assert!(files.range_reads() > 0);
+        assert!(files.length_reads() > 0);
+
+        let mut new_lines = vec![row("m1", 100)];
+        for index in 0..300 {
+            if index == 100 {
+                let middle = row("middle", 250);
+                new_lines.push(format!("{middle}{}", " ".repeat(999 - middle.len())));
+            } else {
+                new_lines.push(padding.clone());
+            }
+        }
+        let replaced_prefix = format!("{}\n", new_lines.join("\n"));
+        assert_eq!(replaced_prefix.len(), old.len());
+        let replaced = format!("{replaced_prefix}{}\n", row("last", 300));
+        files.write_text(log, &replaced, now + TimeDelta::seconds(1));
+        let second = reader.ledger(
+            ProviderId::ClaudeCode,
+            true,
+            &PriceTable::new(),
+            &files,
+            &storage,
+            now + TimeDelta::seconds(1),
+        );
+        assert_eq!(second.all_time().0, 650);
+        assert_eq!(files.full_reads(), 0);
+
+        // Storage::metadata: metadata is the stamp when available, even if
+        // bytes are rewritten; a changed metadata stamp differs.
+        let storage = TestStorage::default();
+        storage.set("ledger", b"abcd");
+        let content = content_stamp(&storage, "ledger").unwrap();
+        assert!(matches!(content, ContentStamp::Content { .. }));
+        storage.set_metadata("ledger", 4, now);
+        let first_meta = content_stamp(&storage, "ledger").unwrap();
+        assert_eq!(
+            first_meta,
+            ContentStamp::Metadata {
+                size: 4,
+                modified: now
+            }
+        );
+        storage.set("ledger", b"wxyz");
+        assert_eq!(content_stamp(&storage, "ledger"), Some(first_meta.clone()));
+        storage.set_metadata("ledger", 4, now + TimeDelta::seconds(1));
+        assert_ne!(content_stamp(&storage, "ledger"), Some(first_meta));
     }
 }
