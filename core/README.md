@@ -37,6 +37,11 @@ from disk. It never polls providers, runs extensions or opens a credential store
 Use a temporary `HOME` with synthetic files for testing. See the
 [JSON contract](../Docs/json-output.md). The Mac app still uses Swift.
 
+For a separate Mac probe, run `./Scripts/rust-smoke.sh --self-test` from the
+repository root. This builds the two binaries and exercises 12 providers with
+synthetic logins, intercepted HTTP and temporary CLI tools. Only the account
+owner should run the [live checks](../Docs/rust-core/smoke.md).
+
 ## Reference scenarios
 
 | Provider | Swift coverage | Additional checks |

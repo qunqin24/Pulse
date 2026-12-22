@@ -17,3 +17,8 @@ serde_json.workspace = true
 url.workspace = true
 iana-time-zone = "0.1"
 tokio = { workspace = true, features = ["time"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tokio = { workspace = true, features = ["process", "io-util"] }
+nix = { version = "0.30", features = ["signal"] }
+tempfile = "3"

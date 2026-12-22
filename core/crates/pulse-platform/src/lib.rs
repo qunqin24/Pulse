@@ -9,6 +9,8 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
+#[cfg(target_os = "macos")]
+pub mod mac;
 pub mod replay;
 pub mod system;
 

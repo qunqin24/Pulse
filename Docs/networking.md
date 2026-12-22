@@ -2,6 +2,11 @@
 
 Owns the proxy boundary for traffic Pulse starts. Per-provider routes and authentication still belong in [providers/README.md](providers/README.md); updates belong in [releasing.md](releasing.md).
 
+The standalone [Rust migration probe](rust-core/smoke.md) compiles this same
+`NetworkProxy.swift` into a temporary host. It reads the saved policy for each
+exchange, uses an ephemeral session, rejects redirects and keeps the helper
+environment rules below. It does not run during a regular `--json` report.
+
 ## Setting
 
 Settings → Network and refresh offers four modes (`NetworkProxyMode`), and the line under the picker says what the chosen one does:
