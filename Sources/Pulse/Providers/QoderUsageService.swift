@@ -629,7 +629,7 @@ struct QoderUsageService: Sendable {
     /// By `UsageWindow.Expiry.soonest`'s rule. `remaining` is the row's left,
     /// so a lapse that is all of it is worded as such.
     static func nextExpiry(of packs: [QoderSnapshot.Pack], at now: Date, remaining: Double? = nil,
-                           calendar: Calendar = .current) -> UsageWindow.Expiry? {
+                           calendar: Calendar = ProviderInputs.current.calendar()) -> UsageWindow.Expiry? {
         guard var expiry = UsageWindow.Expiry.soonest(of: packs.map { ($0.remaining, $0.expiresAt) },
                                                       after: now, calendar: calendar)
         else { return nil }

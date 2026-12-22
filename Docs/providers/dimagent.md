@@ -1,5 +1,7 @@
 # DimAgent
 
+**Windows port (需实测).** Check `dim.exe` or `dim.cmd` on `PATH`, including `%APPDATA%\npm` for a global script installation. Verify `usage --json` with the filtered child environment.
+
 DimAgent is a built-in subscription provider. Pulse runs `dim usage --json` with the CLI's existing login; it does not open credential files, import cookies, or send prompts. Enable it in Settings after signing in with `dim auth login`.
 
 The response shape was observed with **dimcode 0.5.21 on 2026-10-27**. The opt-in live test also fetched the subscription through `DimAgentUsageService.fetch`, including its filtered child environment. Tests use a reduced, anonymized example with replacement figures. Pack handling follows the subscription bucket fields; a live account with add-on packs has not yet been verified. Native UI interaction was not verified because this host's Accessibility automation permission was disabled.

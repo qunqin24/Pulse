@@ -1,5 +1,7 @@
 # Codex
 
+**Windows port (需实测).** Check `%USERPROFILE%\.codex` and the `codex.exe` or `codex.cmd` launcher on `PATH`. Verify the app-server handshake, the plugins-off argument and child shutdown on Windows.
+
 Service: [`CodexUsageService.swift`](../../Sources/Pulse/Providers/CodexUsageService.swift). App-server fallback: [`CodexAppServer.swift`](../../Sources/Pulse/Providers/CodexAppServer.swift). Extra accounts: [authentication.md](authentication.md).
 
 `keepsLocalTranscripts` is true. Extra accounts are supported. Source choice: endpoint vs `codex app-server`.

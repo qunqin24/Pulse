@@ -1,5 +1,7 @@
 # Gemini CLI
 
+**Windows port (需实测).** Check whether Gemini CLI uses `%USERPROFILE%\.gemini` for `oauth_creds.json` and `settings.json`.
+
 Profiled provider: [`Sources/Pulse/Providers/Profiled/GeminiUsageService.swift`](../../Sources/Pulse/Providers/Profiled/GeminiUsageService.swift). User setup: [../setup/gemini.md](../setup/gemini.md).
 
 - **Credential:** `localLogin` — the access token Gemini CLI saved in `~/.gemini/oauth_creds.json`. `~/.gemini/settings.json` is read only for `security.auth.selectedType` (or the older `selectedAuthType`): `gemini-api-key`, `api-key` or `vertex-ai` means there is no Google login → "Sign in with this service's own app…". A missing or unparseable credentials file is the same. A missing `access_token`, or an `expiry_date` (milliseconds) at or before now, is "The saved login has expired" and nothing is sent.

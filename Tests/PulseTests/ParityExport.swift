@@ -89,16 +89,24 @@ import Testing
                   let script = (input["processes"] ?? []) as? [ParityObject],
                   var steps = scenario["steps"] as? [ParityObject], !steps.isEmpty else { throw ParityFailure.input }
             let processes = try ParityProcesses(script)
+            let pasted = provider == .workBuddy ? [
+                "Cookie: _ga=<<KEY>>; sid=<<COOKIE>>\nUser-Agent: <<PASTED_AGENT>>",
+                "sid=<<COOKIE>> User-Agent: <<PASTED_AGENT>>",
+            ] : []
             let key = try placeholder(input["credential"], allowed: [
                 "<<KEY>>", "<<KEY2>>", "<<TOKEN>>", "<<COOKIE>>", "<<EMPTY>>", "<<SESSION>>", "<<WINDSURF>>",
                 "<<TOKEN>> <<ORG>>", "<<TOKEN>> <<TEAM>>", "<<TEAM>>:<<KEY>>", "<<KEY>>:<<KEY2>>",
-            ], cookie: true)
+            ] + pasted + (provider == .helmcode ? ["<<NAN_SESSION>>"] : []), cookie: true)
+            guard let agents = (settings["userAgents"] ?? []) as? [String],
+                  agents.isEmpty || (provider == .workBuddy && agents == ["<<AGENT1>>", "<<AGENT2>>"])
+            else { throw ParityFailure.input }
             let console = try placeholder(settings["console"], allowed: ["<<COOKIE>>", "<<TOKEN>>"], cookie: true)
             let address = try placeholder(input["serverAddress"], allowed: ["<<ADDRESS>>", "<<HTTP_ADDRESS>>", "<<BARE_ADDRESS>>", "<<BLANK>>", "<<EMPTY>>"])
             let siteID = input["site"] as? String
             let site = provider.profile?.sites.first { $0.id == siteID }
             guard siteID == nil || site != nil || [.minimax, .stepFun, .qoder].contains(provider) else { throw ParityFailure.input }
-            let context = ProfileContext(provider: provider, credential: key, serverAddress: address, site: site, source: source)
+            let context = ProfileContext(provider: provider, credential: key, serverAddress: address, site: site,
+                                         sessionBrowser: agents.isEmpty ? nil : .chrome, source: source)
             let fm = FileManager.default
             let scratch = fm.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             try fm.createDirectory(at: scratch, withIntermediateDirectories: false)
@@ -148,7 +156,7 @@ import Testing
                 case .commandCode: 1..<3
                 case .volcengine: 0..<2
                 case .newAPI: 0..<3
-                case .abacus, .sakana: 0..<2
+                case .abacus, .sakana, .codebuff: 0..<2
                 case .xiaomiMiMo: 0..<3
                 default: 0..<0
                 }
@@ -157,7 +165,7 @@ import Testing
                 let parts = settings["showsParts"] as? Bool ?? false
                 let usage = try await ProviderInputs.$current.withValue(inputs) {
                     try await read(context, account: account, accepted: accepted, site: siteID, currency: currency,
-                                   console: console, parts: parts)
+                                   console: console, parts: parts, agents: agents.map(ParityData.expand))
                 }
                 let requests = try ParityReplay.finish()
                 var memo: [String: String] = [:]
@@ -237,7 +245,7 @@ import Testing
 
     /// Require the offline transports before dispatching any local route.
     private func read(_ c: ProfileContext, account: AccountKey, accepted: MoonshotUsageService.Accepted,
-                      site: String?, currency: String?, console: String?, parts: Bool) async throws -> ProviderUsage {
+                      site: String?, currency: String?, console: String?, parts: Bool, agents: [String]) async throws -> ProviderUsage {
         guard ProviderInputs.current.processes != nil, let session = ProviderInputs.current.session else {
             throw ParityFailure.input
         }
@@ -263,7 +271,7 @@ import Testing
             return await JetBrainsAIUsageService.fetch(c, storedLogin: { key == nil ? .none : .login(login) },
                 online: { await JetBrainsAIOnlineQuota.usage(login: $0, context: $1, keep: { _ in }) })
         case .workBuddy:
-            return await WorkBuddyUsageService.fetch(c, session: session, userAgents: { _ in [] },
+            return await WorkBuddyUsageService.fetch(c, session: session, userAgents: { _ in agents },
                                                      desktop: { .failure(.notRunning) }, enterprise: { false })
         case .qoder:
             guard let selected = QoderSite(rawValue: site ?? "international") else { throw ParityFailure.input }
