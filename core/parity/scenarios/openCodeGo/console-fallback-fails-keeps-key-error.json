@@ -1,0 +1,166 @@
+{
+  "description" : "控制台也失败时返回密钥的错误",
+  "input" : {
+    "account" : "openCodeGo",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-01T12:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+      "console" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "openCodeGo",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/zen/go/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "error" : {
+                  "message" : "Unauthorized",
+                  "type" : "AuthError"
+                },
+                "type" : "error"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 401
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          "response" : {
+            "body" : {
+              "json" : [
+                {
+                  "id" : "wrk_A",
+                  "name" : "Mine"
+                }
+              ]
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 401
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "openCodeGo.workspace.e12347293cd65f4f22d59d58259db45fcc8ca23a4a83dcf47cb3a8363571f7c9" : "wrk_A"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/zen/go/v1/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "apiKeyRefused"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

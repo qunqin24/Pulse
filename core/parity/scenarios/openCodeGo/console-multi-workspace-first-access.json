@@ -1,0 +1,275 @@
+{
+  "description" : "多个工作区第一个有 Go 权限就停",
+  "input" : {
+    "account" : "openCodeGo",
+    "credential" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-10-01T12:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "browserSession"
+  },
+  "provider" : "openCodeGo",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          "response" : {
+            "body" : {
+              "json" : [
+                {
+                  "id" : "wrk_A",
+                  "name" : "Mine"
+                },
+                {
+                  "id" : "wrk_B",
+                  "name" : null
+                }
+              ]
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "access" : {
+                  "endsAt" : "2026-10-14T02:01:39.000Z",
+                  "meters" : {
+                    "fiveHour" : {
+                      "limitMicroCents" : "1200000000",
+                      "resetsAt" : "2026-10-01T15:06:17.039Z",
+                      "startsAt" : "2026-10-01T10:06:17.039Z",
+                      "usedMicroCents" : "641286"
+                    },
+                    "month" : {
+                      "limitMicroCents" : "6000000000",
+                      "resetsAt" : "2026-10-14T02:01:39.000Z",
+                      "usedMicroCents" : "1283388501"
+                    },
+                    "week" : {
+                      "limitMicroCents" : "3000000000",
+                      "resetsAt" : "2026-10-05T00:00:00.000Z",
+                      "startsAt" : "2026-09-28T00:00:00.000Z",
+                      "usedMicroCents" : "3000000000"
+                    }
+                  },
+                  "startsAt" : "2026-09-14T02:01:39.000Z"
+                },
+                "paymentMethodKind" : "card",
+                "product" : "go",
+                "subscriberUserId" : "acc_X"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "access" : {
+                  "endsAt" : "2026-10-14T02:01:39.000Z",
+                  "meters" : {
+                    "fiveHour" : {
+                      "limitMicroCents" : "1200000000",
+                      "resetsAt" : "2026-10-01T15:06:17.039Z",
+                      "startsAt" : "2026-10-01T10:06:17.039Z",
+                      "usedMicroCents" : "641286"
+                    },
+                    "month" : {
+                      "limitMicroCents" : "6000000000",
+                      "resetsAt" : "2026-10-14T02:01:39.000Z",
+                      "usedMicroCents" : "1283388501"
+                    },
+                    "week" : {
+                      "limitMicroCents" : "3000000000",
+                      "resetsAt" : "2026-10-05T00:00:00.000Z",
+                      "startsAt" : "2026-09-28T00:00:00.000Z",
+                      "usedMicroCents" : "3000000000"
+                    }
+                  },
+                  "startsAt" : "2026-09-14T02:01:39.000Z"
+                },
+                "paymentMethodKind" : "card",
+                "product" : "go",
+                "subscriberUserId" : "acc_X"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "openCodeGo.workspace.e12347293cd65f4f22d59d58259db45fcc8ca23a4a83dcf47cb3a8363571f7c9" : "wrk_A"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/orgs"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Host-console_session=<<COOKIE>>; auth=<<TOKEN>>",
+              "x-org-id" : "wrk_A"
+            },
+            "method" : "GET",
+            "url" : "https://opencode.ai/console/api/go/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openCodeGo",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-10-01T12:00:00.000Z",
+          "origin" : "webSession",
+          "plan" : "Go",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "rolling",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-01T15:06:17.039Z",
+              "scope" : null,
+              "usedFraction" : 0.00053440500000000006,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "weekly",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-05T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "monthly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-14T02:01:39.000Z",
+              "scope" : null,
+              "usedFraction" : 0.2138980835,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
