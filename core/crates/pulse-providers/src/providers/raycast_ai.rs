@@ -51,10 +51,7 @@ fn profile_date(text: Option<&str>) -> Option<Instant> {
 fn amount(value: Option<&Value>) -> Option<f64> {
     let parsed = match value? {
         Value::Number(number) => number.as_f64()?,
-        Value::String(text) => text
-            .trim_matches([' ', '\t'])
-            .parse::<f64>()
-            .ok()?,
+        Value::String(text) => text.trim_matches([' ', '\t']).parse::<f64>().ok()?,
         _ => return None,
     };
     parsed.is_finite().then_some(parsed)
@@ -168,7 +165,8 @@ mod tests {
     // RaycastAITests.credits
     #[test]
     fn credits() {
-        let data = include_bytes!("../../../../../Tests/PulseTests/Fixtures/raycast-ai-credits.json");
+        let data =
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/raycast-ai-credits.json");
         let usage = reading(data, account(), now());
         assert_eq!(usage.state, State::Live);
         assert_eq!(usage.plan.as_deref(), Some("Pro+"));

@@ -1,46 +1,105 @@
 {
-  "provider": "raycastAI",
-  "description": "数组回复不可读",
-  "swiftTests": [
-    "RaycastAITests.unreadable"
-  ],
-  "input": {
-    "account": "raycastAI",
-    "credential": "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "数组回复不可读",
+  "input" : {
+    "account" : "raycastAI",
+    "credential" : "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "raycastAI",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://www.raycast.com/frontend_api/current_user/ai_credits",
-            "headers": {
-              "Cookie": "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
-              "Accept": "application/json",
-              "Origin": "https://www.raycast.com",
-              "Referer": "https://www.raycast.com/settings"
-            }
-          },
-          "response": {
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+              "Origin" : "https://www.raycast.com",
+              "Referer" : "https://www.raycast.com/settings"
             },
-            "status": 200,
-            "body": {
-              "json": []
-            }
+            "method" : "GET",
+            "url" : "https://www.raycast.com/frontend_api/current_user/ai_credits"
+          },
+          "response" : {
+            "body" : {
+              "json" : [
+
+              ]
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+              "Origin" : "https://www.raycast.com",
+              "Referer" : "https://www.raycast.com/settings"
+            },
+            "method" : "GET",
+            "url" : "https://www.raycast.com/frontend_api/current_user/ai_credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "raycastAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "RaycastAITests.unreadable"
   ]
 }
