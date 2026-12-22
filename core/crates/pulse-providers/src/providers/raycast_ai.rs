@@ -200,6 +200,19 @@ mod tests {
         }
     }
 
+    // RaycastAITests.cookies
+    #[test]
+    fn cookie_metadata() {
+        let cookies = match META.credential {
+            Credential::SessionCookie { host, cookies } => {
+                assert_eq!(host, "www.raycast.com");
+                cookies
+            }
+            _ => &[],
+        };
+        assert_eq!(cookies, ["__raycast_session", "csrf_token"]);
+    }
+
     // RaycastAITests.unreadable
     #[test]
     fn unreadable() {
