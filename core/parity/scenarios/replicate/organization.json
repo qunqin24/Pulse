@@ -1,61 +1,129 @@
 {
-  "provider": "replicate",
-  "description": "嵌套在其它 props 的组织也能找到并按组织读取",
-  "swiftTests": [
-    "ReplicateTests.organization"
-  ],
-  "input": {
-    "account": "replicate",
-    "credential": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "嵌套在其它 props 的组织也能找到并按组织读取",
+  "input" : {
+    "account" : "replicate",
+    "credential" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "replicate",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://replicate.com/account/billing",
-            "headers": {
-              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "Accept": "text/html"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/account/billing"
           },
-          "response": {
-            "headers": {},
-            "status": 200,
-            "body": {
-              "text": "<script id='react-component-props-layout' type='application/json'>\n{\"layout\":{\"nested\":[{\"x\":1},{\"account\":{\"kind\":\"organization\",\"username\":\"demo org\"}}]}}\n</script>"
-            }
+          "response" : {
+            "body" : {
+              "text" : "<script id='react-component-props-layout' type='application/json'>\n{\"layout\":{\"nested\":[{\"x\":1},{\"account\":{\"kind\":\"organization\",\"username\":\"demo org\"}}]}}\n</script>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://replicate.com/api/organizations/demo%20org/unused-credit",
-            "headers": {
-              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "Accept": "application/json"
-            }
-          },
-          "response": {
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
             },
-            "status": 200,
-            "body": {
-              "fixture": "replicate-unused-credit.json"
-            }
+            "method" : "GET",
+            "url" : "https://replicate.com/api/organizations/demo%20org/unused-credit"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "replicate-unused-credit.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/account/billing"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/api/organizations/demo%20org/unused-credit"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "replicate",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 80,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ReplicateTests.organization"
   ]
 }

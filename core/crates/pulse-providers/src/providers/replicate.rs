@@ -1,7 +1,8 @@
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider, profile_http};
 use async_trait::async_trait;
 use pulse_model::{
-    AccountKey, CreditAmount, Instant, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
+    AccountKey, CreditAmount, Instant, ProviderId, ProviderUsage, State, Unavailability,
+    UsageSource,
 };
 use pulse_platform::Request;
 use regex::Regex;
@@ -61,8 +62,7 @@ impl Account {
 fn path_segment(raw: &str) -> String {
     let mut out = String::new();
     for byte in raw.bytes() {
-        let keep = byte.is_ascii_alphanumeric()
-            || b"-._~!$&'()*+,;=:@".contains(&byte);
+        let keep = byte.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@".contains(&byte);
         if keep {
             out.push(byte as char);
         } else {
@@ -150,17 +150,9 @@ fn account_in_billing_page(html: &str) -> PageAccount {
         }
     }
 
-    let sign_in = matches(
-        r"<title>\s*Sign in\s*\|\s*Replicate\s*</title>",
-        html,
-    );
-    let github = matches(
-        r#"<a\b[^>]*\bhref="/login/github/(\?[^"]*)?""#,
-        html,
-    ) || matches(
-        r"<a\b[^>]*\bhref='/login/github/(\?[^']*)?'",
-        html,
-    );
+    let sign_in = matches(r"<title>\s*Sign in\s*\|\s*Replicate\s*</title>", html);
+    let github = matches(r#"<a\b[^>]*\bhref="/login/github/(\?[^"]*)?""#, html)
+        || matches(r"<a\b[^>]*\bhref='/login/github/(\?[^']*)?'", html);
     if sign_in && github {
         PageAccount::SignedOut
     } else {
@@ -169,16 +161,15 @@ fn account_in_billing_page(html: &str) -> PageAccount {
 }
 
 fn is_decimal(text: &str) -> bool {
-    let bytes = text.as_bytes();
-    let Some(dot) = text.find('.') else {
-        return !bytes.is_empty() && bytes.iter().all(u8::is_ascii_digit);
-    };
-    let (before, after) = (&bytes[..dot], &bytes[dot + 1..]);
-    !before.is_empty()
-        && !after.is_empty()
-        && before.iter().all(u8::is_ascii_digit)
-        && after.iter().all(u8::is_ascii_digit)
-        && text[dot + 1..].find('.').is_none()
+    match text.split_once('.') {
+        None => !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()),
+        Some((before, after)) => {
+            !before.is_empty()
+                && !after.is_empty()
+                && before.bytes().all(|byte| byte.is_ascii_digit())
+                && after.bytes().all(|byte| byte.is_ascii_digit())
+        }
+    }
 }
 
 fn reading(data: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
@@ -206,7 +197,9 @@ fn reading(data: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
             value
         }
         Some(Value::Number(number)) => {
-            let Some(value) = number.as_f64().filter(|value| value.is_finite() && *value >= 0.0)
+            let Some(value) = number
+                .as_f64()
+                .filter(|value| value.is_finite() && *value >= 0.0)
             else {
                 return unavailable(account, Unavailability::UnreadableReply);
             };
@@ -294,7 +287,8 @@ mod tests {
     // ReplicateTests.balance
     #[test]
     fn balance() {
-        let data = include_bytes!("../../../../../Tests/PulseTests/Fixtures/replicate-unused-credit.json");
+        let data =
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/replicate-unused-credit.json");
         let usage = reading(data, account(), now());
         assert_eq!(usage.state, State::Live);
         assert!(usage.windows.is_empty());
@@ -396,6 +390,9 @@ mod tests {
             }
         );
         let number = reading(br#"{"unused_credit":12.5}"#, account(), now());
-        assert_eq!(number.credit_remaining.as_ref().map(|c| c.amount), Some(12.5));
+        assert_eq!(
+            number.credit_remaining.as_ref().map(|c| c.amount),
+            Some(12.5)
+        );
     }
 }

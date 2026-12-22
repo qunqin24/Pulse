@@ -1,59 +1,127 @@
 {
-  "provider": "replicate",
-  "description": "余额请求 403 是会话过期",
-  "swiftTests": [
-    "ReplicateTests.refused"
-  ],
-  "input": {
-    "account": "replicate",
-    "credential": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "余额请求 403 是会话过期",
+  "input" : {
+    "account" : "replicate",
+    "credential" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "replicate",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://replicate.com/account/billing",
-            "headers": {
-              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "Accept": "text/html"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/account/billing"
           },
-          "response": {
-            "headers": {},
-            "status": 200,
-            "body": {
-              "text": "<html><head><title>Billing | Replicate</title></head><body>\n<script type=\"application/json\" id=\"react-component-props-billing-page\">\n{\"page\":{\"account\":{\"kind\":\"user\",\"username\":\"demo-user\"}}}\n</script></body></html>"
-            }
+          "response" : {
+            "body" : {
+              "text" : "<html><head><title>Billing | Replicate</title></head><body>\n<script type=\"application/json\" id=\"react-component-props-billing-page\">\n{\"page\":{\"account\":{\"kind\":\"user\",\"username\":\"demo-user\"}}}\n</script></body></html>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://replicate.com/api/users/demo-user/unused-credit",
-            "headers": {
-              "Cookie": "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/api/users/demo-user/unused-credit"
           },
-          "response": {
-            "headers": {},
-            "status": 403,
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 403
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/account/billing"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/api/users/demo-user/unused-credit"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "replicate",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ReplicateTests.refused"
   ]
 }
