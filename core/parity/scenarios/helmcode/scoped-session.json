@@ -1,0 +1,53 @@
+{
+  "description": "NaN Builders 合成会话输入（当前导出结果为会话缺失）",
+  "input": {
+    "account": "helmcode",
+    "credential": "<<NAN_SESSION>>",
+    "files": {},
+    "home": "/home/user",
+    "now": "2026-12-20T08:00:00.000Z",
+    "serverAddress": null,
+    "settings": {},
+    "site": "nanBuilders",
+    "source": "automatic"
+  },
+  "provider": "helmcode",
+  "steps": [
+    {
+      "advance": 0,
+      "exchanges": [],
+      "expected": {
+        "memo": {},
+        "processes": [],
+        "requests": [],
+        "usage": {
+          "account": {
+            "provider": "helmcode",
+            "slot": ""
+          },
+          "attempts": [],
+          "balanceExhausted": false,
+          "creditRemaining": null,
+          "hasBalance": false,
+          "isCached": false,
+          "metrics": [],
+          "observedAt": null,
+          "origin": null,
+          "plan": null,
+          "productShare": null,
+          "responses": [],
+          "sourceScope": null,
+          "state": {
+            "case": "unavailable",
+            "reason": "sessionMissing"
+          },
+          "unitBalance": null,
+          "windows": []
+        }
+      }
+    }
+  ],
+  "swiftTests": [
+    "HelmcodeTests.scopedSession"
+  ]
+}

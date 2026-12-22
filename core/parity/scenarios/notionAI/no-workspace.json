@@ -1,0 +1,118 @@
+{
+  "description" : "没有任何工作区时报告无计划",
+  "input" : {
+    "account" : "notionAI",
+    "credential" : "token_v2=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "notionAI",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "token_v2=<<COOKIE>>",
+              "Origin" : "https://app.notion.com",
+              "Referer" : "https://app.notion.com/"
+            },
+            "method" : "POST",
+            "url" : "https://app.notion.com/api/v3/getSpaces"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "u" : {
+                  "space" : {
+
+                  }
+                }
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "token_v2=<<COOKIE>>",
+              "Origin" : "https://app.notion.com",
+              "Referer" : "https://app.notion.com/"
+            },
+            "method" : "POST",
+            "url" : "https://app.notion.com/api/v3/getSpaces"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "notionAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noPlan"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "NotionAITests.fallbackWorkspace"
+  ]
+}

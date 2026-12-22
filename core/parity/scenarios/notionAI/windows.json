@@ -1,0 +1,190 @@
+{
+  "description" : "滚动窗口与账单周期按用量读数",
+  "input" : {
+    "account" : "notionAI",
+    "credential" : "token_v2=<<COOKIE>>; other=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "notionAI",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "token_v2=<<COOKIE>>",
+              "Origin" : "https://app.notion.com",
+              "Referer" : "https://app.notion.com/"
+            },
+            "method" : "POST",
+            "url" : "https://app.notion.com/api/v3/getSpaces"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "notion-ai-spaces.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+                "spaceId" : "11111111-2222-3333-4444-555555555555"
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "token_v2=<<COOKIE>>",
+              "Origin" : "https://app.notion.com",
+              "Referer" : "https://app.notion.com/"
+            },
+            "method" : "POST",
+            "url" : "https://app.notion.com/api/v3/getCreditRateLimitStatus"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "notion-ai-rate-limit.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "token_v2=<<COOKIE>>",
+              "Origin" : "https://app.notion.com",
+              "Referer" : "https://app.notion.com/"
+            },
+            "method" : "POST",
+            "url" : "https://app.notion.com/api/v3/getSpaces"
+          },
+          {
+            "body" : {
+              "text" : "{\"spaceId\":\"11111111-2222-3333-4444-555555555555\"}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "token_v2=<<COOKIE>>",
+              "Origin" : "https://app.notion.com",
+              "Referer" : "https://app.notion.com/"
+            },
+            "method" : "POST",
+            "url" : "https://app.notion.com/api/v3/getCreditRateLimitStatus"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "notionAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Business",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "notion.rolling",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 21600
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-12-20T11:30:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.42499999999999999,
+              "windowSeconds" : 21600
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "notion.billing",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-08-29T10:40:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.17999999999999999,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "NotionAITests.windows"
+  ]
+}
