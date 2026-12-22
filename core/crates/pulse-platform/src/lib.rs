@@ -91,10 +91,36 @@ pub enum ProcessError {
     TimedOut,
     Failed,
 }
+/// A single child with line-delimited replies. The caller supplies the exact
+/// stdin bytes, including newlines, and owns response-id matching.
+#[async_trait]
+pub trait ProcessSession: Send {
+    async fn write(&mut self, bytes: &[u8]) -> Result<(), ProcessError>;
+    async fn read_line(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, ProcessError>;
+    fn exit_code(&self) -> Option<i32>;
+}
 #[async_trait]
 pub trait Processes: Send + Sync {
     fn find(&self, command: &str) -> Option<PathBuf>;
     async fn run(&self, command: Command, timeout: Duration) -> Result<Output, ProcessError>;
+    async fn start(&self, _command: Command) -> Result<Box<dyn ProcessSession>, ProcessError> {
+        Err(ProcessError::Failed)
+    }
+    async fn run_bounded(
+        &self,
+        command: Command,
+        timeout: Duration,
+        ceiling: usize,
+        may_start: &(dyn Fn() -> bool + Send + Sync),
+    ) -> Result<Output, ProcessError> {
+        if !may_start() {
+            return Err(ProcessError::Failed);
+        }
+        let mut output = self.run(command, timeout).await?;
+        output.stdout.truncate(ceiling);
+        output.stderr.truncate(ceiling);
+        Ok(output)
+    }
 }
 pub trait SecretStore: Send + Sync {
     fn get(&self, key: &str) -> Option<Vec<u8>>;
@@ -109,6 +135,7 @@ pub trait LaunchMemo: Send + Sync {
 }
 #[derive(Clone)]
 pub struct Env {
+    pub trace_id: fn() -> String,
     pub os_version: String,
     pub app_version: String,
     pub http: Arc<dyn Http>,
