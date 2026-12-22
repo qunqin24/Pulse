@@ -1,4 +1,5 @@
 //! One module per provider, in alphabetical order.
+pub mod abacus;
 pub mod aixy;
 pub mod alibaba_coding_plan;
 pub mod amp;

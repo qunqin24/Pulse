@@ -1,61 +1,151 @@
 {
-  "provider": "abacus",
-  "description": "积分用量与下一账单日",
-  "swiftTests": "AbacusTests.credits",
-  "input": {
-    "account": "abacus",
-    "credential": "sessionid=<<COOKIE>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-11-26T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "积分用量与下一账单日",
+  "input" : {
+    "account" : "abacus",
+    "credential" : "sessionid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "abacus",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://apps.abacus.ai/api/_getOrganizationComputePoints",
-            "headers": {
-              "Accept": "application/json",
-              "Cookie": "sessionid=<<COOKIE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://apps.abacus.ai/api/_getOrganizationComputePoints"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "abacus-compute-points.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "abacus-compute-points.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://apps.abacus.ai/api/_getBillingInfo",
-            "headers": {
-              "Accept": "application/json",
-              "Cookie": "sessionid=<<COOKIE>>",
-              "Content-Type": "application/json"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "body": {
-              "text": "{}"
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "POST",
+            "url" : "https://apps.abacus.ai/api/_getBillingInfo"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "abacus-billing-info.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "abacus-billing-info.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://apps.abacus.ai/api/_getOrganizationComputePoints"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "sessionid=<<COOKIE>>"
+            },
+            "method" : "POST",
+            "url" : "https://apps.abacus.ai/api/_getBillingInfo"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "abacus",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-11-26T00:00:00.000Z",
+          "origin" : null,
+          "plan" : "Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "abacus.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "AbacusTests.credits"
   ]
 }
