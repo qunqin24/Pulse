@@ -1,0 +1,107 @@
+{
+  "description" : "app-server 返回认证相关 JSON-RPC 错误",
+  "input" : {
+    "account" : "codex",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "-c",
+          "features.plugins=false",
+          "app-server"
+        ],
+        "command" : "codex",
+        "exitCode" : 0,
+        "stdin" : {
+          "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+        },
+        "stdout" : {
+          "text" : "{\"id\":1,\"result\":{}}\n{\"id\":2,\"error\":{\"message\":\"Please sign in first\"}}\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "codex",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "-c",
+              "features.plugins=false",
+              "app-server"
+            ],
+            "command" : "codex",
+            "stdin" : {
+              "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+            }
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codex",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "appServer",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "signInRequired"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "signInRequired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

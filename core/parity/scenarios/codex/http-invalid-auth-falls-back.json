@@ -1,0 +1,152 @@
+{
+  "description" : "自动模式 auth.json 缺账号字段后回退",
+  "input" : {
+    "account" : "codex",
+    "credential" : null,
+    "files" : {
+      "/home/user/.codex/auth.json" : {
+        "text" : "{\"tokens\":{\"access_token\":\"<<TOKEN>>\"}}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "-c",
+          "features.plugins=false",
+          "app-server"
+        ],
+        "command" : "codex",
+        "exitCode" : 0,
+        "stdin" : {
+          "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+        },
+        "stdout" : {
+          "text" : "{\"id\":1,\"result\":{}}\n{\"id\":2,\"result\":{\"rateLimitsByLimitId\":{\"codex\":{\"planType\":\"plus\",\"primary\":{\"resetsAt\":1900000000,\"usedPercent\":12,\"windowDurationMins\":300},\"secondary\":{\"resetsAt\":1900500000,\"usedPercent\":40,\"windowDurationMins\":10080}}}}}\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "codex",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "-c",
+              "features.plugins=false",
+              "app-server"
+            ],
+            "command" : "codex",
+            "stdin" : {
+              "text" : "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Pulse\",\"title\":\"Pulse\",\"version\":\"0.1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
+            }
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codex",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "signInRequired"
+              }
+            },
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "appServer",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "appServer",
+          "plan" : "Plus",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "codex.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2030-03-17T17:46:40.000Z",
+              "scope" : null,
+              "usedFraction" : 0.12,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "codex.secondary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2030-03-23T12:40:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

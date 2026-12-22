@@ -9,6 +9,7 @@ pub mod claude_code;
 pub mod claw_router;
 pub mod cline_pass;
 pub mod codebuff;
+pub mod codex;
 pub mod command_code;
 pub mod copilot;
 pub mod deep_infra;

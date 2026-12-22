@@ -1,0 +1,119 @@
+{
+  "description" : "HTTP 用量：无窗口但有套餐与无限余额",
+  "input" : {
+    "account" : "codex",
+    "credential" : null,
+    "files" : {
+      "/home/user/.codex/auth.json" : {
+        "text" : "{\"tokens\":{\"access_token\":\"<<TOKEN>>\",\"account_id\":\"<<USER>>\"}}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "codex",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "ChatGPT-Account-Id" : "<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://chatgpt.com/backend-api/wham/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "credits" : {
+                  "balance" : "0",
+                  "unlimited" : true
+                },
+                "plan_type" : "FREE"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "ChatGPT-Account-Id" : "<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://chatgpt.com/backend-api/wham/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codex",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "noLimitsReported"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Free",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

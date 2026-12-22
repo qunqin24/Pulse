@@ -1,0 +1,344 @@
+{
+  "description" : "HTTP 用量第一次连接失败后重试成功且不推进固定时间",
+  "input" : {
+    "account" : "codex",
+    "credential" : null,
+    "files" : {
+      "/home/user/.codex/auth.json" : {
+        "text" : "{\"tokens\":{\"access_token\":\"<<TOKEN>>\",\"account_id\":\"<<USER>>\"}}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "codex",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "ChatGPT-Account-Id" : "<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://chatgpt.com/backend-api/wham/usage"
+          },
+          "response" : {
+            "error" : "unreachable"
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "ChatGPT-Account-Id" : "<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://chatgpt.com/backend-api/wham/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "additional_rate_limits" : [
+                  {
+                    "limit_name" : "GPT-5-Codex-Spark",
+                    "metered_feature" : "codex_bengalfox",
+                    "rate_limit" : {
+                      "primary_window" : {
+                        "limit_window_seconds" : 18000,
+                        "used_percent" : 5
+                      }
+                    }
+                  },
+                  {
+                    "limit_name" : "Named Only",
+                    "rate_limit" : {
+                      "primary_window" : {
+                        "limit_window_seconds" : 3600,
+                        "reset_at" : 1900003600,
+                        "used_percent" : 15
+                      }
+                    }
+                  },
+                  {
+                    "metered_feature" : "feature_only",
+                    "rate_limit" : {
+                      "secondary_window" : {
+                        "limit_window_seconds" : 7200,
+                        "used_percent" : 20
+                      }
+                    }
+                  },
+                  {
+                    "rate_limit" : {
+                      "primary_window" : {
+                        "limit_window_seconds" : 900,
+                        "used_percent" : 25
+                      }
+                    }
+                  },
+                  {
+                    "limit_name" : "Skipped",
+                    "metered_feature" : "skipped"
+                  },
+                  {
+                    "limit_name" : "Bad Slot",
+                    "metered_feature" : "bad_slot",
+                    "rate_limit" : {
+                      "primary_window" : {
+                        "limit_window_seconds" : 18000,
+                        "used_percent" : "5"
+                      },
+                      "secondary_window" : {
+                        "limit_window_seconds" : 18000,
+                        "used_percent" : 30
+                      }
+                    }
+                  }
+                ],
+                "credits" : {
+                  "balance" : "12.3456000000"
+                },
+                "plan_type" : "prolite",
+                "rate_limit" : {
+                  "primary_window" : {
+                    "limit_window_seconds" : 18000,
+                    "reset_at" : 1900000000,
+                    "used_percent" : 12.5
+                  },
+                  "secondary_window" : {
+                    "limit_window_seconds" : 604800,
+                    "reset_at" : 1900500000,
+                    "used_percent" : 40
+                  }
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "ChatGPT-Account-Id" : "<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://chatgpt.com/backend-api/wham/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "ChatGPT-Account-Id" : "<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://chatgpt.com/backend-api/wham/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "codex",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "endpoint",
+          "plan" : "Pro 5x",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "codex.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2030-03-17T17:46:40.000Z",
+              "scope" : null,
+              "usedFraction" : 0.125,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "codex.secondary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2030-03-23T12:40:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.40000000000000002,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "codex_bengalfox.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "GPT-5-Codex-Spark",
+              "usedFraction" : 0.050000000000000003,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "Named Only.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 3600
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2030-03-17T18:46:40.000Z",
+              "scope" : "Named Only",
+              "usedFraction" : 0.14999999999999999,
+              "windowSeconds" : 3600
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "feature_only.secondary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 7200
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.20000000000000001,
+              "windowSeconds" : 7200
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "extra.primary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 900
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 900
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "bad_slot.secondary_window",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : "Bad Slot",
+              "usedFraction" : 0.29999999999999999,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
