@@ -1,5 +1,7 @@
 # Claude Code
 
+**Windows port (需实测).** Check `%USERPROFILE%\.claude` for the CLI's configuration and status-line support. The macOS `security` command and Claude Desktop session route are platform-specific.
+
 Primary service: [`ClaudeCodeUsageService.swift`](../../Sources/Pulse/Providers/ClaudeCodeUsageService.swift). Desktop route: [`ClaudeDesktopSession.swift`](../../Sources/Pulse/Providers/ClaudeDesktopSession.swift). Status line: [`StatusLineHook.swift`](../../Sources/Pulse/App/StatusLineHook.swift). Identity compare: [`ClaudeAccountIdentity.swift`](../../Sources/Pulse/Providers/ClaudeAccountIdentity.swift). Extra accounts: [authentication.md](authentication.md).
 
 `keepsLocalTranscripts` is true. Extra accounts are supported. Source choice applies to the **primary** account only.

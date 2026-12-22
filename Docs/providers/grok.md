@@ -14,6 +14,8 @@ Since June 2026 a paid plan spends **one weekly pool** across every Grok product
 
 ## Primary credential
 
+**Windows port (需实测).** Check whether the Grok Build TUI uses `%USERPROFILE%\.grok\auth.json`. Added accounts use Pulse's own login store.
+
 Borrow the OIDC login the Grok Build TUI stored in `~/.grok/auth.json`. Nothing is held for the primary account.
 
 - `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` for the figures, with header `x-xai-token-auth: xai-grok-cli`.

@@ -1,5 +1,7 @@
 # Antigravity
 
+**Windows port (需实测).** Check `agy.exe` on `PATH` and `%USERPROFILE%\.gemini\bin`. Verify the version gate and suppression of interactive sign-in before enabling the CLI route. Editor discovery needs a Windows implementation.
+
 Service: [`AntigravityUsageService.swift`](../../Sources/Pulse/Providers/AntigravityUsageService.swift), with the CLI route in [`AntigravityCLIUsage.swift`](../../Sources/Pulse/Providers/AntigravityCLIUsage.swift).
 
 Two routes, chosen in Settings → *Read usage from*: **Automatic** (the default) tries the editor's **language server** while Antigravity is open, then the **`agy` CLI** when the server produced no figures; **CLI** asks only `agy`; **Desktop app** asks only the language server. The route that answered is recorded as `languageServer` or `antigravityCLI`.

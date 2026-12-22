@@ -1,5 +1,7 @@
 # Kilo Code
 
+**Windows port (需实测).** Verify whether the native CLI uses `%USERPROFILE%\.local\share\kilo` for its configuration.
+
 Profiled provider: [`Sources/Pulse/Providers/Profiled/KiloCodeUsageService.swift`](../../Sources/Pulse/Providers/Profiled/KiloCodeUsageService.swift). User setup: [../setup/kilo-code.md](../setup/kilo-code.md).
 
 - **Credential:** `apiKey(optional: true)`. The pasted key first (refused → "That key was refused"); with none, `kilo.access` from the Kilo CLI's `~/.local/share/kilo/auth.json` (refused → "The saved login has expired"). No file → "Add an API key"; a file with no token → "Sign in with this service's own app…". The CLI file is only read.
