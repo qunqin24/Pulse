@@ -1,0 +1,174 @@
+{
+  "description" : "保存的 open-design.ai 子域用作 API 地址",
+  "input" : {
+    "account" : "openDesign",
+    "credential" : null,
+    "files" : {
+      "/home/user/.amr/config.json" : {
+        "json" : {
+          "profiles" : {
+            "prod" : {
+              "apiUrl" : "https://billing.open-design.ai",
+              "controlKey" : "<<KEY>>"
+            }
+          }
+        }
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "openDesign",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://billing.open-design.ai/api/v1/workspaces"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "opendesign-workspaces.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "x-vela-workspace-id" : "ws-personal-1"
+            },
+            "method" : "GET",
+            "url" : "https://billing.open-design.ai/api/v1/workspaces/ws-personal-1/billing/funding-check"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "opendesign-funding-check-go.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://billing.open-design.ai/api/v1/workspaces"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>",
+              "x-vela-workspace-id" : "ws-personal-1"
+            },
+            "method" : "GET",
+            "url" : "https://billing.open-design.ai/api/v1/workspaces/ws-personal-1/billing/funding-check"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openDesign",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Go",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "openDesign.codingPlan.go-5h",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-11T12:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "openDesign.codingPlan.go-7d",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-15T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.55000000000000004,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "OpenDesignTests.savedLogin"
+  ]
+}

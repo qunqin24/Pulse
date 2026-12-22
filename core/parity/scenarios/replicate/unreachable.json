@@ -1,0 +1,96 @@
+{
+  "description" : "账单页连不上是网络不可达",
+  "input" : {
+    "account" : "replicate",
+    "credential" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "replicate",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/account/billing"
+          },
+          "response" : {
+            "error" : "unreachable",
+            "headers" : {
+
+            }
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "sessionid=<<COOKIE>>; csrftoken=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://replicate.com/account/billing"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "replicate",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "ReplicateTests.balance"
+  ]
+}

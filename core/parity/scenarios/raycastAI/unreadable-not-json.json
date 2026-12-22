@@ -1,0 +1,103 @@
+{
+  "description" : "不是 JSON 的回复不可读",
+  "input" : {
+    "account" : "raycastAI",
+    "credential" : "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "raycastAI",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+              "Origin" : "https://www.raycast.com",
+              "Referer" : "https://www.raycast.com/settings"
+            },
+            "method" : "GET",
+            "url" : "https://www.raycast.com/frontend_api/current_user/ai_credits"
+          },
+          "response" : {
+            "body" : {
+              "text" : "not json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__raycast_session=<<COOKIE>>; csrf_token=<<TOKEN>>",
+              "Origin" : "https://www.raycast.com",
+              "Referer" : "https://www.raycast.com/settings"
+            },
+            "method" : "GET",
+            "url" : "https://www.raycast.com/frontend_api/current_user/ai_credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "raycastAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "RaycastAITests.unreadable"
+  ]
+}
