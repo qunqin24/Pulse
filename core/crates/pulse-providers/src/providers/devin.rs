@@ -3,12 +3,12 @@ use crate::{
     profile_http,
 };
 use async_trait::async_trait;
-use chrono::{Local, NaiveDate, NaiveTime, TimeZone, Utc};
+use chrono::{NaiveDate, NaiveTime, Utc};
 use pulse_model::{
     Attempt, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageRoute,
     UsageScope, UsageSource, UsageWindow,
 };
-use pulse_platform::Files;
+use pulse_platform::{Clock, Files};
 use rusqlite::Connection;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -669,7 +669,7 @@ fn default_support_directory(ctx: &FetchContext<'_>) -> Option<PathBuf> {
     best.map(|(directory, _)| directory)
 }
 
-fn launch_stamp(name: &str) -> Option<Instant> {
+fn launch_stamp(clock: &dyn Clock, name: &str) -> Option<Instant> {
     if name.len() != 15 || !name.is_ascii() {
         return None;
     }
@@ -693,8 +693,7 @@ fn launch_stamp(name: &str) -> Option<Instant> {
     if naive.format("%Y%m%dT%H%M%S").to_string() != name {
         return None;
     }
-    let local = Local.from_local_datetime(&naive).single()?;
-    Some(local.with_timezone(&Utc))
+    clock.local_instant(naive)
 }
 
 fn last_launch(ctx: &FetchContext<'_>, support: &Path) -> Option<Instant> {
@@ -707,7 +706,7 @@ fn last_launch(ctx: &FetchContext<'_>, support: &Path) -> Option<Instant> {
         let Some(name) = entry.file_name().and_then(|name| name.to_str()) else {
             continue;
         };
-        let Some(at) = launch_stamp(name) else {
+        let Some(at) = launch_stamp(ctx.env.clock.as_ref(), name) else {
             continue;
         };
         if latest.is_none_or(|current| at > current) {
@@ -1061,13 +1060,14 @@ mod tests {
     // DevinSnapshotTests.unrecognizedLogEntriesAreNotLaunches
     #[test]
     fn launch_stamps() {
-        assert_eq!(launch_stamp("20260914T092003.log"), None);
-        assert_eq!(launch_stamp("window1"), None);
-        assert_eq!(launch_stamp("20260230T000000"), None);
-        assert_eq!(launch_stamp("20261301T000000"), None);
+        let clock = pulse_platform::replay::FixedClock::new(Instant::UNIX_EPOCH);
+        assert_eq!(launch_stamp(&clock, "20260914T092003.log"), None);
+        assert_eq!(launch_stamp(&clock, "window1"), None);
+        assert_eq!(launch_stamp(&clock, "20260230T000000"), None);
+        assert_eq!(launch_stamp(&clock, "20261301T000000"), None);
         let at = Instant::from_timestamp(1_789_000_000, 0).unwrap();
-        let name = at.with_timezone(&Local).format("%Y%m%dT%H%M%S").to_string();
-        assert_eq!(launch_stamp(&name), Some(at));
+        let name = at.format("%Y%m%dT%H%M%S").to_string();
+        assert_eq!(launch_stamp(&clock, &name), Some(at));
     }
 
     // DevinSnapshotTests.toolingRouteReadsTheLaunchStamp
@@ -1075,10 +1075,7 @@ mod tests {
     async fn tooling_route_reads_launch_stamp() {
         let before_resets = Instant::from_timestamp(1_789_000_000, 0).unwrap();
         let launch = before_resets - chrono::TimeDelta::hours(3);
-        let name = launch
-            .with_timezone(&Local)
-            .format("%Y%m%dT%H%M%S")
-            .to_string();
+        let name = launch.format("%Y%m%dT%H%M%S").to_string();
         let home = PathBuf::from("/home/user");
         let support = home
             .join("Library")

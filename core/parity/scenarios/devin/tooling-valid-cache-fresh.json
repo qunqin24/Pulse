@@ -1,0 +1,124 @@
+{
+  "description" : "一分钟前启动的有效缓存为实时读数",
+  "input" : {
+    "account" : "devin",
+    "credential" : null,
+    "files" : {
+      "/home/user/Library/Application Support/Devin/logs/20260910T115900/main.log" : {
+        "text" : "x"
+      },
+      "/home/user/Library/Application Support/Devin/User/globalStorage/state.vscdb" : {
+        "fixture" : "devin-state.vscdb"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-10T12:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "devin",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "devin",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "appCache",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-10T11:59:00.000Z",
+          "origin" : "appCache",
+          "plan" : "Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "user-current",
+            "organization" : null,
+            "route" : "appCache"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "devin-daily",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "daily"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-14T08:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.020000000000000018,
+              "windowSeconds" : 86400
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "devin-weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-20T08:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.010000000000000009,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "DevinSnapshotTests.freshSnapshotIsLive"
+  ]
+}
