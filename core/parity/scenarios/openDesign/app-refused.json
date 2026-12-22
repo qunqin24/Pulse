@@ -1,52 +1,107 @@
 {
-  "provider": "openDesign",
-  "description": "桌面登录被拒是本地登录过期",
-  "swiftTests": [
-    "OpenDesignTests.credentials"
-  ],
-  "input": {
-    "account": "openDesign",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.amr/config.json": {
-        "json": {
-          "profiles": {
-            "prod": {
-              "controlKey": "<<KEY>>"
+  "description" : "桌面登录被拒是本地登录过期",
+  "input" : {
+    "account" : "openDesign",
+    "credential" : null,
+    "files" : {
+      "/home/user/.amr/config.json" : {
+        "json" : {
+          "profiles" : {
+            "prod" : {
+              "controlKey" : "<<KEY>>"
             }
           }
         }
       }
-    }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "openDesign",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://amr-api.open-design.ai/api/v1/workspaces",
-            "headers": {
-              "Accept": "application/json",
-              "Authorization": "Bearer <<KEY>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces"
           },
-          "response": {
-            "headers": {},
-            "status": 403,
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 403
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openDesign",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "localLoginExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "OpenDesignTests.credentials"
   ]
 }

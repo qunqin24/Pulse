@@ -1,54 +1,111 @@
 {
-  "provider": "openDesign",
-  "description": "没有个人工作区时没有套餐",
-  "swiftTests": [
-    "OpenDesignTests.workspace"
-  ],
-  "input": {
-    "account": "openDesign",
-    "credential": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>; _ga=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有个人工作区时没有套餐",
+  "input" : {
+    "account" : "openDesign",
+    "credential" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>; _ga=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "openDesign",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://amr-api.open-design.ai/api/v1/workspaces",
-            "headers": {
-              "Cookie": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
-              "Accept": "application/json",
-              "Origin": "https://open-design.ai",
-              "Referer": "https://open-design.ai/cloud/dashboard"
-            }
-          },
-          "response": {
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard"
             },
-            "status": 200,
-            "body": {
-              "json": {
-                "items": [
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "items" : [
                   {
-                    "workspaceId": "t",
-                    "workspaceType": "team",
-                    "isDefault": true
+                    "isDefault" : true,
+                    "workspaceId" : "t",
+                    "workspaceType" : "team"
                   }
                 ]
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openDesign",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noPlan"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "OpenDesignTests.workspace"
   ]
 }

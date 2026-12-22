@@ -52,9 +52,7 @@ fn unavailable(account: AccountKey, reason: Unavailability) -> ProviderUsage {
 
 fn matches_cookie(name: &str, pattern: &str) -> bool {
     match pattern.strip_suffix('*') {
-        Some(prefix) => {
-            !prefix.is_empty() && name.starts_with(prefix) && name.len() > prefix.len()
-        }
+        Some(prefix) => !prefix.is_empty() && name.starts_with(prefix) && name.len() > prefix.len(),
         None => name == pattern,
     }
 }
@@ -119,11 +117,7 @@ fn saved_login(files: &dyn pulse_platform::Files, home: &std::path::Path) -> Opt
             return None;
         }
     }
-    let key = stored
-        .get("controlKey")?
-        .as_str()?
-        .trim()
-        .to_owned();
+    let key = stored.get("controlKey")?.as_str()?.trim().to_owned();
     if key.is_empty() {
         return None;
     }
@@ -186,9 +180,7 @@ impl Access {
         let mut request = match &self.kind {
             CredentialKind::Session(cookies) => {
                 let mut request = Request::get(url);
-                request
-                    .headers
-                    .insert("Cookie".into(), cookies.clone());
+                request.headers.insert("Cookie".into(), cookies.clone());
                 request
                     .headers
                     .insert("Accept".into(), "application/json".into());
@@ -216,8 +208,7 @@ impl Access {
 fn path_segment(raw: &str) -> String {
     let mut out = String::new();
     for byte in raw.bytes() {
-        let keep = byte.is_ascii_alphanumeric()
-            || b"-._~!$&'()*+,;=:@".contains(&byte);
+        let keep = byte.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@".contains(&byte);
         if keep {
             out.push(byte as char);
         } else {
@@ -288,7 +279,7 @@ fn profile_date(text: Option<&str>) -> Option<Instant> {
         .map(|date| date.with_timezone(&chrono::Utc))
 }
 
-fn object_array<'a>(value: Option<&'a Value>) -> Vec<&'a Map<String, Value>> {
+fn object_array(value: Option<&Value>) -> Vec<&Map<String, Value>> {
     let Some(array) = value.and_then(Value::as_array) else {
         return vec![];
     };
@@ -707,7 +698,8 @@ mod tests {
         );
         let no_default = br#"{"items":[{"workspaceId":"t","workspaceType":"team"},{"workspaceId":"p","workspaceType":"personal"}]}"#;
         assert_eq!(personal_workspace(no_default).as_deref(), Some("p"));
-        let team_only = br#"{"items":[{"workspaceId":"t","workspaceType":"team","isDefault":true}]}"#;
+        let team_only =
+            br#"{"items":[{"workspaceId":"t","workspaceType":"team","isDefault":true}]}"#;
         assert_eq!(personal_workspace(team_only), None);
         assert_eq!(personal_workspace(b"{}"), None);
     }
@@ -764,8 +756,14 @@ mod tests {
     #[test]
     fn saved_login_parsing() {
         let root = tempdir();
-        let files = test_files(&root, r#"{"profiles":{"prod":{"controlKey":" ck_live ","apiUrl":"https://amr-api.open-design.ai","runtimeKey":"rk"},"test":{"controlKey":"ck_test"}}}"#);
-        let login = saved_login(&files, &root).unwrap_or(Login { control_key: String::new(), api: String::new() });
+        let files = test_files(
+            &root,
+            r#"{"profiles":{"prod":{"controlKey":" ck_live ","apiUrl":"https://amr-api.open-design.ai","runtimeKey":"rk"},"test":{"controlKey":"ck_test"}}}"#,
+        );
+        let login = saved_login(&files, &root).unwrap_or(Login {
+            control_key: String::new(),
+            api: String::new(),
+        });
         assert_eq!(login.control_key, "ck_live");
         assert_eq!(login.api, "https://amr-api.open-design.ai");
     }
@@ -795,7 +793,7 @@ mod tests {
                 &root,
                 &format!(r#"{{"profiles":{{"prod":{{"controlKey":"ck","apiUrl":"{address}"}}}}}}"#),
             );
-            assert_eq!(saved_login(&files, &root).is_none(), true, "{address}");
+            assert!(saved_login(&files, &root).is_none(), "{address}");
         }
     }
 
@@ -819,10 +817,7 @@ mod tests {
         std::path::PathBuf::from("/home/user")
     }
 
-    fn test_files(
-        home: &std::path::Path,
-        text: &str,
-    ) -> pulse_platform::replay::MemoryFiles {
+    fn test_files(home: &std::path::Path, text: &str) -> pulse_platform::replay::MemoryFiles {
         let mut files = pulse_platform::replay::MemoryFiles::default();
         files.0.insert(
             home.join(".amr/config.json"),

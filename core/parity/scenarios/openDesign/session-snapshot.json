@@ -1,88 +1,207 @@
 {
-  "provider": "openDesign",
-  "description": "Coding Plan 被拒绝时改用 billing snapshot",
-  "swiftTests": [
-    "OpenDesignTests.snapshot"
-  ],
-  "input": {
-    "account": "openDesign",
-    "credential": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>; _ga=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "Coding Plan 被拒绝时改用 billing snapshot",
+  "input" : {
+    "account" : "openDesign",
+    "credential" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>; _ga=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "openDesign",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://amr-api.open-design.ai/api/v1/workspaces",
-            "headers": {
-              "Cookie": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
-              "Accept": "application/json",
-              "Origin": "https://open-design.ai",
-              "Referer": "https://open-design.ai/cloud/dashboard"
-            }
-          },
-          "response": {
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard"
             },
-            "status": 200,
-            "body": {
-              "fixture": "opendesign-workspaces.json"
-            }
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "opendesign-workspaces.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/coding-plan-usage",
-            "headers": {
-              "Cookie": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
-              "Accept": "application/json",
-              "Origin": "https://open-design.ai",
-              "Referer": "https://open-design.ai/cloud/dashboard",
-              "x-vela-workspace-id": "ws-personal-1"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard",
+              "x-vela-workspace-id" : "ws-personal-1"
+            },
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/coding-plan-usage"
           },
-          "response": {
-            "headers": {},
-            "status": 403,
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 403
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/snapshot",
-            "headers": {
-              "Cookie": "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
-              "Accept": "application/json",
-              "Origin": "https://open-design.ai",
-              "Referer": "https://open-design.ai/cloud/dashboard",
-              "x-vela-workspace-id": "ws-personal-1"
-            }
-          },
-          "response": {
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard",
+              "x-vela-workspace-id" : "ws-personal-1"
             },
-            "status": 200,
-            "body": {
-              "fixture": "opendesign-billing-snapshot.json"
-            }
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/snapshot"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "opendesign-billing-snapshot.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard"
+            },
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard",
+              "x-vela-workspace-id" : "ws-personal-1"
+            },
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/coding-plan-usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-better-auth.session_token=<<COOKIE>>; __Secure-better-auth.session_data=<<TOKEN>>",
+              "Origin" : "https://open-design.ai",
+              "Referer" : "https://open-design.ai/cloud/dashboard",
+              "x-vela-workspace-id" : "ws-personal-1"
+            },
+            "method" : "GET",
+            "url" : "https://amr-api.open-design.ai/api/v1/workspaces/ws-personal-1/billing/snapshot"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "openDesign",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Plus",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "openDesign.fiveHour",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-11T12:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "openDesign.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-15T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.55000000000000004,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "OpenDesignTests.snapshot"
   ]
 }
