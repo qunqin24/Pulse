@@ -1,0 +1,132 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "cline:manifest-session:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "manifest-session",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "cline:root-session:id-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "manifest-model",
+        "project" : "/work/c",
+        "provider" : null,
+        "sessionID" : "root-session",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 4,
+          "cacheWrite" : 3,
+          "input" : 13,
+          "output" : 5
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : "Title Here",
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "cline:root-session:line1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m2",
+        "project" : "/work/c",
+        "provider" : null,
+        "sessionID" : "root-session",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1,
+          "output" : 1
+        },
+        "timestamp" : "1970-01-01T00:00:00.000Z",
+        "title" : "Title Here",
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "cline:s5:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "stem-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s5",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 2,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "cline:s6:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "manifest-only",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s6",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cline",
+    "files" : {
+      ".cline/data/sessions/s3/s3.json" : {
+        "text" : "{\"sessionId\":\"manifest-session\",\"model\":\"gpt-5\"}"
+      },
+      ".cline/data/sessions/s3/s3.messages.json" : {
+        "text" : "{\"agent\":\"cline\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":1789462800000,\"modelInfo\":{\"id\":\"gpt-5\"},\"metrics\":{\"inputTokens\":5,\"outputTokens\":1,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}}]}"
+      },
+      ".cline/data/sessions/s4/s4.json" : {
+        "text" : "{\"sessionId\":\"ignored-manifest\",\"model\":\" manifest-model \",\"metadata\":{\"title\":\"  Title Here  \"},\"workspace_root\":\"  \",\"cwd\":\" /work/c  \"}"
+      },
+      ".cline/data/sessions/s4/s4.messages.json" : {
+        "text" : "{\"sessionId\":\" root-session \",\"agent\":\"cline\",\"messages\":[{\"id\":\"  id-1  \",\"role\":\" assistant \",\"ts\":\"1789462800000\",\"modelInfo\":{\"id\":\"   \"},\"metrics\":{\"inputTokens\":\"20\",\"outputTokens\":\"5\",\"cacheReadTokens\":\"4\",\"cacheWriteTokens\":\"3\"}},{\"role\":\"assistant\",\"ts\":0,\"modelInfo\":{\"id\":\"m2\"},\"metrics\":{\"inputTokens\":1,\"outputTokens\":1,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}},{\"id\":\"\",\"role\":\"assistant\",\"modelInfo\":{\"id\":\"no-ts\"},\"metrics\":{\"inputTokens\":1,\"outputTokens\":1}},{\"id\":\"badts\",\"role\":\"assistant\",\"ts\":\"not a timestamp\",\"modelInfo\":{\"id\":\"bad-ts\"},\"metrics\":{\"inputTokens\":1,\"outputTokens\":1}},{\"id\":\"zero\",\"role\":\"assistant\",\"ts\":1789462800000,\"modelInfo\":{\"id\":\"zero-m\"},\"metrics\":{\"inputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}},{\"id\":\"user\",\"role\":\"user\",\"ts\":1789462800000,\"metrics\":{\"inputTokens\":2,\"outputTokens\":1}}]}"
+      },
+      ".cline/data/sessions/s5/s5.messages.json" : {
+        "text" : "{\"agent\":\"cline\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":\"2026-09-15T09:00:00Z\",\"modelInfo\":{\"id\":\"stem-model\"},\"metrics\":{\"inputTokens\":2,\"outputTokens\":1,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}}]}"
+      },
+      ".cline/data/sessions/s6/s6.json" : {
+        "text" : "{\"sessionId\":\"\",\"model\":\"manifest-only\"}"
+      },
+      ".cline/data/sessions/s6/s6.messages.json" : {
+        "text" : "{\"agent\":\"cline\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":\"2026-09-15T09:00:00Z\",\"metrics\":{\"inputTokens\":3,\"outputTokens\":2,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}}]}"
+      },
+      ".cline/data/sessions/s7/s7.messages.json" : {
+        "text" : "{\"sessionId\":\"s7\"}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".cline/data/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "ClineCLIReaderTests.sessionFallbacks"
+  ]
+}

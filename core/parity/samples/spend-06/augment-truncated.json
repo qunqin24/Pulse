@@ -1,0 +1,53 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "augment:valid:req-valid",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "valid",
+        "sessionName" : "valid",
+        "tally" : {
+          "input" : 12,
+          "output" : 3
+        },
+        "timestamp" : "2024-01-02T04:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "augment",
+    "files" : {
+      ".augment/sessions/array.json" : {
+        "text" : "[]"
+      },
+      ".augment/sessions/bad-nodes.json" : {
+        "text" : "{\"sessionId\":\"b\",\"chatHistory\":[{\"finishedAt\":\"2024-01-02T03:04:05Z\",\"completed\":true,\"exchange\":{\"response_nodes\":[{\"token_usage\":{\"input_tokens\":1}},\"oops\"]}}]}"
+      },
+      ".augment/sessions/empty.json" : {
+        "text" : ""
+      },
+      ".augment/sessions/truncated.json" : {
+        "text" : "{\"sessionId\":\"t\",\"chatHistory\":["
+      },
+      ".augment/sessions/valid.json" : {
+        "text" : "{\"sessionId\":\"valid\",\"chatHistory\":[{\"finishedAt\":\"2024-01-02T04:00:00Z\",\"completed\":true,\"exchange\":{\"model_id\":\"gpt\",\"request_id\":\"req-valid\",\"response_nodes\":[{\"token_usage\":{\"input_tokens\":12,\"output_tokens\":3}}]}}]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".augment/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.augment"
+  ]
+}

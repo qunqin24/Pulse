@@ -1,0 +1,44 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "junie:session-240102-030405:1704164645.0:claude:10:0:0:2:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "session-240102-030405",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "junie",
+    "files" : {
+      ".junie/sessions/no-stamp/events.jsonl" : {
+        "text" : "{\"timestampMs\":0,\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"modelUsage\":[{\"model\":\"claude\",\"inputTokens\":10,\"outputTokens\":2}]}}}\n"
+      },
+      ".junie/sessions/session-240102-030405/events.jsonl" : {
+        "text" : "{\"timestampMs\":0,\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"modelUsage\":[{\"model\":\"claude\",\"inputTokens\":10,\"outputTokens\":2}]}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".junie/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.junieZeroTimeFallback"
+  ]
+}

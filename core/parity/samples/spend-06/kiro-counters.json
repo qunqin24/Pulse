@@ -1,0 +1,48 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "s1:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "priced",
+        "project" : "/work/project",
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2026-09-14T08:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "kiro",
+    "files" : {
+      ".kiro/sessions/cli/s1.json" : {
+        "text" : "{\"session_id\":\"s1\",\"cwd\":\"/work/project\",\"session_state\":{\"rts_model_state\":{\"model_info\":{\"model_id\":\"priced\"}},\"conversation_metadata\":{\"user_turn_metadatas\":[{\"input_token_count\":100,\"output_token_count\":10,\"end_timestamp\":1789372800,\"message_ids\":[\"p1\"]},{\"input_token_count\":0,\"output_token_count\":0,\"end_timestamp\":1789372900,\"message_ids\":[\"p2\"]}]}}}"
+      },
+      ".kiro/sessions/cli/s1.jsonl" : {
+        "text" : "{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p1\",\"meta\":{\"timestamp\":1789372800}}}\n"
+      },
+      ".kiro/sessions/ws/sess_abc/session.json" : {
+        "text" : "{\"id\": \"s1\", \"modelId\": \"priced\", \"workspacePaths\": [\"/work/project\"]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".kiro/sessions/cli"
+    ]
+  },
+  "swiftTests" : [
+    "DatabaseLogReadersTests.kiroOnlyRealCounters",
+    "DatabaseLogReadersTests.productionChain"
+  ]
+}

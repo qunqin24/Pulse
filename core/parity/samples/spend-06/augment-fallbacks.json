@@ -1,0 +1,65 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "augment:s1:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "fallback-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : "s1",
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "augment:s1:seq-7",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-x",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : "s1",
+        "tally" : {
+          "cacheWrite" : 3,
+          "input" : 7,
+          "output" : 2
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "augment",
+    "files" : {
+      ".augment/sessions/s1.json" : {
+        "text" : "{\"sessionId\":\"   \",\"agentState\":{\"modelId\":\"fallback-model\"},\"chatHistory\":[{\"finishedAt\":\"2024-01-02T03:04:05Z\",\"completed\":true,\"sequenceId\":1,\"exchange\":{\"response_nodes\":[{\"token_usage\":{\"input_tokens\":5,\"output_tokens\":1}},{\"token_usage\":{\"input_tokens\":0,\"output_tokens\":0}}]}},{\"finishedAt\":1704164645,\"completed\":true,\"sequenceId\":\"seq-7\",\"exchange\":{\"model_id\":\"  claude-x  \",\"request_id\":\"   \",\"response_nodes\":[{\"token_usage\":{\"input_tokens\":\"7\",\"output_tokens\":\"2\",\"cache_read_input_tokens\":-1,\"cache_creation_input_tokens\":3}}]}},{\"completed\":true,\"sequenceId\":\"missing-time\",\"exchange\":{}},{\"finishedAt\":0,\"completed\":true,\"sequenceId\":\"zero-time\",\"exchange\":{\"response_nodes\":[{\"token_usage\":{\"input_tokens\":1}}]}},{\"finishedAt\":\"2024-01-02T03:04:05Z\",\"completed\":\"true\",\"sequenceId\":\"not-bool\",\"exchange\":{\"response_nodes\":[{\"token_usage\":{\"input_tokens\":1}}]}},{\"finishedAt\":\"2024-01-02T03:04:05Z\",\"completed\":true,\"sequenceId\":\"bad-nodes\",\"exchange\":{\"response_nodes\":[{\"token_usage\":{\"input_tokens\":1}},\"bad\"]}}]}"
+      },
+      ".augment/sessions/s2.json" : {
+        "text" : "{\"sessionId\":\"s2\",\"chatHistory\":{\"not\":\"array\"}}"
+      },
+      ".augment/sessions/s3.json" : {
+        "text" : "{\"sessionId\":\"s3\",\"chatHistory\":[{\"completed\":true,\"finishedAt\":\"2024-01-02T03:04:05Z\"}]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".augment/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.augment"
+  ]
+}

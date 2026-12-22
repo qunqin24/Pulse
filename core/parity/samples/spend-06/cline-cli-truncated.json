@@ -1,0 +1,54 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "cline:good:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "good",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 4,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cline",
+    "files" : {
+      ".cline/data/sessions/bad/bad.messages.json" : {
+        "text" : "{\"messages\":["
+      },
+      ".cline/data/sessions/good/good.json" : {
+        "text" : "{\"sessionId\":"
+      },
+      ".cline/data/sessions/good/good.messages.json" : {
+        "text" : "{\"agent\":\"cline\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":\"2026-09-15T09:00:00Z\",\"modelInfo\":{\"id\":\"gpt-5\"},\"metrics\":{\"inputTokens\":4,\"outputTokens\":2,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}}]}"
+      },
+      ".cline/data/sessions/missingmanifest/missing.json" : {
+        "text" : "{\"model\":"
+      },
+      ".cline/data/sessions/missingmanifest/missing.messages.json" : {
+        "text" : "{\"sessionId\":\"ms\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":\"2026-09-15T09:00:00Z\",\"metrics\":{\"inputTokens\":1,\"outputTokens\":1,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}}]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".cline/data/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "ClineCLIReaderTests.readsAssistantMetrics",
+    "ClineCLIReaderTests.sessionFallbacks"
+  ]
+}

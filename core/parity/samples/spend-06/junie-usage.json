@@ -1,0 +1,59 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "junie:session-240102-030405:1700000008.0:claude:100:0:10:30:0:0",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "session-240102-030405",
+        "sessionName" : "junie",
+        "tally" : {
+          "cacheRead" : 10,
+          "input" : 100,
+          "output" : 30
+        },
+        "timestamp" : "2023-11-14T22:13:28.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "junie:session-240102-030405:1700000010.0:gpt:7:0:0:3:0:1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "session-240102-030405",
+        "sessionName" : "junie",
+        "tally" : {
+          "input" : 7,
+          "output" : 3
+        },
+        "timestamp" : "2023-11-14T22:13:30.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "junie",
+    "files" : {
+      ".junie/sessions/session-240102-030405/events.jsonl" : {
+        "text" : "{\"timestampMs\":1700000000000,\"kind\":\"UserPromptEvent\",\"event\":{\"agentEvent\":{\"kind\":\"UserPromptEvent\"}}}\n{\"timestampMs\":1700000010000,\"kind\":\"AgentEvent\",\"event\":{\"agentEvent\":{\"kind\":\"LlmResponseMetadataEvent\",\"agent\":{\"name\":\"junie\"},\"modelUsage\":[{\"model\":\"claude\",\"time\":2000,\"inputTokens\":100,\"outputTokens\":30,\"cacheInputTokens\":10,\"reasoningTokens\":5,\"cost\":0.25},{\"model\":\"gpt\",\"input\":7,\"output\":3}]}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".junie/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.junie"
+  ]
+}

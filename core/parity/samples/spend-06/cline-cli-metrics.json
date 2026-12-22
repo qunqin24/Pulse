@@ -1,0 +1,46 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "cline:sess-1:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 50,
+          "output" : 40
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : "Fix the ring",
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cline",
+    "files" : {
+      ".cline/data/sessions/sess-1/sess-1.json" : {
+        "text" : "{\"sessionId\":\"sess-1\",\"provider\":\"openai\",\"model\":\"gpt-5\",\"cwd\":\"/work\",\"workspace_root\":\"/work/pulse\",\"metadata\":{\"title\":\"Fix the ring\"}}"
+      },
+      ".cline/data/sessions/sess-1/sess-1.messages.json" : {
+        "text" : "{\"sessionId\":\"sess-1\",\"agent\":\"cline\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":1789462800000,\"content\":[{\"type\":\"text\",\"text\":\"done\"}],\"modelInfo\":{\"id\":\"gpt-5\",\"provider\":\"openai\"},\"metrics\":{\"inputTokens\":100,\"outputTokens\":40,\"cacheReadTokens\":30,\"cacheWriteTokens\":20,\"cost\":0}},{\"id\":\"u1\",\"role\":\"user\",\"ts\":1789462800000,\"content\":[{\"type\":\"text\",\"text\":\"go\"}]},{\"id\":\"m2\",\"role\":\"assistant\",\"metrics\":{\"inputTokens\":9,\"outputTokens\":9,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}},{\"id\":\"m3\",\"role\":\"assistant\",\"ts\":1789462800000}]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".cline/data/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "ClineCLIReaderTests.readsAssistantMetrics"
+  ]
+}

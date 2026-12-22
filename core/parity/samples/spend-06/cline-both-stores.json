@@ -1,0 +1,68 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "vscode-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-a",
+        "sessionName" : "vscode-slug",
+        "tally" : {
+          "cacheRead" : 1,
+          "cacheWrite" : 1,
+          "input" : 9,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "cline:sess-cli:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "cli-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-cli",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cline",
+    "files" : {
+      ".cline/data/sessions/sess-cli/sess-cli.messages.json" : {
+        "text" : "{\"sessionId\":\"sess-cli\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":\"2026-09-15T09:00:00Z\",\"modelInfo\":{\"id\":\"cli-model\"},\"metrics\":{\"inputTokens\":5,\"outputTokens\":2,\"cacheReadTokens\":0,\"cacheWriteTokens\":0}}]}"
+      },
+      "tasks/task-a/api_conversation_history.json" : {
+        "text" : "<environment_details>\n<model>fallback</model>\n<slug>vscode-slug</slug>\n</environment_details>"
+      },
+      "tasks/task-a/ui_messages.json" : {
+        "text" : "[{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":9,\\\"tokensOut\\\":2,\\\"cacheReads\\\":1,\\\"cacheWrites\\\":1,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"modelId\":\"vscode-model\"}}]"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".cline/data/sessions",
+      "tasks"
+    ]
+  },
+  "swiftTests" : [
+    "VSCodeTaskLogReaderTests.siblingsShareTheFormat",
+    "ClineCLIReaderTests.readsAssistantMetrics"
+  ]
+}

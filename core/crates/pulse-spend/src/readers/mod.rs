@@ -15,6 +15,7 @@ readers! {
     // VS Code task logs precede the Cline CLI when both supply `cline`.
     amp_session_reader,
     antigravity_cli_reader,
+    augment_usage_reader,
     captured_antigravity_reader,
     captured_cursor,
     captured_hindsight,
@@ -34,9 +35,14 @@ readers! {
     gjc_usage_reader,
     goose_reader,
     jcode_usage_reader,
+    junie_usage_reader,
+    kiro_reader,
     mux_usage_reader,
     open_code_review_reader,
     openclaw_session_reader,
     pi_family_session_reader,
     reasonix_usage_reader,
+    vscode_task_log_reader,
+    zed_reader,
+    cline_cli_reader,
 }

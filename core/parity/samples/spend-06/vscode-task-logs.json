@@ -1,0 +1,65 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-a",
+        "sessionName" : "roo",
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 20,
+          "input" : 100,
+          "output" : 40
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "task-a",
+        "sessionName" : "roo",
+        "tally" : {
+          "cacheRead" : 7,
+          "cacheWrite" : 8,
+          "input" : 5,
+          "output" : 6
+        },
+        "timestamp" : "2026-09-15T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "roocode",
+    "files" : {
+      "tasks/task-a/api_conversation_history.json" : {
+        "text" : "[{\"role\":\"user\",\"content\":\"do the thing <environment_details>\\n<model>claude-sonnet</model>\\n<slug>roo</slug>\\n<name>Roo Code</name>\\n</environment_details>\"}]"
+      },
+      "tasks/task-a/ui_messages.json" : {
+        "text" : "[{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":100,\\\"tokensOut\\\":40,\\\"cacheReads\\\":30,\\\"cacheWrites\\\":20,\\\"apiProtocol\\\":\\\"anthropic\\\"}\",\"modelInfo\":{\"providerId\":\"anthropic\",\"modelId\":\"claude-sonnet\"}},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":1789466400000,\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":5,\\\"tokensOut\\\":6,\\\"cacheReads\\\":7,\\\"cacheWrites\\\":8,\\\"apiProtocol\\\":\\\"anthropic\\\"}\"},{\"type\":\"say\",\"say\":\"text\",\"ts\":\"2026-09-15T10:00:00Z\",\"text\":\"hello\"},{\"type\":\"ask\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":1,\\\"tokensOut\\\":1,\\\"cacheReads\\\":1,\\\"cacheWrites\\\":1,\\\"apiProtocol\\\":\\\"anthropic\\\"}\"},{\"type\":\"say\",\"say\":\"api_req_started\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":9,\\\"tokensOut\\\":9,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\"},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"not json\"},{\"type\":\"say\",\"say\":\"api_req_started\",\"ts\":\"2026-09-15T09:00:00Z\",\"text\":\"{\\\"cost\\\":0,\\\"tokensIn\\\":0,\\\"tokensOut\\\":0,\\\"cacheReads\\\":0,\\\"cacheWrites\\\":0,\\\"apiProtocol\\\":\\\"anthropic\\\"}\"}]"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "tasks"
+    ]
+  },
+  "swiftTests" : [
+    "VSCodeTaskLogReaderTests.readsRequests"
+  ]
+}
