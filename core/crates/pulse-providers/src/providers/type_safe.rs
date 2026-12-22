@@ -138,7 +138,11 @@ fn trim_whitespaces(text: &str) -> &str {
 
 fn cookie_header(pasted: &str) -> String {
     let trimmed = pasted.trim();
-    if !(trimmed.len() >= 7 && trimmed.as_bytes()[..7].eq_ignore_ascii_case(b"cookie:")) {
+    if !trimmed
+        .as_bytes()
+        .get(..7)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"cookie:"))
+    {
         return trimmed.to_owned();
     }
     trim_whitespaces(&trimmed[7..]).to_owned()

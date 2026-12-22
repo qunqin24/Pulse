@@ -93,7 +93,11 @@ fn cookie_header(saved: &str) -> Option<String> {
     if !header.chars().all(|c| (32..=126).contains(&(c as u32))) {
         return None;
     }
-    if header.len() >= 7 && header.as_bytes()[..7].eq_ignore_ascii_case(b"cookie:") {
+    if header
+        .as_bytes()
+        .get(..7)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"cookie:"))
+    {
         header = header[7..].trim_matches(' ');
     }
     keep_cookies(header, COOKIES)
