@@ -1,0 +1,34 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "amp",
+    "files" : {
+      ".local/share/amp/threads/T-array.json" : {
+        "text" : "[]"
+      },
+      ".local/share/amp/threads/T-empty.json" : {
+        "text" : ""
+      },
+      ".local/share/amp/threads/T-truncated.json" : {
+        "text" : "{\"id\":\"t-trunc\",\"created\":1700000000000,\"messages\":["
+      },
+      ".local/share/amp/threads/T-zero.json" : {
+        "text" : "{\"id\":\"t-zero\",\"created\":1700000000000,\"messages\":[{\"role\":\"assistant\",\"messageId\":1,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":0}}],\"usageLedger\":{\"events\":[]}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".local/share/amp/threads"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

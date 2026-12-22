@@ -83,9 +83,7 @@ fn thread(fs: &dyn Files, path: &Path) -> Thread {
         .and_then(text)
         .map(str::to_owned)
         .unwrap_or_else(|| fallback.to_owned());
-    let created = root
-        .get("created")
-        .and_then(|value| timestamp(value, true));
+    let created = root.get("created").and_then(|value| timestamp(value, true));
 
     let (message_calls, dropped_messages) = messages(&root);
     let (events, dropped_events) = ledger_events(&root);
@@ -99,9 +97,7 @@ fn thread(fs: &dyn Files, path: &Path) -> Thread {
             if let Some(index) = events
                 .iter()
                 .enumerate()
-                .position(|(index, event)| {
-                    !consumed[index] && event.to_message_id == Some(id)
-                })
+                .position(|(index, event)| !consumed[index] && event.to_message_id == Some(id))
             {
                 consumed[index] = true;
                 matched = true;
@@ -245,4 +241,26 @@ fn ledger_events(root: &Map<String, Value>) -> (Vec<Event>, bool) {
         });
     }
     (events, dropped)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Environment;
+    use pulse_engine::Instant;
+    use pulse_platform::replay::offline;
+
+    // SessionLogReadersTests.inputsNameDocumentedRoots,
+    // SpendAgentCatalogTests.missingRootYieldsNothing
+    #[test]
+    fn documented_root_and_missing_root() {
+        let env = offline("/Users/test".into(), Instant::UNIX_EPOCH);
+        assert_eq!(
+            crate::inputs(&env, "amp", &Environment::new()).first(),
+            Some(&PathBuf::from("/Users/test/.local/share/amp/threads"))
+        );
+        let missing = PathBuf::from("/tmp/pulse-catalog-missing");
+        let read = (READER.read)(&env, "amp", &[missing]);
+        assert!(read.records.is_empty() && read.notes.is_empty());
+    }
 }
