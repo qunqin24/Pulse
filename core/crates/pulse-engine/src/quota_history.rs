@@ -216,8 +216,8 @@ impl QuotaHistory {
     /// Loads a history file from bytes. A malformed file starts empty, as the
     /// Swift initializer does.
     pub fn from_json(bytes: &[u8]) -> Self {
-        let accounts = serde_json::from_slice::<BTreeMap<String, StoredAccount>>(bytes)
-            .unwrap_or_default();
+        let accounts =
+            serde_json::from_slice::<BTreeMap<String, StoredAccount>>(bytes).unwrap_or_default();
         Self {
             accounts,
             storage_key: None,
@@ -228,8 +228,7 @@ impl QuotaHistory {
     pub fn load(storage: &dyn Storage, key: &str) -> Self {
         let mut history = Self::new();
         if let Some(bytes) = storage.load(key) {
-            if let Ok(accounts) =
-                serde_json::from_slice::<BTreeMap<String, StoredAccount>>(&bytes)
+            if let Ok(accounts) = serde_json::from_slice::<BTreeMap<String, StoredAccount>>(&bytes)
             {
                 history.accounts = accounts;
             }
@@ -300,10 +299,7 @@ impl QuotaHistory {
             let stored_scope_value = Some(stored_scope.clone());
             if let Some(existing) = &entry.scope {
                 let existing_scope: UsageScope = existing.clone().into();
-                if !UsageScope::matches(
-                    Some(&existing_scope),
-                    Some(scope),
-                ) {
+                if !UsageScope::matches(Some(&existing_scope), Some(scope)) {
                     entry = StoredAccount {
                         scope: Some(stored_scope),
                         windows: BTreeMap::new(),
@@ -389,9 +385,11 @@ impl QuotaHistory {
                 next_cycle,
             );
             if samples.len() >= 2 {
-                let penult = samples[samples.len() - 2].clone();
-                let last = samples[samples.len() - 1].clone();
-                if penult.cycle == candidate.cycle
+                let mut rev = samples.iter().rev();
+                let last = rev.next().cloned();
+                let penult = rev.next().cloned();
+                if let (Some(last), Some(penult)) = (last, penult)
+                    && penult.cycle == candidate.cycle
                     && last.cycle == candidate.cycle
                     && (penult.used_fraction - last.used_fraction).abs() < 0.0001
                     && (last.used_fraction - candidate.used_fraction).abs() < 0.0001
@@ -458,8 +456,7 @@ impl QuotaHistory {
             .unwrap_or_default()
             .into_iter()
             .filter(|p| {
-                p.estimate == window.estimate
-                    && p.balance_denominator == window.balance_denominator
+                p.estimate == window.estimate && p.balance_denominator == window.balance_denominator
             })
             .collect();
         let Some(latest) = stored.last().cloned() else {
@@ -513,9 +510,7 @@ impl QuotaHistory {
                 return true;
             }
         }
-        if let (Some(previous_id), Some(current_id)) =
-            (&previous.cycle_id, &window.cycle_id)
-        {
+        if let (Some(previous_id), Some(current_id)) = (&previous.cycle_id, &window.cycle_id) {
             if previous_id != current_id {
                 return true;
             }
@@ -562,9 +557,7 @@ impl QuotaHistory {
                 if current.cycle != first.cycle || reference_seconds(current.at) >= end_time {
                     break;
                 }
-                if let (Some(low_point), Some(high_point)) =
-                    (points.get(low), points.get(high))
-                {
+                if let (Some(low_point), Some(high_point)) = (points.get(low), points.get(high)) {
                     if current.used_fraction < low_point.used_fraction {
                         low = end;
                     }
@@ -619,10 +612,8 @@ impl QuotaHistory {
                     changed = true;
                 }
             }
-            if changed || stored.windows.is_empty() {
-                if stored.windows.is_empty() {
-                    self.accounts.remove(&id);
-                }
+            if (changed || stored.windows.is_empty()) && stored.windows.is_empty() {
+                self.accounts.remove(&id);
             }
         }
     }
@@ -751,7 +742,11 @@ mod tests {
         let first_reset = base() + TimeDelta::seconds(3_600);
         let second_reset = base() + TimeDelta::seconds(21_600);
         history.observe(
-            &live(account.clone(), vec![window(0.40, Some(first_reset))], base()),
+            &live(
+                account.clone(),
+                vec![window(0.40, Some(first_reset))],
+                base(),
+            ),
             &account,
             base(),
         );
@@ -803,7 +798,11 @@ mod tests {
         );
         assert_eq!(active.segments.len(), 1);
         assert_eq!(
-            active.points().iter().map(|p| p.used_fraction).collect::<Vec<_>>(),
+            active
+                .points()
+                .iter()
+                .map(|p| p.used_fraction)
+                .collect::<Vec<_>>(),
             vec![0.05, 0.18]
         );
         let day = history.series(
@@ -817,11 +816,17 @@ mod tests {
         assert!(day.is_drawable());
         assert_eq!(day.segments.len(), 2);
         assert_eq!(
-            day.segments[0].iter().map(|p| p.used_fraction).collect::<Vec<_>>(),
+            day.segments[0]
+                .iter()
+                .map(|p| p.used_fraction)
+                .collect::<Vec<_>>(),
             vec![0.40, 0.85]
         );
         assert_eq!(
-            day.segments[1].iter().map(|p| p.used_fraction).collect::<Vec<_>>(),
+            day.segments[1]
+                .iter()
+                .map(|p| p.used_fraction)
+                .collect::<Vec<_>>(),
             vec![0.05, 0.18]
         );
     }
@@ -906,7 +911,11 @@ mod tests {
             base(),
         );
         assert_eq!(
-            kept_a.points().iter().map(|p| p.used_fraction).collect::<Vec<_>>(),
+            kept_a
+                .points()
+                .iter()
+                .map(|p| p.used_fraction)
+                .collect::<Vec<_>>(),
             vec![0.25]
         );
         let wrong = history.series(
@@ -940,7 +949,11 @@ mod tests {
             base() + TimeDelta::seconds(120),
         );
         assert_eq!(
-            kept_b.points().iter().map(|p| p.used_fraction).collect::<Vec<_>>(),
+            kept_b
+                .points()
+                .iter()
+                .map(|p| p.used_fraction)
+                .collect::<Vec<_>>(),
             vec![0.60]
         );
         let deep_seek = AccountKey::primary(ProviderId::DeepSeek);
@@ -992,7 +1005,11 @@ mod tests {
             base() + TimeDelta::seconds(120),
         );
         assert_eq!(
-            budget.points().iter().map(|p| p.used_fraction).collect::<Vec<_>>(),
+            budget
+                .points()
+                .iter()
+                .map(|p| p.used_fraction)
+                .collect::<Vec<_>>(),
             vec![0.50]
         );
     }
@@ -1012,7 +1029,12 @@ mod tests {
         ];
         for (index, (basis, amount, currency)) in inputs.iter().enumerate() {
             let window = crate::balance_ring::BalanceRing::window(
-                50., currency, *basis, Some(*amount), *amount, false,
+                50.,
+                currency,
+                *basis,
+                Some(*amount),
+                *amount,
+                false,
             )
             .unwrap();
             let date = base() + TimeDelta::seconds(index as i64 * 120);
@@ -1022,19 +1044,10 @@ mod tests {
                 date,
             );
             let points = history
-                .series(
-                    &account,
-                    &window,
-                    QuotaCurveSpan::Week,
-                    None,
-                    false,
-                    date,
-                )
+                .series(&account, &window, QuotaCurveSpan::Week, None, false, date)
                 .points();
             assert_eq!(points.len(), if index == 1 { 2 } else { 1 });
-            assert!(
-                points.last().unwrap().balance_denominator == window.balance_denominator
-            );
+            assert!(points.last().unwrap().balance_denominator == window.balance_denominator);
         }
     }
 
@@ -1048,22 +1061,15 @@ mod tests {
         let last = window(0.1, None);
         for index in 0..=last_index {
             let date = base() + TimeDelta::seconds(index as i64 * 120);
-            let current = if index < 1800 { first.clone() } else { last.clone() };
-            history.observe(
-                &live(account.clone(), vec![current], date),
-                &account,
-                date,
-            );
+            let current = if index < 1800 {
+                first.clone()
+            } else {
+                last.clone()
+            };
+            history.observe(&live(account.clone(), vec![current], date), &account, date);
         }
         let end = base() + TimeDelta::seconds(7 * 86_400);
-        let series = history.series(
-            &account,
-            &last,
-            QuotaCurveSpan::Week,
-            None,
-            false,
-            end,
-        );
+        let series = history.series(&account, &last, QuotaCurveSpan::Week, None, false, end);
         assert_eq!(series.first().unwrap().at, base());
         assert_eq!(series.latest().unwrap().at, end);
         assert!(series.points().len() < last_index as usize);
@@ -1213,6 +1219,178 @@ mod tests {
         let kept = QuotaHistory::compacted(&points);
         let fractions: Vec<f64> = kept.iter().map(|p| p.used_fraction).collect();
         assert_eq!(fractions, vec![0.9, 0.2, 0.4]);
+    }
+
+    fn sample_reading(
+        input: &serde_json::Value,
+        account: &AccountKey,
+        now: Instant,
+    ) -> ProviderUsage {
+        let report = &input["report"]["json"];
+        assert_eq!(report["schemaVersion"].as_i64(), Some(1));
+        let mut windows = Vec::new();
+        let mut seen = std::collections::BTreeSet::new();
+        if let Some(limits) = report.get("limits").and_then(serde_json::Value::as_array) {
+            for (index, limit) in limits.iter().enumerate() {
+                let Some(limit) = limit.as_object() else {
+                    continue;
+                };
+                let fraction = match limit.get("usedPercent").and_then(serde_json::Value::as_f64) {
+                    Some(percent) => {
+                        if percent.is_finite() && percent >= 0. {
+                            Some(percent / 100.)
+                        } else {
+                            None
+                        }
+                    }
+                    None => match (
+                        limit.get("used").and_then(serde_json::Value::as_f64),
+                        limit.get("limit").and_then(serde_json::Value::as_f64),
+                    ) {
+                        (Some(used), Some(total))
+                            if used.is_finite()
+                                && total.is_finite()
+                                && used >= 0.
+                                && total > 0. =>
+                        {
+                            Some(used / total)
+                        }
+                        _ => None,
+                    },
+                };
+                let Some(fraction) = fraction else {
+                    continue;
+                };
+                let Some(label) = limit.get("label").and_then(serde_json::Value::as_str) else {
+                    continue;
+                };
+                let label = label.trim();
+                if label.is_empty() {
+                    continue;
+                }
+                let id = match limit.get("id").and_then(serde_json::Value::as_str) {
+                    Some(id) => format!("extension.{}", id.chars().take(64).collect::<String>()),
+                    None => format!("extension.{index}"),
+                };
+                if !seen.insert(id.clone()) {
+                    continue;
+                }
+                let seconds = limit
+                    .get("windowSeconds")
+                    .and_then(serde_json::Value::as_i64)
+                    .filter(|s| *s > 0);
+                let resets_at = limit
+                    .get("resetsAt")
+                    .and_then(serde_json::Value::as_str)
+                    .and_then(|text| chrono::DateTime::parse_from_rfc3339(text).ok())
+                    .map(|t| t.with_timezone(&chrono::Utc));
+                let mut window = UsageWindow::new(
+                    id,
+                    Kind::Other {
+                        seconds: seconds.unwrap_or(0),
+                    },
+                    fraction,
+                    seconds.unwrap_or(0),
+                    resets_at,
+                );
+                window.reports_length = seconds.is_some();
+                window.is_exhausted = fraction >= 1.;
+                window.label = Some(label.chars().take(60).collect());
+                windows.push(window);
+            }
+        }
+        let balance = report.get("balance").and_then(|b| {
+            let amount = b.get("amount")?.as_f64()?;
+            let currency = b.get("currency")?.as_str()?.trim().to_uppercase();
+            (amount.is_finite()
+                && currency.len() == 3
+                && currency.bytes().all(|b| b.is_ascii_uppercase()))
+            .then_some(crate::CreditAmount { amount, currency })
+        });
+        let mut usage = ProviderUsage::new(account.clone(), State::Live, Some(now));
+        usage.windows = windows;
+        usage.plan = report
+            .get("plan")
+            .and_then(serde_json::Value::as_str)
+            .map(|plan| plan.trim().chars().take(60).collect::<String>())
+            .filter(|plan| !plan.is_empty());
+        if let Some(money) = balance {
+            usage.has_balance = true;
+            usage.credit_remaining = Some(money);
+        }
+        usage.origin = Some(UsageRoute::ExtensionProgram);
+        usage
+    }
+
+    fn history_observe_sample(text: &str) -> serde_json::Value {
+        let sample: serde_json::Value = serde_json::from_str(text).unwrap();
+        let input = &sample["input"];
+        let account: AccountKey = input["account"].as_str().unwrap().parse().unwrap();
+        let now = chrono::DateTime::parse_from_rfc3339(input["now"].as_str().unwrap())
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        let reading = sample_reading(input, &account, now);
+        let mut history = QuotaHistory::new();
+        history.observe(&reading, &account, now);
+        serde_json::from_slice(&history.encode_json().unwrap()).unwrap()
+    }
+
+    fn json_equivalent(a: &serde_json::Value, b: &serde_json::Value) -> bool {
+        match (a, b) {
+            (serde_json::Value::Number(x), serde_json::Value::Number(y)) => x
+                .as_f64()
+                .is_some_and(|x| y.as_f64().is_some_and(|y| x == y)),
+            (serde_json::Value::Array(x), serde_json::Value::Array(y)) => {
+                x.len() == y.len() && x.iter().zip(y).all(|(x, y)| json_equivalent(x, y))
+            }
+            (serde_json::Value::Object(x), serde_json::Value::Object(y)) => {
+                x.len() == y.len()
+                    && x.iter()
+                        .all(|(k, x)| y.get(k).is_some_and(|y| json_equivalent(x, y)))
+            }
+            _ => a == b,
+        }
+    }
+
+    // ParitySamples history samples: forward observation matches Swift's export.
+    #[test]
+    fn matches_history_samples() {
+        let limits = history_observe_sample(include_str!(
+            "../../../parity/samples/engine-02/history-observe-limits.json"
+        ));
+        let limits_sample: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../parity/samples/engine-02/history-observe-limits.json"
+        ))
+        .unwrap();
+        assert!(json_equivalent(&limits, &limits_sample["expected"]));
+        let balance = history_observe_sample(include_str!(
+            "../../../parity/samples/engine-02/history-observe-balance.json"
+        ));
+        let balance_sample: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../parity/samples/engine-02/history-observe-balance.json"
+        ))
+        .unwrap();
+        assert!(json_equivalent(&balance, &balance_sample["expected"]));
+    }
+
+    // Reverse: Rust's written file is the input disk of the restart sample,
+    // and Swift's exported result reproduces it.
+    #[test]
+    fn writes_history_file_swift_reloads() {
+        let disk = history_observe_sample(include_str!(
+            "../../../parity/samples/engine-02/history-observe-limits.json"
+        ));
+        let restart: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../parity/samples/engine-02/history-restart.json"
+        ))
+        .unwrap();
+        assert!(json_equivalent(&disk, &restart["input"]["disk"]["json"]));
+        assert!(json_equivalent(&disk, &restart["expected"]));
+        let bytes = serde_json::to_vec(&disk).unwrap();
+        let reloaded = QuotaHistory::from_json(&bytes);
+        let actual: serde_json::Value =
+            serde_json::from_slice(&reloaded.encode_json().unwrap()).unwrap();
+        assert!(json_equivalent(&actual, &disk));
     }
 
     #[test]

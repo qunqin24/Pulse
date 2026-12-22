@@ -24,27 +24,14 @@ impl BalanceRing {
             BalanceBasis::Budget => budget.and_then(|budget| {
                 if budget.is_finite() && budget > 0. {
                     let raw = (budget - balance) / budget;
-                    let fraction = if raw < 0. {
-                        0.
-                    } else if raw > 1. {
-                        1.
-                    } else {
-                        raw
-                    };
-                    Some((fraction, Estimate::YourBudget, budget))
+                    Some((raw.clamp(0., 1.), Estimate::YourBudget, budget))
                 } else {
                     None
                 }
             }),
         };
         let (fraction, estimate, denominator) = measured?;
-        let mut window = UsageWindow::new(
-            "balance",
-            Kind::Balance,
-            fraction,
-            30 * 86_400,
-            None,
-        );
+        let mut window = UsageWindow::new("balance", Kind::Balance, fraction, 30 * 86_400, None);
         window.reports_length = false;
         window.estimate = Some(estimate);
         window.is_exhausted = is_exhausted;
@@ -71,12 +58,7 @@ impl BalanceRing {
         let Some(money) = &usage.credit_remaining else {
             return usage.clone();
         };
-        let mark = baselines.advance(
-            &usage.account,
-            &money.currency,
-            money.amount,
-            now,
-        );
+        let mark = baselines.advance(&usage.account, &money.currency, money.amount, now);
         let Some(window) = Self::window(
             money.amount,
             &money.currency,
@@ -172,7 +154,10 @@ mod tests {
             start(),
         );
         assert_eq!(first.windows.first().unwrap().used_fraction, 0.);
-        assert_eq!(first.windows.first().unwrap().estimate, Some(Estimate::SinceTopUp));
+        assert_eq!(
+            first.windows.first().unwrap().estimate,
+            Some(Estimate::SinceTopUp)
+        );
         assert!(!first.windows.first().unwrap().reports_length);
         let spent = BalanceRing::applying(
             BalanceBasis::SinceTopUp,
@@ -278,10 +263,7 @@ mod tests {
                 start()
             ) == limited
         );
-        let failed = ProviderUsage::unavailable(
-            account(),
-            crate::Unavailability::Unreachable,
-        );
+        let failed = ProviderUsage::unavailable(account(), crate::Unavailability::Unreachable);
         assert!(
             BalanceRing::applying(
                 BalanceBasis::SinceTopUp,

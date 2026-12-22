@@ -1,5 +1,7 @@
 //! Reminders before a weekly reset or a reset credit expires.
-use crate::{AccountKey, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageWindow};
+use crate::{
+    AccountKey, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageWindow,
+};
 use chrono::TimeDelta;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const STAGES: [i64; 2] = [86_400, 3_600];
 pub const SAME_DEADLINE_SECONDS: i64 = 3_600;
 
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, PartialEq)]
 pub enum ResetSubject {
     WeeklyReset(UsageWindow),
@@ -174,12 +177,7 @@ impl HeldResetCredits {
         self.on_since
     }
 
-    pub fn record(
-        &mut self,
-        credits: Option<&[ResetCredit]>,
-        account: &AccountKey,
-        at: Instant,
-    ) {
+    pub fn record(&mut self, credits: Option<&[ResetCredit]>, account: &AccountKey, at: Instant) {
         if let Some(credits) = credits {
             self.answers.insert(
                 account.id(),
@@ -206,11 +204,7 @@ impl HeldResetCredits {
         self.is_on = is_on;
     }
 
-    pub fn deadlines(
-        &self,
-        shown: &BTreeSet<String>,
-        now: Instant,
-    ) -> Vec<ResetDeadline> {
+    pub fn deadlines(&self, shown: &BTreeSet<String>, now: Instant) -> Vec<ResetDeadline> {
         let Some(on_since) = self.on_since else {
             return vec![];
         };
@@ -263,11 +257,7 @@ impl ResetReminderMemory {
             .retain(|key, _| !key.starts_with(&weekly) && !key.starts_with(&credit));
     }
 
-    pub fn reminders(
-        &mut self,
-        deadlines: &[ResetDeadline],
-        now: Instant,
-    ) -> Vec<ResetReminder> {
+    pub fn reminders(&mut self, deadlines: &[ResetDeadline], now: Instant) -> Vec<ResetReminder> {
         self.said.retain(|_, said| said.at > now);
         let mut due = Vec::new();
         for deadline in deadlines {
@@ -311,11 +301,7 @@ impl ResetReminderMemory {
         due
     }
 
-    pub fn next_check(
-        &self,
-        deadlines: &[ResetDeadline],
-        now: Instant,
-    ) -> Option<Instant> {
+    pub fn next_check(&self, deadlines: &[ResetDeadline], now: Instant) -> Option<Instant> {
         let mut earliest: Option<Instant> = None;
         for deadline in deadlines {
             let record = self.said.get(&deadline.key()).filter(|known| {
@@ -341,6 +327,7 @@ fn seconds(d: TimeDelta) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::cloned_ref_to_slice_refs)]
     use super::*;
     use crate::{ProviderUsage, Unavailability, UsageWindow};
     use chrono::TimeDelta;
@@ -401,7 +388,13 @@ mod tests {
         let resets = now() + TimeDelta::seconds(5 * HOUR);
         let found = ResetReminderRule::weekly_deadline(
             &reading(
-                vec![weekly(0.65, Some(resets), false, None, "codex.secondary_window")],
+                vec![weekly(
+                    0.65,
+                    Some(resets),
+                    false,
+                    None,
+                    "codex.secondary_window",
+                )],
                 codex(),
                 State::Live,
                 Some(now()),
@@ -417,7 +410,13 @@ mod tests {
         };
         let other = ResetReminderRule::weekly_deadline(
             &reading(
-                vec![weekly(0.65, Some(resets), false, None, "codex.secondary_window")],
+                vec![weekly(
+                    0.65,
+                    Some(resets),
+                    false,
+                    None,
+                    "codex.secondary_window",
+                )],
                 work.clone(),
                 State::Live,
                 Some(now()),
@@ -453,13 +452,25 @@ mod tests {
                 Some(now()),
             ),
             reading(
-                vec![weekly(0.65, Some(now() - TimeDelta::seconds(60)), false, None, "w")],
+                vec![weekly(
+                    0.65,
+                    Some(now() - TimeDelta::seconds(60)),
+                    false,
+                    None,
+                    "w",
+                )],
                 codex(),
                 State::Live,
                 Some(now()),
             ),
             reading(
-                vec![weekly(0.65, Some(soon), false, Some("GPT-5.3-Codex-Spark"), "w")],
+                vec![weekly(
+                    0.65,
+                    Some(soon),
+                    false,
+                    Some("GPT-5.3-Codex-Spark"),
+                    "w",
+                )],
                 codex(),
                 State::Live,
                 Some(now()),
@@ -560,9 +571,7 @@ mod tests {
         ];
         for reason in drops {
             let raw = ProviderUsage::unavailable(codex(), reason);
-            assert!(
-                ResetReminderRule::held_weekly(Some(held.clone()), &raw, &raw).is_none()
-            );
+            assert!(ResetReminderRule::held_weekly(Some(held.clone()), &raw, &raw).is_none());
         }
         let newer = reading(
             vec![weekly(0.8, Some(resets), false, None, "w")],
@@ -570,9 +579,7 @@ mod tests {
             State::Live,
             Some(now()),
         );
-        assert!(
-            ResetReminderRule::held_weekly(Some(held), &newer, &newer) == Some(newer)
-        );
+        assert!(ResetReminderRule::held_weekly(Some(held), &newer, &newer) == Some(newer));
     }
 
     // ResetReminderTests.stagesOnceEach
@@ -596,9 +603,11 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![DAY]
         );
-        assert!(memory
-            .reminders(&[deadline.clone()], clock + TimeDelta::seconds(600))
-            .is_empty());
+        assert!(
+            memory
+                .reminders(&[deadline.clone()], clock + TimeDelta::seconds(600))
+                .is_empty()
+        );
         assert_eq!(
             memory.next_check(&[deadline.clone()], clock),
             Some(resets - TimeDelta::seconds(HOUR))
@@ -612,9 +621,11 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![HOUR]
         );
-        assert!(memory
-            .reminders(&[deadline.clone()], clock + TimeDelta::seconds(60))
-            .is_empty());
+        assert!(
+            memory
+                .reminders(&[deadline.clone()], clock + TimeDelta::seconds(60))
+                .is_empty()
+        );
         assert_eq!(memory.next_check(&[deadline], clock), None);
     }
 
@@ -632,9 +643,11 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![HOUR]
         );
-        assert!(memory
-            .reminders(&[deadline.clone()], now() + TimeDelta::seconds(60))
-            .is_empty());
+        assert!(
+            memory
+                .reminders(&[deadline.clone()], now() + TimeDelta::seconds(60))
+                .is_empty()
+        );
         assert_eq!(memory.next_check(&[deadline], now()), None);
     }
 
@@ -656,9 +669,11 @@ mod tests {
         let resets = now() + TimeDelta::seconds(HOUR / 2);
         let mut memory = ResetReminderMemory::new();
         assert_eq!(memory.reminders(&[deadline(resets)], now()).len(), 1);
-        assert!(memory
-            .reminders(&[deadline(resets + TimeDelta::seconds(30))], now())
-            .is_empty());
+        assert!(
+            memory
+                .reminders(&[deadline(resets + TimeDelta::seconds(30))], now())
+                .is_empty()
+        );
         let next = now() + TimeDelta::seconds(7 * DAY);
         let clock = next - TimeDelta::seconds(DAY) + TimeDelta::seconds(1);
         assert_eq!(
@@ -680,19 +695,17 @@ mod tests {
         let bytes = memory.to_json().unwrap();
         let mut back = ResetReminderMemory::from_json(&bytes);
         assert_eq!(back, memory);
-        assert!(back
-            .reminders(&[deadline(resets)], now() + TimeDelta::seconds(60))
-            .is_empty());
+        assert!(
+            back.reminders(&[deadline(resets)], now() + TimeDelta::seconds(60))
+                .is_empty()
+        );
         assert_eq!(
             ResetReminderMemory::from_json(b"{}"),
             ResetReminderMemory::new()
         );
         let mut value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         if let Some(object) = value.as_object_mut() {
-            object.insert(
-                "addedLater".into(),
-                serde_json::json!({"anything": 1}),
-            );
+            object.insert("addedLater".into(), serde_json::json!({"anything": 1}));
         }
         let widened = serde_json::to_vec(&value).unwrap();
         assert_eq!(ResetReminderMemory::from_json(&widened), memory);
@@ -722,9 +735,11 @@ mod tests {
         assert_eq!(due.len(), 1);
         assert!(due[0].deadline.subject == ResetSubject::CreditExpiry { id: "a".into() });
         assert_eq!(due[0].stage, DAY);
-        assert!(memory
-            .reminders(&deadlines, now() + TimeDelta::seconds(60))
-            .is_empty());
+        assert!(
+            memory
+                .reminders(&deadlines, now() + TimeDelta::seconds(60))
+                .is_empty()
+        );
         assert_eq!(
             memory.next_check(&deadlines, now()),
             Some(first.expires_at - TimeDelta::seconds(HOUR))
@@ -744,13 +759,15 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![HOUR]
         );
-        assert!(ResetReminderRule::credit_deadlines(
-            &[first.clone()],
-            &account,
-            now(),
-            first.expires_at + TimeDelta::seconds(1)
-        )
-        .is_empty());
+        assert!(
+            ResetReminderRule::credit_deadlines(
+                &[first.clone()],
+                &account,
+                now(),
+                first.expires_at + TimeDelta::seconds(1)
+            )
+            .is_empty()
+        );
         let stale = now() + TimeDelta::seconds(24 * HOUR + 1);
         assert!(ResetReminderRule::credit_deadlines(&[second], &account, now(), stale).is_empty());
     }
@@ -773,7 +790,10 @@ mod tests {
         held.reminder(true, back);
         assert!(held.deadlines(&shown, back).is_empty());
         held.record(Some(&[]), &account, back + TimeDelta::seconds(5));
-        assert!(held.deadlines(&shown, back + TimeDelta::seconds(5)).is_empty());
+        assert!(
+            held.deadlines(&shown, back + TimeDelta::seconds(5))
+                .is_empty()
+        );
         let later = ResetCredit {
             id: "b".into(),
             expires_at: back + TimeDelta::seconds(DAY),
@@ -783,9 +803,10 @@ mod tests {
             held.deadlines(&shown, back + TimeDelta::seconds(10))[0].subject
                 == ResetSubject::CreditExpiry { id: "b".into() }
         );
-        assert!(held
-            .deadlines(&BTreeSet::new(), back + TimeDelta::seconds(10))
-            .is_empty());
+        assert!(
+            held.deadlines(&BTreeSet::new(), back + TimeDelta::seconds(10))
+                .is_empty()
+        );
     }
 
     // AlertAccountInvalidationTests.scopedForget
@@ -827,13 +848,7 @@ mod tests {
             at,
         };
         let mut other = ResetReminderMemory::new();
-        other.said.insert(
-            d.key(),
-            Said {
-                at,
-                stages: vec![],
-            },
-        );
+        other.said.insert(d.key(), Said { at, stages: vec![] });
         other.forget(&work);
         assert_eq!(other.said.len(), 1);
 
@@ -856,7 +871,10 @@ mod tests {
             now(),
         );
         held.forget(&primary);
-        assert!(held.deadlines(&[primary.id()].into_iter().collect(), now()).is_empty());
+        assert!(
+            held.deadlines(&[primary.id()].into_iter().collect(), now())
+                .is_empty()
+        );
         assert!(
             held.deadlines(&[work.id()].into_iter().collect(), now())
                 .first()

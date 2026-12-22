@@ -4,20 +4,9 @@ use chrono::{Datelike, FixedOffset};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RecapPeriod {
-    Day {
-        year: i32,
-        month: u32,
-        day: u32,
-    },
-    Week {
-        year: i32,
-        month: u32,
-        day: u32,
-    },
-    Month {
-        year: i32,
-        month: u32,
-    },
+    Day { year: i32, month: u32, day: u32 },
+    Week { year: i32, month: u32, day: u32 },
+    Month { year: i32, month: u32 },
     Year(i32),
 }
 
@@ -51,7 +40,9 @@ impl RecapPeriod {
             [year, month] => {
                 let year = year.parse().ok()?;
                 let month = month.parse().ok()?;
-                (1..=12).contains(&month).then_some(Self::Month { year, month })
+                (1..=12)
+                    .contains(&month)
+                    .then_some(Self::Month { year, month })
             }
             [year, month, day] => {
                 let year = year.parse().ok()?;
@@ -177,10 +168,7 @@ mod tests {
     #[test]
     fn only_with_records() {
         let now = at(2026, 10, 1, 12);
-        assert_eq!(
-            RecapNoticeRule::due(now, None, |_| Some(0), utc()),
-            None
-        );
+        assert_eq!(RecapNoticeRule::due(now, None, |_| Some(0), utc()), None);
         assert_eq!(RecapNoticeRule::due(now, None, |_| None, utc()), None);
     }
 
@@ -200,16 +188,26 @@ mod tests {
     #[test]
     fn asks_about_last_month() {
         let mut asked = Vec::new();
-        let _ = RecapNoticeRule::due(at(2026, 10, 2, 12), None, |period| {
-            asked.push(period);
-            Some(1)
-        }, utc());
+        let _ = RecapNoticeRule::due(
+            at(2026, 10, 2, 12),
+            None,
+            |period| {
+                asked.push(period);
+                Some(1)
+            },
+            utc(),
+        );
         assert_eq!(asked, vec![month(2026, 9)]);
         asked.clear();
-        let _ = RecapNoticeRule::due(at(2026, 10, 20, 12), None, |period| {
-            asked.push(period);
-            Some(1)
-        }, utc());
+        let _ = RecapNoticeRule::due(
+            at(2026, 10, 20, 12),
+            None,
+            |period| {
+                asked.push(period);
+                Some(1)
+            },
+            utc(),
+        );
         assert!(asked.is_empty());
     }
 

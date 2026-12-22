@@ -105,13 +105,7 @@ fn seconds(d: chrono::TimeDelta) -> f64 {
 }
 
 fn clamp_unit(value: f64) -> f64 {
-    if value < 0. {
-        0.
-    } else if value > 1. {
-        1.
-    } else {
-        value
-    }
+    value.clamp(0., 1.)
 }
 
 #[cfg(test)]
@@ -151,8 +145,8 @@ mod tests {
     #[test]
     fn expires_when_predicted_moment_passes() {
         let window = make_window(0.5, 4. * 3600.);
-        let after_ten = BurnRate::reading_for_window(&window, t0(), t0() + TimeDelta::seconds(600))
-            .unwrap();
+        let after_ten =
+            BurnRate::reading_for_window(&window, t0(), t0() + TimeDelta::seconds(600)).unwrap();
         assert_eq!(after_ten.time_to_exhaustion, Some(3000.));
         assert!(after_ten.exhausts_before_reset);
         let after_59 =
@@ -207,7 +201,10 @@ mod tests {
         unavailable.state = State::Unavailable {
             reason: crate::Unavailability::Unreachable,
         };
-        assert_eq!(BurnRate::reading_for_usage(&unavailable, &window, now), None);
+        assert_eq!(
+            BurnRate::reading_for_usage(&unavailable, &window, now),
+            None
+        );
         let _ = Estimate::PlanPrice;
         let _ = usage(State::Stale);
     }

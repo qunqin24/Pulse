@@ -77,8 +77,7 @@ pub trait BudgetLedger {
             .iter()
             .filter_map(|slot| {
                 let overlap = seconds(
-                    (slot.start + TimeDelta::seconds(900)).min(end)
-                        - slot.start.max(start),
+                    (slot.start + TimeDelta::seconds(900)).min(end) - slot.start.max(start),
                 );
                 (overlap > 0.).then(|| slot.cost * (overlap / quarter).min(1.))
             })
@@ -94,9 +93,8 @@ pub trait BudgetLedger {
         let quarter = 15. * 60.;
         let mut total = 0.;
         for slot in self.slots() {
-            let overlap = seconds(
-                (slot.start + TimeDelta::seconds(900)).min(end) - slot.start.max(start),
-            );
+            let overlap =
+                seconds((slot.start + TimeDelta::seconds(900)).min(end) - slot.start.max(start));
             if overlap <= 0. {
                 continue;
             }
@@ -180,9 +178,7 @@ impl BudgetEstimator {
     pub fn model_filters(usage: &ProviderUsage) -> BTreeMap<String, ModelFilter> {
         let mut filters = BTreeMap::new();
         for window in &usage.windows {
-            if let Some(filter) =
-                Self::model_filter(window, usage.provider(), &usage.windows)
-            {
+            if let Some(filter) = Self::model_filter(window, usage.provider(), &usage.windows) {
                 filters.insert(window.id.clone(), filter);
             }
         }
@@ -237,6 +233,7 @@ impl BudgetEstimator {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::cloned_ref_to_slice_refs)]
     use super::*;
     use crate::{AccountKey, Kind, UsageWindow};
     use chrono::TimeDelta;
@@ -303,14 +300,16 @@ mod tests {
         let later = opened() + TimeDelta::seconds(3600);
         assert!(BudgetEstimator::estimate(&window(0.04), &l, Some(later), None, later).is_none());
         assert!(BudgetEstimator::estimate(&window(0.05), &l, Some(later), None, later).is_some());
-        assert!(BudgetEstimator::estimate(
-            &window(0.1),
-            &l,
-            Some(opened() - TimeDelta::seconds(60)),
-            None,
-            later
-        )
-        .is_none());
+        assert!(
+            BudgetEstimator::estimate(
+                &window(0.1),
+                &l,
+                Some(opened() - TimeDelta::seconds(60)),
+                None,
+                later
+            )
+            .is_none()
+        );
     }
 
     // BudgetEstimateTests.unstatedLength
@@ -329,8 +328,13 @@ mod tests {
         let mut slot = BudgetSlot::new(start, 100, costs.iter().map(|(_, c)| *c).sum());
         if detail {
             for (m, c) in costs {
-                slot.models
-                    .insert((*m).into(), TokenTally { input: 100, ..TokenTally::default() });
+                slot.models.insert(
+                    (*m).into(),
+                    TokenTally {
+                        input: 100,
+                        ..TokenTally::default()
+                    },
+                );
                 slot.model_costs.insert((*m).into(), *c);
             }
         }
@@ -349,7 +353,11 @@ mod tests {
     #[test]
     fn groups_own_money() {
         let l = vec![
-            slot(0, &[("gemini-4-hydrogen", 2.), ("claude-sonnet-5", 8.)], true),
+            slot(
+                0,
+                &[("gemini-4-hydrogen", 2.), ("claude-sonnet-5", 8.)],
+                true,
+            ),
             slot(1, &[("gemini-4-neon", 1.), ("gpt-5.6-sol", 3.)], true),
         ];
         let gemini = scoped_window("gemini-5h", Some("Gemini"), 0.3);
@@ -364,24 +372,12 @@ mod tests {
         };
         let filters = BudgetEstimator::model_filters(&usage);
         let read = at(4 * QUARTER);
-        let g = BudgetEstimator::estimate(
-            &gemini,
-            &l,
-            Some(read),
-            filters.get("gemini-5h"),
-            read,
-        )
-        .unwrap();
+        let g = BudgetEstimator::estimate(&gemini, &l, Some(read), filters.get("gemini-5h"), read)
+            .unwrap();
         assert!((g.spent - 3.).abs() < 1e-9);
         assert!((g.full - 10.).abs() < 1e-9);
-        let t = BudgetEstimator::estimate(
-            &third,
-            &l,
-            Some(read),
-            filters.get("3p-5h"),
-            read,
-        )
-        .unwrap();
+        let t =
+            BudgetEstimator::estimate(&third, &l, Some(read), filters.get("3p-5h"), read).unwrap();
         assert!((t.spent - 11.).abs() < 1e-9);
     }
 
@@ -399,13 +395,17 @@ mod tests {
         )
         .unwrap();
         let old = vec![slot(0, &[("gemini-4-hydrogen", 5.)], false)];
-        assert!(BudgetEstimator::estimate(&gemini, &old, Some(read), Some(&filter), read).is_none());
-        assert!(BudgetEstimator::model_filter(
-            &gemini,
-            ProviderId::ClaudeCode,
-            std::slice::from_ref(&gemini)
-        )
-        .is_none());
+        assert!(
+            BudgetEstimator::estimate(&gemini, &old, Some(read), Some(&filter), read).is_none()
+        );
+        assert!(
+            BudgetEstimator::model_filter(
+                &gemini,
+                ProviderId::ClaudeCode,
+                std::slice::from_ref(&gemini)
+            )
+            .is_none()
+        );
     }
 
     // ScopedBudgetEstimateTests.argon
@@ -433,8 +433,8 @@ mod tests {
                 .unwrap();
         assert!(folded.accepts("gemini-4-argon-trial"));
         let third = scoped_window("3p-weekly", Some("Claude and GPT"), 0.3);
-        let third_filter = BudgetEstimator::model_filter(&third, ProviderId::Antigravity, &[])
-            .unwrap();
+        let third_filter =
+            BudgetEstimator::model_filter(&third, ProviderId::Antigravity, &[]).unwrap();
         assert!(third_filter.accepts("claude-opus-5"));
         assert!(!third_filter.accepts("Gemini-4-Neon"));
     }

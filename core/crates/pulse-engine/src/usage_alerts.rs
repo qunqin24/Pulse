@@ -190,6 +190,7 @@ impl AlertMemory {
         self.accounts.remove(&account.id());
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn alerts(
         &mut self,
         reading: &ProviderUsage,
@@ -202,12 +203,16 @@ impl AlertMemory {
         stale_means_failure: bool,
         now: Instant,
     ) -> Vec<UsageAlert> {
-        let mut record = self.accounts.get(&account.id()).cloned().unwrap_or_default();
+        let mut record = self
+            .accounts
+            .get(&account.id())
+            .cloned()
+            .unwrap_or_default();
         let mut produced = Vec::new();
 
         let count_failure = |record: &mut AlertAccount,
-                              produced: &mut Vec<UsageAlert>,
-                              reason: Option<Unavailability>| {
+                             produced: &mut Vec<UsageAlert>,
+                             reason: Option<Unavailability>| {
             record.failures += 1;
             if announces_failure
                 && record.failures >= FAILURES_BEFORE_SAYING
@@ -241,8 +246,7 @@ impl AlertMemory {
                 Standing::Failure => {
                     let fresh_stale = matches!(reading.state, State::Stale)
                         && reading.observed_at.is_some_and(|observed_at| {
-                            seconds(now - observed_at)
-                                <= STALENESS_BEFORE_SAYING_SECONDS as f64
+                            seconds(now - observed_at) <= STALENESS_BEFORE_SAYING_SECONDS as f64
                         });
                     if !fresh_stale {
                         count_failure(&mut record, &mut produced, Some(reason));
@@ -280,9 +284,9 @@ impl AlertMemory {
         let limits_apply = matches!(raw_state, State::Live)
             && matches!(reading.state, State::Live)
             && threshold != AlertThreshold::Off
-            && reading.observed_at.is_some_and(|observed_at| {
-                seconds(now - observed_at) <= 24. * 3600.
-            });
+            && reading
+                .observed_at
+                .is_some_and(|observed_at| seconds(now - observed_at) <= 24. * 3600.);
         if !limits_apply {
             self.accounts.insert(account.id(), record);
             return produced;
@@ -303,8 +307,7 @@ impl AlertMemory {
                     memory.announced = 0;
                 }
             } else if let Some(seen) = &seen {
-                let unambiguous =
-                    window.has_turned_over(seen.fraction, seen.resets_at);
+                let unambiguous = window.has_turned_over(seen.fraction, seen.resets_at);
                 if unambiguous {
                     if announces_reset && seen.announced > 0 {
                         produced.push(UsageAlert {
@@ -447,7 +450,10 @@ pub enum Standing {
 pub fn reports_only_when_used(route: crate::UsageSource, account: &AccountKey) -> bool {
     account.provider == crate::ProviderId::ClaudeCode
         && account.is_primary()
-        && matches!(route, crate::UsageSource::Automatic | crate::UsageSource::Tooling)
+        && matches!(
+            route,
+            crate::UsageSource::Automatic | crate::UsageSource::Tooling
+        )
 }
 
 pub fn stale_means_failure(
@@ -455,8 +461,7 @@ pub fn stale_means_failure(
     raw: &ProviderUsage,
     account: &AccountKey,
 ) -> bool {
-    !reports_only_when_used(route, account)
-        && raw.origin != Some(crate::UsageRoute::AppCache)
+    !reports_only_when_used(route, account) && raw.origin != Some(crate::UsageRoute::AppCache)
 }
 
 fn seconds(d: TimeDelta) -> f64 {
@@ -630,7 +635,7 @@ impl UsageAlerts {
         if credits {
             deadlines.extend(self.held_credits.deadlines(&settings.shown_accounts, now));
         }
-        deadlines.sort_by(|a, b| a.key().cmp(&b.key()));
+        deadlines.sort_by_key(|deadline| deadline.key());
         let before = self.reminders.clone();
         let due = self.reminders.reminders(&deadlines, now);
         if self.reminders != before {
@@ -649,10 +654,7 @@ impl UsageAlerts {
                     ));
                 }
                 crate::reset_reminders::ResetSubject::CreditExpiry { .. } => {
-                    events.insert(format!(
-                        "credit-expiry|{}",
-                        reminder.deadline.account.id()
-                    ));
+                    events.insert(format!("credit-expiry|{}", reminder.deadline.account.id()));
                 }
             }
         }
@@ -671,8 +673,8 @@ mod tests {
         UsageSource, UsageWindow,
     };
     use chrono::TimeDelta;
-    use pulse_platform::replay::offline;
     use pulse_platform::Notifier;
+    use pulse_platform::replay::offline;
     use std::sync::{Arc, Mutex};
 
     fn utc_now() -> Instant {
@@ -714,6 +716,7 @@ mod tests {
         ProviderUsage::unavailable(AccountKey::primary(ProviderId::ClaudeCode), reason)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn run(
         memory: &mut AlertMemory,
         reading: &ProviderUsage,
@@ -843,66 +846,145 @@ mod tests {
         let mut win = balance_window(1.);
         win.is_exhausted = true;
         let reading = live_usage(vec![win], utc_now());
-        assert!(run_default(&mut exhausted, &reading, None)
-            .iter()
-            .any(|a| a.kind == AlertKind::Spent));
+        assert!(
+            run_default(&mut exhausted, &reading, None)
+                .iter()
+                .any(|a| a.kind == AlertKind::Spent)
+        );
     }
 
     // AlertMemoryTests first sightings, crossing, threshold, reset rules.
     #[test]
     fn limit_threshold_rules() {
         let mut memory = AlertMemory::new();
-        let first = run_default(&mut memory, &live_usage(vec![window(0.93, None, false)], utc_now()), None);
+        let first = run_default(
+            &mut memory,
+            &live_usage(vec![window(0.93, None, false)], utc_now()),
+            None,
+        );
         assert_eq!(kinds(&first), vec![AlertKind::Approaching { percent: 90 }]);
-        assert!(run_default(&mut memory, &live_usage(vec![window(0.94, None, false)], utc_now()), None).is_empty());
+        assert!(
+            run_default(
+                &mut memory,
+                &live_usage(vec![window(0.94, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
         let mut under = AlertMemory::new();
-        assert!(run_default(&mut under, &live_usage(vec![window(0.42, None, false)], utc_now()), None).is_empty());
+        assert!(
+            run_default(
+                &mut under,
+                &live_usage(vec![window(0.42, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
         let mut crossing = AlertMemory::new();
-        assert!(run_default(&mut crossing, &live_usage(vec![window(0.80, None, false)], utc_now()), None).is_empty());
+        assert!(
+            run_default(
+                &mut crossing,
+                &live_usage(vec![window(0.80, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
         assert_eq!(
-            kinds(&run_default(&mut crossing, &live_usage(vec![window(0.91, None, false)], utc_now()), None)),
+            kinds(&run_default(
+                &mut crossing,
+                &live_usage(vec![window(0.91, None, false)], utc_now()),
+                None
+            )),
             vec![AlertKind::Approaching { percent: 90 }]
         );
         let mut off = AlertMemory::new();
-        assert!(run(
-            &mut off,
-            &live_usage(vec![window(1., None, true)], utc_now()),
-            State::Live,
-            AlertThreshold::Off,
-            true,
-            true,
-            true,
-            None,
-            utc_now()
-        )
-        .is_empty());
+        assert!(
+            run(
+                &mut off,
+                &live_usage(vec![window(1., None, true)], utc_now()),
+                State::Live,
+                AlertThreshold::Off,
+                true,
+                true,
+                true,
+                None,
+                utc_now()
+            )
+            .is_empty()
+        );
         let mut lowered = AlertMemory::new();
         let reading = live_usage(vec![window(0.80, None, false)], utc_now());
-        assert!(run(&mut lowered, &reading, State::Live, AlertThreshold::Ninety, true, true, true, None, utc_now()).is_empty());
+        assert!(
+            run(
+                &mut lowered,
+                &reading,
+                State::Live,
+                AlertThreshold::Ninety,
+                true,
+                true,
+                true,
+                None,
+                utc_now()
+            )
+            .is_empty()
+        );
         assert_eq!(
-            kinds(&run(&mut lowered, &reading, State::Live, AlertThreshold::SeventyFive, true, true, true, None, utc_now())),
+            kinds(&run(
+                &mut lowered,
+                &reading,
+                State::Live,
+                AlertThreshold::SeventyFive,
+                true,
+                true,
+                true,
+                None,
+                utc_now()
+            )),
             vec![AlertKind::Approaching { percent: 75 }]
         );
         let mut exhausted = AlertMemory::new();
         assert_eq!(
-            kinds(&run_default(&mut exhausted, &live_usage(vec![window(0.5, None, true)], utc_now()), None)),
+            kinds(&run_default(
+                &mut exhausted,
+                &live_usage(vec![window(0.5, None, true)], utc_now()),
+                None
+            )),
             vec![AlertKind::Spent]
         );
         let mut almost = AlertMemory::new();
         assert_eq!(
-            kinds(&run_default(&mut almost, &live_usage(vec![window(0.996, None, false)], utc_now()), None)),
+            kinds(&run_default(
+                &mut almost,
+                &live_usage(vec![window(0.996, None, false)], utc_now()),
+                None
+            )),
             vec![AlertKind::Approaching { percent: 90 }]
         );
         let mut sequence = AlertMemory::new();
         assert_eq!(
-            kinds(&run_default(&mut sequence, &live_usage(vec![window(0.91, None, false)], utc_now()), None)),
+            kinds(&run_default(
+                &mut sequence,
+                &live_usage(vec![window(0.91, None, false)], utc_now()),
+                None
+            )),
             vec![AlertKind::Approaching { percent: 90 }]
         );
         assert_eq!(
-            kinds(&run_default(&mut sequence, &live_usage(vec![window(1., None, false)], utc_now()), None)),
+            kinds(&run_default(
+                &mut sequence,
+                &live_usage(vec![window(1., None, false)], utc_now()),
+                None
+            )),
             vec![AlertKind::Spent]
         );
-        assert!(run_default(&mut sequence, &live_usage(vec![window(1., None, false)], utc_now()), None).is_empty());
+        assert!(
+            run_default(
+                &mut sequence,
+                &live_usage(vec![window(1., None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
     }
 
     // AlertMemoryTests reset timing and oscillation.
@@ -910,56 +992,155 @@ mod tests {
     fn reset_rules() {
         let first = Instant::from_timestamp(1_800_003_600, 0).unwrap();
         let mut memory = AlertMemory::new();
-        let _ = run_default(&mut memory, &live_usage(vec![window(0.95, Some(first), false)], utc_now()), None);
+        let _ = run_default(
+            &mut memory,
+            &live_usage(vec![window(0.95, Some(first), false)], utc_now()),
+            None,
+        );
         let moved = run_default(
             &mut memory,
-            &live_usage(vec![window(0., Some(first + TimeDelta::seconds(7 * 86_400)), false)], utc_now()),
+            &live_usage(
+                vec![window(
+                    0.,
+                    Some(first + TimeDelta::seconds(7 * 86_400)),
+                    false,
+                )],
+                utc_now(),
+            ),
             None,
         );
         assert_eq!(kinds(&moved), vec![AlertKind::Reset]);
         let mut rolling = AlertMemory::new();
-        let _ = run_default(&mut rolling, &live_usage(vec![window(0.95, None, false)], utc_now()), None);
-        assert!(run_default(&mut rolling, &live_usage(vec![window(0.89, None, false)], utc_now()), None).is_empty());
+        let _ = run_default(
+            &mut rolling,
+            &live_usage(vec![window(0.95, None, false)], utc_now()),
+            None,
+        );
+        assert!(
+            run_default(
+                &mut rolling,
+                &live_usage(vec![window(0.89, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
         let mut osc = AlertMemory::new();
-        assert_eq!(run_default(&mut osc, &live_usage(vec![window(0.95, None, false)], utc_now()), None).len(), 1);
-        assert!(run_default(&mut osc, &live_usage(vec![window(0.89, None, false)], utc_now()), None).is_empty());
-        assert!(run_default(&mut osc, &live_usage(vec![window(0.93, None, false)], utc_now()), None).is_empty());
-        assert!(run_default(&mut osc, &live_usage(vec![window(0.88, None, false)], utc_now()), None).is_empty());
-        assert!(run_default(&mut osc, &live_usage(vec![window(0.97, None, false)], utc_now()), None).is_empty());
-        let mut turnover = AlertMemory::new();
-        let _ = run_default(&mut turnover, &live_usage(vec![window(0.95, None, false)], utc_now()), None);
-        let _ = run_default(&mut turnover, &live_usage(vec![window(0.89, None, false)], utc_now()), None);
         assert_eq!(
-            kinds(&run_default(&mut turnover, &live_usage(vec![window(0.05, None, false)], utc_now()), None)),
+            run_default(
+                &mut osc,
+                &live_usage(vec![window(0.95, None, false)], utc_now()),
+                None
+            )
+            .len(),
+            1
+        );
+        assert!(
+            run_default(
+                &mut osc,
+                &live_usage(vec![window(0.89, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
+        assert!(
+            run_default(
+                &mut osc,
+                &live_usage(vec![window(0.93, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
+        assert!(
+            run_default(
+                &mut osc,
+                &live_usage(vec![window(0.88, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
+        assert!(
+            run_default(
+                &mut osc,
+                &live_usage(vec![window(0.97, None, false)], utc_now()),
+                None
+            )
+            .is_empty()
+        );
+        let mut turnover = AlertMemory::new();
+        let _ = run_default(
+            &mut turnover,
+            &live_usage(vec![window(0.95, None, false)], utc_now()),
+            None,
+        );
+        let _ = run_default(
+            &mut turnover,
+            &live_usage(vec![window(0.89, None, false)], utc_now()),
+            None,
+        );
+        assert_eq!(
+            kinds(&run_default(
+                &mut turnover,
+                &live_usage(vec![window(0.05, None, false)], utc_now()),
+                None
+            )),
             vec![AlertKind::Reset]
         );
         assert_eq!(
-            kinds(&run_default(&mut turnover, &live_usage(vec![window(0.94, None, false)], utc_now()), None)),
+            kinds(&run_default(
+                &mut turnover,
+                &live_usage(vec![window(0.94, None, false)], utc_now()),
+                None
+            )),
             vec![AlertKind::Approaching { percent: 90 }]
         );
         let mut quiet = AlertMemory::new();
-        let _ = run_default(&mut quiet, &live_usage(vec![window(0.12, Some(first), false)], utc_now()), None);
-        assert!(run_default(
+        let _ = run_default(
             &mut quiet,
-            &live_usage(vec![window(0., Some(first + TimeDelta::seconds(7 * 86_400)), false)], utc_now()),
-            None
-        )
-        .is_empty());
+            &live_usage(vec![window(0.12, Some(first), false)], utc_now()),
+            None,
+        );
+        assert!(
+            run_default(
+                &mut quiet,
+                &live_usage(
+                    vec![window(
+                        0.,
+                        Some(first + TimeDelta::seconds(7 * 86_400)),
+                        false
+                    )],
+                    utc_now()
+                ),
+                None
+            )
+            .is_empty()
+        );
         let mut switch_off = AlertMemory::new();
         let raw = live_usage(vec![window(0.95, None, false)], utc_now());
-        let _ = run(&mut switch_off, &raw, State::Live, AlertThreshold::Ninety, false, true, true, None, utc_now());
-        assert!(run(
+        let _ = run(
             &mut switch_off,
-            &live_usage(vec![window(0.10, None, false)], utc_now()),
+            &raw,
             State::Live,
             AlertThreshold::Ninety,
             false,
             true,
             true,
             None,
-            utc_now()
-        )
-        .is_empty());
+            utc_now(),
+        );
+        assert!(
+            run(
+                &mut switch_off,
+                &live_usage(vec![window(0.10, None, false)], utc_now()),
+                State::Live,
+                AlertThreshold::Ninety,
+                false,
+                true,
+                true,
+                None,
+                utc_now()
+            )
+            .is_empty()
+        );
         assert_eq!(
             kinds(&run(
                 &mut switch_off,
@@ -983,19 +1164,58 @@ mod tests {
         let reason = State::Unavailable {
             reason: Unavailability::Unreachable,
         };
-        assert!(run_default(&mut memory, &unavailable(Unavailability::Unreachable), None).is_empty());
-        assert!(run_default(&mut memory, &unavailable(Unavailability::Unreachable), None).is_empty());
+        assert!(
+            run_default(&mut memory, &unavailable(Unavailability::Unreachable), None).is_empty()
+        );
+        assert!(
+            run_default(&mut memory, &unavailable(Unavailability::Unreachable), None).is_empty()
+        );
         let third = run_default(&mut memory, &unavailable(Unavailability::Unreachable), None);
-        assert_eq!(kinds(&third), vec![AlertKind::Unreadable(Some(Unavailability::Unreachable))]);
-        assert!(run_default(&mut memory, &unavailable(Unavailability::Unreachable), None).is_empty());
+        assert_eq!(
+            kinds(&third),
+            vec![AlertKind::Unreadable(Some(Unavailability::Unreachable))]
+        );
+        assert!(
+            run_default(&mut memory, &unavailable(Unavailability::Unreachable), None).is_empty()
+        );
         let mut cleared = AlertMemory::new();
         for _ in 0..3 {
-            let _ = run_default(&mut cleared, &unavailable(Unavailability::Unreachable), None);
+            let _ = run_default(
+                &mut cleared,
+                &unavailable(Unavailability::Unreachable),
+                None,
+            );
         }
-        let _ = run_default(&mut cleared, &live_usage(vec![window(0.1, None, false)], utc_now()), None);
-        assert!(run_default(&mut cleared, &unavailable(Unavailability::Unreachable), None).is_empty());
-        assert!(run_default(&mut cleared, &unavailable(Unavailability::Unreachable), None).is_empty());
-        assert_eq!(run_default(&mut cleared, &unavailable(Unavailability::Unreachable), None).len(), 1);
+        let _ = run_default(
+            &mut cleared,
+            &live_usage(vec![window(0.1, None, false)], utc_now()),
+            None,
+        );
+        assert!(
+            run_default(
+                &mut cleared,
+                &unavailable(Unavailability::Unreachable),
+                None
+            )
+            .is_empty()
+        );
+        assert!(
+            run_default(
+                &mut cleared,
+                &unavailable(Unavailability::Unreachable),
+                None
+            )
+            .is_empty()
+        );
+        assert_eq!(
+            run_default(
+                &mut cleared,
+                &unavailable(Unavailability::Unreachable),
+                None
+            )
+            .len(),
+            1
+        );
         for reason in [
             Unavailability::ApiKeyMissing,
             Unavailability::NotSignedIn,
@@ -1023,19 +1243,56 @@ mod tests {
             let mut memory = AlertMemory::new();
             let _ = run_default(&mut memory, &unavailable(reason), None);
             let _ = run_default(&mut memory, &unavailable(reason), None);
-            assert_eq!(run_default(&mut memory, &unavailable(reason), None).len(), 1);
+            assert_eq!(
+                run_default(&mut memory, &unavailable(reason), None).len(),
+                1
+            );
         }
         let mut offline = AlertMemory::new();
         for _ in 0..2 {
-            let _ = run(&mut offline, &unavailable(Unavailability::Unreachable), reason, AlertThreshold::Off, true, true, true, None, utc_now());
+            let _ = run(
+                &mut offline,
+                &unavailable(Unavailability::Unreachable),
+                reason,
+                AlertThreshold::Off,
+                true,
+                true,
+                true,
+                None,
+                utc_now(),
+            );
         }
         assert_eq!(
-            run(&mut offline, &unavailable(Unavailability::Unreachable), reason, AlertThreshold::Off, true, true, true, None, utc_now()).len(),
+            run(
+                &mut offline,
+                &unavailable(Unavailability::Unreachable),
+                reason,
+                AlertThreshold::Off,
+                true,
+                true,
+                true,
+                None,
+                utc_now()
+            )
+            .len(),
             1
         );
         let mut no_failure = AlertMemory::new();
         for _ in 0..5 {
-            assert!(run(&mut no_failure, &unavailable(Unavailability::Unreachable), reason, AlertThreshold::Ninety, true, false, true, None, utc_now()).is_empty());
+            assert!(
+                run(
+                    &mut no_failure,
+                    &unavailable(Unavailability::Unreachable),
+                    reason,
+                    AlertThreshold::Ninety,
+                    true,
+                    false,
+                    true,
+                    None,
+                    utc_now()
+                )
+                .is_empty()
+            );
         }
         let mut fresh_stale = AlertMemory::new();
         let recent = utc_now() - TimeDelta::seconds(120);
@@ -1049,19 +1306,47 @@ mod tests {
         for _ in 0..6 {
             let mut stale = live_usage(vec![window(0.5, None, false)], ancient);
             stale.state = State::Stale;
-            assert!(run(&mut push, &stale, State::Stale, AlertThreshold::Ninety, true, true, false, None, utc_now()).is_empty());
+            assert!(
+                run(
+                    &mut push,
+                    &stale,
+                    State::Stale,
+                    AlertThreshold::Ninety,
+                    true,
+                    true,
+                    false,
+                    None,
+                    utc_now()
+                )
+                .is_empty()
+            );
         }
         let mut answered = AlertMemory::new();
         for _ in 0..3 {
-            let _ = run_default(&mut answered, &unavailable(Unavailability::Unreachable), None);
+            let _ = run_default(
+                &mut answered,
+                &unavailable(Unavailability::Unreachable),
+                None,
+            );
         }
-        let _ = run_default(&mut answered, &unavailable(Unavailability::NoLimitsReported), None);
+        let _ = run_default(
+            &mut answered,
+            &unavailable(Unavailability::NoLimitsReported),
+            None,
+        );
         let mut produced = Vec::new();
         for _ in 0..3 {
-            produced.extend(run_default(&mut answered, &unavailable(Unavailability::Unreachable), None));
+            produced.extend(run_default(
+                &mut answered,
+                &unavailable(Unavailability::Unreachable),
+                None,
+            ));
         }
         assert_eq!(produced.len(), 1);
-        for reason in [Unavailability::AntigravityNotAnswering, Unavailability::AntigravityNotRunning] {
+        for reason in [
+            Unavailability::AntigravityNotAnswering,
+            Unavailability::AntigravityNotRunning,
+        ] {
             let mut memory = AlertMemory::new();
             for _ in 0..5 {
                 assert!(run_default(&mut memory, &unavailable(reason), None).is_empty());
@@ -1081,8 +1366,15 @@ mod tests {
             vec![AlertKind::Unreadable(None)]
         );
         let mut no_windows = AlertMemory::new();
-        let _ = run_default(&mut no_windows, &live_usage(vec![window(0.95, None, false)], utc_now()), None);
-        let mut cached = live_usage(vec![window(0.10, None, false)], utc_now() - TimeDelta::seconds(60));
+        let _ = run_default(
+            &mut no_windows,
+            &live_usage(vec![window(0.95, None, false)], utc_now()),
+            None,
+        );
+        let mut cached = live_usage(
+            vec![window(0.10, None, false)],
+            utc_now() - TimeDelta::seconds(60),
+        );
         cached.state = State::Stale;
         assert!(run_default(&mut no_windows, &cached, None).is_empty());
         let mut independent = AlertMemory::new();
@@ -1122,13 +1414,27 @@ mod tests {
             }
         }
         let account = AccountKey::primary(ProviderId::Devin);
-        let mut app_cache = ProviderUsage::unavailable(account.clone(), Unavailability::NoLimitsReported);
+        let mut app_cache =
+            ProviderUsage::unavailable(account.clone(), Unavailability::NoLimitsReported);
         app_cache.origin = Some(UsageRoute::AppCache);
-        assert!(!stale_means_failure(UsageSource::Tooling, &app_cache, &account));
-        assert!(!stale_means_failure(UsageSource::Automatic, &app_cache, &account));
-        let mut endpoint_failure = ProviderUsage::unavailable(account.clone(), Unavailability::Unreachable);
+        assert!(!stale_means_failure(
+            UsageSource::Tooling,
+            &app_cache,
+            &account
+        ));
+        assert!(!stale_means_failure(
+            UsageSource::Automatic,
+            &app_cache,
+            &account
+        ));
+        let mut endpoint_failure =
+            ProviderUsage::unavailable(account.clone(), Unavailability::Unreachable);
         endpoint_failure.origin = Some(UsageRoute::Endpoint);
-        assert!(stale_means_failure(UsageSource::Automatic, &endpoint_failure, &account));
+        assert!(stale_means_failure(
+            UsageSource::Automatic,
+            &endpoint_failure,
+            &account
+        ));
     }
 
     #[derive(Default)]
@@ -1173,11 +1479,17 @@ mod tests {
         assert_eq!(count, 1);
         let mut other = AccountKey::primary(ProviderId::Codex);
         other.slot = "work".into();
-        alerts.memory.accounts.insert(other.id(), AlertAccount::default());
         alerts
-            .reminders
-            .said
-            .insert("credit|codex|a".into(), crate::reset_reminders::Said { at: now, stages: vec![] });
+            .memory
+            .accounts
+            .insert(other.id(), AlertAccount::default());
+        alerts.reminders.said.insert(
+            "credit|codex|a".into(),
+            crate::reset_reminders::Said {
+                at: now,
+                stages: vec![],
+            },
+        );
         alerts.forget(&account, env.storage.as_ref());
         assert!(!alerts.memory.accounts.contains_key(&account.id()));
         assert!(alerts.memory.accounts.contains_key(&other.id()));
@@ -1206,7 +1518,13 @@ mod tests {
         };
         alerts.observe_reset_credits(&env, Some(&[credit]), &account, now, &settings);
         assert_eq!(events.lock().map(|e| e.len()).unwrap_or(0), 1);
-        alerts.observe_reset_credits(&env, Some(&[]), &account, now + TimeDelta::seconds(60), &settings);
+        alerts.observe_reset_credits(
+            &env,
+            Some(&[]),
+            &account,
+            now + TimeDelta::seconds(60),
+            &settings,
+        );
         assert_eq!(events.lock().map(|e| e.len()).unwrap_or(0), 1);
     }
 }

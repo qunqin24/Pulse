@@ -138,9 +138,8 @@ impl WindowState {
         self.clock_armed = true;
         if let Some(reset) = self.reset {
             if reset.date == date {
-                let keep = last.is_some_and(|last| {
-                    reset.seen_at <= last.date && received_at > last.date
-                });
+                let keep =
+                    last.is_some_and(|last| reset.seen_at <= last.date && received_at > last.date);
                 if !keep {
                     return;
                 }
@@ -164,29 +163,21 @@ impl WindowState {
         let Some(last) = last else {
             return Some(idle);
         };
-        let Some(reset) = self.reset else {
-            return None;
-        };
+        let reset = self.reset?;
         if reset.date <= last.date {
             return None;
         }
         match last.outcome {
             PrimerOutcome::Sent => {
                 if reset.seen_at > last.date {
-                    Some(
-                        idle.max(
-                            reset.date + chrono::TimeDelta::seconds(GRACE_SECONDS),
-                        ),
-                    )
+                    Some(idle.max(reset.date + chrono::TimeDelta::seconds(GRACE_SECONDS)))
                 } else {
                     None
                 }
             }
-            PrimerOutcome::ToolMissing
-            | PrimerOutcome::Failed
-            | PrimerOutcome::TimedOut => Some(
-                idle.max(reset.date + chrono::TimeDelta::seconds(GRACE_SECONDS)),
-            ),
+            PrimerOutcome::ToolMissing | PrimerOutcome::Failed | PrimerOutcome::TimedOut => {
+                Some(idle.max(reset.date + chrono::TimeDelta::seconds(GRACE_SECONDS)))
+            }
         }
     }
 
@@ -206,13 +197,7 @@ impl WindowState {
         if last.is_some_and(|last| reset.date <= last.date) {
             return false;
         }
-        WindowPrimer::is_due(
-            Some(reset.date),
-            self.current.as_ref(),
-            now,
-            hours,
-            offset,
-        )
+        WindowPrimer::is_due(Some(reset.date), self.current.as_ref(), now, hours, offset)
     }
 
     pub fn next_start(
@@ -344,7 +329,7 @@ impl WindowPrimer {
 mod tests {
     use super::*;
     use crate::{AccountKey, Instant, ProviderId, UsageWindow};
-    use chrono::{FixedOffset, TimeZone, TimeDelta};
+    use chrono::{FixedOffset, TimeDelta, TimeZone};
 
     // WindowPrimerTests: fixed 2026-10-01 UTC times and original expectations.
     fn calendar_at(hour: i32, minute: i32, day: u32) -> Instant {
@@ -384,21 +369,13 @@ mod tests {
             .with_timezone(&chrono::Utc)
     }
 
-    fn state(
-        row: Option<&UsageWindow>,
-        at_date: Instant,
-        last: Option<&PrimerRun>,
-    ) -> WindowState {
+    fn state(row: Option<&UsageWindow>, at_date: Instant, last: Option<&PrimerRun>) -> WindowState {
         let mut state = WindowState::new(None);
         state.record(row, at_date, at_date, last);
         state
     }
 
-    fn next(
-        state: &WindowState,
-        date: Instant,
-        last: Option<&PrimerRun>,
-    ) -> Option<Instant> {
+    fn next(state: &WindowState, date: Instant, last: Option<&PrimerRun>) -> Option<Instant> {
         state.next_start(last, date, PrimerHours::default(), utc())
     }
 
@@ -438,18 +415,8 @@ mod tests {
             calendar_at(8, 0, 1),
             None,
         );
-        assert!(!seen.due_by_clock(
-            None,
-            calendar_at(9, 0, 1),
-            PrimerHours::default(),
-            utc()
-        ));
-        assert!(seen.due_by_clock(
-            None,
-            calendar_at(9, 2, 1),
-            PrimerHours::default(),
-            utc()
-        ));
+        assert!(!seen.due_by_clock(None, calendar_at(9, 0, 1), PrimerHours::default(), utc()));
+        assert!(seen.due_by_clock(None, calendar_at(9, 2, 1), PrimerHours::default(), utc()));
         let mut idle = WindowState::new(None);
         idle.record(
             Some(&window(Kind::FiveHour, None, None)),
@@ -457,12 +424,7 @@ mod tests {
             calendar_at(8, 0, 1),
             None,
         );
-        assert!(!idle.due_by_clock(
-            None,
-            calendar_at(9, 2, 1),
-            PrimerHours::default(),
-            utc()
-        ));
+        assert!(!idle.due_by_clock(None, calendar_at(9, 2, 1), PrimerHours::default(), utc()));
     }
 
     // WindowPrimerTests.hoursContain
@@ -484,10 +446,7 @@ mod tests {
     fn next_start_hours() {
         let day = PrimerHours::new(7, 23);
         assert_eq!(day.next(at(2026, 10, 1, 3), utc()), at(2026, 10, 1, 7));
-        assert_eq!(
-            day.next(calendar_at(23, 30, 1), utc()),
-            at(2026, 10, 2, 7)
-        );
+        assert_eq!(day.next(calendar_at(23, 30, 1), utc()), at(2026, 10, 2, 7));
         assert_eq!(day.next(at(2026, 10, 1, 12), utc()), at(2026, 10, 1, 12));
     }
 
@@ -632,7 +591,11 @@ mod tests {
             Some(calendar_at(10, 1, 1))
         );
         assert_eq!(
-            next(&state(Some(&row), just_after, None), calendar_at(10, 2, 1), None),
+            next(
+                &state(Some(&row), just_after, None),
+                calendar_at(10, 2, 1),
+                None
+            ),
             Some(calendar_at(10, 2, 1))
         );
         assert_eq!(state(Some(&row), just_after, None).reset, None);
@@ -652,20 +615,9 @@ mod tests {
                 date: at(2026, 10, 1, 10),
                 outcome,
             };
-            for reset in [
-                None,
-                Some(calendar_at(11, 0, 1)),
-                Some(Instant::UNIX_EPOCH),
-            ] {
-                let observed = state(
-                    Some(&window(Kind::FiveHour, reset, None)),
-                    now,
-                    Some(&last),
-                );
-                assert_eq!(
-                    next(&observed, calendar_at(12, 2, 1), Some(&last)),
-                    None
-                );
+            for reset in [None, Some(calendar_at(11, 0, 1)), Some(Instant::UNIX_EPOCH)] {
+                let observed = state(Some(&window(Kind::FiveHour, reset, None)), now, Some(&last));
+                assert_eq!(next(&observed, calendar_at(12, 2, 1), Some(&last)), None);
             }
             let mut old = state(
                 Some(&window(Kind::FiveHour, Some(calendar_at(9, 0, 1)), None)),
@@ -715,10 +667,7 @@ mod tests {
                 Some(calendar_at(12, 1, 1))
             );
             let mut relaunched = WindowState::new(observed.reset);
-            assert_eq!(
-                next(&relaunched, calendar_at(13, 0, 1), Some(&last)),
-                None
-            );
+            assert_eq!(next(&relaunched, calendar_at(13, 0, 1), Some(&last)), None);
             relaunched.record(
                 Some(&idle),
                 calendar_at(13, 0, 1),
@@ -742,13 +691,20 @@ mod tests {
         let countdown = window(Kind::FiveHour, Some(calendar_at(15, 0, 1)), None);
         let idle = window(Kind::FiveHour, Some(Instant::UNIX_EPOCH), None);
         let mut observed = state(Some(&countdown), calendar_at(9, 0, 1), None);
-        observed.record(Some(&countdown), calendar_at(9, 0, 1), at(2026, 10, 1, 11), Some(&last));
-        let mut relaunched = WindowState::new(observed.reset);
-        relaunched.record(Some(&idle), calendar_at(16, 0, 1), calendar_at(16, 0, 1), Some(&last));
-        assert_eq!(
-            next(&relaunched, calendar_at(16, 0, 1), Some(&last)),
-            None
+        observed.record(
+            Some(&countdown),
+            calendar_at(9, 0, 1),
+            at(2026, 10, 1, 11),
+            Some(&last),
         );
+        let mut relaunched = WindowState::new(observed.reset);
+        relaunched.record(
+            Some(&idle),
+            calendar_at(16, 0, 1),
+            calendar_at(16, 0, 1),
+            Some(&last),
+        );
+        assert_eq!(next(&relaunched, calendar_at(16, 0, 1), Some(&last)), None);
         observed.record(
             Some(&countdown),
             at(2026, 10, 1, 11),
@@ -756,10 +712,7 @@ mod tests {
             Some(&last),
         );
         relaunched = WindowState::new(observed.reset);
-        assert_eq!(
-            next(&relaunched, calendar_at(16, 0, 1), Some(&last)),
-            None
-        );
+        assert_eq!(next(&relaunched, calendar_at(16, 0, 1), Some(&last)), None);
         relaunched.record(
             Some(&idle),
             calendar_at(16, 0, 1),
@@ -865,7 +818,12 @@ mod tests {
             .iter()
             .filter_map(|(key, state)| {
                 state
-                    .next_start(Some(&last), calendar_at(12, 2, 1), PrimerHours::default(), utc())
+                    .next_start(
+                        Some(&last),
+                        calendar_at(12, 2, 1),
+                        PrimerHours::default(),
+                        utc(),
+                    )
                     .map(|at| (key.clone(), at))
             })
             .collect();
