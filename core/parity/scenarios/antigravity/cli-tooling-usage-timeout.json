@@ -1,0 +1,122 @@
+{
+  "description" : "CLI 用量命令超时时报不可达",
+  "input" : {
+    "account" : "antigravity",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "--version"
+        ],
+        "command" : "agy",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "1.3.5\n"
+        }
+      },
+      {
+        "arguments" : [
+          "--log-file",
+          "/dev/null",
+          "-p",
+          "/usage",
+          "--output-format",
+          "json"
+        ],
+        "command" : "agy",
+        "error" : "timedOut"
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
+  },
+  "provider" : "antigravity",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "--version"
+            ],
+            "command" : "agy",
+            "stdin" : null
+          },
+          {
+            "arguments" : [
+              "--log-file",
+              "/dev/null",
+              "-p",
+              "/usage",
+              "--output-format",
+              "json"
+            ],
+            "command" : "agy",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "antigravity",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "antigravityCLI",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "unreachable"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "AntigravityCLITests.cliOnlyReportsItsOwnReasons"
+  ]
+}

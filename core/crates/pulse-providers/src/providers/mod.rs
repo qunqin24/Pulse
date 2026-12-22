@@ -2,6 +2,7 @@
 pub mod aixy;
 pub mod alibaba_coding_plan;
 pub mod amp;
+pub mod antigravity;
 pub mod atlas_cloud;
 pub mod bifrost;
 pub mod chutes;
@@ -26,6 +27,7 @@ pub mod hyper;
 pub mod ibm_bob;
 pub mod kilo_code;
 pub mod kimi_code;
+pub mod kiro;
 pub mod lite_llm;
 pub mod llm_proxy;
 pub mod meshy;

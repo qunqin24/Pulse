@@ -1,0 +1,197 @@
+{
+  "description" : "被拒绝仍算应用在运行，最终报告应用没有回答",
+  "input" : {
+    "account" : "antigravity",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "-axww",
+          "-o",
+          "pid=,command="
+        ],
+        "command" : "ps",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "101 /Applications/Antigravity.app/Contents/Resources/app/bin/language_server --csrf_token <<TOKEN>> --https_server_port 0\n"
+        }
+      },
+      {
+        "arguments" : [
+          "-nP",
+          "-a",
+          "-p",
+          "101",
+          "-iTCP",
+          "-sTCP:LISTEN",
+          "-F",
+          "n"
+        ],
+        "command" : "lsof",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "p101\nn127.0.0.1:8123\n"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "desktopApp"
+  },
+  "provider" : "antigravity",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 401
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "http://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 403
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "-axww",
+              "-o",
+              "pid=,command="
+            ],
+            "command" : "ps",
+            "stdin" : null
+          },
+          {
+            "arguments" : [
+              "-nP",
+              "-a",
+              "-p",
+              "101",
+              "-iTCP",
+              "-sTCP:LISTEN",
+              "-F",
+              "n"
+            ],
+            "command" : "lsof",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-codeium-csrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "http://127.0.0.1:8123/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "antigravity",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "languageServer",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "antigravityNotAnswering"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "antigravityNotAnswering"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
