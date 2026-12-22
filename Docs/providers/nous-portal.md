@@ -1,5 +1,7 @@
 # Nous Portal
 
+**Windows port (需实测).** Check whether a native Hermes installation uses `%USERPROFILE%\.hermes` for `auth.json` and `shared\nous_auth.json`. A WSL installation may use a separate home directory.
+
 Profiled provider: [`Sources/Pulse/Providers/Profiled/NousPortalUsageService.swift`](../../Sources/Pulse/Providers/Profiled/NousPortalUsageService.swift). User setup: [../setup/nous-portal.md](../setup/nous-portal.md).
 
 - **Credential:** `localLogin` — the OAuth access token Hermes Agent saved. Read from `~/.hermes/auth.json`, then `~/.hermes/shared/nous_auth.json`, in any of Hermes's three shapes (`providers.nous`, a `credential_pool.nous` list — the entry whose token lasts longest — or a bare state object with `access_token`). Nous API keys only authenticate inference and are refused by the account endpoint, so there is no key field.

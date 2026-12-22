@@ -1,5 +1,7 @@
 # Devin
 
+**Windows port (需实测).** Verify the saved-plan database under `%APPDATA%\Devin\User\globalStorage` and the legacy `%APPDATA%\Windsurf\User\globalStorage` directory.
+
 | `Provider` | Ring name | Routes | Icon |
 |---|---|---|---|
 | `.devin` | Devin | the app's saved plan · `https://app.devin.ai` | `devin` |
