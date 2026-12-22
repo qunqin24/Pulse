@@ -1,5 +1,4 @@
 use crate::{AgentUsageRecord, Environment, Read, TokenTally, support};
-use chrono::TimeZone;
 use pulse_platform::Env;
 use rusqlite::types::ValueRef;
 use serde_json::Value;
@@ -228,7 +227,9 @@ fn extension_log(env: &Env, client: &str, file: &Path, first_only: bool) -> Vec<
         if !(raw.contains("[CraftInvokableAgent]") || raw.contains("[AgentReporter]")) {
             continue;
         }
-        let Some(timestamp) = support::naive_timestamp(raw).and_then(naive_local) else {
+        let Some(timestamp) =
+            support::naive_timestamp(raw).and_then(|naive| env.clock.local_instant(naive))
+        else {
             continue;
         };
         if let Some((agent, model)) = prepared(raw) {
@@ -398,13 +399,6 @@ fn sqlite(env: &Env, client: &str, file: &Path) -> Vec<AgentUsageRecord> {
         });
     }
     records
-}
-
-fn naive_local(naive: chrono::NaiveDateTime) -> Option<pulse_model::Instant> {
-    chrono::Local
-        .from_local_datetime(&naive)
-        .earliest()
-        .map(|local| local.with_timezone(&chrono::Utc))
 }
 
 fn parse_count(text: &str) -> Option<i64> {
