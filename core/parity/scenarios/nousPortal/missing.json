@@ -1,0 +1,73 @@
+{
+  "description" : "没有 Hermes 登录时不发请求",
+  "input" : {
+    "account" : "nousPortal",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T10:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "nousPortal",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "nousPortal",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "localLoginMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "NousPortalTests.missing"
+  ]
+}

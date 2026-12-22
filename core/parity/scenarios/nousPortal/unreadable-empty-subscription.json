@@ -1,0 +1,101 @@
+{
+  "description" : "无法读取的回复返回 unreadableReply",
+  "input" : {
+    "account" : "nousPortal",
+    "credential" : null,
+    "files" : {
+      "/home/user/.hermes/auth.json" : {
+        "text" : "{\"access_token\":\"<<TOKEN>>\",\"expires_at\":\"2026-07-16T12:00:00Z\"}"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-07-16T10:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "nousPortal",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://portal.nousresearch.com/api/oauth/account"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"subscription\":{}}"
+            },
+            "headers" : {
+              "Content-Type" : "text/plain"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://portal.nousresearch.com/api/oauth/account"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "nousPortal",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "NousPortalTests.unreadable"
+  ]
+}
