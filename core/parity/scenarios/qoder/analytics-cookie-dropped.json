@@ -1,0 +1,136 @@
+{
+  "description" : "请求前丢弃分析 Cookie，保留站点自己的 Cookie",
+  "input" : {
+    "account" : "qoder",
+    "credential" : "_ga=<<COOKIE>>; sid=<<TOKEN>>; _gid=<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2024-08-31T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "qoder",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com",
+              "Referer" : "https://qoder.com/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "qoder-credits.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<TOKEN>>",
+              "Origin" : "https://qoder.com",
+              "Referer" : "https://qoder.com/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com/api/v2/me/usages/big_model_credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2024-08-31T00:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "930f09b1e18c57c7c2f2ad9feb5ce67bfe2d5fe8967e6da28bab76963f0d4f95",
+            "organization" : "qoder.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : null,
+                "limit" : 500,
+                "remaining" : 375,
+                "used" : 125
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "qoder.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2024-09-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "QoderParsingTests.normalizeDropsAnalytics",
+    "QoderParsingTests.parsesCamelCase"
+  ]
+}

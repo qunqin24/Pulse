@@ -1,0 +1,77 @@
+{
+  "description" : "无法组成 Cookie 头的值按会话缺失处理，但来源仍按原值记录",
+  "input" : {
+    "account" : "qoder",
+    "credential" : "<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "qoder",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "94c358f1797e948ee17d9a1ffcdfd3ef9e3e76f7649629f144598f854439fd87",
+            "organization" : "qoder.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "qoderSessionMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "QoderParsingTests.normalizeNeedsSomethingOfTheHost"
+  ]
+}

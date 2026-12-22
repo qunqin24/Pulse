@@ -37,6 +37,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::open_ai_platform::OpenAIPlatform,
     &providers::open_code_go::OpenCodeGo,
     &providers::poe::Poe,
+    &providers::qoder::Qoder,
     &providers::silicon_flow::SiliconFlow,
     &providers::sub2api::Sub2API,
     &providers::synthetic::Synthetic,

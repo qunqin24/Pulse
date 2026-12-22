@@ -1,0 +1,113 @@
+{
+  "description" : "缓存测试：确认没有额度（emptyAbsentShared）",
+  "input" : {
+    "account" : "qoder",
+    "credential" : "sid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2024-08-31T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "qoder",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://qoder.com",
+              "Referer" : "https://qoder.com/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com/api/v2/me/usages/big_model_credits"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"totalQuota\":{\"quotaSummary\":{\"usedValue\":0,\"limitValue\":0}}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Bx-V" : "2.5.35",
+              "Cookie" : "sid=<<COOKIE>>",
+              "Origin" : "https://qoder.com",
+              "Referer" : "https://qoder.com/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+              "X-Requested-With" : "XMLHttpRequest"
+            },
+            "method" : "GET",
+            "url" : "https://qoder.com/api/v2/me/usages/big_model_credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qoder",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "9364310a57bacd9f351d28a35547358b2d741e246db206cbcdec0fe4e79ebc04",
+            "organization" : "qoder.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "qoderNoCredits"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "QoderCacheTests.confirmedEmptyInvalidatesCache"
+  ]
+}

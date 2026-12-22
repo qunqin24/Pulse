@@ -34,6 +34,7 @@ pub mod new_api;
 pub mod open_ai_platform;
 pub mod open_code_go;
 pub mod poe;
+pub mod qoder;
 pub mod silicon_flow;
 pub mod sub2api;
 pub mod synthetic;
