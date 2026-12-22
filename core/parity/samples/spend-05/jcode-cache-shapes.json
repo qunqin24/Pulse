@@ -1,0 +1,141 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "jcode:s:none",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 50,
+          "output" : 1
+        },
+        "timestamp" : "2024-01-02T03:04:07.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "jcode:s:anthropic",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 100,
+          "output" : 1
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "jcode:s:openai",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 70,
+          "output" : 1
+        },
+        "timestamp" : "2024-01-02T03:04:06.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "jcode:s:ambiguous",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "output" : 1
+        },
+        "timestamp" : "2024-01-02T03:04:08.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 100
+      }
+    ]
+  },
+  "input" : {
+    "client" : "jcode",
+    "files" : {
+      ".jcode/sessions/session_shape.json" : {
+        "json" : {
+          "id" : "s",
+          "messages" : [
+            {
+              "id" : "none",
+              "role" : "assistant",
+              "timestamp" : "2024-01-02T03:04:07Z",
+              "token_usage" : {
+                "input_tokens" : 50,
+                "output_tokens" : 1
+              }
+            },
+            {
+              "id" : "anthropic",
+              "role" : "assistant",
+              "timestamp" : "2024-01-02T03:04:05Z",
+              "token_usage" : {
+                "cache_creation_input_tokens" : 0,
+                "cache_read_input_tokens" : 30,
+                "input_tokens" : 100,
+                "output_tokens" : 1
+              }
+            },
+            {
+              "id" : "openai",
+              "role" : "assistant",
+              "timestamp" : "2024-01-02T03:04:06Z",
+              "token_usage" : {
+                "cache_read_input_tokens" : 30,
+                "input_tokens" : 100,
+                "output_tokens" : 1,
+                "prompt_tokens_details" : {
+                  "cached_tokens" : 30
+                }
+              }
+            },
+            {
+              "id" : "ambiguous",
+              "role" : "assistant",
+              "timestamp" : "2024-01-02T03:04:08Z",
+              "token_usage" : {
+                "cache_read_input_tokens" : 30,
+                "input_tokens" : 100,
+                "output_tokens" : 1
+              }
+            }
+          ],
+          "model" : "m"
+        }
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".jcode/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.jcodeCacheShapeIsSchemaDriven"
+  ]
+}

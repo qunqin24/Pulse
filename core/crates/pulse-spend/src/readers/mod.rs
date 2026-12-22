@@ -10,6 +10,7 @@ pub mod antigravity_folders;
 pub mod copilot_log_reader_desktop;
 pub mod copilot_log_reader_otel;
 pub mod copilot_log_reader_vscode;
+pub mod dsh_zstd_decoder;
 readers! {
     // VS Code task logs precede the Cline CLI when both supply `cline`.
     amp_session_reader,
@@ -17,7 +18,12 @@ readers! {
     captured_antigravity_reader,
     copilot_log_reader,
     droid_session_reader,
+    dsh_usage_reader,
+    fx_usage_reader,
     gemini_session_reader,
+    gjc_usage_reader,
+    jcode_usage_reader,
     openclaw_session_reader,
     pi_family_session_reader,
+    reasonix_usage_reader,
 }

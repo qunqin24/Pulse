@@ -1,0 +1,55 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "fx:fx-2:fx-unknown",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "fx-unknown",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "fx-2",
+        "sessionName" : "fx-2",
+        "tally" : {
+          "input" : 12,
+          "output" : 3
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "fx",
+    "files" : {
+      ".fx/sessions/fx-2/session.json" : {
+        "json" : {
+          "created_at_ms" : 1700000000000
+        }
+      },
+      ".fx/sessions/fx-2/usage-v2.json" : {
+        "json" : {
+          "session_id" : "fx-2",
+          "snapshot" : {
+            "input_tokens" : 12,
+            "models" : [
+
+            ],
+            "output_tokens" : 3
+          }
+        }
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".fx/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.fxUnknownAggregate"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "fx:fx-1:claude",
+        "isAggregate" : true,
+        "isPartial" : true,
+        "model" : "claude",
+        "project" : "/Users/me/Code/fx",
+        "provider" : null,
+        "sessionID" : "fx-1",
+        "sessionName" : "fx-1",
+        "tally" : {
+          "cacheRead" : 10,
+          "cacheWrite" : 5,
+          "input" : 100,
+          "output" : 30
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : "Fix the ring",
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "fx:fx-1:gpt",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt",
+        "project" : "/Users/me/Code/fx",
+        "provider" : null,
+        "sessionID" : "fx-1",
+        "sessionName" : "fx-1",
+        "tally" : {
+          "output" : 7
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : "Fix the ring",
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "fx",
+    "files" : {
+      ".fx/sessions/fx-1/session.json" : {
+        "json" : {
+          "updated_at_ms" : 1700000000000,
+          "workspace_root" : "/Users/me/Code/fx"
+        }
+      },
+      ".fx/sessions/fx-1/usage-v2.json" : {
+        "json" : {
+          "session_id" : "fx-1",
+          "snapshot" : {
+            "input_tokens" : 50,
+            "models" : [
+              {
+                "cache_read_tokens" : 10,
+                "cache_write_tokens" : 5,
+                "input_tokens" : 100,
+                "model" : "claude",
+                "output_tokens" : 30,
+                "reasoning_tokens" : 4
+              },
+              {
+                "model" : "gpt",
+                "output_tokens" : 7
+              }
+            ],
+            "output_tokens" : 20
+          }
+        }
+      },
+      ".fx/sessions/index.json" : {
+        "json" : {
+          "sessions" : {
+            "fx-1" : {
+              "title" : "Fix the ring"
+            }
+          }
+        }
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".fx/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.fx"
+  ]
+}

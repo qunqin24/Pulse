@@ -1,0 +1,40 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "reasonix:/home/user/.reasonix/stats/day.jsonl:1:1:77",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "reasonix-stats:/home/user/.reasonix/stats/day.jsonl",
+        "sessionName" : "reasonix",
+        "tally" : {
+
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 77
+      }
+    ]
+  },
+  "input" : {
+    "client" : "reasonix",
+    "files" : {
+      ".reasonix/stats/day.jsonl" : {
+        "text" : "{\"model\":\"m\",\"requests\":1,\"total\":77,\"ts\":\"2024-01-02T03:04:05Z\"}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".reasonix/stats"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.reasonixBareTotal"
+  ]
+}
