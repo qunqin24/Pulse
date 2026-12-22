@@ -2,7 +2,7 @@ use crate::support;
 use pulse_engine::{AgentUsageRecord, TokenTally};
 use pulse_platform::Env;
 use serde_json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub const READER: crate::Reader = crate::Reader {
     clients: &["antigravity"],
@@ -31,7 +31,7 @@ fn is_placeholder(model: &str) -> bool {
     model.to_lowercase().starts_with("model_placeholder_")
 }
 
-fn records_at(fs: &dyn pulse_platform::Files, file: &PathBuf) -> Vec<AgentUsageRecord> {
+fn records_at(fs: &dyn pulse_platform::Files, file: &Path) -> Vec<AgentUsageRecord> {
     let data = fs.read(file).unwrap_or_default();
     let mut fallback_model: Option<String> = None;
     let mut records = Vec::new();
@@ -40,7 +40,10 @@ fn records_at(fs: &dyn pulse_platform::Files, file: &PathBuf) -> Vec<AgentUsageR
             continue;
         };
         if kind == "session_meta" {
-            fallback_model = line.get("modelId").and_then(support::text).map(str::to_owned);
+            fallback_model = line
+                .get("modelId")
+                .and_then(support::text)
+                .map(str::to_owned);
             continue;
         }
         if kind != "usage" {

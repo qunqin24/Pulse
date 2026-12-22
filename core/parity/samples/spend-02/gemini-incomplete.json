@@ -1,22 +1,64 @@
 {
-  "swiftTests": [],
-  "input": {
-    "kind": "records",
-    "client": "gemini",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".gemini/tmp"
-    ],
-    "files": {
-      ".gemini/tmp/session-inc.json": {
-        "text": "{\"sessionId\":\"inc\",\"messages\":[\n  {\"id\":\"ok\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":10,\"output\":2}},\n  {\"id\":\"missingModel\",\"timestamp\":\"2026-01-02T03:04:06Z\",\"type\":\"gemini\",\"tokens\":{\"input\":5}},\n  {\"id\":\"missingTime\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":7}}\n]}"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "gemini:headless:other:1",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3,
+          "output" : 1
+        },
+        "timestamp" : "2026-01-02T03:04:08.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".gemini/tmp/nomodel.jsonl": {
-        "text": "{\"timestamp\":\"2026-01-02T03:04:07Z\",\"stats\":{\"input\":12,\"output\":2}}"
-      },
-      ".gemini/tmp/other.jsonl": {
-        "text": "{\"type\":\"init\",\"model\":\"m\",\"session_id\":\"s\"}\n{\"timestamp\":\"2026-01-02T03:04:08Z\",\"tokens\":{\"input\":3,\"output\":1}}"
+      {
+        "deduplicationID" : "gemini:session:inc:ok",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gemini-2.5-pro",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "inc",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "gemini",
+    "files" : {
+      ".gemini/tmp/nomodel.jsonl" : {
+        "text" : "{\"timestamp\":\"2026-01-02T03:04:07Z\",\"stats\":{\"input\":12,\"output\":2}}"
+      },
+      ".gemini/tmp/other.jsonl" : {
+        "text" : "{\"type\":\"init\",\"model\":\"m\",\"session_id\":\"s\"}\n{\"timestamp\":\"2026-01-02T03:04:08Z\",\"tokens\":{\"input\":3,\"output\":1}}"
+      },
+      ".gemini/tmp/session-inc.json" : {
+        "text" : "{\"sessionId\":\"inc\",\"messages\":[\n  {\"id\":\"ok\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":10,\"output\":2}},\n  {\"id\":\"missingModel\",\"timestamp\":\"2026-01-02T03:04:06Z\",\"type\":\"gemini\",\"tokens\":{\"input\":5}},\n  {\"id\":\"missingTime\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":7}}\n]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".gemini/tmp"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
 }

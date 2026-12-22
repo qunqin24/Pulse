@@ -266,7 +266,10 @@ fn headless(fs: &dyn pulse_platform::Files, url: &Path) -> (Vec<AgentUsageRecord
                 let Some(entry) = entry.as_object() else {
                     continue;
                 };
-                let counts = entry.get("tokens").and_then(Value::as_object).unwrap_or(entry);
+                let counts = entry
+                    .get("tokens")
+                    .and_then(Value::as_object)
+                    .unwrap_or(entry);
                 let usage = decode(counts, Shape::Headless, false);
                 if usage.tally.total() <= 0 && usage.unclassified <= 0 {
                     continue;
@@ -283,9 +286,7 @@ fn headless(fs: &dyn pulse_platform::Files, url: &Path) -> (Vec<AgentUsageRecord
                 let dedup = id
                     .as_ref()
                     .map(|id| format!("gemini:line:{id}"))
-                    .unwrap_or_else(|| {
-                        format!("gemini:headless:{file_stem}:{line}:{model}")
-                    });
+                    .unwrap_or_else(|| format!("gemini:headless:{file_stem}:{line}:{model}"));
                 submit(
                     &mut records,
                     &mut index_by_id,
@@ -342,7 +343,10 @@ fn headless(fs: &dyn pulse_platform::Files, url: &Path) -> (Vec<AgentUsageRecord
     (records, incomplete)
 }
 
-fn first<'a>(object: &'a Map<String, Value>, keys: &[&'a str]) -> (Option<&'a Value>, Option<&'a str>) {
+fn first<'a>(
+    object: &'a Map<String, Value>,
+    keys: &[&'a str],
+) -> (Option<&'a Value>, Option<&'a str>) {
     for key in keys {
         if let Some(value) = object.get(*key) {
             return (Some(value), Some(key));
@@ -358,13 +362,28 @@ fn count(value: Option<&Value>) -> Option<i64> {
 fn decode(object: &Map<String, Value>, shape: Shape, token_wrapper: bool) -> Decoded {
     let (input, input_key) = first(
         object,
-        &["input", "prompt", "input_tokens", "prompt_tokens", "promptTokenCount"],
+        &[
+            "input",
+            "prompt",
+            "input_tokens",
+            "prompt_tokens",
+            "promptTokenCount",
+        ],
     );
     let (output, _) = first(
         object,
-        &["output", "candidates", "output_tokens", "completion_tokens", "candidatesTokenCount"],
+        &[
+            "output",
+            "candidates",
+            "output_tokens",
+            "completion_tokens",
+            "candidatesTokenCount",
+        ],
     );
-    let (cached, _) = first(object, &["cached", "cached_tokens", "cachedContentTokenCount"]);
+    let (cached, _) = first(
+        object,
+        &["cached", "cached_tokens", "cachedContentTokenCount"],
+    );
     let (reasoning, _) = first(object, &["thoughts", "reasoning", "thoughts_tokens"]);
     let (tool, _) = first(object, &["tool", "tool_tokens"]);
     let (total, _) = first(object, &["total", "totalTokenCount", "total_tokens"]);
@@ -423,8 +442,7 @@ fn decode(object: &Map<String, Value>, shape: Shape, token_wrapper: bool) -> Dec
             }
         }
         Shape::Headless => {
-            let cache_inclusive =
-                token_wrapper || input_key.is_some_and(|key| key != "input");
+            let cache_inclusive = token_wrapper || input_key.is_some_and(|key| key != "input");
             let fresh = (if cache_inclusive {
                 input_count.saturating_sub(cached_count).max(0)
             } else {

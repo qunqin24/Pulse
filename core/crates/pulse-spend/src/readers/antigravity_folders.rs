@@ -41,11 +41,7 @@ pub fn profiles(fs: &dyn Files, folder: &Path) -> Vec<PathBuf> {
     found
 }
 
-fn configured(
-    home: &Path,
-    vars: &crate::Environment,
-    key: &str,
-) -> Option<PathBuf> {
+fn configured(home: &Path, vars: &crate::Environment, key: &str) -> Option<PathBuf> {
     let path = vars.get(key).filter(|v| !v.is_empty())?;
     if let Some(tail) = path.strip_prefix("~/") {
         return Some(home.join(tail));
@@ -106,10 +102,7 @@ pub fn discover(env: &Env, home: &Path, root: &Path, vars: &crate::Environment) 
 
     let trilium = match configured(home, vars, "TRILIUM_DATA_DIR") {
         Some(path) => vec![path],
-        None => vec![
-            home.join("trilium-data"),
-            support_path(env, "trilium-data"),
-        ],
+        None => vec![home.join("trilium-data"), support_path(env, "trilium-data")],
     };
     directories.extend(
         trilium
@@ -164,12 +157,7 @@ fn valid_profile_name(profile: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'-')
 }
 
-pub fn inputs(
-    env: &Env,
-    client: &str,
-    home: &Path,
-    vars: &crate::Environment,
-) -> Vec<PathBuf> {
+pub fn inputs(env: &Env, client: &str, home: &Path, vars: &crate::Environment) -> Vec<PathBuf> {
     let fs = env.files.as_ref();
     let root = vars
         .get("GEMINI_CLI_HOME")
@@ -223,10 +211,9 @@ mod tests {
         let mut env = offline(home.clone(), Instant::UNIX_EPOCH);
         let mut memory = MemoryFiles::default();
         for file in files {
-            memory.0.insert(
-                home.join(file),
-                (b"x".to_vec(), Instant::UNIX_EPOCH),
-            );
+            memory
+                .0
+                .insert(home.join(file), (b"x".to_vec(), Instant::UNIX_EPOCH));
         }
         env.paths = Arc::new(pulse_platform::replay::FixedPaths {
             home: home.clone(),
@@ -276,6 +263,98 @@ mod tests {
             .collect();
         assert!(!overridden.is_empty());
         assert!(overridden.iter().all(|p| p.starts_with("/elsewhere/")));
+        let cli_set: std::collections::BTreeSet<_> = cli.iter().collect();
+        let ide_set: std::collections::BTreeSet<_> = ide.iter().collect();
+        assert!(cli_set.is_disjoint(&ide_set));
+    }
+
+    #[test]
+    fn discovers_configured_hosts() {
+        let home = PathBuf::from("/home");
+        let mut env = offline(home.clone(), Instant::UNIX_EPOCH);
+        let mut memory = MemoryFiles::default();
+        let files = [
+            (".gemini/antigravity-acp/conversations/a.db", "x"),
+            ("standalone/antigravity-acp/conversations/a.db", "x"),
+            (
+                "notes/antigravity-agent/home/antigravity-acp/conversations/a.db",
+                "x",
+            ),
+            (
+                "custom claw/acpx/agy-contained/gemini/antigravity-cli/conversations/a.db",
+                "x",
+            ),
+            (
+                "Library/Application Support/orca/agy-sessions/first/conversations/a.db",
+                "x",
+            ),
+            (
+                "Library/Application Support/Pulse/UsageImports/antigravity-cli/custom/conversations/a.db",
+                "x",
+            ),
+            (
+                "Library/Application Support/Pulse/antigravity-folders.json",
+                "[\"/home/Other Host/Chats\"]",
+            ),
+            ("Other Host/Chats/conversations/a.db", "x"),
+            (
+                "Runner State/acpx/chat-001/antigravity-home/antigravity-acp/conversations/a.db",
+                "x",
+            ),
+            (
+                "Runner State/acpx/chat-002/antigravity-home/antigravity-acp/conversations/a.db",
+                "x",
+            ),
+            (
+                "Runner State/acpx/chat-003/another-home/conversations/a.db",
+                "x",
+            ),
+            (
+                ".t3/userdata/providers/antigravity/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/antigravity-acp/conversations/a.db",
+                "x",
+            ),
+            (
+                ".t3/dev/providers/antigravity/not-a-key/antigravity-acp/conversations/a.db",
+                "x",
+            ),
+        ];
+        for (name, text) in files {
+            memory.0.insert(
+                home.join(name),
+                (text.as_bytes().to_vec(), Instant::UNIX_EPOCH),
+            );
+        }
+        env.files = Arc::new(memory);
+        let vars: crate::Environment = [
+            ("GEMINI_HOME", "/home/standalone"),
+            ("OPENCLAW_STATE_DIR", "/home/custom claw"),
+            ("TRILIUM_DATA_DIR", "~/notes"),
+            ("PAPERCLIP_RUNNER_HARNESS_STATE_DIR", "/home/Runner State"),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+        let found: Vec<String> = discover(&env, &home, &home.join(".gemini"), &vars)
+            .into_iter()
+            .map(|p| p.display().to_string())
+            .collect();
+        assert_eq!(found.len(), 10, "{found:?}");
+        for expected in [
+            "/home/.gemini/antigravity-acp",
+            "/home/.t3/userdata/providers/antigravity/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/antigravity-acp",
+            "/home/Library/Application Support/Pulse/UsageImports/antigravity-cli/custom",
+            "/home/Library/Application Support/orca/agy-sessions/first",
+            "/home/Other Host/Chats",
+            "/home/Runner State/acpx/chat-001/antigravity-home/antigravity-acp",
+            "/home/Runner State/acpx/chat-002/antigravity-home/antigravity-acp",
+            "/home/custom claw/acpx/agy-contained/gemini/antigravity-cli",
+            "/home/notes/antigravity-agent/home/antigravity-acp",
+            "/home/standalone/antigravity-acp",
+        ] {
+            assert!(found.iter().any(|p| p == expected), "missing {expected}");
+        }
+        let roots = inputs(&env, "antigravity-cli", &home, &Default::default());
+        assert!(roots.contains(&home.join(".gemini/antigravity-acp/conversations")));
     }
 
     // DatabaseLogReadersTests.hostProfiles and antigravityACPLinks
@@ -311,7 +390,9 @@ mod tests {
             &home.join(".gemini"),
             &[("OPENCLAW_PROFILE".into(), "dev".into())].into(),
         );
-        assert!(found.contains(&home.join(".openclaw-dev/acpx/agy-contained/gemini/antigravity-cli")));
+        assert!(
+            found.contains(&home.join(".openclaw-dev/acpx/agy-contained/gemini/antigravity-cli"))
+        );
         assert!(!found.contains(&home.join(".openclaw/acpx/agy-contained/gemini/antigravity-cli")));
     }
 }

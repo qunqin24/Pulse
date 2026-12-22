@@ -1,18 +1,77 @@
 {
-  "swiftTests": [
-    "CapturedUsageReadersTests.antigravity"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "antigravity",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      "captures/antigravity"
-    ],
-    "files": {
-      "captures/antigravity/sessions/a.jsonl": {
-        "text": "{\"type\":\"session_meta\",\"sessionId\":\"s1\",\"modelId\":\"gpt-5.4\"}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200000000,\"input\":100,\"output\":10,\"cacheRead\":5,\"cacheWrite\":2,\"reasoning\":3,\"responseId\":\"r1\"}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200060000,\"input\":2,\"output\":2,\"cacheRead\":-9,\"responseId\":\"r2\"}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200120000,\"input\":3,\"output\":3}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200180000,\"modelId\":\"MODEL_PLACEHOLDER_9\",\"input\":9,\"output\":9}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200240000,\"input\":0,\"output\":0}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"modelId\":\"gpt-5.4\",\"input\":4,\"output\":4}"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "antigravity:r1",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 5,
+          "cacheWrite" : 2,
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "antigravity:r2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 2,
+          "output" : 2
+        },
+        "timestamp" : "2024-06-01T00:01:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3,
+          "output" : 3
+        },
+        "timestamp" : "2024-06-01T00:02:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "antigravity",
+    "files" : {
+      "captures/antigravity/sessions/a.jsonl" : {
+        "text" : "{\"type\":\"session_meta\",\"sessionId\":\"s1\",\"modelId\":\"gpt-5.4\"}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200000000,\"input\":100,\"output\":10,\"cacheRead\":5,\"cacheWrite\":2,\"reasoning\":3,\"responseId\":\"r1\"}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200060000,\"input\":2,\"output\":2,\"cacheRead\":-9,\"responseId\":\"r2\"}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200120000,\"input\":3,\"output\":3}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200180000,\"modelId\":\"MODEL_PLACEHOLDER_9\",\"input\":9,\"output\":9}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"timestamp\":1717200240000,\"input\":0,\"output\":0}\n{\"type\":\"usage\",\"sessionId\":\"s1\",\"modelId\":\"gpt-5.4\",\"input\":4,\"output\":4}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "captures/antigravity"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.antigravity"
+  ]
 }

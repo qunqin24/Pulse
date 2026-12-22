@@ -3,8 +3,8 @@ use crate::support;
 use pulse_engine::{AgentUsageRecord, Instant, TokenTally};
 use pulse_platform::{Env, Files};
 use regex::Regex;
-use rusqlite::types::ValueRef;
 use rusqlite::Connection;
+use rusqlite::types::ValueRef;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     path::{Path, PathBuf},
@@ -41,11 +41,18 @@ impl Conversations {
         }
     }
     fn session(&self, id: &str) -> String {
-        self.parents.get(id).cloned().unwrap_or_else(|| id.to_owned())
+        self.parents
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.to_owned())
     }
 }
 
-fn read(env_files: &dyn Files, file: &Path, conversations: &Conversations) -> Vec<AgentUsageRecord> {
+fn read(
+    env_files: &dyn Files,
+    file: &Path,
+    conversations: &Conversations,
+) -> Vec<AgentUsageRecord> {
     let Some(database) = support::database(env_files, file) else {
         return Vec::new();
     };
@@ -76,7 +83,9 @@ fn read(env_files: &dyn Files, file: &Path, conversations: &Conversations) -> Ve
                 .insert(model.clone());
         }
     }
-    let sole_model = (models.len() == 1).then(|| models.iter().next().cloned()).flatten();
+    let sole_model = (models.len() == 1)
+        .then(|| models.iter().next().cloned())
+        .flatten();
 
     let mut seen = HashSet::new();
     let mut records = Vec::new();
@@ -449,7 +458,10 @@ fn timestamp(message: Option<&Message>) -> Option<Instant> {
     if !(1..1_000_000_000_000).contains(&seconds) {
         return None;
     }
-    let nanos = message.and_then(|m| m.first(2)).and_then(Value::varint).unwrap_or(0);
+    let nanos = message
+        .and_then(|m| m.first(2))
+        .and_then(Value::varint)
+        .unwrap_or(0);
     pulse_engine::swift_date::unix(seconds as f64 + nanos as f64 / 1_000_000_000.)
 }
 
@@ -594,9 +606,7 @@ fn generations(database: &Connection) -> Vec<Generation> {
             model: chat.string(19),
             label: chat.string(21),
             usage: None,
-            explicit_timestamp: timestamp(
-                nested(nested(Some(&chat), 9).as_ref(), 4).as_ref(),
-            ),
+            explicit_timestamp: timestamp(nested(nested(Some(&chat), 9).as_ref(), 4).as_ref()),
         };
         if let Some(usage) = nested(Some(&chat), 4) {
             generation.usage = Some(Usage {
@@ -664,13 +674,20 @@ mod tests {
     fn annotation_titles() {
         assert_eq!(annotation_title("seconds:1"), None);
         assert_eq!(annotation_title(r#"title:"unterminated"#), None);
-        assert_eq!(annotation_title(r#"title: "Spaced"  x:{}"#).as_deref(), Some("Spaced"));
         assert_eq!(
-            annotation_title(r#"title:"From \"notes\""  last_user_view_time:{seconds:1}"#).as_deref(),
+            annotation_title(r#"title: "Spaced"  x:{}"#).as_deref(),
+            Some("Spaced")
+        );
+        assert_eq!(
+            annotation_title(r#"title:"From \"notes\""  last_user_view_time:{seconds:1}"#)
+                .as_deref(),
             Some(r#"From "notes""#)
         );
         assert_eq!(
-            annotation_title(r#"title:"\346\225\264\347\220\206"  last_user_view_time:{seconds:1}"#).as_deref(),
+            annotation_title(
+                r#"title:"\346\225\264\347\220\206"  last_user_view_time:{seconds:1}"#
+            )
+            .as_deref(),
             Some("整理")
         );
     }
@@ -722,7 +739,10 @@ mod tests {
         let message = decode(&valid).expect("valid");
         assert_eq!(message.first(1).and_then(Value::varint), Some(5));
         assert_eq!(message.string(2).as_deref(), Some("hi"));
-        assert!(matches!(message.first(3), Some(Value::Fixed64(0x0102_0304_0506_0708))));
+        assert!(matches!(
+            message.first(3),
+            Some(Value::Fixed64(0x0102_0304_0506_0708))
+        ));
         assert!(decode(&[0x08, 0x80]).is_none());
         let mut overlong = vec![0x08];
         overlong.extend(std::iter::repeat_n(0x80, 11));
@@ -734,8 +754,7 @@ mod tests {
         assert!(decode(&tag_bytes(1, 3)).is_none());
         assert!(decode(&[0x00]).is_none());
         assert_eq!(
-            decode(&field_varint(500, 9))
-                .and_then(|m| m.first(500).and_then(Value::varint)),
+            decode(&field_varint(500, 9)).and_then(|m| m.first(500).and_then(Value::varint)),
             Some(9)
         );
     }

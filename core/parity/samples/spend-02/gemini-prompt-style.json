@@ -1,18 +1,60 @@
 {
-  "swiftTests": [
-    "SessionLogReadersParsingTests.geminiPromptStyleIsCacheInclusive"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "gemini",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".gemini/tmp"
-    ],
-    "files": {
-      ".gemini/tmp/session-prompt.json": {
-        "text": "{\"sessionId\":\"gp\",\"messages\":[\n  {\"id\":\"p1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"prompt\":100,\"output\":10,\"cached\":40}},\n  {\"id\":\"p2\",\"timestamp\":\"2026-01-02T03:05:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":100,\"output\":10,\"cached\":40}}\n]}"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "gemini:session:gp:p1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gemini-2.5-pro",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "gp",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "input" : 60,
+          "output" : 10
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "gemini:session:gp:p2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gemini-2.5-pro",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "gp",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2026-01-02T03:05:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "gemini",
+    "files" : {
+      ".gemini/tmp/session-prompt.json" : {
+        "text" : "{\"sessionId\":\"gp\",\"messages\":[\n  {\"id\":\"p1\",\"timestamp\":\"2026-01-02T03:04:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"prompt\":100,\"output\":10,\"cached\":40}},\n  {\"id\":\"p2\",\"timestamp\":\"2026-01-02T03:05:05Z\",\"type\":\"gemini\",\"model\":\"gemini-2.5-pro\",\"tokens\":{\"input\":100,\"output\":10,\"cached\":40}}\n]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".gemini/tmp"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.geminiPromptStyleIsCacheInclusive"
+  ]
 }
