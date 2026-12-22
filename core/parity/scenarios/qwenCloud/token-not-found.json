@@ -1,61 +1,129 @@
 {
-  "provider": "qwenCloud",
-  "description": "三处都没有安全令牌时会话过期",
-  "swiftTests": [
-    "QwenCloudTests.securityToken"
-  ],
-  "input": {
-    "account": "qwenCloud",
-    "credential": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "三处都没有安全令牌时会话过期",
+  "input" : {
+    "account" : "qwenCloud",
+    "credential" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "qwenCloud",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://home.qwencloud.com/billing/subscription/token-plan-individual",
-            "headers": {
-              "Cookie": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
-              "Accept": "text/html,application/xhtml+xml"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/billing/subscription/token-plan-individual"
           },
-          "response": {
-            "headers": {},
-            "status": 200,
-            "body": {
-              "text": "<html></html>"
-            }
+          "response" : {
+            "body" : {
+              "text" : "<html></html>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://home.qwencloud.com/tool/user/info.json",
-            "headers": {
-              "Cookie": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
-              "Accept": "application/json, text/plain, */*"
-            }
-          },
-          "response": {
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
             },
-            "status": 200,
-            "body": {
-              "json": {}
-            }
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/tool/user/info.json"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/billing/subscription/token-plan-individual"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/tool/user/info.json"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qwenCloud",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "QwenCloudTests.securityToken"
   ]
 }

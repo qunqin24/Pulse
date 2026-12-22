@@ -1,53 +1,121 @@
 {
-  "provider": "qwenCloud",
-  "description": "页面和账户端点都连不上时返回不可达",
-  "swiftTests": [
-    "QwenCloudTests.missingSession"
-  ],
-  "input": {
-    "account": "qwenCloud",
-    "credential": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "页面和账户端点都连不上时返回不可达",
+  "input" : {
+    "account" : "qwenCloud",
+    "credential" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "qwenCloud",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://home.qwencloud.com/billing/subscription/token-plan-individual",
-            "headers": {
-              "Cookie": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
-              "Accept": "text/html,application/xhtml+xml"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/billing/subscription/token-plan-individual"
           },
-          "response": {
-            "headers": {},
-            "error": "unreachable"
+          "response" : {
+            "error" : "unreachable",
+            "headers" : {
+
+            }
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://home.qwencloud.com/tool/user/info.json",
-            "headers": {
-              "Cookie": "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>",
-              "Accept": "application/json, text/plain, */*"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/tool/user/info.json"
           },
-          "response": {
-            "headers": {},
-            "error": "unreachable"
+          "response" : {
+            "error" : "unreachable",
+            "headers" : {
+
+            }
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/billing/subscription/token-plan-individual"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/tool/user/info.json"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qwenCloud",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "QwenCloudTests.missingSession"
   ]
 }

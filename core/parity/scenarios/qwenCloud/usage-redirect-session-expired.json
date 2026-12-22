@@ -1,0 +1,144 @@
+{
+  "description" : "用量网关重定向表示会话过期",
+  "input" : {
+    "account" : "qwenCloud",
+    "credential" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>; csrf=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "qwenCloud",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>; csrf=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/billing/subscription/token-plan-individual"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"secToken\":\"<<TOKEN>>\"}"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "product=sfm_bailian&action=IntlBroadScopeAspnGateway&sec_token=<<TOKEN>>&region=ap-southeast-1&language=en-US&params=%7B%22Api%22%3A%22zeldaHttp.apikeyMgr.%5C%2Ftokenplan%5C%2Fpersonal%5C%2Fapi%5C%2Fv2%5C%2Fusage%22%2C%22Data%22%3A%7B%22cornerstoneParam%22%3A%7B%22console%22%3A%22ONE_CONSOLE%22%2C%22consoleSite%22%3A%22QWENCLOUD%22%2C%22domain%22%3A%22home.qwencloud.com%22%2C%22feTraceId%22%3A%2200000000-0000-4000-8000-000000000001%22%2C%22feURL%22%3A%22https%3A%5C%2F%5C%2Fhome.qwencloud.com%5C%2Fbilling%5C%2Fsubscription%5C%2Ftoken-plan-individual%22%2C%22productCode%22%3A%22p_efm%22%2C%22protocol%22%3A%22V2%22%2C%22userNickName%22%3A%22%22%2C%22userPrincipalName%22%3A%22%22%2C%22X-Anonymous-Id%22%3A%22<<USER>>%22%2C%22xsp_lang%22%3A%22en-US%22%7D%7D%2C%22V%22%3A%221.0%22%7D"
+            },
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Content-Type" : "application/x-www-form-urlencoded",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>; csrf=<<TOKEN>>",
+              "Origin" : "https://home.qwencloud.com",
+              "Referer" : "https://home.qwencloud.com/billing/subscription/token-plan-individual",
+              "x-csrf-token" : "<<TOKEN>>",
+              "X-Requested-With" : "XMLHttpRequest",
+              "x-xsrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://cs-data.qwencloud.com/data/api.json?action=IntlBroadScopeAspnGateway&product=sfm_bailian&api=zeldaHttp.apikeyMgr./tokenplan/personal/api/v2/usage&_v=undefined"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 302
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html,application/xhtml+xml",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>; csrf=<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://home.qwencloud.com/billing/subscription/token-plan-individual"
+          },
+          {
+            "body" : {
+              "text" : "product=sfm_bailian&action=IntlBroadScopeAspnGateway&sec_token=<<TOKEN>>&region=ap-southeast-1&language=en-US&params=%7B%22Api%22%3A%22zeldaHttp.apikeyMgr.%5C%2Ftokenplan%5C%2Fpersonal%5C%2Fapi%5C%2Fv2%5C%2Fusage%22%2C%22Data%22%3A%7B%22cornerstoneParam%22%3A%7B%22console%22%3A%22ONE_CONSOLE%22%2C%22consoleSite%22%3A%22QWENCLOUD%22%2C%22domain%22%3A%22home.qwencloud.com%22%2C%22feTraceId%22%3A%2200000000-0000-4000-8000-000000000001%22%2C%22feURL%22%3A%22https%3A%5C%2F%5C%2Fhome.qwencloud.com%5C%2Fbilling%5C%2Fsubscription%5C%2Ftoken-plan-individual%22%2C%22productCode%22%3A%22p_efm%22%2C%22protocol%22%3A%22V2%22%2C%22userNickName%22%3A%22%22%2C%22userPrincipalName%22%3A%22%22%2C%22X-Anonymous-Id%22%3A%22<<USER>>%22%2C%22xsp_lang%22%3A%22en-US%22%7D%7D%2C%22V%22%3A%221.0%22%7D"
+            },
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Content-Type" : "application/x-www-form-urlencoded",
+              "Cookie" : "login_qwencloud_ticket=<<COOKIE>>; cna=<<USER>>; csrf=<<TOKEN>>",
+              "Origin" : "https://home.qwencloud.com",
+              "Referer" : "https://home.qwencloud.com/billing/subscription/token-plan-individual",
+              "x-csrf-token" : "<<TOKEN>>",
+              "X-Requested-With" : "XMLHttpRequest",
+              "x-xsrf-token" : "<<TOKEN>>"
+            },
+            "method" : "POST",
+            "url" : "https://cs-data.qwencloud.com/data/api.json?action=IntlBroadScopeAspnGateway&product=sfm_bailian&api=zeldaHttp.apikeyMgr./tokenplan/personal/api/v2/usage&_v=undefined"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "qwenCloud",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "QwenCloudTests.signedOut"
+  ]
+}

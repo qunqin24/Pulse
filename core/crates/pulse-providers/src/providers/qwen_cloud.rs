@@ -9,7 +9,6 @@ use pulse_platform::{Request, Response};
 use regex::Regex;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use url::Url;
 
@@ -149,27 +148,57 @@ fn form(fields: &[(&str, &str)]) -> Vec<u8> {
         .into_bytes()
 }
 
-static TRACE_COUNTER: AtomicU64 = AtomicU64::new(1);
-
-fn trace_id() -> String {
-    let count = TRACE_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let mixed = count
-        .wrapping_mul(0x9e37_79b9_7f4a_7c15)
-        .rotate_left(17)
-        .wrapping_add(0x517c_c1b7_2722_0a95);
-    let high = mixed ^ (mixed >> 29);
-    let low = mixed.rotate_left(31) ^ 0x94d0_49bb_1331_11eb;
-    format!(
-        "{:08x}-{:04x}-4{:03x}-8{:03x}-{:012x}",
-        (high >> 32) as u32,
-        (high >> 16) as u16,
-        high & 0x0fff,
-        (low >> 52) & 0x0fff,
-        low & 0x0fff_ffff_ffff
-    )
+fn json_quote(text: &str) -> String {
+    let mut out = String::from("\"");
+    for character in text.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '/' => out.push_str("\\/"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => {
+                out.push_str(&format!("\\u{:04x}", c as u32));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
-fn request(api: &str, data: &[(&str, &str)], token: &str, cookie: &str) -> Request {
+fn sorted_entries(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
+    let mut entries: Vec<(&String, &Value)> = map.iter().collect();
+    entries.sort_by(|a, b| {
+        a.0.to_lowercase()
+            .cmp(&b.0.to_lowercase())
+            .then_with(|| a.0.cmp(b.0))
+    });
+    entries
+}
+
+fn swift_json(value: &Value) -> String {
+    match value {
+        Value::Object(map) => {
+            let parts: Vec<String> = sorted_entries(map)
+                .into_iter()
+                .map(|(key, item)| format!("{}:{}", json_quote(key), swift_json(item)))
+                .collect();
+            format!("{{{}}}", parts.join(","))
+        }
+        Value::Array(items) => {
+            let parts: Vec<String> = items.iter().map(swift_json).collect();
+            format!("[{}]", parts.join(","))
+        }
+        Value::String(text) => json_quote(text),
+        Value::Number(number) => number.to_string(),
+        Value::Bool(value) => value.to_string(),
+        Value::Null => "null".into(),
+    }
+}
+
+fn request(api: &str, data: &[(&str, &str)], token: &str, cookie: &str, trace_id: &str) -> Request {
     let Ok(mut url) = Url::parse("https://cs-data.qwencloud.com/data/api.json") else {
         return Request::get("https://cs-data.qwencloud.com/data/api.json");
     };
@@ -179,7 +208,7 @@ fn request(api: &str, data: &[(&str, &str)], token: &str, cookie: &str) -> Reque
         .append_pair("api", api)
         .append_pair("_v", "undefined");
     let mut cornerstone = Map::new();
-    cornerstone.insert("feTraceId".into(), Value::String(trace_id()));
+    cornerstone.insert("feTraceId".into(), Value::String(trace_id.into()));
     cornerstone.insert("feURL".into(), Value::String(PAGE.into()));
     cornerstone.insert("protocol".into(), Value::String("V2".into()));
     cornerstone.insert("console".into(), Value::String("ONE_CONSOLE".into()));
@@ -187,10 +216,7 @@ fn request(api: &str, data: &[(&str, &str)], token: &str, cookie: &str) -> Reque
     cornerstone.insert("domain".into(), Value::String("home.qwencloud.com".into()));
     cornerstone.insert("consoleSite".into(), Value::String("QWENCLOUD".into()));
     cornerstone.insert("userNickName".into(), Value::String(String::new()));
-    cornerstone.insert(
-        "userPrincipalName".into(),
-        Value::String(String::new()),
-    );
+    cornerstone.insert("userPrincipalName".into(), Value::String(String::new()));
     cornerstone.insert("xsp_lang".into(), Value::String("en-US".into()));
     if let Some(browser) = cookie_value("cna", cookie) {
         cornerstone.insert("X-Anonymous-Id".into(), Value::String(browser));
@@ -204,7 +230,7 @@ fn request(api: &str, data: &[(&str, &str)], token: &str, cookie: &str) -> Reque
     envelope.insert("Api".into(), Value::String(api.into()));
     envelope.insert("V".into(), Value::String("1.0".into()));
     envelope.insert("Data".into(), Value::Object(payload));
-    let params = serde_json::to_string(&Value::Object(envelope)).unwrap_or_else(|_| "{}".into());
+    let params = swift_json(&Value::Object(envelope));
 
     let body = form(&[
         ("product", "sfm_bailian"),
@@ -231,12 +257,10 @@ fn request(api: &str, data: &[(&str, &str)], token: &str, cookie: &str) -> Reque
     request
         .headers
         .insert("X-Requested-With".into(), "XMLHttpRequest".into());
-    if let Some(csrf) = cookie_value("login_aliyunid_csrf", cookie)
-        .or_else(|| cookie_value("csrf", cookie))
+    if let Some(csrf) =
+        cookie_value("login_aliyunid_csrf", cookie).or_else(|| cookie_value("csrf", cookie))
     {
-        request
-            .headers
-            .insert("x-xsrf-token".into(), csrf.clone());
+        request.headers.insert("x-xsrf-token".into(), csrf.clone());
         request.headers.insert("x-csrf-token".into(), csrf);
     }
     request
@@ -297,9 +321,7 @@ fn string_value(value: Option<&Value>) -> Option<String> {
 fn first_string(keys: &[&str], value: &Value) -> Option<String> {
     let mut result = None;
     first_object(value, true, &mut |object| {
-        result = keys
-            .iter()
-            .find_map(|key| string_value(object.get(*key)));
+        result = keys.iter().find_map(|key| string_value(object.get(*key)));
         result.is_some()
     });
     result
@@ -318,7 +340,7 @@ fn int_exactly(value: f64) -> Option<i64> {
     if !value.is_finite() || value.fract() != 0.0 {
         return None;
     }
-    if value < -9_223_372_036_854_775_808.0 || value >= 9_223_372_036_854_775_808.0 {
+    if !(-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&value) {
         return None;
     }
     Some(value as i64)
@@ -393,8 +415,7 @@ fn failure(tree: &Value) -> Option<Failure> {
     if sign_in.iter().any(|needle| said.contains(needle)) {
         return Some(Failure::SignedOut);
     }
-    if !said.contains("workspace.notauthori")
-        && refused.iter().any(|needle| said.contains(needle))
+    if !said.contains("workspace.notauthori") && refused.iter().any(|needle| said.contains(needle))
     {
         return Some(Failure::SignedOut);
     }
@@ -468,7 +489,10 @@ fn rolling_windows(tree: &Value, prefix: &str, now: Instant) -> Vec<UsageWindow>
     };
     let mut windows = Vec::new();
     for spec in &ROLLING {
-        let Some(ratio) = usage.get(spec.key).and_then(number).filter(|ratio| *ratio >= 0.0)
+        let Some(ratio) = usage
+            .get(spec.key)
+            .and_then(number)
+            .filter(|ratio| *ratio >= 0.0)
         else {
             continue;
         };
@@ -500,7 +524,7 @@ fn reading(data: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
         _ => None,
     });
     let Some(tree) = tree else {
-        let prefix = &data[..data.len().min(4_096)];
+        let prefix = data.get(..data.len().min(4_096)).unwrap_or(data);
         let text = String::from_utf8_lossy(prefix).to_lowercase();
         let reason = if text.contains("<html") && is_sign_in_page(&text) {
             Unavailability::SessionExpired
@@ -531,9 +555,9 @@ fn reading(data: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
 }
 
 fn plan_name(data: &[u8]) -> Option<String> {
-    let parsed = serde_json::from_slice::<Value>(data).ok().filter(|value| {
-        value.is_object() || value.is_array()
-    })?;
+    let parsed = serde_json::from_slice::<Value>(data)
+        .ok()
+        .filter(|value| value.is_object() || value.is_array())?;
     let tree = expanded(&parsed);
     let code = first_string(&["specCode", "spec_code", "planName", "plan_name"], &tree)?;
     let lowered = code.to_lowercase();
@@ -553,10 +577,7 @@ async fn reply(ctx: &FetchContext<'_>, request: Request) -> Result<Response, Una
     }
 }
 
-async fn security_token(
-    ctx: &FetchContext<'_>,
-    cookie: &str,
-) -> Result<String, Unavailability> {
+async fn security_token(ctx: &FetchContext<'_>, cookie: &str) -> Result<String, Unavailability> {
     let mut page_failure: Option<Unavailability> = None;
     let mut page = Request::get(PAGE);
     page.headers
@@ -594,10 +615,9 @@ async fn security_token(
         if response.status == 200 {
             if let Ok(value) = serde_json::from_slice::<Value>(&response.body) {
                 let tree = expanded(&value);
-                if let Some(token) = first_string(
-                    &["secToken", "sec_token", "csrfToken", "token"],
-                    &tree,
-                ) {
+                if let Some(token) =
+                    first_string(&["secToken", "sec_token", "csrfToken", "token"], &tree)
+                {
                     return Ok(token);
                 }
             }
@@ -613,7 +633,8 @@ async fn ask(
     token: &str,
     cookie: &str,
 ) -> Result<Vec<u8>, Unavailability> {
-    let response = reply(ctx, request(api, data, token, cookie)).await?;
+    let trace_id = (ctx.env.trace_id)();
+    let response = reply(ctx, request(api, data, token, cookie, &trace_id)).await?;
     if (300..400).contains(&response.status) {
         return Err(Unavailability::SessionExpired);
     }
@@ -707,7 +728,8 @@ mod tests {
     // QwenCloudTests.plan
     #[test]
     fn plan() {
-        let data = include_bytes!("../../../../../Tests/PulseTests/Fixtures/qwen-cloud-subscription.json");
+        let data =
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/qwen-cloud-subscription.json");
         assert_eq!(plan_name(data).as_deref(), Some("Standard"));
         assert_eq!(plan_name(b"{}"), None);
     }
@@ -715,7 +737,9 @@ mod tests {
     // QwenCloudTests.noSubscription
     #[test]
     fn no_subscription() {
-        let data = include_bytes!("../../../../../Tests/PulseTests/Fixtures/qwen-cloud-no-subscription.json");
+        let data = include_bytes!(
+            "../../../../../Tests/PulseTests/Fixtures/qwen-cloud-no-subscription.json"
+        );
         let usage = reading(data, account(), now());
         assert_eq!(
             usage.state,
@@ -820,7 +844,13 @@ mod tests {
     #[test]
     fn gateway_request() {
         let cookie = "login_qwencloud_ticket=t; login_aliyunid_csrf=c1; cna=anon";
-        let request = request(USAGE_API, &[], "tok", cookie);
+        let request = request(
+            USAGE_API,
+            &[],
+            "tok",
+            cookie,
+            "00000000-0000-4000-8000-000000000001",
+        );
         let url = Url::parse(&request.url).unwrap();
         assert_eq!(url.host_str(), Some("cs-data.qwencloud.com"));
         assert_eq!(request.method, "POST");
@@ -863,10 +893,7 @@ mod tests {
                     pairs.push((name, value));
                 }
             }
-            if !pairs
-                .iter()
-                .any(|(name, _)| required.contains(name))
-            {
+            if !pairs.iter().any(|(name, _)| required.contains(name)) {
                 return None;
             }
             Some(
