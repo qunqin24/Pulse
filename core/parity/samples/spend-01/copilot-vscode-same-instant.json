@@ -1,0 +1,56 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "copilot-vscode:same:1788267600000",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-4o",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "same",
+        "sessionName" : "same",
+        "tally" : {
+          "output" : 10
+        },
+        "timestamp" : "2026-09-01T13:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 100
+      },
+      {
+        "deduplicationID" : "copilot-vscode:same:1788267600000#2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-4o",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "same",
+        "sessionName" : "same",
+        "tally" : {
+          "output" : 10
+        },
+        "timestamp" : "2026-09-01T13:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 100
+      }
+    ]
+  },
+  "input" : {
+    "client" : "copilot",
+    "files" : {
+      "Library/Application Support/Code/User/workspaceStorage/hash1/chatSessions/same.jsonl" : {
+        "text" : "{\"kind\":0,\"v\":{\"requests\":[{\"completionTokens\":10,\"modelId\":\"copilot/gpt-4o\",\"promptTokens\":100,\"timestamp\":1788267600000},{\"completionTokens\":10,\"modelId\":\"copilot/gpt-4o\",\"promptTokens\":100,\"timestamp\":1788267600000}]}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "Library/Application Support/Code/User/workspaceStorage"
+    ]
+  },
+  "swiftTests" : [
+    "CopilotLogReaderTests.vscodeSameInstantDistinctRequests"
+  ]
+}

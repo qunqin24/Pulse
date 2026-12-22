@@ -1,0 +1,47 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "copilot-vscode:truncated:1788267600000",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-4o",
+        "project" : "/srv/project one",
+        "provider" : null,
+        "sessionID" : "truncated",
+        "sessionName" : "truncated",
+        "tally" : {
+          "output" : 4
+        },
+        "timestamp" : "2026-09-01T13:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 30
+      }
+    ]
+  },
+  "input" : {
+    "client" : "copilot",
+    "files" : {
+      "Library/Application Support/Code/User/workspaceStorage/edge/chatSessions/empty.jsonl" : {
+        "text" : ""
+      },
+      "Library/Application Support/Code/User/workspaceStorage/edge/chatSessions/truncated.jsonl" : {
+        "text" : "{\"kind\":0,\"v\":{\"requests\":[{\"completionTokens\":4,\"modelId\":\"copilot/gpt-4o\",\"promptTokens\":30,\"timestamp\":1788267600000}]}}\n{\"kind\":1,\"k\":[\"requests\",0,\"result\""
+      },
+      "Library/Application Support/Code/User/workspaceStorage/edge/workspace.json" : {
+        "text" : "{\"workspace\": \"file://localhost/srv/project%20one\"}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "Library/Application Support/Code/User/workspaceStorage",
+      "Library/Application Support/Code/User/workspaceStorage"
+    ]
+  },
+  "swiftTests" : [
+    "CopilotLogReaderTests.vscode"
+  ]
+}
