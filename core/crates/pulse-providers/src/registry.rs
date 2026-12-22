@@ -31,6 +31,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::lite_llm::LiteLLM,
     &providers::llm_proxy::LLMProxy,
     &providers::long_cat::LongCat,
+    &providers::manus::Manus,
     &providers::meshy::Meshy,
     &providers::minimax::MiniMax,
     &providers::moonshot::Moonshot,

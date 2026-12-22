@@ -1,48 +1,114 @@
 {
-  "provider": "manus",
-  "description": "没有积分字段的回复不可读",
-  "swiftTests": "ManusTests.unreadable",
-  "input": {
-    "account": "manus",
-    "credential": "session_id=<<COOKIE>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有积分字段的回复不可读",
+  "input" : {
+    "account" : "manus",
+    "credential" : "session_id=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "manus",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://api.manus.im/user.v1.UserService/GetAvailableCredits",
-            "headers": {
-              "Authorization": "Bearer <<COOKIE>>",
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-              "Connect-Protocol-Version": "1",
-              "Origin": "https://manus.im",
-              "Referer": "https://manus.im/",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "body": {
-              "text": "{}"
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<COOKIE>>",
+              "Connect-Protocol-Version" : "1",
+              "Content-Type" : "application/json",
+              "Origin" : "https://manus.im",
+              "Referer" : "https://manus.im/",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://api.manus.im/user.v1.UserService/GetAvailableCredits"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "text": "{\"code\":\"unauthenticated\",\"message\":\"expired\"}"
-            }
+          "response" : {
+            "body" : {
+              "text" : "{\"code\":\"unauthenticated\",\"message\":\"expired\"}"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<COOKIE>>",
+              "Connect-Protocol-Version" : "1",
+              "Content-Type" : "application/json",
+              "Origin" : "https://manus.im",
+              "Referer" : "https://manus.im/",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://api.manus.im/user.v1.UserService/GetAvailableCredits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "manus",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ManusTests.unreadable"
   ]
 }

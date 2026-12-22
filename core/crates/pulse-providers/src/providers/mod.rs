@@ -28,6 +28,7 @@ pub mod kimi_code;
 pub mod lite_llm;
 pub mod llm_proxy;
 pub mod long_cat;
+pub mod manus;
 pub mod meshy;
 pub mod minimax;
 pub mod moonshot;
