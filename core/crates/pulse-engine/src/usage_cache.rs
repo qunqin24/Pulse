@@ -719,14 +719,25 @@ impl UsageCache {
     }
 
     fn stored_for(&self, usage: &ProviderUsage, previous: Option<&Stored>, now: Instant) -> Stored {
+        let same_measure = previous.is_some_and(|stored| {
+            stored.credit_remaining == usage.credit_remaining
+                && stored.unit_balance == usage.unit_balance
+        });
         let credit_balance = if usage.has_balance {
-            previous
-                .filter(|p| {
-                    p.credit_remaining == usage.credit_remaining
-                        && p.unit_balance == usage.unit_balance
-                })
-                .and_then(|p| p.credit_balance.clone())
-                .or_else(|| Some(String::new()))
+            match (previous, same_measure) {
+                // A new number that differs from what was banked must not
+                // inherit the old formatted balance text.
+                (Some(_), false) => Some(String::new()),
+                (_, true) => usage
+                    .cached_balance_text
+                    .clone()
+                    .or_else(|| previous.and_then(|stored| stored.credit_balance.clone()))
+                    .or_else(|| Some(String::new())),
+                (None, _) => usage
+                    .cached_balance_text
+                    .clone()
+                    .or_else(|| Some(String::new())),
+            }
         } else {
             None
         };
@@ -765,6 +776,7 @@ impl UsageCache {
         restored.unit_balance = stored.unit_balance.clone();
         restored.has_balance = stored.credit_balance.is_some()
             || (stored.unit_balance.is_some() && provider_formats_unit_balance(account.provider));
+        restored.cached_balance_text = stored.credit_balance.clone();
         restored.credit_remaining = stored.credit_remaining;
         restored.metrics = stored.metrics.unwrap_or_default();
         restored.product_share = stored.product_share;
@@ -1643,6 +1655,91 @@ mod tests {
         let out = cache.reconciled(again, now());
         assert_eq!(out.state, State::Stale);
         assert_eq!(out.windows.first().map(|w| w.used_fraction), Some(0.82));
+    }
+
+    // ProviderUsage.cached_balance_text: legacy disk text survives a read
+    // and write back, but a changed balance never reuses it.
+    #[test]
+    fn cached_balance_text_round_trips_but_new_numbers_drop_it() {
+        let account = AccountKey::primary(ProviderId::DeepSeek);
+        let storage = Arc::new(MemoryStorage::default());
+        let legacy_disk = json!({
+            "deepSeek": {
+                "windows": [],
+                "observedAt": date_value(now()),
+                "creditBalance": "$9.40",
+                "creditRemaining": {"amount": 9.4, "currency": "CNY"}
+            }
+        });
+        storage.save(
+            FILE,
+            Some(serde_json::to_vec(&legacy_disk).unwrap_or_default()),
+        );
+        let mut cache = UsageCache::new(storage.clone());
+        let restored = cache.last_reading(&account, now()).expect("restored");
+        assert!(restored.has_balance);
+        assert_eq!(restored.cached_balance_text.as_deref(), Some("$9.40"));
+        let encoded = serde_json::to_value(&restored).unwrap_or(Value::Null);
+        assert!(encoded.get("cachedBalanceText").is_none());
+
+        // Restoring the banked reading writes its legacy text back.
+        let mut same = restored.clone();
+        same.state = State::Live;
+        same.is_cached = false;
+        let _ = cache.reconciled(same, now());
+        let disk: Value =
+            serde_json::from_slice(&storage.load(FILE).unwrap_or_default()).unwrap_or(Value::Null);
+        assert_eq!(disk["deepSeek"]["creditBalance"].as_str(), Some("$9.40"));
+
+        // Same figures from a fresh fetch may still carry the old text back.
+        let mut same_fresh = ProviderUsage::new(account.clone(), State::Live, Some(now()));
+        same_fresh.has_balance = true;
+        same_fresh.credit_remaining = Some(CreditAmount {
+            amount: 9.4,
+            currency: "CNY".into(),
+        });
+        let _ = cache.reconciled(same_fresh, now());
+        let disk: Value =
+            serde_json::from_slice(&storage.load(FILE).unwrap_or_default()).unwrap_or(Value::Null);
+        assert_eq!(disk["deepSeek"]["creditBalance"].as_str(), Some("$9.40"));
+
+        // A new balance figure cannot keep the old text.
+        let mut changed = ProviderUsage::new(account.clone(), State::Live, Some(now()));
+        changed.has_balance = true;
+        changed.credit_remaining = Some(CreditAmount {
+            amount: 5.0,
+            currency: "CNY".into(),
+        });
+        let _ = cache.reconciled(changed, now());
+        let disk: Value =
+            serde_json::from_slice(&storage.load(FILE).unwrap_or_default()).unwrap_or(Value::Null);
+        assert_eq!(disk["deepSeek"]["creditBalance"].as_str(), Some(""));
+        let restored = cache.last_reading(&account, now()).expect("restored");
+        assert_eq!(restored.cached_balance_text.as_deref(), Some(""));
+        assert_eq!(
+            restored.credit_remaining.as_ref().map(|c| c.amount),
+            Some(5.0)
+        );
+
+        // Even an explicitly carried legacy string is discarded when the
+        // numbers differ from the stored ones.
+        let storage = Arc::new(MemoryStorage::default());
+        storage.save(
+            FILE,
+            Some(serde_json::to_vec(&legacy_disk).unwrap_or_default()),
+        );
+        let mut cache = UsageCache::new(storage.clone());
+        let mut stale_text = ProviderUsage::new(account, State::Live, Some(now()));
+        stale_text.has_balance = true;
+        stale_text.credit_remaining = Some(CreditAmount {
+            amount: 5.0,
+            currency: "CNY".into(),
+        });
+        stale_text.cached_balance_text = Some("$9.40".into());
+        let _ = cache.reconciled(stale_text, now());
+        let disk: Value =
+            serde_json::from_slice(&storage.load(FILE).unwrap_or_default()).unwrap_or(Value::Null);
+        assert_eq!(disk["deepSeek"]["creditBalance"].as_str(), Some(""));
     }
 
     #[test]
