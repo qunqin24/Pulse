@@ -7,5 +7,9 @@ macro_rules! readers {
     };
 }
 readers! {
+    copilot_log_reader,
     // VS Code task logs precede the Cline CLI when both supply `cline`.
 }
+pub mod copilot_log_reader_desktop;
+pub mod copilot_log_reader_otel;
+pub mod copilot_log_reader_vscode;
