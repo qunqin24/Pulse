@@ -51,4 +51,5 @@ pub mod work_buddy;
 pub mod xai_api;
 pub mod xkiro;
 pub mod zai;
+pub mod zed;
 pub mod zen_mux;

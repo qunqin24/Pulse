@@ -1,40 +1,99 @@
 {
-  "provider": "zed",
-  "description": "403 是过期会话",
-  "swiftTests": "ZedTests.refused",
-  "input": {
-    "account": "zed",
-    "credential": "zed.session=<<COOKIE>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-11-26T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "403 是过期会话",
+  "input" : {
+    "account" : "zed",
+    "credential" : "zed.session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "zed",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud.zed.dev/frontend/billing/usage",
-            "headers": {
-              "Accept": "application/json",
-              "Cookie": "zed.session=<<COOKIE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "zed.session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.zed.dev/frontend/billing/usage"
           },
-          "response": {
-            "status": 403,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 403
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "zed.session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.zed.dev/frontend/billing/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "zed",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ZedTests.refused"
   ]
 }

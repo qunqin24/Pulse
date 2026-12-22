@@ -1,40 +1,135 @@
 {
-  "provider": "zed",
-  "description": "编辑预测与 token 支出",
-  "swiftTests": "ZedTests.usage",
-  "input": {
-    "account": "zed",
-    "credential": "zed.session=<<COOKIE>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-11-26T00:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "编辑预测与 token 支出",
+  "input" : {
+    "account" : "zed",
+    "credential" : "zed.session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-11-26T00:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "zed",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cloud.zed.dev/frontend/billing/usage",
-            "headers": {
-              "Accept": "application/json",
-              "Cookie": "zed.session=<<COOKIE>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "zed.session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.zed.dev/frontend/billing/usage"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "zed-billing-usage.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "zed-billing-usage.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "zed.session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.zed.dev/frontend/billing/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "zed",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-11-26T00:00:00.000Z",
+          "origin" : null,
+          "plan" : "Zed Pro",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "zed.editPredictions",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : "Edit Predictions",
+              "usedFraction" : 0.12,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "zed.tokenSpend",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "ZedTests.usage"
   ]
 }

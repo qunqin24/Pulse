@@ -54,6 +54,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::xai_api::XaiAPI,
     &providers::xkiro::XKiro,
     &providers::zai::Zai,
+    &providers::zed::Zed,
     &providers::zen_mux::ZenMux,
 ];
 
