@@ -1,116 +1,255 @@
 {
-  "provider": "longCat",
-  "description": "没有活动令牌包时读取旧令牌用量并取加油包",
-  "swiftTests": "LongCatTests.legacy",
-  "input": {
-    "account": "longCat",
-    "credential": "passport_token=<<COOKIE>>; uid=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "没有活动令牌包时读取旧令牌用量并取加油包",
+  "input" : {
+    "account" : "longCat",
+    "credential" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "longCat",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://longcat.chat/api/v1/user-current",
-            "headers": {
-              "Accept": "application/json, text/plain, */*",
-              "Cookie": "passport_token=<<COOKIE>>; uid=<<USER>>",
-              "Origin": "https://longcat.chat",
-              "Referer": "https://longcat.chat/platform/usage"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/v1/user-current"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "json": {
-                "code": 0,
-                "data": {
-                  "name": "Leo"
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 0,
+                "data" : {
+                  "name" : "Leo"
                 }
               }
-            }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "POST",
-            "url": "https://longcat.chat/api/pay/quota/metering/token-packs/summary",
-            "headers": {
-              "Accept": "application/json, text/plain, */*",
-              "Cookie": "passport_token=<<COOKIE>>; uid=<<USER>>",
-              "Origin": "https://longcat.chat",
-              "Referer": "https://longcat.chat/platform/usage",
-              "Content-Type": "application/json"
+          "request" : {
+            "body" : {
+              "text" : "{}"
             },
-            "body": {
-              "text": "{}"
-            }
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Content-Type" : "application/json",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "POST",
+            "url" : "https://longcat.chat/api/pay/quota/metering/token-packs/summary"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "json": {
-                "code": 0,
-                "data": {
-                  "currentLot": {
-                    "totalToken": 50000000,
-                    "status": "EXPIRED"
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 0,
+                "data" : {
+                  "currentLot" : {
+                    "status" : "EXPIRED",
+                    "totalToken" : 50000000
                   }
                 }
               }
-            }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://longcat.chat/api/lc-platform/v1/tokenUsage",
-            "headers": {
-              "Accept": "application/json, text/plain, */*",
-              "Cookie": "passport_token=<<COOKIE>>; uid=<<USER>>",
-              "Origin": "https://longcat.chat",
-              "Referer": "https://longcat.chat/platform/usage"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/lc-platform/v1/tokenUsage"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "longcat-token-usage.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "longcat-token-usage.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://longcat.chat/api/lc-platform/v1/pending-fuel-packages",
-            "headers": {
-              "Accept": "application/json, text/plain, */*",
-              "Cookie": "passport_token=<<COOKIE>>; uid=<<USER>>",
-              "Origin": "https://longcat.chat",
-              "Referer": "https://longcat.chat/platform/usage"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/lc-platform/v1/pending-fuel-packages"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "longcat-fuel-packages.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "longcat-fuel-packages.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/v1/user-current"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Content-Type" : "application/json",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "POST",
+            "url" : "https://longcat.chat/api/pay/quota/metering/token-packs/summary"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/lc-platform/v1/tokenUsage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/lc-platform/v1/pending-fuel-packages"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "longCat",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "longcat.tokens",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.23999999999999999,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "longcat.fuel",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "topUp"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 5184000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "LongCatTests.legacy"
   ]
 }

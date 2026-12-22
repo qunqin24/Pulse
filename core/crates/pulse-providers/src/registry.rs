@@ -30,6 +30,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::kimi_code::KimiCode,
     &providers::lite_llm::LiteLLM,
     &providers::llm_proxy::LLMProxy,
+    &providers::long_cat::LongCat,
     &providers::meshy::Meshy,
     &providers::minimax::MiniMax,
     &providers::moonshot::Moonshot,

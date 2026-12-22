@@ -1,42 +1,103 @@
 {
-  "provider": "longCat",
-  "description": "身份接口拒绝时会话过期",
-  "swiftTests": "LongCatTests.envelope",
-  "input": {
-    "account": "longCat",
-    "credential": "passport_token=<<COOKIE>>; uid=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "身份接口拒绝时会话过期",
+  "input" : {
+    "account" : "longCat",
+    "credential" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "longCat",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://longcat.chat/api/v1/user-current",
-            "headers": {
-              "Accept": "application/json, text/plain, */*",
-              "Cookie": "passport_token=<<COOKIE>>; uid=<<USER>>",
-              "Origin": "https://longcat.chat",
-              "Referer": "https://longcat.chat/platform/usage"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/v1/user-current"
           },
-          "response": {
-            "status": 401,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 401
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "passport_token=<<COOKIE>>; uid=<<USER>>",
+              "Origin" : "https://longcat.chat",
+              "Referer" : "https://longcat.chat/platform/usage"
+            },
+            "method" : "GET",
+            "url" : "https://longcat.chat/api/v1/user-current"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "longCat",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "LongCatTests.envelope"
   ]
 }
