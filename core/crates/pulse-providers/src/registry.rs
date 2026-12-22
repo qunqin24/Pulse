@@ -45,6 +45,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::t3_chat::T3Chat,
     &providers::tripo::Tripo,
     &providers::trusted_router::TrustedRouter,
+    &providers::type_safe::TypeSafe,
     &providers::v0::V0,
     &providers::v2ex::V2ex,
     &providers::venice::Venice,

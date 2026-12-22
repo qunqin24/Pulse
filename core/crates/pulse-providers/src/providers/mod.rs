@@ -42,6 +42,7 @@ pub mod synthetic;
 pub mod t3_chat;
 pub mod tripo;
 pub mod trusted_router;
+pub mod type_safe;
 pub mod v0;
 pub mod v2ex;
 pub mod venice;
