@@ -1,43 +1,105 @@
 {
-  "provider": "mistral",
-  "description": "401 是会话过期",
-  "swiftTests": "MistralTests.statuses",
-  "input": {
-    "account": "mistral",
-    "credential": "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>; _ga=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "401 是会话过期",
+  "input" : {
+    "account" : "mistral",
+    "credential" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>; _ga=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "mistral",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://admin.mistral.ai/api/billing/credits",
-            "headers": {
-              "Accept": "application/json",
-              "Cookie": "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "Origin": "https://admin.mistral.ai",
-              "Referer": "https://admin.mistral.ai/organization/billing",
-              "X-CSRFTOKEN": "<<TOKEN>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing",
+              "X-CSRFTOKEN" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/api/billing/credits"
           },
-          "response": {
-            "status": 401,
-            "headers": {},
-            "body": {
-              "text": ""
-            }
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 401
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing",
+              "X-CSRFTOKEN" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/api/billing/credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "mistral",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "sessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "MistralTests.statuses"
   ]
 }

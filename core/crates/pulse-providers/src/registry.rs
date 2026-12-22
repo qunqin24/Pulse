@@ -34,6 +34,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::manus::Manus,
     &providers::meshy::Meshy,
     &providers::minimax::MiniMax,
+    &providers::mistral::Mistral,
     &providers::moonshot::Moonshot,
     &providers::neuralwatt::Neuralwatt,
     &providers::new_api::NewAPI,

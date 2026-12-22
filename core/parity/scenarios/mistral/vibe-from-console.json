@@ -1,81 +1,208 @@
 {
-  "provider": "mistral",
-  "description": "订阅页没有 Vibe 额度时从控制台读取",
-  "swiftTests": "MistralTests.vibe",
-  "input": {
-    "account": "mistral",
-    "credential": "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>; _ga=<<USER>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-12-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "订阅页没有 Vibe 额度时从控制台读取",
+  "input" : {
+    "account" : "mistral",
+    "credential" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>; _ga=<<USER>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "mistral",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://admin.mistral.ai/api/billing/credits",
-            "headers": {
-              "Accept": "application/json",
-              "Cookie": "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "Origin": "https://admin.mistral.ai",
-              "Referer": "https://admin.mistral.ai/organization/billing",
-              "X-CSRFTOKEN": "<<TOKEN>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing",
+              "X-CSRFTOKEN" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/api/billing/credits"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "mistral-credits.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "mistral-credits.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://admin.mistral.ai/subscription",
-            "headers": {
-              "Accept": "text/html",
-              "Cookie": "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "Origin": "https://admin.mistral.ai",
-              "Referer": "https://admin.mistral.ai/organization/billing",
-              "X-CSRFTOKEN": "<<TOKEN>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing",
+              "X-CSRFTOKEN" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/subscription"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "text": "<html><body><script>self.__next_f.push([1, \"{\\\"api_budget\\\":{\\\"usage_percentage\\\":42.5,\\\"reset_at\\\":\\\"2026-10-01T00:00:00Z\\\"}}\"])</script></body></html>"
-            }
+          "response" : {
+            "body" : {
+              "text" : "<html><body><script>self.__next_f.push([1, \"{\\\"api_budget\\\":{\\\"usage_percentage\\\":42.5,\\\"reset_at\\\":\\\"2026-10-01T00:00:00Z\\\"}}\"])</script></body></html>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://console.mistral.ai/api-ui/trpc/billing.vibeUsage?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%7D",
-            "headers": {
-              "Accept": "*/*",
-              "Cookie": "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
-              "X-CSRFToken": "<<TOKEN>>"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "*/*",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "X-CSRFToken" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.mistral.ai/api-ui/trpc/billing.vibeUsage?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%7D"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "mistral-vibe-usage.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "mistral-vibe-usage.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing",
+              "X-CSRFTOKEN" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/api/billing/credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing",
+              "X-CSRFTOKEN" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/subscription"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "*/*",
+              "Cookie" : "ory_session_abc=<<COOKIE>>; csrftoken=<<TOKEN>>",
+              "X-CSRFToken" : "<<TOKEN>>"
+            },
+            "method" : "GET",
+            "url" : "https://console.mistral.ai/api-ui/trpc/billing.vibeUsage?batch=1&input=%7B%220%22:%7B%22json%22:null,%22meta%22:%7B%22values%22:%5B%22undefined%22%5D,%22v%22:1%7D%7D%7D"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "mistral",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 13.25,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "mistral.api",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-10-01T00:00:00.000Z",
+              "scope" : "API",
+              "usedFraction" : 0.42499999999999999,
+              "windowSeconds" : 2592000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "mistral.vibe",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : "2026-07-01T00:00:00.000Z",
+              "scope" : "Vibe",
+              "usedFraction" : 0.37,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "MistralTests.vibe"
   ]
 }

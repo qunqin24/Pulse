@@ -1,0 +1,137 @@
+{
+  "description" : "积分缺失且订阅页没有任何额度时报告无额度",
+  "input" : {
+    "account" : "mistral",
+    "credential" : "ory_session_abc=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "mistral",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "ory_session_abc=<<COOKIE>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/api/billing/credits"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "currency" : "USD"
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "ory_session_abc=<<COOKIE>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/subscription"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<html>signed out</html>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "ory_session_abc=<<COOKIE>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/api/billing/credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "ory_session_abc=<<COOKIE>>",
+              "Origin" : "https://admin.mistral.ai",
+              "Referer" : "https://admin.mistral.ai/organization/billing"
+            },
+            "method" : "GET",
+            "url" : "https://admin.mistral.ai/subscription"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "mistral",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "MistralTests.nothing"
+  ]
+}
