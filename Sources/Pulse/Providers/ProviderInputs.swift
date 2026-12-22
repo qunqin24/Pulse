@@ -19,6 +19,7 @@ struct ProviderInputs: Sendable {
     var actionCache: TypeSafeUsageService.ActionCache?
     var desktopSession: ClaudeDesktopSession.Known = .shared
     var desktopCookie: String?
+    var traceID: @Sendable () -> String = { UUID().uuidString.lowercased() }
 }
 
 /// Optional offline transport. A missing command on this transport is final:
