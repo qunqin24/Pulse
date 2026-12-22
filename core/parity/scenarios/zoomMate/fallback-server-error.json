@@ -1,0 +1,186 @@
+{
+  "description" : "首个主机登录 500 时改问第二个主机",
+  "input" : {
+    "account" : "zoomMate",
+    "credential" : "_zm_ssid=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "zoomMate",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://ai.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://zoommate.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "zoommate-login.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Authorization" : "Bearer fake-minted-jwt",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://zoommate.zoom.us/ai-computer/api/v1/credits/status"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "zoommate-credits-status.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://ai.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://zoommate.zoom.us/ai-computer/api/v1/login/?continue=https://zoommate.zoom.us/"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Authorization" : "Bearer fake-minted-jwt",
+              "Cookie" : "_zm_ssid=<<COOKIE>>",
+              "Origin" : "https://zoommate.zoom.us",
+              "Referer" : "https://zoommate.zoom.us"
+            },
+            "method" : "GET",
+            "url" : "https://zoommate.zoom.us/ai-computer/api/v1/credits/status"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "zoomMate",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "zoommate.credits",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : true,
+              "reportsLength" : true,
+              "resetsAt" : "2030-01-31T23:59:59.000Z",
+              "scope" : null,
+              "usedFraction" : 0.054921020656136091,
+              "windowSeconds" : 2678399
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

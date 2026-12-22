@@ -55,6 +55,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::xkiro::XKiro,
     &providers::zai::Zai,
     &providers::zen_mux::ZenMux,
+    &providers::zoom_mate::ZoomMate,
 ];
 
 pub fn lookup(id: ProviderId) -> Option<&'static dyn UsageProvider> {

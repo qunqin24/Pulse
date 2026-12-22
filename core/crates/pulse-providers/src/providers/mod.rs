@@ -52,3 +52,4 @@ pub mod xai_api;
 pub mod xkiro;
 pub mod zai;
 pub mod zen_mux;
+pub mod zoom_mate;
