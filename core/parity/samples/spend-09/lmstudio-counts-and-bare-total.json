@@ -1,0 +1,95 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "lmstudio:alt-keys",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "llama",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "lmstudio:/home/user/.lmstudio/server-logs/counts.log",
+        "sessionName" : "counts.log",
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 10,
+          "input" : 60,
+          "output" : 40
+        },
+        "timestamp" : "2024-06-07T01:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "lmstudio:prompt-detail",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "llama",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "lmstudio:/home/user/.lmstudio/server-logs/counts.log",
+        "sessionName" : "counts.log",
+        "tally" : {
+          "cacheRead" : 20,
+          "cacheWrite" : 5,
+          "input" : 25,
+          "output" : 10
+        },
+        "timestamp" : "2024-06-07T01:00:01.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "lmstudio:clamped",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "llama",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "lmstudio:/home/user/.lmstudio/server-logs/counts.log",
+        "sessionName" : "counts.log",
+        "tally" : {
+          "cacheRead" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2024-06-07T01:00:02.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "lmstudio:bare",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "llama",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "lmstudio:/home/user/.lmstudio/server-logs/counts.log",
+        "sessionName" : "counts.log",
+        "tally" : {
+
+        },
+        "timestamp" : "2024-06-07T01:00:03.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 77
+      }
+    ]
+  },
+  "input" : {
+    "client" : "lmstudio",
+    "files" : {
+      ".lmstudio/server-logs/counts.log" : {
+        "text" : "2024-06-07 09:00:00 [INFO] alt keys\n{ \"id\": \"alt-keys\", \"model\": \"llama\",\n  \"usage\": { \"inputTokens\": 100, \"outputTokens\": 40, \"totalTokens\": 140,\n             \"cached_tokens\": 30, \"cache_creation_input_tokens\": 10, \"reasoning_tokens\": 8 } }\n2024-06-07 09:00:01 [INFO] prompt details win over top-level aliases\n{ \"id\": \"prompt-detail\", \"model\": \"llama\",\n  \"usage\": { \"prompt_tokens\": 50, \"completion_tokens\": 10,\n             \"prompt_tokens_details\": { \"cached_tokens\": 20, \"cache_creation_input_tokens\": 5 },\n             \"cached_tokens\": 99 } }\n2024-06-07 09:00:02 [INFO] clamping\n{ \"id\": \"clamped\", \"model\": \"llama\",\n  \"usage\": { \"prompt_tokens\": 100, \"completion_tokens\": 10, \"total_tokens\": 80,\n             \"cached_tokens\": 150, \"cache_creation_input_tokens\": 50,\n             \"output_tokens_details\": { \"reasoning_tokens\": 99 } } }\n2024-06-07 09:00:03 [INFO] bare total\n{ \"id\": \"bare\", \"model\": \"llama\", \"usage\": { \"total_tokens\": 77 } }\n2024-06-07 09:00:04 [INFO] zero usage\n{ \"id\": \"zero\", \"model\": \"llama\", \"usage\": { \"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0 } }\n2024-06-07 09:00:05 [INFO] malformed usage object\n{ \"id\": \"malformed\", \"model\": \"llama\", \"usage\": { bad json } }\n2024-06-07 09:00:06 [INFO] non-object usage\n{ \"id\": \"array-usage\", \"model\": \"llama\", \"usage\": [1, 2] }\n2024-06-07 09:00:07 [INFO] bad counts are missing\n{ \"id\": \"bad-counts\", \"model\": \"llama\",\n  \"usage\": { \"prompt_tokens\": true, \"completion_tokens\": \"x\", \"cached_tokens\": -5 } }\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".lmstudio/server-logs"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

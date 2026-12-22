@@ -1,0 +1,25 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "lmstudio",
+    "files" : {
+      ".lmstudio/server-logs/no-time.log" : {
+        "text" : "{ \"id\": \"x\", \"model\": \"m\", \"usage\": { \"prompt_tokens\": 1, \"completion_tokens\": 1 } }\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".lmstudio/server-logs"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.lmstudioWithoutTimestamp"
+  ]
+}

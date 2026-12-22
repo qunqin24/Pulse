@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "lmstudio:chatcmpl-2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "priced",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "lmstudio:/home/user/.lmstudio/server-logs/2024-06-07.log",
+        "sessionName" : "2024-06-07.log",
+        "tally" : {
+          "input" : 10,
+          "output" : 100
+        },
+        "timestamp" : "2024-06-07T00:09:10.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "lmstudio",
+    "files" : {
+      ".lmstudio/server-logs/2024-06-07.log" : {
+        "text" : "2024-06-07 08:09:10 [INFO] request received\n{ \"id\": \"chatcmpl-2\", \"model\": \"priced\",\n  \"usage\": {\n    \"prompt_tokens\": 10,\n    \"completion_tokens\": 100,\n    \"total_tokens\": 110,\n    \"output_tokens_details\": { \"reasoning_tokens\": 30 }\n  } }\n\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".lmstudio/server-logs"
+    ]
+  },
+  "swiftTests" : [
+    "StructuredLogReadersTests.reasoningInsideOutputIsCountedOnce"
+  ]
+}

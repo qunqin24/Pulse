@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "lmstudio:good",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "lmstudio:/home/user/.lmstudio/server-logs/truncated.log",
+        "sessionName" : "truncated.log",
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2024-06-07T00:10:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "lmstudio",
+    "files" : {
+      ".lmstudio/server-logs/truncated.log" : {
+        "text" : "2024-06-07 08:09:10 [INFO] broken block\n{ \"id\": \"bad\", \"model\": \"m\", \"usage\": { \"prompt_tokens\": 5\n2024-06-07 08:10:00 [INFO] good block\n{ \"id\": \"good\", \"model\": \"m\", \"usage\": { \"prompt_tokens\": 10, \"completion_tokens\": 2, \"total_tokens\": 12 } }\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".lmstudio/server-logs"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
