@@ -31,6 +31,7 @@ pub mod minimax;
 pub mod moonshot;
 pub mod neuralwatt;
 pub mod new_api;
+pub mod ollama_cloud;
 pub mod open_ai_platform;
 pub mod open_code_go;
 pub mod poe;

@@ -1,0 +1,73 @@
+{
+  "description" : "空会话字符串不请求",
+  "input" : {
+    "account" : "ollamaCloud",
+    "credential" : "<<EMPTY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "ollamaCloud",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "ollamaCloud",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "ollamaSessionMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "OllamaCloudParsingTests.missingOrEmptyCookieIsReportedWithoutFetching"
+  ]
+}

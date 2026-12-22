@@ -1,0 +1,137 @@
+{
+  "description" : "正常页面返回两个窗口及各自重置时间",
+  "input" : {
+    "account" : "ollamaCloud",
+    "credential" : "wos-session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "ollamaCloud",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "wos-session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://ollama.com/settings"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "ollama-page-normal.html"
+            },
+            "headers" : {
+              "Content-Type" : "text/html"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "wos-session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://ollama.com/settings"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "ollamaCloud",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "ollama.session",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-01-08T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.12,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "ollama.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-01-15T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.34499999999999997,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "OllamaCloudParsingTests.normalPageGivesBothWindows"
+  ]
+}

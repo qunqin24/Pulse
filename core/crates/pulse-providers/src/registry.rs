@@ -34,6 +34,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::moonshot::Moonshot,
     &providers::neuralwatt::Neuralwatt,
     &providers::new_api::NewAPI,
+    &providers::ollama_cloud::OllamaCloud,
     &providers::open_ai_platform::OpenAIPlatform,
     &providers::open_code_go::OpenCodeGo,
     &providers::poe::Poe,

@@ -1,0 +1,101 @@
+{
+  "description" : "重定向表示会话过期",
+  "input" : {
+    "account" : "ollamaCloud",
+    "credential" : "wos-session=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "ollamaCloud",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "wos-session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://ollama.com/settings"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "text/html"
+            },
+            "status" : 302
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Accept-Language" : "en-US,en;q=0.9",
+              "Cookie" : "wos-session=<<COOKIE>>"
+            },
+            "method" : "GET",
+            "url" : "https://ollama.com/settings"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "ollamaCloud",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "ollamaSessionExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "OllamaCloudParsingTests.redirectOr401Or403MeansSignedOut"
+  ]
+}
