@@ -9,7 +9,7 @@ use std::{
 pub const READER: Reader = Reader {
     clients: &["opencodereview"],
     inputs: Some(inputs),
-    read: read,
+    read,
 };
 
 fn inputs(env: &Env, _client: &str, _vars: &Environment) -> Vec<PathBuf> {
@@ -232,8 +232,8 @@ fn parts(usage: &Value) -> (UsageParts, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pulse_platform::replay::offline;
     use pulse_engine::Instant;
+    use pulse_platform::replay::offline;
 
     #[test]
     fn inputs_name_sessions() {

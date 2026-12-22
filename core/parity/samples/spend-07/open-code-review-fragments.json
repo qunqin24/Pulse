@@ -1,24 +1,64 @@
 {
-  "swiftTests": [
-    "OpenCodeReviewReaderTests.fragmentIdentity"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "opencodereview",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".opencodereview/sessions"
-    ],
-    "files": {
-      ".opencodereview/sessions/repo-a/s1.jsonl": {
-        "text": "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":1,\"prompt_tokens\":5}}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "opencodereview:sess-a:fragment:4ab795b29ae607e02ebbceba86520aaf438004b0663917b450611a4685b682ab:line:1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-14T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".opencodereview/sessions/repo-b/s1.jsonl": {
-        "text": "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789380000000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":2,\"prompt_tokens\":7}}\n"
-      },
-      ".opencodereview/sessions/repo-c/s1.jsonl": {
-        "text": "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":1,\"prompt_tokens\":5}}\n"
+      {
+        "deduplicationID" : "opencodereview:sess-a:fragment:14563ca1ddda17cc4df25929179bccf6e41ba9e0f95d7accf6d65f9409b2174c:line:1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet",
+        "project" : "/work/pulse",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 7,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-14T10:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "opencodereview",
+    "files" : {
+      ".opencodereview/sessions/repo-a/s1.jsonl" : {
+        "text" : "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":1,\"prompt_tokens\":5}}\n"
+      },
+      ".opencodereview/sessions/repo-b/s1.jsonl" : {
+        "text" : "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789380000000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":2,\"prompt_tokens\":7}}\n"
+      },
+      ".opencodereview/sessions/repo-c/s1.jsonl" : {
+        "text" : "{\"cwd\":\"/work/pulse\",\"model\":\"claude-sonnet\",\"sessionId\":\"sess-a\",\"timestamp\":1789372800000,\"type\":\"session_start\"}\n{\"sessionId\":\"sess-a\",\"timestamp\":1789376400000,\"type\":\"llm_response\",\"usage\":{\"completion_tokens\":1,\"prompt_tokens\":5}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".opencodereview/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "OpenCodeReviewReaderTests.fragmentIdentity"
+  ]
 }
