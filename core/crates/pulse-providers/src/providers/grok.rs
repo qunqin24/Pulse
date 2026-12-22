@@ -211,12 +211,7 @@ fn unavailable(account: AccountKey, reason: Unavailability) -> ProviderUsage {
 }
 
 async fn fetch(token: String, account: AccountKey, ctx: &FetchContext<'_>) -> ProviderUsage {
-    let reply = match ctx
-        .env
-        .http
-        .send(request(BILLING_ENDPOINT, &token))
-        .await
-    {
+    let reply = match ctx.env.http.send(request(BILLING_ENDPOINT, &token)).await {
         Ok(reply) => reply,
         Err(_) => return unavailable(account, Unavailability::Unreachable),
     };
@@ -292,33 +287,28 @@ impl UsageProvider for Grok {
 mod tests {
     use super::*;
 
-    const AUTH_MULTIPLE: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/grok-auth-multiple.json"
-    );
-    const AUTH_EXPIRED: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/grok-auth-expired.json"
-    );
-    const AUTH_UNDATED: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/grok-auth-undated-only.json"
-    );
+    const AUTH_MULTIPLE: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/grok-auth-multiple.json");
+    const AUTH_EXPIRED: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/grok-auth-expired.json");
+    const AUTH_UNDATED: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/grok-auth-undated-only.json");
     const AUTH_NO_KEY: &str =
         include_str!("../../../../../Tests/PulseTests/Fixtures/grok-auth-no-key.json");
     const BILLING_WEEKLY: &str =
         include_str!("../../../../../Tests/PulseTests/Fixtures/grok-billing-weekly.json");
     const BILLING_MONTHLY: &str =
         include_str!("../../../../../Tests/PulseTests/Fixtures/grok-billing-monthly.json");
-    const BILLING_OTHER: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/grok-billing-other-length.json"
-    );
+    const BILLING_OTHER: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/grok-billing-other-length.json");
     const BILLING_ACTIVE: &str = include_str!(
         "../../../../../Tests/PulseTests/Fixtures/grok-billing-percent-absent-active.json"
     );
     const BILLING_ENDED: &str = include_str!(
         "../../../../../Tests/PulseTests/Fixtures/grok-billing-percent-absent-ended.json"
     );
-    const BILLING_NO_TIMES: &str = include_str!(
-        "../../../../../Tests/PulseTests/Fixtures/grok-billing-no-timestamps.json"
-    );
+    const BILLING_NO_TIMES: &str =
+        include_str!("../../../../../Tests/PulseTests/Fixtures/grok-billing-no-timestamps.json");
     const BILLING_EXHAUSTED: &str =
         include_str!("../../../../../Tests/PulseTests/Fixtures/grok-billing-exhausted.json");
     const SETTINGS: &str =
@@ -384,10 +374,7 @@ mod tests {
         assert_eq!(window.scope, None);
         assert!((window.used_fraction - 0.425).abs() < 0.000_001);
         assert_eq!(window.window_seconds, 7 * 86_400);
-        assert_eq!(
-            window.resets_at,
-            DateTime::from_timestamp(1_767_830_400, 0)
-        );
+        assert_eq!(window.resets_at, DateTime::from_timestamp(1_767_830_400, 0));
         assert!(window.reports_length);
         assert!(!window.is_exhausted);
     }
@@ -403,7 +390,12 @@ mod tests {
     #[test]
     fn unfamiliar_length_is_other() {
         let window = window(&config(BILLING_OTHER), now()).expect("window");
-        assert_eq!(window.kind, Kind::Other { seconds: 2 * 86_400 });
+        assert_eq!(
+            window.kind,
+            Kind::Other {
+                seconds: 2 * 86_400
+            }
+        );
     }
 
     // GrokParsingTests.absentPercentageInsideARunningPeriodIsZero

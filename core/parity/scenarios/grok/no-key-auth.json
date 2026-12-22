@@ -1,28 +1,75 @@
 {
-  "provider": "grok",
-  "description": "没有密钥的条目不算登录",
-  "swiftTests": [
-    "GrokParsingTests.entryWithoutAKeyIsNotASignIn"
-  ],
-  "input": {
-    "account": "grok",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.grok/auth.json": {
-        "fixture": "grok-auth-no-key.json"
+  "description" : "没有密钥的条目不算登录",
+  "input" : {
+    "account" : "grok",
+    "credential" : null,
+    "files" : {
+      "/home/user/.grok/auth.json" : {
+        "fixture" : "grok-auth-no-key.json"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "grok",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "grok",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "grokSignInRequired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
       }
     }
-  },
-  "steps": [
-    {
-      "advance": 0,
-      "exchanges": []
-    }
+  ],
+  "swiftTests" : [
+    "GrokParsingTests.entryWithoutAKeyIsNotASignIn"
   ]
 }

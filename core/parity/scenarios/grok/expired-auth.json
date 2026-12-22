@@ -1,28 +1,75 @@
 {
-  "provider": "grok",
-  "description": "只有过期条目的 auth 文件是登录过期",
-  "swiftTests": [
-    "GrokParsingTests.allExpiredEntriesReadAsExpired"
-  ],
-  "input": {
-    "account": "grok",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.grok/auth.json": {
-        "fixture": "grok-auth-expired.json"
+  "description" : "只有过期条目的 auth 文件是登录过期",
+  "input" : {
+    "account" : "grok",
+    "credential" : null,
+    "files" : {
+      "/home/user/.grok/auth.json" : {
+        "fixture" : "grok-auth-expired.json"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "grok",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "grok",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "grokLoginExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
       }
     }
-  },
-  "steps": [
-    {
-      "advance": 0,
-      "exchanges": []
-    }
+  ],
+  "swiftTests" : [
+    "GrokParsingTests.allExpiredEntriesReadAsExpired"
   ]
 }

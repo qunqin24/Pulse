@@ -1,47 +1,103 @@
 {
-  "provider": "grok",
-  "description": "没有时间戳时不画窗口",
-  "swiftTests": [
-    "GrokParsingTests.noTimestampsProducesNoWindow"
-  ],
-  "input": {
-    "account": "grok",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {
-      "/home/user/.grok/auth.json": {
-        "fixture": "grok-auth-undated-only.json"
+  "description" : "没有时间戳时不画窗口",
+  "input" : {
+    "account" : "grok",
+    "credential" : null,
+    "files" : {
+      "/home/user/.grok/auth.json" : {
+        "fixture" : "grok-auth-undated-only.json"
       }
-    }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "grok",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://cli-chat-proxy.grok.com/v1/billing?format=credits",
-            "headers": {
-              "Authorization": "Bearer undated-token",
-              "x-xai-token-auth": "xai-grok-cli",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "fixture": "grok-billing-no-timestamps.json"
-            }
+          "response" : {
+            "body" : {
+              "fixture" : "grok-billing-no-timestamps.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "grok",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "GrokParsingTests.noTimestampsProducesNoWindow"
   ]
 }
