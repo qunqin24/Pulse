@@ -1,0 +1,40 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "cline",
+    "files" : {
+      ".cline/data/sessions/array/array.messages.json" : {
+        "text" : "[]"
+      },
+      ".cline/data/sessions/bad/bad.messages.json" : {
+        "text" : "{\"messages\":["
+      },
+      ".cline/data/sessions/empty/empty.messages.json" : {
+        "text" : ""
+      },
+      ".cline/data/sessions/mixed/mixed.messages.json" : {
+        "text" : "{\"messages\":[{\"role\":\"assistant\",\"ts\":1789462800000,\"metrics\":{\"inputTokens\":1},\"modelInfo\":{\"id\":\"m\"}},\"bad\"]}"
+      },
+      ".cline/data/sessions/notmessages.json" : {
+        "text" : "{\"messages\":[]}"
+      },
+      ".cline/data/sessions/obj/obj.messages.json" : {
+        "text" : "{\"messages\":{}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".cline/data/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "ClineCLIReaderTests.readsAssistantMetrics"
+  ]
+}

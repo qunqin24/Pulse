@@ -1,0 +1,42 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "cline:s2:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s2",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 6,
+          "cacheWrite" : 8,
+          "output" : 4
+        },
+        "timestamp" : "2026-09-15T09:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cline",
+    "files" : {
+      ".cline/data/sessions/s2/s2.messages.json" : {
+        "text" : "{\"sessionId\":\"s2\",\"agent\":\"cline\",\"messages\":[{\"id\":\"m1\",\"role\":\"assistant\",\"ts\":1789462800000,\"modelInfo\":{\"id\":\"gpt-5\"},\"metrics\":{\"inputTokens\":10,\"outputTokens\":4,\"cacheReadTokens\":6,\"cacheWriteTokens\":8}}]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".cline/data/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "ClineCLIReaderTests.inputClampsAtZero"
+  ]
+}
