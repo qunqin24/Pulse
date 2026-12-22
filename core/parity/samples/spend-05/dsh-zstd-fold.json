@@ -1,21 +1,61 @@
 {
-  "input": {
-    "client": "dsh",
-    "files": {
-      ".dsh/sessions/enc/d2/session.jsonl": {
-        "text": "{\"cwd\":\"/w\",\"id\":\"d2\",\"seq\":0,\"type\":\"session\"}\n{\"data\":{\"message\":{\"id\":\"c1\",\"source\":{\"model\":\"m\",\"provider\":\"p\"}},\"usage\":{\"inputTokens\":20,\"outputTokens\":4}},\"seq\":5,\"time\":1700000000000,\"type\":\"assistant/message\"}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "dsh:msg:c1:1700000000000:p:m:20:4:0:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : "/w",
+        "provider" : null,
+        "sessionID" : "d2",
+        "sessionName" : "p",
+        "tally" : {
+          "input" : 20,
+          "output" : 4
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".dsh/sessions/enc/d2/session.jsonl.zstd": {
-        "base64": "KLUv/SDb2QYAeyJjd2QiOiIvdyIsImlkIjoiZDIiLCJzZXEiOjAsInR5cGUiOiJzZXNzaW9uIn0KeyJkYXRhIjp7Im1lc3NhZ2UiOnsiaWQiOiJjMSIsInNvdXJjZSI6eyJtb2RlbCI6Im0iLCJwcm92aWRlciI6InAifX0sInVzYWdlIjp7ImlucHV0VG9rZW5zIjoyMCwib3V0cHV0VG9rZW5zIjo0fX0sInNlcSI6NSwidGltZSI6MTcwMDAwMDAwMDAwMCwidHlwZSI6ImFzc2lzdGFudC9tZXNzYWdlIn0K"
+      {
+        "deduplicationID" : "dsh:msg:c1:1700000000000:p:m:20:4:0:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : "/w",
+        "provider" : null,
+        "sessionID" : "d2",
+        "sessionName" : "p",
+        "tally" : {
+          "input" : 20,
+          "output" : 4
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "dsh",
+    "files" : {
+      ".dsh/sessions/enc/d2/session.jsonl" : {
+        "text" : "{\"cwd\":\"/w\",\"id\":\"d2\",\"seq\":0,\"type\":\"session\"}\n{\"data\":{\"message\":{\"id\":\"c1\",\"source\":{\"model\":\"m\",\"provider\":\"p\"}},\"usage\":{\"inputTokens\":20,\"outputTokens\":4}},\"seq\":5,\"time\":1700000000000,\"type\":\"assistant/message\"}\n"
+      },
+      ".dsh/sessions/enc/d2/session.jsonl.zstd" : {
+        "base64" : "KLUv/SDb2QYAeyJjd2QiOiIvdyIsImlkIjoiZDIiLCJzZXEiOjAsInR5cGUiOiJzZXNzaW9uIn0KeyJkYXRhIjp7Im1lc3NhZ2UiOnsiaWQiOiJjMSIsInNvdXJjZSI6eyJtb2RlbCI6Im0iLCJwcm92aWRlciI6InAifX0sInVzYWdlIjp7ImlucHV0VG9rZW5zIjoyMCwib3V0cHV0VG9rZW5zIjo0fX0sInNlcSI6NSwidGltZSI6MTcwMDAwMDAwMDAwMCwidHlwZSI6ImFzc2lzdGFudC9tZXNzYWdlIn0K"
       }
     },
-    "kind": "records",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
       ".dsh/sessions"
     ]
   },
-  "swiftTests": [
+  "swiftTests" : [
     "StructuredLogReadersTests.dshCompressed"
   ]
 }

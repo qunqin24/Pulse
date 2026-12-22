@@ -107,8 +107,6 @@ mod tests {
     fn concatenated_frames() {
         let first = raw_frame(b"first\n");
         let second = raw_frame(b"second\n");
-        let first = raw_frame(b"first\n");
-        let second = raw_frame(b"second\n");
         let mut data = first.clone();
         data.extend_from_slice(&second);
         assert_eq!(decode(&data).unwrap_or_default(), b"first\nsecond\n");
