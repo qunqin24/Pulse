@@ -38,6 +38,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::open_code_go::OpenCodeGo,
     &providers::poe::Poe,
     &providers::silicon_flow::SiliconFlow,
+    &providers::step_fun::StepFun,
     &providers::sub2api::Sub2API,
     &providers::synthetic::Synthetic,
     &providers::tripo::Tripo,

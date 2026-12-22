@@ -1,0 +1,205 @@
+{
+  "description" : "Coding Plan 的五小时和每周窗口",
+  "input" : {
+    "account" : "stepFun",
+    "credential" : "Oasis-Token=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-24T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "china",
+    "source" : "automatic"
+  },
+  "provider" : "stepFun",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "stepfun-coding-plan.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/GetStepPlanStatus"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "stepfun-plan-status.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/GetStepPlanStatus"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "stepFun",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-24T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Plus",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "cdac0d69a526a8aafe16c399644f1c8bd3650ee4c9ada221676d217eb255f5f0",
+            "organization" : "platform.stepfun.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "stepfun.5h",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-24T11:40:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.25,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "stepfun.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-29T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "StepFunParsingTests.codingPlan"
+  ]
+}

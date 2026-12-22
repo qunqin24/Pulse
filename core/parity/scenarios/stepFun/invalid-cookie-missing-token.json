@@ -1,0 +1,77 @@
+{
+  "description" : "缺少 Oasis-Token 时不发请求但仍记会话来源",
+  "input" : {
+    "account" : "stepFun",
+    "credential" : "Oasis-Webid=<<USER>>; _ga=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-24T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "china",
+    "source" : "automatic"
+  },
+  "provider" : "stepFun",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "stepFun",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "a56bc34123c08af07fa63309f37d1eb964dbefae079428f6143e63151c7a8823",
+            "organization" : "platform.stepfun.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "stepFunSessionMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "StepFunParsingTests.normalizeRefusesWhatIsNotASession"
+  ]
+}

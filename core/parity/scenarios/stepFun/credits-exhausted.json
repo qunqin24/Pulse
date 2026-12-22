@@ -1,0 +1,201 @@
+{
+  "description" : "积分桶用完由服务商数字标记用完",
+  "input" : {
+    "account" : "stepFun",
+    "credential" : "Oasis-Token=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-24T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : "china",
+    "source" : "automatic"
+  },
+  "provider" : "stepFun",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "five_hour_usage_left_rate" : 0,
+                "five_hour_usage_reset_time" : "0",
+                "plan_credit_rate_limit" : {
+                  "credit_buckets" : [
+                    {
+                      "credit_residual" : "0",
+                      "credit_total" : "100",
+                      "expire_at" : "1791187256"
+                    }
+                  ]
+                },
+                "status" : 1,
+                "weekly_usage_left_rate" : 0,
+                "weekly_usage_reset_time" : "0"
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/GetStepPlanStatus"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "Oasis-Token=<<COOKIE>>",
+              "oasis-appid" : "10300",
+              "oasis-platform" : "web",
+              "Origin" : "https://platform.stepfun.com",
+              "Referer" : "https://platform.stepfun.com/plan-usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/GetStepPlanStatus"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "stepFun",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-24T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : {
+            "identity" : "cdac0d69a526a8aafe16c399644f1c8bd3650ee4c9ada221676d217eb255f5f0",
+            "organization" : "platform.stepfun.com",
+            "route" : "webSession"
+          },
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "stepfun.credits",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "credits"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
