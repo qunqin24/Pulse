@@ -1,11 +1,11 @@
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider, profile_http};
 use async_trait::async_trait;
-use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use chrono::{DateTime, NaiveDateTime, Utc};
 use pulse_model::{
     AccountKey, Expiry, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageSource, UsageWindow,
 };
-use pulse_platform::Request;
+use pulse_platform::{Clock, Request};
 use serde_json::{Map, Value};
 
 pub struct LongCat;
@@ -159,7 +159,7 @@ fn profile_date(text: &str) -> Option<Instant> {
         .map(|date| date.with_timezone(&Utc))
 }
 
-fn date(value: Option<&Value>) -> Option<Instant> {
+fn date(value: Option<&Value>, clock: &dyn Clock) -> Option<Instant> {
     if let Some(epoch) = number(value) {
         let seconds = if epoch > 1_000_000_000_000.0 {
             epoch / 1_000.0
@@ -178,14 +178,10 @@ fn date(value: Option<&Value>) -> Option<Instant> {
     }
     NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S")
         .ok()
-        .map(|naive| naive.and_utc())
+        .and_then(|naive| clock.local_instant(naive))
 }
 
-fn fuel_window(
-    fuel: &Map<String, Value>,
-    now: Instant,
-    local_day: &dyn Fn(Instant) -> NaiveDate,
-) -> Option<UsageWindow> {
+fn fuel_window(fuel: &Map<String, Value>, now: Instant, clock: &dyn Clock) -> Option<UsageWindow> {
     let total = number(fuel.get("totalQuota")).filter(|total| *total > 0.0)?;
     let packs: Vec<&Map<String, Value>> = fuel
         .get("list")
@@ -209,11 +205,11 @@ fn fuel_window(
         .iter()
         .filter_map(|pack| {
             let amount = number(pack.get("availableToken"))?;
-            let at = date(pack.get("expireTime"))?;
+            let at = date(pack.get("expireTime"), clock)?;
             Some((amount, at))
         })
         .collect();
-    window.next_expiry = Expiry::soonest(&parts, now, local_day);
+    window.next_expiry = Expiry::soonest(&parts, now, |at| clock.local_day(at));
     Some(window)
 }
 
@@ -223,7 +219,7 @@ fn reading(
     fuel: Option<&Map<String, Value>>,
     account: AccountKey,
     now: Instant,
-    local_day: impl Fn(Instant) -> NaiveDate,
+    clock: &dyn Clock,
 ) -> Result<ProviderUsage, Unavailability> {
     let mut windows = Vec::new();
     if let Some(lot) = active_lot(packs) {
@@ -254,7 +250,7 @@ fn reading(
         }
     }
     if let Some(fuel) = fuel {
-        if let Some(window) = fuel_window(fuel, now, &local_day) {
+        if let Some(window) = fuel_window(fuel, now, clock) {
             windows.push(window);
         }
     }
@@ -294,7 +290,7 @@ impl UsageProvider for LongCat {
             fuel.as_ref(),
             ctx.account.clone(),
             now,
-            |at| ctx.env.clock.local_day(at),
+            ctx.env.clock.as_ref(),
         );
         result.unwrap_or_else(|reason| ProviderUsage::unavailable(ctx.account, reason))
     }
@@ -323,8 +319,8 @@ mod tests {
         payload(text.as_bytes()).unwrap_or_default()
     }
 
-    fn local_day(at: Instant) -> NaiveDate {
-        at.date_naive()
+    fn clock() -> pulse_platform::replay::FixedClock {
+        pulse_platform::replay::FixedClock::new(fixed_now())
     }
 
     fn read(
@@ -332,7 +328,8 @@ mod tests {
         usage: Option<&Map<String, Value>>,
         fuel: Option<&Map<String, Value>>,
     ) -> ProviderUsage {
-        reading(packs, usage, fuel, account(), fixed_now(), local_day)
+        let clock = clock();
+        reading(packs, usage, fuel, account(), fixed_now(), &clock)
             .unwrap_or_else(|reason| ProviderUsage::unavailable(account(), reason))
     }
 
@@ -452,14 +449,20 @@ mod tests {
     // LongCatTests.dates
     #[test]
     fn expiry_dates() {
+        let clock = clock();
         let seconds = serde_json::json!(1_760_000_000);
         let millis = serde_json::json!(1_760_000_000_000_i64);
         let expected = DateTime::from_timestamp(1_760_000_000, 0).unwrap_or_default();
-        assert_eq!(date(Some(&seconds)), Some(expected));
-        assert_eq!(date(Some(&millis)), Some(expected));
-        assert!(date(Some(&serde_json::json!("2025-10-09T12:00:00.500Z"))).is_some());
-        assert!(date(Some(&serde_json::json!("2025-10-09 12:00:00"))).is_some());
-        assert_eq!(date(Some(&serde_json::json!("soon"))), None);
+        assert_eq!(date(Some(&seconds), &clock), Some(expected));
+        assert_eq!(date(Some(&millis), &clock), Some(expected));
+        assert!(date(Some(&serde_json::json!("2025-10-09T12:00:00.500Z")), &clock).is_some());
+        assert_eq!(
+            date(Some(&serde_json::json!("2025-10-09 12:00:00")), &clock),
+            DateTime::parse_from_rfc3339("2025-10-09T12:00:00Z")
+                .ok()
+                .map(|date| date.with_timezone(&Utc))
+        );
+        assert_eq!(date(Some(&serde_json::json!("soon")), &clock), None);
     }
 
     // LongCatTests.cookies
