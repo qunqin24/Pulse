@@ -1,6 +1,7 @@
 //! One module per provider, in alphabetical order.
 pub mod aixy;
 pub mod alibaba_coding_plan;
+pub mod alibaba_token_plan;
 pub mod amp;
 pub mod atlas_cloud;
 pub mod bifrost;

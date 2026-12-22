@@ -4,6 +4,7 @@ use pulse_model::ProviderId;
 pub static ALL: &[&dyn UsageProvider] = &[
     &providers::aixy::Aixy,
     &providers::alibaba_coding_plan::AlibabaCodingPlan,
+    &providers::alibaba_token_plan::AlibabaTokenPlan,
     &providers::amp::Amp,
     &providers::atlas_cloud::AtlasCloud,
     &providers::bifrost::Bifrost,
