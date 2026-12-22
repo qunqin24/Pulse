@@ -11,4 +11,5 @@ readers! {
     cherry_studio_reader,
     hermes_reader,
     lm_studio_usage_reader,
+    unsloth_reader,
 }

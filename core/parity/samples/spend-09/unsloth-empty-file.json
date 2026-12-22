@@ -1,0 +1,25 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "unsloth",
+    "files" : {
+      ".unsloth/studio/studio.db" : {
+        "text" : ""
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".unsloth/studio"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
