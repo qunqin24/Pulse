@@ -4,9 +4,33 @@ import Testing
 @testable import Pulse
 
 @Suite struct ParityExport {
-    static let root = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "core/parity/scenarios")
+    // An identical prebuilt test bundle can be copied into each Rust worktree.
+    // Bind it to the tree holding that copy; never write into its build source.
+    static func scenarioRoot() throws -> URL {
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        guard let local = ProcessInfo.processInfo.environment["PULSE_PARITY_LOCAL"] else {
+            return source.appending(path: "core/parity/scenarios")
+        }
+        let root = URL(fileURLWithPath: local, isDirectory: true).resolvingSymlinksInPath()
+        let bundle = Bundle(for: ParityReplay.self).bundleURL.resolvingSymlinksInPath()
+        let scenarios = root.appending(path: "core/parity/scenarios")
+        guard bundle.path.hasPrefix(root.path + "/.build/"),
+              scenarios.resolvingSymlinksInPath().path == scenarios.path,
+              FileManager.default.fileExists(atPath: root.appending(path: "Tests/PulseTests/ParityExport.swift").path)
+        else { throw ParityFailure.input }
+        return scenarios
+    }
+
+    static let traceID = "00000000-0000-4000-8000-000000000001"
+
+    @Test func fixedTraceID() throws {
+        let request = ProviderInputs.$current.withValue(ProviderInputs(traceID: { Self.traceID })) {
+            QwenCloudUsageService.request(QwenCloudUsageService.usageAPI, data: [:], token: "", cookie: "")
+        }
+        let body = try #require(request.httpBody)
+        #expect(String(decoding: body, as: UTF8.self).contains(Self.traceID))
+    }
 
     @Test func requestMatching() throws {
         let url = try #require(URL(string: "https://example.invalid/p?a=1&b=2&a=3"))
@@ -35,7 +59,7 @@ import Testing
         guard let mode = ProcessInfo.processInfo.environment["PULSE_PARITY"] else { return }
         guard ["check", "export"].contains(mode) else { throw ParityFailure.input }
         let fm = FileManager.default
-        let folders = try fm.contentsOfDirectory(at: Self.root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+        let folders = try fm.contentsOfDirectory(at: Self.scenarioRoot(), includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
         for folder in folders.sorted(by: { $0.path < $1.path }) {
             guard folder.resolvingSymlinksInPath().path == folder.standardizedFileURL.path,
                   let provider = Provider(rawValue: folder.lastPathComponent) else { throw ParityFailure.input }
@@ -114,7 +138,7 @@ import Testing
                         return calendar
                     },
                     appVersion: { "0" }, processes: processes, claudePlan: plan, workspace: workspace,
-                    actionCache: actions, desktopSession: desktop, desktopCookie: key
+                    actionCache: actions, desktopSession: desktop, desktopCookie: key, traceID: { Self.traceID }
                 )
                 if export, provider == .volcengine, !exchanges.isEmpty {
                     exchanges = try signed(exchanges, key: key, now: fixed)

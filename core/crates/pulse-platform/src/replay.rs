@@ -127,10 +127,14 @@ impl Http for ReplayHttp {
         })
     }
 }
-pub struct FixedClock(Mutex<Instant>);
+pub struct FixedClock(Mutex<Instant>, bool);
 impl FixedClock {
     pub fn new(now: Instant) -> Self {
-        Self(Mutex::new(now))
+        Self(Mutex::new(now), true)
+    }
+    /// Swift parity steps fix `now` across retries. Only `advance` moves it.
+    pub fn frozen(now: Instant) -> Self {
+        Self(Mutex::new(now), false)
     }
     pub fn advance(&self, delta: TimeDelta) -> bool {
         let mut at = locked(&self.0);
@@ -150,6 +154,9 @@ impl Clock for FixedClock {
         at.date_naive()
     }
     async fn sleep(&self, delay: Duration) {
+        if !self.1 {
+            return;
+        }
         if let Ok(d) = TimeDelta::from_std(delay) {
             self.advance(d);
         }
@@ -201,30 +208,74 @@ pub struct Invocation {
 struct ProcessTape {
     pending: VecDeque<Invocation>,
     actual: Vec<Command>,
+    expected: Vec<Command>,
     failed: bool,
 }
 #[derive(Default)]
-pub struct ReplayProcesses(Mutex<ProcessTape>);
+pub struct ReplayProcesses(Arc<Mutex<ProcessTape>>);
 impl ReplayProcesses {
     pub fn matches_so_far(&self, commands: &[Command]) -> bool {
         let t = locked(&self.0);
-        !t.failed && t.actual == commands
+        !t.failed && t.actual == commands && t.actual == t.expected
     }
     pub fn new(script: Vec<Invocation>) -> Self {
-        Self(Mutex::new(ProcessTape {
+        Self(Arc::new(Mutex::new(ProcessTape {
             pending: script.into(),
             ..ProcessTape::default()
-        }))
+        })))
     }
     pub fn finish(&self) -> Result<Vec<Command>, Difference> {
         let t = locked(&self.0);
-        if t.failed {
+        if t.failed || t.actual != t.expected {
             return Err(Difference::Command);
         }
         if !t.pending.is_empty() {
             return Err(Difference::MissingCommand);
         }
         Ok(t.actual.clone())
+    }
+}
+struct ReplaySession {
+    tape: Arc<Mutex<ProcessTape>>,
+    index: usize,
+    lines: VecDeque<Vec<u8>>,
+    duration: Duration,
+    status: Option<i32>,
+    eof: bool,
+}
+#[async_trait]
+impl ProcessSession for ReplaySession {
+    async fn write(&mut self, bytes: &[u8]) -> Result<(), ProcessError> {
+        let mut t = locked(&self.tape);
+        let ProcessTape {
+            actual, expected, ..
+        } = &mut *t;
+        let Some(cmd) = actual.get_mut(self.index) else {
+            t.failed = true;
+            return Err(ProcessError::Failed);
+        };
+        let written = cmd.stdin.get_or_insert_with(Vec::new);
+        written.extend_from_slice(bytes);
+        if !expected
+            .get(self.index)
+            .and_then(|c| c.stdin.as_ref())
+            .is_some_and(|input| input.starts_with(written))
+        {
+            t.failed = true;
+            return Err(ProcessError::Failed);
+        }
+        Ok(())
+    }
+    async fn read_line(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, ProcessError> {
+        if self.status.is_none() || self.duration > timeout {
+            return Err(ProcessError::TimedOut);
+        }
+        let line = self.lines.pop_front();
+        self.eof = line.is_none();
+        Ok(line)
+    }
+    fn exit_code(&self) -> Option<i32> {
+        self.status.filter(|_| self.eof)
     }
 }
 #[async_trait]
@@ -243,11 +294,46 @@ impl Processes for ReplayProcesses {
             t.failed = true;
             return Err(ProcessError::Missing);
         };
+        t.expected.push(i.command);
         if i.duration > timeout {
             Err(ProcessError::TimedOut)
         } else {
             i.result
         }
+    }
+    async fn start(&self, command: Command) -> Result<Box<dyn ProcessSession>, ProcessError> {
+        let mut t = locked(&self.0);
+        let index = t.actual.len();
+        let Some(invocation) = t.pending.pop_front().filter(|i| {
+            command.stdin.is_none()
+                && command.command == i.command.command
+                && command.arguments == i.command.arguments
+        }) else {
+            t.failed = true;
+            return Err(ProcessError::Missing);
+        };
+        t.actual.push(command);
+        t.expected.push(invocation.command);
+        let (status, lines) = match invocation.result {
+            Err(ProcessError::TimedOut) => (None, VecDeque::new()),
+            Err(e) => return Err(e),
+            Ok(output) => {
+                let lines = output
+                    .stdout
+                    .split_inclusive(|b| *b == b'\n')
+                    .filter_map(|line| line.strip_suffix(b"\n").map(<[u8]>::to_vec))
+                    .collect();
+                (Some(output.exit_code), lines)
+            }
+        };
+        Ok(Box::new(ReplaySession {
+            tape: self.0.clone(),
+            index,
+            lines,
+            duration: invocation.duration,
+            status,
+            eof: false,
+        }))
     }
 }
 #[derive(Default)]
@@ -310,6 +396,7 @@ impl Storage for MemoryStorage {
 
 pub fn offline(home: PathBuf, now: Instant) -> Env {
     Env {
+        trace_id: || "00000000-0000-4000-8000-000000000001".into(),
         os_version: "15.4.1".into(),
         app_version: "0".into(),
         paths: Arc::new(FixedPaths {

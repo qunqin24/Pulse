@@ -67,7 +67,7 @@ async fn run(s: Scenario, fixtures: &Path) -> Check<usize> {
                 .ok_or("site")
         })
         .transpose()?;
-    let clock = Arc::new(FixedClock::new(input.now));
+    let clock = Arc::new(FixedClock::frozen(input.now));
     let memo = Arc::new(MemoryMemo::default());
     let files = Arc::new(input.files(fixtures)?);
     let processes = Arc::new(ReplayProcesses::new(
