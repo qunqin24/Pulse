@@ -35,6 +35,7 @@ pub mod mistral;
 pub mod moonshot;
 pub mod neuralwatt;
 pub mod new_api;
+pub mod notion_ai;
 pub mod open_ai_platform;
 pub mod open_code_go;
 pub mod poe;
