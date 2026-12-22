@@ -211,33 +211,68 @@ fn reading(
     usage
 }
 
+fn saved_token_from(data: &[u8]) -> Option<String> {
+    let value: Value = serde_json::from_slice(data).ok()?;
+    let root = value.as_object()?;
+    let token = root
+        .get("kilo")?
+        .as_object()?
+        .get("access")?
+        .as_str()?
+        .trim_matches(char::is_whitespace);
+    (!token.is_empty()).then(|| token.to_owned())
+}
+
+fn saved_login_data(ctx: &FetchContext<'_>) -> Option<Vec<u8>> {
+    let path = ctx
+        .env
+        .paths
+        .home()
+        .join(".local")
+        .join("share")
+        .join("kilo")
+        .join("auth.json");
+    ctx.env.files.read(&path)
+}
+
 #[async_trait]
 impl UsageProvider for KiloCode {
     fn meta(&self) -> &'static ProviderMeta {
         &META
     }
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
-        // The saved-login fallback is phase 2; only pinned or pasted API keys
-        // are read here.
-        if ctx.source == UsageSource::SavedLogin {
-            return ProviderUsage::unavailable(ctx.account, Unavailability::LocalLoginMissing);
-        }
-        let Some(key) = ctx.trimmed_credential() else {
-            return ProviderUsage::unavailable(ctx.account, Unavailability::ApiKeyMissing);
+        use Unavailability::*;
+        let (key, refused) = if ctx.source != UsageSource::SavedLogin {
+            if let Some(pasted) = ctx.trimmed_credential() {
+                (pasted.to_owned(), ApiKeyRefused)
+            } else if ctx.source == UsageSource::ApiKey {
+                return ProviderUsage::unavailable(ctx.account, ApiKeyMissing);
+            } else {
+                let Some(data) = saved_login_data(&ctx) else {
+                    return ProviderUsage::unavailable(ctx.account, ApiKeyMissing);
+                };
+                let Some(saved) = saved_token_from(&data) else {
+                    return ProviderUsage::unavailable(ctx.account, LocalLoginMissing);
+                };
+                (saved, LocalLoginExpired)
+            }
+        } else {
+            let Some(data) = saved_login_data(&ctx) else {
+                return ProviderUsage::unavailable(ctx.account, LocalLoginMissing);
+            };
+            let Some(saved) = saved_token_from(&data) else {
+                return ProviderUsage::unavailable(ctx.account, LocalLoginMissing);
+            };
+            (saved, LocalLoginExpired)
         };
         let result = ctx
             .env
             .http
-            .send(profile_http::bearer(ENDPOINT, key))
+            .send(profile_http::bearer(ENDPOINT, &key))
             .await
-            .and_then(|reply| profile_http::classify(reply, Unavailability::ApiKeyRefused));
+            .and_then(|reply| profile_http::classify(reply, refused));
         match result {
-            Ok(body) => reading(
-                &body,
-                ctx.account,
-                Unavailability::ApiKeyRefused,
-                ctx.env.clock.now(),
-            ),
+            Ok(body) => reading(&body, ctx.account, refused, ctx.env.clock.now()),
             Err(reason) => ProviderUsage::unavailable(ctx.account, reason),
         }
     }
@@ -246,6 +281,17 @@ impl UsageProvider for KiloCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // KiloCodeTests.savedToken
+    #[test]
+    fn saved_tokens() {
+        assert_eq!(
+            saved_token_from(br#"{"kilo":{"type":"oauth","access":" tok "}}"#).as_deref(),
+            Some("tok")
+        );
+        assert_eq!(saved_token_from(br#"{"kilo":{"access":""}}"#), None);
+        assert_eq!(saved_token_from(br#"{"openai":{"access":"x"}}"#), None);
+    }
 
     fn key() -> AccountKey {
         AccountKey::primary(ProviderId::KiloCode)
