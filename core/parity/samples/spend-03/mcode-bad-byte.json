@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:s1:t1:0:5:1:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      "headless/mcode/bad-byte.jsonl" : {
+        "base64" : "eyJ0eXBlIjoibWVzc2FnZSIsIm1lc3NhZ2UiOnsiaWQiOiJtMSIsInR1cm5JZCI6InQxIiwicm9sZSI6ImFzc2lzdGFudCIsInRpbWVzdGFtcCI6MTcxNzIwMDAwMCwidXNhZ2UiOnsiaW5wdXRUb2tlbnMiOjUsIm91dHB1dFRva2VucyI6MX19fQp7InR5cGUiOiJtZXNzYWdlIiwibWVzc2FnZSI6eyJ0dXJuSWQiOiJiYWQiLCJyb2xlIjoiYXNzaXN0YW50IiwidGltZXN0YW1wIjoxNzE3MjAwMDAwLCJ1c2FnZSI6eyJpbnB1dFRva2VucyI6OTl9LCJub3RlIjoi/yJ9fQp7InR5cGUiOiJleGVjLnJlc3VsdCIsInNlc3Npb25JZCI6InMxIiwidHVybklkIjoidDEiLCJtb2RlbCI6eyJwcm92aWRlcklkIjoibWluaW1heCIsIm1vZGVsSWQiOiJncHQtNS40In19CnsidHlwZSI6Im1lc3NhZ2UiLCJtZXNzYWdlIjp7InR1cm5JZCI6InQyIiwicm9sZSI6ImFzc2lzdGFudCIsInRpbWVzdGFtcCI6MTcxNzIwMDAwMCwidXNhZ2UiOnsiaW5wdXRUb2tlbnMiOjc="
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "headless/mcode"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
