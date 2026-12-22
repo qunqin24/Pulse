@@ -9,6 +9,10 @@ enum ParityFailure: Error {
 
 enum ParityData {
     static let substitutions = [
+        "<<NAN_SESSION>>": #"{"pulseSession":1,"browser":"chrome","cookies":[{"name":"session","value":"test-cookie-0001","host":".nan.builders","path":"/","secure":true},{"name":"dash","value":"test-other-0001","host":"cloud.nan.builders","path":"/","secure":true},{"name":"api","value":"test-token-0001","host":"cloud-api.nan.builders","path":"/api/usage","secure":true},{"name":"_ga","value":"test-key-0001","host":".nan.builders","path":"/","secure":false}]}"#,
+        "<<AGENT1>>": "PulseTestBrowser/1",
+        "<<AGENT2>>": "PulseTestBrowser/2",
+        "<<PASTED_AGENT>>": "PulseTestPasted/1",
         "<<WINDSURF>>": #"{"devin_session_token":"test-token-0001","devin_auth1_token":"test-key-0002","devin_account_id":"test-user-0001","devin_primary_org_id":"org_test0001"}"#,
         "<<KEY>>": "test-key-0001", "<<KEY2>>": "test-key-0002", "<<TOKEN>>": "test-token-0001",
         "<<COOKIE>>": "test-cookie-0001", "<<ADDRESS>>": "https://gateway.invalid/v1",

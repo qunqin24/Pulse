@@ -1,5 +1,7 @@
 # Alibaba Token Plan
 
+**Windows port (需实测).** Check `bl.exe` or `bl.cmd` on `PATH`, including `%APPDATA%\npm` for a global script installation. Verify `usage token-plan` for both console regions.
+
 Profiled provider: [`Sources/Pulse/Providers/Profiled/AlibabaTokenPlanUsageService.swift`](../../Sources/Pulse/Providers/Profiled/AlibabaTokenPlanUsageService.swift). User setup: [../setup/alibaba-token-plan.md](../setup/alibaba-token-plan.md).
 
 - **Credential:** `.localLogin`. Pulse runs Alibaba's Bailian CLI (`bl`) through `BoundedProcess` (15 s, 256 KiB) with the login it already saved. Nothing is pasted, no file of `bl`'s is read or written, and no token is refreshed. CodexBar runs the same CLI; there is no file of `bl`'s to read instead.

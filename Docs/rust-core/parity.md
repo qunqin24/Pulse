@@ -94,11 +94,17 @@ Cookie 可以写 `token_v2=<<COOKIE>>; session=<<TOKEN>>` 这样的模板，值�
 
 多步场景的 `memo` 以导出值为准。`typeSafe.action` 和 `typeSafe.foundAt` 保存动作和发现时间；`openCodeGo.workspace.<Cookie 的 SHA256 小写十六进制>` 保存工作区标识；`claudeCode.<账号 id>.plan`、`.checked` 保存套餐与查询时间，`claudeCode.desktop.organization`、`.plan`、`.at` 保存桌面会话选择。时间用带三位毫秒的 UTC 字符串，没有值的键省略。DeepSeek 的离线回放不从浏览器续期。
 
+WorkBuddy 可用 `settings.userAgents: ["<<AGENT1>>", "<<AGENT2>>"]` 注入两条固定的浏览器标识。粘贴路线另接受两种固定的 `credential` 模板：`Cookie: _ga=<<KEY>>; sid=<<COOKIE>>\nUser-Agent: <<PASTED_AGENT>>`（JSON 中的 `\n` 表示换行）和 `sid=<<COOKIE>> User-Agent: <<PASTED_AGENT>>`。这两种情况下只使用粘贴的标识，所有请求都要核对 `User-Agent` 和 `Cookie`。
+
 交互式进程用 `env.processes.start`，传入的 `Command.stdin` 为 `None`。逐条 `write` 包含换行的请求，`read_line` 返回不含换行的完整行，忽略被截断的末行；读到 `None` 后检查 `exit_code()`，超时返回 `ProcessError::TimedOut`。最终核对整个输入流。一次性调用可用 `run_bounded` 检查启动授权并限制输出。场景内的重试延迟不改变固定时间，只有步骤的 `advance` 推进时间。
 
 Qwen Cloud 的 `feTraceId` 由 `(ctx.env.trace_id)()` 提供。Swift 和 Rust 回放都返回 `00000000-0000-4000-8000-000000000001`，原始请求仍逐项核对。应用的默认实现每次生成新的 UUID。
 
+Codebuff 的 CLI 登录并发请求按用量、订阅顺序回放。Helmcode 的 NaN Builders 路线可用 `<<NAN_SESSION>>` 验证域名和路径范围，`/api/usage` 的请求头只包含 `api=<<TOKEN>>; session=<<COOKIE>>`。
+
 ## 引擎和读取器的样例
+
+离线样例里的本地时间使用 UTC；应用仍按系统时区解析。LM Studio 缺少消息标识时，计算去重摘要前，Swift 导出器先把临时目录映射到与 Rust 相同的 `/home/user`。本地时间转换由 `Clock::local_instant` 和 `Clock::start_of_day` 处理。账本的夏令时测试用 `FixedClock::in_zone` 指定时区。
 
 每包只写 `core/parity/samples/<包名>/*.json`。同一组 `ParityExport` 命令导出和核对。文件顶层写 `swiftTests`（字符串数组）和 `input`，由导出器添加 `expected`。`input.now` 必填，格式同上。每个样例使用全新的临时目录。
 
