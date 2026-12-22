@@ -1,32 +1,104 @@
 {
-  "provider": "claudeCode",
-  "description": "没有捕获时间的状态行读数视为陈旧，重置时间缺失仍保留窗口",
-  "swiftTests": [],
-  "input": {
-    "account": "claudeCode",
-    "credential": null,
-    "files": {
-      "/home/user/.claude/pulse-usage.json": {
-        "json": {
-          "rate_limits": {
-            "five_hour": {
-              "used_percentage": 5
+  "description" : "没有捕获时间的状态行读数视为陈旧，重置时间缺失仍保留窗口",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : null,
+    "files" : {
+      "/home/user/.claude/pulse-usage.json" : {
+        "json" : {
+          "rate_limits" : {
+            "five_hour" : {
+              "used_percentage" : 5
             }
           }
         }
       }
     },
-    "home": "/home/user",
-    "now": "2026-12-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "tooling"
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "tooling"
   },
-  "steps": [
+  "provider" : "claudeCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": []
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "statusLine",
+              "state" : {
+                "case" : "stale"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : "statusLine",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "stale"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.five_hour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.050000000000000003,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

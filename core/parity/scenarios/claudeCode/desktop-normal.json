@@ -1,162 +1,517 @@
 {
-  "provider": "claudeCode",
-  "description": "桌面会话通过显式 Cookie 解析组织、读取使用量并记住组织与套餐；六小时后重新解析",
-  "swiftTests": [],
-  "input": {
-    "account": "claudeCode",
-    "credential": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
-    "files": {},
-    "home": "/home/user",
-    "now": "2026-12-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "desktopApp"
+  "description" : "桌面会话通过显式 Cookie 解析组织、读取使用量并记住组织与套餐；六小时后重新解析",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "desktopApp"
   },
-  "steps": [
+  "provider" : "claudeCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://claude.ai/api/bootstrap",
-            "headers": {
-              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
-              "Accept": "application/json",
-              "anthropic-client-platform": "web_claude_ai",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
             },
-            "body": {
-              "json": {
-                "account": {
-                  "uuid": "<<USER>>",
-                  "memberships": [
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "account" : {
+                  "memberships" : [
                     {
-                      "organization": {
-                        "uuid": "<<ORG>>",
-                        "rate_limit_tier": "default_claude_max_5x"
+                      "organization" : {
+                        "rate_limit_tier" : "default_claude_max_5x",
+                        "uuid" : "<<ORG>>"
                       }
                     }
-                  ]
+                  ],
+                  "uuid" : "<<USER>>"
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
-            "headers": {
-              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
-              "Accept": "application/json",
-              "anthropic-client-platform": "web_claude_ai",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
             },
-            "body": {
-              "fixture": "claude-usage-product-share.json"
-            }
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "claude-usage-product-share.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
-    },
-    {
-      "advance": 60,
-      "exchanges": [
-        {
-          "request": {
-            "method": "GET",
-            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
-            "headers": {
-              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
-              "Accept": "application/json",
-              "anthropic-client-platform": "web_claude_ai",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.desktop.at" : "2026-12-20T08:00:00.000Z",
+          "claudeCode.desktop.organization" : "<<ORG>>",
+          "claudeCode.desktop.plan" : "Max 5x"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
             },
-            "body": {
-              "fixture": "claude-usage-product-share.json"
-            }
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
           }
-        }
-      ]
-    },
-    {
-      "advance": 21540,
-      "exchanges": [
-        {
-          "request": {
-            "method": "GET",
-            "url": "https://claude.ai/api/bootstrap",
-            "headers": {
-              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
-              "Accept": "application/json",
-              "anthropic-client-platform": "web_claude_ai",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
-            }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
           },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
-            },
-            "body": {
-              "json": {
-                "account": {
-                  "uuid": "<<USER>>",
-                  "memberships": [
-                    {
-                      "organization": {
-                        "uuid": "<<ORG>>",
-                        "rate_limit_tier": "default_claude_max_20x"
-                      }
-                    }
-                  ]
-                }
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "desktopSession",
+              "state" : {
+                "case" : "live"
               }
             }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "desktopSession",
+          "plan" : "Max 5x",
+          "productShare" : {
+            "asOf" : "2026-11-17T03:04:38.000Z",
+            "rows" : [
+              {
+                "name" : "Claude Code",
+                "percent" : 94
+              },
+              {
+                "name" : "Claude Duet",
+                "percent" : 6
+              }
+            ]
+          },
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.session.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-17T06:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.12,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.weekly_all.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-20T01:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.45000000000000001,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "claude-usage-product-share.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.desktop.at" : "2026-12-20T08:00:00.000Z",
+          "claudeCode.desktop.organization" : "<<ORG>>",
+          "claudeCode.desktop.plan" : "Max 5x"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "desktopSession",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:01:00.000Z",
+          "origin" : "desktopSession",
+          "plan" : "Max 5x",
+          "productShare" : {
+            "asOf" : "2026-11-17T03:04:38.000Z",
+            "rows" : [
+              {
+                "name" : "Claude Code",
+                "percent" : 94
+              },
+              {
+                "name" : "Claude Duet",
+                "percent" : 6
+              }
+            ]
+          },
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.session.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-17T06:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.12,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.weekly_all.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-20T01:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.45000000000000001,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 21540,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "account" : {
+                  "memberships" : [
+                    {
+                      "organization" : {
+                        "rate_limit_tier" : "default_claude_max_20x",
+                        "uuid" : "<<ORG>>"
+                      }
+                    }
+                  ],
+                  "uuid" : "<<USER>>"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://claude.ai/api/organizations/<<ORG>>/usage",
-            "headers": {
-              "Cookie": "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
-              "Accept": "application/json",
-              "anthropic-client-platform": "web_claude_ai",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
             },
-            "body": {
-              "fixture": "claude-usage-product-share.json"
-            }
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "claude-usage-product-share.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.desktop.at" : "2026-12-20T14:00:00.000Z",
+          "claudeCode.desktop.organization" : "<<ORG>>",
+          "claudeCode.desktop.plan" : "Max 20x"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "desktopSession",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T14:00:00.000Z",
+          "origin" : "desktopSession",
+          "plan" : "Max 20x",
+          "productShare" : {
+            "asOf" : "2026-11-17T03:04:38.000Z",
+            "rows" : [
+              {
+                "name" : "Claude Code",
+                "percent" : 94
+              },
+              {
+                "name" : "Claude Duet",
+                "percent" : 6
+              }
+            ]
+          },
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.session.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-17T06:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.12,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.weekly_all.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-20T01:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.45000000000000001,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

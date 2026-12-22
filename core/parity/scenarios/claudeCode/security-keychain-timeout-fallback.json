@@ -1,97 +1,198 @@
 {
-  "provider": "claudeCode",
-  "description": "security 超时后回退到凭据文件继续读取",
-  "swiftTests": [],
-  "input": {
-    "account": "claudeCode",
-    "credential": null,
-    "files": {
-      "/home/user/.claude/.credentials.json": {
-        "json": {
-          "claudeAiOauth": {
-            "accessToken": "<<TOKEN>>",
-            "expiresAt": 1900000000000
+  "description" : "security 超时后回退到凭据文件继续读取",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : null,
+    "files" : {
+      "/home/user/.claude/.credentials.json" : {
+        "json" : {
+          "claudeAiOauth" : {
+            "accessToken" : "<<TOKEN>>",
+            "expiresAt" : 1900000000000
           }
         }
       }
     },
-    "home": "/home/user",
-    "now": "2026-12-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic",
-    "processes": [
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
       {
-        "command": "security",
-        "arguments": [
+        "arguments" : [
           "find-generic-password",
           "-s",
           "Claude Code-credentials",
           "-w"
         ],
-        "error": "timedOut"
+        "command" : "security",
+        "error" : "timedOut"
       }
-    ]
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "claudeCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.anthropic.com/api/oauth/usage",
-            "headers": {
-              "Authorization": "Bearer <<TOKEN>>",
-              "anthropic-beta": "oauth-2025-04-20",
-              "User-Agent": "claude-cli (external, cli)",
-              "Accept": "application/json"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
             },
-            "body": {
-              "json": {
-                "limits": [
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "limits" : [
                   {
-                    "kind": "session",
-                    "percent": 10
+                    "kind" : "session",
+                    "percent" : 10
                   }
                 ]
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.anthropic.com/api/oauth/profile",
-            "headers": {
-              "Authorization": "Bearer <<TOKEN>>",
-              "anthropic-beta": "oauth-2025-04-20",
-              "User-Agent": "claude-cli (external, cli)",
-              "Accept": "application/json"
-            }
-          },
-          "response": {
-            "status": 200,
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
             },
-            "body": {
-              "json": {
-                "organization": {
-                  "rate_limit_tier": "default_claude_max_5x"
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/profile"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "organization" : {
+                  "rate_limit_tier" : "default_claude_max_5x"
                 }
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.claudeCode.checked" : "2026-12-20T08:00:00.000Z",
+          "claudeCode.claudeCode.plan" : "Max 5x"
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "find-generic-password",
+              "-s",
+              "Claude Code-credentials",
+              "-w"
+            ],
+            "command" : "security",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/profile"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "endpoint",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.session.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 18000
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }

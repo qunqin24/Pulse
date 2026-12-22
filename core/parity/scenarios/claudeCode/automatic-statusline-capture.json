@@ -1,41 +1,159 @@
 {
-  "provider": "claudeCode",
-  "description": "自动模式没有凭据时使用状态行捕获，并记录端点失败与状态行成功",
-  "swiftTests": [],
-  "input": {
-    "account": "claudeCode",
-    "credential": null,
-    "files": {
-      "/home/user/.claude/pulse-usage.json": {
-        "json": {
-          "capturedAt": 1797753600.0,
-          "rate_limits": {
-            "five_hour": {
-              "used_percentage": 12.5,
-              "resets_at": 1797853600.0
+  "description" : "自动模式没有凭据时使用状态行捕获，并记录端点失败与状态行成功",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : null,
+    "files" : {
+      "/home/user/.claude/pulse-usage.json" : {
+        "json" : {
+          "capturedAt" : 1797753600,
+          "rate_limits" : {
+            "five_hour" : {
+              "resets_at" : 1797853600,
+              "used_percentage" : 12.5
             },
-            "seven_day": {
-              "used_percentage": 45,
-              "resets_at": 1797953600.0
+            "seven_day" : {
+              "resets_at" : 1797953600,
+              "used_percentage" : 45
             },
-            "spend_limit": {
-              "used_percentage": 7
+            "spend_limit" : {
+              "used_percentage" : 7
             }
           }
         }
       }
     },
-    "home": "/home/user",
-    "now": "2026-12-20T08:00:00.000Z",
-    "serverAddress": null,
-    "settings": {},
-    "site": null,
-    "source": "automatic"
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "claudeCode",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": []
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "claudeSignInRequired"
+              }
+            },
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "statusLine",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "statusLine",
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.five_hour",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-12-21T11:46:40.000Z",
+              "scope" : null,
+              "usedFraction" : 0.125,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.seven_day",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-12-22T15:33:20.000Z",
+              "scope" : null,
+              "usedFraction" : 0.45000000000000001,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.spend_limit",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "spend"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.070000000000000007,
+              "windowSeconds" : 0
+            }
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+
   ]
 }
