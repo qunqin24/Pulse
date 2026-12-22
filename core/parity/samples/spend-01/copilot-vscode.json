@@ -1,0 +1,59 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "copilot-vscode:vscode-session-1:1788267600000",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-4o",
+        "project" : "/Users/me/Code/Pulse",
+        "provider" : null,
+        "sessionID" : "vscode-session-1",
+        "sessionName" : "vscode-session-1",
+        "tally" : {
+          "output" : 25
+        },
+        "timestamp" : "2026-09-01T13:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 100
+      },
+      {
+        "deduplicationID" : "copilot-vscode:vscode-session-1:1788267700000",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-4o",
+        "project" : "/Users/me/Code/Pulse",
+        "provider" : null,
+        "sessionID" : "vscode-session-1",
+        "sessionName" : "vscode-session-1",
+        "tally" : {
+          "output" : 40
+        },
+        "timestamp" : "2026-09-01T13:01:40.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 200
+      }
+    ]
+  },
+  "input" : {
+    "client" : "copilot",
+    "files" : {
+      "Library/Application Support/Code/User/workspaceStorage/hash1/chatSessions/vscode-session-1.jsonl" : {
+        "text" : "{\"kind\":0,\"v\":{\"requests\":[{\"completionTokens\":20,\"modelId\":\"copilot/gpt-4o\",\"promptTokens\":100,\"result\":{\"metadata\":{\"toolCallRounds\":[{\"thinking\":{\"tokens\":5}}]}},\"timestamp\":1788267600000}]}}\n{\"k\":[\"requests\",0,\"result\",\"metadata\",\"resolvedModel\"],\"kind\":1,\"v\":\"gpt-4o\"}\n{\"k\":[\"requests\",0,\"response\"],\"kind\":1,\"v\":{\"text\":\"streamed\"}}\n{\"k\":[\"requests\"],\"kind\":2,\"v\":[{\"completionTokens\":40,\"modelId\":\"copilot/gpt-4o\",\"promptTokens\":200,\"timestamp\":1788267700000},{\"completionTokens\":4,\"modelId\":\"copilot/gpt-4o\",\"promptTokens\":30},{\"completionTokens\":8,\"modelId\":\"copilot/gpt-4o\",\"promptTokens\":70},{\"completionTokens\":999,\"modelId\":\"other/model\",\"promptTokens\":999,\"timestamp\":1788267800000},{\"modelId\":\"copilot/gpt-4o\",\"timestamp\":1788267900000}]}\n{\"k\":[\"requests\",5,\"x\"],\"kind\":1,\"v\":1}\n"
+      },
+      "Library/Application Support/Code/User/workspaceStorage/hash1/workspace.json" : {
+        "text" : "{\"folder\": \"file:///Users/me/Code/Pulse\"}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "Library/Application Support/Code/User/workspaceStorage"
+    ]
+  },
+  "swiftTests" : [
+    "CopilotLogReaderTests.vscode"
+  ]
+}
