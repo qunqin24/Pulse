@@ -1,0 +1,62 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "s4:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s4",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3,
+          "output" : 2
+        },
+        "timestamp" : "2026-09-14T08:00:03.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "s4:1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "m4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s4",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 4,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-14T08:00:01.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "kiro",
+    "files" : {
+      ".kiro/sessions/cli/s4.json" : {
+        "text" : "{\"session_id\":\"s4\",\"session_state\":{\"rts_model_state\":{\"model_info\":{\"model_id\":\"m4\"}},\"conversation_metadata\":{\"user_turn_metadatas\":[{\"input_token_count\":3,\"output_token_count\":2,\"message_ids\":[\"p2\",\"p3\",\"p4\"]},{\"input_token_count\":4,\"output_token_count\":1,\"message_ids\":[\"p1\"]}]}}}"
+      },
+      ".kiro/sessions/cli/s4.jsonl" : {
+        "text" : "{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p1\",\"meta\":{\"timestamp\":1789372801}}}\n{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p2\",\"meta\":{\"timestamp\":1789372\n{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p3\",\"meta\":{\"timestamp\":1789372803}}}\n{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p4\",\"meta\":{\"timestamp\":1789372804}}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".kiro/sessions/cli"
+    ]
+  },
+  "swiftTests" : [
+    "DatabaseLogReadersTests.kiroOnlyRealCounters",
+    "DatabaseLogReadersTests.productionChain"
+  ]
+}

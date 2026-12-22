@@ -1,0 +1,47 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "kiro",
+    "files" : {
+      ".kiro/sessions/cli/a.json" : {
+        "text" : ""
+      },
+      ".kiro/sessions/cli/b.json" : {
+        "text" : "{ truncated"
+      },
+      ".kiro/sessions/cli/c.json" : {
+        "text" : "{\"session_id\":\"c\"}"
+      },
+      ".kiro/sessions/cli/d.json" : {
+        "text" : "{\"session_state\":{}}"
+      },
+      ".kiro/sessions/cli/e.json" : {
+        "text" : "{\"session_state\": {\"conversation_metadata\": {\"user_turn_metadatas\": [{\"input_token_count\": 5}]}}}"
+      },
+      ".kiro/sessions/cli/f.json" : {
+        "text" : "{\"session_state\":{\"conversation_metadata\":{\"user_turn_metadatas\":{\"x\":1}}}}"
+      },
+      ".kiro/sessions/cli/g.json" : {
+        "text" : "{\"session_state\": {\"conversation_metadata\": {\"user_turn_metadatas\": [1, {\"input_token_count\": 5, \"output_token_count\": 1, \"end_timestamp\": 1789372800}]}}}"
+      },
+      ".kiro/sessions/cli/h.jsonl" : {
+        "text" : ""
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".kiro/sessions/cli"
+    ]
+  },
+  "swiftTests" : [
+    "DatabaseLogReadersTests.kiroOnlyRealCounters",
+    "DatabaseLogReadersTests.catalogue"
+  ]
+}

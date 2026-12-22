@@ -1,0 +1,98 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "s2:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "auto",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s2",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 15,
+          "output" : 4
+        },
+        "timestamp" : "2026-09-14T08:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "s2:1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "auto",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s2",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-14T07:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "s2:4",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "auto",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s2",
+        "sessionName" : null,
+        "tally" : {
+          "output" : 3
+        },
+        "timestamp" : "2026-09-14T08:06:40.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "sid3:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "spaced-model",
+        "project" : "/work/c",
+        "provider" : null,
+        "sessionID" : "sid3",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 2,
+          "output" : 1
+        },
+        "timestamp" : "2026-09-14T08:03:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "kiro",
+    "files" : {
+      ".kiro/sessions/cli/s2.json" : {
+        "text" : "{\"session_state\":{\"conversation_metadata\":{\"user_turn_metadatas\":[{\"input_token_count\":\"15\",\"output_token_count\":\"4\",\"end_timestamp\":\"1789372800\"},{\"input_token_count\":5,\"output_token_count\":1,\"end_timestamp\":1789374000,\"message_ids\":[\"p1\",\"p2\",\"not-found\"]},{\"input_token_count\":0,\"output_token_count\":0,\"end_timestamp\":1789373000,\"message_ids\":[\"p1\"]},{\"input_token_count\":7,\"output_token_count\":0,\"end_timestamp\":0},{\"input_token_count\":0,\"output_token_count\":3,\"end_timestamp\":1789373200,\"message_ids\":\"not-an-array\"}]}}}"
+      },
+      ".kiro/sessions/cli/s2.jsonl" : {
+        "text" : "{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p1\",\"meta\":{\"timestamp\":1789372899}}}\n{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p2\",\"meta\":{\"timestamp\":1789372801}}}\n{\"kind\":\"Prompt\",\"data\":{\"message_id\":\"p2\",\"meta\":{\"timestamp\":1789370000}}}\n{\"kind\":\"Other\",\"data\":{\"message_id\":\"p1\",\"meta\":{\"timestamp\":1789379999}}}\n"
+      },
+      ".kiro/sessions/cli/s3.json" : {
+        "text" : "{\"session_id\":\"  sid3  \",\"cwd\":\"  /work/c  \",\"session_state\":{\"rts_model_state\":{\"model_info\":{\"model_id\":\"  spaced-model  \"}},\"conversation_metadata\":{\"user_turn_metadatas\":[{\"input_token_count\":2,\"output_token_count\":\"1\",\"end_timestamp\":1789373000}]}}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".kiro/sessions/cli"
+    ]
+  },
+  "swiftTests" : [
+    "DatabaseLogReadersTests.kiroOnlyRealCounters",
+    "DatabaseLogReadersTests.productionChain"
+  ]
+}
