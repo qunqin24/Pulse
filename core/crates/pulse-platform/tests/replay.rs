@@ -3,6 +3,24 @@ use pulse_platform::{replay::*, *};
 use std::{path::Path, time::Duration};
 
 #[test]
+fn runtime_is_scoped_to_an_environment() {
+    use std::sync::Arc;
+    #[derive(Default)]
+    struct Session;
+    let env = offline("/home/sample".into(), Instant::UNIX_EPOCH);
+    let session = env.runtime.shared::<Session>();
+    assert!(Arc::ptr_eq(
+        &session,
+        &env.clone().runtime.shared::<Session>()
+    ));
+    let other = offline("/home/sample".into(), Instant::UNIX_EPOCH);
+    assert!(!Arc::ptr_eq(&session, &other.runtime.shared::<Session>()));
+    let day = env.clock.local_day(Instant::UNIX_EPOCH);
+    assert_eq!(env.clock.start_of_day(day), Some(Instant::UNIX_EPOCH));
+    assert!(!env.processes.may_prompt());
+}
+
+#[test]
 fn renew_only_the_same_active_login() {
     let store = MemoryStore::default();
     let account = AccountKey::primary(ProviderId::JetBrainsAI);

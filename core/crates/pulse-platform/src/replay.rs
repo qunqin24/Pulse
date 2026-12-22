@@ -153,6 +153,9 @@ impl Clock for FixedClock {
     fn local_day(&self, at: Instant) -> chrono::NaiveDate {
         at.date_naive()
     }
+    fn start_of_day(&self, day: chrono::NaiveDate) -> Option<Instant> {
+        Some(day.and_hms_opt(0, 0, 0)?.and_utc())
+    }
     async fn sleep(&self, delay: Duration) {
         if !self.1 {
             return;
@@ -421,6 +424,7 @@ impl Storage for MemoryStorage {
 
 pub fn offline(home: PathBuf, now: Instant) -> Env {
     Env {
+        runtime: Arc::default(),
         trace_id: || "00000000-0000-4000-8000-000000000001".into(),
         os_version: "15.4.1".into(),
         app_version: "0".into(),

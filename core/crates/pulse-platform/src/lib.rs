@@ -2,9 +2,10 @@
 use async_trait::async_trait;
 use pulse_model::{AccountKey, Instant, Unavailability};
 use std::{
-    collections::BTreeMap,
+    any::{Any, TypeId},
+    collections::{BTreeMap, HashMap},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 pub mod replay;
@@ -50,6 +51,8 @@ pub trait Http: Send + Sync {
 pub trait Clock: Send + Sync {
     fn now(&self) -> Instant;
     fn local_day(&self, at: Instant) -> chrono::NaiveDate;
+    /// Resolve a calendar label in the platform's local time zone.
+    fn start_of_day(&self, day: chrono::NaiveDate) -> Option<Instant>;
     async fn sleep(&self, delay: Duration);
 }
 pub trait Files: Send + Sync {
@@ -101,6 +104,11 @@ pub trait ProcessSession: Send {
 }
 #[async_trait]
 pub trait Processes: Send + Sync {
+    /// A timed-out permission dialog should not be raised again on every refresh.
+    /// Scripted process replies never present a dialog.
+    fn may_prompt(&self) -> bool {
+        false
+    }
     fn find(&self, command: &str) -> Option<PathBuf>;
     async fn run(&self, command: Command, timeout: Duration) -> Result<Output, ProcessError>;
     async fn start(&self, _command: Command) -> Result<Box<dyn ProcessSession>, ProcessError> {
@@ -162,8 +170,24 @@ pub trait LaunchMemo: Send + Sync {
     fn get(&self, key: &str) -> Option<String>;
     fn set(&self, key: &str, value: Option<String>);
 }
+/// Long-lived handles and synchronization state belonging to one environment.
+/// Unlike `LaunchMemo`, this owns resources which cannot be serialized.
+/// Do not put an `Env` or a clone of this container in one of its own slots.
+#[derive(Default)]
+pub struct RuntimeState(Mutex<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>);
+impl RuntimeState {
+    /// Use a distinct private type per service. The caller owns account scoping.
+    pub fn shared<T: Default + Send + Sync + 'static>(&self) -> Arc<T> {
+        let mut slots = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let slot = slots
+            .entry(TypeId::of::<T>())
+            .or_insert_with(|| Arc::new(T::default()));
+        slot.clone().downcast::<T>().unwrap_or_default()
+    }
+}
 #[derive(Clone)]
 pub struct Env {
+    pub runtime: Arc<RuntimeState>,
     pub trace_id: fn() -> String,
     pub os_version: String,
     pub app_version: String,
