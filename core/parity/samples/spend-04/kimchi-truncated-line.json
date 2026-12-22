@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "kimchi:s:m1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/x",
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:05:01.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "kimchi",
+    "files" : {
+      ".config/kimchi/harness/sessions/t.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/x\"}\n{\"type\":\"message\",\"id\":\"m1\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":5,\"output\":2}}}\nnot json at all\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".config/kimchi/harness/sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

@@ -1,16 +1,25 @@
 {
-  "swiftTests": [],
-  "input": {
-    "kind": "records",
-    "client": "pi",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      "logs"
-    ],
-    "files": {
-      "logs/empty.jsonl": {
-        "text": ""
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "pi",
+    "files" : {
+      "logs/empty.jsonl" : {
+        "text" : ""
       }
-    }
-  }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "logs"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
 }

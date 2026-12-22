@@ -1,16 +1,41 @@
 {
-  "swiftTests": [],
-  "input": {
-    "kind": "records",
-    "client": "senpi",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".senpi/agent/sessions"
-    ],
-    "files": {
-      ".senpi/agent/sessions/titled.jsonl": {
-        "text": "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/x\"}\n{\"type\":\"session_info\",\"name\":\"  Human title  \"}\n{\"type\":\"message\",\"id\":\"m\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":5,\"output\":2}}}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "senpi:message:m:1767323101000::gpt-5:5:2:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/x",
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:05:01.000Z",
+        "title" : "Human title",
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "senpi",
+    "files" : {
+      ".senpi/agent/sessions/titled.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/x\"}\n{\"type\":\"session_info\",\"name\":\"  Human title  \"}\n{\"type\":\"message\",\"id\":\"m\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":5,\"output\":2}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".senpi/agent/sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
 }

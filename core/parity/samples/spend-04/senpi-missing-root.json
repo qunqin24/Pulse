@@ -1,0 +1,23 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "senpi",
+    "files" : {
+
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".senpi/agent/sessions-missing"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

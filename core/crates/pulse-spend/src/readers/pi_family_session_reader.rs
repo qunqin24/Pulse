@@ -1,6 +1,6 @@
-use crate::{paths, pi};
 use crate::AgentUsageRecord;
 use crate::Read;
+use crate::{paths, pi};
 use pulse_platform::Env;
 use std::path::PathBuf;
 
@@ -85,16 +85,13 @@ fn read(env: &Env, client: &str, roots: &[PathBuf]) -> Read {
             if message.tally.total() <= 0 && message.unclassified <= 0 {
                 continue;
             }
-            let (Some(session_id), Some(timestamp), Some(model)) = (
-                session_id.clone(),
-                message.timestamp,
-                message.model.clone(),
-            ) else {
+            let (Some(session_id), Some(timestamp), Some(model)) =
+                (session_id.clone(), message.timestamp, message.model.clone())
+            else {
                 incomplete = true;
                 continue;
             };
-            let deduplication_id =
-                deduplication_id(client, &config, &session_id, &message);
+            let deduplication_id = deduplication_id(client, &config, &session_id, &message);
             records.push(AgentUsageRecord {
                 timestamp,
                 model,
@@ -167,5 +164,57 @@ fn deduplication_id(
                 tally.cache_write
             ))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Environment;
+    use pulse_engine::Instant;
+    use pulse_platform::replay::offline;
+
+    // SessionLogReadersTests.inputsNameDocumentedRoots
+    #[test]
+    fn documented_inputs() {
+        let env = offline("/Users/test".into(), Instant::UNIX_EPOCH);
+        let vars = |pairs: &[(&str, &str)]| -> Environment {
+            pairs
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+                .collect()
+        };
+        let paths = |client: &str, environment: &Environment| -> Vec<PathBuf> {
+            crate::inputs(&env, client, environment)
+        };
+        assert_eq!(
+            paths("pi", &vars(&[])).first(),
+            Some(&PathBuf::from("/Users/test/.pi/agent/sessions"))
+        );
+        assert_eq!(
+            paths("omp", &vars(&[])).first(),
+            Some(&PathBuf::from("/Users/test/.omp/agent/sessions"))
+        );
+        let shared = vars(&[("PI_CODING_AGENT_DIR", "/data/pi")]);
+        assert_eq!(
+            paths("pi", &shared).first(),
+            Some(&PathBuf::from("/Users/test/.pi/agent/sessions"))
+        );
+        assert_eq!(
+            paths("omp", &shared).first(),
+            Some(&PathBuf::from("/Users/test/.omp/agent/sessions"))
+        );
+        assert_eq!(
+            paths("senpi", &vars(&[("SENPI_CODING_AGENT_DIR", "/data/senpi")])).first(),
+            Some(&PathBuf::from("/data/senpi/sessions"))
+        );
+        assert_eq!(
+            paths(
+                "kimchi",
+                &vars(&[("KIMCHI_CODING_AGENT_DIR", "/data/kimchi")])
+            )
+            .first(),
+            Some(&PathBuf::from("/data/kimchi/sessions"))
+        );
     }
 }

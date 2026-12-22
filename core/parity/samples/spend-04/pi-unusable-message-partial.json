@@ -1,16 +1,40 @@
 {
-  "swiftTests": [],
-  "input": {
-    "kind": "records",
-    "client": "pi",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".pi/agent/sessions"
-    ],
-    "files": {
-      ".pi/agent/sessions/mixed.jsonl": {
-        "text": "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/x\"}\n{\"type\":\"message\",\"id\":\"ok\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":5}}}\n{\"type\":\"message\",\"id\":\"bad\",\"timestamp\":\"2026-01-02T03:05:02Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"input\":7}}}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "pi:message:ok:1767323101000::gpt-5:5:0:0:0",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-5",
+        "project" : "/work/x",
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5
+        },
+        "timestamp" : "2026-01-02T03:05:01.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "pi",
+    "files" : {
+      ".pi/agent/sessions/mixed.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/x\"}\n{\"type\":\"message\",\"id\":\"ok\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"usage\":{\"input\":5}}}\n{\"type\":\"message\",\"id\":\"bad\",\"timestamp\":\"2026-01-02T03:05:02Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"input\":7}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".pi/agent/sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
 }

@@ -1,0 +1,25 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+
+    ]
+  },
+  "input" : {
+    "client" : "omp",
+    "files" : {
+      ".omp/agent/sessions/empty.jsonl" : {
+        "text" : ""
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".omp/agent/sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

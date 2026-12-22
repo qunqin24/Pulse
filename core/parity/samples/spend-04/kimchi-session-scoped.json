@@ -1,21 +1,59 @@
 {
-  "swiftTests": [
-    "SessionLogReadersTests.kimchiDedupIsSessionScoped"
-  ],
-  "input": {
-    "kind": "records",
-    "client": "kimchi",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".config/kimchi/harness/sessions"
-    ],
-    "files": {
-      ".config/kimchi/harness/sessions/one.jsonl": {
-        "text": "{\"type\":\"session\",\"id\":\"s1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"shared\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":100,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":100}}}"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "kimchi:s1:shared",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : "openai",
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".config/kimchi/harness/sessions/two.jsonl": {
-        "text": "{\"type\":\"session\",\"id\":\"s2\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"shared\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":100,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":100}}}"
+      {
+        "deduplicationID" : "kimchi:s2:shared",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/work/pulse",
+        "provider" : "openai",
+        "sessionID" : "s2",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "kimchi",
+    "files" : {
+      ".config/kimchi/harness/sessions/one.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"s1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"shared\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":100,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":100}}}"
+      },
+      ".config/kimchi/harness/sessions/two.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"s2\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"shared\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":100,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":100}}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".config/kimchi/harness/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersTests.kimchiDedupIsSessionScoped"
+  ]
 }
