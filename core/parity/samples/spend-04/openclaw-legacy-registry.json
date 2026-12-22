@@ -1,28 +1,72 @@
 {
-  "swiftTests": [],
-  "input": {
-    "kind": "records",
-    "client": "openclaw",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
-      ".openclaw/agents"
-    ],
-    "files": {
-      ".openclaw/agents/ag1/sessions/sessions.json": {
-        "text": "{\"key\":{\"sessionId\":\"legacy-session\",\"sessionFile\":\"/home/user/.openclaw/agents/ag1/sessions/renamed.log.jsonl\"}}"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "openclaw:m1:1700000000000:10:2",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "snap-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "legacy-session",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 3,
+          "cacheWrite" : 4,
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".openclaw/agents/ag1/sessions/renamed.log.jsonl": {
-        "text": "{\"type\":\"custom\",\"customType\":\"model-snapshot\",\"data\":{\"modelId\":\"snap-model\",\"provider\":\"openai\"}}\n{\"type\":\"message\",\"id\":\"m1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":10,\"output\":2,\"cacheRead\":3,\"cacheWrite\":4,\"totalTokens\":19}}}\n{\"type\":\"message\",\"id\":\"artifact\",\"message\":{\"role\":\"assistant\",\"provider\":\"openclaw\",\"model\":\"delivery-mirror\",\"timestamp\":1700000001000,\"usage\":{\"input\":99,\"output\":99}}}\n{\"type\":\"model_change\",\"modelId\":\"changed-model\",\"provider\":\"openai\"}\n{\"type\":\"message\",\"id\":\"m2\",\"message\":{\"role\":\"assistant\",\"model\":\"\",\"timestamp\":1700000002000,\"usage\":{\"input\":5,\"output\":1}}}\n"
-      },
-      ".openclaw/agents/ag1/sessions/skipped.zst.jsonl.zst": {
-        "text": "ignored"
-      },
-      ".openclaw/agents/ag1/codex-home/sessions/ignored.jsonl": {
-        "text": "{\"type\":\"message\",\"id\":\"codex-ignored\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"timestamp\":1700000000000,\"usage\":{\"input\":99,\"output\":1}}}\n"
-      },
-      ".openclaw/agents/ag1/sessions/partial.jsonl": {
-        "text": "{\"type\":\"message\",\"id\":\"p1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":7,\"output\":2}}}\n"
+      {
+        "deduplicationID" : "openclaw:m2:1700000002000:5:1",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "changed-model",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "legacy-session",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 1
+        },
+        "timestamp" : "2023-11-14T22:13:22.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       }
-    }
-  }
+    ]
+  },
+  "input" : {
+    "client" : "openclaw",
+    "files" : {
+      ".openclaw/agents/ag1/codex-home/sessions/ignored.jsonl" : {
+        "text" : "{\"type\":\"message\",\"id\":\"codex-ignored\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"timestamp\":1700000000000,\"usage\":{\"input\":99,\"output\":1}}}\n"
+      },
+      ".openclaw/agents/ag1/sessions/partial.jsonl" : {
+        "text" : "{\"type\":\"message\",\"id\":\"p1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":7,\"output\":2}}}\n"
+      },
+      ".openclaw/agents/ag1/sessions/renamed.log.jsonl" : {
+        "text" : "{\"type\":\"custom\",\"customType\":\"model-snapshot\",\"data\":{\"modelId\":\"snap-model\",\"provider\":\"openai\"}}\n{\"type\":\"message\",\"id\":\"m1\",\"message\":{\"role\":\"assistant\",\"timestamp\":1700000000000,\"usage\":{\"input\":10,\"output\":2,\"cacheRead\":3,\"cacheWrite\":4,\"totalTokens\":19}}}\n{\"type\":\"message\",\"id\":\"artifact\",\"message\":{\"role\":\"assistant\",\"provider\":\"openclaw\",\"model\":\"delivery-mirror\",\"timestamp\":1700000001000,\"usage\":{\"input\":99,\"output\":99}}}\n{\"type\":\"model_change\",\"modelId\":\"changed-model\",\"provider\":\"openai\"}\n{\"type\":\"message\",\"id\":\"m2\",\"message\":{\"role\":\"assistant\",\"model\":\"\",\"timestamp\":1700000002000,\"usage\":{\"input\":5,\"output\":1}}}\n"
+      },
+      ".openclaw/agents/ag1/sessions/sessions.json" : {
+        "text" : "{\"key\":{\"sessionId\":\"legacy-session\",\"sessionFile\":\"/home/user/.openclaw/agents/ag1/sessions/renamed.log.jsonl\"}}"
+      },
+      ".openclaw/agents/ag1/sessions/skipped.zst.jsonl.zst" : {
+        "text" : "ignored"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".openclaw/agents"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
 }

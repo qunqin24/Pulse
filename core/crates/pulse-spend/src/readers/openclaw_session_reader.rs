@@ -29,7 +29,9 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
 
 fn col_text(row: &rusqlite::Row<'_>, column: usize) -> Option<String> {
     match row.get_ref(column) {
-        Ok(ValueRef::Text(bytes)) => Some(String::from_utf8_lossy(bytes).into_owned()),
+        Ok(ValueRef::Text(bytes) | ValueRef::Blob(bytes)) => {
+            Some(String::from_utf8_lossy(bytes).into_owned())
+        }
         Ok(ValueRef::Integer(value)) => Some(value.to_string()),
         Ok(ValueRef::Real(value)) => Some(value.to_string()),
         _ => None,
@@ -73,16 +75,16 @@ fn sqlite_records(fs: &dyn Files, roots: &[PathBuf]) -> (Vec<AgentUsageRecord>, 
                         Ok(Some(row)) => row,
                         _ => break,
                     };
-                    let (Some(session), Some(json_text)) =
-                        (col_text(&row, 0), col_text(&row, 2))
+                    let (Some(session), Some(json_text)) = (col_text(row, 0), col_text(row, 2))
                     else {
                         continue;
                     };
-                    let Some(Value::Object(object)) = serde_json::from_str::<Value>(&json_text).ok()
+                    let Some(Value::Object(object)) =
+                        serde_json::from_str::<Value>(&json_text).ok()
                     else {
                         continue;
                     };
-                    let seq = count_text(col_text(&row, 1));
+                    let seq = count_text(col_text(row, 1));
                     let object = Value::Object(object);
                     if let Some(update) = model_bookkeeping(object.as_object()) {
                         carried.insert(session.clone(), update);
@@ -108,13 +110,7 @@ fn sqlite_records(fs: &dyn Files, roots: &[PathBuf]) -> (Vec<AgentUsageRecord>, 
                         .event_id
                         .clone()
                         .unwrap_or_else(|| format!("seq-{seq}"));
-                    output.push(record(
-                        Some(session),
-                        &event_id,
-                        timestamp,
-                        &model,
-                        &event,
-                    ));
+                    output.push(record(Some(session), &event_id, timestamp, &model, &event));
                 }
             }
         }
@@ -133,8 +129,8 @@ fn session_metadata(db: &rusqlite::Connection) -> Metadata {
     {
         if let Ok(mut rows) = statement.query([]) {
             while let Ok(Some(row)) = rows.next() {
-                if let Some(id) = col_text(&row, 0) {
-                    map.insert(id, col_text(&row, 2));
+                if let Some(id) = col_text(row, 0) {
+                    map.insert(id, col_text(row, 2));
                 }
             }
         }
@@ -145,8 +141,8 @@ fn session_metadata(db: &rusqlite::Connection) -> Metadata {
         {
             if let Ok(mut rows) = statement.query([]) {
                 while let Ok(Some(row)) = rows.next() {
-                    if let Some(id) = col_text(&row, 0) {
-                        map.insert(id, col_text(&row, 2));
+                    if let Some(id) = col_text(row, 0) {
+                        map.insert(id, col_text(row, 2));
                     }
                 }
             }
@@ -333,16 +329,16 @@ fn model_bookkeeping(
 ) -> Option<(Option<String>, Option<String>)> {
     let row = row?;
     match row.get("type").and_then(Value::as_str) {
-        Some("model_change") => Some((
-            opt_text(row.get("modelId")),
-            opt_text(row.get("provider")),
-        )),
+        Some("model_change") => Some((opt_text(row.get("modelId")), opt_text(row.get("provider")))),
         Some("custom") => {
             if row.get("customType").and_then(Value::as_str) != Some("model-snapshot") {
                 return None;
             }
             let data = row.get("data").and_then(Value::as_object)?;
-            Some((opt_text(data.get("modelId")), opt_text(data.get("provider"))))
+            Some((
+                opt_text(data.get("modelId")),
+                opt_text(data.get("provider")),
+            ))
         }
         _ => None,
     }
@@ -397,8 +393,32 @@ fn dedup_id(event_id: &str, timestamp: pulse_engine::Instant, tally: &TokenTally
     let ms = (timestamp.timestamp() as f64 * 1000.
         + f64::from(timestamp.timestamp_subsec_nanos()) / 1e6)
         .round() as i64;
-    format!(
-        "openclaw:{event_id}:{ms}:{}:{}",
-        tally.input, tally.output
-    )
+    format!("openclaw:{event_id}:{ms}:{}:{}", tally.input, tally.output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Environment;
+    use pulse_engine::Instant;
+    use pulse_platform::replay::offline;
+
+    // SessionLogReadersTests.inputsNameDocumentedRoots,
+    // SpendAgentCatalogTests.missingRootYieldsNothing
+    #[test]
+    fn documented_roots_and_missing_root() {
+        let env = offline("/Users/test".into(), Instant::UNIX_EPOCH);
+        let roots = crate::inputs(&env, "openclaw", &Environment::new());
+        for expected in [
+            "/Users/test/.openclaw/agents",
+            "/Users/test/.clawdbot",
+            "/Users/test/.moltbot",
+            "/Users/test/.moldbot",
+        ] {
+            assert!(roots.contains(&PathBuf::from(expected)));
+        }
+        let missing = PathBuf::from("/tmp/pulse-catalog-missing");
+        let read = (READER.read)(&env, "openclaw", &[missing]);
+        assert!(read.records.is_empty() && read.notes.is_empty());
+    }
 }
