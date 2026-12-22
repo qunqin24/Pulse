@@ -1,6 +1,57 @@
-use pulse_model::{Instant, Unavailability};
+use pulse_model::{AccountKey, Instant, ProviderId, Unavailability};
 use pulse_platform::{replay::*, *};
 use std::{path::Path, time::Duration};
+
+#[test]
+fn renew_only_the_same_active_login() {
+    let store = MemoryStore::default();
+    let account = AccountKey::primary(ProviderId::JetBrainsAI);
+    let login = AccountCredentials {
+        access_token: "test-access".into(),
+        refresh_token: "test-refresh".into(),
+        id_token: None,
+        expires_at: Instant::UNIX_EPOCH,
+        account_id: Some("first".into()),
+        account_name: None,
+        sign_in: "session-1".into(),
+    };
+    let next = AccountCredentials {
+        expires_at: login.expires_at + Duration::from_secs(3600),
+        ..login.clone()
+    };
+    assert!(!store.renew(&account, next.clone()));
+    store.set_login(&account, StoredLogin::Unreadable);
+    assert!(!store.renew(&account, next.clone()));
+    assert!(matches!(store.login(&account), StoredLogin::Unreadable));
+    store.set_login(&account, StoredLogin::Login(login.clone()));
+    assert!(!store.renew(
+        &account,
+        AccountCredentials {
+            sign_in: "session-2".into(),
+            ..next.clone()
+        }
+    ));
+    assert!(!store.renew(
+        &account,
+        AccountCredentials {
+            account_id: Some("second".into()),
+            ..next.clone()
+        }
+    ));
+    let other = AccountKey {
+        slot: "other".into(),
+        ..account.clone()
+    };
+    assert!(!store.renew(&other, next.clone()));
+    assert!(store.renew(&account, next.clone()));
+    assert!(!store.renew(&account, next.clone()));
+    assert!(!store.renew(&account, login));
+    assert!(
+        matches!(store.login(&account), StoredLogin::Login(current) if current.expires_at == next.expires_at)
+    );
+    store.set_login(&account, StoredLogin::Absent);
+    assert!(!store.renew(&account, next));
+}
 
 #[test]
 fn request_rules() {
