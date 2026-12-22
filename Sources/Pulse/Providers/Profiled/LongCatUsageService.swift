@@ -237,6 +237,7 @@ enum LongCatUsageService {
         if let date = ProfileHTTP.date(text) { return date }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = ProviderInputs.current.calendar().timeZone
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         return formatter.date(from: text)
     }

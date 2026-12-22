@@ -15,6 +15,7 @@ import Foundation
 /// watching it twice would double-count one tree).
 enum SessionLogPaths {
     @TaskLocal static var replayHome: URL?
+    @TaskLocal static var replayZone: TimeZone?
     static func inputs(client: String, home: URL, environment: [String: String]) -> [URL] {
         switch client {
         case "pi":

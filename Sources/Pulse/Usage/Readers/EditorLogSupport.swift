@@ -128,7 +128,8 @@ enum EditorLog {
     /// nothing is filled from a file's modification date or the clock.
     static func naiveTimestamp(_ line: String) -> Date? {
         let trimmed = line.drop { $0 == " " || $0 == "\t" }
-        for (length, formatter) in naiveFormats {
+        let formats = SessionLogPaths.replayZone.map { makeFormats(zone: $0) } ?? naiveFormats
+        for (length, formatter) in formats {
             let candidate = String(trimmed.prefix(length))
             guard candidate.count == length else { continue }
             if let date = formatter.date(from: candidate) { return date }
@@ -138,7 +139,8 @@ enum EditorLog {
 
     // DateFormatter is thread-safe on supported macOS versions. Construct once
     // and never mutate, rather than allocating four formatters per log line.
-    private static let naiveFormats: [(Int, DateFormatter)] = {
+    private static let naiveFormats = makeFormats(zone: nil)
+    private static func makeFormats(zone: TimeZone?) -> [(Int, DateFormatter)] {
         [
             "yyyy/MM/dd HH:mm:ss.SSS",
             "yyyy/MM/dd HH:mm:ss",
@@ -147,10 +149,11 @@ enum EditorLog {
         ].map { format in
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
+            if let zone { formatter.timeZone = zone }
             formatter.dateFormat = format
             return (format.count, formatter)
         }
-    }()
+    }
 
     /// Builds one normalized record, in one place.
     ///

@@ -1,5 +1,7 @@
 # Codebuff
 
+**Windows port (需实测).** Verify whether the CLI keeps its configuration under `%USERPROFILE%\.config\manicode` on Windows.
+
 Profiled provider: [`Sources/Pulse/Providers/Profiled/CodebuffUsageService.swift`](../../Sources/Pulse/Providers/Profiled/CodebuffUsageService.swift). User setup: [../setup/codebuff.md](../setup/codebuff.md).
 
 - **Credential:** `apiKey(optional: true)`. The pasted key first (401/403 → `.apiKeyRefused`); otherwise the `codebuff` CLI's session token from `~/.config/manicode/credentials.json` — `default.authToken`, then a top-level `authToken` (401/403 → `.localLoginExpired`). Neither → `.apiKeyMissing`. The file is only read.

@@ -38,7 +38,13 @@ enum LMStudioUsageReader {
         for file in AgentLogIO.files(in: roots, extensions: ["log"]) {
             guard !Task.isCancelled else { return [] }
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
-            let path = StructuredLogSupport.path(file)
+            let resolvedPath = StructuredLogSupport.path(file)
+            let path: String
+            if let home = SessionLogPaths.replayHome, resolvedPath.hasPrefix(home.path + "/") {
+                path = "/home/user" + resolvedPath.dropFirst(home.path.count)
+            } else {
+                path = resolvedPath
+            }
 
             var cursor = text.startIndex
             while let marker = text.range(of: "\"usage\"", range: cursor..<text.endIndex) {
@@ -205,7 +211,7 @@ enum LMStudioUsageReader {
 
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
+        formatter.timeZone = SessionLogPaths.replayZone ?? .current
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         return formatter.date(from: raw.replacingOccurrences(of: "T", with: " "))
     }

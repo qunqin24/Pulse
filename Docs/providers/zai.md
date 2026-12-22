@@ -1,5 +1,7 @@
 # Z.ai and GLM Coding Plan
 
+**Windows port (需实测).** Check whether the GLM Coding fallback directories `.coding-relay`, `.config\bigmodel` and `.config\zhipu` exist under `%USERPROFILE%` on Windows.
+
 One service, two providers: [`ZaiUsageService.swift`](../../Sources/Pulse/Providers/ZaiUsageService.swift).
 
 | Provider | Ring name | Host | Icon |

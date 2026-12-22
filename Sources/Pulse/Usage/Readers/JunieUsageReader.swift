@@ -104,7 +104,7 @@ enum JunieUsageReader {
         let stamp = String(id[marker.upperBound...].prefix(13))
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
+        formatter.timeZone = SessionLogPaths.replayZone ?? .current
         formatter.dateFormat = "yyMMdd-HHmmss"
         return formatter.date(from: stamp)
     }
