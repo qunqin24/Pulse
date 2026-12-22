@@ -10,6 +10,8 @@ Extra accounts are **not** supported, and that is not an oversight. The same Cur
 
 ## Credential
 
+**Windows port (需实测).** Verify the editor profile under `%APPDATA%\Cursor\User\globalStorage` after the rename to Grok Build. The platform adapter supplies the editor login to the core.
+
 `GET https://cursor.com/api/usage-summary`, then `POST https://cursor.com/api/dashboard/get-plan-info` and, on a weekly plan, `POST https://cursor.com/api/dashboard/get-current-period-usage` (body `{}`, `Origin: https://cursor.com`, as for [Grok Bot](grok-bot.md#current-route)) — all undocumented, like the CLI routes, and can change without notice.
 
 **The cookie is not stored anywhere — it is built.** The website authenticates with `WorkosCursorSessionToken` rather than a bearer header. The obvious way to get one is to read the browser’s cookie jar. There is no need: the editor keeps its OAuth token in VS Code’s global-state SQLite (`~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`, `ItemTable` key `cursorAuth/accessToken`). The account id is the tail of that token’s `sub` claim after `|`; the cookie value is **that id and the token joined by `::`**, percent-encoded.

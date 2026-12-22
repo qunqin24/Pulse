@@ -1,5 +1,7 @@
 # Hugging Face
 
+**Windows port (需实测).** Verify whether `hf auth login` uses `%USERPROFILE%\.cache\huggingface` by default.
+
 Profiled provider: [`Sources/Pulse/Providers/Profiled/HuggingFaceUsageService.swift`](../../Sources/Pulse/Providers/Profiled/HuggingFaceUsageService.swift). User setup: [../setup/hugging-face.md](../setup/hugging-face.md).
 
 - **Credential:** `apiKey(optional: true)`. The pasted token first (401/403 → `.apiKeyRefused`); otherwise the first line of `~/.cache/huggingface/token`, which `hf auth login` writes (401/403 → `.localLoginExpired`). Neither → `.apiKeyMissing`. The file is only read.
