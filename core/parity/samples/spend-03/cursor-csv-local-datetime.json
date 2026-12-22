@@ -1,0 +1,42 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 300,
+          "input" : 250,
+          "output" : 50
+        },
+        "timestamp" : "2024-06-02T12:34:56.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cursor",
+    "files" : {
+      "cache/usage.csv" : {
+        "text" : "Date,Kind,Model,Max Mode,Input (w/ Cache Write),Input (w/o Cache Write),Cache Read,Output Tokens,Total Tokens,Cost\n2024-06-02 12:34:56,chat,gpt-5.4,false,0,250,300,50,600,0\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "cache"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

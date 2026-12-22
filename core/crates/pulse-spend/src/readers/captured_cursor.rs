@@ -150,7 +150,7 @@ fn csv_count(raw: &str) -> i64 {
     count(&Value::String(raw.replace(',', ""))).unwrap_or(0)
 }
 
-fn csv_date(raw: &str) -> Option<Instant> {
+fn csv_date(clock: &dyn pulse_platform::Clock, raw: &str) -> Option<Instant> {
     if let Some(at) = timestamp(&Value::String(raw.to_owned()), false) {
         return Some(at);
     }
@@ -159,16 +159,19 @@ fn csv_date(raw: &str) -> Option<Instant> {
         return Some(at.to_utc());
     }
     if let Ok(at) = NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%d %H:%M:%S") {
-        return Some(at.and_utc());
+        return clock.local_instant(at);
     }
     if let Ok(day) = NaiveDate::parse_from_str(trimmed, "%Y-%m-%d") {
-        return day.and_hms_opt(0, 0, 0).map(|at| at.and_utc());
+        return day
+            .and_hms_opt(0, 0, 0)
+            .and_then(|at| clock.local_instant(at));
     }
     None
 }
 
 fn csv_records(
     fs: &dyn pulse_platform::Files,
+    clock: &dyn pulse_platform::Clock,
     path: &Path,
     account: &str,
 ) -> Option<Vec<AgentUsageRecord>> {
@@ -220,7 +223,7 @@ fn csv_records(
         let Some(raw_date) = row.get(date_column).map(|cell| trim_space(cell)) else {
             continue;
         };
-        let Some(at) = csv_date(raw_date).filter(|at| *at > Instant::UNIX_EPOCH) else {
+        let Some(at) = csv_date(clock, raw_date).filter(|at| *at > Instant::UNIX_EPOCH) else {
             continue;
         };
         let Some(model) = row.get(model_column).and_then(|cell| non_blank(cell)) else {
@@ -262,6 +265,7 @@ fn range(records: &[AgentUsageRecord]) -> Option<(Instant, Instant)> {
 
 fn scope_records(
     fs: &dyn pulse_platform::Files,
+    clock: &dyn pulse_platform::Clock,
     account: Option<&str>,
     json_files: Vec<PathBuf>,
     csv_files: Vec<PathBuf>,
@@ -278,7 +282,7 @@ fn scope_records(
     }
     let mut csv_per_file = Vec::new();
     for file in &csv_files {
-        if let Some(parsed) = csv_records(fs, file, label) {
+        if let Some(parsed) = csv_records(fs, clock, file, label) {
             csv_per_file.push(parsed);
         }
     }
@@ -349,6 +353,7 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
         let account = key.strip_prefix("account:").map(str::to_owned);
         records.extend(scope_records(
             fs,
+            env.clock.as_ref(),
             account.as_deref(),
             json_by_scope.remove(&key).unwrap_or_default(),
             csv_by_scope.remove(&key).unwrap_or_default(),
