@@ -35,6 +35,7 @@ pub mod open_ai_platform;
 pub mod open_code_go;
 pub mod poe;
 pub mod silicon_flow;
+pub mod silicon_flow_china;
 pub mod sub2api;
 pub mod synthetic;
 pub mod t3_chat;
