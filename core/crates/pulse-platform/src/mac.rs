@@ -121,6 +121,19 @@ pub async fn host(input: Vec<u8>, delay: Duration) -> Result<Vec<u8>> {
     Ok(out.stdout)
 }
 
+pub async fn desktop(id: &str) -> Result<Vec<u8>> {
+    let binary = std::env::current_exe()
+        .map_err(failed)?
+        .with_file_name("pulse-desktop");
+    let mut cmd = Exec::new(binary);
+    cmd.args(["--rust-desktop", id]);
+    let out = collect(cmd, None, Duration::from_secs(120), LIMIT as usize).await?;
+    if out.exit_code != 0 {
+        return Err(ProcessError::Failed);
+    }
+    Ok(out.stdout)
+}
+
 pub struct MacProcesses {
     pub binaries: BTreeMap<String, PathBuf>,
     /// None inherits the system environment, an empty map means direct.

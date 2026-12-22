@@ -72,10 +72,10 @@ enum ClaudeDesktopSession {
         // This read raises the keychain prompt. Denying it is a decision, not a
         // network problem, hence its own reason.
         guard let key = BrowserCookies.safeStorageKey(service: keychainService) else {
-            wasPermitted = false
+            if !ProviderInputs.current.readOnly { wasPermitted = false }
             return .unavailable(account, reason: .claudeDesktopKeyRefused)
         }
-        wasPermitted = true
+        if !ProviderInputs.current.readOnly { wasPermitted = true }
 
         // Read once: every row costs an AES decrypt.
         let cookies = BrowserCookies.chromiumCookies(at: store, host: host, key: key)
@@ -97,6 +97,8 @@ enum ClaudeDesktopSession {
 
             switch await read(organization: identity.organization, cookie: cookie) {
             case .success(let root):
+                if let capture = ProviderInputs.current.desktopQuota,
+                   let data = try? JSONSerialization.data(withJSONObject: root) { capture(data) }
                 return ClaudeCodeUsageService.parse(root, for: account, plan: identity.plan)
             case .organizationGone where attempt == 0:
                 continue

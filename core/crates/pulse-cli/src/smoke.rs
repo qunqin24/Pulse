@@ -5,7 +5,7 @@ use pulse_model::{
     AccountKey, ProviderId, ProviderUsage, State, Unavailability, UsageRoute, UsageSource,
 };
 use pulse_platform::{
-    Headers, Http, Paths, Request, Response,
+    Clock, Headers, Http, Paths, Request, Response,
     mac::{MacProcesses, host},
     replay::offline,
     system::{SystemClock, SystemFiles, SystemPaths},
@@ -92,21 +92,40 @@ fn summary(usage: &ProviderUsage, source: UsageSource) -> Value {
         .as_ref()
         .map(|b| b.currency.as_str())
         .filter(|v| matches!(*v, "USD" | "CNY" | "EUR" | "GBP"));
+    let balance = usage
+        .credit_remaining
+        .as_ref()
+        .map(|b| b.amount)
+        .or_else(|| {
+            if usage.account.provider != ProviderId::Codex {
+                return None;
+            }
+            usage
+                .cached_balance_text
+                .as_ref()?
+                .replace(',', "")
+                .parse::<f64>()
+                .ok()
+                .filter(|n| n.is_finite())
+        });
     json!({
         "provider": usage.account.provider, "source": source, "route": route,
         "liveRead": live(usage), "currency": currency,
         "state": usage.state, "windows": windows,
-        "balance": usage.credit_remaining.as_ref().map(|b| b.amount),
+        "balance": balance,
         "units": usage.unit_balance.as_ref().map(|b| b.amount),
         "attempts": usage.attempts.iter().map(|a| json!({"route": a.route, "state": a.state})).collect::<Vec<_>>(),
     })
 }
 
 async fn check(id: &str) -> Result<bool, &'static str> {
+    let (id, source) = id
+        .split_once(':')
+        .map_or((id, None), |(id, route)| (id, Some(route)));
     let id: ProviderId = id.parse().map_err(|_| "unknownProvider")?;
     let provider = registry::lookup(id).ok_or("unsupportedProvider")?;
     let paths = SystemPaths::current().ok_or("homeUnavailable")?;
-    let request = json!({"provider": id, "action": "prepare"});
+    let request = json!({"provider": id, "action": "prepare", "source": source});
     let data = host(request.to_string().into_bytes(), Duration::from_secs(12))
         .await
         .map_err(|_| "hostUnavailable")?;
@@ -122,6 +141,21 @@ async fn check(id: &str) -> Result<bool, &'static str> {
     let input: Input = serde_json::from_value(value).map_err(|_| "hostUnavailable")?;
     if !provider.meta().routes.contains(&input.source) {
         return Err("unsupportedRoute");
+    }
+    if input.source == UsageSource::DesktopApp {
+        let data = pulse_platform::mac::desktop(id.raw())
+            .await
+            .map_err(|_| "hostUnavailable")?;
+        let usage = pulse_providers::desktop_reading(id, &data, None, SystemClock.now())
+            .unwrap_or_else(|| {
+                let reason = serde_json::from_value::<Unavailability>(Value::String(
+                    String::from_utf8_lossy(&data).into(),
+                ))
+                .unwrap_or(Unavailability::UnreadableReply);
+                ProviderUsage::unavailable(AccountKey::primary(id), reason)
+            });
+        println!("{}", summary(&usage, input.source));
+        return Ok(live(&usage));
     }
     let mut env = offline(paths.home().to_owned(), pulse_model::Instant::UNIX_EPOCH);
     env.paths = Arc::new(paths);

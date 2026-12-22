@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 case "${1:-}" in
     ""|-h|--help)
         echo "用法：./Scripts/rust-smoke.sh 服务商标识 [服务商标识 …]"
-        echo "支持：claudeCode codex antigravity kiro codebuff deepSeek kimiCode elevenLabs synthetic venice zed ollamaCloud"
+        echo "支持：claudeCode codex antigravity openCodeGo kiro codebuff deepSeek kimiCode elevenLabs synthetic venice zed ollamaCloud"
+        echo "指定路线：claudeCode:desktopApp antigravity:desktopApp antigravity:tooling codex:endpoint codex:tooling openCodeGo:apiKey openCodeGo:browserSession"
         echo "只检查 Pulse 中已启用的主账号。Claude Code 可能请求钥匙串权限。"
         echo "离线自检：./Scripts/rust-smoke.sh --self-test"
         exit 0 ;;
@@ -15,7 +16,8 @@ test "$(uname -s)" = Darwin || exit 2
 if [[ "$1" != --self-test ]]; then
     for id in "$@"; do
         case "$id" in
-            claudeCode|codex|antigravity|kiro|codebuff|deepSeek|kimiCode|elevenLabs|synthetic|venice|zed|ollamaCloud) ;;
+            claudeCode|codex|antigravity|openCodeGo|kiro|codebuff|deepSeek|kimiCode|elevenLabs|synthetic|venice|zed|ollamaCloud) ;;
+            claudeCode:desktopApp|antigravity:desktopApp|antigravity:tooling|codex:endpoint|codex:tooling|openCodeGo:apiKey|openCodeGo:browserSession) ;;
             *) echo "不支持该标识。请用 --help 查看列表，不要输入凭据。" >&2; exit 2 ;;
         esac
     done
@@ -27,6 +29,10 @@ trap 'exit 143' TERM
 target=${CARGO_TARGET_DIR:-"$PWD/core/target"}
 cargo build --manifest-path core/Cargo.toml --target-dir "$target" --locked --offline --bin pulse-core
 cp "$target/debug/pulse-core" "$dir/pulse-core"
+if [[ "$1" != --self-test && ( "$*" == *claudeCode* || "$*" == *antigravity* ) ]]; then
+    swift build --disable-automatic-resolution --product Pulse >&2
+    ln -s "$(swift build --show-bin-path)/Pulse" "$dir/pulse-desktop"
+fi
 sources=(core/mac-smoke/Host.swift Sources/Pulse/App/NetworkProxy.swift
     Sources/Pulse/Auth/{LocalSecrets,APIKeyStore}.swift Sources/Pulse/Providers/CommandLocator.swift)
 if [[ "$1" = --self-test ]]; then

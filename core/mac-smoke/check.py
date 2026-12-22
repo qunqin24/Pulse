@@ -34,7 +34,7 @@ read -r line
 echo '{"id":1,"result":{}}'
 read -r line
 read -r line
-echo '{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":14,"windowDurationMins":300}}}}'
+echo '{"id":2,"result":{"rateLimits":{"credits":{"balance":"12.30"},"primary":{"usedPercent":14,"windowDurationMins":300}}}}'
 """)
 tool("kiro-cli", """
 test "$*" = "acp --agent-engine v3 --auth-method cli"
@@ -52,11 +52,11 @@ cat "$HOME/usage.json"
 fixture("usage.json", Path("Tests/PulseTests/Fixtures/antigravity-cli-usage.json").read_text())
 
 
-def check(provider, enabled=True, mode=""):
+def check(provider, enabled=True, mode="", route=""):
     env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "TMPDIR": str(home),
            "HTTP_PROXY": "invalid", "https_proxy": "invalid", "TEST_PROVIDER": provider if enabled else "",
            "TEST_MODE": mode}
-    run = subprocess.run([core, "smoke", provider], env=env, capture_output=True, timeout=30)
+    run = subprocess.run([core, "smoke", provider + route], env=env, capture_output=True, timeout=30)
     assert b"private-example" not in run.stdout + run.stderr, provider
     if not enabled:
         assert run.returncode == 2 and run.stderr == b"smoke: disabled\n" and not run.stdout, (run.returncode, run.stderr)
@@ -77,6 +77,7 @@ def check(provider, enabled=True, mode=""):
     if provider == "codebuff":
         assert len(report["windows"]) == 2
     if provider == "codex":
+        assert report["balance"] == 12.3
         assert report["windows"][0]["usedFraction"] == 0.14
         assert report["route"] == ("endpoint" if mode == "endpoint" else "appServer")
 
@@ -86,8 +87,18 @@ check("claudeCode", mode="unsupportedRoute")
 check("deepSeek", mode="proxy")
 check("kimiCode", mode="refused")
 fixture(".codex/auth.json", '{"tokens":{"access_token":"private-example","account_id":"synthetic"}}')
-check("codex", mode="endpoint")
-for name in ("claudeCode", "codex", "kiro", "antigravity", "codebuff", "deepSeek", "kimiCode",
+check("codex", mode="endpoint", route=":endpoint")
+desktop = core.parent / "pulse-desktop"
+desktop.write_text("""#!/bin/sh
+case "$2" in
+  antigravity) cat Tests/PulseTests/Fixtures/antigravity-quota.json ;;
+  claudeCode) cat Tests/PulseTests/Fixtures/claude-usage-product-share.json ;;
+esac
+""")
+desktop.chmod(0o700)
+for name in ("claudeCode", "antigravity"):
+    check(name, route=":desktopApp")
+for name in ("claudeCode", "codex", "kiro", "antigravity", "openCodeGo", "codebuff", "deepSeek", "kimiCode",
              "elevenLabs", "synthetic", "venice", "zed", "ollamaCloud"):
     check(name)
 
@@ -101,4 +112,4 @@ exec /bin/sleep 5
 run = subprocess.run([core, "smoke", "kiro"], env={"HOME": str(home), "PATH": "/usr/bin:/bin",
                      "TEST_PROVIDER": "kiro"}, capture_output=True, timeout=10)
 assert run.returncode == 128 + signal.SIGINT and not run.stdout
-print("12 providers passed, including both Codex routes. Disabled, unsupported, invalid proxy, 401 and interrupt checks passed.")
+print("13 providers passed, including desktop and both Codex routes. Disabled, unsupported, invalid proxy, 401 and interrupt checks passed.")

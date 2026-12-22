@@ -10,6 +10,10 @@ import SwiftUI
 @main
 enum PulseMain {
     static func main() {
+        if CommandLine.arguments.dropFirst().first == "--rust-desktop" {
+            Task { await DesktopProbe.run() }
+            dispatchMain()
+        }
         if CommandLine.arguments.contains(StatusLineHook.modeArgument) {
             StatusLineHook.runAsStatusLine()
             exit(0)

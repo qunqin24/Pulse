@@ -19,6 +19,10 @@ struct ProviderInputs: Sendable {
     var actionCache: TypeSafeUsageService.ActionCache?
     var desktopSession: ClaudeDesktopSession.Known = .shared
     var desktopCookie: String?
+    /// A desktop adapter may pass the successful quota body to a second
+    /// parser. Authentication and the identity response stay in Swift.
+    var desktopQuota: (@Sendable (Data) -> Void)?
+    var readOnly = false
     var traceID: @Sendable () -> String = { UUID().uuidString.lowercased() }
 }
 

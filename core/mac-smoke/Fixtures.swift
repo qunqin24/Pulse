@@ -8,7 +8,7 @@ final class Fixtures: URLProtocol, @unchecked Sendable {
         return [
             "settings.enabledProviders": [enabled],
             "settings.sources": ["codex": mode == "endpoint" ? "endpoint" : "tooling",
-                                 "claudeCode": mode == "unsupportedRoute" ? "desktopApp" : "endpoint",
+                                 "claudeCode": mode == "unsupportedRoute" ? "savedLogin" : "endpoint",
                                  "codebuff": "savedLogin"],
             "settings.networkProxy": mode == "proxy" ? Data() : Data(#"{"mode":"direct","host":"","kind":"http"}"#.utf8),
         ]
@@ -42,6 +42,7 @@ final class Fixtures: URLProtocol, @unchecked Sendable {
         case "api.anthropic.com": file = "claude-usage-product-share.json"
         case "api.deepseek.com": file = "deepseek-balance.json"
         case "api.kimi.com": file = "kimi-code-normal.json"
+        case "opencode.ai": file = "opencode-go-normal.json"
         case "api.elevenlabs.io": file = "elevenlabs-subscription.json"; header = "xi-api-key"
         case "api.synthetic.new": file = "synthetic-quotas.json"
         case "api.venice.ai": file = "venice-balance.json"
@@ -53,7 +54,7 @@ final class Fixtures: URLProtocol, @unchecked Sendable {
         }
         let mime = file.hasSuffix(".html") ? "text/html" : "application/json"
         let status = Self.mode == "refused" ? 401 : 200
-        let sample = Data(#"{"rate_limit":{"primary_window":{"used_percent":14,"limit_window_seconds":18000}}}"#.utf8)
+        let sample = Data(#"{"credits":{"balance":"12.30"},"rate_limit":{"primary_window":{"used_percent":14,"limit_window_seconds":18000}}}"#.utf8)
         guard request.value(forHTTPHeaderField: header)?.contains("private-example") == true,
               let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": mime]),
               let data = file.isEmpty ? sample : try? Data(contentsOf: URL(fileURLWithPath: "Tests/PulseTests/Fixtures/" + file))

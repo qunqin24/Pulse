@@ -292,6 +292,7 @@ fn parse_http_usage(root: &Map<String, Value>, account: AccountKey, now: Instant
     usage.windows = windows;
     usage.plan = plan;
     usage.has_balance = balance.is_some();
+    usage.cached_balance_text = balance;
     usage
 }
 
@@ -383,6 +384,7 @@ fn parse_app_server_usage(result: &Map<String, Value>, now: Instant) -> Provider
     usage.windows = windows;
     usage.plan = plan.as_deref().map(plan_name);
     usage.has_balance = credits.is_some();
+    usage.cached_balance_text = credits;
     usage
 }
 

@@ -332,7 +332,9 @@ struct AntigravityUsageService: Sendable {
             guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
                 return .failure(.unreadable)
             }
-            return .success(windows(from: reply))
+            let limits = windows(from: reply)
+            if !limits.isEmpty { ProviderInputs.current.desktopQuota?(data) }
+            return .success(limits)
         }
     }
 

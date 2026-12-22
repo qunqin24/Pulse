@@ -211,7 +211,7 @@ fn product_share(root: &Map<String, Value>) -> Option<ProductShare> {
     ProductShare::new(rows, as_of)
 }
 
-fn parse_reply(
+pub(crate) fn parse_reply(
     root: &Map<String, Value>,
     account: &AccountKey,
     plan: Option<String>,

@@ -7,7 +7,7 @@ import os
 
 enum Provider: String {
     case claudeCode, codex, kiro, antigravity, codebuff, deepSeek, kimiCode
-    case elevenLabs, synthetic, venice, zed, ollamaCloud
+    case elevenLabs, synthetic, venice, zed, ollamaCloud, openCodeGo
 
     // Pin both the action and the whole URL, including the path. No arbitrary
     // URLs, redirects, local servers, browser discovery or caller-defined hosts.
@@ -21,6 +21,9 @@ enum Provider: String {
             return ["https://api.anthropic.com/api/oauth/usage",
                     "https://api.anthropic.com/api/oauth/profile"].contains(url)
         case .codex: return url == "https://chatgpt.com/backend-api/wham/usage"
+        case .openCodeGo:
+            return ["https://opencode.ai/zen/go/v1/usage", "https://opencode.ai/console/api/orgs",
+                    "https://opencode.ai/console/api/go/status"].contains(url)
         case .codebuff: return url == "https://www.codebuff.com/api/user/subscription"
         case .deepSeek:
             return ["https://api.deepseek.com/user/balance",
@@ -61,6 +64,7 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 
 struct Job: Decodable {
+    let source: String?
     let provider: String
     let action: String
     let method: String?
@@ -128,8 +132,9 @@ struct SmokeHost {
         }
         if job.action == "prepare" {
             let sources = prefs["settings.sources"] as? [String: String]
-            let source = sources?[job.provider] ?? "automatic"
-            guard source != "desktopApp" else { return send(["error": "unsupportedRoute"]) }
+            let source = job.source ?? sources?[job.provider] ?? "automatic"
+            guard source != "desktopApp" || provider == .claudeCode || provider == .antigravity
+            else { return send(["error": "unsupportedRoute"]) }
             let version = ProcessInfo.processInfo.operatingSystemVersion
             var input = Preparation(source: source, proxy: policy.processEnvironment(over: [:]),
                                     os: "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)")
@@ -158,12 +163,13 @@ struct SmokeHost {
         case .kiro:
             input.binaries["kiro-cli"] = locate("kiro-cli")
         case .antigravity:
+            if input.source == "desktopApp" { return }
             // The probe has no access to other processes' environments.
             input.source = "tooling"
             input.binaries["agy"] = locate("agy")
             input.offline = offline()
-        case .deepSeek:
-            input.settings["currency"] = prefs["settings.deepSeekCurrency"] as? String
+        case .deepSeek, .openCodeGo:
+            if provider == .deepSeek { input.settings["currency"] = prefs["settings.deepSeekCurrency"] as? String }
             if input.source == "browserSession" {
                 input.credential = key(provider, "console")
             } else {
@@ -239,7 +245,7 @@ struct SmokeHost {
         for (name, value) in headers {
             guard !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
                   ["accept", "authorization", "anthropic-beta", "user-agent", "chatgpt-account-id",
-                   "content-type", "xi-api-key", "cookie", "accept-language"].contains(name.lowercased())
+                   "content-type", "xi-api-key", "cookie", "accept-language", "x-org-id"].contains(name.lowercased())
             else { exit(2) }
             request.setValue(value, forHTTPHeaderField: name)
         }

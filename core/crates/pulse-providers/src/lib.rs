@@ -74,6 +74,40 @@ impl ProviderMeta {
     }
 }
 pub type ProviderSettings = Map<String, Value>;
+
+/// Authentication, active organization and loopback transport belong to
+/// macOS. Only the final quota body reaches the shared parsers.
+pub fn desktop_reading(
+    id: ProviderId,
+    data: &[u8],
+    plan: Option<String>,
+    at: pulse_model::Instant,
+) -> Option<ProviderUsage> {
+    use pulse_model::{State, UsageRoute};
+    let account = AccountKey::primary(id);
+    let (mut usage, route) = match id {
+        ProviderId::ClaudeCode => {
+            let root = serde_json::from_slice(data).ok()?;
+            (
+                providers::claude_code::parse_reply(&root, &account, plan, at),
+                UsageRoute::DesktopSession,
+            )
+        }
+        ProviderId::Antigravity => {
+            let windows = providers::antigravity::desktop_windows(data)?;
+            if windows.is_empty() {
+                return None;
+            }
+            let mut usage = ProviderUsage::new(account, State::Live, Some(at));
+            usage.windows = windows;
+            usage.plan = plan;
+            (usage, UsageRoute::LanguageServer)
+        }
+        _ => return None,
+    };
+    usage.origin = Some(route);
+    Some(usage)
+}
 pub struct FetchContext<'a> {
     pub account: AccountKey,
     pub credential: Option<String>,

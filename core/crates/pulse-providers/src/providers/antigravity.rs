@@ -361,6 +361,10 @@ fn window_from_bucket(bucket: &QuotaBucket, scope: Option<String>) -> Option<Usa
     Some(window)
 }
 
+pub(crate) fn desktop_windows(data: &[u8]) -> Option<Vec<UsageWindow>> {
+    Some(windows_from_reply(&serde_json::from_slice(data).ok()?))
+}
+
 fn windows_from_reply(reply: &Reply) -> Vec<UsageWindow> {
     let mut windows = vec![];
     let Some(response) = &reply.response else {
