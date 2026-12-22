@@ -40,6 +40,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::silicon_flow::SiliconFlow,
     &providers::sub2api::Sub2API,
     &providers::synthetic::Synthetic,
+    &providers::t3_chat::T3Chat,
     &providers::tripo::Tripo,
     &providers::trusted_router::TrustedRouter,
     &providers::v0::V0,

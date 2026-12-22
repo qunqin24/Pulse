@@ -37,6 +37,7 @@ pub mod poe;
 pub mod silicon_flow;
 pub mod sub2api;
 pub mod synthetic;
+pub mod t3_chat;
 pub mod tripo;
 pub mod trusted_router;
 pub mod v0;
