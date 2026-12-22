@@ -1,0 +1,144 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:sess-1:turn-1:0:100:20:30:40",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet-4-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 40,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:sess-1:turn-6:0:10:1:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 1
+        },
+        "timestamp" : "2024-06-01T00:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:sess-1:turn-6:1:10:1:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 1
+        },
+        "timestamp" : "2024-06-01T00:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:sess-1:turn-7:0:10:1:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 1
+        },
+        "timestamp" : "2024-06-01T00:10:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:sess-1:turn-7:1:30:2:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 30,
+          "output" : 2
+        },
+        "timestamp" : "2024-06-01T00:10:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:sess-1:turn-8:0:30:2:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet-4-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 30,
+          "output" : 2
+        },
+        "timestamp" : "2024-06-01T00:15:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "mcode:sess-1:turn-2:0:0:0:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mystery",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "sess-1",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2024-06-01T00:01:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 55
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      "headless/mcode/capture.jsonl" : {
+        "text" : "{\"type\":\"message\",\"message\":{\"id\":\"msg-a\",\"turnId\":\"turn-1\",\"role\":\"assistant\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":30,\"cacheWriteTokens\":40,\"totalTokens\":190}}}\n{\"type\":\"message\",\"message\":{\"id\":\"msg-a\",\"turnId\":\"turn-1\",\"role\":\"assistant\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":30,\"cacheWriteTokens\":40,\"totalTokens\":190}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"turn-6\",\"role\":\"assistant\",\"timestamp\":1717200300,\"usage\":{\"inputTokens\":10,\"outputTokens\":1}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"turn-6\",\"role\":\"assistant\",\"timestamp\":1717200300,\"usage\":{\"inputTokens\":10,\"outputTokens\":1}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"turn-7\",\"role\":\"assistant\",\"timestamp\":1717200600,\"usage\":{\"inputTokens\":10,\"outputTokens\":1}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"turn-7\",\"role\":\"assistant\",\"timestamp\":1717200600,\"usage\":{\"inputTokens\":30,\"outputTokens\":2}}}\n{\"type\":\"message\",\"message\":{\"id\":\"msg-b\",\"turnId\":\"turn-8\",\"role\":\"assistant\",\"timestamp\":1717200900,\"usage\":{\"inputTokens\":10,\"outputTokens\":1}}}\n{\"type\":\"message\",\"message\":{\"id\":\"msg-b\",\"turnId\":\"turn-8\",\"role\":\"assistant\",\"timestamp\":1717200900,\"usage\":{\"inputTokens\":30,\"outputTokens\":2}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"turn-2\",\"role\":\"assistant\",\"timestamp\":\"1717200060000\",\"usage\":{\"totalTokens\":55}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"turn-5\",\"role\":\"assistant\",\"timestamp\":1717200240,\"usage\":{\"inputTokens\":9,\"outputTokens\":9}}}\n{\"type\":\"exec.result\",\"sessionId\":\"sess-1\",\"turnId\":\"turn-1\",\"status\":\"ok\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"claude-sonnet-4-5\",\"variant\":\"default\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"sess-1\",\"turnId\":\"turn-6\",\"status\":\"ok\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"gpt-5.4\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"sess-1\",\"turnId\":\"turn-7\",\"status\":\"ok\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"gpt-5.4\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"sess-1\",\"turnId\":\"turn-8\",\"status\":\"ok\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"claude-sonnet-4-5\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"sess-1\",\"turnId\":\"turn-2\",\"status\":\"ok\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"mystery\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"sess-1\",\"turnId\":\"turn-3\",\"status\":\"ok\",\"model\":{\"providerId\":\"\",\"modelId\":\"gpt-5.4\"}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "headless/mcode"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.mcode"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:unscoped:x",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 7
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : true,
+        "isPartial" : true,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "input" : 42
+        },
+        "timestamp" : "2024-06-05T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cursor",
+    "files" : {
+      "imports/another-account.csv" : {
+        "text" : "Date,Kind,Model,Max Mode,Input (w/ Cache Write),Input (w/o Cache Write),Cache Read,Output Tokens,Total Tokens,Cost\n2024-06-05T00:00:00Z,chat,gpt-5.4,false,0,42,0,0,42,0\n"
+      },
+      "imports/my-export-2024.json" : {
+        "text" : "{\"usageEventsDisplay\":[{\"conversationId\":\"x\",\"timestamp\":1717200000000,\"model\":\"gpt-5.4\",\"tokenUsage\":{\"inputTokens\":7}}]}"
+      },
+      "imports/notes.json" : {
+        "text" : "{\"notes\":\"something else\"}"
+      },
+      "imports/unrelated.csv" : {
+        "text" : "foo,bar\n1,2\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "imports"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.cursorImportNames"
+  ]
+}

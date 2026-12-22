@@ -1,0 +1,72 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:s2:t1:0:0:0:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "second",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s2",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 12
+      },
+      {
+        "deduplicationID" : "mcode:s1:t2:0:0:0:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mystery",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 4
+      },
+      {
+        "deduplicationID" : "mcode:s1:t3:0:7:0:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mystery",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 7
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      "headless/mcode/fields.jsonl" : {
+        "text" : "{\"type\":\"message\",\"message\":{\"id\":\"id-a\",\"messageId\":\"msg-a\",\"responseId\":\"resp-a\",\"turnId\":\"t1\",\"role\":\"assistant\",\"timestamp\":1717200000000,\"usage\":{\"inputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0,\"totalTokens\":\"12\"}}}\n{\"type\":\"message\",\"message\":{\"messageId\":\"msg-b\",\"turnId\":\"t2\",\"role\":\"assistant\",\"timestamp\":\"1717200000\",\"usage\":{\"totalTokens\":4}}}\n{\"type\":\"message\",\"message\":{\"responseId\":\"resp-c\",\"turnId\":\"t3\",\"role\":\"assistant\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":5}}}\n{\"type\":\"message\",\"message\":{\"responseId\":\"resp-c\",\"turnId\":\"t3\",\"role\":\"assistant\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":7}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"t4\",\"role\":\"user\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":9}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"t5\",\"role\":\"assistant\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":0,\"totalTokens\":0}}}\n{\"type\":\"message\",\"message\":{\"turnId\":\"t6\",\"role\":\"assistant\",\"usage\":{\"inputTokens\":4}}}\n{\"type\":\"exec.result\",\"sessionId\":\"s1\",\"turnId\":\"t1\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"first\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"s2\",\"turnId\":\"t1\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"second\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"s1\",\"turnId\":\"t2\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"mystery\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"s1\",\"turnId\":\"t3\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"mystery\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"s1\",\"turnId\":\"t5\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"mystery\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"s1\",\"turnId\":\"t6\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"mystery\"}}\n{\"type\":\"exec.result\",\"sessionId\":\"s1\",\"turnId\":\"t1\",\"model\":{\"providerId\":\"minimax\"}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "headless/mcode"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

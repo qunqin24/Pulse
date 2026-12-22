@@ -1,0 +1,42 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "mcode:s1:t1:0:3:1:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mystery",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3,
+          "output" : 1
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "mcode",
+    "files" : {
+      "headless/mcode/only.jsonl" : {
+        "text" : "{\"type\":\"message\",\"message\":{\"id\":\"m1\",\"turnId\":\"t1\",\"role\":\"assistant\",\"timestamp\":1717200000,\"usage\":{\"inputTokens\":3,\"outputTokens\":1}}}\n{\"type\":\"exec.result\",\"sessionId\":\"s1\",\"turnId\":\"t1\",\"model\":{\"providerId\":\"minimax\",\"modelId\":\"mystery\"}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "headless/mcode",
+      "headless/mcode"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

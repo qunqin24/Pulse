@@ -1,0 +1,56 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:active:cloud:cloud-1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1000000
+        },
+        "timestamp" : "2026-09-15T12:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:active:cloud:cloud-1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100000
+        },
+        "timestamp" : "2026-09-16T12:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cursor",
+    "files" : {
+      "cache/usage.csv" : {
+        "text" : "Date,Model,Input (w/o Cache Write),Input (w/ Cache Write),Cache Read,Output Tokens,Cloud Agent ID\n2026-09-15T12:00:00Z,gpt-5.4,1000000,0,0,0,cloud-1\n2026-09-16T12:00:00Z,gpt-5.4,100000,0,0,0,cloud-1\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "cache"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.cursorSessionCalendarDays"
+  ]
+}

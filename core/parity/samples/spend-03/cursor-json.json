@@ -1,0 +1,98 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:active:conv-1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 40,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:active:conv-1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 40,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "mystery",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "cursor:active:conv-3",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 50
+        },
+        "timestamp" : "2024-06-01T00:20:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : null,
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1
+        },
+        "timestamp" : "2024-06-01T00:25:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "cursor",
+    "files" : {
+      "cache/usage.json" : {
+        "text" : "{\"usageEventsDisplay\":[\n  {\"conversationId\":\"conv-1\",\"timestamp\":1717200000000,\"model\":\"gpt-5.4\",\n   \"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":30,\"cacheWriteTokens\":40}},\n  {\"conversationId\":\"conv-1\",\"timestamp\":1717200000000,\"model\":\"gpt-5.4\",\n   \"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":30,\"cacheWriteTokens\":40}},\n  {\"conversationId\":\"conv-2\",\"timestamp\":\"2024-06-01T00:10:00Z\",\"model\":\"  \",\n   \"tokenUsage\":{\"inputTokens\":5}},\n  {\"conversationId\":\"conv-3\",\"timestamp\":\"2024-06-01T00:20:00Z\",\"model\":\"mystery\",\n   \"tokenUsage\":{\"inputTokens\":50}},\n  {\"timestamp\":\"2024-06-01T00:25:00Z\",\"model\":\"gpt-5.4\",\n   \"tokenUsage\":{\"inputTokens\":1}},\n  {\"conversationId\":\"conv-5\",\"timestamp\":\"2024-06-01T00:30:00Z\",\"model\":\"gpt-5.4\",\n   \"chargedCents\":999}\n]}"
+      },
+      "imports/usage.json" : {
+        "text" : "{\"usageEventsDisplay\":[\n  {\"conversationId\":\"conv-1\",\"timestamp\":1717200000000,\"model\":\"gpt-5.4\",\n   \"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":30,\"cacheWriteTokens\":40}},\n  {\"conversationId\":\"conv-1\",\"timestamp\":1717200000000,\"model\":\"gpt-5.4\",\n   \"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":30,\"cacheWriteTokens\":40}},\n  {\"conversationId\":\"conv-2\",\"timestamp\":\"2024-06-01T00:10:00Z\",\"model\":\"  \",\n   \"tokenUsage\":{\"inputTokens\":5}},\n  {\"conversationId\":\"conv-3\",\"timestamp\":\"2024-06-01T00:20:00Z\",\"model\":\"mystery\",\n   \"tokenUsage\":{\"inputTokens\":50}},\n  {\"timestamp\":\"2024-06-01T00:25:00Z\",\"model\":\"gpt-5.4\",\n   \"tokenUsage\":{\"inputTokens\":1}},\n  {\"conversationId\":\"conv-5\",\"timestamp\":\"2024-06-01T00:30:00Z\",\"model\":\"gpt-5.4\",\n   \"chargedCents\":999}\n]}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "cache",
+      "imports"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.cursorJSON"
+  ]
+}

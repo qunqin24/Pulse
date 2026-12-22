@@ -1,0 +1,99 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 40,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 30,
+          "cacheWrite" : 40,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "trae-auto",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t2",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 5
+        },
+        "timestamp" : "2024-06-01T01:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet-4-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t5",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 7,
+          "output" : 3
+        },
+        "timestamp" : "2024-06-01T02:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "trae",
+    "files" : {
+      "sessions/page-copy.json" : {
+        "text" : "[\n  {\"session_id\":\"t1\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717200000,\"dollar_float\":0.5,\n   \"extra_info\":{\"input_token\":100,\"output_token\":20,\"cache_read_token\":30,\"cache_write_token\":40,\"prelude_token\":999}},\n  {\"session_id\":\"t1\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717200000,\n   \"extra_info\":{\"input_token\":100,\"output_token\":20,\"cache_read_token\":30,\"cache_write_token\":40}},\n  {\"session_id\":\"t2\",\"model_name\":\"\",\"mode\":\"auto\",\"usage_time\":1717203600,\n   \"extra_info\":{\"input_token\":10,\"output_token\":5}},\n  {\"session_id\":\"\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717203600,\n   \"extra_info\":{\"input_token\":1}},\n  {\"session_id\":\"t4\",\"model_name\":\"Mystery X\",\"usage_time\":0,\n   \"extra_info\":{\"input_token\":9}},\n  {\"session_id\":\"t5\",\"model_name\":\"Claude Sonnet 4.5\",\"usage_time\":1717207200,\n   \"extra_info\":{\"input_token\":7,\"output_token\":3,\"cache_read_token\":0,\"cache_write_token\":0}}\n]"
+      },
+      "sessions/page.json" : {
+        "text" : "[\n  {\"session_id\":\"t1\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717200000,\"dollar_float\":0.5,\n   \"extra_info\":{\"input_token\":100,\"output_token\":20,\"cache_read_token\":30,\"cache_write_token\":40,\"prelude_token\":999}},\n  {\"session_id\":\"t1\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717200000,\n   \"extra_info\":{\"input_token\":100,\"output_token\":20,\"cache_read_token\":30,\"cache_write_token\":40}},\n  {\"session_id\":\"t2\",\"model_name\":\"\",\"mode\":\"auto\",\"usage_time\":1717203600,\n   \"extra_info\":{\"input_token\":10,\"output_token\":5}},\n  {\"session_id\":\"\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717203600,\n   \"extra_info\":{\"input_token\":1}},\n  {\"session_id\":\"t4\",\"model_name\":\"Mystery X\",\"usage_time\":0,\n   \"extra_info\":{\"input_token\":9}},\n  {\"session_id\":\"t5\",\"model_name\":\"Claude Sonnet 4.5\",\"usage_time\":1717207200,\n   \"extra_info\":{\"input_token\":7,\"output_token\":3,\"cache_read_token\":0,\"cache_write_token\":0}}\n]"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "sessions"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.trae"
+  ]
+}

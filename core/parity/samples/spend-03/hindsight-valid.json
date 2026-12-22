@@ -1,0 +1,42 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "hindsight:h1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "llama-3.3-70b",
+        "project" : "bank-a",
+        "provider" : null,
+        "sessionID" : "tr1",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 5,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : "chat / bank-a",
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "hindsight",
+    "files" : {
+      "usage/2024-06.jsonl" : {
+        "text" : "{\"id\":\"h1\",\"trace_id\":\"tr1\",\"provider\":\"ollama\",\"model\":\"llama-3.3-70b\",\"operation\":\"chat\",\"scope\":\"bank-a\",\"started_at\":\"2024-06-01T00:00:00Z\",\"input_tokens\":100,\"output_tokens\":20,\"cached_tokens\":5,\"total_tokens\":120,\"bank\":\"bank-a\"}\n{\"id\":\"h2\",\"model\":\"mistral\",\"started_at\":\"2024-06-01T01:00:00Z\",\"input_tokens\":0,\"output_tokens\":0,\"total_tokens\":0}\n{\"id\":\"h3\",\"model\":\"mistral\",\"started_at\":\"not-a-time\",\"input_tokens\":5,\"output_tokens\":5,\"total_tokens\":10}\n{\"id\":\"\",\"model\":\"mistral\",\"started_at\":\"2024-06-01T02:00:00Z\",\"input_tokens\":5,\"output_tokens\":5,\"total_tokens\":10}\nthis is not json"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "usage"
+    ]
+  },
+  "swiftTests" : [
+    "CapturedUsageReadersTests.hindsight"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "hindsight:h1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "llama-3.3-70b",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "h1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 2
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "hindsight",
+    "files" : {
+      "usage/truncated.jsonl" : {
+        "text" : "{\"id\":\"h1\",\"model\":\"llama-3.3-70b\",\"started_at\":\"2024-06-01T00:00:00Z\",\"input_tokens\":10,\"output_tokens\":2,\"total_tokens\":12}\n{\"id\":\"h2\",\"model\":\"mistral\",\"started_at\":\"2024-06-01T01:00:00Z\",\"input_tokens\":"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "usage"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
