@@ -1,0 +1,239 @@
+{
+  "description" : "有效但无窗口的回复不算失败，也不再回退状态行；套餐失败后本步缓存仍生效",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : null,
+    "files" : {
+      "/home/user/.claude/.credentials.json" : {
+        "json" : {
+          "claudeAiOauth" : {
+            "accessToken" : "<<TOKEN>>",
+            "expiresAt" : 1900000000000
+          }
+        }
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "claudeCode",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/profile"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 500
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.claudeCode.checked" : "2026-12-20T08:00:00.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/profile"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "noLimitsReported"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.claudeCode.checked" : "2026-12-20T08:00:00.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "noLimitsReported"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:01:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

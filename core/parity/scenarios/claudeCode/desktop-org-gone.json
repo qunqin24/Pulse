@@ -1,0 +1,237 @@
+{
+  "description" : "记住的组织返回 404 时忽略缓存重新解析一次；第二次仍 404 报告没有限额",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "desktopApp"
+  },
+  "provider" : "claudeCode",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "account" : {
+                  "memberships" : [
+                    {
+                      "organization" : {
+                        "rate_limit_tier" : "default_claude_max_5x",
+                        "uuid" : "<<ORG>>"
+                      }
+                    }
+                  ],
+                  "uuid" : "<<USER>>"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 404
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "account" : {
+                  "memberships" : [
+                    {
+                      "organization" : {
+                        "rate_limit_tier" : "default_claude_max_5x",
+                        "subscription_type" : "Team",
+                        "uuid" : "<<OTHER>>"
+                      }
+                    }
+                  ],
+                  "uuid" : "<<USER>>"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<OTHER>>/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 404
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.desktop.at" : "2026-12-20T08:00:00.000Z",
+          "claudeCode.desktop.organization" : "<<OTHER>>",
+          "claudeCode.desktop.plan" : "Team 5x"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<ORG>>/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/bootstrap"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-client-platform" : "web_claude_ai",
+              "Cookie" : "sessionKey=<<COOKIE>>; sessionKeyV3=<<SESSION>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://claude.ai/api/organizations/<<OTHER>>/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "desktopSession",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "noLimitsReported"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "noLimitsReported"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

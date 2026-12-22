@@ -5,6 +5,7 @@ pub mod amp;
 pub mod atlas_cloud;
 pub mod bifrost;
 pub mod chutes;
+pub mod claude_code;
 pub mod claw_router;
 pub mod cline_pass;
 pub mod codebuff;

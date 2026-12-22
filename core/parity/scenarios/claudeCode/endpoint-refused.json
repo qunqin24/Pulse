@@ -1,0 +1,127 @@
+{
+  "description" : "使用端点路线时令牌被拒绝：不发第二类请求，报告登录过期",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : null,
+    "files" : {
+      "/home/user/.claude/.credentials.json" : {
+        "json" : {
+          "claudeAiOauth" : {
+            "accessToken" : "<<TOKEN>>",
+            "expiresAt" : 1900000000000
+          }
+        }
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "claudeCode",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 401
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "claudeLoginExpired"
+              }
+            },
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "statusLine",
+              "state" : {
+                "case" : "unavailable",
+                "reason" : "notConnected"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "claudeLoginExpired"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

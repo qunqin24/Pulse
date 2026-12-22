@@ -8,6 +8,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::atlas_cloud::AtlasCloud,
     &providers::bifrost::Bifrost,
     &providers::chutes::Chutes,
+    &providers::claude_code::ClaudeCode,
     &providers::claw_router::ClawRouter,
     &providers::cline_pass::ClinePass,
     &providers::codebuff::Codebuff,

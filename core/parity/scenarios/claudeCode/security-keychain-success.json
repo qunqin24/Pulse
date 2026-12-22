@@ -1,0 +1,225 @@
+{
+  "description" : "通过 security 命令读取钥匙串凭据并完成端点请求",
+  "input" : {
+    "account" : "claudeCode",
+    "credential" : null,
+    "files" : {
+      "/home/user/.claude/.credentials.json" : {
+        "json" : {
+          "claudeAiOauth" : {
+            "accessToken" : "<<TOKEN>>",
+            "expiresAt" : 1797753600000
+          }
+        }
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "processes" : [
+      {
+        "arguments" : [
+          "find-generic-password",
+          "-s",
+          "Claude Code-credentials",
+          "-w"
+        ],
+        "command" : "security",
+        "exitCode" : 0,
+        "stdout" : {
+          "text" : "{\"claudeAiOauth\":{\"accessToken\":\"<<TOKEN>>\",\"expiresAt\":1900000000000}}"
+        }
+      }
+    ],
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "claudeCode",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "claude-usage-product-share.json"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/profile"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "organization" : {
+                  "rate_limit_tier" : "default_claude_max_5x"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "claudeCode.claudeCode.checked" : "2026-12-20T08:00:00.000Z",
+          "claudeCode.claudeCode.plan" : "Max 5x"
+        },
+        "processes" : [
+          {
+            "arguments" : [
+              "find-generic-password",
+              "-s",
+              "Claude Code-credentials",
+              "-w"
+            ],
+            "command" : "security",
+            "stdin" : null
+          }
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "anthropic-beta" : "oauth-2025-04-20",
+              "Authorization" : "Bearer <<TOKEN>>",
+              "User-Agent" : "claude-cli (external, cli)"
+            },
+            "method" : "GET",
+            "url" : "https://api.anthropic.com/api/oauth/profile"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "claudeCode",
+            "slot" : ""
+          },
+          "attempts" : [
+            {
+              "discardedForAccountMismatch" : false,
+              "route" : "endpoint",
+              "state" : {
+                "case" : "live"
+              }
+            }
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : "endpoint",
+          "plan" : null,
+          "productShare" : {
+            "asOf" : "2026-11-17T03:04:38.000Z",
+            "rows" : [
+              {
+                "name" : "Claude Code",
+                "percent" : 94
+              },
+              {
+                "name" : "Claude Duet",
+                "percent" : 6
+              }
+            ]
+          },
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.session.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-17T06:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.12,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "claudeCode.weekly_all.all",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-20T01:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.45000000000000001,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}
