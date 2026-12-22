@@ -1,0 +1,78 @@
+{
+  "expected" : {
+    "accounts" : [
+      {
+        "ageSeconds" : 0,
+        "headline" : {
+          "exhausted" : false,
+          "resetsAt" : "2027-10-01T00:00:00Z",
+          "usedPercent" : 80,
+          "windowId" : "extension.1"
+        },
+        "id" : "extension#sample",
+        "label" : "Extension",
+        "name" : "Extension",
+        "observedAt" : "2026-12-20T08:00:00Z",
+        "provider" : "extension",
+        "settingsURL" : "pulse://account/extension%23sample",
+        "source" : "extension",
+        "windows" : [
+          {
+            "estimated" : false,
+            "exhausted" : false,
+            "id" : "extension.month",
+            "kind" : "other:0",
+            "label" : "First",
+            "reportsLength" : false,
+            "resetsAt" : "2027-10-01T00:00:00Z",
+            "usedFraction" : 0.20000000000000001,
+            "usedPercent" : 20,
+            "windowSeconds" : 0
+          },
+          {
+            "estimated" : false,
+            "exhausted" : false,
+            "id" : "extension.1",
+            "kind" : "other:0",
+            "label" : "Second",
+            "reportsLength" : false,
+            "resetsAt" : "2027-10-01T00:00:00Z",
+            "usedFraction" : 0.80000000000000004,
+            "usedPercent" : 80,
+            "windowSeconds" : 0
+          }
+        ]
+      }
+    ],
+    "generatedAt" : "2026-12-20T08:00:00Z"
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "report",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "pinnedWindows" : {
+      "extension#sample" : "extension.1"
+    },
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "id" : "month",
+            "label" : "First",
+            "resetsAt" : "2027-10-01T00:00:00Z",
+            "usedPercent" : 20
+          },
+          {
+            "label" : "Second",
+            "resetsAt" : "2027-10-01T00:00:00Z",
+            "usedPercent" : 80
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "UsageReportTests.headlineFollowsThePin"
+  ]
+}

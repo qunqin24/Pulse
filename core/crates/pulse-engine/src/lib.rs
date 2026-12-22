@@ -15,6 +15,7 @@ pub mod money;
 pub mod prices;
 pub mod pulse_extension;
 pub mod tokens;
+pub mod usage_report;
 pub use money::*;
 pub use prices::*;
 pub use tokens::*;

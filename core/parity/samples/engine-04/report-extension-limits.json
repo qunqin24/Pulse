@@ -1,0 +1,147 @@
+{
+  "expected" : {
+    "accounts" : [
+      {
+        "ageSeconds" : 0,
+        "creditBalance" : "$16.34",
+        "headline" : {
+          "exhausted" : false,
+          "resetsAt" : "2027-10-01T00:00:00Z",
+          "usedPercent" : 43,
+          "windowId" : "extension.month"
+        },
+        "id" : "extension#sample",
+        "label" : "Acme Quota",
+        "metrics" : [
+          {
+            "history" : [
+              {
+                "t" : "2027-10-12T06:00:00Z",
+                "v" : 410
+              },
+              {
+                "t" : "2027-10-12T07:00:00Z",
+                "v" : 355
+              },
+              {
+                "t" : "2027-10-12T08:00:00Z",
+                "v" : 320
+              }
+            ],
+            "id" : "ttft",
+            "label" : "首字时间",
+            "unit" : "ms",
+            "value" : 320
+          },
+          {
+            "id" : "1",
+            "label" : "Output rate",
+            "unit" : "tok/s",
+            "value" : 87.400000000000006
+          }
+        ],
+        "name" : "Extension",
+        "observedAt" : "2026-12-20T08:00:00Z",
+        "plan" : "Team",
+        "provider" : "extension",
+        "settingsURL" : "pulse://account/extension%23sample",
+        "source" : "extension",
+        "windows" : [
+          {
+            "estimated" : false,
+            "exhausted" : false,
+            "id" : "extension.month",
+            "kind" : "other:2592000",
+            "label" : "Monthly requests",
+            "reportsLength" : true,
+            "resetsAt" : "2027-10-01T00:00:00Z",
+            "usedFraction" : 0.42499999999999999,
+            "usedPercent" : 43,
+            "windowSeconds" : 2592000
+          },
+          {
+            "estimated" : false,
+            "exhausted" : false,
+            "id" : "extension.1",
+            "kind" : "other:0",
+            "label" : "Tokens",
+            "reportsLength" : false,
+            "resetsAt" : "2027-10-01T00:00:00Z",
+            "usedFraction" : 0.25,
+            "usedPercent" : 25,
+            "windowSeconds" : 0
+          }
+        ]
+      }
+    ],
+    "generatedAt" : "2026-12-20T08:00:00Z"
+  },
+  "input" : {
+    "account" : "extension#sample",
+    "kind" : "report",
+    "labels" : {
+      "extension#sample" : "Acme Quota"
+    },
+    "now" : "2026-12-20T08:00:00.000Z",
+    "pinnedWindows" : {
+
+    },
+    "report" : {
+      "json" : {
+        "balance" : {
+          "amount" : 16.335382880000001,
+          "currency" : "usd"
+        },
+        "limits" : [
+          {
+            "id" : "month",
+            "label" : "Monthly requests",
+            "resetsAt" : "2027-10-01T00:00:00Z",
+            "usedPercent" : 42.5,
+            "windowSeconds" : 2592000
+          },
+          {
+            "label" : "Tokens",
+            "limit" : 120,
+            "resetsAt" : "2027-10-01T00:00:00.250Z",
+            "used" : 30
+          }
+        ],
+        "metrics" : [
+          {
+            "history" : [
+              {
+                "t" : "2027-10-12T16:00:00+08:00",
+                "v" : 320
+              },
+              {
+                "t" : "2027-10-12T14:00:00+08:00",
+                "v" : 410
+              },
+              {
+                "t" : "2027-10-12T15:00:00.500+08:00",
+                "v" : 355
+              }
+            ],
+            "id" : "ttft",
+            "label" : " 首字时间 ",
+            "unit" : "ms",
+            "value" : 320
+          },
+          {
+            "label" : "Output rate",
+            "unit" : "tok/s",
+            "value" : 87.400000000000006
+          }
+        ],
+        "plan" : " Team ",
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "PulseExtensionTests.ExtensionReportTests.limits",
+    "UsageReportTests.extensionAccount",
+    "UsageReportTests.extensionMetrics"
+  ]
+}
