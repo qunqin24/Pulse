@@ -1,0 +1,137 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5-4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "n1",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gemini-3.1-pro",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "n2",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "glm-5.1",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "n3",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-sonnet-4-6",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "n4",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 1
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "trae-fast",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "n5",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 2,
+          "output" : 3
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "trae-unknown",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "n6",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 4
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "Mystery X",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "n7",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "trae",
+    "files" : {
+      "sessions/normalize.json" : {
+        "text" : "[{\"session_id\":\"n1\",\"model_name\":\"GPT-5_4\",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":1}}\n,{\"session_id\":\"n2\",\"model_name\":\"Gemini 3.1 Pro\",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":1}}\n,{\"session_id\":\"n3\",\"model_name\":\"GLM 5.1\",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":1}}\n,{\"session_id\":\"n4\",\"model_name\":\"Claude Sonnet 4.6\",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":1}}\n,{\"session_id\":\"n5\",\"mode\":\"fast\",\"usage_time\":\"1717200000\",\"extra_info\":{\"input_token\":\"2\",\"output_token\":3}}\n,{\"session_id\":\"n6\",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":4}}\n,{\"session_id\":\"n7\",\"model_name\":\"  Mystery X  \",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":5}}\n,{\"session_id\":\"n8\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":0,\"output_token\":0}}\n,{\"session_id\":\"n9\",\"model_name\":\"GPT-5.4\",\"usage_time\":-1,\"extra_info\":{\"input_token\":1}}]"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

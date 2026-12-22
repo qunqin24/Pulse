@@ -1,0 +1,41 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : null,
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5.4",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "same",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 9
+        },
+        "timestamp" : "2024-06-01T00:00:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "trae",
+    "files" : {
+      "sessions/only.json" : {
+        "text" : "[{\"session_id\":\"same\",\"model_name\":\"GPT-5.4\",\"usage_time\":1717200000,\"extra_info\":{\"input_token\":9}}]"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      "sessions",
+      "sessions"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}
