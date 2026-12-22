@@ -691,6 +691,10 @@ pub fn decode_reading(bytes: &[u8]) -> Option<ProviderUsage> {
     Some(usage)
 }
 
+pub fn valid_snapshot(bytes: &[u8]) -> bool {
+    decode_all(bytes).is_some()
+}
+
 fn decode_all(bytes: &[u8]) -> Option<BTreeMap<String, Stored>> {
     let value: Value = serde_json::from_slice(bytes).ok()?;
     let object = value.as_object()?;
@@ -762,7 +766,11 @@ impl UsageCache {
             match (previous, same_measure) {
                 // A new number that differs from what was banked must not
                 // inherit the old formatted balance text.
-                (Some(_), false) => Some(String::new()),
+                (Some(previous), false) => usage
+                    .cached_balance_text
+                    .clone()
+                    .filter(|text| Some(text) != previous.credit_balance.as_ref())
+                    .or_else(|| Some(String::new())),
                 (_, true) => usage
                     .cached_balance_text
                     .clone()

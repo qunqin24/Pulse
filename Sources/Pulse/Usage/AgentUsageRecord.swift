@@ -24,7 +24,7 @@ import Foundation
 /// stated, never something guessed from a path. `deduplicationID` is the
 /// product's own identity for a message, used to fold one message that two
 /// roots both contain down to one.
-struct AgentUsageRecord: Sendable {
+struct AgentUsageRecord: Sendable, Decodable {
     let timestamp: Date
     let model: String
     /// The work that was split into the four priced kinds. Empty when nothing

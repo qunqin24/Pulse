@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import PulseRust
 import Observation
 
 /// Which span the Settings quota-usage curve draws.
@@ -116,7 +117,20 @@ final class QuotaHistory {
     }
 
     /// Records a newly fetched reading for `account`.
-    func observe(_ reading: ProviderUsage, as account: AccountKey, now: Date = Date()) {
+    func observe(_ reading: ProviderUsage, as account: AccountKey, now: Date = Date(), rust: Bool = RustMode.enabled) {
+        if rust, reading.account == account, let bytes = RustReading.encode(reading) {
+            var one = [String: StoredAccount]()
+            one[account.id] = accounts[account.id]
+            if let stored = try? JSONEncoder().encode(one),
+               let change = historyUpdate(stored: stored, reading: bytes, now: now.timeIntervalSince1970),
+               let next = try? JSONDecoder().decode([String: StoredAccount].self, from: change) {
+                if next != one {
+                    accounts[account.id] = next[account.id]
+                    persist()
+                }
+                return
+            }
+        }
         if case .unavailable(let reason) = reading.state, UsageCache.confirmsNoPlan(reason) {
             forget(account)
             return

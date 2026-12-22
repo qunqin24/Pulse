@@ -1,6 +1,7 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import AppKit
 import Foundation
+import PulseRust
 import Observation
 
 /// Holds the current usage for every provider and keeps it refreshed.
@@ -369,7 +370,14 @@ final class UsageStore {
     /// paces providers differently, and only ever to ask sooner.
     private func interval(for provider: Provider) -> TimeInterval {
         settings.refreshInterval.seconds
-            ?? AdaptiveRefresh.interval(for: signals, isWatched: provider.spendingIsWatchedLocally)
+            ?? adaptiveInterval(watched: provider.spendingIsWatchedLocally)
+    }
+
+    private func adaptiveInterval(watched: Bool = true) -> Double {
+        if RustMode.enabled, let interval = RustData.interval(signals, watched: watched, at: clock()) {
+            return interval
+        }
+        return AdaptiveRefresh.interval(for: signals, isWatched: watched)
     }
 
     /// Whether the newest reading is older than the loop's own cadence allows.
@@ -1020,17 +1028,17 @@ final class UsageStore {
         // A floor on the *timer* rather than on any provider's cadence: with
         // nothing enabled, or with something perpetually due, this is what
         // stops the loop spinning.
-        let wait = Self.timerWait(
-            primaryWaits: waits, fixed: settings.refreshInterval.seconds,
-            adaptive: AdaptiveRefresh.interval(for: signals)
-        )
+        let adaptive = adaptiveInterval()
+        let wait = RustMode.enabled
+            ? PulseRust.timerWait(waits: waits, fixed: settings.refreshInterval.seconds, fallback: adaptive)
+            : Self.timerWait(primaryWaits: waits, fixed: settings.refreshInterval.seconds, adaptive: adaptive)
 
         // **`currentInterval` is the cadence, not the countdown.** Settings
         // renders it as "Now: X minutes" and `isOverdue` multiplies it; as the
         // wait until the next tick it read "Now: 0 minutes" and collapsed the
         // half-hour providers' overdue threshold to about eleven minutes.
         currentInterval = settings.refreshInterval.seconds
-            ?? AdaptiveRefresh.interval(for: signals)
+            ?? adaptiveInterval()
 
         let timer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
             // **The one caller that honours each provider's own cadence.**

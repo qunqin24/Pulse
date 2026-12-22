@@ -1004,6 +1004,192 @@ public func FfiConverterTypeMacHost_lower(_ value: MacHost) -> UInt64 {
 
 
 
+
+
+public protocol TranscriptReaderProtocol: AnyObject, Sendable {
+
+    func scan(path: String, provider: String, stamp: Data, previous: Data?)  -> Data?
+
+}
+open class TranscriptReader: TranscriptReaderProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_pulse_ffi_fn_clone_transcriptreader(self.handle, $0) }
+    }
+public convenience init(home: String) {
+    let handle =
+        try! rustCall() {
+    uniffi_pulse_ffi_fn_constructor_transcriptreader_new(
+        FfiConverterString.lower(home),$0
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_pulse_ffi_fn_free_transcriptreader(handle, $0) }
+    }
+
+
+
+
+open func scan(path: String, provider: String, stamp: Data, previous: Data?) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_transcriptreader_scan(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(provider),
+        FfiConverterData.lower(stamp),
+        FfiConverterOptionData.lower(previous),$0
+    )
+})
+}
+
+
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTranscriptReader: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = TranscriptReader
+
+    public static func lift(_ handle: UInt64) throws -> TranscriptReader {
+        return TranscriptReader(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: TranscriptReader) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TranscriptReader {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: TranscriptReader, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTranscriptReader_lift(_ handle: UInt64) throws -> TranscriptReader {
+    return try FfiConverterTypeTranscriptReader.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTranscriptReader_lower(_ value: TranscriptReader) -> UInt64 {
+    return FfiConverterTypeTranscriptReader.lower(value)
+}
+
+
+
+
+public struct AgentRecords: Equatable, Hashable {
+    public var records: Data
+    public var ownLog: Bool
+    public var hasNotes: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(records: Data, ownLog: Bool, hasNotes: Bool) {
+        self.records = records
+        self.ownLog = ownLog
+        self.hasNotes = hasNotes
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AgentRecords: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAgentRecords: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AgentRecords {
+        return
+            try AgentRecords(
+                records: FfiConverterData.read(from: &buf),
+                ownLog: FfiConverterBool.read(from: &buf),
+                hasNotes: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AgentRecords, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.records, into: &buf)
+        FfiConverterBool.write(value.ownLog, into: &buf)
+        FfiConverterBool.write(value.hasNotes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAgentRecords_lift(_ buf: RustBuffer) throws -> AgentRecords {
+    return try FfiConverterTypeAgentRecords.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAgentRecords_lower(_ value: AgentRecords) -> RustBuffer {
+    return FfiConverterTypeAgentRecords.lower(value)
+}
+
+
 public struct AlertInput: Equatable, Hashable {
     public var reading: Data
     public var raw: Data
@@ -1083,6 +1269,60 @@ public func FfiConverterTypeAlertInput_lift(_ buf: RustBuffer) throws -> AlertIn
 #endif
 public func FfiConverterTypeAlertInput_lower(_ value: AlertInput) -> RustBuffer {
     return FfiConverterTypeAlertInput.lower(value)
+}
+
+
+public struct CacheUpdate: Equatable, Hashable {
+    public var result: Data?
+    public var stored: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(result: Data?, stored: Data) {
+        self.result = result
+        self.stored = stored
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CacheUpdate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCacheUpdate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CacheUpdate {
+        return
+            try CacheUpdate(
+                result: FfiConverterOptionData.read(from: &buf),
+                stored: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CacheUpdate, into buf: inout [UInt8]) {
+        FfiConverterOptionData.write(value.result, into: &buf)
+        FfiConverterData.write(value.stored, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCacheUpdate_lift(_ buf: RustBuffer) throws -> CacheUpdate {
+    return try FfiConverterTypeCacheUpdate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCacheUpdate_lower(_ value: CacheUpdate) -> RustBuffer {
+    return FfiConverterTypeCacheUpdate.lower(value)
 }
 
 
@@ -1295,6 +1535,80 @@ public func FfiConverterTypeMacRequest_lower(_ value: MacRequest) -> RustBuffer 
     return FfiConverterTypeMacRequest.lower(value)
 }
 
+
+public struct RefreshSignals: Equatable, Hashable {
+    public var activity: Double?
+    public var changed: Double?
+    public var looked: Double?
+    public var visible: Bool
+    public var constrained: Bool
+    public var watched: Bool
+    public var now: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(activity: Double?, changed: Double?, looked: Double?, visible: Bool, constrained: Bool, watched: Bool, now: Double) {
+        self.activity = activity
+        self.changed = changed
+        self.looked = looked
+        self.visible = visible
+        self.constrained = constrained
+        self.watched = watched
+        self.now = now
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension RefreshSignals: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRefreshSignals: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RefreshSignals {
+        return
+            try RefreshSignals(
+                activity: FfiConverterOptionDouble.read(from: &buf),
+                changed: FfiConverterOptionDouble.read(from: &buf),
+                looked: FfiConverterOptionDouble.read(from: &buf),
+                visible: FfiConverterBool.read(from: &buf),
+                constrained: FfiConverterBool.read(from: &buf),
+                watched: FfiConverterBool.read(from: &buf),
+                now: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RefreshSignals, into buf: inout [UInt8]) {
+        FfiConverterOptionDouble.write(value.activity, into: &buf)
+        FfiConverterOptionDouble.write(value.changed, into: &buf)
+        FfiConverterOptionDouble.write(value.looked, into: &buf)
+        FfiConverterBool.write(value.visible, into: &buf)
+        FfiConverterBool.write(value.constrained, into: &buf)
+        FfiConverterBool.write(value.watched, into: &buf)
+        FfiConverterDouble.write(value.now, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRefreshSignals_lift(_ buf: RustBuffer) throws -> RefreshSignals {
+    return try FfiConverterTypeRefreshSignals.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRefreshSignals_lower(_ value: RefreshSignals) -> RustBuffer {
+    return FfiConverterTypeRefreshSignals.lower(value)
+}
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -1370,6 +1684,54 @@ fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeAgentRecords: FfiConverterRustBuffer {
+    typealias SwiftType = AgentRecords?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAgentRecords.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAgentRecords.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeCacheUpdate: FfiConverterRustBuffer {
+    typealias SwiftType = CacheUpdate?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCacheUpdate.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCacheUpdate.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeMacReply: FfiConverterRustBuffer {
     typealias SwiftType = MacReply?
 
@@ -1412,6 +1774,56 @@ fileprivate struct FfiConverterOptionDictionaryStringString: FfiConverterRustBuf
         case 1: return try FfiConverterDictionaryStringString.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double]
+
+    public static func write(_ value: [Double], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterDouble.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Double] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Double]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterDouble.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
     }
 }
 
@@ -1578,6 +1990,79 @@ private func uniffiForeignFutureDroppedCallback(handle: UInt64) {
 public func uniffiForeignFutureHandleCountPulseFfi() -> Int {
     UNIFFI_FOREIGN_FUTURE_HANDLE_MAP.count
 }
+public func adaptive(input: RefreshSignals) -> Double?  {
+    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_adaptive(
+        FfiConverterTypeRefreshSignals_lower(input),$0
+    )
+})
+}
+public func agentRecords(home: String, client: String, roots: [String]) -> AgentRecords?  {
+    return try!  FfiConverterOptionTypeAgentRecords.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_agent_records(
+        FfiConverterString.lower(home),
+        FfiConverterString.lower(client),
+        FfiConverterSequenceString.lower(roots),$0
+    )
+})
+}
+public func archiveData(json: Data) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_archive_data(
+        FfiConverterData.lower(json),$0
+    )
+})
+}
+public func cacheUpdate(id: String, stored: Data, reading: Data?, now: Double) -> CacheUpdate?  {
+    return try!  FfiConverterOptionTypeCacheUpdate.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_cache_update(
+        FfiConverterString.lower(id),
+        FfiConverterData.lower(stored),
+        FfiConverterOptionData.lower(reading),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func decodeLedger(bytes: Data) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_decode_ledger(
+        FfiConverterData.lower(bytes),$0
+    )
+})
+}
+public func encodeLedger(json: Data) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_encode_ledger(
+        FfiConverterData.lower(json),$0
+    )
+})
+}
+public func historyUpdate(stored: Data, reading: Data, now: Double) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_history_update(
+        FfiConverterData.lower(stored),
+        FfiConverterData.lower(reading),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func timerWait(waits: [Double], fixed: Double?, fallback: Double) -> Double  {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_timer_wait(
+        FfiConverterSequenceDouble.lower(waits),
+        FfiConverterOptionDouble.lower(fixed),
+        FfiConverterDouble.lower(fallback),$0
+    )
+})
+}
+public func validSnapshot(bytes: Data, history: Bool) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_valid_snapshot(
+        FfiConverterData.lower(bytes),
+        FfiConverterBool.lower(history),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1593,6 +2078,33 @@ private let initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_pulse_ffi_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_adaptive() != 39231) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_agent_records() != 35337) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_archive_data() != 42152) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_cache_update() != 33311) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_decode_ledger() != 4241) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_encode_ledger() != 51141) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_history_update() != 60965) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_timer_wait() != 40529) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_valid_snapshot() != 2481) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pulse_ffi_checksum_method_maccore_deliver() != 33723) {
         return InitializationResult.apiChecksumMismatch
@@ -1612,7 +2124,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pulse_ffi_checksum_method_machost_notify() != 2362) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pulse_ffi_checksum_method_transcriptreader_scan() != 39061) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pulse_ffi_checksum_constructor_maccore_new() != 4370) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_constructor_transcriptreader_new() != 19210) {
         return InitializationResult.apiChecksumMismatch
     }
 

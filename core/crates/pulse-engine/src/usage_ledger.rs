@@ -2034,6 +2034,7 @@ fn write_entry(entry: &FileEntry, out: &mut Writer, strings: &mut StringTable) {
 // Transcript archive
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ArchivedKept {
     #[serde(default)]
     pub days: BTreeMap<String, BTreeMap<String, TokenTally>>,
@@ -2043,7 +2044,7 @@ pub struct ArchivedKept {
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cwd: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", alias = "is_review")]
     pub is_review: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub claims: Option<String>,
@@ -2170,7 +2171,8 @@ fn counted_tokens_for_kept(entry: &ArchivedKept) -> i64 {
 pub type Buckets = BTreeMap<String, BTreeMap<String, TokenTally>>;
 pub type SlotTimings = BTreeMap<String, BTreeMap<String, ReplyTiming>>;
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Scanned {
     pub days: Buckets,
     pub partial: bool,
@@ -3537,7 +3539,7 @@ impl UsageLedgerReader {
         self.parse_file(files, file, provider)
     }
 
-    fn parse_growing(
+    pub fn parse_growing(
         &mut self,
         file: &Path,
         provider: ProviderId,

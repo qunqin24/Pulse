@@ -1,6 +1,7 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 import CryptoKit
+import PulseRust
 
 /// Adds token counts without trapping. An addition that would overflow keeps
 /// the count already established rather than fabricating a saturated value.
@@ -1723,12 +1724,19 @@ actor UsageLedgerReader {
     }
 
     private var cursors: [String: Checkpoint] = [:]
+    private lazy var rustReader = TranscriptReader(home: home.path)
     /// Logical JSONL bytes consumed by the last scan, for I/O regression tests.
     private(set) var parsedBytes = 0
 
     private func parseGrowing(
         _ file: URL, provider: Provider, stamp: FileCache.Stamp, previous: FileCache.Stamp?
     ) -> Scanned {
+        if RustMode.enabled, let data = try? JSONEncoder().encode(stamp),
+           let bytes = rustReader.scan(path: file.path, provider: provider.rawValue, stamp: data,
+                                       previous: previous.flatMap { try? JSONEncoder().encode($0) }),
+           let result = try? JSONDecoder().decode(Scanned.self, from: bytes) {
+            return result
+        }
         var cursor = Cursor()
         var start = 0
         if let old = cursors.removeValue(forKey: file.path), old.provider == provider,
@@ -2592,13 +2600,13 @@ struct FileCache: Codable, Equatable {
     static func load(for provider: Provider, directory: URL?, delta: inout Delta) -> FileCache {
         let base = file(for: provider, directory: directory)
         if let data = try? Data(contentsOf: base, options: .mappedIfSafe) {
-            guard var cache = try? TranscriptCacheCodec.decode(data) else { return FileCache() }
+            guard var cache = try? RustData.decode(data) else { return FileCache() }
             guard data.count >= 1024 * 1024 else { return cache }
             delta.digest = Data(SHA256.hash(data: data))
             delta.baseSize = data.count
             if let patch = try? Data(contentsOf: base.appendingPathExtension("delta")),
                patch.starts(with: delta.digest),
-               let updates = try? TranscriptCacheCodec.decode(patch.dropFirst(delta.digest.count)) {
+               let updates = try? RustData.decode(patch.dropFirst(delta.digest.count)) {
                 delta.paths = Set(updates.files.keys)
                 cache.files.merge(updates.files) { _, new in new }
             }
@@ -2621,13 +2629,13 @@ struct FileCache: Codable, Equatable {
         if let delta, delta.baseSize > 0, !delta.paths.isEmpty {
             var updates = FileCache()
             for path in delta.paths { updates.files[path] = files[path] }
-            let patch = delta.digest + TranscriptCacheCodec.encode(updates)
+            let patch = delta.digest + RustData.encode(updates)
             if patch.count < delta.baseSize / 4 {
                 guard !Task.isCancelled else { return false }
                 return (try? patch.write(to: sidecar, options: .atomic)) != nil
             }
         }
-        let data = TranscriptCacheCodec.encode(self)
+        let data = RustData.encode(self)
         guard !Task.isCancelled, (try? data.write(to: base, options: .atomic)) != nil else { return false }
         try? FileManager.default.removeItem(at: sidecar)
         try? FileManager.default.removeItem(at: Self.jsonFile(for: provider, directory: directory))

@@ -449,7 +449,7 @@ actor AgentLedgers {
         // Every catalog client, from its family's normalized records.
         default:
             guard !stores.isEmpty else { return ReadResult(ledger: .empty, notes: []) }
-            let read = AgentRecordReaders.read(client: agent.sourceID, roots: stores)
+            let read = AgentRecordReaders.read(client: agent.sourceID, roots: stores, home: home.path)
             let records = provider.map { wanted in read.records.filter { $0.provider == wanted } }
                 ?? read.records
             let ledger = AgentUsageLedger.build(

@@ -335,6 +335,71 @@ RustBuffer uniffi_pulse_ffi_fn_method_machost_credential(uint64_t ptr, RustCallS
 void uniffi_pulse_ffi_fn_method_machost_notify(uint64_t ptr, RustBuffer event, RustBuffer window, RustBuffer detail, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_TRANSCRIPTREADER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_TRANSCRIPTREADER
+uint64_t uniffi_pulse_ffi_fn_clone_transcriptreader(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FREE_TRANSCRIPTREADER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FREE_TRANSCRIPTREADER
+void uniffi_pulse_ffi_fn_free_transcriptreader(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CONSTRUCTOR_TRANSCRIPTREADER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CONSTRUCTOR_TRANSCRIPTREADER_NEW
+uint64_t uniffi_pulse_ffi_fn_constructor_transcriptreader_new(RustBuffer home, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_TRANSCRIPTREADER_SCAN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_TRANSCRIPTREADER_SCAN
+RustBuffer uniffi_pulse_ffi_fn_method_transcriptreader_scan(uint64_t ptr, RustBuffer path, RustBuffer provider, RustBuffer stamp, RustBuffer previous, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_ADAPTIVE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_ADAPTIVE
+RustBuffer uniffi_pulse_ffi_fn_func_adaptive(RustBuffer input, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_AGENT_RECORDS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_AGENT_RECORDS
+RustBuffer uniffi_pulse_ffi_fn_func_agent_records(RustBuffer home, RustBuffer client, RustBuffer roots, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_ARCHIVE_DATA
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_ARCHIVE_DATA
+RustBuffer uniffi_pulse_ffi_fn_func_archive_data(RustBuffer json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_CACHE_UPDATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_CACHE_UPDATE
+RustBuffer uniffi_pulse_ffi_fn_func_cache_update(RustBuffer id, RustBuffer stored, RustBuffer reading, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_DECODE_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_DECODE_LEDGER
+RustBuffer uniffi_pulse_ffi_fn_func_decode_ledger(RustBuffer bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_ENCODE_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_ENCODE_LEDGER
+RustBuffer uniffi_pulse_ffi_fn_func_encode_ledger(RustBuffer json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_HISTORY_UPDATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_HISTORY_UPDATE
+RustBuffer uniffi_pulse_ffi_fn_func_history_update(RustBuffer stored, RustBuffer reading, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_TIMER_WAIT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_TIMER_WAIT
+double uniffi_pulse_ffi_fn_func_timer_wait(RustBuffer waits, RustBuffer fixed, double fallback, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_VALID_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_VALID_SNAPSHOT
+int8_t uniffi_pulse_ffi_fn_func_valid_snapshot(RustBuffer bytes, int8_t history, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_FFI_PULSE_FFI_RUSTBUFFER_ALLOC
 #define UNIFFI_FFIDEF_FFI_PULSE_FFI_RUSTBUFFER_ALLOC
 RustBuffer ffi_pulse_ffi_rustbuffer_alloc(uint64_t size, RustCallStatus *_Nonnull out_status
@@ -595,6 +660,60 @@ void ffi_pulse_ffi_rust_future_free_void(uint64_t handle
 void ffi_pulse_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ADAPTIVE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ADAPTIVE
+uint16_t uniffi_pulse_ffi_checksum_func_adaptive(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_AGENT_RECORDS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_AGENT_RECORDS
+uint16_t uniffi_pulse_ffi_checksum_func_agent_records(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ARCHIVE_DATA
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ARCHIVE_DATA
+uint16_t uniffi_pulse_ffi_checksum_func_archive_data(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_CACHE_UPDATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_CACHE_UPDATE
+uint16_t uniffi_pulse_ffi_checksum_func_cache_update(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_DECODE_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_DECODE_LEDGER
+uint16_t uniffi_pulse_ffi_checksum_func_decode_ledger(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ENCODE_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ENCODE_LEDGER
+uint16_t uniffi_pulse_ffi_checksum_func_encode_ledger(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_HISTORY_UPDATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_HISTORY_UPDATE
+uint16_t uniffi_pulse_ffi_checksum_func_history_update(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_TIMER_WAIT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_TIMER_WAIT
+uint16_t uniffi_pulse_ffi_checksum_func_timer_wait(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_VALID_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_VALID_SNAPSHOT
+uint16_t uniffi_pulse_ffi_checksum_func_valid_snapshot(void
+
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACCORE_DELIVER
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_MACCORE_DELIVER
 uint16_t uniffi_pulse_ffi_checksum_method_maccore_deliver(void
@@ -631,9 +750,21 @@ uint16_t uniffi_pulse_ffi_checksum_method_machost_notify(void
 
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_TRANSCRIPTREADER_SCAN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_TRANSCRIPTREADER_SCAN
+uint16_t uniffi_pulse_ffi_checksum_method_transcriptreader_scan(void
+
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_MACCORE_NEW
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_MACCORE_NEW
 uint16_t uniffi_pulse_ffi_checksum_constructor_maccore_new(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_TRANSCRIPTREADER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_TRANSCRIPTREADER_NEW
+uint16_t uniffi_pulse_ffi_checksum_constructor_transcriptreader_new(void
 
 );
 #endif

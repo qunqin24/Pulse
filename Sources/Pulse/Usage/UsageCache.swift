@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import PulseRust
 
 /// The last good reading from each provider, so a failed fetch shows numbers
 /// with a date on them instead of an error with nothing.
@@ -72,8 +73,7 @@ actor UsageCache {
         var scope: UsageScope?
     }
 
-    /// `ProviderUsage.CreditAmount` is not `Codable` — nothing else needs it to
-    /// be — so this is its shape on disk.
+    /// The original shape on disk.
     private struct CreditAmountStored: Codable, Equatable {
         let amount: Double
         let currency: String
@@ -82,7 +82,12 @@ actor UsageCache {
     /// Returns the reading worth showing: the fetched one when it carries
     /// anything, otherwise whatever was last banked — and, when both have
     /// something, whichever was actually taken later.
-    func reconciled(_ result: ProviderUsage) -> ProviderUsage {
+    func reconciled(_ result: ProviderUsage, rust: Bool = RustMode.enabled) -> ProviderUsage {
+        if rust, let bytes = RustReading.encode(result),
+           var reading = rustReading(result.account, input: bytes) {
+            if !reading.isCached { reading.responses = result.responses }
+            return reading
+        }
         let fetched = result.recordingSoleRoute()
         // The service confirmed there is no plan or no allowance: Qoder's
         // credits, StepFun's Step Plan, Z.ai's and Xiaomi's Coding Plan, a
@@ -274,8 +279,26 @@ actor UsageCache {
     /// leaving every ring blank through the first round trip. It comes back
     /// `.stale`, so the card says when it was taken — the same honesty that
     /// applies when a fetch fails.
-    func lastReading(for account: AccountKey) -> ProviderUsage? {
-        reading(for: account)
+    func lastReading(for account: AccountKey, rust: Bool = RustMode.enabled) -> ProviderUsage? {
+        if rust, let answer = rustReading(account, input: nil) { return answer }
+        return reading(for: account)
+    }
+
+    private func rustReading(_ account: AccountKey, input: Data?) -> ProviderUsage? {
+        var all = load()
+        var one = [String: Stored]()
+        one[account.id] = all[account.id]
+        guard let stored = try? JSONEncoder().encode(one),
+              let change = cacheUpdate(id: account.id, stored: stored, reading: input,
+                                       now: ProviderInputs.current.now().timeIntervalSince1970),
+              let result = RustReading.decode(change.result, for: account),
+              let rows = try? JSONDecoder().decode([String: Stored].self, from: change.stored) else { return nil }
+        if input != nil, rows != one || retryWrite {
+            all[account.id] = rows[account.id]
+            readings = all
+            write(all)
+        }
+        return result
     }
 
     private func reading(for account: AccountKey) -> ProviderUsage? {

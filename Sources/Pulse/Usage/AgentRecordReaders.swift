@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import PulseRust
 
 /// The single catalogue every agent reader is dispatched from.
 ///
@@ -34,7 +35,18 @@ enum AgentRecordReaders {
 
     /// A scan's records and limits from the same decode. Compressed stores
     /// must not be decompressed a second time just to discover their errors.
-    static func read(client: String, roots: [URL]) -> Read {
+    static func read(client: String, roots: [URL], home: String = NSHomeDirectory()) -> Read {
+        if RustMode.enabled, !Task.isCancelled,
+           let result = agentRecords(home: home, client: client, roots: roots.map(\.path)) {
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .custom { decoder in
+                let text = try decoder.singleValueContainer().decode(String.self)
+                return try Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(text)
+            }
+            if let records = try? decoder.decode([AgentUsageRecord].self, from: result.records) {
+                return Read(records: records, notes: result.hasNotes ? ["partial"] : [], readsOwnLog: result.ownLog)
+            }
+        }
         switch client {
         case "dsh": return DSHUsageReader.readWithNotes(roots: roots)
         case "zed": return ZedReader.readWithNotes(roots: roots)

@@ -109,7 +109,7 @@ struct TranscriptArchive: Codable, Equatable {
         guard FileManager.default.fileExists(atPath: url.path) else { return TranscriptArchive() }
         guard
             let data = try? Data(contentsOf: url),
-            let archive = try? JSONDecoder().decode(TranscriptArchive.self, from: data),
+            let archive = try? JSONDecoder().decode(TranscriptArchive.self, from: RustData.archive(data)),
             archive.format <= currentFormat
         else { return nil }
         return archive
@@ -121,7 +121,7 @@ struct TranscriptArchive: Codable, Equatable {
         guard !Task.isCancelled else { return false }
         if directory == nil { PulseStorage.prepare() }
         guard let data = try? JSONEncoder().encode(self) else { return false }
-        return (try? data.write(to: Self.file(for: provider, directory: directory), options: .atomic)) != nil
+        return (try? RustData.archive(data).write(to: Self.file(for: provider, directory: directory), options: .atomic)) != nil
     }
 
     static func file(for provider: Provider, directory: URL?) -> URL {

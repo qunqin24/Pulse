@@ -6,6 +6,7 @@ Nothing has to be installed besides Xcode: the one C dependency, zstd's decoder,
 
 ```bash
 swift run Pulse              # build and run (no app bundle, no Sparkle, no SMAppService)
+bash Scripts/build-rust.sh   # requires stable Rust; repeat after Rust changes
 swift build                  # type-check, including #Preview
 ./Scripts/bundle.sh          # → build.noindex/Pulse.app
 ./Scripts/dmg.sh             # → build.noindex/Pulse-<version>.dmg

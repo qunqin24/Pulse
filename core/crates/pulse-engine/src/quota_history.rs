@@ -216,13 +216,14 @@ impl QuotaHistory {
     /// Loads a history file from bytes. A malformed file starts empty, as the
     /// Swift initializer does.
     pub fn from_json(bytes: &[u8]) -> Self {
-        let accounts =
-            serde_json::from_slice::<BTreeMap<String, StoredAccount>>(bytes).unwrap_or_default();
-        Self {
-            accounts,
-            storage_key: None,
-            dirty: false,
-        }
+        Self::try_from_json(bytes).unwrap_or_default()
+    }
+
+    pub fn try_from_json(bytes: &[u8]) -> Option<Self> {
+        Some(Self {
+            accounts: serde_json::from_slice(bytes).ok()?,
+            ..Self::default()
+        })
     }
 
     pub fn load(storage: &dyn Storage, key: &str) -> Self {

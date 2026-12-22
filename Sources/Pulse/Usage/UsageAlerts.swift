@@ -725,7 +725,14 @@ final class UsageAlerts {
               !Self.isSupported || authorization != .notDetermined else { return }
 
         let before = memory
-        let alerts = memory.alerts(
+        let rust = RustMode.enabled ? RustBridge.alerts(
+            memory: &memory, reading: reading, raw: raw, threshold: settings.alertThreshold,
+            reset: settings.alertsOnReset, failure: settings.alertsOnFailure,
+            low: settings.lowBalanceAlert(for: account),
+            stale: Self.staleMeansFailure(route: settings.source(for: account), raw: raw, for: account),
+            now: Date()
+        ) : nil
+        let alerts = rust ?? memory.alerts(
             for: reading,
             raw: raw.state,
             as: account,
