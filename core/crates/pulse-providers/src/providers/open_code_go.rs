@@ -8,6 +8,7 @@ use pulse_model::{
 use pulse_platform::Request;
 use serde::Deserialize;
 use serde_json::Value;
+use std::sync::Mutex;
 use std::time::Duration;
 
 pub struct OpenCodeGo;
@@ -120,6 +121,31 @@ enum Resolved {
 enum WorkspaceFailure {
     SignedOut,
     Failed,
+}
+
+#[derive(Default)]
+struct ConsoleWorkspaceCache(Mutex<WorkspaceCacheState>);
+
+#[derive(Default)]
+struct WorkspaceCacheState {
+    cookie_hash: Option<String>,
+    workspace: Option<String>,
+    memo_key: Option<String>,
+}
+
+impl ConsoleWorkspaceCache {
+    fn cached_for(&self, cookie_hash: &str) -> Option<String> {
+        let state = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        (state.cookie_hash.as_deref() == Some(cookie_hash))
+            .then(|| state.workspace.clone())
+            .flatten()
+    }
+
+    fn remember(&self, cookie_hash: &str, workspace: &str) {
+        let mut state = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        state.cookie_hash = Some(cookie_hash.to_owned());
+        state.workspace = Some(workspace.to_owned());
+    }
 }
 
 fn is_entitlement_error(body: &[u8]) -> bool {
@@ -356,8 +382,9 @@ async fn has_go_access(ctx: &FetchContext<'_>, cookie: &str, org: &str) -> bool 
 }
 
 async fn resolve_workspace(ctx: &FetchContext<'_>, cookie: &str) -> Resolved {
-    let memo_key = format!("openCodeGo.workspace.{}", profile_http::fingerprint(cookie));
-    if let Some(id) = ctx.env.memo.get(&memo_key) {
+    let cookie_hash = profile_http::fingerprint(cookie);
+    let cache = ctx.env.runtime.shared::<ConsoleWorkspaceCache>();
+    if let Some(id) = cache.cached_for(&cookie_hash) {
         return Resolved::Workspace(id);
     }
     let list = match workspaces(ctx, cookie).await {
@@ -370,17 +397,46 @@ async fn resolve_workspace(ctx: &FetchContext<'_>, cookie: &str) -> Resolved {
     };
     if list.len() == 1 {
         let id = first.id.clone();
-        ctx.env.memo.set(&memo_key, Some(id.clone()));
+        cache.remember(&cookie_hash, &id);
         return Resolved::Workspace(id);
     }
     for workspace in &list {
         if has_go_access(ctx, cookie, &workspace.id).await {
             let id = workspace.id.clone();
-            ctx.env.memo.set(&memo_key, Some(id.clone()));
+            cache.remember(&cookie_hash, &id);
             return Resolved::Workspace(id);
         }
     }
     Resolved::Workspace(first.id.clone())
+}
+
+fn sync_workspace_memo(ctx: &FetchContext<'_>) {
+    let cache = ctx.env.runtime.shared::<ConsoleWorkspaceCache>();
+    let effective_cookie = if ctx.source == UsageSource::BrowserSession {
+        ctx.credential.as_deref()
+    } else {
+        ctx.settings.get("console").and_then(Value::as_str)
+    };
+    let mut state = cache.0.lock().unwrap_or_else(|error| error.into_inner());
+    let desired = match (state.workspace.as_ref(), effective_cookie) {
+        (Some(workspace), Some(cookie)) => Some((
+            format!("openCodeGo.workspace.{}", profile_http::fingerprint(cookie)),
+            workspace.clone(),
+        )),
+        _ => None,
+    };
+    if let Some(previous) = state.memo_key.as_deref() {
+        if desired.as_ref().map(|(key, _)| key.as_str()) != Some(previous) {
+            ctx.env.memo.set(previous, None);
+        }
+    }
+    match desired {
+        Some((key, workspace)) => {
+            ctx.env.memo.set(&key, Some(workspace));
+            state.memo_key = Some(key);
+        }
+        None => state.memo_key = None,
+    }
 }
 
 async fn fetch_key(ctx: &FetchContext<'_>, key: &str) -> ProviderUsage {
@@ -472,6 +528,12 @@ async fn fetch_console(ctx: &FetchContext<'_>, cookie: &str) -> ProviderUsage {
 }
 
 async fn fetch_service(ctx: &FetchContext<'_>) -> ProviderUsage {
+    let usage = fetch_service_inner(ctx).await;
+    sync_workspace_memo(ctx);
+    usage
+}
+
+async fn fetch_service_inner(ctx: &FetchContext<'_>) -> ProviderUsage {
     if ctx.source == UsageSource::BrowserSession {
         let Some(cookie) = ctx.credential.as_deref() else {
             return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::SessionMissing);
@@ -695,5 +757,303 @@ mod tests {
         assert_eq!(ids, ["wrk_A", "wrk_B"]);
         assert_eq!(list[0].name.as_deref(), Some("Mine"));
         assert_eq!(list[1].name, None);
+    }
+
+    use crate::ProviderSettings;
+    use pulse_model::AccountKey;
+    use pulse_platform::{Env, Http, Response, replay::offline};
+    use std::collections::VecDeque;
+    use std::path::PathBuf;
+    use std::sync::{Arc, Mutex as StdMutex};
+
+    struct ScriptedHttp {
+        replies: StdMutex<VecDeque<Result<Response, Unavailability>>>,
+        requests: StdMutex<Vec<Request>>,
+    }
+
+    impl ScriptedHttp {
+        fn new(replies: Vec<Result<Response, Unavailability>>) -> Self {
+            Self {
+                replies: StdMutex::new(replies.into()),
+                requests: StdMutex::new(Vec::new()),
+            }
+        }
+        fn requests(&self) -> Vec<Request> {
+            self.requests
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .clone()
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl Http for ScriptedHttp {
+        async fn send(&self, request: Request) -> Result<Response, Unavailability> {
+            self.requests
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .push(request);
+            self.replies
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .pop_front()
+                .unwrap_or(Err(Unavailability::Unreachable))
+        }
+    }
+
+    fn json_reply(status: u16, body: Value) -> Result<Response, Unavailability> {
+        Ok(Response {
+            status,
+            headers: Default::default(),
+            body: serde_json::to_vec(&body).unwrap(),
+        })
+    }
+
+    fn status_only(status: u16) -> Result<Response, Unavailability> {
+        Ok(Response {
+            status,
+            headers: Default::default(),
+            body: Vec::new(),
+        })
+    }
+
+    fn orgs(ids: &[&str]) -> Result<Response, Unavailability> {
+        json_reply(
+            200,
+            Value::Array(
+                ids.iter()
+                    .map(|id| serde_json::json!({"id": id, "name": null}))
+                    .collect(),
+            ),
+        )
+    }
+
+    fn live_status() -> Result<Response, Unavailability> {
+        json_reply(
+            200,
+            serde_json::json!({
+                "product": "go",
+                "access": {"meters": {
+                    "fiveHour": {"limitMicroCents": "100", "usedMicroCents": "50"}
+                }}
+            }),
+        )
+    }
+
+    fn no_access_status() -> Result<Response, Unavailability> {
+        json_reply(200, serde_json::json!({"product": "go", "access": null}))
+    }
+
+    fn no_plan_status() -> Result<Response, Unavailability> {
+        json_reply(200, serde_json::json!({"product": null}))
+    }
+
+    fn workspace_key(cookie: &str) -> String {
+        format!("openCodeGo.workspace.{}", profile_http::fingerprint(cookie))
+    }
+
+    fn test_env() -> Env {
+        offline(
+            PathBuf::from("/home/user"),
+            "2026-10-01T12:00:00.000Z".parse().unwrap(),
+        )
+    }
+
+    async fn fetch_cookie(
+        env: &mut Env,
+        cookie: Option<&str>,
+        replies: Vec<Result<Response, Unavailability>>,
+    ) -> (ProviderUsage, Arc<ScriptedHttp>) {
+        let http = Arc::new(ScriptedHttp::new(replies));
+        env.http = http.clone();
+        let settings = ProviderSettings::new();
+        let ctx = FetchContext {
+            account: AccountKey::primary(ProviderId::OpenCodeGo),
+            credential: cookie.map(str::to_owned),
+            server_address: None,
+            site: None,
+            source: UsageSource::BrowserSession,
+            settings: &settings,
+            env,
+        };
+        let usage = OpenCodeGo.fetch(ctx).await;
+        (usage, http)
+    }
+
+    #[tokio::test]
+    async fn workspace_cache_switches_and_invalidates_old_entry() {
+        let mut env = test_env();
+        let key_a = workspace_key("cookie-A");
+        let key_b = workspace_key("cookie-B");
+
+        let (usage, http) = fetch_cookie(
+            &mut env,
+            Some("cookie-A"),
+            vec![orgs(&["wrk_A"]), live_status()],
+        )
+        .await;
+        assert_eq!(usage.state, State::Live);
+        assert_eq!(http.requests().len(), 2);
+        assert_eq!(env.memo.get(&key_a).as_deref(), Some("wrk_A"));
+
+        let (usage, http) = fetch_cookie(
+            &mut env,
+            Some("cookie-B"),
+            vec![orgs(&["wrk_B"]), live_status()],
+        )
+        .await;
+        assert_eq!(usage.state, State::Live);
+        assert_eq!(http.requests().len(), 2);
+        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_B"));
+        assert_eq!(env.memo.get(&key_a), None);
+
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-B"), vec![live_status()]).await;
+        assert_eq!(usage.state, State::Live);
+        let requests = http.requests();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(
+            requests.first().map(|r| r.url.as_str()),
+            Some(CONSOLE_STATUS)
+        );
+
+        let (usage, http) = fetch_cookie(
+            &mut env,
+            Some("cookie-A"),
+            vec![orgs(&["wrk_A2"]), live_status()],
+        )
+        .await;
+        assert_eq!(usage.state, State::Live);
+        let requests = http.requests();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(requests.first().map(|r| r.url.as_str()), Some(CONSOLE_ORGS));
+        assert_eq!(env.memo.get(&key_a).as_deref(), Some("wrk_A2"));
+        assert_eq!(env.memo.get(&key_b), None);
+    }
+
+    #[tokio::test]
+    async fn workspace_cache_failure_keeps_previous_entry() {
+        let mut env = test_env();
+        let key_a = workspace_key("cookie-A");
+        let key_b = workspace_key("cookie-B");
+
+        let (usage, _) = fetch_cookie(
+            &mut env,
+            Some("cookie-A"),
+            vec![orgs(&["wrk_A"]), live_status()],
+        )
+        .await;
+        assert_eq!(usage.state, State::Live);
+
+        let (usage, http) = fetch_cookie(&mut env, None, Vec::new()).await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::SessionMissing
+            }
+        );
+        assert!(http.requests().is_empty());
+        assert_eq!(env.memo.get(&key_a), None);
+
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-A"), vec![live_status()]).await;
+        assert_eq!(usage.state, State::Live);
+        assert_eq!(http.requests().len(), 1);
+        assert_eq!(env.memo.get(&key_a).as_deref(), Some("wrk_A"));
+
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-B"), vec![status_only(401)]).await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::SessionExpired
+            }
+        );
+        assert_eq!(http.requests().len(), 1);
+        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_A"));
+        assert_eq!(env.memo.get(&key_a), None);
+
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-B"), vec![status_only(401)]).await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::SessionExpired
+            }
+        );
+        assert_eq!(http.requests().len(), 1);
+        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_A"));
+
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-A"), vec![live_status()]).await;
+        assert_eq!(usage.state, State::Live);
+        assert_eq!(http.requests().len(), 1);
+        assert_eq!(env.memo.get(&key_a).as_deref(), Some("wrk_A"));
+        assert_eq!(env.memo.get(&key_b), None);
+
+        let (usage, http) = fetch_cookie(
+            &mut env,
+            Some("cookie-B"),
+            vec![orgs(&["wrk_B"]), live_status()],
+        )
+        .await;
+        assert_eq!(usage.state, State::Live);
+        assert_eq!(http.requests().len(), 2);
+        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_B"));
+        assert_eq!(env.memo.get(&key_a), None);
+    }
+
+    #[tokio::test]
+    async fn workspace_cache_multi_without_go_is_not_cached() {
+        let mut env = test_env();
+        let key_a = workspace_key("cookie-A");
+        let key_b = workspace_key("cookie-B");
+
+        let (usage, _) = fetch_cookie(
+            &mut env,
+            Some("cookie-A"),
+            vec![orgs(&["wrk_A"]), live_status()],
+        )
+        .await;
+        assert_eq!(usage.state, State::Live);
+
+        let replies = || {
+            vec![
+                orgs(&["wrk_B1", "wrk_B2"]),
+                no_access_status(),
+                no_access_status(),
+                no_plan_status(),
+            ]
+        };
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-B"), replies()).await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::NoPlan
+            }
+        );
+        assert_eq!(http.requests().len(), 4);
+        assert_eq!(env.memo.get(&key_b).as_deref(), Some("wrk_A"));
+        assert_eq!(env.memo.get(&key_a), None);
+
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-B"), replies()).await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::NoPlan
+            }
+        );
+        assert_eq!(http.requests().len(), 4);
+
+        let (usage, http) = fetch_cookie(&mut env, Some("cookie-A"), vec![live_status()]).await;
+        assert_eq!(usage.state, State::Live);
+        assert_eq!(http.requests().len(), 1);
+        assert_eq!(env.memo.get(&key_a).as_deref(), Some("wrk_A"));
+        assert_eq!(env.memo.get(&key_b), None);
+
+        let mut fresh = test_env();
+        let (usage, _) = fetch_cookie(&mut fresh, Some("cookie-B"), replies()).await;
+        assert_eq!(
+            usage.state,
+            State::Unavailable {
+                reason: Unavailability::NoPlan
+            }
+        );
+        assert_eq!(fresh.memo.get(&key_b), None);
     }
 }
