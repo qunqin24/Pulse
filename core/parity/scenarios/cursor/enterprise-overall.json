@@ -1,0 +1,159 @@
+{
+  "description" : "企业共享额度成为月度金额窗口与余额",
+  "input" : {
+    "account" : "cursor",
+    "credential" : "<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "cursor",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-enterprise-overall.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-plan-info-monthly.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "cursor",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : "Enterprise",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : {
+                "currency" : "USD",
+                "limit" : 800,
+                "remaining" : 799.20000000000005,
+                "used" : 0.80000000000000004
+              },
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "plan",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-11-01T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.001,
+              "windowSeconds" : 2678400
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "CursorEnterpriseOverallTests.enterpriseOverall",
+    "CursorParsingTests.moneyFallbackTakesTheLength"
+  ]
+}

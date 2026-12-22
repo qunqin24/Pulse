@@ -1,0 +1,100 @@
+{
+  "description" : "额度请求连接失败",
+  "input" : {
+    "account" : "grok",
+    "credential" : null,
+    "files" : {
+      "/home/user/.grok/auth.json" : {
+        "fixture" : "grok-auth-undated-only.json"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "grok",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
+          },
+          "response" : {
+            "error" : "unreachable",
+            "headers" : {
+
+            }
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "grok",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreachable"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "description" : "已确认周度计划后周期查询失败是读取失败",
+  "input" : {
+    "account" : "cursor",
+    "credential" : "<<SESSION>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "cursor",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-ondemand.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "cursor-plan-info-weekly.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-current-period-usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 500
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>"
+            },
+            "method" : "GET",
+            "url" : "https://cursor.com/api/usage-summary"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-plan-info"
+          },
+          {
+            "body" : {
+              "text" : "{}"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/json",
+              "Cookie" : "WorkosCursorSessionToken=<<USER>>%3A%3A<<SESSION>>",
+              "Origin" : "https://cursor.com"
+            },
+            "method" : "POST",
+            "url" : "https://cursor.com/api/dashboard/get-current-period-usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "cursor",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+
+  ]
+}

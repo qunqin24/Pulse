@@ -1,0 +1,93 @@
+{
+  "description" : "文件里的当前配额优先于在线读取",
+  "input" : {
+    "account" : "jetBrainsAI",
+    "credential" : "<<KEY>>",
+    "files" : {
+      "/home/user/Library/Application Support/JetBrains/PyCharm2025.1/options/AIAssistantQuotaManager2.xml" : {
+        "text" : "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<application>\n  <component name=\"AIAssistantQuotaManager2\">\n    <option name=\"quotaInfo\" value=\"{&#10;  &quot;type&quot;: &quot;Available&quot;,&#10;  &quot;current&quot;: &quot;7478.3&quot;,&#10;  &quot;maximum&quot;: &quot;1000000&quot;,&#10;  &quot;until&quot;: &quot;2026-11-09T21:00:00Z&quot;,&#10;  &quot;tariffQuota&quot;: { &quot;current&quot;: &quot;7478.3&quot;, &quot;maximum&quot;: &quot;1000000&quot;, &quot;available&quot;: &quot;992521.7&quot; }&#10;}\" />\n    <option name=\"nextRefill\" value=\"{&#10;  &quot;type&quot;: &quot;Known&quot;,&#10;  &quot;next&quot;: &quot;2026-10-16T14:00:54.939Z&quot;,&#10;  &quot;tariff&quot;: { &quot;amount&quot;: &quot;1000000&quot;, &quot;duration&quot;: &quot;PT720H&quot; }&#10;}\" />\n  </component>\n</application>"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "jetBrainsAI",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "jetbrains.quota",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "other",
+                "seconds" : 2592000
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-10-16T14:00:54.939Z",
+              "scope" : null,
+              "usedFraction" : 0.0074783000000000002,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "JetBrainsAIOnlineTests.fileWins"
+  ]
+}

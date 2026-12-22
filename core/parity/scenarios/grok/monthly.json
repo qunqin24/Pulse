@@ -1,0 +1,153 @@
+{
+  "description" : "约三十天的周期归为月度",
+  "input" : {
+    "account" : "grok",
+    "credential" : null,
+    "files" : {
+      "/home/user/.grok/auth.json" : {
+        "fixture" : "grok-auth-undated-only.json"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "grok",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "grok-billing-monthly.json"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/settings"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+
+              }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/billing?format=credits"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer undated-token",
+              "x-xai-token-auth" : "xai-grok-cli"
+            },
+            "method" : "GET",
+            "url" : "https://cli-chat-proxy.grok.com/v1/settings"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "grok",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "grok-pool",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "monthly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-01-31T00:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "GrokParsingTests.aroundThirtyDaysIsMonthly",
+    "GrokParsingTests.missingPlanFieldIsNil"
+  ]
+}

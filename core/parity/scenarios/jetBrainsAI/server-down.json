@@ -1,0 +1,104 @@
+{
+  "description" : "账户服务 503 是服务器错误",
+  "input" : {
+    "account" : "jetBrainsAI",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "jetBrainsAI",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 503
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "serverError"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "JetBrainsAIOnlineTests.refusals"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "description" : "只扫描已知 IDE 前缀的目录",
+  "input" : {
+    "account" : "jetBrainsAI",
+    "credential" : null,
+    "files" : {
+      "/home/user/Library/Application Support/Google/Chrome/options/AIAssistantQuotaManager2.xml" : {
+        "text" : "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<application>\n  <component name=\"AIAssistantQuotaManager2\">\n    <option name=\"quotaInfo\" value=\"{&quot;current&quot;:&quot;90&quot;,&quot;maximum&quot;:&quot;100&quot;}\" />\n  </component>\n</application>"
+      }
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "jetBrainsAI",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "localAppMissing"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "JetBrainsAITests.newestFile"
+  ]
+}
