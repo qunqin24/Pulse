@@ -881,14 +881,17 @@ impl UsageProvider for Antigravity {
                     UsageRoute::AntigravityCLI,
                     &[],
                 ),
-                Some(binary) => cli_only(ask_cli(&ctx, &binary, false).await, now),
+                Some(binary) => cli_only(
+                    ask_cli(&ctx, &binary, ctx.env.processes.network_offline()).await,
+                    now,
+                ),
             },
             _ => {
                 let server =
                     recording(language_server(&ctx).await, UsageRoute::LanguageServer, &[]);
                 if !server.reports_something() {
                     if let Some(binary) = locate_cli(&ctx) {
-                        let cli = ask_cli(&ctx, &binary, false).await;
+                        let cli = ask_cli(&ctx, &binary, ctx.env.processes.network_offline()).await;
                         return weigh(server, cli, now);
                     }
                 }

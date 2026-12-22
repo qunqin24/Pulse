@@ -806,7 +806,6 @@ impl UsageProvider for Codex {
 }
 
 /// Account-level Codex reads and the shared app-server lifecycle.
-#[allow(dead_code, unused_imports)]
 pub mod account {
     use super::*;
 

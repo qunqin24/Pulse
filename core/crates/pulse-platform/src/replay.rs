@@ -326,6 +326,8 @@ impl Processes for ReplayProcesses {
         let (status, lines) = match invocation.result {
             Err(ProcessError::TimedOut) => (None, VecDeque::new()),
             Err(e) => return Err(e),
+            // Swift reports a failed helper before it consumes any RPC replies.
+            Ok(output) if output.exit_code != 0 => (Some(output.exit_code), VecDeque::new()),
             Ok(output) => {
                 let lines = output
                     .stdout

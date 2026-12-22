@@ -42,11 +42,7 @@ pub struct ResetReminder {
     pub stage: i64,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct ResetCredit {
-    pub id: String,
-    pub expires_at: Instant,
-}
+pub use pulse_providers::codex_account::CodexResetCredit as ResetCredit;
 
 impl std::fmt::Debug for ResetDeadline {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

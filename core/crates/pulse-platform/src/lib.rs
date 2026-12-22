@@ -145,6 +145,10 @@ pub trait ProcessSession: Send {
 }
 #[async_trait]
 pub trait Processes: Send + Sync {
+    /// Skip CLI routes that might otherwise open an interactive sign-in page.
+    fn network_offline(&self) -> bool {
+        false
+    }
     /// A timed-out permission dialog should not be raised again on every refresh.
     /// Scripted process replies never present a dialog.
     fn may_prompt(&self) -> bool {
