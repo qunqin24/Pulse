@@ -1,0 +1,42 @@
+{
+  "expected" : {
+    "deepSeek" : {
+      "windows" : {
+        "extension.0" : [
+          {
+            "at" : 819446400,
+            "cycle" : 0,
+            "resetsAt" : 819453600,
+            "usedFraction" : 0.25
+          }
+        ]
+      }
+    }
+  },
+  "input" : {
+    "account" : "deepSeek",
+    "kind" : "history",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "balance" : {
+          "amount" : 50,
+          "currency" : "CNY"
+        },
+        "limits" : [
+          {
+            "label" : "token quota",
+            "limit" : 100,
+            "resetsAt" : "2026-12-20T10:00:00.000Z",
+            "used" : 25,
+            "windowSeconds" : 36000
+          }
+        ],
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "QuotaHistoryTests.denominatorChanges"
+  ]
+}

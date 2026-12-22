@@ -1,0 +1,40 @@
+{
+  "expected" : {
+    "claudeCode" : {
+      "windows" : {
+        "extension.five-hour" : [
+          {
+            "at" : 819446400,
+            "cycle" : 0,
+            "resetsAt" : 819450000,
+            "usedFraction" : 0.20000000000000001
+          }
+        ]
+      }
+    }
+  },
+  "input" : {
+    "account" : "claudeCode",
+    "disk" : {
+      "json" : {
+        "claudeCode" : {
+          "windows" : {
+            "extension.five-hour" : [
+              {
+                "at" : 819446400,
+                "cycle" : 0,
+                "resetsAt" : 819450000,
+                "usedFraction" : 0.20000000000000001
+              }
+            ]
+          }
+        }
+      }
+    },
+    "kind" : "history",
+    "now" : "2026-12-20T08:07:00.000Z"
+  },
+  "swiftTests" : [
+    "QuotaHistoryTests.recordsAndPersists"
+  ]
+}

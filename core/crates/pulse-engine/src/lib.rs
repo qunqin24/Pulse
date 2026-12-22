@@ -10,10 +10,19 @@
     )
 )]
 pub use pulse_model::*;
+pub mod balance_ring;
+pub mod budget_estimate;
+pub mod burn_rate;
 pub mod compression;
 pub mod money;
 pub mod prices;
+pub mod quota_history;
+pub mod recap_notice;
+pub mod reset_reminders;
+pub mod reset_watch;
 pub mod tokens;
+pub mod usage_alerts;
+pub mod window_primer;
 pub use money::*;
 pub use prices::*;
 pub use tokens::*;

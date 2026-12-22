@@ -1,0 +1,39 @@
+{
+  "expected" : {
+    "claudeCode" : {
+      "windows" : {
+        "extension.five-hour" : [
+          {
+            "at" : 819446400,
+            "cycle" : 0,
+            "resetsAt" : 819450000,
+            "usedFraction" : 0.20000000000000001
+          }
+        ]
+      }
+    }
+  },
+  "input" : {
+    "account" : "claudeCode",
+    "kind" : "history",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "report" : {
+      "json" : {
+        "limits" : [
+          {
+            "id" : "five-hour",
+            "label" : "Five hour",
+            "resetsAt" : "2026-12-20T09:00:00.000Z",
+            "usedPercent" : 20,
+            "windowSeconds" : 18000
+          }
+        ],
+        "plan" : "Max",
+        "schemaVersion" : 1
+      }
+    }
+  },
+  "swiftTests" : [
+    "QuotaHistoryTests.recordsAndPersists"
+  ]
+}
