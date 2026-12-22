@@ -32,8 +32,7 @@ static META: ProviderMeta = ProviderMeta {
     formats_unit_balance: false,
 };
 
-const ENDPOINT: &str =
-    "https://www.perplexity.ai/rest/billing/credits?version=2.18&source=default";
+const ENDPOINT: &str = "https://www.perplexity.ai/rest/billing/credits?version=2.18&source=default";
 const COOKIE_NAME: &str = "__Secure-next-auth.session-token";
 const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 
@@ -107,10 +106,12 @@ fn reading(data: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
 
     let live: Vec<&Map<String, Value>> = grants_objects
         .into_iter()
-        .filter(|grant| match number(grant, "expires_at_ts", "expiresAtTs") {
-            Some(expiry) => instant_from_seconds(expiry).is_some_and(|at| at > now),
-            None => true,
-        })
+        .filter(
+            |grant| match number(grant, "expires_at_ts", "expiresAtTs") {
+                Some(expiry) => instant_from_seconds(expiry).is_some_and(|at| at > now),
+                None => true,
+            },
+        )
         .collect();
     let total = |kind: &str| -> f64 {
         live.iter()
@@ -224,7 +225,8 @@ mod tests {
     // PerplexityTests.recurringOnly
     #[test]
     fn recurring_only() {
-        let data = include_bytes!("../../../../../Tests/PulseTests/Fixtures/perplexity-credits.json");
+        let data =
+            include_bytes!("../../../../../Tests/PulseTests/Fixtures/perplexity-credits.json");
         let usage = reading(data, account(), now());
         assert_eq!(usage.state, State::Live);
         assert_eq!(usage.windows.len(), 1);
@@ -232,10 +234,7 @@ mod tests {
         assert_eq!(window.kind, Kind::Credits);
         assert_eq!(window.used_fraction, 180.0 / 500.0);
         assert!(!window.reports_length);
-        assert_eq!(
-            window.resets_at,
-            DateTime::from_timestamp(1_790_812_800, 0)
-        );
+        assert_eq!(window.resets_at, DateTime::from_timestamp(1_790_812_800, 0));
         let balance = usage.credit_remaining.as_ref();
         assert_eq!(balance.map(|b| b.amount), Some(3.2));
         assert_eq!(balance.map(|b| b.currency.as_str()), Some("USD"));

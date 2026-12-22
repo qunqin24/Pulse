@@ -1,58 +1,118 @@
 {
-  "provider": "perplexity",
-  "description": "有购买额度时不知道花的是哪一个，不画窗口",
-  "swiftTests": [
-    "PerplexityTests.mixedPools"
-  ],
-  "input": {
-    "account": "perplexity",
-    "credential": "__cf_bm=<<USER>>; __Secure-next-auth.session-token=<<COOKIE>>; theme=<<TOKEN>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "有购买额度时不知道花的是哪一个，不画窗口",
+  "input" : {
+    "account" : "perplexity",
+    "credential" : "__cf_bm=<<USER>>; __Secure-next-auth.session-token=<<COOKIE>>; theme=<<TOKEN>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "perplexity",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "GET",
-            "url": "https://www.perplexity.ai/rest/billing/credits?version=2.18&source=default",
-            "headers": {
-              "Cookie": "__Secure-next-auth.session-token=<<COOKIE>>",
-              "Accept": "application/json",
-              "Origin": "https://www.perplexity.ai",
-              "Referer": "https://www.perplexity.ai/account/usage",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
-            }
-          },
-          "response": {
-            "headers": {
-              "Content-Type": "application/json"
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-next-auth.session-token=<<COOKIE>>",
+              "Origin" : "https://www.perplexity.ai",
+              "Referer" : "https://www.perplexity.ai/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
             },
-            "status": 200,
-            "body": {
-              "json": {
-                "balance_cents": 0,
-                "renewal_date_ts": 1790812800,
-                "current_period_purchased_cents": 3000,
-                "credit_grants": [
+            "method" : "GET",
+            "url" : "https://www.perplexity.ai/rest/billing/credits?version=2.18&source=default"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "balance_cents" : 0,
+                "credit_grants" : [
                   {
-                    "type": "recurring",
-                    "amount_cents": 5000
+                    "amount_cents" : 5000,
+                    "type" : "recurring"
                   }
                 ],
-                "total_usage_cents": 8000
+                "current_period_purchased_cents" : 3000,
+                "renewal_date_ts" : 1790812800,
+                "total_usage_cents" : 8000
               }
-            }
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Cookie" : "__Secure-next-auth.session-token=<<COOKIE>>",
+              "Origin" : "https://www.perplexity.ai",
+              "Referer" : "https://www.perplexity.ai/account/usage",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://www.perplexity.ai/rest/billing/credits?version=2.18&source=default"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "perplexity",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : {
+            "amount" : 0,
+            "currency" : "USD"
+          },
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-05-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "PerplexityTests.mixedPools"
   ]
 }
