@@ -7,13 +7,17 @@ macro_rules! readers {
     };
 }
 pub mod antigravity_folders;
-readers! {
-    copilot_log_reader,
-    // VS Code task logs precede the Cline CLI when both supply `cline`.
-    antigravity_cli_reader,
-    captured_antigravity_reader,
-    gemini_session_reader,
-}
 pub mod copilot_log_reader_desktop;
 pub mod copilot_log_reader_otel;
 pub mod copilot_log_reader_vscode;
+readers! {
+    // VS Code task logs precede the Cline CLI when both supply `cline`.
+    amp_session_reader,
+    antigravity_cli_reader,
+    captured_antigravity_reader,
+    copilot_log_reader,
+    droid_session_reader,
+    gemini_session_reader,
+    openclaw_session_reader,
+    pi_family_session_reader,
+}

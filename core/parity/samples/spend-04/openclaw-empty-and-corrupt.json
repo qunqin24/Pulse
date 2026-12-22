@@ -1,0 +1,47 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "openclaw:m1:1700000000000:5:2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "truncated",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 5,
+          "output" : 2
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "openclaw",
+    "files" : {
+      ".openclaw/agents/ag1/agent/openclaw-agent.sqlite" : {
+        "text" : "not a sqlite database"
+      },
+      ".openclaw/agents/ag1/sessions/empty.jsonl" : {
+        "text" : ""
+      },
+      ".openclaw/agents/ag1/sessions/truncated.jsonl" : {
+        "text" : "{\"type\":\"message\",\"id\":\"m1\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"timestamp\":1700000000000,\"usage\":{\"input\":5,\"output\":2}}}\n{\"type\":\"message\",\"id\":\"cut\"\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".openclaw/agents"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

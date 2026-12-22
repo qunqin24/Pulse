@@ -1,0 +1,82 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "droid:disjoint",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "disjoint",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "droid:included",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "included",
+        "sessionName" : null,
+        "tally" : {
+          "cacheRead" : 40,
+          "input" : 60,
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "droid:unclear",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "unclear",
+        "sessionName" : null,
+        "tally" : {
+
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 999
+      }
+    ]
+  },
+  "input" : {
+    "client" : "droid",
+    "files" : {
+      ".factory/sessions/disjoint.settings.json" : {
+        "text" : "{\"model\":\"m\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":40,\"totalTokens\":160}}"
+      },
+      ".factory/sessions/included.settings.json" : {
+        "text" : "{\"model\":\"m\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":40,\"totalTokens\":120}}"
+      },
+      ".factory/sessions/unclear.settings.json" : {
+        "text" : "{\"model\":\"m\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheReadTokens\":40,\"totalTokens\":999}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".factory/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.droidTotalReconciliation"
+  ]
+}

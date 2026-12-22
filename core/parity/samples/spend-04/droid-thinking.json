@@ -1,0 +1,61 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "droid:plain",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "plain",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "droid:thinking",
+        "isAggregate" : true,
+        "isPartial" : true,
+        "model" : "m",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "thinking",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "droid",
+    "files" : {
+      ".factory/sessions/plain.settings.json" : {
+        "text" : "{\"model\":\"m\",\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":0}}"
+      },
+      ".factory/sessions/thinking.settings.json" : {
+        "text" : "{\"model\":\"m\",\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheCreationTokens\":0,\"cacheReadTokens\":0,\"thinkingTokens\":3}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".factory/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.droidThinkingWithoutCacheIsPartial"
+  ]
+}

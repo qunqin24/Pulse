@@ -1,0 +1,59 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "droid:anthropic",
+        "isAggregate" : true,
+        "isPartial" : true,
+        "model" : "claude-opus-4.5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "anthropic",
+        "sessionName" : null,
+        "tally" : {
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 100
+      },
+      {
+        "deduplicationID" : "droid:openai",
+        "isAggregate" : true,
+        "isPartial" : true,
+        "model" : "gpt-5.1",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "openai",
+        "sessionName" : null,
+        "tally" : {
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 100
+      }
+    ]
+  },
+  "input" : {
+    "client" : "droid",
+    "files" : {
+      ".factory/sessions/anthropic.settings.json" : {
+        "text" : "{\"model\":\"custom:claude-opus-4.5[1m]\",\"providerLock\":\"anthropic\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheCreationTokens\":5,\"cacheReadTokens\":7,\"thinkingTokens\":3}}"
+      },
+      ".factory/sessions/openai.settings.json" : {
+        "text" : "{\"model\":\"gpt-5.1\",\"providerLock\":\"openai\",\"providerLockTimestamp\":\"2026-01-02T03:04:05Z\",\"tokenUsage\":{\"inputTokens\":100,\"outputTokens\":20,\"cacheCreationTokens\":0,\"cacheReadTokens\":40,\"thinkingTokens\":0}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".factory/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.droidCacheWithoutTotalIsPartial"
+  ]
+}

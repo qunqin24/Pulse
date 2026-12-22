@@ -1,0 +1,58 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "omp:message:d:1767323101000:devin:swe-2:100:10:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "swe-2",
+        "project" : "/work/pulse",
+        "provider" : "devin",
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2026-01-02T03:05:01.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "omp:message:x:1767323102000:xai-oauth:grok-4:200:20:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "grok-4",
+        "project" : "/work/pulse",
+        "provider" : "xai-oauth",
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 200,
+          "output" : 20
+        },
+        "timestamp" : "2026-01-02T03:05:02.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "omp",
+    "files" : {
+      ".omp/agent/sessions/cwd/session.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"s\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/work/pulse\"}\n{\"type\":\"message\",\"id\":\"d\",\"timestamp\":\"2026-01-02T03:05:01Z\",\"message\":{\"role\":\"assistant\",\"model\":\"swe-2\",\"provider\":\"devin\",\"usage\":{\"input\":100,\"output\":10}}}\n{\"type\":\"message\",\"id\":\"x\",\"timestamp\":\"2026-01-02T03:05:02Z\",\"message\":{\"role\":\"assistant\",\"model\":\"grok-4\",\"provider\":\"xai-oauth\",\"usage\":{\"input\":200,\"output\":20}}}\n"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".omp/agent/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersTests.ompProviderView"
+  ]
+}

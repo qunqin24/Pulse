@@ -1,0 +1,75 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "amp:t-f:event:7",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t-f",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 10
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "amp:t-f:event:2",
+        "isAggregate" : true,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t-f",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 50,
+          "output" : 5
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "amp:t-f:event:2",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t-f",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 3,
+          "output" : 1
+        },
+        "timestamp" : "2026-01-02T04:05:06.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "amp",
+    "files" : {
+      ".local/share/amp/threads/T-fallback.json" : {
+        "text" : "{\"id\":\"t-f\",\"created\":1700000000000,\"messages\":[\n {\"role\":\"assistant\",\"messageId\":1,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":100,\"outputTokens\":10}},\n {\"role\":\"assistant\",\"messageId\":2,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":50,\"outputTokens\":5}},\n {\"role\":\"user\",\"usage\":{\"model\":\"ignored\",\"inputTokens\":9}}\n],\"usageLedger\":{\"events\":[\n {\"timestamp\":\"not-a-time\",\"model\":\"gpt-5\",\"tokens\":{\"input\":100,\"output\":10},\"fromMessageId\":7},\n {\"model\":\"gpt-5\",\"tokens\":{\"input\":50,\"output\":5},\"toMessageId\":2},\n {\"timestamp\":\"2026-01-02T04:05:06Z\",\"model\":\"gpt-5\",\"tokens\":{\"input\":3,\"output\":1}}\n]}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".local/share/amp/threads"
+    ]
+  },
+  "swiftTests" : [
+
+  ]
+}

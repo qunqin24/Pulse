@@ -1,0 +1,44 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "amp:t-created:message:42",
+        "isAggregate" : true,
+        "isPartial" : true,
+        "model" : "gpt-5",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "t-created",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 1
+        },
+        "timestamp" : "2023-11-14T22:13:20.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "amp",
+    "files" : {
+      ".local/share/amp/threads/T-created.json" : {
+        "text" : "{\"id\":\"t-created\",\"created\":1700000000000,\"messages\":[{\"role\":\"assistant\",\"messageId\":42,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":10,\"outputTokens\":1}}],\"usageLedger\":{\"events\":[]}}"
+      },
+      ".local/share/amp/threads/T-none.json" : {
+        "text" : "{\"id\":\"t-none\",\"messages\":[{\"role\":\"assistant\",\"messageId\":5,\"usage\":{\"model\":\"gpt-5\",\"inputTokens\":10,\"outputTokens\":1}}],\"usageLedger\":{\"events\":[]}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".local/share/amp/threads"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersParsingTests.ampMissingTimestampIsNotInvented"
+  ]
+}

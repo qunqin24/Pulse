@@ -1,0 +1,61 @@
+{
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "senpi:message:p1:1767323100000:openai:gpt-5:10:1:0:0",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/home/user/project",
+        "provider" : "openai",
+        "sessionID" : "parent",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 10,
+          "output" : 1
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      },
+      {
+        "deduplicationID" : "senpi:response:child-1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "gpt-5",
+        "project" : "/home/user/project",
+        "provider" : "openai",
+        "sessionID" : "child",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 20,
+          "output" : 2
+        },
+        "timestamp" : "2026-01-02T03:05:00.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "senpi",
+    "files" : {
+      ".senpi/agent/sessions/parent.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"parent\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/home/user/project\"}\n{\"type\":\"message\",\"id\":\"p1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"usage\":{\"input\":10,\"output\":1,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":11}}}"
+      },
+      "project/.omo/senpi-task/children/child.jsonl" : {
+        "text" : "{\"type\":\"session\",\"id\":\"child\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"cwd\":\"/home/user/project\"}\n{\"type\":\"message\",\"id\":\"c1\",\"timestamp\":\"2026-01-02T03:05:00Z\",\"message\":{\"role\":\"assistant\",\"model\":\"gpt-5\",\"provider\":\"openai\",\"responseId\":\"child-1\",\"usage\":{\"input\":20,\"output\":2,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":22}}}"
+      }
+    },
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
+      ".senpi/agent/sessions"
+    ]
+  },
+  "swiftTests" : [
+    "SessionLogReadersTests.senpiDiscoversProjectChildren"
+  ]
+}
