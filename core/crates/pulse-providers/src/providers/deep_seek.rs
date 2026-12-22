@@ -1,9 +1,14 @@
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider, profile_http};
 use async_trait::async_trait;
 use pulse_model::{
-    CreditAmount, Instant, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
+    AccountKey, CreditAmount, Instant, ProviderId, ProviderUsage, State, Unavailability,
+    UsageRoute, UsageSource,
 };
-use serde::Deserialize;
+use pulse_platform::Request;
+use serde::{Deserialize, de::DeserializeOwned};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::time::Duration;
 
 pub struct DeepSeek;
 static META: ProviderMeta = ProviderMeta {
@@ -11,7 +16,7 @@ static META: ProviderMeta = ProviderMeta {
     display_name: "DeepSeek",
     billing: Billing::Api,
     icon_resource: "deepseek",
-    credential: Credential::ApiKey { optional: false },
+    credential: Credential::ApiKey { optional: true },
     brand_colour: Some(0x4D6BFE),
     routes: &[
         UsageSource::Automatic,
@@ -54,47 +59,307 @@ struct Purse {
     topped_up: Option<f64>,
 }
 
+#[derive(Deserialize)]
+struct ConsoleEnvelope<Body> {
+    code: Option<i64>,
+    data: Option<ConsoleInner<Body>>,
+}
+
+#[derive(Deserialize)]
+struct ConsoleInner<Body> {
+    #[serde(rename = "biz_code")]
+    biz_code: Option<i64>,
+    #[serde(rename = "biz_data")]
+    biz_data: Option<Body>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Figure {
+    value: Option<f64>,
+}
+
+impl<'de> Deserialize<'de> for Figure {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        let read = match &value {
+            Value::Number(number) => number.as_f64(),
+            Value::String(text) => text.trim_matches(is_space).parse::<f64>().ok(),
+            _ => None,
+        };
+        Ok(Self {
+            value: read.filter(|number| number.is_finite() && number.abs() < 1e15),
+        })
+    }
+}
+
+#[derive(Deserialize)]
+struct Summary {
+    #[serde(rename = "normal_wallets")]
+    normal_wallets: Option<Vec<Wallet>>,
+    #[serde(rename = "bonus_wallets")]
+    bonus_wallets: Option<Vec<Wallet>>,
+}
+
+#[derive(Deserialize)]
+struct Wallet {
+    balance: Option<Figure>,
+    currency: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ConsoleFailure {
+    SignedOut,
+    Failed,
+}
+
+fn outcome<Body>(envelope: ConsoleEnvelope<Body>) -> Result<Body, ConsoleFailure> {
+    if let Some(code) = envelope.code {
+        if code != 0 {
+            return Err(if (40_000..40_100).contains(&code) {
+                ConsoleFailure::SignedOut
+            } else {
+                ConsoleFailure::Failed
+            });
+        }
+    }
+    let Some(data) = envelope.data else {
+        return Err(ConsoleFailure::Failed);
+    };
+    if data.biz_code.unwrap_or(0) != 0 {
+        return Err(ConsoleFailure::Failed);
+    }
+    data.biz_data.ok_or(ConsoleFailure::Failed)
+}
+
+fn figure_text(amount: Option<f64>) -> Option<String> {
+    amount.map(|amount| format!("{amount:.2}"))
+}
+
+fn reply_from_summary(summary: &Summary) -> Reply {
+    let mut order: Vec<String> = Vec::new();
+    let mut topped: HashMap<String, f64> = HashMap::new();
+    let mut granted: HashMap<String, f64> = HashMap::new();
+    for (wallets, is_bonus) in [
+        (summary.normal_wallets.as_deref(), false),
+        (summary.bonus_wallets.as_deref(), true),
+    ] {
+        for wallet in wallets.unwrap_or(&[]) {
+            let Some(currency) = wallet.currency.as_deref() else {
+                continue;
+            };
+            if currency.is_empty() {
+                continue;
+            }
+            let Some(amount) = wallet.balance.and_then(|balance| balance.value) else {
+                continue;
+            };
+            if !order.iter().any(|known| known == currency) {
+                order.push(currency.to_owned());
+            }
+            let target = if is_bonus { &mut granted } else { &mut topped };
+            *target.entry(currency.to_owned()).or_insert(0.0) += amount;
+        }
+    }
+    Reply {
+        is_available: None,
+        balance_infos: Some(
+            order
+                .into_iter()
+                .map(|currency| {
+                    let topped_amount = topped.get(&currency).copied();
+                    let granted_amount = granted.get(&currency).copied();
+                    Info {
+                        currency: Some(currency.clone()),
+                        total_balance: figure_text(Some(
+                            topped_amount.unwrap_or(0.0) + granted_amount.unwrap_or(0.0),
+                        )),
+                        granted_balance: figure_text(granted_amount),
+                        topped_up_balance: figure_text(topped_amount),
+                    }
+                })
+                .collect(),
+        ),
+    }
+}
+
+async fn console_get<Body: DeserializeOwned>(
+    ctx: &FetchContext<'_>,
+    path: &str,
+    token: &str,
+) -> Result<Body, ConsoleFailure> {
+    let mut request = Request::get(format!("https://platform.deepseek.com{path}"));
+    request.timeout = Duration::from_secs(20);
+    request
+        .headers
+        .insert("Authorization".into(), format!("Bearer {token}"));
+    request
+        .headers
+        .insert("Accept".into(), "application/json".into());
+    let reply = ctx
+        .env
+        .http
+        .send(request)
+        .await
+        .map_err(|_| ConsoleFailure::Failed)?;
+    match reply.status {
+        200 => {}
+        401 => return Err(ConsoleFailure::SignedOut),
+        _ => return Err(ConsoleFailure::Failed),
+    }
+    let envelope: ConsoleEnvelope<Body> =
+        serde_json::from_slice(&reply.body).map_err(|_| ConsoleFailure::Failed)?;
+    outcome(envelope)
+}
+
+async fn console_balance(ctx: &FetchContext<'_>, token: &str) -> Result<Reply, ConsoleFailure> {
+    let summary: Summary = console_get(ctx, "/api/v0/users/get_user_summary", token).await?;
+    Ok(reply_from_summary(&summary))
+}
+
+enum ConsoleBalance {
+    Read(Box<ProviderUsage>),
+    SignedOut,
+    None,
+}
+
+fn reading(
+    reply: Reply,
+    account: AccountKey,
+    currency: Option<&str>,
+    now: Instant,
+) -> ProviderUsage {
+    let Some(purse) = purse_from_reply(&reply, currency) else {
+        return ProviderUsage::unavailable(account, Unavailability::NoLimitsReported);
+    };
+    let mut usage = ProviderUsage::new(account, State::Live, Some(now));
+    usage.credit_remaining = Some(CreditAmount {
+        amount: purse.total,
+        currency: purse.currency,
+    });
+    usage.has_balance = true;
+    usage.balance_exhausted = reply.is_available == Some(false);
+    usage
+}
+
+async fn from_console(
+    ctx: &FetchContext<'_>,
+    token: Option<&str>,
+    currency: Option<&str>,
+) -> ConsoleBalance {
+    let Some(token) = token.filter(|token| !token.is_empty()) else {
+        return ConsoleBalance::None;
+    };
+    match console_balance(ctx, token).await {
+        Ok(reply) => {
+            let mut usage = reading(reply, ctx.account.clone(), currency, ctx.env.clock.now());
+            if !matches!(usage.state, State::Live) {
+                return ConsoleBalance::None;
+            }
+            usage.origin = Some(UsageRoute::WebSession);
+            ConsoleBalance::Read(Box::new(usage))
+        }
+        Err(ConsoleFailure::SignedOut) => ConsoleBalance::SignedOut,
+        Err(ConsoleFailure::Failed) => ConsoleBalance::None,
+    }
+}
+
+async fn fetch_kw(ctx: &FetchContext<'_>, key: &str, currency: Option<&str>) -> ProviderUsage {
+    let request = profile_http::bearer("https://api.deepseek.com/user/balance", key);
+    let reply = match ctx.env.http.send(request).await {
+        Ok(reply) => reply,
+        Err(_) => {
+            return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::Unreachable);
+        }
+    };
+    match reply.status {
+        200 => {}
+        401 | 403 => {
+            return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::ApiKeyRefused);
+        }
+        429 => {
+            return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::RateLimited);
+        }
+        _ => {
+            return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::ServerError);
+        }
+    }
+    let decoded: Reply = match serde_json::from_slice(&reply.body) {
+        Ok(reply) => reply,
+        Err(_) => {
+            return ProviderUsage::unavailable(
+                ctx.account.clone(),
+                Unavailability::UnreadableReply,
+            );
+        }
+    };
+    reading(decoded, ctx.account.clone(), currency, ctx.env.clock.now())
+}
+
+async fn fetch_service(ctx: &FetchContext<'_>) -> ProviderUsage {
+    let currency = ctx
+        .settings
+        .get("currency")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    if ctx.source == UsageSource::BrowserSession {
+        let Some(token) = ctx.credential.as_deref().filter(|token| !token.is_empty()) else {
+            return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::SessionMissing);
+        };
+        return match from_console(ctx, Some(token), currency.as_deref()).await {
+            ConsoleBalance::Read(usage) => *usage,
+            ConsoleBalance::SignedOut => {
+                ProviderUsage::unavailable(ctx.account.clone(), Unavailability::SessionExpired)
+            }
+            ConsoleBalance::None => {
+                ProviderUsage::unavailable(ctx.account.clone(), Unavailability::Unreachable)
+            }
+        };
+    }
+    let console_token = ctx.settings.get("console").and_then(Value::as_str);
+    let Some(key) = ctx
+        .credential
+        .as_deref()
+        .filter(|key| !key.is_empty())
+        .map(str::to_owned)
+    else {
+        if ctx.source == UsageSource::ApiKey {
+            return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::ApiKeyMissing);
+        }
+        return match from_console(ctx, console_token, currency.as_deref()).await {
+            ConsoleBalance::Read(usage) => *usage,
+            ConsoleBalance::SignedOut => {
+                ProviderUsage::unavailable(ctx.account.clone(), Unavailability::SessionExpired)
+            }
+            ConsoleBalance::None => {
+                ProviderUsage::unavailable(ctx.account.clone(), Unavailability::ApiKeyMissing)
+            }
+        };
+    };
+    let keyed = fetch_kw(ctx, &key, currency.as_deref()).await;
+    if ctx.source == UsageSource::Automatic
+        && let State::Unavailable { reason } = keyed.state
+        && [
+            Unavailability::ApiKeyRefused,
+            Unavailability::Unreachable,
+            Unavailability::ServerError,
+            Unavailability::UnreadableReply,
+        ]
+        .contains(&reason)
+        && let ConsoleBalance::Read(console) =
+            from_console(ctx, console_token, currency.as_deref()).await
+    {
+        return *console;
+    }
+    keyed
+}
+
 #[async_trait]
 impl UsageProvider for DeepSeek {
     fn meta(&self) -> &'static ProviderMeta {
         &META
     }
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
-        use Unavailability::*;
-        // Swift checks the raw string's emptiness rather than trimming it.
-        let Some(key) = ctx.credential.as_deref().filter(|key| !key.is_empty()) else {
-            return ProviderUsage::unavailable(ctx.account, ApiKeyMissing);
-        };
-        let request = profile_http::bearer("https://api.deepseek.com/user/balance", key);
-        let reply = match ctx.env.http.send(request).await {
-            Ok(reply) => reply,
-            Err(_) => return ProviderUsage::unavailable(ctx.account, Unreachable),
-        };
-        match reply.status {
-            200 => {}
-            401 | 403 => return ProviderUsage::unavailable(ctx.account, ApiKeyRefused),
-            429 => return ProviderUsage::unavailable(ctx.account, RateLimited),
-            _ => return ProviderUsage::unavailable(ctx.account, ServerError),
-        }
-        let reply: Reply = match serde_json::from_slice(&reply.body) {
-            Ok(reply) => reply,
-            Err(_) => return ProviderUsage::unavailable(ctx.account, UnreadableReply),
-        };
-        let currency = ctx
-            .settings
-            .get("currency")
-            .and_then(|value| value.as_str());
-        let Some(purse) = purse_from_reply(&reply, currency) else {
-            return ProviderUsage::unavailable(ctx.account, NoLimitsReported);
-        };
-        let mut usage = ProviderUsage::new(ctx.account, State::Live, Some(ctx.env.clock.now()));
-        usage.credit_remaining = Some(CreditAmount {
-            amount: purse.total,
-            currency: purse.currency,
-        });
-        usage.has_balance = true;
-        usage.balance_exhausted = reply.is_available == Some(false);
-        usage
+        fetch_service(&ctx).await
     }
 }
 
@@ -316,5 +581,58 @@ mod tests {
             ["sinceTopUp", "balanceOnly", "budget"]
         );
         assert_eq!(BalanceBasis::default(), BalanceBasis::SinceTopUp);
+    }
+
+    // DeepSeekConsoleTests.envelope
+    #[test]
+    fn console_envelope() {
+        type Envelope = ConsoleEnvelope<Summary>;
+        let missing: Envelope =
+            serde_json::from_str(r#"{"code":40002,"msg":"Missing Token","data":null}"#).unwrap();
+        assert_eq!(outcome(missing).err(), Some(ConsoleFailure::SignedOut));
+        let invalid: Envelope = serde_json::from_str(
+            r#"{"code":40003,"msg":"Authorization Failed (invalid token)","data":null}"#,
+        )
+        .unwrap();
+        assert_eq!(outcome(invalid).err(), Some(ConsoleFailure::SignedOut));
+        let broken: Envelope =
+            serde_json::from_str(r#"{"code":50000,"msg":"x","data":null}"#).unwrap();
+        assert_eq!(outcome(broken).err(), Some(ConsoleFailure::Failed));
+        let refused_biz: Envelope =
+            serde_json::from_str(r#"{"code":0,"data":{"biz_code":1,"biz_data":null}}"#).unwrap();
+        assert_eq!(outcome(refused_biz).err(), Some(ConsoleFailure::Failed));
+        let fine: Envelope = serde_json::from_str(
+            r#"{"code":0,"data":{"biz_code":0,"biz_data":{"normal_wallets":[],"bonus_wallets":[]}}}"#,
+        )
+        .unwrap();
+        assert!(outcome(fine).is_ok());
+    }
+
+    // DeepSeekConsoleTests.wallets
+    #[test]
+    fn console_wallets() {
+        let summary: Summary = serde_json::from_str(
+            r#"{"current_token":0,"monthly_usage":0,"total_usage":0,
+             "normal_wallets":[{"balance":"8.15","currency":"CNY","token_estimation":"1"}],
+             "bonus_wallets":[{"balance":"5.97","currency":"CNY","token_estimation":"1"},{"balance":"1","currency":"USD"}],
+             "total_costs":[{"currency":"CNY","amount":"132.97"}]}"#,
+        )
+        .unwrap();
+        let reply = reply_from_summary(&summary);
+        assert_eq!(reply.is_available, None);
+        let cny = purse_from_reply(&reply, Some("CNY")).unwrap();
+        assert!((cny.total - 14.12).abs() < 1e-9);
+        assert_eq!(cny.topped_up, Some(8.15));
+        assert_eq!(cny.granted, Some(5.97));
+        let usd = purse_from_reply(&reply, Some("USD")).unwrap();
+        assert_eq!(usd.total, 1.0);
+        assert_eq!(usd.topped_up, None);
+
+        let blank: Summary = serde_json::from_str(
+            r#"{"normal_wallets":[{"balance":null,"currency":"CNY"}],"bonus_wallets":[]}"#,
+        )
+        .unwrap();
+        let reply = reply_from_summary(&blank);
+        assert_eq!(purse_from_reply(&reply, None), None);
     }
 }
