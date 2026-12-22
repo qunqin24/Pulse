@@ -114,10 +114,7 @@ fn ns_number(value: Option<&Value>) -> Option<f64> {
 
 fn number(value: Option<&Value>) -> Option<f64> {
     let parsed = match value? {
-        Value::String(text) => text
-            .trim_matches(is_swift_whitespace)
-            .parse::<f64>()
-            .ok(),
+        Value::String(text) => text.trim_matches(is_swift_whitespace).parse::<f64>().ok(),
         Value::Number(number) => number.as_f64(),
         Value::Bool(flag) => Some(if *flag { 1.0 } else { 0.0 }),
         _ => None,
@@ -179,9 +176,7 @@ fn decode_entities(raw: &str) -> Result<String, ()> {
             "amp" => '&',
             "quot" => '"',
             "apos" => '\'',
-            other
-                if other.starts_with("#x") || other.starts_with("#X") =>
-            {
+            other if other.starts_with("#x") || other.starts_with("#X") => {
                 let digits = other.get(2..).ok_or(())?;
                 let value = u32::from_str_radix(digits, 16).map_err(|_| ())?;
                 char::from_u32(value).ok_or(())?
@@ -241,11 +236,7 @@ impl<'a> XmlParser<'a> {
             name.push(c);
             self.chars.next();
         }
-        if name.is_empty() {
-            Err(())
-        } else {
-            Ok(name)
-        }
+        if name.is_empty() { Err(()) } else { Ok(name) }
     }
     fn skip_until(&mut self, marker: &str) -> Result<(), ()> {
         while !self.starts_with(marker) {
@@ -422,7 +413,13 @@ fn iso_duration_seconds(text: Option<&str>) -> Option<i64> {
     if captures.get(0)?.as_str() != text {
         return None;
     }
-    let parts = [(1, 7 * 86_400_i64), (2, 86_400), (3, 3_600), (4, 60), (5, 1)];
+    let parts = [
+        (1, 7 * 86_400_i64),
+        (2, 86_400),
+        (3, 3_600),
+        (4, 60),
+        (5, 1),
+    ];
     let mut total: i64 = 0;
     for (index, unit) in parts {
         let Some(digits) = captures.get(index) else {
@@ -800,10 +797,7 @@ fn amount(value: Option<&Value>) -> Option<f64> {
     number(inner)
 }
 
-fn quota_from(
-    reply: &Map<String, Value>,
-    refill: Option<&Map<String, Value>>,
-) -> Option<Quota> {
+fn quota_from(reply: &Map<String, Value>, refill: Option<&Map<String, Value>>) -> Option<Quota> {
     let current = reply.get("current")?.as_object()?;
     let used = amount(current.get("current")).filter(|value| *value >= 0.0)?;
     let maximum = amount(current.get("maximum")).filter(|value| *value > 0.0)?;
@@ -1075,9 +1069,7 @@ async fn online(ctx: &FetchContext<'_>, stored: &Login, now: Instant) -> Provide
     let mut failures: Vec<Unavailability> = Vec::new();
     for source in found {
         let result = match &source {
-            Source::License { id, .. } => {
-                read_license(ctx, id, login.id_token.as_deref()).await
-            }
+            Source::License { id, .. } => read_license(ctx, id, login.id_token.as_deref()).await,
             Source::Workspace {
                 id, organisation, ..
             } => match &organisations {
@@ -1091,7 +1083,7 @@ async fn online(ctx: &FetchContext<'_>, stored: &Login, now: Instant) -> Provide
                     )
                     .await
                 }
-                Some(Err(reason)) => Err(reason.clone()),
+                Some(Err(reason)) => Err(*reason),
                 None => Err(Unavailability::UnreadableReply),
             },
         };
@@ -1134,7 +1126,12 @@ async fn online(ctx: &FetchContext<'_>, stored: &Login, now: Instant) -> Provide
     });
     let plan = if !several {
         match read.first() {
-            Some((Source::License { code: Some(code), .. }, _)) => Some(product_name(code)),
+            Some((
+                Source::License {
+                    code: Some(code), ..
+                },
+                _,
+            )) => Some(product_name(code)),
             _ => None,
         }
     } else {
@@ -1237,7 +1234,12 @@ mod tests {
         assert_eq!(usage.windows.len(), 1);
         let window = &usage.windows[0];
         assert_eq!(window.used_fraction, 7478.3 / 1_000_000.0);
-        assert_eq!(window.kind, Kind::Other { seconds: 720 * 3_600 });
+        assert_eq!(
+            window.kind,
+            Kind::Other {
+                seconds: 720 * 3_600
+            }
+        );
         assert!(window.reports_length);
         assert_eq!(window.window_seconds, 720 * 3_600);
         assert_eq!(
@@ -1408,7 +1410,11 @@ mod tests {
         assert_eq!(found[1].label().as_deref(), Some("Example Workspace"));
         assert_eq!(found[0].hashed_id().len(), 12);
         assert!(sources(br#"{"other": []}"#).is_none());
-        assert!(sources(br#"{"aiAccessOptions": []}"#).expect("empty").is_empty());
+        assert!(
+            sources(br#"{"aiAccessOptions": []}"#)
+                .expect("empty")
+                .is_empty()
+        );
     }
 
     // JetBrainsAIOnlineTests.requests
@@ -1437,14 +1443,20 @@ mod tests {
         );
         let (quota, refill) = license_quota_requests("test-grazie-jwt");
         assert_eq!(quota.method, "POST");
-        assert_eq!(quota.header("Grazie-Authenticate-JWT"), Some("test-grazie-jwt"));
+        assert_eq!(
+            quota.header("Grazie-Authenticate-JWT"),
+            Some("test-grazie-jwt")
+        );
         assert_eq!(quota.header("Authorization"), None);
         assert_eq!(quota.body.as_deref(), Some(b"{}".as_slice()));
         assert_eq!(
             quota.header("Grazie-Agent"),
             Some(r#"{"name":"Pulse","version":"1"}"#)
         );
-        assert_eq!(refill.url, format!("{AI_BASE}/user/v5/quota/metadata/refill"));
+        assert_eq!(
+            refill.url,
+            format!("{AI_BASE}/user/v5/quota/metadata/refill")
+        );
     }
 
     // JetBrainsAIOnlineTests.singleLicense / quota mapping
@@ -1454,11 +1466,8 @@ mod tests {
             "maximum": {"amount": "1000000.0"}, "until": 1}});
         let refill = serde_json::json!({"current": {"next": 1777593600000.0,
             "tariff": {"period": {"millis": 2592000000.0}}}});
-        let quota = quota_from(
-            reply.as_object().expect("reply"),
-            refill.as_object(),
-        )
-        .expect("quota");
+        let quota =
+            quota_from(reply.as_object().expect("reply"), refill.as_object()).expect("quota");
         assert_eq!(quota.used, 1187.525);
         assert_eq!(quota.maximum, 1_000_000.0);
         assert_eq!(quota.seconds, Some(2_592_000));
@@ -1483,7 +1492,10 @@ mod tests {
     // JetBrainsAIOnlineTests.topUpOnly
     #[test]
     fn amounts_and_top_up() {
-        assert_eq!(amount(Some(&serde_json::json!({"amount": "1187.525"}))), Some(1187.525));
+        assert_eq!(
+            amount(Some(&serde_json::json!({"amount": "1187.525"}))),
+            Some(1187.525)
+        );
         assert_eq!(amount(Some(&serde_json::json!(12.5))), Some(12.5));
         let reply = serde_json::json!({"current": {"current": {"amount": "100000"},
             "maximum": {"amount": "500000"}}});
@@ -1498,9 +1510,7 @@ mod tests {
         let mut env = offline(home.clone(), parsed);
         let mut memory = pulse_platform::replay::MemoryFiles::default();
         for (path, bytes) in files {
-            memory
-                .0
-                .insert(home.join(path), (bytes.to_vec(), parsed));
+            memory.0.insert(home.join(path), (bytes.to_vec(), parsed));
         }
         env.files = Arc::new(memory);
         let ctx = FetchContext {
@@ -1554,7 +1564,107 @@ mod tests {
                 .as_deref(),
             Some("test-orgs-header.test-orgs-payload.test-orgs-signature")
         );
-        let _ = refresh;
         let _ = online;
+    }
+
+    fn refresh_context(
+        http: pulse_platform::replay::ReplayHttp,
+        env: pulse_platform::Env,
+    ) -> pulse_platform::Env {
+        let mut env = env;
+        env.http = Arc::new(http);
+        env
+    }
+
+    // JetBrainsAIOnlineTests.renewal
+    #[tokio::test]
+    async fn renewal_requests_and_keeps_omitted_tokens() {
+        let now = now();
+        let expected = token_request(&[
+            ("grant_type".into(), "refresh_token".into()),
+            ("refresh_token".into(), "test-refresh".into()),
+            ("client_id".into(), CLIENT_ID.into()),
+        ]);
+        let form = String::from_utf8_lossy(expected.body.as_deref().unwrap_or_default());
+        assert_eq!(
+            form,
+            "grant_type=refresh_token&refresh_token=test-refresh&client_id=junie-cli"
+        );
+        let http = pulse_platform::replay::ReplayHttp::new(vec![(
+            expected,
+            Ok(pulse_platform::Response {
+                status: 200,
+                headers: Default::default(),
+                body: br#"{"access_token":"renewed-access","expires_in":3600,"id_token":"renewed-id"}"#.to_vec(),
+            }),
+        )]);
+        let settings = ProviderSettings::new();
+        let env = refresh_context(http, offline(std::path::PathBuf::from("/home/user"), now));
+        let ctx = FetchContext {
+            account: account(),
+            credential: None,
+            server_address: None,
+            site: None,
+            source: UsageSource::Automatic,
+            settings: &settings,
+            env: &env,
+        };
+        let old = Login {
+            refresh_token: "test-refresh".into(),
+            id_token: Some("old-id".into()),
+            expires_at: now,
+        };
+        let renewed = refresh(&ctx, &old, now).await.expect("renewed");
+        assert_eq!(renewed.refresh_token, "test-refresh");
+        assert_eq!(renewed.id_token.as_deref(), Some("renewed-id"));
+        assert_eq!(renewed.expires_at, now + TimeDelta::seconds(3600));
+    }
+
+    // JetBrainsAIOnlineTests.renewalRefused
+    #[tokio::test]
+    async fn renewal_failures_map_to_reasons() {
+        let now = now();
+        let cases = [
+            (
+                400,
+                r#"{"error":"invalid_grant"}"#,
+                Unavailability::SignedOut,
+            ),
+            (429, "", Unavailability::RateLimited),
+            (503, "", Unavailability::ServerError),
+            (200, "not json", Unavailability::UnreadableReply),
+        ];
+        for (status, body, reason) in cases {
+            let expected = token_request(&[
+                ("grant_type".into(), "refresh_token".into()),
+                ("refresh_token".into(), "test-refresh".into()),
+                ("client_id".into(), CLIENT_ID.into()),
+            ]);
+            let http = pulse_platform::replay::ReplayHttp::new(vec![(
+                expected,
+                Ok(pulse_platform::Response {
+                    status,
+                    headers: Default::default(),
+                    body: body.as_bytes().to_vec(),
+                }),
+            )]);
+            let settings = ProviderSettings::new();
+            let env = refresh_context(http, offline(std::path::PathBuf::from("/home/user"), now));
+            let ctx = FetchContext {
+                account: account(),
+                credential: None,
+                server_address: None,
+                site: None,
+                source: UsageSource::Automatic,
+                settings: &settings,
+                env: &env,
+            };
+            let old = Login {
+                refresh_token: "test-refresh".into(),
+                id_token: Some("old-id".into()),
+                expires_at: now,
+            };
+            assert_eq!(refresh(&ctx, &old, now).await.err(), Some(reason));
+        }
     }
 }

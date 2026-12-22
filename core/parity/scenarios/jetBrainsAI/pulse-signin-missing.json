@@ -1,24 +1,73 @@
 {
-  "provider": "jetBrainsAI",
-  "description": "固定 Pulse 登录路线但未登录时要求登录",
-  "swiftTests": [
-    "UsageRouteChoiceTests.jetBrains"
-  ],
-  "input": {
-    "account": "jetBrainsAI",
-    "credential": null,
-    "serverAddress": null,
-    "site": null,
-    "source": "pulseSignIn",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "固定 Pulse 登录路线但未登录时要求登录",
+  "input" : {
+    "account" : "jetBrainsAI",
+    "credential" : null,
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "pulseSignIn"
   },
-  "steps": [
+  "provider" : "jetBrainsAI",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": []
+      "advance" : 0,
+      "exchanges" : [
+
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "notSignedIn"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "UsageRouteChoiceTests.jetBrains"
   ]
 }

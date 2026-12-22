@@ -1,47 +1,106 @@
 {
-  "provider": "jetBrainsAI",
-  "description": "令牌端点 400 是已退出登录",
-  "swiftTests": [
-    "JetBrainsAIOnlineTests.refusals"
-  ],
-  "input": {
-    "account": "jetBrainsAI",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "令牌端点 400 是已退出登录",
+  "input" : {
+    "account" : "jetBrainsAI",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "jetBrainsAI",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://oauth.account.jetbrains.com/oauth2/token",
-            "headers": {
-              "Content-Type": "application/x-www-form-urlencoded",
-              "Accept": "application/json"
+          "request" : {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
             },
-            "body": {
-              "text": "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
           },
-          "response": {
-            "status": 400,
-            "headers": {},
-            "body": {
-              "json": {
-                "error": "invalid_grant"
+          "response" : {
+            "body" : {
+              "json" : {
+                "error" : "invalid_grant"
               }
-            }
+            },
+            "headers" : {
+
+            },
+            "status" : 400
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "signedOut"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "JetBrainsAIOnlineTests.refusals"
   ]
 }

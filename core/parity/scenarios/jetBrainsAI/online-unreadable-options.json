@@ -1,68 +1,140 @@
 {
-  "provider": "jetBrainsAI",
-  "description": "访问选项缺少列表时不可读",
-  "swiftTests": [
-    "JetBrainsAIOnlineTests.noOptions"
-  ],
-  "input": {
-    "account": "jetBrainsAI",
-    "credential": "<<KEY>>",
-    "serverAddress": null,
-    "site": null,
-    "source": "automatic",
-    "settings": {},
-    "now": "2026-05-20T08:00:00.000Z",
-    "home": "/home/user",
-    "files": {}
+  "description" : "访问选项缺少列表时不可读",
+  "input" : {
+    "account" : "jetBrainsAI",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-05-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
   },
-  "steps": [
+  "provider" : "jetBrainsAI",
+  "steps" : [
     {
-      "advance": 0,
-      "exchanges": [
+      "advance" : 0,
+      "exchanges" : [
         {
-          "request": {
-            "method": "POST",
-            "url": "https://oauth.account.jetbrains.com/oauth2/token",
-            "headers": {
-              "Content-Type": "application/x-www-form-urlencoded",
-              "Accept": "application/json"
+          "request" : {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
             },
-            "body": {
-              "text": "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
-            }
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "json": {
-                "access_token": "test-jcp-token",
-                "expires_in": 300,
-                "refresh_token": "test-new-refresh"
+          "response" : {
+            "body" : {
+              "json" : {
+                "access_token" : "test-jcp-token",
+                "expires_in" : 300,
+                "refresh_token" : "test-new-refresh"
               }
-            }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         },
         {
-          "request": {
-            "method": "GET",
-            "url": "https://api.jetbrains.cloud/user-management/api/ai-access-options",
-            "headers": {
-              "Authorization": "Bearer test-jcp-token",
-              "Accept": "application/json"
-            }
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer test-jcp-token"
+            },
+            "method" : "GET",
+            "url" : "https://api.jetbrains.cloud/user-management/api/ai-access-options"
           },
-          "response": {
-            "status": 200,
-            "headers": {},
-            "body": {
-              "json": {
-                "other": []
+          "response" : {
+            "body" : {
+              "json" : {
+                "other" : [
+
+                ]
               }
-            }
+            },
+            "headers" : {
+
+            },
+            "status" : 200
           }
         }
-      ]
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "grant_type=switch_audience&refresh_token=<<KEY>>&audience=jcp-user-management&client_id=junie-cli"
+            },
+            "headers" : {
+              "Accept" : "application/json",
+              "Content-Type" : "application/x-www-form-urlencoded"
+            },
+            "method" : "POST",
+            "url" : "https://oauth.account.jetbrains.com/oauth2/token"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer test-jcp-token"
+            },
+            "method" : "GET",
+            "url" : "https://api.jetbrains.cloud/user-management/api/ai-access-options"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "jetBrainsAI",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : null,
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "unavailable",
+            "reason" : "unreadableReply"
+          },
+          "unitBalance" : null,
+          "windows" : [
+
+          ]
+        }
+      }
     }
+  ],
+  "swiftTests" : [
+    "JetBrainsAIOnlineTests.noOptions"
   ]
 }
