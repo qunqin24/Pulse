@@ -1,35 +1,75 @@
 {
-  "input": {
-    "client": "jcode",
-    "files": {
-      ".jcode/sessions/session_b.journal.jsonl": {
-        "text": "{\"append_messages\":[{\"id\":\"n1\",\"role\":\"assistant\",\"timestamp\":\"2024-01-02T03:04:05Z\",\"token_usage\":{\"input_tokens\":100,\"output_tokens\":20}}],\"meta\":{}}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "jcode:s:n1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".jcode/sessions/session_b.json": {
-        "json": {
-          "id": "s",
-          "messages": [
+      {
+        "deduplicationID" : "jcode:s:n1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude",
+        "project" : null,
+        "provider" : null,
+        "sessionID" : "s",
+        "sessionName" : null,
+        "tally" : {
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "jcode",
+    "files" : {
+      ".jcode/sessions/session_b.journal.jsonl" : {
+        "text" : "{\"append_messages\":[{\"id\":\"n1\",\"role\":\"assistant\",\"timestamp\":\"2024-01-02T03:04:05Z\",\"token_usage\":{\"input_tokens\":100,\"output_tokens\":20}}],\"meta\":{}}\n"
+      },
+      ".jcode/sessions/session_b.json" : {
+        "json" : {
+          "id" : "s",
+          "messages" : [
             {
-              "id": "n1",
-              "role": "assistant",
-              "timestamp": "2024-01-02T03:04:05Z",
-              "token_usage": {
-                "input_tokens": 100,
-                "output_tokens": 20
+              "id" : "n1",
+              "role" : "assistant",
+              "timestamp" : "2024-01-02T03:04:05Z",
+              "token_usage" : {
+                "input_tokens" : 100,
+                "output_tokens" : 20
               }
             }
           ],
-          "model": "claude"
+          "model" : "claude"
         }
       }
     },
-    "kind": "records",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
       ".jcode/sessions"
     ]
   },
-  "swiftTests": [
+  "swiftTests" : [
     "StructuredLogReadersTests.jcodeJournalReplayCollapses"
   ]
 }

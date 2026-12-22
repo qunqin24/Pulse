@@ -1,40 +1,81 @@
 {
-  "input": {
-    "client": "jcode",
-    "files": {
-      ".jcode/sessions/session_a.journal.jsonl": {
-        "text": "{\"append_messages\":[{\"id\":\"t1\",\"role\":\"assistant\",\"timestamp\":\"2024-01-02T03:05:05Z\",\"token_usage\":{\"input_tokens\":50,\"output_tokens\":10}}],\"meta\":{\"model\":\"claude-3\"}}\n"
+  "expected" : {
+    "noteCount" : 0,
+    "readsOwnLog" : false,
+    "records" : [
+      {
+        "deduplicationID" : "jcode:sess-a:n1",
+        "isAggregate" : false,
+        "isPartial" : true,
+        "model" : "claude",
+        "project" : "/Users/me/Code/ring",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : "anthropic",
+        "tally" : {
+          "cacheRead" : 30,
+          "input" : 100,
+          "output" : 20
+        },
+        "timestamp" : "2024-01-02T03:04:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
       },
-      ".jcode/sessions/session_a.json": {
-        "json": {
-          "id": "sess-a",
-          "messages": [
+      {
+        "deduplicationID" : "jcode:sess-a:t1",
+        "isAggregate" : false,
+        "isPartial" : false,
+        "model" : "claude-3",
+        "project" : "/Users/me/Code/ring",
+        "provider" : null,
+        "sessionID" : "sess-a",
+        "sessionName" : "anthropic",
+        "tally" : {
+          "input" : 50,
+          "output" : 10
+        },
+        "timestamp" : "2024-01-02T03:05:05.000Z",
+        "title" : null,
+        "unclassifiedTokens" : 0
+      }
+    ]
+  },
+  "input" : {
+    "client" : "jcode",
+    "files" : {
+      ".jcode/sessions/session_a.journal.jsonl" : {
+        "text" : "{\"append_messages\":[{\"id\":\"t1\",\"role\":\"assistant\",\"timestamp\":\"2024-01-02T03:05:05Z\",\"token_usage\":{\"input_tokens\":50,\"output_tokens\":10}}],\"meta\":{\"model\":\"claude-3\"}}\n"
+      },
+      ".jcode/sessions/session_a.json" : {
+        "json" : {
+          "id" : "sess-a",
+          "messages" : [
             {
-              "id": "n1",
-              "role": "assistant",
-              "timestamp": "2024-01-02T03:04:05Z",
-              "token_usage": {
-                "cache_creation_input_tokens": 0,
-                "cache_read_input_tokens": 30,
-                "input_tokens": 100,
-                "output_tokens": 20,
-                "reasoning_output_tokens": 5
+              "id" : "n1",
+              "role" : "assistant",
+              "timestamp" : "2024-01-02T03:04:05Z",
+              "token_usage" : {
+                "cache_creation_input_tokens" : 0,
+                "cache_read_input_tokens" : 30,
+                "input_tokens" : 100,
+                "output_tokens" : 20,
+                "reasoning_output_tokens" : 5
               }
             }
           ],
-          "model": "claude",
-          "provider_key": "anthropic",
-          "working_dir": "/Users/me/Code/ring"
+          "model" : "claude",
+          "provider_key" : "anthropic",
+          "working_dir" : "/Users/me/Code/ring"
         }
       }
     },
-    "kind": "records",
-    "now": "2026-12-20T08:00:00.000Z",
-    "roots": [
+    "kind" : "records",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "roots" : [
       ".jcode/sessions"
     ]
   },
-  "swiftTests": [
+  "swiftTests" : [
     "StructuredLogReadersTests.jcode"
   ]
 }
