@@ -25,7 +25,7 @@ internal sealed class SettingsLink
     private Process? process;
     private Channel<byte[]>? outgoing;
 
-    /// <param name="failed">The window could not be started.</param>
+    /// <param name="failed">The window could not be started, or broke.</param>
     public SettingsLink(Core core, Dispatcher dispatcher, Action failed)
     {
         this.core = core;
@@ -81,8 +81,7 @@ internal sealed class SettingsLink
         if (started is null)
         {
             pipe.Dispose();
-            failed();
-            ended?.Invoke();
+            (ended ?? failed)();
             return;
         }
         Native.LetForward(started.Id);
@@ -98,7 +97,6 @@ internal sealed class SettingsLink
     /// <summary>Begun on the window's thread, and comes back to it after each wait.</summary>
     private async Task Serve(NamedPipeServerStream pipe, Channel<byte[]> channel, Process started, Action? ended)
     {
-        var joined = false;
         var exit = started.WaitForExitAsync();
         using (var over = new CancellationTokenSource())
         {
@@ -108,7 +106,6 @@ internal sealed class SettingsLink
                 if (await Task.WhenAny(join, exit) == join)
                 {
                     await join;
-                    joined = true;
                     await Lines.Carry(pipe, channel.Reader, line => dispatcher.BeginInvoke(new Action(() => core.Send(line))));
                 }
             }
@@ -123,11 +120,16 @@ internal sealed class SettingsLink
         await exit;
         process = null;
         outgoing = null;
+        var broke = started.ExitCode != 0;
         started.Dispose();
-        if (!joined)
+        if (ended is not null)
+        {
+            // Nobody is there to close a message.
+            ended();
+        }
+        else if (broke)
         {
             failed();
         }
-        ended?.Invoke();
     }
 }

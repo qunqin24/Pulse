@@ -23,10 +23,17 @@ public partial class App : Application
 
     public App()
     {
-        InitializeComponent();
+        if (After("--shots") is { } folder)
+        {
+            Trouble.Folder = folder;
+        }
+        UnhandledException += (_, trouble) => Trouble.End("running", trouble.Exception);
+        Trouble.Watch("reading App.xaml", InitializeComponent);
     }
 
-    protected override void OnLaunched(LaunchActivatedEventArgs launch)
+    protected override void OnLaunched(LaunchActivatedEventArgs launch) => Trouble.Watch("opening", Begin);
+
+    private void Begin()
     {
         if (After("--pipe") is not { } name)
         {
@@ -60,11 +67,11 @@ public partial class App : Application
     {
         if (line == Lines.Front)
         {
-            queue.TryEnqueue(() => window?.ComeForward());
+            queue.TryEnqueue(() => Trouble.Watch("coming forward", () => window?.ComeForward()));
         }
         else if (JsonSerializer.Deserialize<Picture>(line, Json) is { } told)
         {
-            queue.TryEnqueue(() => window?.Tell(told));
+            queue.TryEnqueue(() => Trouble.Watch("drawing", () => window?.Tell(told)));
         }
     }
 

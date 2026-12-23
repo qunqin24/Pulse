@@ -302,10 +302,11 @@ internal sealed class SettingsWindow
                 await Save(Path.Combine(folder, "settings-unfolded-dark.png"));
             }
         }
-        finally
+        catch (Exception problem)
         {
-            Application.Current.Exit();
+            Trouble.End("taking pictures", problem);
         }
+        Application.Current.Exit();
     }
 
     private async Task Save(string file)

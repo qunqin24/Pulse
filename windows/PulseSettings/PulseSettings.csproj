@@ -26,8 +26,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Only the window parts of the Windows App SDK. The whole of it adds the AI libraries. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <!-- Not Microsoft.WindowsAppSDK.WinUI alone: with it no resources.pri is made, and the program is larger. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
   </ItemGroup>
 
   <ItemGroup>

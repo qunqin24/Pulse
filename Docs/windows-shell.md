@@ -1,6 +1,6 @@
 # Windows 外壳：原型、待办与待决定的问题
 
-状态：**托盘、面板、侧边圆环和悬停卡片已在 Windows 上编译运行；WinUI 3 设置窗口刚写成，尚未在 Windows 上编译**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
+状态：**托盘、面板、侧边圆环和悬停卡片已在 Windows 上编译运行；WinUI 3 设置窗口可以编译，但启动时崩溃，尚未修复**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
 
 读取用量的部分（85 个服务商的读取、刷新、缓存、账本、提醒）由两个平台共用的 Rust 核心负责，见 [rust-core/README.md](rust-core/README.md)。本文只记录 Rust 核心之外、只属于 Windows 的工作，供以后规划 Windows 外壳时使用。外壳的正式规划要等原型验证之后再写。
 
@@ -26,7 +26,9 @@
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
-- 使用的 NuGet 包只有 `Microsoft.WindowsAppSDK.WinUI`，不引用完整的 `Microsoft.WindowsAppSDK`，因为后者还包含 AI 组件。运行库随程序一起发布，用户不需要另外安装。
+- 使用完整的 `Microsoft.WindowsAppSDK` 包。只引用 `Microsoft.WindowsAppSDK.WinUI` 时，编译不会生成 `resources.pri`，而且输出更大（2026-12-23 实测：138 MB、282 个文件，完整包为 90 MB、91 个文件）。运行库随程序一起发布，用户不需要另外安装。
+- WinUI 3 遇到未处理的异常时只留下 `0xC000027B`，所以 `Trouble.cs` 会先把原因写入临时文件夹的 `PulseSettings-error.txt`（使用 `--shots` 时写入图片文件夹），再退出；主程序随后提示无法打开设置。
+- 2026-12-23 在 Windows Server 2022 上启动即崩溃，原因尚未查明。用不含 XAML 文件的小程序加载 `XamlControlsResources` 不能用来判断系统是否支持：缺少 `IXamlMetadataProvider` 时，在 Windows 11 上也会报同样的错误（[microsoft-ui-xaml#7606](https://github.com/microsoft/microsoft-ui-xaml/issues/7606)）。
 - 编译 `windows/Pulse` 时会一并编译，放在输出目录的 `Settings` 文件夹里。`dotnet publish` 还不会带上它，制作安装包时再处理。
 
 **侧边圆环和卡片。** 用户 2026-12-23 决定首版就要有。圆环贴在屏幕左侧或右侧（`Rail.cs`），指针停留约 0.1 秒后在旁边弹出卡片（`Card.cs`）；尺寸和样式参照 Mac。圆环可以上下拖动、拖到另一侧或另一块屏幕，位置由核心保存；点击圆环刷新，右键打开托盘菜单；设置里可以关闭。实现时要遵守这几条：
