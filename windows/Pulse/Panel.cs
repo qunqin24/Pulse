@@ -26,9 +26,10 @@ internal sealed class Panel : Window
     /// <summary>A page is this, an account's id, or empty for the overview.</summary>
     public const string SettingsPage = "settings";
 
-    private const double PageWidth = 320;
+    private const double PageWidth = 360;
     private const double Shadow = 12;
     private const double Side = 14;
+    private const double TabText = 11;
     private const string Grid4 = "F1 M0,0 H6 V6 H0 Z M8,0 H14 V6 H8 Z M0,8 H6 V14 H0 Z M8,8 H14 V14 H8 Z";
     private const string Chevron = "F1 M7,0 L8.4,1.4 L2.8,7 L8.4,12.6 L7,14 L0,7 Z";
 
@@ -41,6 +42,7 @@ internal sealed class Panel : Window
     private readonly Dictionary<string, string> drafts = new();
 
     private Theme theme = Theme.Current();
+    private Theme? styled;
     private Picture? picture;
     private string page = "";
     private string bodyShown = "";
@@ -65,7 +67,6 @@ internal sealed class Panel : Window
         Width = PageWidth + 2 * Shadow;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         UseLayoutRounding = true;
 
         var column = new StackPanel();
@@ -204,6 +205,16 @@ internal sealed class Panel : Window
             return;
         }
         Language = XmlLanguage.GetLanguage(shown.Language);
+        FontFamily = Parts.Font(shown.Language);
+        // Below 150% small text, Chinese above all, blurs unless it is fitted to the pixels.
+        TextOptions.SetTextFormattingMode(
+            this,
+            VisualTreeHelper.GetDpi(this).DpiScaleX < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+        if (styled != theme)
+        {
+            styled = theme;
+            Resources[typeof(ScrollBar)] = Parts.ThinScrollBar(theme);
+        }
         card.Background = shade.Background = theme.Surface;
         card.BorderBrush = theme.Edge;
 
@@ -235,8 +246,11 @@ internal sealed class Panel : Window
         }
 
         bottom.Children.Clear();
-        bottom.Children.Add(Divider());
-        bottom.Children.Add(Footer(shown));
+        if (page != SettingsPage || shown.Notice is not null)
+        {
+            bottom.Children.Add(Divider());
+            bottom.Children.Add(Footer(shown));
+        }
     }
 
     private UIElement Reading(Picture shown)
@@ -312,10 +326,15 @@ internal sealed class Panel : Window
 
     private UIElement Tabs(Picture shown)
     {
-        var named = shown.Accounts.Count <= 5;
+        var columns = Math.Min(shown.Accounts.Count + 1, 10);
+        // Names are shown when every one of them fits, never cut short.
+        var room = (PageWidth - 16) / columns - 6;
+        var named = shown.Accounts.Count < 10
+            && shown.Accounts.Select(account => account.Name).Append(shown.Label("Overview"))
+                .All(name => WidthOf(name) <= room);
         var tabs = new UniformGrid
         {
-            Columns = Math.Min(shown.Accounts.Count + 1, 10),
+            Columns = columns,
             Margin = new Thickness(8),
         };
         tabs.Children.Add(Tab("", shown.Label("Overview"), named, brush => Symbol(Grid4, 13, brush)));
@@ -324,6 +343,15 @@ internal sealed class Panel : Window
             tabs.Children.Add(Tab(account.Id, account.Name, named, brush => new Mark(account.Icon, 15, brush)));
         }
         return tabs;
+    }
+
+    private double WidthOf(string name)
+    {
+        var label = Text(name, TabText, theme.Primary);
+        label.FontFamily = FontFamily;
+        label.Language = Language;
+        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return label.DesiredSize.Width;
     }
 
     private UIElement Tab(string id, string name, bool named, Func<Brush, FrameworkElement> icon)
@@ -336,14 +364,14 @@ internal sealed class Panel : Window
         content.Children.Add(new Grid { Height = 16, Children = { drawn } });
         if (named)
         {
-            var label = Text(name, 10, brush);
+            var label = Text(name, TabText, brush);
             label.HorizontalAlignment = HorizontalAlignment.Center;
             label.Margin = new Thickness(0, 3, 0, 0);
             content.Children.Add(label);
         }
         var tab = new Flat(content, selected ? theme.Accent : Brushes.Transparent, selected ? theme.Accent : theme.Hover, 7)
         {
-            Padding = new Thickness(3, named ? 5 : 7, 3, named ? 5 : 7),
+            Padding = new Thickness(2, named ? 5 : 8, 2, named ? 5 : 8),
             Margin = new Thickness(1, 0, 1, 0),
             ToolTip = name,
         };
@@ -359,11 +387,11 @@ internal sealed class Panel : Window
         {
             var words = new StackPanel();
             words.Children.Add(Line(
-                Text(account.Name, 13, theme.Primary),
-                Text(account.Figure, 13, account.Alert ? theme.Alert : theme.Primary, strong: true)));
+                Text(account.Name, 14, theme.Primary),
+                Text(account.Figure, 14, account.Alert ? theme.Alert : theme.Primary, strong: true)));
             if (account.Detail is { } detail)
             {
-                words.Children.Add(Text(detail, 11, theme.Secondary));
+                words.Children.Add(Text(detail, 12, theme.Secondary));
             }
             var row = Beside(new Mark(account.Icon, 15, theme.Primary), words);
             var button = new Flat(row, Brushes.Transparent, theme.Hover, 0)
@@ -383,7 +411,7 @@ internal sealed class Panel : Window
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         icon.VerticalAlignment = VerticalAlignment.Top;
-        icon.Margin = new Thickness(0, 1.5, 8, 0);
+        icon.Margin = new Thickness(0, 2, 8, 0);
         Grid.SetColumn(content, 1);
         row.Children.Add(icon);
         row.Children.Add(content);
@@ -398,7 +426,7 @@ internal sealed class Panel : Window
             account.Plan is { } plan ? Text(plan, 12, theme.Secondary) : null));
         if (account.Updated is { } updated)
         {
-            parts.Children.Add(Text(updated, 11, theme.Secondary));
+            parts.Children.Add(Text(updated, 12, theme.Secondary));
         }
         if (account.Message is { } message)
         {
@@ -409,19 +437,19 @@ internal sealed class Panel : Window
             var row = new StackPanel();
             row.Children.Add(Line(
                 Text(limit.Name, 12, theme.Primary, strong: true),
-                Text(limit.Reset, 11, theme.Secondary)));
+                Text(limit.Reset, 12, theme.Secondary)));
             row.Children.Add(new Bar(limit.Fraction, theme.Tone(limit.Tone), theme.Track)
             {
                 Margin = new Thickness(0, 5, 0, 4),
             });
-            row.Children.Add(Text(limit.Used, 11, limit.Tone == "spent" ? theme.Alert : theme.Secondary));
+            row.Children.Add(Text(limit.Used, 12, limit.Tone == "spent" ? theme.Alert : theme.Secondary));
             parts.Children.Add(Spaced(row));
         }
         if (account.Balance is { } balance)
         {
             var row = new StackPanel();
             row.Children.Add(Text(balance.Title, 12, theme.Primary, strong: true));
-            row.Children.Add(Text(balance.Text, 11, theme.Secondary));
+            row.Children.Add(Text(balance.Text, 12, theme.Secondary));
             parts.Children.Add(Spaced(row));
         }
         return parts;
@@ -436,7 +464,7 @@ internal sealed class Panel : Window
     private UIElement Empty(Picture shown)
     {
         var parts = new StackPanel { Margin = new Thickness(Side, 22, Side, 22) };
-        var words = Paragraph(shown.Label("Switch on a provider to see its usage here."), 13, theme.Secondary);
+        var words = Paragraph(shown.Label("Switch on a provider to see its usage here."), 14, theme.Secondary);
         words.TextAlignment = TextAlignment.Center;
         parts.Children.Add(words);
         // Without a list there is nothing to choose from.
@@ -470,9 +498,13 @@ internal sealed class Panel : Window
         var parts = new StackPanel { Margin = new Thickness(Side - 8, 5, Side - 8, 6) };
         if (shown.Notice is { } notice)
         {
-            var words = Paragraph(notice, 11, theme.Secondary);
+            var words = Paragraph(notice, 12, theme.Secondary);
             words.Margin = new Thickness(8, 2, 8, 4);
             parts.Children.Add(words);
+        }
+        if (page == SettingsPage)
+        {
+            return parts;
         }
         var refresh = Quiet(shown.Label(shown.Refreshing ? "Refreshing…" : "Refresh"));
         refresh.IsEnabled = !shown.Refreshing && shown.Accounts.Count > 0;
@@ -480,7 +512,7 @@ internal sealed class Panel : Window
         refresh.HorizontalAlignment = HorizontalAlignment.Left;
         refresh.Click += (_, _) => core.Refresh();
         Flat? settings = null;
-        if (page != SettingsPage && shown.Services.Count > 0)
+        if (shown.Services.Count > 0)
         {
             settings = Quiet(shown.Label("Settings"));
             settings.Click += (_, _) => GoTo(SettingsPage);
@@ -554,9 +586,11 @@ internal sealed class Panel : Window
         hint.IsHitTestVisible = false;
         hint.Visibility = search == "" ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(field, shown.Label("Search"));
+        ScrollViewer? scroller = null;
         field.TextChanged += (_, _) =>
         {
             search = field.Text;
+            scroller?.ScrollToTop();
             hint.Visibility = search == "" ? Visibility.Visible : Visibility.Collapsed;
             Filter();
         };
@@ -569,6 +603,7 @@ internal sealed class Panel : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Focusable = false,
         };
+        scroller = scroll;
         var wanted = scrolled;
         scroll.Loaded += (_, _) => scroll.ScrollToVerticalOffset(wanted);
         scroll.ScrollChanged += (_, _) =>
@@ -588,10 +623,10 @@ internal sealed class Panel : Window
     private UIElement ServiceRow(Picture shown, Service service)
     {
         var words = new StackPanel();
-        words.Children.Add(Text(service.Name, 13, theme.Primary));
+        words.Children.Add(Text(service.Name, 14, theme.Primary));
         if (service.Detected is { } detected)
         {
-            words.Children.Add(Text(detected, 11, theme.Secondary));
+            words.Children.Add(Text(detected, 12, theme.Secondary));
         }
         var toggle = new Switch(theme, service.Enabled) { VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(toggle, service.Name);
@@ -649,7 +684,7 @@ internal sealed class Panel : Window
 
         var note = Paragraph(
             service.Saved is null ? service.Note : shown.Label("Paste a new one to replace what is saved."),
-            11,
+            12,
             theme.Secondary);
         note.Margin = new Thickness(0, 4, 0, 0);
         parts.Children.Add(note);
@@ -699,7 +734,7 @@ internal sealed class Panel : Window
     private UIElement Named(string name, UIElement field)
     {
         var parts = new StackPanel { Margin = new Thickness(0, 7, 0, 0) };
-        var label = Text(name, 11, theme.Secondary);
+        var label = Text(name, 12, theme.Secondary);
         label.Margin = new Thickness(0, 0, 0, 3);
         parts.Children.Add(label);
         parts.Children.Add(field);
@@ -711,6 +746,9 @@ internal sealed class Panel : Window
         field.Background = theme.Field;
         field.Foreground = theme.Primary;
         field.BorderBrush = theme.Edge;
+        field.GotKeyboardFocus += (_, _) => field.BorderBrush = theme.Accent;
+        field.LostKeyboardFocus += (_, _) => field.BorderBrush = theme.Edge;
+        field.Template = field is PasswordBox ? Parts.RoundedPasswordBox : Parts.RoundedTextBox;
         field.FontSize = 12;
         field.Padding = new Thickness(4, 4, 4, 4);
         if (field is TextBoxBase text)
@@ -742,7 +780,8 @@ internal sealed class Panel : Window
 
     public void Save(string file)
     {
-        const double scale = 2;
+        // As sharp as the screen is, so that the picture shows what a user sees.
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var bitmap = new RenderTargetBitmap(
             (int)Math.Ceiling(ActualWidth * scale),
             (int)Math.Ceiling(ActualHeight * scale),

@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 
 namespace Pulse;
@@ -133,9 +134,76 @@ internal sealed class Switch : ToggleButton
     {
         var on = IsChecked == true;
         var pen = on ? null : new Pen(theme.Secondary, 1);
-        drawing.DrawRoundedRectangle(on ? theme.Accent : theme.Track, pen, new Rect(0.5, 0.5, 35, 19), 9.5, 9.5);
+        drawing.DrawRoundedRectangle(on ? theme.Accent : Brushes.Transparent, pen, new Rect(0.5, 0.5, 35, 19), 9.5, 9.5);
         drawing.DrawEllipse(on ? theme.OnAccent : theme.Secondary, null, new Point(on ? 26 : 10, 10), 6, 6);
     }
+}
+
+/// <summary>The fonts, and the standard controls in plainer shapes.</summary>
+internal static class Parts
+{
+    private const string Names =
+        "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" "
+        + "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
+
+    public static readonly ControlTemplate RoundedTextBox = Field("TextBox");
+    public static readonly ControlTemplate RoundedPasswordBox = Field("PasswordBox");
+
+    private static readonly ControlTemplate ScrollBarShape = (ControlTemplate)XamlReader.Parse($$$"""
+        <ControlTemplate TargetType="ScrollBar" {{{Names}}}>
+          <Grid Background="Transparent">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.DecreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" />
+              </Track.DecreaseRepeatButton>
+              <Track.IncreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" />
+              </Track.IncreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb Background="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Grid Background="Transparent">
+                        <Border Margin="3,2" CornerRadius="2" Background="{TemplateBinding Background}" />
+                      </Grid>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </Grid>
+        </ControlTemplate>
+        """);
+
+    private static ControlTemplate Field(string control) => (ControlTemplate)XamlReader.Parse($$"""
+        <ControlTemplate TargetType="{{control}}" {{Names}}>
+          <Border CornerRadius="4" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
+                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+          </Border>
+        </ControlTemplate>
+        """);
+
+    /// <summary>A thin bar without arrows. Only the panel's vertical lists show one.</summary>
+    public static Style ThinScrollBar(Theme theme)
+    {
+        var style = new Style(typeof(ScrollBar));
+        style.Setters.Add(new Setter(Control.TemplateProperty, ScrollBarShape));
+        style.Setters.Add(new Setter(Control.ForegroundProperty, theme.Secondary));
+        style.Setters.Add(new Setter(FrameworkElement.WidthProperty, 10.0));
+        style.Setters.Add(new Setter(FrameworkElement.MinWidthProperty, 10.0));
+        return style;
+    }
+
+    /// <summary>Named for each language, since the same character is drawn differently in each.</summary>
+    public static FontFamily Font(string language) => new("Segoe UI Variable Text, Segoe UI, " + language switch
+    {
+        "zh-Hant" => "Microsoft JhengHei UI",
+        "ja" => "Yu Gothic UI, Meiryo UI",
+        "ko" => "Malgun Gothic",
+        _ => "Microsoft YaHei UI",
+    });
 }
 
 /// <summary>A button that is only its content and a rounded background.</summary>
