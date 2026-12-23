@@ -1,0 +1,3 @@
+0:{"a":"$@1"}
+1:{"success":true,"subscription":{"tier":{"tierId":"product_tier_1","name":"Power","tierCode":"PRODUCT_TIER_1"},"usage":{"state":"METERED","percentUsed":28,"resetsAt":1790596800},"usageRowLabel":"Power plan","usageRowValueLabel":"28% used (360M tokens left)","topupBalance":25000000,"topupTotal":100000000,"topupRowLabel":"Additional tokens","topupRowValueLabel":"75% used (1B tokens left)","agreement":{"currentPeriodEndTime":1793188800}}}
+2:{"ignored":true}

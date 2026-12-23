@@ -83,7 +83,7 @@ Rust 版本：stable，edition 2024。CI 用 `RUSTFLAGS=-D warnings`、`cargo cl
 
 与 Swift 一一对应，字段名相同，第 0 阶段由负责人写完并冻结：
 
-- `ProviderId`：85 个服务商和 `pulseExtension`，序列化值与 Swift `Provider` 的原始值相同。
+- `ProviderId`：86 个服务商和 `pulseExtension`，序列化值与 Swift `Provider` 的原始值相同。
 - `AccountKey`：服务商加槽位，`id` 的写法与 Swift 相同（`claudeCode`、`claudeCode#work`、`extension#<id>`）。
 - `ProviderUsage`、`UsageWindow`（含 `Kind`、`Estimate`、`BalanceDenominator`、`Expiry`、`Amounts`）、`Unavailability`、`UsageRoute`、`UsageSource`、`CreditAmount`、`UnitBalance`、`UsageMetric`、`ConnectionDiagnostic.Attempt`，对应 `Sources/Pulse/Usage/ProviderUsage.swift` 等文件。
 - Swift 里的计算属性（`isSpent`、`fullMeansSpent`、`remainingFraction`、显示用的百分比规则等）也在这里实现，因为 `--json` 和两个平台的外壳都依赖它们。返回文字的计算属性（`name`、`percentText`、`lengthText`）不搬，由外壳实现。
