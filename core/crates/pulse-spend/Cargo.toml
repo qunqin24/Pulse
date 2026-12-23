@@ -21,4 +21,3 @@ regex.workspace = true
 rusqlite.workspace = true
 url.workspace = true
 zstd = "0.13"
-flate2 = "1"

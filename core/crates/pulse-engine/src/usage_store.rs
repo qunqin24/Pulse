@@ -17,7 +17,7 @@ use std::pin::Pin;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::task::{Context, Poll, Wake, Waker};
+use std::task::{Context, Poll, Waker};
 
 pub type BoxFetch = Pin<Box<dyn Future<Output = ProviderUsage> + Send>>;
 pub type BoxCredit = Pin<Box<dyn Future<Output = CodexResetCreditsReading> + Send>>;
@@ -268,21 +268,13 @@ enum PassPoll {
     Done,
 }
 
-struct NoopWake;
-
-impl Wake for NoopWake {
-    fn wake(self: Arc<Self>) {}
-}
-
 fn poll_future(future: &mut BoxFetch) -> Poll<ProviderUsage> {
-    let waker = Waker::from(Arc::new(NoopWake));
-    let mut context = Context::from_waker(&waker);
+    let mut context = Context::from_waker(Waker::noop());
     future.as_mut().poll(&mut context)
 }
 
 fn poll_credit(future: &mut BoxCredit) -> Poll<CodexResetCreditsReading> {
-    let waker = Waker::from(Arc::new(NoopWake));
-    let mut context = Context::from_waker(&waker);
+    let mut context = Context::from_waker(Waker::noop());
     future.as_mut().poll(&mut context)
 }
 
