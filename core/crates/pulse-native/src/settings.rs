@@ -1,1 +1,308 @@
-//! Pulse's own settings file.
+//! Pulse's own settings file. It holds choices only: keys, cookies and tokens
+//! belong to the secret store.
+use crate::{proxy::ProxySettings, storage};
+use pulse_model::{AccountKey, UsageSource};
+use serde::{Deserialize, Serialize, de::IntoDeserializer};
+use serde_json::{Map, Value};
+use std::{io, path::Path};
+
+pub const FILE: &str = "settings.json";
+const ASIDE: &str = "settings.unreadable";
+
+/// Swift's `RefreshInterval` values. Zero, or any other number, is automatic.
+const INTERVALS: [u64; 6] = [30, 60, 120, 300, 600, 1800];
+
+/// Provider settings that carry a sign-in. Others are refused by their name.
+const SECRET_WORDS: [&str; 7] = [
+    "console", "cookie", "token", "secret", "password", "apikey", "session",
+];
+
+/// One account on the rail. The list's order is the rail's order.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Account {
+    /// `provider` or `provider#slot`, as `AccountKey::id`.
+    pub id: String,
+    pub enabled: bool,
+    /// The name the user gave it. Empty for the provider's own name.
+    pub label: String,
+    /// A `UsageSource` as text, so a newer route survives an older version.
+    pub source: Option<String>,
+    pub site: Option<String>,
+    pub server_address: Option<String>,
+    /// Swift's `BalanceBasis` raw value.
+    pub balance_basis: Option<String>,
+    pub balance_budget: Option<f64>,
+    pub pinned_window: Option<String>,
+    /// What one provider's reading also needs, as its `ProviderSettings`.
+    pub options: Map<String, Value>,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
+impl Account {
+    pub fn new(key: &AccountKey) -> Self {
+        Self {
+            id: key.id(),
+            ..Self::default()
+        }
+    }
+
+    /// None for a provider this version does not know.
+    pub fn key(&self) -> Option<AccountKey> {
+        self.id.parse().ok()
+    }
+
+    pub fn source(&self) -> UsageSource {
+        let chosen = self.source.as_deref().unwrap_or_default();
+        let text: serde::de::value::StrDeserializer<'_, serde::de::value::Error> =
+            chosen.into_deserializer();
+        UsageSource::deserialize(text).unwrap_or(UsageSource::Automatic)
+    }
+}
+
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Proxy {
+    #[serde(flatten)]
+    pub choice: ProxySettings,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    pub accounts: Vec<Account>,
+    pub proxy: Proxy,
+    /// Seconds. Zero is automatic.
+    pub refresh_interval: u64,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
+impl Settings {
+    pub fn account(&self, key: &AccountKey) -> Option<&Account> {
+        let id = key.id();
+        self.accounts.iter().find(|account| account.id == id)
+    }
+
+    /// An account that is not listed is off, so a new provider stays off.
+    pub fn is_enabled(&self, key: &AccountKey) -> bool {
+        self.account(key).is_some_and(|account| account.enabled)
+    }
+
+    pub fn enabled_accounts(&self) -> Vec<AccountKey> {
+        self.accounts
+            .iter()
+            .filter(|account| account.enabled)
+            .filter_map(Account::key)
+            .collect()
+    }
+
+    /// None when Pulse paces itself.
+    pub fn fixed_interval(&self) -> Option<u64> {
+        INTERVALS
+            .contains(&self.refresh_interval)
+            .then_some(self.refresh_interval)
+    }
+}
+
+pub enum Loaded {
+    /// No file yet: a first run.
+    Missing,
+    Read(Box<Settings>),
+    /// The file is there and could not be read or understood.
+    Unreadable,
+}
+
+fn parse(bytes: &[u8]) -> Option<Settings> {
+    // Notepad may put a byte order mark first.
+    let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    serde_json::from_slice(text).ok()
+}
+
+pub fn load(folder: &Path) -> Loaded {
+    match storage::read(&folder.join(FILE)) {
+        Ok(bytes) => parse(&bytes).map_or(Loaded::Unreadable, |settings| {
+            Loaded::Read(Box::new(settings))
+        }),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Loaded::Missing,
+        Err(_) => Loaded::Unreadable,
+    }
+}
+
+/// Copy an unreadable file aside, without replacing an earlier copy.
+fn keep_aside(folder: &Path, bytes: &[u8]) -> bool {
+    for number in 1..100 {
+        let copy = folder.join(format!("{ASIDE}-{number}.json"));
+        match storage::read(&copy) {
+            Ok(held) if held == bytes => return true,
+            Ok(_) => continue,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return storage::write_atomic(&copy, bytes);
+            }
+            Err(_) => continue,
+        }
+    }
+    false
+}
+
+fn carries_sign_in(name: &str) -> bool {
+    let name = name.to_ascii_lowercase().replace(['_', '-'], "");
+    SECRET_WORDS.iter().any(|word| name.contains(word))
+}
+
+/// False when nothing was written.
+pub fn save(folder: &Path, settings: &Settings) -> bool {
+    let file = folder.join(FILE);
+    match storage::read(&file) {
+        Ok(bytes) if parse(&bytes).is_none() && !keep_aside(folder, &bytes) => return false,
+        Ok(_) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        // What cannot be read cannot be copied, so it is left alone.
+        Err(_) => return false,
+    }
+    let mut clean = settings.clone();
+    for account in &mut clean.accounts {
+        account.options.retain(|name, _| !carries_sign_in(name));
+    }
+    serde_json::to_vec_pretty(&clean).is_ok_and(|bytes| storage::write_atomic(&file, &bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::proxy::ProxyMode;
+    use pulse_model::ProviderId;
+    use serde_json::json;
+
+    fn read(folder: &Path) -> Settings {
+        match load(folder) {
+            Loaded::Read(settings) => *settings,
+            _ => panic!("not read"),
+        }
+    }
+
+    fn written(folder: &Path) -> Value {
+        serde_json::from_slice(&std::fs::read(folder.join(FILE)).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_first_run_has_everything_off() {
+        let folder = tempfile::tempdir().unwrap();
+        assert!(matches!(load(folder.path()), Loaded::Missing));
+        let settings = Settings::default();
+        assert!(!settings.is_enabled(&AccountKey::primary(ProviderId::Codex)));
+        assert!(settings.enabled_accounts().is_empty());
+        assert!(settings.proxy.choice.mode == ProxyMode::System);
+        assert_eq!(settings.fixed_interval(), None);
+    }
+
+    #[test]
+    fn saved_choices_come_back_in_order() {
+        let folder = tempfile::tempdir().unwrap();
+        let codex = AccountKey::primary(ProviderId::Codex);
+        let work = AccountKey {
+            provider: ProviderId::ClaudeCode,
+            slot: "work".into(),
+        };
+        let mut first = Account::new(&work);
+        first.enabled = true;
+        first.label = "Work".into();
+        first.source = Some("desktopApp".into());
+        let mut second = Account::new(&codex);
+        second.enabled = true;
+        second.server_address = Some("https://example.invalid".into());
+        let settings = Settings {
+            accounts: vec![first, second],
+            refresh_interval: 300,
+            ..Settings::default()
+        };
+        assert!(save(folder.path(), &settings));
+        let back = read(folder.path());
+        assert!(back == settings);
+        assert!(back.enabled_accounts() == vec![work.clone(), codex.clone()]);
+        assert!(back.account(&work).unwrap().source() == UsageSource::DesktopApp);
+        assert!(back.account(&codex).unwrap().source() == UsageSource::Automatic);
+        assert_eq!(back.fixed_interval(), Some(300));
+    }
+
+    #[test]
+    fn what_a_newer_version_wrote_survives() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = json!({
+            "later": {"a": 1},
+            "refreshInterval": 45,
+            "proxy": {"mode": "manual", "host": "h", "port": 1, "later": 2},
+            "accounts": [
+                {"id": "somethingNew", "enabled": true, "later": 3},
+                {"id": "codex", "enabled": true, "source": "laterRoute"}
+            ]
+        });
+        std::fs::write(folder.path().join(FILE), serde_json::to_vec(&file).unwrap()).unwrap();
+        let settings = read(folder.path());
+        assert_eq!(settings.enabled_accounts().len(), 1);
+        assert_eq!(settings.fixed_interval(), None);
+        assert!(settings.accounts[1].source() == UsageSource::Automatic);
+        assert!(settings.proxy.choice.mode == ProxyMode::Manual);
+        assert!(save(folder.path(), &settings));
+        let saved = written(folder.path());
+        assert_eq!(saved["later"], json!({"a": 1}));
+        assert_eq!(saved["proxy"]["later"], 2);
+        assert_eq!(saved["proxy"]["host"], "h");
+        assert_eq!(saved["accounts"][0]["later"], 3);
+        assert_eq!(saved["accounts"][1]["source"], "laterRoute");
+        assert!(read(folder.path()) == settings);
+    }
+
+    #[test]
+    fn an_unreadable_file_is_copied_before_it_is_replaced() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join(FILE);
+        for (number, damaged) in [(1, "{ half"), (2, "[]")] {
+            std::fs::write(&file, damaged).unwrap();
+            assert!(matches!(load(folder.path()), Loaded::Unreadable));
+            assert!(save(folder.path(), &Settings::default()));
+            let copy = folder.path().join(format!("{ASIDE}-{number}.json"));
+            assert_eq!(std::fs::read_to_string(copy).unwrap(), damaged);
+            assert!(matches!(load(folder.path()), Loaded::Read(_)));
+        }
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_opened_is_left_alone() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::create_dir(folder.path().join(FILE)).unwrap();
+        assert!(matches!(load(folder.path()), Loaded::Unreadable));
+        assert!(!save(folder.path(), &Settings::default()));
+        assert!(folder.path().join(FILE).is_dir());
+    }
+
+    #[test]
+    fn a_byte_order_mark_is_accepted() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join(FILE), "\u{feff}{}").unwrap();
+        assert!(read(folder.path()) == Settings::default());
+    }
+
+    #[test]
+    fn sign_ins_never_reach_the_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut account = Account::new(&AccountKey::primary(ProviderId::DeepSeek));
+        for name in ["console", "sessionCookie", "access_token", "api-key"] {
+            account.options.insert(name.into(), json!("private-value"));
+        }
+        account.options.insert("connected".into(), json!(true));
+        let settings = Settings {
+            accounts: vec![account],
+            ..Settings::default()
+        };
+        assert!(save(folder.path(), &settings));
+        let text = std::fs::read_to_string(folder.path().join(FILE)).unwrap();
+        assert!(!text.contains("private-value"));
+        assert_eq!(
+            written(folder.path())["accounts"][0]["options"],
+            json!({"connected": true})
+        );
+    }
+}
