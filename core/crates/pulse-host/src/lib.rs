@@ -1,0 +1,272 @@
+//! Puts the live pieces of `pulse-native` together into the `Env` the core
+//! runs on. Apart from that crate because the providers build SQLite's C code,
+//! which a Mac cannot check for Windows; `pulse-native` alone it can.
+use pulse_model::{AccountKey, ProviderId, ProviderUsage, Unavailability, UsageSource};
+use pulse_native::{
+    http::NativeHttp,
+    paths::NativePaths,
+    processes::NativeProcesses,
+    proxy::{ProxyMode, ProxySettings},
+    secrets::NativeSecrets,
+    settings::{self, Account, Loaded, Settings},
+    storage::NativeStorage,
+    system,
+};
+use pulse_platform::{
+    AccountCredentials, Env, Paths, SecretStore, StoredLogin,
+    replay::offline,
+    system::{SystemClock, SystemFiles},
+};
+use pulse_providers::{FetchContext, Site, registry};
+use std::{path::PathBuf, sync::Arc, time::Duration};
+
+/// As on the Mac: longer than any provider's own limits, so it only ends a
+/// read that is stuck.
+const LONGEST_READ: Duration = Duration::from_secs(155);
+
+/// Where there is no way to seal a value, nothing is held and nothing is kept.
+struct NoSecrets;
+
+impl SecretStore for NoSecrets {
+    fn get(&self, _: &str) -> Option<Vec<u8>> {
+        None
+    }
+    fn set(&self, _: &str, _: Option<Vec<u8>>) {}
+    fn login(&self, _: &AccountKey) -> StoredLogin {
+        StoredLogin::Absent
+    }
+    fn renew(&self, _: &AccountKey, _: AccountCredentials) -> bool {
+        false
+    }
+}
+
+pub struct Host {
+    pub settings: Settings,
+    /// None on a system without a sealer.
+    pub secrets: Option<Arc<NativeSecrets>>,
+    folder: PathBuf,
+    env: Env,
+}
+
+impl Host {
+    pub fn open() -> Option<Self> {
+        let paths = NativePaths::discover()?;
+        let secrets = NativeSecrets::open(paths.pulse_data().to_owned());
+        Some(Self::over(paths, secrets))
+    }
+
+    fn over(paths: NativePaths, secrets: Option<NativeSecrets>) -> Self {
+        let folder = paths.pulse_data().to_owned();
+        let settings = match settings::load(&folder) {
+            Loaded::Read(settings) => *settings,
+            Loaded::Missing => Settings::default(),
+            Loaded::Unreadable => {
+                // The proxy the user chose is unknown, so nothing may go out
+                // directly until the file is put right.
+                let mut settings = Settings::default();
+                settings.proxy.choice.mode = ProxyMode::SystemRequired;
+                settings
+            }
+        };
+        let proxy: ProxySettings = settings.proxy.choice.clone();
+        let secrets = secrets.map(Arc::new);
+
+        let mut env = offline(paths.home().to_owned(), pulse_model::Instant::UNIX_EPOCH);
+        env.app_version = include_str!("../../../../VERSION").trim().into();
+        if let Some((name, version)) = system::version() {
+            env.os_name = name;
+            env.os_version = version;
+        }
+        env.clock = Arc::new(SystemClock);
+        env.files = Arc::new(SystemFiles);
+        env.paths = Arc::new(paths);
+        env.storage = Arc::new(NativeStorage::new(folder.clone()));
+        env.processes = Arc::new(NativeProcesses {
+            binaries: Default::default(),
+            environment: proxy.process_environment(
+                &std::env::vars_os()
+                    .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
+                    .collect(),
+            ),
+            offline: false,
+        });
+        env.http = Arc::new(NativeHttp::new(proxy));
+        env.secrets = match &secrets {
+            Some(secrets) => secrets.clone(),
+            None => Arc::new(NoSecrets),
+        };
+        Self {
+            settings,
+            secrets,
+            folder,
+            env,
+        }
+    }
+
+    pub fn save_settings(&self) -> bool {
+        settings::save(&self.folder, &self.settings)
+    }
+
+    /// The site chosen, else the provider's first. None for one without sites.
+    pub fn site(&self, account: &AccountKey) -> Option<&'static Site> {
+        let sites = registry::lookup(account.provider)?.meta().sites;
+        let chosen = self
+            .settings
+            .account(account)
+            .and_then(|a| a.site.as_deref());
+        sites
+            .iter()
+            .find(|site| Some(site.id) == chosen)
+            .or(sites.first())
+    }
+
+    /// Saves a key, or removes it when it is None or blank.
+    pub fn set_key(&self, account: &AccountKey, key: Option<&str>) -> bool {
+        let slot = key_slot(account, self.site(account));
+        self.secrets
+            .as_ref()
+            .is_some_and(|secrets| secrets.set_key(account.provider, slot, key))
+    }
+
+    /// Reads one account now. `source` overrides the saved choice for this read.
+    pub async fn read(&self, account: AccountKey, source: Option<UsageSource>) -> ProviderUsage {
+        let Some(provider) = registry::lookup(account.provider) else {
+            return ProviderUsage::unavailable(account, Unavailability::NotConnected);
+        };
+        let saved = self
+            .settings
+            .account(&account)
+            .cloned()
+            .unwrap_or_else(|| Account::new(&account));
+        let site = self.site(&account);
+        let context = FetchContext {
+            credential: self
+                .secrets
+                .as_ref()
+                .and_then(|secrets| secrets.key(account.provider, key_slot(&account, site))),
+            server_address: saved.server_address.clone(),
+            site,
+            source: source.unwrap_or_else(|| saved.source()),
+            settings: &saved.options,
+            env: &self.env,
+            account: account.clone(),
+        };
+        let reading = tokio::time::timeout(LONGEST_READ, provider.fetch(context)).await;
+        if account.provider == ProviderId::Codex && account.is_primary() {
+            pulse_providers::codex_account::shutdown(&self.env).await;
+        }
+        reading.unwrap_or_else(|_| ProviderUsage::unavailable(account, Unavailability::Unreachable))
+    }
+}
+
+/// Where an account's key is kept: a provider with several sites keeps one per
+/// site, and an added account has an entry of its own.
+pub fn key_slot<'a>(account: &'a AccountKey, site: Option<&'a Site>) -> Option<&'a str> {
+    if account.is_primary() {
+        site.map(|site| site.id)
+    } else {
+        Some(account.slot.as_str())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pulse_model::State;
+    use pulse_native::secrets::Sealer;
+    use std::{
+        io::{Read, Write},
+        path::Path,
+    };
+
+    /// Not encryption: it only shows that the store is used.
+    struct Flipped;
+    impl Sealer for Flipped {
+        fn seal(&self, plain: &[u8], _: &str) -> Option<Vec<u8>> {
+            Some(plain.iter().map(|byte| !byte).collect())
+        }
+        fn open(&self, sealed: &[u8], purpose: &str) -> Option<Vec<u8>> {
+            self.seal(sealed, purpose)
+        }
+    }
+
+    fn host(folder: &Path, settings: &str) -> Host {
+        std::fs::write(folder.join(settings::FILE), settings).unwrap();
+        Host::over(
+            NativePaths::new(folder.to_owned(), folder.to_owned(), Default::default()),
+            Some(NativeSecrets::with_sealer(
+                folder.to_owned(),
+                Box::new(Flipped),
+            )),
+        )
+    }
+
+    #[test]
+    fn an_unreadable_settings_file_never_leads_to_a_direct_connection() {
+        let folder = tempfile::tempdir().unwrap();
+        let host = host(folder.path(), "{ not json");
+        assert_eq!(host.settings.proxy.choice.mode, ProxyMode::SystemRequired);
+    }
+
+    #[test]
+    fn each_site_and_each_added_account_has_its_own_key() {
+        let folder = tempfile::tempdir().unwrap();
+        let host = host(folder.path(), "{}");
+        let first = AccountKey::primary(ProviderId::Helmcode);
+        let site = host.site(&first);
+        assert!(site.is_some());
+        assert_eq!(key_slot(&first, site), site.map(|site| site.id));
+        let added: AccountKey = "helmcode#work".parse().unwrap();
+        assert_eq!(key_slot(&added, site), Some("work"));
+        let plain = AccountKey::primary(ProviderId::DeepSeek);
+        assert_eq!(key_slot(&plain, host.site(&plain)), None);
+    }
+
+    /// From the settings file and the saved key to a reading, over a socket.
+    #[tokio::test]
+    async fn a_reading_comes_back_from_a_server() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = server.local_addr().unwrap();
+        let served = std::thread::spawn(move || {
+            let (mut stream, _) = server.accept().unwrap();
+            let mut asked = Vec::new();
+            let mut buffer = [0; 1024];
+            while !asked.windows(4).any(|end| end == b"\r\n\r\n") {
+                let n = stream.read(&mut buffer).unwrap();
+                assert!(n > 0);
+                asked.extend_from_slice(&buffer[..n]);
+            }
+            let body = r#"{"providers":{"a":{"quota_groups":{"g":{"remaining_percent":75}}}}}"#;
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            )
+            .unwrap();
+            String::from_utf8(asked).unwrap()
+        });
+        let folder = tempfile::tempdir().unwrap();
+        let host = host(
+            folder.path(),
+            &format!(
+                r#"{{"accounts":[{{"id":"llmProxy","enabled":true,"serverAddress":"http://{address}"}}]}}"#
+            ),
+        );
+        let account = AccountKey::primary(ProviderId::LlmProxy);
+        assert!(host.set_key(&account, Some(" fake-key \n")));
+        let usage = host.read(account, None).await;
+        let asked = served.join().unwrap().to_ascii_lowercase();
+        assert!(asked.contains("authorization: bearer fake-key\r\n"));
+        assert!(matches!(usage.state, State::Live), "{:?}", usage.state);
+        assert_eq!(usage.windows[0].used_fraction, 0.25);
+    }
+
+    #[tokio::test]
+    async fn without_a_key_nothing_is_sent() {
+        let folder = tempfile::tempdir().unwrap();
+        let usage = host(folder.path(), "{}")
+            .read(AccountKey::primary(ProviderId::DeepSeek), None)
+            .await;
+        assert!(matches!(usage.state, State::Unavailable { .. }));
+    }
+}

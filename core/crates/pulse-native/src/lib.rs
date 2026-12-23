@@ -10,9 +10,12 @@ pub mod proxy;
 pub mod secrets;
 pub mod settings;
 pub mod storage;
+pub mod system;
 #[cfg(windows)]
 mod win_job;
 #[cfg(windows)]
 mod win_proxy;
 #[cfg(windows)]
 mod win_seal;
+#[cfg(windows)]
+mod win_version;

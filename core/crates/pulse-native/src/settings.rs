@@ -2,7 +2,10 @@
 //! belong to the secret store.
 use crate::{proxy::ProxySettings, storage};
 use pulse_model::{AccountKey, UsageSource};
-use serde::{Deserialize, Serialize, de::IntoDeserializer};
+use serde::{
+    Deserialize, Deserializer, Serialize,
+    de::{Error as _, IntoDeserializer},
+};
 use serde_json::{Map, Value};
 use std::{io, path::Path};
 
@@ -61,12 +64,27 @@ impl Account {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize)]
 pub struct Proxy {
     #[serde(flatten)]
     pub choice: ProxySettings,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
+}
+
+// By hand: `ProxySettings` reads a whole value at once, so a flattened map
+// beside it would keep the known fields too and write each of them twice.
+impl<'de> Deserialize<'de> for Proxy {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let saved = Value::deserialize(from)?;
+        let choice = ProxySettings::deserialize(&saved).map_err(D::Error::custom)?;
+        let mut unknown = match saved {
+            Value::Object(fields) => fields,
+            _ => Map::new(),
+        };
+        unknown.retain(|name, _| !["mode", "kind", "host", "port"].contains(&name.as_str()));
+        Ok(Self { choice, unknown })
+    }
 }
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -304,5 +322,22 @@ mod tests {
             written(folder.path())["accounts"][0]["options"],
             json!({"connected": true})
         );
+    }
+
+    #[test]
+    fn the_proxy_choice_is_written_once_and_beside_newer_fields() {
+        let folder = tempfile::tempdir().unwrap();
+        let saved =
+            r#"{"proxy":{"mode":"manual","kind":"socks5","host":"h","port":1080,"newer":1}}"#;
+        std::fs::write(folder.path().join(FILE), saved).unwrap();
+        let mut settings = read(folder.path());
+        assert_eq!(settings.proxy.choice.port, Some(1080));
+        settings.proxy.choice.mode = ProxyMode::Direct;
+        assert!(save(folder.path(), &settings));
+        let text = std::fs::read_to_string(folder.path().join(FILE)).unwrap();
+        assert_eq!(text.matches("\"mode\"").count(), 1, "{text}");
+        let again = read(folder.path());
+        assert_eq!(again.proxy.choice, settings.proxy.choice);
+        assert_eq!(again.proxy.unknown.get("newer"), Some(&Value::from(1)));
     }
 }

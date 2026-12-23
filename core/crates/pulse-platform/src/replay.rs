@@ -434,6 +434,7 @@ pub fn offline(home: PathBuf, now: Instant) -> Env {
     Env {
         runtime: Arc::default(),
         trace_id: || "00000000-0000-4000-8000-000000000001".into(),
+        os_name: "macOS",
         os_version: "15.4.1".into(),
         app_version: "0".into(),
         paths: Arc::new(FixedPaths {

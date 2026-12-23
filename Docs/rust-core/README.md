@@ -8,6 +8,8 @@
 | [parity.md](parity.md) | 对拍：怎么证明 Rust 与 Swift 的结果一致 |
 | [integration.md](integration.md) | 本地合并、逐包检查、发现的问题和真机验证范围 |
 | [smoke.md](smoke.md) | 在 Mac 上自行核对 13 个服务商的实时读数 |
+| [windows.md](windows.md) | Windows 版的底层：联网、密钥、文件和命令行工具，以及试读一个服务商的命令 |
+| [windows-paths.md](windows-paths.md) | 各服务商的本机文件在 Windows 上的位置，以及哪些现在还找不到 |
 | [packages.md](packages.md) | 任务分包：每个执行者负责哪些服务商 |
 | [lead-brief.md](lead-brief.md) | 负责人任务书：原样交给带领执行者的模型 |
 | [worker-brief.md](worker-brief.md) | 执行者任务书：原样交给每个执行者 |

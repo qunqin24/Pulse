@@ -20,6 +20,7 @@ pulse-platform = { path = "crates/pulse-platform" }
 pulse-providers = { path = "crates/pulse-providers" }
 pulse-parity = { path = "crates/pulse-parity" }
 pulse-native = { path = "crates/pulse-native" }
+pulse-host = { path = "crates/pulse-host" }
 async-trait = "0.1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync"] }
 url = "2"

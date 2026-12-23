@@ -95,7 +95,7 @@ fn parse_date(text: Option<&str>) -> Option<Instant> {
         .map(|date| date.to_utc())
 }
 
-fn request(key: &str, os_version: &str) -> Request {
+fn request(key: &str, os_name: &str, os_version: &str) -> Request {
     let mut request = profile_http::bearer(ENDPOINT, key);
     request.method = "POST".into();
     request
@@ -106,10 +106,10 @@ fn request(key: &str, os_version: &str) -> Request {
         .insert("x-warp-client-id".into(), "warp-app".into());
     request
         .headers
-        .insert("x-warp-os-category".into(), "macOS".into());
+        .insert("x-warp-os-category".into(), os_name.into());
     request
         .headers
-        .insert("x-warp-os-name".into(), "macOS".into());
+        .insert("x-warp-os-name".into(), os_name.into());
     request
         .headers
         .insert("x-warp-os-version".into(), os_version.into());
@@ -123,8 +123,8 @@ fn request(key: &str, os_version: &str) -> Request {
             "requestContext": {
                 "clientContext": {},
                 "osContext": {
-                    "category": "macOS",
-                    "name": "macOS",
+                    "category": os_name,
+                    "name": os_name,
                     "version": os_version,
                 },
             },
@@ -248,7 +248,7 @@ impl UsageProvider for Warp {
         let result = ctx
             .env
             .http
-            .send(request(key, &ctx.env.os_version))
+            .send(request(key, ctx.env.os_name, &ctx.env.os_version))
             .await
             .and_then(|reply| profile_http::classify(reply, Unavailability::ApiKeyRefused));
         match result {
@@ -357,7 +357,7 @@ mod tests {
     // WarpTests.request
     #[test]
     fn request_shape() {
-        let request = request("wk-key", "26.0.0");
+        let request = request("wk-key", "macOS", "26.0.0");
         assert_eq!(request.method, "POST");
         assert_eq!(request.header("Authorization"), Some("Bearer wk-key"));
         assert_eq!(request.header("User-Agent"), Some("Warp/1.0"));

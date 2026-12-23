@@ -246,6 +246,8 @@ impl RuntimeState {
 pub struct Env {
     pub runtime: Arc<RuntimeState>,
     pub trace_id: fn() -> String,
+    /// As Warp names the system: "macOS" or "Windows".
+    pub os_name: &'static str,
     pub os_version: String,
     pub app_version: String,
     pub http: Arc<dyn Http>,

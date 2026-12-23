@@ -16,15 +16,18 @@ workspace = true
 pulse-engine.workspace = true
 pulse-platform.workspace = true
 pulse-parity.workspace = true
+pulse-host.workspace = true
+pulse-model.workspace = true
+pulse-native.workspace = true
+rpassword = "7"
 serde.workspace = true
 serde_json.workspace = true
 plist = { version = "1.7", default-features = false }
-tokio.workspace = true
+tokio = { workspace = true, features = ["signal"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 async-trait.workspace = true
 base64.workspace = true
-pulse-model.workspace = true
 pulse-providers.workspace = true
 tokio = { workspace = true, features = ["time", "signal"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSObjCRuntime"] }
