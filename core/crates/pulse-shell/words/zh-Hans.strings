@@ -30,3 +30,5 @@
 "Show rings at the edge of the screen" = "在屏幕边缘显示圆环";
 "Show this PC's usage on the card" = "在卡片中显示本机用量";
 "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "读取各工具在本机保存的记录，并联网查询公开价格。金额为估算。";
+"Version" = "版本";
+"Pulse couldn't open its settings window. Install Pulse again." = "Pulse 无法打开设置窗口。请重新安装 Pulse。";

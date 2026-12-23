@@ -30,3 +30,5 @@
 "Show rings at the edge of the screen" = "Показывать кольца у края экрана";
 "Show this PC's usage on the card" = "Показывать использование на этом ПК в карточке";
 "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "Читает записи, которые инструменты хранят на этом ПК, и запрашивает публичные цены. Суммы — оценка.";
+"Version" = "Версия";
+"Pulse couldn't open its settings window. Install Pulse again." = "Не удалось открыть окно настроек. Переустановите Pulse.";

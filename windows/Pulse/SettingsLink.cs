@@ -1,0 +1,133 @@
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using System.Text;
+using System.Threading;
+using System.Threading.Channels;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+
+namespace Pulse;
+
+/// <summary>
+/// The settings window is a program of its own (windows/PulseSettings), started when it is wanted: WinUI 3
+/// takes memory that Pulse should not hold all day. Only this user's programs can open the pipe
+/// between them, and its name is new each time.
+/// </summary>
+internal sealed class SettingsLink
+{
+    private readonly Core core;
+    private readonly Dispatcher dispatcher;
+    private readonly Action failed;
+    private byte[]? latest;
+    private Process? process;
+    private Channel<byte[]>? outgoing;
+
+    /// <param name="failed">The window could not be started.</param>
+    public SettingsLink(Core core, Dispatcher dispatcher, Action failed)
+    {
+        this.core = core;
+        this.dispatcher = dispatcher;
+        this.failed = failed;
+    }
+
+    public void Tell(byte[] picture)
+    {
+        latest = picture;
+        outgoing?.Writer.TryWrite(picture);
+    }
+
+    public void Open()
+    {
+        if (process is { } running)
+        {
+            Native.LetForward(running.Id);
+            outgoing?.Writer.TryWrite(Encoding.UTF8.GetBytes(Lines.Front));
+            return;
+        }
+        Start(null, null);
+    }
+
+    /// <summary>Saves pictures of the settings pages, for checking the design.</summary>
+    public void Shoot(string folder, Action ended) => Start(folder, ended);
+
+    private void Start(string? shots, Action? ended)
+    {
+        var name = "Pulse.Settings." + Guid.NewGuid().ToString("N");
+        var pipe = new NamedPipeServerStream(
+            name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Settings", "PulseSettings.exe"))
+        {
+            UseShellExecute = false,
+        };
+        start.ArgumentList.Add("--pipe");
+        start.ArgumentList.Add(name);
+        if (shots is not null)
+        {
+            start.ArgumentList.Add("--shots");
+            start.ArgumentList.Add(shots);
+        }
+        Process? started = null;
+        try
+        {
+            started = Process.Start(start);
+        }
+        catch (Win32Exception)
+        {
+            // Said below.
+        }
+        if (started is null)
+        {
+            pipe.Dispose();
+            failed();
+            ended?.Invoke();
+            return;
+        }
+        Native.LetForward(started.Id);
+        process = started;
+        outgoing = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
+        if (latest is not null)
+        {
+            outgoing.Writer.TryWrite(latest);
+        }
+        _ = Serve(pipe, outgoing, started, ended);
+    }
+
+    /// <summary>Begun on the window's thread, and comes back to it after each wait.</summary>
+    private async Task Serve(NamedPipeServerStream pipe, Channel<byte[]> channel, Process started, Action? ended)
+    {
+        var joined = false;
+        var exit = started.WaitForExitAsync();
+        using (var over = new CancellationTokenSource())
+        {
+            try
+            {
+                var join = pipe.WaitForConnectionAsync(over.Token);
+                if (await Task.WhenAny(join, exit) == join)
+                {
+                    await join;
+                    joined = true;
+                    await Lines.Carry(pipe, channel.Reader, line => dispatcher.BeginInvoke(new Action(() => core.Send(line))));
+                }
+            }
+            catch (IOException)
+            {
+                // It was closed in the middle of a line.
+            }
+            over.Cancel();
+        }
+        channel.Writer.TryComplete();
+        pipe.Dispose();
+        await exit;
+        process = null;
+        outgoing = null;
+        started.Dispose();
+        if (!joined)
+        {
+            failed();
+        }
+        ended?.Invoke();
+    }
+}

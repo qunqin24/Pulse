@@ -18,16 +18,18 @@ const CAUTION: f64 = 0.5;
 const WARNING: f64 = 0.75;
 
 /// The fixed texts the window itself needs, by their English form.
-pub const LABELS: [&str; 21] = [
+pub const LABELS: [&str; 26] = [
     "API key",
-    "Back",
+    "About",
     "Choose providers",
     "Cookie",
+    "General",
     "No matches",
     "Open Pulse",
     "Overview",
     "Paste a new one to replace what is saved.",
     "Providers",
+    "Pulse couldn't open its settings window. Install Pulse again.",
     "Quit Pulse",
     "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
     "Refresh",
@@ -39,7 +41,10 @@ pub const LABELS: [&str; 21] = [
     "Settings",
     "Show rings at the edge of the screen",
     "Show this PC's usage on the card",
+    "Site",
+    "Source code",
     "Switch on a provider to see its usage here.",
+    "Version",
 ];
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -796,6 +801,8 @@ mod tests {
     const SHELL: &str = include_str!("../../../../windows/Pulse/Shell.cs");
     const CARD: &str = include_str!("../../../../windows/Pulse/Card.cs");
     const RAIL: &str = include_str!("../../../../windows/Pulse/Rail.cs");
+    const SETTINGS: &str = include_str!("../../../../windows/PulseSettings/SettingsWindow.cs");
+    const SERVICE: &str = include_str!("../../../../windows/PulseSettings/ServiceRow.cs");
     const RECORDS: &str = include_str!("../../../../windows/Pulse/Picture.cs");
 
     /// The window asks for its fixed texts by name, and a name this side does
@@ -803,7 +810,7 @@ mod tests {
     #[test]
     fn the_window_asks_only_for_texts_it_is_sent() {
         let mut asked = std::collections::BTreeSet::new();
-        for call in [PANEL, SHELL, CARD, RAIL]
+        for call in [PANEL, SHELL, CARD, RAIL, SETTINGS, SERVICE]
             .iter()
             .flat_map(|s| s.split(".Label(").skip(1))
         {
@@ -902,9 +909,10 @@ mod tests {
             assert_eq!(read.iter().collect::<Vec<_>>(), sent, "{record}");
         }
         // The tones and needs are compared as text there.
-        for name in ["login", "cookie", "keyAndAddress", "spent"] {
-            assert!(PANEL.contains(&format!("\"{name}\"")), "{name}");
+        for name in ["login", "cookie", "keyAndAddress"] {
+            assert!(SERVICE.contains(&format!("\"{name}\"")), "{name}");
         }
+        assert!(PANEL.contains("\"spent\"") && CARD.contains("\"spent\""));
     }
 
     #[test]

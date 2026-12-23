@@ -56,6 +56,7 @@ internal sealed class Rail : Window
     private Native.Point pressedAt;
     private int grip;
     private long outsideSince;
+    private IntPtr focused;
 
     /// <param name="menu">The tray icon's menu.</param>
     public Rail(Core core, Func<Forms.ContextMenuStrip?> menu)
@@ -402,8 +403,15 @@ internal sealed class Rail : Window
         base.OnMouseRightButtonUp(release);
         CloseCard();
         // A menu closes on a click elsewhere only when its program is in front.
-        Native.BringForward(this);
+        focused = Native.BringForward(this);
         menu()?.Show(Forms.Cursor.Position);
+    }
+
+    /// <summary>The menu took the focus from the user's work. Not for a command that opens a window.</summary>
+    public void GiveBackFocus()
+    {
+        Native.GiveBack(this, focused);
+        focused = IntPtr.Zero;
     }
 
     /// <summary>It stays on an edge: the nearer one, of whichever screen the pointer is on.</summary>

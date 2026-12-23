@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 
 namespace Pulse;
@@ -29,11 +30,11 @@ internal sealed class Core : IDisposable
 
     // The core keeps calling this, so it must not be collected.
     private readonly Tell tell;
-    private readonly Action<Picture> show;
+    private readonly Action<Picture, byte[]> show;
     private bool open;
 
-    /// <param name="show">Called on the core's thread. It must not wait for the window.</param>
-    public Core(Action<Picture> show)
+    /// <param name="show">Given the picture, and the JSON it came as. Called on the core's thread. It must not wait for the window.</param>
+    public Core(Action<Picture, byte[]> show)
     {
         this.show = show;
         tell = Told;
@@ -50,26 +51,19 @@ internal sealed class Core : IDisposable
 
     public void Refresh() => Send(new { @do = "refresh" });
 
-    public void Enable(string id, bool on) => Send(new { @do = "enable", id, on });
-
-    public void SetKey(string id, string value) => Send(new { @do = "key", id, value });
-
-    public void SetAddress(string id, string value) => Send(new { @do = "address", id, value });
-
-    public void SetSite(string id, string value) => Send(new { @do = "site", id, value });
-
     /// <summary>An account's card has been opened, so what this computer recorded is wanted.</summary>
     public void Card(string id) => Send(new { @do = "card", id });
 
     public void MoveRail(bool left, double along, string? screen) => Send(new { @do = "rail", left, along, screen });
 
-    public void ShowRail(bool on) => Send(new { @do = "showRail", on });
+    /// <summary>A command from the settings window, passed on as it is.</summary>
+    public void Send(string command) => Send(Encoding.UTF8.GetBytes(command));
 
-    public void SetLocalUsage(bool on) => Send(new { @do = "localUsage", on });
+    private static void Send(object command) =>
+        Send(JsonSerializer.SerializeToUtf8Bytes(command, command.GetType()));
 
-    private static void Send(object command)
+    private static void Send(byte[] text)
     {
-        var text = JsonSerializer.SerializeToUtf8Bytes(command, command.GetType());
         pulse_send(text, (nuint)text.Length);
         Array.Clear(text);
     }
@@ -84,7 +78,7 @@ internal sealed class Core : IDisposable
             var picture = JsonSerializer.Deserialize<Picture>(bytes, Json);
             if (picture is not null)
             {
-                show(picture);
+                show(picture, bytes);
             }
         }
         catch (Exception problem)

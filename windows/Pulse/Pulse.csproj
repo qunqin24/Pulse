@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- No packages: everything here comes with the .NET SDK on Windows. -->
+  <!-- No packages: everything here comes with the .NET SDK on Windows. The settings window has one. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -16,6 +16,7 @@
     <!-- WPF and Windows Forms share many type names, so every file says which it means. -->
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Pulse.ico</ApplicationIcon>
     <StartupObject>Pulse.Program</StartupObject>
     <!-- The manifest sets the DPI mode, since WPF draws the window. -->
     <NoWarn>$(NoWarn);WFO0003;WFAC010</NoWarn>
@@ -30,6 +31,14 @@
 
   <Target Name="BuildCore" BeforeTargets="BeforeBuild">
     <Exec Command="cargo build --release --locked -p pulse-shell --target-dir target" WorkingDirectory="$(CoreFolder)" />
+  </Target>
+
+  <!-- In a folder of its own: WinUI 3 brings many files, and the two programs do not share any. -->
+  <Target Name="BuildSettings" AfterTargets="Build">
+    <PropertyGroup>
+      <SettingsFolder>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)', 'Settings'))</SettingsFolder>
+    </PropertyGroup>
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\PulseSettings\PulseSettings.csproj&quot; -c $(Configuration) -p:Platform=x64 -o &quot;$(SettingsFolder)&quot; --nologo" />
   </Target>
 
 </Project>

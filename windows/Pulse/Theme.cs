@@ -15,7 +15,6 @@ internal sealed class Theme
     public Brush Secondary { get; }
     public Brush Track { get; }
     public Brush Hover { get; }
-    public Brush Field { get; }
     public Brush Accent { get; }
     public Brush OnAccent { get; }
     public Brush Alert { get; }
@@ -30,7 +29,6 @@ internal sealed class Theme
             Surface = SystemColors.WindowBrush;
             Primary = Secondary = Edge = SystemColors.WindowTextBrush;
             Track = Hover = SystemColors.ControlBrush;
-            Field = SystemColors.WindowBrush;
             Accent = SystemColors.HighlightBrush;
             OnAccent = SystemColors.HighlightTextBrush;
             Alert = Past = SystemColors.WindowTextBrush;
@@ -44,7 +42,6 @@ internal sealed class Theme
         Track = Solid(Faded(ink, 0.12));
         Hover = Solid(Faded(ink, 0.07));
         Past = Solid(Faded(ink, 0.36));
-        Field = Solid(dark ? Color.FromRgb(0x1F, 0x1F, 0x1F) : Colors.White);
         var accent = SystemParameters.WindowGlassColor;
         accent.A = 255;
         Accent = Solid(accent);

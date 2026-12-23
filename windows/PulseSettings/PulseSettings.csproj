@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The settings window. windows/Pulse builds it into its own Settings folder and starts it. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <UseWinUI>true</UseWinUI>
+    <!-- No MSIX package, and nothing for the user to install first. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Without it `dotnet build` cannot make the resource file that WinUI needs. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <RootNamespace>Pulse.Settings</RootNamespace>
+    <AssemblyName>PulseSettings</AssemblyName>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\VERSION').Trim())</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Pulse\Pulse.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the window parts of the Windows App SDK. The whole of it adds the AI libraries. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Pulse\Picture.cs" Link="Picture.cs" />
+    <Compile Include="..\Pulse\Lines.cs" Link="Lines.cs" />
+    <EmbeddedResource Include="..\Pulse\icons.txt" LogicalName="icons.txt" />
+    <Content Include="..\Pulse\Pulse.ico" Link="Pulse.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

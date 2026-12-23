@@ -30,3 +30,5 @@
 "Show rings at the edge of the screen" = "画面の端にリングを表示";
 "Show this PC's usage on the card" = "この PC での利用をカードに表示";
 "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "各ツールがこの PC に保存した記録を読み取り、公開価格を取得します。金額は推定です。";
+"Version" = "バージョン";
+"Pulse couldn't open its settings window. Install Pulse again." = "設定ウインドウを開けませんでした。Pulse をインストールし直してください。";

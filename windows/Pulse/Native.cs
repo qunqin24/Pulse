@@ -71,6 +71,10 @@ internal static class Native
     private static extern bool SetForegroundWindow(IntPtr window);
 
     [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(int program);
+
+    [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromPoint(Point point, uint otherwise);
 
     [DllImport("shcore.dll")]
@@ -143,7 +147,25 @@ internal static class Native
         SetWindowPos(handle, First, 0, 0, 0, 0, KeepSize | KeepPlace | DoNotActivate);
     }
 
-    public static void BringForward(Window window) => SetForegroundWindow(new WindowInteropHelper(window).Handle);
+    /// <summary>Takes the focus, and says which window had it.</summary>
+    public static IntPtr BringForward(Window window)
+    {
+        var before = GetForegroundWindow();
+        SetForegroundWindow(new WindowInteropHelper(window).Handle);
+        return before;
+    }
+
+    /// <summary>Gives the focus back, unless the user has gone somewhere else since.</summary>
+    public static void GiveBack(Window window, IntPtr before)
+    {
+        if (before != IntPtr.Zero && GetForegroundWindow() == new WindowInteropHelper(window).Handle)
+        {
+            SetForegroundWindow(before);
+        }
+    }
+
+    /// <summary>Windows lets a program come to the front only when the one in front agrees.</summary>
+    public static void LetForward(int program) => AllowSetForegroundWindow(program);
 
     public static Point Cursor() => GetCursorPos(out var point) ? point : default;
 

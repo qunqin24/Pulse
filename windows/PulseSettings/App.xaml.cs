@@ -1,0 +1,86 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using System.Text.Json;
+using System.Threading.Channels;
+using System.Threading.Tasks;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+
+namespace Pulse.Settings;
+
+/// <summary>
+/// The settings window, a program that Pulse starts (windows/Pulse/SettingsLink.cs). It keeps nothing: it
+/// draws the picture Pulse sends, sends commands back, and ends when Pulse does.
+/// </summary>
+public partial class App : Application
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private readonly Channel<byte[]> outgoing = Channel.CreateUnbounded<byte[]>();
+    private SettingsWindow? window;
+
+    public App()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs launch)
+    {
+        if (After("--pipe") is not { } name)
+        {
+            // Opened by hand. Pulse is one folder up, and shows itself when it is already running.
+            StartPulse();
+            Exit();
+            return;
+        }
+        window = new SettingsWindow(
+            command => outgoing.Writer.TryWrite(JsonSerializer.SerializeToUtf8Bytes(command, command.GetType())),
+            After("--shots"));
+        var queue = DispatcherQueue.GetForCurrentThread();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var pipe = new NamedPipeClientStream(
+                    ".", name, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await pipe.ConnectAsync(5000);
+                await Lines.Carry(pipe, outgoing.Reader, line => Hear(queue, line));
+            }
+            catch (Exception problem) when (problem is IOException or TimeoutException or UnauthorizedAccessException)
+            {
+                // Pulse is gone.
+            }
+            queue.TryEnqueue(() => Exit());
+        });
+    }
+
+    private void Hear(DispatcherQueue queue, string line)
+    {
+        if (line == Lines.Front)
+        {
+            queue.TryEnqueue(() => window?.ComeForward());
+        }
+        else if (JsonSerializer.Deserialize<Picture>(line, Json) is { } told)
+        {
+            queue.TryEnqueue(() => window?.Tell(told));
+        }
+    }
+
+    private static void StartPulse()
+    {
+        var pulse = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Pulse.exe"));
+        if (File.Exists(pulse))
+        {
+            Process.Start(new ProcessStartInfo(pulse) { UseShellExecute = false })?.Dispose();
+        }
+    }
+
+    private static string? After(string name)
+    {
+        var arguments = Environment.GetCommandLineArgs();
+        var at = Array.IndexOf(arguments, name);
+        return at >= 0 && at + 1 < arguments.Length ? arguments[at + 1] : null;
+    }
+}

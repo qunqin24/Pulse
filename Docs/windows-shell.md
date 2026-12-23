@@ -1,6 +1,6 @@
 # Windows 外壳：原型、待办与待决定的问题
 
-状态：**托盘和面板已在 Windows 上编译运行；侧边圆环、悬停卡片和本机用量刚写成，尚未在 Windows 上编译**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
+状态：**托盘、面板、侧边圆环和悬停卡片已在 Windows 上编译运行；WinUI 3 设置窗口刚写成，尚未在 Windows 上编译**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
 
 读取用量的部分（85 个服务商的读取、刷新、缓存、账本、提醒）由两个平台共用的 Rust 核心负责，见 [rust-core/README.md](rust-core/README.md)。本文只记录 Rust 核心之外、只属于 Windows 的工作，供以后规划 Windows 外壳时使用。外壳的正式规划要等原型验证之后再写。
 
@@ -14,17 +14,25 @@
 
 ## 原型
 
-`windows/Pulse` 是 C# 程序，`core/crates/pulse-shell` 是它调用的 Rust 库。
+`windows/Pulse` 是 C# 主程序，`core/crates/pulse-shell` 是它调用的 Rust 库，`windows/PulseSettings` 是设置窗口。
 
 **分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、打开了某个账号的卡片、刷新、开关服务商、保存 key、服务器地址、站点、圆环的位置和开关）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close` 三个函数，手写绑定即可，没有使用绑定生成工具。
 
-**绘制用 WPF，与上文已定的 Composition、Direct2D 和 WinUI 3 不同。** 原因是 WPF 随 .NET SDK 安装，不需要任何 NuGet 包，代码量也小得多，适合先确认布局和操作。正式版是否改用已定的方案，等原型在 Windows 上运行之后再决定。
+**面板、圆环和卡片用 WPF 绘制，与上文已定的 Composition 和 Direct2D 不同；设置窗口按已定的方案使用 WinUI 3。** 原因是 WPF 随 .NET SDK 安装，不需要任何 NuGet 包，代码量也小得多，适合先确认布局和操作。正式版是否改用已定的方案，等原型在 Windows 上运行之后再决定。
 
-**已有的功能。** 托盘图标显示最满的一项限额；左键点击弹出面板，右键打开菜单；面板有概览、单个账号和选择服务商三种页面，布局参照 Mac 的菜单栏面板；浅色、深色和高对比度跟随系统设置。
+**已有的功能。** 托盘图标显示最满的一项限额；左键点击弹出面板，右键打开菜单；面板有概览和单个账号两种页面，布局参照 Mac 的菜单栏面板；浅色、深色和高对比度跟随系统设置。
+
+**设置窗口。** `windows/PulseSettings` 是单独的 WinUI 3 程序（`PulseSettings.exe`），样式参照 Windows 11 的系统设置，分为服务商、通用和关于三页；Windows 10 没有 Mica，使用纯色背景。
+
+- 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
+- 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
+- 使用的 NuGet 包只有 `Microsoft.WindowsAppSDK.WinUI`，不引用完整的 `Microsoft.WindowsAppSDK`，因为后者还包含 AI 组件。运行库随程序一起发布，用户不需要另外安装。
+- 编译 `windows/Pulse` 时会一并编译，放在输出目录的 `Settings` 文件夹里。`dotnet publish` 还不会带上它，制作安装包时再处理。
 
 **侧边圆环和卡片。** 用户 2026-12-23 决定首版就要有。圆环贴在屏幕左侧或右侧（`Rail.cs`），指针停留约 0.1 秒后在旁边弹出卡片（`Card.cs`）；尺寸和样式参照 Mac。圆环可以上下拖动、拖到另一侧或另一块屏幕，位置由核心保存；点击圆环刷新，右键打开托盘菜单；设置里可以关闭。实现时要遵守这几条：
 
-- 圆环和卡片是两个独立的窗口，打开卡片不改变圆环窗口。两个窗口都不获取焦点，也不出现在 Alt+Tab 里。
+- 圆环和卡片是两个独立的窗口，打开卡片不改变圆环窗口。两个窗口都不获取焦点（右键菜单除外），也不出现在 Alt+Tab 里。
+- 右键菜单必须先取得焦点，否则点击别处时不会关闭；菜单关闭后要把焦点还给原来的窗口。
 - 位置一律按物理像素计算，因为各屏幕的缩放比例可能不同。Windows 不一定通知缩放变化（[dotnet/wpf#10422](https://github.com/dotnet/wpf/issues/10422)），所以每秒核对一次。
 - 打开卡片靠鼠标事件，关闭靠读取指针位置，不依赖「鼠标离开」事件；圆环与卡片之间的空隙也算在内。
 - 圆环所在的屏幕有全屏程序时隐藏。只看那一块屏幕，自动隐藏任务栏时的最大化窗口不算全屏。
@@ -33,9 +41,9 @@
 
 **文字。** 直接使用 Mac 的 `Localizable.strings`；只有 Windows 上说法不同的句子写在 `pulse-shell/words/`，六种语言必须齐全，由测试检查。
 
-**图标。** `windows/Pulse/icons.txt` 由 `Scripts/windows-icons.py` 从 `Sources/Pulse/Resources` 的 SVG 生成。增改图标后重新运行该脚本；加 `--check` 只检查是否最新。
+**图标。** `Pulse.ico` 由 Mac 的 App 图标转换而来。`windows/Pulse/icons.txt` 由 `Scripts/windows-icons.py` 从 `Sources/Pulse/Resources` 的 SVG 生成。增改图标后重新运行该脚本；加 `--check` 只检查是否最新。
 
-在 Windows 上编译和运行（需要 .NET 10 SDK 和 Rust）：
+在 Windows 上编译和运行（需要 .NET 10 SDK 和 Rust；首次编译会从 NuGet 下载 WinUI 3）：
 
 ```powershell
 dotnet build windows\Pulse -c Release
@@ -43,7 +51,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo
 windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 ```
 
-`--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
+`--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
 **尚未包含。** 通知、开机启动、语言选择、刷新间隔、代理设置、账号改名与排序、额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
@@ -72,7 +80,7 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 
 ## 待决定的问题
 
-1. **正式版用什么绘制？** 继续使用 WPF，还是改用 Composition 与 Direct2D 加 WinUI 3，等原型运行之后决定。
+1. **正式版用什么绘制面板？** 继续使用 WPF，还是改用 Composition 与 Direct2D，等原型运行之后决定。设置窗口已定为 WinUI 3。
 2. **首版先做哪些服务商？** 建议先做 A 类里用户最多的若干个，加上 Codex 和 Claude Code（它们在 Windows 上的凭据都是文件，改动可能不大）。需要给出名单，或者从 issue 里统计。
 3. **通过什么渠道发布？** GitHub Releases 上的安装包和便携版是最低要求；winget、Scoop、Microsoft Store 各有额外的审核或打包工作。签名证书是否付费，也取决于这里。
 4. **如何对待已有的社区工作？** issue #98 评论里有一个 Go 移植和准备提交的 PR：是邀请它们改为基于 Rust 核心，还是保持各自独立。

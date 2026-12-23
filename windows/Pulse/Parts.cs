@@ -114,41 +114,12 @@ internal sealed class Bar : FrameworkElement
     }
 }
 
-/// <summary>An on/off switch.</summary>
-internal sealed class Switch : ToggleButton
-{
-    private readonly Theme theme;
-
-    public Switch(Theme theme, bool on)
-    {
-        this.theme = theme;
-        Template = null;
-        Width = 36;
-        Height = 20;
-        IsChecked = on;
-        Cursor = Cursors.Hand;
-        Checked += (_, _) => InvalidateVisual();
-        Unchecked += (_, _) => InvalidateVisual();
-    }
-
-    protected override void OnRender(DrawingContext drawing)
-    {
-        var on = IsChecked == true;
-        var pen = on ? null : new Pen(theme.Secondary, 1);
-        drawing.DrawRoundedRectangle(on ? theme.Accent : Brushes.Transparent, pen, new Rect(0.5, 0.5, 35, 19), 9.5, 9.5);
-        drawing.DrawEllipse(on ? theme.OnAccent : theme.Secondary, null, new Point(on ? 26 : 10, 10), 6, 6);
-    }
-}
-
-/// <summary>The fonts, and the standard controls in plainer shapes.</summary>
+/// <summary>The fonts, a thin scroll bar, and pictures of a window.</summary>
 internal static class Parts
 {
     private const string Names =
         "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" "
         + "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
-
-    public static readonly ControlTemplate RoundedTextBox = Field("TextBox");
-    public static readonly ControlTemplate RoundedPasswordBox = Field("PasswordBox");
 
     private static readonly ControlTemplate ScrollBarShape = (ControlTemplate)XamlReader.Parse($$$"""
         <ControlTemplate TargetType="ScrollBar" {{{Names}}}>
@@ -173,16 +144,6 @@ internal static class Parts
               </Track.Thumb>
             </Track>
           </Grid>
-        </ControlTemplate>
-        """);
-
-    private static ControlTemplate Field(string control) => (ControlTemplate)XamlReader.Parse($$"""
-        <ControlTemplate TargetType="{{control}}" {{Names}}>
-          <Border CornerRadius="4" Background="{TemplateBinding Background}"
-                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
-                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
-          </Border>
         </ControlTemplate>
         """);
 

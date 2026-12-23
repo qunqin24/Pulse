@@ -30,3 +30,5 @@
 "Show rings at the edge of the screen" = "在螢幕邊緣顯示圓環";
 "Show this PC's usage on the card" = "在卡片中顯示本機用量";
 "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "讀取各工具在本機儲存的記錄，並連線查詢公開價格。金額為估算。";
+"Version" = "版本";
+"Pulse couldn't open its settings window. Install Pulse again." = "Pulse 無法開啟設定視窗。請重新安裝 Pulse。";

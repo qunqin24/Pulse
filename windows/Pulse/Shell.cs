@@ -17,6 +17,7 @@ internal sealed class Shell : IDisposable
     private readonly Core core;
     private readonly Panel panel;
     private readonly Rail rail;
+    private readonly SettingsLink settings;
     private readonly Forms.NotifyIcon tray;
     private readonly string? shots;
     private Picture? picture;
@@ -28,8 +29,13 @@ internal sealed class Shell : IDisposable
     {
         this.app = app;
         this.shots = shots;
-        core = new Core(told => app.Dispatcher.BeginInvoke(new Action(() => Show(told))));
-        panel = new Panel(core) { StaysOpen = shots is not null };
+        core = new Core((told, text) => app.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            settings?.Tell(text);
+            Show(told);
+        })));
+        settings = new SettingsLink(core, app.Dispatcher, SettingsFailed);
+        panel = new Panel(core, settings.Open) { StaysOpen = shots is not null };
         tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(null) };
         tray.MouseClick += (_, click) =>
         {
@@ -101,13 +107,32 @@ internal sealed class Shell : IDisposable
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add(told.Label("Open Pulse"), null, (_, _) => panel.Open());
-        menu.Items.Add(told.Label("Refresh"), null, (_, _) => core.Refresh());
-        menu.Items.Add(told.Label("Settings"), null, (_, _) => panel.OpenSettings());
+        menu.Items.Add(told.Label("Refresh"), null, (_, _) =>
+        {
+            core.Refresh();
+            rail.GiveBackFocus();
+        });
+        menu.Items.Add(told.Label("Settings"), null, (_, _) => settings.Open());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(told.Label("Quit Pulse"), null, (_, _) => app.Shutdown());
+        menu.Closed += (_, closed) =>
+        {
+            if (closed.CloseReason != Forms.ToolStripDropDownCloseReason.ItemClicked)
+            {
+                rail.GiveBackFocus();
+            }
+        };
         var old = tray.ContextMenuStrip;
         tray.ContextMenuStrip = menu;
         old?.Dispose();
+    }
+
+    private void SettingsFailed()
+    {
+        if (picture is { } told)
+        {
+            MessageBox.Show(told.Label("Pulse couldn't open its settings window. Install Pulse again."), "Pulse");
+        }
     }
 
     private void PreferenceChanged(object sender, UserPreferenceChangedEventArgs change) =>
@@ -194,8 +219,6 @@ internal sealed class Shell : IDisposable
                 panel.Pose(told, account.Id, dark);
                 Parts.Save(panel, Path.Combine(folder, $"account-{account.Id.Replace('#', '-')}-{suffix}.png"));
             }
-            panel.Pose(told, Panel.SettingsPage, dark);
-            Parts.Save(panel, Path.Combine(folder, $"settings-{suffix}.png"));
             panel.Pose(told with { Accounts = new(), Tray = null }, "", dark);
             Parts.Save(panel, Path.Combine(folder, $"empty-{suffix}.png"));
         }
@@ -213,7 +236,7 @@ internal sealed class Shell : IDisposable
             using var bitmap = icon.ToBitmap();
             bitmap.Save(Path.Combine(folder, $"tray-{percent}.png"));
         }
-        app.Shutdown();
+        settings.Shoot(folder, app.Shutdown);
     }
 
     public void Dispose()

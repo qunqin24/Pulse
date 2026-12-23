@@ -30,3 +30,5 @@
 "Show rings at the edge of the screen" = "Show rings at the edge of the screen";
 "Show this PC's usage on the card" = "Show this PC's usage on the card";
 "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.";
+"Version" = "Version";
+"Pulse couldn't open its settings window. Install Pulse again." = "Pulse couldn't open its settings window. Install Pulse again.";
