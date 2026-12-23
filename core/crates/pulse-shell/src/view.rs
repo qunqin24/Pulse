@@ -1,6 +1,7 @@
 //! One picture of everything the window shows, already in the user's language.
 use crate::{
     history::{History, HistoryView},
+    options::{OptionView, PageView},
     words::Words,
 };
 use chrono::{Datelike, Timelike};
@@ -8,30 +9,51 @@ use chrono_tz::Tz;
 use pulse_engine::usage_report::{BalanceFormatting, balance_text, format_reported};
 use pulse_model::{
     Estimate, Expiry, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UnitBalance,
-    UsageWindow,
+    UsageWindow, WindowClockDirection,
 };
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-/// As on the Mac until the settings window offers a choice.
 const CAUTION: f64 = 0.5;
-const WARNING: f64 = 0.75;
+
+/// What the user chose about the figures and the rings.
+#[derive(Clone, Copy)]
+pub struct Choices {
+    /// Counts down rather than up.
+    pub remaining: bool,
+    /// Where a ring turns red, 0 to 1.
+    pub warning: f64,
+    pub second_ring: bool,
+    /// The arc for the time until the reset, when it is shown.
+    pub clock: Option<WindowClockDirection>,
+}
+
+#[cfg(test)]
+impl Choices {
+    pub const USUAL: Self = Self {
+        remaining: false,
+        warning: 0.75,
+        second_ring: false,
+        clock: None,
+    };
+}
 
 /// The fixed texts the window itself needs, by their English form.
-pub const LABELS: [&str; 26] = [
+pub const LABELS: [&str; 23] = [
+    "API and pay-as-you-go",
     "API key",
-    "About",
+    "Application",
     "Choose providers",
+    "Connection",
     "Cookie",
-    "General",
+    "Enabled",
     "No matches",
     "Open Pulse",
     "Overview",
+    "Panel",
     "Paste a new one to replace what is saved.",
-    "Providers",
     "Pulse couldn't open its settings window. Install Pulse again.",
     "Quit Pulse",
-    "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
     "Refresh",
     "Refreshing…",
     "Remove",
@@ -39,12 +61,8 @@ pub const LABELS: [&str; 26] = [
     "Search",
     "Server address",
     "Settings",
-    "Show rings at the edge of the screen",
-    "Show this PC's usage on the card",
-    "Site",
-    "Source code",
+    "Subscriptions",
     "Switch on a provider to see its usage here.",
-    "Version",
 ];
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -87,6 +105,22 @@ pub struct RailView {
     /// How far down the screen its middle is, 0 to 1.
     pub along: f64,
     pub screen: Option<String>,
+    /// How much larger than usual it is, and how far apart the rings are.
+    pub size: f64,
+    pub spacing: f64,
+    pub round: bool,
+    pub light: bool,
+    /// Something goes round a ring while it is refreshed.
+    pub moves: bool,
+    pub segmented: bool,
+    pub figures: bool,
+    pub label_above: bool,
+    /// Room is kept for the arc outside each ring.
+    pub clock: bool,
+    pub hides_in_full_screen: bool,
+    pub hides_from_capture: bool,
+    pub collapses: bool,
+    pub follows_pointer: bool,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -116,6 +150,10 @@ pub struct AccountView {
     /// "Codex usage", over the card.
     pub title: String,
     pub ring: Option<Ring>,
+    /// The next-fullest limit, inside the ring.
+    pub second: Option<Ring>,
+    /// How far through its time the ring's limit is, or how much is left.
+    pub clock: Option<f64>,
     /// This account alone is being read, because its ring was clicked.
     pub refreshing: bool,
     /// None where this computer keeps no records, or they are switched off.
@@ -128,13 +166,6 @@ pub struct Tray {
     pub account: String,
     pub percent: u8,
     pub tone: Tone,
-}
-
-#[derive(Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SiteView {
-    pub id: &'static str,
-    pub name: &'static str,
 }
 
 /// What a provider needs from the user.
@@ -154,16 +185,16 @@ pub struct ServiceView {
     pub name: String,
     pub icon: &'static str,
     pub enabled: bool,
-    /// "Detected on this PC", when it was.
-    pub detected: Option<String>,
+    /// Paid by use rather than by subscription.
+    pub api: bool,
+    /// Its settings, above the connection.
+    pub rows: Vec<OptionView>,
     pub needs: Needs,
     /// What to enter, or whose login is used.
     pub note: String,
     /// "API key saved", when one is.
     pub saved: Option<String>,
     pub address: String,
-    pub site: Option<&'static str>,
-    pub sites: Vec<SiteView>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -174,7 +205,7 @@ pub struct Picture {
     pub notice: Option<String>,
     pub refreshing: bool,
     pub rail: RailView,
-    pub local_usage: bool,
+    pub pages: Vec<PageView>,
     pub tooltip: String,
     /// None when no account has a percentage a provider reported.
     pub tray: Option<Tray>,
@@ -189,6 +220,7 @@ pub struct Teller<'a> {
     pub zone: Tz,
     /// The Windows clock shows 15:00 rather than 3:00 PM.
     pub clock24: bool,
+    pub choices: Choices,
 }
 
 struct Units<'a>(&'a Words);
@@ -244,12 +276,12 @@ fn is_unavailable(usage: &ProviderUsage) -> Option<Unavailability> {
     }
 }
 
-fn tone(window: &UsageWindow) -> Tone {
+fn tone(window: &UsageWindow, warning: f64) -> Tone {
     if window.is_spent() {
         Tone::Spent
     } else if window.used_fraction < CAUTION {
         Tone::Good
-    } else if window.used_fraction < WARNING {
+    } else if window.used_fraction < warning {
         Tone::Caution
     } else {
         Tone::Warning
@@ -258,20 +290,20 @@ fn tone(window: &UsageWindow) -> Tone {
 
 /// The limit the overview and the tray may show as a percentage. One Pulse
 /// worked out itself is left out: there is no room to say it is an estimate.
-fn reported_window(usage: &ProviderUsage) -> Option<&UsageWindow> {
+fn reported_window<'a>(usage: &'a ProviderUsage, pin: Option<&str>) -> Option<&'a UsageWindow> {
     if is_unavailable(usage).is_some() {
         return None;
     }
     usage
-        .headline_window(None)
+        .headline_window(pin)
         .filter(|window| window.estimate.is_none())
 }
 
 /// The fullest reported limit; a tie goes to the account listed first.
-pub fn tray(readings: &[ProviderUsage]) -> Option<Tray> {
+pub fn tray(readings: &[(ProviderUsage, Option<String>)], choices: Choices) -> Option<Tray> {
     let mut best: Option<(&ProviderUsage, &UsageWindow)> = None;
-    for usage in readings {
-        if let Some(window) = reported_window(usage) {
+    for (usage, pin) in readings {
+        if let Some(window) = reported_window(usage, pin.as_deref()) {
             if best.is_none_or(|(_, fullest)| window.used_fraction > fullest.used_fraction) {
                 best = Some((usage, window));
             }
@@ -279,14 +311,43 @@ pub fn tray(readings: &[ProviderUsage]) -> Option<Tray> {
     }
     best.map(|(usage, window)| Tray {
         account: usage.id(),
-        percent: window.percent_value(false),
-        tone: tone(window),
+        // As full as the ring at the edge of the screen.
+        percent: if window.is_spent() {
+            100
+        } else {
+            window.percent_value(choices.remaining)
+        },
+        tone: tone(window, choices.warning),
     })
 }
 
 impl Teller<'_> {
     fn say(&self, key: &str) -> String {
         self.words.say(key)
+    }
+
+    fn percent(&self, window: &UsageWindow) -> String {
+        format!("{}%", window.percent_value(self.choices.remaining))
+    }
+
+    fn ring(&self, window: &UsageWindow) -> Ring {
+        let used = if window.used_fraction.is_finite() {
+            window.used_fraction.clamp(0., 1.)
+        } else {
+            0.
+        };
+        Ring {
+            // Full when spent, whichever way it counts: nothing left would
+            // otherwise be no arc at all.
+            fraction: if window.is_spent() {
+                1.
+            } else if self.choices.remaining {
+                1. - used
+            } else {
+                used
+            },
+            tone: tone(window, self.choices.warning),
+        }
     }
 
     fn time(&self, at: Instant) -> String {
@@ -356,7 +417,7 @@ impl Teller<'_> {
         }
     }
 
-    fn name(&self, window: &UsageWindow) -> String {
+    pub fn name(&self, window: &UsageWindow) -> String {
         if let Some(label) = &window.label {
             return label.clone();
         }
@@ -470,6 +531,7 @@ impl Teller<'_> {
         usage: &ProviderUsage,
         name: String,
         icon: &'static str,
+        pin: Option<&str>,
         history: Option<&History>,
     ) -> AccountView {
         let reason = is_unavailable(usage);
@@ -481,7 +543,7 @@ impl Teller<'_> {
                     .map(|credits| self.words.fill("%@ credits", &[&amount(credits)]))
             }),
         };
-        let window = reported_window(usage);
+        let window = reported_window(usage, pin);
         let detail = match window {
             Some(window) => Some(
                 [self.name(window), self.reset(window)]
@@ -500,37 +562,45 @@ impl Teller<'_> {
             icon,
             plan: usage.plan.clone(),
             figure: window
-                .map(|window| format!("{}%", window.percent_value(false)))
+                .map(|window| self.percent(window))
                 .or_else(|| money.clone())
                 .unwrap_or_else(|| "–".into()),
             refreshing: false,
-            ring: window.map(|window| Ring {
-                fraction: if window.is_spent() {
-                    1.
-                } else {
-                    window.used_fraction.clamp(0., 1.)
-                },
-                tone: tone(window),
+            ring: window.map(|window| self.ring(window)),
+            second: window
+                .filter(|_| self.choices.second_ring)
+                .and_then(|_| usage.second_window(pin))
+                .filter(|window| window.estimate.is_none())
+                .map(|window| self.ring(window)),
+            clock: self.choices.clock.and_then(|direction| {
+                window.and_then(|window| window.window_clock_fraction(direction, self.now))
             }),
-            alert: window.is_some_and(|window| matches!(tone(window), Tone::Warning | Tone::Spent)),
+            alert: window.is_some_and(|window| {
+                matches!(
+                    tone(window, self.choices.warning),
+                    Tone::Warning | Tone::Spent
+                )
+            }),
             detail,
             updated: usage.observed_at.map(|at| self.updated(at)),
             message: reason.map(|reason| self.message(reason)),
             limits: usage
                 .windows
                 .iter()
-                .map(|window| Limit {
+                .map(|window| (window, self.ring(window)))
+                .map(|(window, bar)| Limit {
                     name: self.name(window),
                     reset: self.reset(window),
-                    fraction: if window.used_fraction.is_finite() {
-                        window.used_fraction.clamp(0., 1.)
-                    } else {
-                        0.
-                    },
-                    tone: tone(window),
-                    used: self
-                        .words
-                        .fill("%@ Used", &[&format!("{}%", window.percent_value(false))]),
+                    fraction: bar.fraction,
+                    tone: bar.tone,
+                    used: self.words.fill(
+                        if self.choices.remaining {
+                            "%@ Left"
+                        } else {
+                            "%@ Used"
+                        },
+                        &[&self.percent(window)],
+                    ),
                     value: history.and_then(|history| self.value(usage, window, history)),
                 })
                 .collect(),
@@ -642,7 +712,9 @@ fn message(reason: Unavailability) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::options::Pages;
     use pulse_model::{AccountKey, CreditAmount};
+    use pulse_native::settings::Settings;
 
     const ALL_REASONS: [&str; 67] = [
         "loading",
@@ -724,6 +796,7 @@ mod tests {
             now: at("2026-10-18T01:00:00Z"),
             zone: chrono_tz::Asia::Shanghai,
             clock24,
+            choices: Choices::USUAL,
         }
     }
 
@@ -739,6 +812,11 @@ mod tests {
         );
         usage.windows = windows;
         usage
+    }
+
+    fn usual_tray(readings: &[ProviderUsage]) -> Option<Tray> {
+        let readings: Vec<_> = readings.iter().map(|usage| (usage.clone(), None)).collect();
+        tray(&readings, Choices::USUAL)
     }
 
     /// Every sentence the window can show, in every language.
@@ -805,7 +883,7 @@ mod tests {
     const CARD: &str = include_str!("../../../../windows/Pulse/Card.cs");
     const RAIL: &str = include_str!("../../../../windows/Pulse/Rail.cs");
     const SETTINGS: &str = include_str!("../../../../windows/PulseSettings/SettingsWindow.cs");
-    const SERVICE: &str = include_str!("../../../../windows/PulseSettings/ServiceRow.cs");
+    const SERVICE: &str = include_str!("../../../../windows/PulseSettings/ProviderPage.cs");
     const RECORDS: &str = include_str!("../../../../windows/Pulse/Picture.cs");
 
     /// The window asks for its fixed texts by name, and a name this side does
@@ -829,20 +907,24 @@ mod tests {
     #[test]
     fn the_window_reads_every_field() {
         let words = Words::new("en");
+        let settings = Settings::default();
         let picture = Picture {
             language: "en",
             labels: BTreeMap::new(),
             notice: None,
             refreshing: false,
-            rail: RailView {
-                shown: true,
-                left: false,
-                along: 0.5,
-                screen: None,
-            },
-            local_usage: true,
+            rail: crate::service::rail(&settings),
+            pages: Pages {
+                words: &words,
+                settings: &settings,
+                minutes: 2,
+                accounts: Vec::new(),
+                reordered: false,
+                version: "1",
+            }
+            .all(),
             tooltip: String::new(),
-            tray: tray(&[live(vec![window(1., "2026-10-21T07:05:00Z")])]),
+            tray: usual_tray(&[live(vec![window(1., "2026-10-21T07:05:00Z")])]),
             accounts: vec![AccountView {
                 balance: Some(Balance {
                     title: String::new(),
@@ -852,6 +934,7 @@ mod tests {
                     &live(vec![window(1., "2026-10-21T07:05:00Z")]),
                     String::new(),
                     "",
+                    None,
                     Some(&History {
                         ledger: Some(std::sync::Arc::new(crate::demo::ledger(
                             ProviderId::Codex,
@@ -866,13 +949,12 @@ mod tests {
                 name: String::new(),
                 icon: "",
                 enabled: true,
-                detected: None,
+                api: false,
+                rows: Vec::new(),
                 needs: Needs::Key,
                 note: String::new(),
                 saved: None,
                 address: String::new(),
-                site: None,
-                sites: vec![SiteView { id: "", name: "" }],
             }],
         };
         let json = serde_json::to_value(&picture).unwrap();
@@ -888,7 +970,13 @@ mod tests {
             ("Row", &json["accounts"][0]["history"]["rows"][0]),
             ("RailPlace", &json["rail"]),
             ("Service", &json["services"][0]),
-            ("Site", &json["services"][0]["sites"][0]),
+            ("SettingsPage", &json["pages"][0]),
+            ("Section", &json["pages"][0]["sections"][0]),
+            ("Option", &json["pages"][0]["sections"][0]["rows"][0]),
+            (
+                "Choice",
+                &json["pages"][0]["sections"][0]["rows"][0]["choices"][0],
+            ),
         ] {
             let start = format!("public sealed record {record}(");
             let fields = RECORDS.split(&start).nth(1).unwrap();
@@ -929,6 +1017,7 @@ mod tests {
             "Codex".into(),
             "openai",
             None,
+            None,
         );
         assert_eq!(account.figure, "86%");
         assert!(account.alert);
@@ -944,10 +1033,48 @@ mod tests {
                 "".into(),
                 "",
                 None,
+                None,
             )
             .limits
             .remove(0);
         assert_eq!(limit.reset, "Resets Oct 21, 3:05 PM");
+    }
+
+    #[test]
+    fn a_reading_follows_what_was_chosen() {
+        let words = Words::new("en");
+        let mut week = window(0.41, "2026-10-19T13:00:00Z");
+        week.id = "week".into();
+        let mut day = window(0.86, "2026-10-18T07:05:00Z");
+        day.id = "day".into();
+        let usage = live(vec![week, day]);
+        let mut teller = teller(&words, true);
+        teller.choices = Choices {
+            remaining: true,
+            warning: 0.9,
+            second_ring: true,
+            clock: Some(WindowClockDirection::Remaining),
+        };
+        let account = teller.account(&usage, "".into(), "", Some("week"), None);
+        assert_eq!(account.figure, "59%");
+        assert!((account.ring.unwrap().fraction - 0.59).abs() < 1e-9);
+        let second = account.second.unwrap();
+        assert!((second.fraction - 0.14).abs() < 1e-9);
+        assert!(second.tone == Tone::Caution, "red starts at 90%");
+        // A day and a half of the week is left.
+        assert!((account.clock.unwrap() - 1.5 / 7.).abs() < 1e-9);
+        assert_eq!(account.limits[1].used, "14% Left");
+
+        let spent = teller.account(
+            &live(vec![window(1., "2026-10-19T13:00:00Z")]),
+            "".into(),
+            "",
+            None,
+            None,
+        );
+        assert_eq!(spent.ring.unwrap().fraction, 1.);
+        assert_eq!(spent.figure, "0%");
+        assert!(spent.second.is_none());
     }
 
     #[test]
@@ -957,7 +1084,7 @@ mod tests {
         let mut unstated = window(0.2, "2026-10-21T07:05:00Z");
         unstated.resets_at = None;
         unstated.reports_length = false;
-        let account = teller.account(&live(vec![unstated]), "".into(), "", None);
+        let account = teller.account(&live(vec![unstated]), "".into(), "", None, None);
         assert_eq!(account.limits[0].reset, "");
         assert_eq!(account.detail.as_deref(), Some("Weekly limit"));
 
@@ -968,17 +1095,17 @@ mod tests {
             amount: 1234.5,
             currency: "USD".into(),
         });
-        let account = teller.account(&usage, "".into(), "", None);
+        let account = teller.account(&usage, "".into(), "", None, None);
         assert_eq!(account.figure, "$1,234.50");
         assert!(!account.alert);
         assert!(account.limits[0].name.ends_with("since top-up"));
-        assert!(tray(&[usage]).is_none());
+        assert!(usual_tray(&[usage]).is_none());
 
         let missing = ProviderUsage::unavailable(
             AccountKey::primary(ProviderId::Zai),
             Unavailability::ApiKeyMissing,
         );
-        let account = teller.account(&missing, "".into(), "", None);
+        let account = teller.account(&missing, "".into(), "", None, None);
         assert_eq!(account.figure, "–");
         assert_eq!(account.detail.as_deref(), Some("No reading"));
         assert_eq!(
@@ -992,10 +1119,10 @@ mod tests {
         let half = live(vec![window(0.5, "2026-10-21T07:05:00Z")]);
         let mut spent = live(vec![window(1., "2026-10-21T07:05:00Z")]);
         spent.account = AccountKey::primary(ProviderId::ClaudeCode);
-        let shown = tray(&[half.clone(), spent]).unwrap();
+        let shown = usual_tray(&[half.clone(), spent]).unwrap();
         assert_eq!((shown.account.as_str(), shown.percent), ("claudeCode", 100));
         assert!(shown.tone == Tone::Spent);
-        assert!(tray(&[half]).unwrap().tone == Tone::Caution);
+        assert!(usual_tray(&[half]).unwrap().tone == Tone::Caution);
     }
 
     #[test]

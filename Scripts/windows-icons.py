@@ -9,15 +9,33 @@ Sources/Pulse/Resources becomes one line per shape in windows/Pulse/icons.txt:
 
 Run it after adding or changing an icon. With --check it only says whether the
 file is up to date.
+
+--lines <folder of the kubai-icons-swift package> writes the line icons of the
+settings window to windows/PulseSettings/lines.txt in the same form, for the
+names in LINES. SwiftPM keeps the package in .build/checkouts, which not every
+checkout has, so --check does not cover them.
 """
+import json
 import re
 import sys
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "Sources/Pulse/Resources"
 TARGET = ROOT / "windows/Pulse/icons.txt"
+LINES_TARGET = ROOT / "windows/PulseSettings/lines.txt"
+# The same symbols as on the Mac (PulseSymbol).
+LINES = """
+arrow-left-right arrow-up-down camera chart-bar chart-donut chevron-down chevron-up circle-dashed
+clock code expand eye gauge globe hash hourglass info layout-dashboard loader monitor
+mouse-pointer-click move network paintbrush palette pen-tool pill power rotate-ccw rotate-cw
+server-rack sidebar sliders split-view star tag text-size triangle-alert
+""".split()
+LINE_WIDTH = "1.8"
+# The package hides a line behind a knob; here the line stops at its edge.
+CUT = {"M4 7L20 7": "M4 7L13.25 7M18.75 7L20 7", "M4 17L20 17": "M4 17L5.25 17M10.75 17L20 17"}
 COUNTS = dict(M=2, L=2, H=1, V=1, C=6, S=4, Q=4, T=2, A=7, Z=0)
 NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 
@@ -146,7 +164,25 @@ def lines():
             sys.exit(f"{file.name}: {problem}")
 
 
+def line_icons(package):
+    data = (Path(package) / "Sources/KubaiIcons/Resources/line.json.deflate").read_bytes()
+    found = {icon["name"]: icon for icon in json.loads(zlib.decompress(data, -zlib.MAX_WBITS))}
+    for name in LINES:
+        for shape in found[name]["w"]["2"]["o"]:
+            if shape.get("ghost"):
+                continue
+            drawn = CUT.get(shape["d"], shape["d"]) if name == "sliders" else shape["d"]
+            path = absolute(drawn, 1.0)
+            width = "0" if shape["k"] == "solid" else LINE_WIDTH
+            yield f"line-{name}|0 0 24 24|1|{width}|F1 {path}\n"
+
+
 def main():
+    if "--lines" in sys.argv[1:]:
+        text = "".join(line_icons(sys.argv[sys.argv.index("--lines") + 1]))
+        LINES_TARGET.write_text(text)
+        print(f"{LINES_TARGET.relative_to(ROOT)}: {text.count(chr(10))} shapes")
+        return
     text = "".join(lines())
     if "--check" in sys.argv[1:]:
         if not TARGET.exists() or TARGET.read_text() != text:

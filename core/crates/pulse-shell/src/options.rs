@@ -1,0 +1,969 @@
+//! The settings window's pages, as on the Mac: which rows each one has, what
+//! they say, and what a change does to the saved settings. Only what works on
+//! Windows is listed.
+use crate::words::Words;
+use pulse_native::{
+    proxy::{ProxyKind, ProxyMode, ProxySettings},
+    settings::Settings,
+};
+use serde::Serialize;
+
+const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
+
+#[derive(Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    Switch,
+    Choice,
+    Text,
+    /// Runs something. The choice is what the button says.
+    Button,
+    /// Opens the value, an address.
+    Link,
+    /// Moves an account up or down. The choices are what the buttons say.
+    Order,
+    /// Only said.
+    Fact,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChoiceView {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OptionView {
+    pub id: String,
+    /// Whose setting it is, when it is not Pulse's own.
+    pub account: Option<String>,
+    pub kind: Kind,
+    pub icon: String,
+    pub name: String,
+    pub note: Option<String>,
+    /// "on" or "off" for a switch; "first", "last" or "only" for an order.
+    pub value: String,
+    pub choices: Vec<ChoiceView>,
+    pub enabled: bool,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SectionView {
+    pub title: Option<String>,
+    pub rows: Vec<OptionView>,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageView {
+    pub id: &'static str,
+    /// Where the sidebar lists it: "panel", "application" or "end".
+    pub place: &'static str,
+    pub icon: &'static str,
+    pub title: String,
+    pub sections: Vec<SectionView>,
+}
+
+/// An account in the order list.
+pub struct Listed {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+}
+
+const SIZES: [(&str, &str); 3] = [
+    ("small", "Small"),
+    ("standard", "Standard"),
+    ("large", "Large"),
+];
+const SPACINGS: [(&str, &str); 3] = [
+    ("compact", "Tight"),
+    ("standard", "Standard"),
+    ("roomy", "Loose"),
+];
+const BARS: [(&str, &str); 2] = [("continuous", "Continuous"), ("segmented", "Segmented")];
+const COLOURS: [(&str, &str); 2] = [("black", "Black"), ("light", "Light")];
+const DIRECTIONS: [(&str, &str); 2] = [("elapsed", "Elapsed"), ("remaining", "Remaining")];
+const SIDES: [(&str, &str); 2] = [("left", "Left"), ("right", "Right")];
+const WARNINGS: [u8; 6] = [60, 70, 75, 80, 85, 90];
+const USUAL_WARNING: u8 = 75;
+const INTERVALS: [u64; 7] = [0, 30, 60, 120, 300, 600, 1800];
+const MODES: [(ProxyMode, &str, &str); 4] = [
+    (ProxyMode::Direct, "direct", "No Proxy"),
+    (ProxyMode::System, "system", "Follow System"),
+    (
+        ProxyMode::SystemRequired,
+        "systemRequired",
+        "System Proxy Only",
+    ),
+    (ProxyMode::Manual, "manual", "Custom Proxy"),
+];
+const KINDS: [(ProxyKind, &str, &str); 2] = [
+    (ProxyKind::Http, "http", "HTTP"),
+    (ProxyKind::Socks5, "socks5", "SOCKS5"),
+];
+/// Each in its own language, so that it can be found again.
+const LANGUAGES: [(&str, &str); 6] = [
+    ("en", "English"),
+    ("zh-Hans", "简体中文"),
+    ("zh-Hant", "繁體中文"),
+    ("ja", "日本語"),
+    ("ko", "한국어"),
+    ("ru", "Русский"),
+];
+
+/// The field behind a switch, and whether it is kept the other way round:
+/// everything saved is false until somebody changes it.
+fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)> {
+    let (look, rail) = (&mut settings.look, &mut settings.rail);
+    Some(match id {
+        "showRail" => (&mut rail.hidden, true),
+        "hideInFullScreen" => (&mut rail.stays_in_full_screen, true),
+        "hideFromCapture" => (&mut rail.hides_from_capture, false),
+        "collapse" => (&mut rail.collapses, false),
+        "followPointer" => (&mut rail.follows_pointer, false),
+        "roundEnds" => (&mut look.round_ends, false),
+        "ringMotion" => (&mut look.still_rings, true),
+        "figures" => (&mut look.hides_figures, true),
+        "labelAbove" => (&mut look.label_above, false),
+        "remaining" => (&mut look.shows_remaining, false),
+        "secondRing" => (&mut look.second_ring, false),
+        "windowClock" => (&mut look.window_clock, false),
+        "localUsage" => (&mut settings.hides_local_usage, true),
+        _ => return None,
+    })
+}
+
+fn is_on(settings: &Settings, id: &str) -> bool {
+    flag(&mut settings.clone(), id).is_some_and(|(field, inverted)| *field != inverted)
+}
+
+fn known<'a>(choices: &[(&'a str, &str)], value: Option<&str>, usual: &'a str) -> &'a str {
+    choices
+        .iter()
+        .find(|(id, _)| Some(*id) == value)
+        .map_or(usual, |(id, _)| id)
+}
+
+/// How much larger than usual the rings and the card are.
+pub fn scale(settings: &Settings) -> f64 {
+    match known(&SIZES, settings.look.size.as_deref(), "standard") {
+        "small" => 0.82,
+        "large" => 1.22,
+        _ => 1.,
+    }
+}
+
+pub fn spacing(settings: &Settings) -> f64 {
+    match known(&SPACINGS, settings.look.spacing.as_deref(), "standard") {
+        "compact" => 0.6,
+        "roomy" => 1.4,
+        _ => 1.,
+    }
+}
+
+fn warning_percent(settings: &Settings) -> u8 {
+    settings
+        .look
+        .warning
+        .filter(|percent| WARNINGS.contains(percent))
+        .unwrap_or(USUAL_WARNING)
+}
+
+/// Where a ring turns red.
+pub fn warning(settings: &Settings) -> f64 {
+    f64::from(warning_percent(settings)) / 100.
+}
+
+/// None to follow Windows.
+pub fn language(settings: &Settings) -> Option<&'static str> {
+    LANGUAGES
+        .iter()
+        .find(|(id, _)| Some(*id) == settings.language.as_deref())
+        .map(|(id, _)| *id)
+}
+
+fn value(settings: &Settings, id: &str) -> String {
+    let look = &settings.look;
+    let proxy = &settings.proxy.choice;
+    match id {
+        "size" => known(&SIZES, look.size.as_deref(), "standard").into(),
+        "spacing" => known(&SPACINGS, look.spacing.as_deref(), "standard").into(),
+        "bars" => if look.continuous_bars {
+            "continuous"
+        } else {
+            "segmented"
+        }
+        .into(),
+        "colour" => if look.light { "light" } else { "black" }.into(),
+        "clockDirection" => if look.clock_remaining {
+            "remaining"
+        } else {
+            "elapsed"
+        }
+        .into(),
+        "warning" => warning_percent(settings).to_string(),
+        "position" => if settings.rail.left { "left" } else { "right" }.into(),
+        "interval" => settings.fixed_interval().unwrap_or(0).to_string(),
+        "language" => language(settings).unwrap_or("system").into(),
+        "proxyMode" => MODES
+            .iter()
+            .find(|(mode, _, _)| *mode == proxy.mode)
+            .map_or(String::new(), |(_, id, _)| (*id).into()),
+        "proxyKind" => KINDS
+            .iter()
+            .find(|(kind, _, _)| *kind == proxy.kind)
+            .map_or(String::new(), |(_, id, _)| (*id).into()),
+        "proxyHost" => proxy.host.clone(),
+        "proxyPort" => proxy.port.map_or_else(String::new, |port| port.to_string()),
+        _ => if is_on(settings, id) { "on" } else { "off" }.into(),
+    }
+}
+
+/// Makes one change. False for a setting or a value that does not exist.
+pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
+    if let Some((field, inverted)) = flag(settings, id) {
+        let on = match value {
+            "on" => true,
+            "off" => false,
+            _ => return false,
+        };
+        *field = on != inverted;
+        return true;
+    }
+    let listed = |choices: &[(&str, &str)]| choices.iter().any(|(id, _)| *id == value);
+    let look = &mut settings.look;
+    let proxy = &mut settings.proxy.choice;
+    match id {
+        "size" if listed(&SIZES) => look.size = Some(value.into()),
+        "spacing" if listed(&SPACINGS) => look.spacing = Some(value.into()),
+        "bars" if listed(&BARS) => look.continuous_bars = value == "continuous",
+        "colour" if listed(&COLOURS) => look.light = value == "light",
+        "clockDirection" if listed(&DIRECTIONS) => look.clock_remaining = value == "remaining",
+        "position" if listed(&SIDES) => settings.rail.left = value == "left",
+        "warning" => match value.parse().ok().filter(|p| WARNINGS.contains(p)) {
+            Some(percent) => look.warning = Some(percent),
+            None => return false,
+        },
+        "interval" => match value.parse().ok().filter(|s| INTERVALS.contains(s)) {
+            Some(seconds) => settings.refresh_interval = seconds,
+            None => return false,
+        },
+        "language" if value == "system" => settings.language = None,
+        "language" if listed(&LANGUAGES) => settings.language = Some(value.into()),
+        "proxyMode" => match MODES.iter().find(|(_, id, _)| *id == value) {
+            Some((mode, _, _)) => proxy.mode = *mode,
+            None => return false,
+        },
+        "proxyKind" => match KINDS.iter().find(|(_, id, _)| *id == value) {
+            Some((kind, _, _)) => proxy.kind = *kind,
+            None => return false,
+        },
+        "proxyHost" => proxy.host = value.trim().into(),
+        "proxyPort" => proxy.port = ProxySettings::valid_port(value),
+        _ => return false,
+    }
+    true
+}
+
+/// Moves an enabled account past its neighbour, over any that are off.
+pub fn move_account(settings: &mut Settings, id: &str, up: bool) -> bool {
+    let shown: Vec<usize> = settings
+        .accounts
+        .iter()
+        .enumerate()
+        .filter(|(_, account)| account.enabled && account.key().is_some())
+        .map(|(index, _)| index)
+        .collect();
+    let Some(at) = shown
+        .iter()
+        .position(|index| settings.accounts.get(*index).is_some_and(|a| a.id == id))
+    else {
+        return false;
+    };
+    let other = if up {
+        at.checked_sub(1)
+    } else {
+        at.checked_add(1)
+    };
+    match (shown.get(at), other.and_then(|other| shown.get(other))) {
+        (Some(from), Some(to)) => {
+            settings.accounts.swap(*from, *to);
+            true
+        }
+        _ => false,
+    }
+}
+
+pub struct Pages<'a> {
+    pub words: &'a Words,
+    pub settings: &'a Settings,
+    /// Minutes between two readings at the moment.
+    pub minutes: i64,
+    pub accounts: Vec<Listed>,
+    /// The order is not the one Pulse starts with.
+    pub reordered: bool,
+    pub version: &'static str,
+}
+
+impl Pages<'_> {
+    fn say(&self, key: &str) -> String {
+        self.words.say(key)
+    }
+
+    fn row(&self, kind: Kind, id: &str, icon: &str, name: &str, note: &str) -> OptionView {
+        OptionView {
+            id: id.into(),
+            account: None,
+            kind,
+            icon: format!("line-{icon}"),
+            name: self.say(name),
+            note: (!note.is_empty()).then(|| self.say(note)),
+            value: value(self.settings, id),
+            choices: Vec::new(),
+            enabled: true,
+        }
+    }
+
+    fn switch(&self, id: &str, icon: &str, name: &str, note: &str) -> OptionView {
+        self.row(Kind::Switch, id, icon, name, note)
+    }
+
+    fn choice(
+        &self,
+        id: &str,
+        icon: &str,
+        name: &str,
+        note: &str,
+        choices: &[(&str, &str)],
+    ) -> OptionView {
+        OptionView {
+            choices: choices
+                .iter()
+                .map(|(id, name)| ChoiceView {
+                    id: (*id).into(),
+                    name: self.say(name),
+                })
+                .collect(),
+            ..self.row(Kind::Choice, id, icon, name, note)
+        }
+    }
+
+    fn link(&self, icon: &str, name: &str, note: &str, address: &str) -> OptionView {
+        OptionView {
+            value: address.into(),
+            choices: vec![ChoiceView {
+                id: "open".into(),
+                name: self.say("Open"),
+            }],
+            ..self.row(Kind::Link, "", icon, name, note)
+        }
+    }
+
+    /// What concerns the rings, greyed out while they are not shown.
+    fn with_rail(&self, mut rows: Vec<OptionView>) -> Vec<OptionView> {
+        for row in &mut rows {
+            row.enabled &= !self.settings.rail.hidden;
+        }
+        rows
+    }
+
+    fn section(&self, title: &str, rows: Vec<OptionView>) -> SectionView {
+        SectionView {
+            title: (!title.is_empty()).then(|| self.say(title)),
+            rows,
+        }
+    }
+
+    fn page(
+        &self,
+        id: &'static str,
+        place: &'static str,
+        icon: &'static str,
+        title: &str,
+        sections: Vec<SectionView>,
+    ) -> PageView {
+        PageView {
+            id,
+            place,
+            icon,
+            title: self.say(title),
+            sections,
+        }
+    }
+
+    fn appearance(&self) -> Vec<SectionView> {
+        vec![self.section(
+            "",
+            self.with_rail(vec![
+                self.choice(
+                    "size",
+                    "text-size",
+                    "Size",
+                    "Size of the rail on screen.",
+                    &SIZES,
+                ),
+                self.choice(
+                    "spacing",
+                    "arrow-left-right",
+                    "Spacing",
+                    "How much air there is between the rings.",
+                    &SPACINGS,
+                ),
+                self.switch(
+                    "roundEnds",
+                    "pill",
+                    "Round ends",
+                    "The rail's ends follow the ring's own curve.",
+                ),
+                self.choice(
+                    "bars",
+                    "chart-bar",
+                    "Progress bars",
+                    "How the limit bars on the card are drawn.",
+                    &BARS,
+                ),
+                self.choice(
+                    "colour",
+                    "palette",
+                    "Panel colour",
+                    "Light suits a bright screen.",
+                    &COLOURS,
+                ),
+                self.switch(
+                    "ringMotion",
+                    "loader",
+                    "Ring activity animation",
+                    "The mark that goes round a ring while it is refreshed. When off, the ring stays still.",
+                ),
+            ]),
+        )]
+    }
+
+    fn rings(&self) -> Vec<SectionView> {
+        let mut above = self.switch(
+            "labelAbove",
+            "arrow-up-down",
+            "Figure above the ring",
+            "Swaps the two, wherever the panel is.",
+        );
+        above.enabled = is_on(self.settings, "figures");
+        let mut direction = self.choice(
+            "clockDirection",
+            "arrow-left-right",
+            "Time ring direction",
+            "The outer arc fills with time elapsed or empties with time left.",
+            &DIRECTIONS,
+        );
+        direction.enabled = is_on(self.settings, "windowClock");
+        let mut warning = self.choice(
+            "warning",
+            "triangle-alert",
+            "Turn red at",
+            "Where a ring turns from amber to red. A spent limit is always red.",
+            &[],
+        );
+        warning.choices = WARNINGS
+            .iter()
+            .map(|percent| ChoiceView {
+                id: percent.to_string(),
+                name: format!("{percent}%"),
+            })
+            .collect();
+        vec![
+            self.section(
+                "Figures",
+                self.with_rail(vec![
+                    self.switch(
+                        "figures",
+                        "sidebar",
+                        "Percentages at the side",
+                        "The figure under each ring, docked left or right.",
+                    ),
+                    above,
+                    self.switch(
+                        "remaining",
+                        "hourglass",
+                        "Show what's left",
+                        "Counts down instead of up, figure and ring together.",
+                    ),
+                ]),
+            ),
+            self.section(
+                "Rings",
+                self.with_rail(vec![
+                    self.switch(
+                        "secondRing",
+                        "chart-donut",
+                        "Second limit inside the ring",
+                        "An inner ring for the next-fullest limit.",
+                    ),
+                    self.switch(
+                        "windowClock",
+                        "clock",
+                        "Time until reset",
+                        "A second arc outside each ring, showing progress through the current window.",
+                    ),
+                    direction,
+                    warning,
+                ]),
+            ),
+        ]
+    }
+
+    fn placement(&self) -> Vec<SectionView> {
+        let mut first = vec![self.switch(
+            "showRail",
+            "eye",
+            "Show floating panel",
+            "The usage rail at the edge of the screen.",
+        )];
+        first.extend(self.with_rail(vec![
+            self.switch(
+                "hideInFullScreen",
+                "expand",
+                "Hide in full screen",
+                "Keep the floating panel out of full-screen apps.",
+            ),
+            self.switch(
+                "hideFromCapture",
+                "camera",
+                "Hide from screenshots",
+                "Leaves the rings and the card out of screenshots and recordings.",
+            ),
+            self.switch(
+                "collapse",
+                "mouse-pointer-click",
+                "Hide until pointed at",
+                "Against a screen edge, the rail shrinks to a sliver until you point at it.",
+            ),
+            self.choice(
+                "position",
+                "move",
+                "Position",
+                "The rings can also be dragged to the other side.",
+                &SIDES,
+            ),
+            self.switch(
+                "followPointer",
+                "monitor",
+                "Follow the active display",
+                "With more than one display, the rail moves to the one the pointer is on.",
+            ),
+        ]));
+        let mut sections = vec![self.section("", first)];
+        if self.accounts.len() > 1 {
+            let last = self.accounts.len() - 1;
+            let mut rows: Vec<OptionView> = self
+                .accounts
+                .iter()
+                .enumerate()
+                .map(|(index, account)| OptionView {
+                    id: "move".into(),
+                    account: Some(account.id.clone()),
+                    kind: Kind::Order,
+                    icon: account.icon.clone(),
+                    name: account.name.clone(),
+                    note: None,
+                    value: match index {
+                        0 => "first",
+                        index if index == last => "last",
+                        _ => "",
+                    }
+                    .into(),
+                    choices: [("up", "Move %@ up"), ("down", "Move %@ down")]
+                        .into_iter()
+                        .map(|(id, key)| ChoiceView {
+                            id: id.into(),
+                            name: self.words.fill(key, &[&account.name]),
+                        })
+                        .collect(),
+                    enabled: true,
+                })
+                .collect();
+            rows.push(OptionView {
+                choices: vec![ChoiceView {
+                    id: "reset".into(),
+                    name: self.say("Reset"),
+                }],
+                enabled: self.reordered,
+                ..self.row(
+                    Kind::Button,
+                    "resetOrder",
+                    "rotate-ccw",
+                    "Reset order",
+                    "Back to the order Pulse ships with.",
+                )
+            });
+            sections.push(self.section("Order", rows));
+        }
+        sections
+    }
+
+    fn general(&self) -> Vec<SectionView> {
+        let mut language = self.choice(
+            "language",
+            "globe",
+            "Interface language",
+            "Takes effect right away.",
+            &[("system", "System")],
+        );
+        language
+            .choices
+            .extend(LANGUAGES.iter().map(|(id, name)| ChoiceView {
+                id: (*id).into(),
+                name: (*name).into(),
+            }));
+        vec![
+            self.section(
+                "Application",
+                // Windows keeps this one, so the window reads and changes it.
+                vec![self.switch(
+                    "openAtLogin",
+                    "power",
+                    "Open at login",
+                    "Starts Pulse when you sign in to Windows.",
+                )],
+            ),
+            self.section("Language", vec![language]),
+        ]
+    }
+
+    fn network(&self) -> Vec<SectionView> {
+        let proxy = &self.settings.proxy.choice;
+        let mut interval = self.choice(
+            "interval",
+            "rotate-cw",
+            "Check every",
+            "How often to fetch new figures.",
+            &[],
+        );
+        if self.settings.fixed_interval().is_none() {
+            interval.note = Some(self.words.fill(
+                "2 to 30 minutes as needed. Now: %@ minutes.",
+                &[&self.minutes.to_string()],
+            ));
+        }
+        interval.choices = INTERVALS
+            .iter()
+            .map(|seconds| ChoiceView {
+                id: seconds.to_string(),
+                name: match seconds {
+                    0 => self.say("Automatic"),
+                    60 => self.say("1 minute"),
+                    s if *s < 60 => self.words.fill("%@ seconds", &[&s.to_string()]),
+                    s => self.words.fill("%@ minutes", &[&(s / 60).to_string()]),
+                },
+            })
+            .collect();
+        let explanation = match proxy.mode {
+            ProxyMode::Direct => {
+                "Pulse connects directly and ignores the proxy in Windows settings."
+            }
+            ProxyMode::System => {
+                "Uses the proxy in Windows settings, or connects directly when there is none."
+            }
+            ProxyMode::SystemRequired => {
+                "Uses the proxy in Windows settings, and doesn't connect when there is none."
+            }
+            ProxyMode::Manual => "A proxy for Pulse only.",
+        };
+        let mut rows = vec![self.choice(
+            "proxyMode",
+            "network",
+            "Proxy",
+            explanation,
+            &MODES.map(|(_, id, name)| (id, name)),
+        )];
+        if proxy.mode == ProxyMode::Manual {
+            rows.push(self.choice(
+                "proxyKind",
+                "tag",
+                "Type",
+                "",
+                &KINDS.map(|(_, id, name)| (id, name)),
+            ));
+            rows.push(self.row(
+                Kind::Text,
+                "proxyHost",
+                "server-rack",
+                "Host",
+                if ProxySettings::valid_host(&proxy.host).is_some() {
+                    "The proxy server's name or address."
+                } else {
+                    "Enter a host."
+                },
+            ));
+            rows.push(self.row(
+                Kind::Text,
+                "proxyPort",
+                "hash",
+                "Port",
+                if proxy.port.is_some_and(|port| port > 0) {
+                    "A number from 1 to 65535."
+                } else {
+                    "Enter a whole number from 1 to 65535."
+                },
+            ));
+        }
+        vec![
+            self.section("Refresh", vec![interval]),
+            self.section("Network", rows),
+        ]
+    }
+
+    fn about(&self) -> Vec<SectionView> {
+        let credit = |icon, name: &str, note, address| OptionView {
+            name: name.into(),
+            ..self.link(icon, "", note, address)
+        };
+        vec![
+            self.section(
+                "",
+                vec![
+                    OptionView {
+                        note: Some(self.version.into()),
+                        ..self.row(Kind::Fact, "version", "info", "Version", "")
+                    },
+                    self.row(
+                        Kind::Fact,
+                        "data",
+                        "gauge",
+                        "Usage data",
+                        "Read from each provider's own account. Pulse shows the figures they report; where it has to infer one, the figure itself says so.",
+                    ),
+                    OptionView {
+                        note: Some(REPOSITORY.trim_start_matches("https://").into()),
+                        ..self.link("code", "Source code", "", REPOSITORY)
+                    },
+                    self.link(
+                        "star",
+                        "Star on GitHub",
+                        "Stars help other people find Pulse.",
+                        REPOSITORY,
+                    ),
+                ],
+            ),
+            self.section(
+                "Credits",
+                vec![
+                    credit(
+                        "paintbrush",
+                        "Vinz (@hivinz_)",
+                        "Panel design inspired by Vinz's work shared on X.",
+                        "https://x.com/hivinz_/status/2092996055248126353",
+                    ),
+                    credit(
+                        "pen-tool",
+                        "Kubai Icons",
+                        "Line icons by Kubai, available under the MIT License.",
+                        "https://icons.kubai.design/",
+                    ),
+                    credit(
+                        "layout-dashboard",
+                        "Lobe Icons",
+                        "Provider marks from github.com/lobehub/lobe-icons.",
+                        "https://github.com/lobehub/lobe-icons",
+                    ),
+                ],
+            ),
+        ]
+    }
+
+    pub fn all(&self) -> Vec<PageView> {
+        vec![
+            self.page("appearance", "panel", "line-palette", "Appearance", self.appearance()),
+            self.page("rings", "panel", "line-circle-dashed", "Rings and figures", self.rings()),
+            self.page(
+                "placement",
+                "panel",
+                "line-split-view",
+                "Position and behavior",
+                self.placement(),
+            ),
+            self.page(
+                "spend",
+                "panel",
+                "line-chart-bar",
+                "Token spend",
+                vec![self.section(
+                    "",
+                    vec![self.switch(
+                        "localUsage",
+                        "chart-bar",
+                        "Read local usage records",
+                        "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
+                    )],
+                )],
+            ),
+            self.page("general", "application", "line-sliders", "General", self.general()),
+            self.page(
+                "network",
+                "application",
+                "line-network",
+                "Network and refresh",
+                self.network(),
+            ),
+            self.page("about", "end", "line-info", "About", self.about()),
+        ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pulse_model::{AccountKey, ProviderId};
+
+    fn pages(settings: &Settings) -> Vec<PageView> {
+        let listed = |id: &str| Listed {
+            id: id.into(),
+            name: id.into(),
+            icon: String::new(),
+        };
+        Pages {
+            words: &Words::keys(),
+            settings,
+            minutes: 2,
+            accounts: vec![listed("a"), listed("b"), listed("c")],
+            reordered: true,
+            version: "1",
+        }
+        .all()
+    }
+
+    fn rows(settings: &Settings) -> Vec<OptionView> {
+        pages(settings)
+            .into_iter()
+            .flat_map(|page| page.sections)
+            .flat_map(|section| section.rows)
+            .collect()
+    }
+
+    fn manual() -> Settings {
+        let mut settings = Settings::default();
+        assert!(put(&mut settings, "proxyMode", "manual"));
+        settings
+    }
+
+    /// Whatever a row offers can be chosen, and is then what the row shows.
+    #[test]
+    fn every_row_does_what_it_says() {
+        // Windows keeps the first, and the core does the second by itself.
+        const ELSEWHERE: [&str; 2] = ["openAtLogin", "resetOrder"];
+        for row in rows(&manual()) {
+            let values: Vec<String> = match row.kind {
+                Kind::Switch => vec!["on".into(), "off".into()],
+                Kind::Choice => row.choices.iter().map(|choice| choice.id.clone()).collect(),
+                Kind::Text => vec!["8080".into()],
+                _ => continue,
+            };
+            if ELSEWHERE.contains(&row.id.as_str()) {
+                continue;
+            }
+            assert!(
+                values.contains(&row.value) || row.kind == Kind::Text,
+                "{}: {}",
+                row.id,
+                row.value
+            );
+            for wanted in values {
+                let mut settings = manual();
+                assert!(put(&mut settings, &row.id, &wanted), "{} {wanted}", row.id);
+                assert_eq!(value(&settings, &row.id), wanted, "{}", row.id);
+                let saved = serde_json::to_string(&settings).unwrap();
+                let settings: Settings = serde_json::from_str(&saved).unwrap();
+                assert_eq!(value(&settings, &row.id), wanted, "{}", row.id);
+            }
+            if row.kind != Kind::Text {
+                assert!(!put(&mut manual(), &row.id, "nonsense"), "{}", row.id);
+            }
+        }
+    }
+
+    #[test]
+    fn every_page_is_written_in_every_language() {
+        for mode in ["direct", "system", "systemRequired", "manual"] {
+            let mut settings = Settings::default();
+            assert!(put(&mut settings, "proxyMode", mode));
+            let asked = serde_json::to_value(pages(&settings)).unwrap();
+            for language in crate::words::LANGUAGES {
+                let words = Words::new(language);
+                for page in asked.as_array().unwrap() {
+                    let mut texts = vec![&page["title"]];
+                    for section in page["sections"].as_array().unwrap() {
+                        texts.push(&section["title"]);
+                        for row in section["rows"].as_array().unwrap() {
+                            // Names of people, languages, addresses and accounts stay as they are.
+                            if row["kind"] != "link" && row["kind"] != "order" {
+                                texts.push(&row["name"]);
+                            }
+                            if row["id"] != "version" && row["id"] != "interval" {
+                                texts.push(&row["note"]);
+                            }
+                        }
+                    }
+                    for text in texts.into_iter().filter_map(|text| text.as_str()) {
+                        assert!(
+                            words.has(text) || text.starts_with("github.com"),
+                            "{language}: {text}"
+                        );
+                        let said = words.say(text);
+                        assert!(!said.contains("Mac") && !said.contains("macOS"), "{said}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_window_has_every_icon() {
+        const LINES: &str = include_str!("../../../../windows/PulseSettings/lines.txt");
+        let drawn = |icon: &str| LINES.contains(&format!("{icon}|"));
+        for page in pages(&manual()) {
+            assert!(drawn(page.icon), "{}", page.icon);
+            for row in page.sections.iter().flat_map(|section| &section.rows) {
+                assert!(row.kind == Kind::Order || drawn(&row.icon), "{}", row.icon);
+            }
+        }
+        for icon in ["line-eye", "line-tag", "line-loader", "line-globe"] {
+            assert!(drawn(icon), "{icon}");
+        }
+    }
+
+    #[test]
+    fn half_a_custom_proxy_is_kept_but_not_used() {
+        let mut settings = manual();
+        assert!(put(&mut settings, "proxyHost", " proxy.example "));
+        assert!(put(&mut settings, "proxyPort", "70000"));
+        assert_eq!(value(&settings, "proxyHost"), "proxy.example");
+        assert_eq!(value(&settings, "proxyPort"), "");
+        assert!(settings.proxy.choice.recovered() != settings.proxy.choice);
+        assert!(put(&mut settings, "proxyPort", "8080"));
+        assert!(settings.proxy.choice.recovered() == settings.proxy.choice);
+    }
+
+    #[test]
+    fn moving_skips_the_accounts_that_are_off() {
+        let mut settings = Settings::default();
+        let key = AccountKey::primary;
+        for (provider, on) in [
+            (ProviderId::Codex, true),
+            (ProviderId::Zai, false),
+            (ProviderId::DeepSeek, true),
+        ] {
+            settings.entry(&key(provider)).enabled = on;
+        }
+        assert!(!move_account(&mut settings, "codex", true));
+        assert!(!move_account(&mut settings, "zai", true));
+        assert!(move_account(&mut settings, "codex", false));
+        let order: Vec<String> = settings
+            .enabled_accounts()
+            .iter()
+            .map(AccountKey::id)
+            .collect();
+        assert_eq!(order, ["deepSeek", "codex"]);
+    }
+}

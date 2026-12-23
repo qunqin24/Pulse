@@ -4,7 +4,8 @@ use crate::{
     backend::Backend,
     demo::Demo,
     history::{self, History},
-    view::{self, Needs, Picture, RailView, ServiceView, SiteView, Teller},
+    options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
+    view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
     words::Words,
 };
 use pulse_engine::{
@@ -12,10 +13,12 @@ use pulse_engine::{
     usage_store::{BoxFetch, StoreSettings, UsageServices, UsageStore},
 };
 use pulse_host::Host;
-use pulse_model::{AccountKey, ProviderId, ProviderUsage, State, Unavailability};
+use pulse_model::{
+    AccountKey, ProviderId, ProviderUsage, State, Unavailability, WindowClockDirection,
+};
 use pulse_native::settings::Settings;
 use pulse_platform::Clock;
-use pulse_providers::{BalanceBasis, Credential, registry};
+use pulse_providers::{BalanceBasis, Billing, Credential, registry};
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -78,6 +81,13 @@ pub enum Command {
         id: String,
         value: String,
     },
+    /// A row of the settings window was changed: one of `options`' own, or one
+    /// of an account's.
+    Set {
+        id: String,
+        account: Option<String>,
+        value: String,
+    },
     /// An account's card has been opened.
     Card {
         id: String,
@@ -87,12 +97,6 @@ pub enum Command {
         left: bool,
         along: f64,
         screen: Option<String>,
-    },
-    ShowRail {
-        on: bool,
-    },
-    LocalUsage {
-        on: bool,
     },
 }
 
@@ -170,6 +174,8 @@ struct Core {
     backend: Arc<dyn Backend>,
     store: UsageStore,
     clock: Arc<dyn Clock>,
+    /// Windows' own language, used until another is chosen.
+    culture: String,
     words: Words,
     clock24: bool,
     answered: Answered,
@@ -183,8 +189,9 @@ impl Core {
     fn new(backend: Arc<dyn Backend>, options: &Options, done: Arc<Notify>) -> Self {
         let answered = Answered::default();
         let clock = backend.clock();
-        let store = UsageStore::new(
-            store_settings(&backend.settings()),
+        let settings = backend.settings();
+        let mut store = UsageStore::new(
+            store_settings(&settings),
             Arc::new(Reads {
                 backend: backend.clone(),
                 done: done.clone(),
@@ -193,11 +200,17 @@ impl Core {
             UsageCache::new(backend.storage()),
             clock.clone(),
         );
+        for saved in &settings.accounts {
+            if let Some(key) = saved.key() {
+                store.set_pinned_window(&key, saved.pinned_window.as_deref());
+            }
+        }
         let mut core = Self {
             backend,
             store,
             clock,
-            words: Words::new(&options.culture),
+            words: Words::new(options::language(&settings).unwrap_or(&options.culture)),
+            culture: options.culture.clone(),
             clock24: options.clock24,
             answered,
             detected: BTreeSet::new(),
@@ -287,7 +300,92 @@ impl Core {
             && history::is_kept(account.provider)
     }
 
+    /// One of Pulse's own settings.
+    fn set(&mut self, id: &str, value: &str) {
+        if id == "resetOrder" {
+            self.save_failed = !self.backend.choose(&|settings| {
+                settings
+                    .accounts
+                    .sort_by_key(|saved| usual_place(saved.key()));
+            });
+            return;
+        }
+        // Tried first, so that nonsense is not written to the file.
+        if !options::put(&mut self.backend.settings(), id, value) {
+            return;
+        }
+        self.save_failed = !self.backend.choose(&|settings| {
+            options::put(settings, id, value);
+        });
+        if self.save_failed {
+            return;
+        }
+        let settings = self.backend.settings();
+        match id {
+            "interval" => self
+                .store
+                .set_refresh_interval(settings.fixed_interval().map(|seconds| seconds as f64)),
+            "language" => {
+                self.words = Words::new(options::language(&settings).unwrap_or(&self.culture));
+            }
+            "localUsage" if settings.hides_local_usage => lock(&self.histories).clear(),
+            "proxyMode" | "proxyKind" | "proxyHost" | "proxyPort" => {
+                self.backend.reconnect();
+                let proxy = &settings.proxy.choice;
+                // Half a custom proxy connects to nothing, so there is nothing to read yet.
+                if *proxy == proxy.recovered() {
+                    self.store.refresh(false);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// One of an account's settings that the reading does not depend on.
+    fn set_account(&mut self, account: &AccountKey, id: &str, value: &str) {
+        let backend = self.backend.clone();
+        let done = match id {
+            "name" => backend.change(account, &|entry| entry.label = value.trim().to_owned()),
+            "ring" => {
+                let pin = Some(value).filter(|pin| !pin.is_empty());
+                let done = backend.change(account, &|entry| {
+                    entry.pinned_window = pin.map(str::to_owned)
+                });
+                if done {
+                    self.store.set_pinned_window(account, pin);
+                }
+                done
+            }
+            "move" => backend.choose(&|settings| {
+                options::move_account(settings, &account.id(), value == "up");
+            }),
+            _ => return,
+        };
+        self.save_failed = !done;
+    }
+
     fn obey(&mut self, command: Command) {
+        let command = match command {
+            Command::Set {
+                id,
+                account: Some(account),
+                value,
+            } => match id.as_str() {
+                "enabled" => Command::Enable {
+                    id: account,
+                    on: value == "on",
+                },
+                "site" => Command::Site { id: account, value },
+                _ => {
+                    if let Ok(account) = account.parse::<AccountKey>() {
+                        self.set_account(&account, &id, &value);
+                    }
+                    return;
+                }
+            },
+            Command::Set { id, value, .. } => return self.set(&id, &value),
+            other => other,
+        };
         let (id, saved) = match &command {
             Command::Looked => {
                 self.detect();
@@ -327,19 +425,7 @@ impl Core {
                 });
                 return;
             }
-            Command::ShowRail { on } => {
-                self.save_failed = !self.backend.choose(&|settings| settings.rail.hidden = !on);
-                return;
-            }
-            Command::LocalUsage { on } => {
-                self.save_failed = !self
-                    .backend
-                    .choose(&|settings| settings.hides_local_usage = !on);
-                if !on {
-                    lock(&self.histories).clear();
-                }
-                return;
-            }
+            Command::Set { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -418,18 +504,40 @@ impl Core {
             now: self.clock.now(),
             zone: self.clock.zone(),
             clock24: self.clock24,
+            choices: Choices {
+                remaining: settings.look.shows_remaining,
+                warning: options::warning(&settings),
+                second_ring: settings.look.second_ring,
+                clock: settings
+                    .look
+                    .window_clock
+                    .then_some(if settings.look.clock_remaining {
+                        WindowClockDirection::Remaining
+                    } else {
+                        WindowClockDirection::Elapsed
+                    }),
+            },
         };
         let shown: Vec<AccountKey> = settings
             .enabled_accounts()
             .into_iter()
             .filter(|account| self.store.settings().is_enabled(account))
             .collect();
-        let readings: Vec<ProviderUsage> = shown.iter().map(|a| self.reading(a)).collect();
+        let readings: Vec<(ProviderUsage, Option<String>)> = shown
+            .iter()
+            .map(|account| {
+                let saved = settings.account(account);
+                (
+                    self.reading(account),
+                    saved.and_then(|saved| saved.pinned_window.clone()),
+                )
+            })
+            .collect();
         let histories = lock(&self.histories).clone();
         let unread = History::default();
         let accounts: Vec<_> = readings
             .iter()
-            .filter_map(|usage| {
+            .filter_map(|(usage, pin)| {
                 let meta = registry::lookup(usage.provider())?.meta();
                 let label = settings
                     .account(&usage.account)
@@ -439,12 +547,13 @@ impl Core {
                 let history = self
                     .keeps_history(&usage.account, &settings)
                     .then(|| histories.get(&usage.provider()).unwrap_or(&unread));
-                let mut account = teller.account(usage, name, meta.icon_resource, history);
+                let mut account =
+                    teller.account(usage, name, meta.icon_resource, pin.as_deref(), history);
                 account.refreshing = self.store.is_refreshing_account(&usage.account);
                 Some(account)
             })
             .collect();
-        let tray = view::tray(&readings);
+        let tray = view::tray(&readings, teller.choices);
         let tooltip = tray
             .as_ref()
             .and_then(|tray| accounts.iter().find(|account| account.id == tray.account))
@@ -462,34 +571,154 @@ impl Core {
             labels: labels(&self.words),
             notice: notice.map(|text| self.words.say(text)),
             refreshing: self.store.is_refreshing(),
-            rail: RailView {
-                shown: !settings.rail.hidden,
-                left: settings.rail.left,
-                along: settings.rail.along.unwrap_or(0.5),
-                screen: settings.rail.screen.clone(),
-            },
-            local_usage: !settings.hides_local_usage,
+            rail: rail(&settings),
+            pages: self.pages(&settings, &accounts).all(),
             tooltip,
             tray,
             accounts,
-            services: self.services(&settings),
+            services: self.services(&settings, &teller, &readings),
         }
     }
 
-    fn services(&self, settings: &Settings) -> Vec<ServiceView> {
+    fn pages<'a>(&'a self, settings: &'a Settings, accounts: &[view::AccountView]) -> Pages<'a> {
+        let order: Vec<usize> = settings
+            .enabled_accounts()
+            .into_iter()
+            .map(|account| usual_place(Some(account)))
+            .collect();
+        Pages {
+            words: &self.words,
+            settings,
+            minutes: (self.store.current_interval() / 60.).round() as i64,
+            accounts: accounts
+                .iter()
+                .map(|account| Listed {
+                    id: account.id.clone(),
+                    name: account.name.clone(),
+                    icon: account.icon.to_owned(),
+                })
+                .collect(),
+            reordered: !order.is_sorted(),
+            version: include_str!("../../../../VERSION").trim(),
+        }
+    }
+
+    /// Those in use first, in the order of the rings.
+    fn services(
+        &self,
+        settings: &Settings,
+        teller: &Teller,
+        readings: &[(ProviderUsage, Option<String>)],
+    ) -> Vec<ServiceView> {
         let mut services: Vec<ServiceView> = registry::ALL
             .iter()
-            .filter_map(|provider| self.service(provider.meta(), settings))
+            .filter_map(|provider| self.service(provider.meta(), settings, teller, readings))
             .collect();
         // Stable, so the rest keep the usual order.
-        services.sort_by_key(|service| service.detected.is_none());
+        services.sort_by_key(|service| {
+            settings
+                .accounts
+                .iter()
+                .position(|saved| service.enabled && saved.id == service.id)
+                .unwrap_or(usize::MAX)
+        });
         services
+    }
+
+    /// An account's settings, as rows above its connection.
+    fn account_rows(
+        &self,
+        meta: &'static pulse_providers::ProviderMeta,
+        settings: &Settings,
+        teller: &Teller,
+        readings: &[(ProviderUsage, Option<String>)],
+    ) -> Vec<OptionView> {
+        let account = AccountKey::primary(meta.id);
+        let entry = settings.account(&account);
+        let enabled = entry.is_some_and(|entry| entry.enabled);
+        let row = |id: &str, kind, icon: &str, name: &str, value: String| OptionView {
+            id: id.into(),
+            account: Some(account.id()),
+            kind,
+            icon: format!("line-{icon}"),
+            name: self.words.say(name),
+            note: None,
+            value,
+            choices: Vec::new(),
+            enabled: true,
+        };
+        let on = if enabled { "on" } else { "off" };
+        let mut rows = vec![OptionView {
+            note: self
+                .detected
+                .contains(meta.id.raw())
+                .then(|| self.words.say("Detected on this PC")),
+            ..row("enabled", Kind::Switch, "eye", "Show in panel", on.into())
+        }];
+        if !enabled {
+            return rows;
+        }
+        let label = entry
+            .map(|entry| entry.label.trim())
+            .filter(|label| !label.is_empty())
+            .unwrap_or(meta.display_name);
+        rows.push(row("name", Kind::Text, "tag", "Name", label.into()));
+        let reading = readings.iter().find(|(usage, _)| usage.account == account);
+        if let Some((usage, pin)) = reading.filter(|(usage, _)| usage.windows.len() > 1) {
+            let pinned = pin
+                .as_ref()
+                .filter(|pin| usage.windows.iter().any(|window| window.id == **pin));
+            let mut choices = vec![ChoiceView {
+                id: String::new(),
+                name: self.words.say("Highest usage"),
+            }];
+            choices.extend(usage.windows.iter().map(|window| ChoiceView {
+                id: window.id.clone(),
+                name: teller.name(window),
+            }));
+            rows.push(OptionView {
+                note: Some(self.words.say("Which limit the rail's ring tracks.")),
+                choices,
+                ..row(
+                    "ring",
+                    Kind::Choice,
+                    "loader",
+                    "Ring shows",
+                    pinned.cloned().unwrap_or_default(),
+                )
+            });
+        }
+        if meta.sites.len() > 1 {
+            rows.push(OptionView {
+                choices: meta
+                    .sites
+                    .iter()
+                    .map(|site| ChoiceView {
+                        id: site.id.into(),
+                        name: site.name.into(),
+                    })
+                    .collect(),
+                ..row(
+                    "site",
+                    Kind::Choice,
+                    "globe",
+                    "Site",
+                    self.backend
+                        .site(&account)
+                        .map(|site| site.id.to_owned())
+                        .unwrap_or_default(),
+                )
+            });
+        }
+        rows
     }
 
     fn service(
         &self,
         meta: &'static pulse_providers::ProviderMeta,
         settings: &Settings,
+        teller: &Teller,
+        readings: &[(ProviderUsage, Option<String>)],
     ) -> Option<ServiceView> {
         if NOT_OFFERED.contains(&meta.id) {
             return None;
@@ -529,25 +758,14 @@ impl Core {
             name: meta.display_name.to_owned(),
             icon: meta.icon_resource,
             enabled: entry.is_some_and(|entry| entry.enabled),
-            detected: self
-                .detected
-                .contains(meta.id.raw())
-                .then(|| self.words.say("Detected on this PC")),
+            api: matches!(meta.billing, Billing::Api),
+            rows: self.account_rows(meta, settings, teller, readings),
             needs,
             note,
             saved,
             address: entry
                 .and_then(|entry| entry.server_address.clone())
                 .unwrap_or_default(),
-            site: site.map(|site| site.id),
-            sites: meta
-                .sites
-                .iter()
-                .map(|site| SiteView {
-                    id: site.id,
-                    name: site.name,
-                })
-                .collect(),
         })
     }
 
@@ -563,6 +781,40 @@ impl Core {
             .map_or(LONGEST_WAIT, |wait| wait.min(LONGEST_WAIT))
             // A timer that is already due is taken by `tick` straight away.
             .max(Duration::from_millis(20))
+    }
+}
+
+/// Where Pulse lists a provider until the user moves it.
+fn usual_place(account: Option<AccountKey>) -> usize {
+    account
+        .and_then(|account| {
+            registry::ALL
+                .iter()
+                .position(|provider| provider.meta().id == account.provider)
+        })
+        .unwrap_or(usize::MAX)
+}
+
+pub fn rail(settings: &Settings) -> RailView {
+    let (rail, look) = (&settings.rail, &settings.look);
+    RailView {
+        shown: !rail.hidden,
+        left: rail.left,
+        along: rail.along.unwrap_or(0.5),
+        screen: rail.screen.clone(),
+        size: options::scale(settings),
+        spacing: options::spacing(settings),
+        round: look.round_ends,
+        light: look.light,
+        moves: !look.still_rings,
+        segmented: !look.continuous_bars,
+        figures: !look.hides_figures,
+        label_above: look.label_above,
+        clock: look.window_clock,
+        hides_in_full_screen: !rail.stays_in_full_screen,
+        hides_from_capture: rail.hides_from_capture,
+        collapses: rail.collapses,
+        follows_pointer: rail.follows_pointer,
     }
 }
 
@@ -586,11 +838,9 @@ fn closed(words: &Words) -> Picture {
         refreshing: false,
         rail: RailView {
             shown: false,
-            left: false,
-            along: 0.5,
-            screen: None,
+            ..rail(&Settings::default())
         },
-        local_usage: false,
+        pages: Vec::new(),
         tooltip: "Pulse".into(),
         tray: None,
         accounts: Vec::new(),
@@ -759,6 +1009,23 @@ mod tests {
         services.iter().find(|s| s["id"] == id).unwrap()
     }
 
+    /// One of an account's rows.
+    fn option<'a>(picture: &'a Value, account: &str, id: &str) -> &'a Value {
+        let rows = service(picture, account)["rows"].as_array().unwrap();
+        rows.iter().find(|row| row["id"] == id).unwrap()
+    }
+
+    /// One of Pulse's own rows, on whichever page it is.
+    fn setting<'a>(picture: &'a Value, id: &str) -> &'a Value {
+        let pages = picture["pages"].as_array().unwrap();
+        pages
+            .iter()
+            .flat_map(|page| page["sections"].as_array().unwrap())
+            .flat_map(|section| section["rows"].as_array().unwrap())
+            .find(|row| row["id"] == id)
+            .unwrap()
+    }
+
     fn settled(picture: &Value) -> bool {
         picture["refreshing"] == false
             && picture["accounts"]
@@ -780,9 +1047,19 @@ mod tests {
         assert_eq!(picture["tray"]["tone"], "spent");
         assert_eq!(picture["tooltip"], "Pulse · Claude Code 100%");
         assert_eq!(picture["notice"], "Sample data");
-        // The two found on this computer lead the list.
-        assert!(picture["services"][1]["detected"].is_string());
-        assert!(picture["services"][2]["detected"].is_null());
+        // Those in use lead the list, in the order of the rings.
+        for index in 0..5 {
+            assert_eq!(
+                picture["services"][index]["id"],
+                picture["accounts"][index]["id"]
+            );
+        }
+        assert_eq!(picture["services"][5]["enabled"], false);
+        assert_eq!(
+            option(&picture, "codex", "enabled")["note"],
+            "Detected on this PC"
+        );
+        assert!(option(&picture, "zai", "enabled")["note"].is_null());
         assert!(
             picture["services"]
                 .as_array()
@@ -977,9 +1254,9 @@ mod tests {
 
         send(
             &service_,
-            serde_json::json!({"do": "localUsage", "on": false}),
+            serde_json::json!({"do": "set", "id": "localUsage", "value": "off"}),
         );
-        let picture = until(&pictures, |p| p["localUsage"] == false);
+        let picture = until(&pictures, |p| setting(p, "localUsage")["value"] == "off");
         let claude = account(&picture, "claudeCode").unwrap();
         assert!(claude["history"].is_null());
         assert!(claude["limits"][1]["value"].is_null());
@@ -991,7 +1268,13 @@ mod tests {
         let picture = until(&pictures, settled);
         assert_eq!(
             picture["rail"],
-            serde_json::json!({"shown": true, "left": false, "along": 0.5, "screen": null})
+            serde_json::json!({
+                "shown": true, "left": false, "along": 0.5, "screen": null,
+                "size": 1., "spacing": 1., "round": false, "light": false, "moves": true,
+                "segmented": true, "figures": true, "labelAbove": false, "clock": false,
+                "hidesInFullScreen": true, "hidesFromCapture": false, "collapses": false,
+                "followsPointer": false
+            })
         );
         send(
             &service_,
@@ -1002,9 +1285,82 @@ mod tests {
         assert_eq!(picture["rail"]["screen"], "two");
         send(
             &service_,
-            serde_json::json!({"do": "showRail", "on": false}),
+            serde_json::json!({"do": "set", "id": "showRail", "value": "off"}),
         );
         until(&pictures, |p| p["rail"]["shown"] == false);
+    }
+
+    #[test]
+    fn a_setting_changes_what_is_shown() {
+        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        until(&pictures, settled);
+        let set = |id: &str, value: &str| {
+            send(
+                &service_,
+                serde_json::json!({"do": "set", "id": id, "value": value}),
+            );
+        };
+        set("size", "small");
+        set("warning", "90");
+        set("remaining", "on");
+        let picture = until(&pictures, |p| setting(p, "remaining")["value"] == "on");
+        assert_eq!(picture["rail"]["size"], 0.82);
+        assert_eq!(account(&picture, "codex").unwrap()["figure"], "14%");
+        assert_eq!(
+            account(&picture, "codex").unwrap()["ring"]["tone"],
+            "caution"
+        );
+
+        // Neither a value nor a setting that does not exist changes anything.
+        set("size", "enormous");
+        set("nothing", "on");
+        set("language", "zh-Hans");
+        let picture = until(&pictures, |p| p["language"] == "zh-Hans");
+        assert_eq!(picture["rail"]["size"], 0.82);
+        assert_eq!(setting(&picture, "size")["name"], "整体大小");
+        set("language", "system");
+        until(&pictures, |p| p["language"] == "en");
+
+        set("interval", "300");
+        let picture = until(&pictures, |p| setting(p, "interval")["value"] == "300");
+        assert_eq!(
+            setting(&picture, "interval")["note"],
+            "How often to fetch new figures."
+        );
+    }
+
+    #[test]
+    fn an_account_can_be_named_moved_and_pinned() {
+        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        until(&pictures, settled);
+        let reset = serde_json::json!({"do": "set", "id": "resetOrder", "value": "reset"});
+        send(&service_, reset.clone());
+        let picture = until(&pictures, |p| setting(p, "resetOrder")["enabled"] == false);
+        let first = picture["accounts"][0]["id"].as_str().unwrap().to_owned();
+        let set = |id: &str, value: &str| {
+            send(
+                &service_,
+                serde_json::json!({"do": "set", "id": id, "account": first, "value": value}),
+            );
+        };
+        let other = option(&picture, &first, "ring")["choices"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        set("ring", &other);
+        set("name", " Work ");
+        set("move", "down");
+        let picture = until(&pictures, |p| p["accounts"][1]["id"] == first.as_str());
+        assert_eq!(picture["accounts"][1]["name"], "Work");
+        assert_eq!(option(&picture, &first, "ring")["value"], other);
+        assert_eq!(setting(&picture, "resetOrder")["enabled"], true);
+
+        send(&service_, reset);
+        until(&pictures, |p| setting(p, "resetOrder")["enabled"] == false);
     }
 
     #[test]

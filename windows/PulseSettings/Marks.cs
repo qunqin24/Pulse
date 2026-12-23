@@ -11,7 +11,7 @@ using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace Pulse.Settings;
 
-/// <summary>A provider's icon in one colour, from icons.txt (Scripts/windows-icons.py).</summary>
+/// <summary>An icon in one colour: a provider's from icons.txt, or a line icon from lines.txt (Scripts/windows-icons.py).</summary>
 internal static class Marks
 {
     private sealed record Shape(double[] Box, double Opacity, double Stroke, string Outline);
@@ -44,21 +44,25 @@ internal static class Marks
     private static Dictionary<string, List<Shape>> Load()
     {
         var all = new Dictionary<string, List<Shape>>();
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("icons.txt")
-            ?? throw new InvalidOperationException("icons.txt is not in the program");
-        using var reader = new StreamReader(stream);
-        while (reader.ReadLine() is { } line)
+        foreach (var file in new[] { "icons.txt", "lines.txt" })
         {
-            var parts = line.Split('|');
-            if (parts.Length != 5)
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(file)
+                ?? throw new InvalidOperationException($"{file} is not in the program");
+            using var reader = new StreamReader(stream);
+            while (reader.ReadLine() is { } line)
             {
-                continue;
+                var parts = line.Split('|');
+                if (parts.Length != 5)
+                {
+                    continue;
+                }
+                if (!all.TryGetValue(parts[0], out var shapes))
+                {
+                    all[parts[0]] = shapes = new List<Shape>();
+                }
+                shapes.Add(new Shape(
+                    Array.ConvertAll(parts[1].Split(' '), Number), Number(parts[2]), Number(parts[3]), parts[4]));
             }
-            if (!all.TryGetValue(parts[0], out var shapes))
-            {
-                all[parts[0]] = shapes = new List<Shape>();
-            }
-            shapes.Add(new Shape(Array.ConvertAll(parts[1].Split(' '), Number), Number(parts[2]), Number(parts[3]), parts[4]));
         }
         return all;
     }

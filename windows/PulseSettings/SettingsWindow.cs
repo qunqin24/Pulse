@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
@@ -18,10 +17,42 @@ using Windows.Graphics.Imaging;
 
 namespace Pulse.Settings;
 
-/// <summary>Laid out as Windows' own Settings: the pages on the left, cards on the right.</summary>
+/// <summary>
+/// Laid out as Pulse's settings on the Mac: a search field and the pages on the left, in groups, with a page
+/// for each provider; the settings of the chosen page on the right. Which pages there are and what is on them
+/// comes from the core.
+/// </summary>
 internal sealed class SettingsWindow
 {
-    private const string Source = "https://github.com/qunqin24/Pulse";
+    /// <summary>A line in the list on the left.</summary>
+    private sealed class Entry
+    {
+        public string Key { get; }
+
+        public TextBlock Name { get; } = new() { TextTrimming = TextTrimming.CharacterEllipsis };
+
+        public NavigationViewItem Item { get; }
+
+        public Entry(string key, string icon)
+        {
+            Key = key;
+            // Not the item's own Icon, which cannot draw lines.
+            var line = new Grid { ColumnSpacing = 12 };
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            line.Children.Add(Marks.Draw(icon, 18));
+            Name.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(Name, 1);
+            line.Children.Add(Name);
+            Item = new NavigationViewItem { Content = line, Tag = key };
+        }
+
+        public void Say(string name)
+        {
+            Name.Text = name;
+            AutomationProperties.SetName(Item, name);
+        }
+    }
 
     private readonly Action<object> send;
     private readonly string? shots;
@@ -31,7 +62,7 @@ internal sealed class SettingsWindow
     private readonly NavigationView pages = new()
     {
         PaneDisplayMode = NavigationViewPaneDisplayMode.Left,
-        OpenPaneLength = 220,
+        OpenPaneLength = 250,
         IsBackButtonVisible = NavigationViewBackButtonVisible.Collapsed,
         IsPaneToggleButtonVisible = false,
         IsSettingsVisible = false,
@@ -43,30 +74,28 @@ internal sealed class SettingsWindow
         VerticalContentAlignment = VerticalAlignment.Stretch,
         IsTabStop = false,
     };
-    private readonly NavigationViewItem providersItem = Item("\uE71D");
-    private readonly NavigationViewItem generalItem = Item("\uE713");
-    private readonly NavigationViewItem aboutItem = Item("\uE946");
-    private readonly TextBlock none = Parts.Text("", "Note");
-    private readonly StackPanel list = new();
-    private readonly List<ServiceRow> rows = new();
-    private readonly Choice rail;
-    private readonly Choice localUsage;
+    private readonly AutoSuggestBox find = new() { QueryIcon = new SymbolIcon(Symbol.Find) };
+    private readonly NavigationViewItemHeader panel = new();
+    private readonly NavigationViewItemHeader application = new();
+    private readonly NavigationViewItemHeader enabled = new();
+    private readonly NavigationViewItemHeader subscriptions = new();
+    private readonly NavigationViewItemHeader api = new();
+    private readonly NavigationViewItemHeader none = new();
+    private readonly Dictionary<string, Entry> entries = new();
+    private readonly Dictionary<string, (Grid Element, TextBlock Title, SectionList List)> plain = new();
+    private readonly Dictionary<string, ProviderPage> providers = new();
 
-    private string language = "";
-    private string search = "";
-    private UIElement? providers;
-    private UIElement? general;
-    private UIElement? about;
+    private Picture? told;
+    private string current = "";
+    private bool arranging;
     private bool shown;
 
     /// <param name="send">Takes a command for the core.</param>
     /// <param name="shots">A folder for pictures of the pages, instead of a window to use.</param>
     public SettingsWindow(Action<object> send, string? shots)
     {
-        this.send = send;
+        this.send = command => Send(command, send);
         this.shots = shots;
-        rail = new Choice(false, on => send(new { @do = "showRail", on }));
-        localUsage = new Choice(false, on => send(new { @do = "localUsage", on }));
 
         if (shots is null && MicaController.IsSupported())
         {
@@ -77,10 +106,24 @@ internal sealed class SettingsWindow
             root.Style = Parts.Look("Solid");
         }
 
-        pages.MenuItems.Add(providersItem);
-        pages.MenuItems.Add(generalItem);
-        pages.FooterMenuItems.Add(aboutItem);
-        pages.SelectionChanged += (_, _) => Turn();
+        find.TextChanged += (_, _) => Filter();
+        find.QuerySubmitted += (_, _) =>
+        {
+            if (Listed().FirstOrDefault(entry => entry.Item.Visibility == Visibility.Visible) is { } first
+                && find.Text.Trim() != "")
+            {
+                pages.SelectedItem = first.Item;
+            }
+        };
+        pages.AutoSuggestBox = find;
+        pages.SelectionChanged += (_, _) =>
+        {
+            if (!arranging && pages.SelectedItem is NavigationViewItem { Tag: string key })
+            {
+                current = key;
+                Turn();
+            }
+        };
         var content = Rows();
         Grid.SetRow(body, 1);
         content.Children.Add(notice);
@@ -109,133 +152,244 @@ internal sealed class SettingsWindow
         return grid;
     }
 
-    private static NavigationViewItem Item(string glyph) => new() { Icon = new FontIcon { Glyph = glyph } };
-
     // ---- What Pulse says
 
-    public void Tell(Picture told)
+    public void Tell(Picture now)
     {
-        if (told.Language != language)
+        // Whether Pulse opens at login is for Windows to say.
+        told = now = now with { Pages = now.Pages.Select(Local).ToList() };
+        Name(now);
+        notice.Message = now.Notice ?? "";
+        notice.IsOpen = now.Notice is not null;
+        Arrange(now);
+        Filter();
+        if (shown)
         {
-            language = told.Language;
-            Name(told);
-        }
-        notice.Message = told.Notice ?? "";
-        notice.IsOpen = told.Notice is not null;
-        rail.Tell(told.Rail.Shown);
-        localUsage.Tell(told.LocalUsage);
-        TellServices(told);
-        if (!shown)
-        {
-            shown = true;
-            pages.SelectedItem = providersItem;
-            window.Activate();
-            if (shots is null)
-            {
-                ComeForward();
-            }
-            else
-            {
-                _ = Shoot(shots);
-            }
-        }
-    }
-
-    /// <summary>The fixed texts. The language does not change while Pulse runs, but it arrives late.</summary>
-    private void Name(Picture told)
-    {
-        root.Language = told.Language;
-        window.Title = $"Pulse – {told.Label("Settings")}";
-        bar.Subtitle = told.Label("Settings");
-        providersItem.Content = told.Label("Providers");
-        generalItem.Content = told.Label("General");
-        aboutItem.Content = told.Label("About");
-
-        var find = new AutoSuggestBox
-        {
-            PlaceholderText = told.Label("Search"),
-            QueryIcon = new SymbolIcon(Symbol.Find),
-            Width = 300,
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
-        AutomationProperties.SetName(find, told.Label("Search"));
-        find.TextChanged += (_, _) =>
-        {
-            search = find.Text.Trim();
-            Filter();
-        };
-        none.Text = told.Label("No matches");
-        providers = Parts.Page(Title(told.Label("Providers")), find, list);
-
-        var choices = new StackPanel();
-        choices.Children.Add(Option(rail, told.Label("Show rings at the edge of the screen"), null));
-        choices.Children.Add(Option(
-            localUsage,
-            told.Label("Show this PC's usage on the card"),
-            told.Label("Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.")));
-        general = Parts.Page(Title(told.Label("General")), null, choices);
-
-        var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>();
-        var facts = new StackPanel();
-        facts.Children.Add(Parts.Card(
-            Parts.Line(
-                null,
-                "Pulse",
-                $"{told.Label("Version")} {version?.InformationalVersion}",
-                new HyperlinkButton { Content = told.Label("Source code"), NavigateUri = new Uri(Source) }),
-            new Thickness(16, 12, 16, 12)));
-        about = Parts.Page(Title(told.Label("About")), null, facts);
-        Turn();
-    }
-
-    private static TextBlock Title(string text) => Parts.Text(text, "TitleTextBlockStyle");
-
-    private static Border Option(Choice choice, string name, string? note)
-    {
-        choice.Name(name);
-        return Parts.Card(Parts.Line(null, name, note, choice.Toggle), new Thickness(16, 12, 16, 12));
-    }
-
-    private void TellServices(Picture told)
-    {
-        if (!rows.Select(row => row.Id).Order().SequenceEqual(told.Services.Select(service => service.Id).Order()))
-        {
-            // Those in use come first. Then the order stays, so that a switch does not move under the pointer.
-            rows.Clear();
-            list.Children.Clear();
-            list.Children.Add(none);
-            foreach (var service in told.Services.OrderByDescending(service => service.Enabled))
-            {
-                var row = new ServiceRow(told, service, send);
-                rows.Add(row);
-                list.Children.Add(row.Element);
-            }
-            Filter();
+            Turn();
             return;
         }
-        var now = told.Services.ToDictionary(service => service.Id);
-        foreach (var row in rows)
+        shown = true;
+        // With nothing switched on yet, the first thing to do is to choose a provider.
+        var begin = now.Accounts.Count == 0 ? now.Services.FirstOrDefault()?.Id : null;
+        Select(begin is null ? now.Pages[0].Id : $"provider {begin}");
+        window.Activate();
+        if (shots is null)
         {
-            row.Tell(told, now[row.Id]);
+            ComeForward();
+        }
+        else
+        {
+            _ = Shoot(shots, now);
         }
     }
 
+    private static SettingsPage Local(SettingsPage page) => page with
+    {
+        Sections = page.Sections.Select(section => section with
+        {
+            Rows = section.Rows.Select(
+                row => row.Id == "openAtLogin" ? row with { Value = Login.On ? "on" : "off" } : row).ToList(),
+        }).ToList(),
+    };
+
+    private void Send(object command, Action<object> core)
+    {
+        if (command.GetType().GetProperty("id")?.GetValue(command) is "openAtLogin")
+        {
+            Login.Set(command.GetType().GetProperty("value")?.GetValue(command) is "on");
+            if (told is not null)
+            {
+                Tell(told);
+            }
+            return;
+        }
+        core(command);
+    }
+
+    private void Name(Picture now)
+    {
+        root.Language = now.Language;
+        window.Title = $"Pulse – {now.Label("Settings")}";
+        bar.Subtitle = now.Label("Settings");
+        find.PlaceholderText = now.Label("Search");
+        AutomationProperties.SetName(find, now.Label("Search"));
+        panel.Content = now.Label("Panel");
+        application.Content = now.Label("Application");
+        enabled.Content = now.Label("Enabled");
+        subscriptions.Content = now.Label("Subscriptions");
+        api.Content = now.Label("API and pay-as-you-go");
+        none.Content = now.Label("No matches");
+        foreach (var page in now.Pages)
+        {
+            Known(page.Id, page.Icon).Say(page.Title);
+        }
+        foreach (var service in now.Services)
+        {
+            Known($"provider {service.Id}", service.Icon).Say(service.Name);
+        }
+    }
+
+    private Entry Known(string key, string icon)
+    {
+        if (!entries.TryGetValue(key, out var entry))
+        {
+            entries[key] = entry = new Entry(key, icon);
+        }
+        return entry;
+    }
+
+    private IEnumerable<Entry> Listed() =>
+        pages.MenuItems.Concat(pages.FooterMenuItems).OfType<NavigationViewItem>().Select(item => entries[(string)item.Tag]);
+
+    /// <summary>The list on the left. Only what is in the wrong place is moved, so that it does not scroll away.</summary>
+    private void Arrange(Picture now)
+    {
+        IEnumerable<object> Pages(string place) =>
+            now.Pages.Where(page => page.Place == place).Select(page => (object)entries[page.Id].Item);
+        IEnumerable<object> Services(Func<Service, bool> which) =>
+            now.Services.Where(which).Select(service => (object)entries[$"provider {service.Id}"].Item);
+
+        var wanted = new List<object> { none, panel };
+        wanted.AddRange(Pages("panel"));
+        wanted.Add(application);
+        wanted.AddRange(Pages("application"));
+        wanted.Add(enabled);
+        wanted.AddRange(Services(service => service.Enabled));
+        wanted.Add(subscriptions);
+        wanted.AddRange(Services(service => !service.Enabled && !service.Api));
+        wanted.Add(api);
+        wanted.AddRange(Services(service => !service.Enabled && service.Api));
+
+        arranging = true;
+        var moved = Put(pages.MenuItems, wanted) | Put(pages.FooterMenuItems, Pages("end").ToList());
+        if (moved && entries.TryGetValue(current, out var chosen))
+        {
+            pages.SelectedItem = null;
+            pages.SelectedItem = chosen.Item;
+        }
+        arranging = false;
+    }
+
+    private static bool Put(IList<object> items, List<object> wanted)
+    {
+        var moved = false;
+        for (var at = 0; at < wanted.Count; at++)
+        {
+            if (at < items.Count && ReferenceEquals(items[at], wanted[at]))
+            {
+                continue;
+            }
+            moved = true;
+            if (at + 1 < items.Count && ReferenceEquals(items[at + 1], wanted[at]))
+            {
+                // Only this one goes further down.
+                items.RemoveAt(at);
+                continue;
+            }
+            items.Remove(wanted[at]);
+            items.Insert(at, wanted[at]);
+        }
+        while (items.Count > wanted.Count)
+        {
+            items.RemoveAt(items.Count - 1);
+            moved = true;
+        }
+        return moved;
+    }
+
+    /// <summary>A page is found by its name and by the settings on it, a provider by its name.</summary>
     private void Filter()
     {
-        var found = false;
-        foreach (var row in rows)
+        if (told is null)
         {
-            var matches = row.Matches(search);
-            row.Element.Visibility = matches ? Visibility.Visible : Visibility.Collapsed;
-            found |= matches;
+            return;
         }
-        none.Visibility = found ? Visibility.Collapsed : Visibility.Visible;
+        var search = find.Text.Trim();
+        bool Says(string? text) => text?.Contains(search, StringComparison.CurrentCultureIgnoreCase) ?? false;
+        var found = told.Pages
+            .Where(page => Says(page.Title)
+                || page.Sections.Any(section => section.Rows.Any(row => row.Kind != "order" && Says(row.Name))))
+            .Select(page => page.Id)
+            .Concat(told.Services.Where(service => Says(service.Name)).Select(service => $"provider {service.Id}"))
+            .ToHashSet();
+
+        NavigationViewItemHeader? header = null;
+        var any = false;
+        void Close() => Show(header, any);
+        foreach (var item in pages.MenuItems)
+        {
+            if (item is NavigationViewItemHeader next)
+            {
+                Close();
+                (header, any) = (next, false);
+            }
+            else if (item is NavigationViewItem { Tag: string key } entry)
+            {
+                var matches = found.Contains(key);
+                Show(entry, matches);
+                any |= matches;
+            }
+        }
+        Close();
+        foreach (var item in pages.FooterMenuItems.OfType<NavigationViewItem>())
+        {
+            Show(item, found.Contains((string)item.Tag));
+        }
+        Show(none, found.Count == 0);
     }
 
+    private static void Show(UIElement? element, bool visible)
+    {
+        if (element is not null)
+        {
+            element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private void Select(string key)
+    {
+        if (entries.TryGetValue(key, out var entry))
+        {
+            pages.SelectedItem = entry.Item;
+        }
+    }
+
+    /// <summary>Draws the chosen page. A page that has been open is kept, with what was typed into it.</summary>
     private void Turn()
     {
-        var item = pages.SelectedItem as NavigationViewItem;
-        body.Content = item == generalItem ? general : item == aboutItem ? about : providers;
+        if (told is null)
+        {
+            return;
+        }
+        if (told.Services.FirstOrDefault(one => $"provider {one.Id}" == current) is { } service)
+        {
+            if (!providers.TryGetValue(service.Id, out var provider))
+            {
+                providers[service.Id] = provider = new ProviderPage(service, send);
+            }
+            provider.Tell(told, service);
+            Open(provider.Element);
+        }
+        else if (told.Pages.FirstOrDefault(one => one.Id == current) is { } page)
+        {
+            if (!plain.TryGetValue(page.Id, out var drawn))
+            {
+                var title = Parts.Text(page.Title, "TitleTextBlockStyle");
+                var list = new SectionList(send);
+                plain[page.Id] = drawn = (Parts.Page(title, list.Element), title, list);
+            }
+            drawn.Title.Text = page.Title;
+            drawn.List.Tell(page.Sections);
+            Open(drawn.Element);
+        }
+    }
+
+    private void Open(Grid page)
+    {
+        if (!ReferenceEquals(body.Content, page))
+        {
+            body.Content = page;
+        }
     }
 
     // ---- The window
@@ -259,13 +413,13 @@ internal sealed class SettingsWindow
     {
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(window)) / 96.0;
         var area = DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
-        var wide = Math.Min((int)(960 * scale), area.Width);
+        var wide = Math.Min((int)(980 * scale), area.Width);
         var tall = Math.Min((int)(700 * scale), area.Height);
         window.AppWindow.MoveAndResize(
             new RectInt32(area.X + (area.Width - wide) / 2, area.Y + (area.Height - tall) / 2, wide, tall));
         if (window.AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = Math.Min((int)(640 * scale), area.Width);
+            presenter.PreferredMinimumWidth = Math.Min((int)(700 * scale), area.Width);
             presenter.PreferredMinimumHeight = Math.Min((int)(420 * scale), area.Height);
         }
     }
@@ -279,28 +433,32 @@ internal sealed class SettingsWindow
 
     // ---- Pictures of the pages, for checking the design
 
-    private async Task Shoot(string folder)
+    private async Task Shoot(string folder, Picture now)
     {
         try
         {
             Directory.CreateDirectory(folder);
+            var chosen = now.Pages.Select(page => (Key: page.Id, Name: page.Id)).ToList();
+            foreach (var needs in new[] { "login", "key" })
+            {
+                if (now.Services.FirstOrDefault(one => one.Enabled && one.Needs == needs) is { } service)
+                {
+                    chosen.Add(($"provider {service.Id}", $"provider-{needs}"));
+                }
+            }
             foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
             {
                 root.RequestedTheme = theme;
-                foreach (var (item, name) in new[] { (providersItem, "providers"), (generalItem, "general"), (aboutItem, "about") })
+                foreach (var (key, name) in chosen)
                 {
-                    pages.SelectedItem = item;
-                    await Task.Delay(700);
+                    Select(key);
+                    await Task.Delay(600);
                     await Save(Path.Combine(folder, $"settings-{name}-{theme.ToString().ToLowerInvariant()}.png"));
                 }
             }
-            pages.SelectedItem = providersItem;
-            if (rows.Select(row => row.Element.Child).OfType<Expander>().FirstOrDefault() is { } first)
-            {
-                first.IsExpanded = true;
-                await Task.Delay(1000);
-                await Save(Path.Combine(folder, "settings-unfolded-dark.png"));
-            }
+            find.Text = "code";
+            await Task.Delay(600);
+            await Save(Path.Combine(folder, "settings-search-dark.png"));
         }
         catch (Exception problem)
         {

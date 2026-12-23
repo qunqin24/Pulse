@@ -32,6 +32,8 @@ internal sealed class Card : Window
     private readonly ScaleTransform size = new();
     private readonly TranslateTransform slide = new();
     private readonly Grid root = new();
+    private readonly Grid frame = new();
+    private readonly ScaleTransform whole = new();
     private readonly ContentControl holder = new() { Focusable = false };
     private readonly ScrollViewer scroll;
     private string drawn = "";
@@ -75,25 +77,45 @@ internal sealed class Card : Window
         root.RenderTransform = new TransformGroup { Children = { size, slide } };
         root.Children.Add(bubble);
         root.Children.Add(scroll);
-        Content = root;
+        // Everything inside is measured at the usual size.
+        frame.LayoutTransform = whole;
+        frame.Children.Add(root);
+        Content = frame;
         Native.NeverActivate(this);
     }
 
-    public static Brush Black(Theme theme) => SystemParameters.HighContrast ? theme.Surface : Brushes.Black;
+    private static readonly Brush Light = Frozen(new SolidColorBrush(Color.FromRgb(0xF7, 0xF7, 0xF7)));
 
+    private static Brush Frozen(Brush brush)
+    {
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>The surface of the rings and the card (PanelSurface.swift).</summary>
+    public static Brush Fill(Theme theme) =>
+        SystemParameters.HighContrast ? theme.Surface : theme.Dark ? Brushes.Black : Light;
+
+    /// <summary>A light surface has an edge, or it would be a hole in a white page. Only its inner half is seen.</summary>
+    public static Pen? Rim(Theme theme) =>
+        theme.Dark && !SystemParameters.HighContrast ? null : new Pen(theme.Edge, 2);
+
+    /// <param name="scale">Pixels to a unit of the card, whose size the user can choose.</param>
     /// <param name="edge">Where the rings begin, in pixels.</param>
     /// <param name="ring">The height of the ring's middle, in pixels.</param>
     public void Show(Picture told, Account wanted, bool left, int edge, int ring, Drawing.Rectangle area, double scale)
     {
-        var theme = Theme.Of(true);
-        var content = $"{told.Language} {scale} {SystemParameters.HighContrast} " + JsonSerializer.Serialize(wanted with { Refreshing = false });
+        var theme = Theme.Of(!told.Rail.Light);
+        var enlarged = told.Rail.Size;
+        whole.ScaleX = whole.ScaleY = enlarged;
+        var content = $"{told.Language} {scale} {SystemParameters.HighContrast} {told.Rail.Light} {told.Rail.Segmented} " + JsonSerializer.Serialize(wanted with { Refreshing = false });
         if (content != drawn)
         {
             drawn = content;
             Language = XmlLanguage.GetLanguage(told.Language);
             FontFamily = Parts.Font(told.Language);
-            TextOptions.SetTextFormattingMode(this, scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
-            holder.Content = new Leaf(theme, scale).Build(wanted);
+            TextOptions.SetTextFormattingMode(this, Parts.Letters(scale / enlarged, enlarged));
+            holder.Content = new Leaf(theme, scale, told.Rail.Segmented).Build(wanted);
         }
         var other = account != wanted.Id;
         if (other)
@@ -116,8 +138,8 @@ internal sealed class Card : Window
         scroll.HorizontalAlignment = left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         var from = (top - area.Top) / scale;
         var tip = (ring - area.Top) / scale;
-        Shown = new Rect(0, from, Wide + Pointer, height);
-        bubble.Dress(Black(theme), left);
+        Shown = new Rect(0, from * enlarged, (Wide + Pointer) * enlarged, height * enlarged);
+        bubble.Dress(Fill(theme), Rim(theme), left);
 
         // As tall as the screen, so that going from ring to ring moves the drawing and never the window.
         // What is transparent lets clicks through.
@@ -199,12 +221,12 @@ internal sealed class Card : Window
         {
             // From just inside the card, so that no seam shows.
             path.BeginFigure(new Point(from - reach * 0.08, centre - half), true, true);
-            path.LineTo(new Point(from, centre - half), false, false);
+            path.LineTo(new Point(from, centre - half), true, true);
             path.BezierTo(
-                new Point(from, centre - half * 0.5), new Point(from + reach * 0.55, tip - half * 0.22), new Point(to, tip), false, false);
+                new Point(from, centre - half * 0.5), new Point(from + reach * 0.55, tip - half * 0.22), new Point(to, tip), true, true);
             path.BezierTo(
-                new Point(from + reach * 0.55, tip + half * 0.22), new Point(from, centre + half * 0.5), new Point(from, centre + half), false, false);
-            path.LineTo(new Point(from - reach * 0.08, centre + half), false, false);
+                new Point(from + reach * 0.55, tip + half * 0.22), new Point(from, centre + half * 0.5), new Point(from, centre + half), true, true);
+            path.LineTo(new Point(from - reach * 0.08, centre + half), true, true);
         }
         var body = new RectangleGeometry(new Rect(left ? Pointer : 0, 0, Wide, height), Corner, Corner);
         var shape = new CombinedGeometry(GeometryCombineMode.Union, body, tail);
@@ -223,11 +245,13 @@ internal sealed class Card : Window
     {
         private readonly Theme theme;
         private readonly double scale;
+        private readonly bool segmented;
 
-        public Leaf(Theme theme, double scale)
+        public Leaf(Theme theme, double scale, bool segmented)
         {
             this.theme = theme;
             this.scale = scale;
+            this.segmented = segmented;
         }
 
         public UIElement Build(Account account)
@@ -274,7 +298,12 @@ internal sealed class Card : Window
         {
             var row = new StackPanel();
             row.Children.Add(Said(limit.Name));
-            row.Children.Add(Below(new Ticks(limit.Fraction, theme.Tone(limit.Tone), theme.Track, scale), 5));
+            var tone = theme.Tone(limit.Tone);
+            row.Children.Add(Below(
+                segmented
+                    ? new Ticks(limit.Fraction, tone, theme.Track, scale)
+                    : new Bar(limit.Fraction, tone, theme.Track) { Height = 6 },
+                5));
             row.Children.Add(Below(Panel.Line(
                 Text(limit.Used, 12, limit.Tone == "spent" ? theme.Alert : theme.Primary, FontWeights.SemiBold),
                 Quiet(limit.Reset)), 5));
@@ -360,6 +389,7 @@ internal sealed class Bubble : FrameworkElement
     private static readonly DependencyProperty RingProperty = Kept("Ring");
 
     private Brush fill = Brushes.Black;
+    private Pen? rim;
     private bool left;
     private (double Top, double Tall, double Ring) end;
 
@@ -378,11 +408,12 @@ internal sealed class Bubble : FrameworkElement
         new FrameworkPropertyMetadata(
             0.0, FrameworkPropertyMetadataOptions.AffectsRender, (bubble, _) => ((Bubble)bubble).Moved?.Invoke()));
 
-    public void Dress(Brush fill, bool left)
+    public void Dress(Brush fill, Pen? rim, bool left)
     {
-        if (this.fill != fill || this.left != left)
+        if (this.fill != fill || this.rim?.Brush != rim?.Brush || this.left != left)
         {
             this.fill = fill;
+            this.rim = rim;
             this.left = left;
             InvalidateVisual();
         }
@@ -416,7 +447,10 @@ internal sealed class Bubble : FrameworkElement
             return;
         }
         drawing.PushTransform(new TranslateTransform(0, Top));
-        drawing.DrawGeometry(fill, null, Card.Outline(Tall, Ring - Top, left));
+        var outline = Card.Outline(Tall, Ring - Top, left);
+        drawing.PushClip(outline);
+        drawing.DrawGeometry(fill, rim, outline);
+        drawing.Pop();
         drawing.Pop();
     }
 }

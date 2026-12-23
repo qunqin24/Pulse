@@ -472,6 +472,7 @@ mod tests {
             now,
             zone: chrono_tz::UTC,
             clock24: true,
+            choices: crate::view::Choices::USUAL,
         };
         let session = |name: &str, minutes| Session {
             name: Some(name.into()),
@@ -512,6 +513,7 @@ mod tests {
             now: chrono::Utc::now(),
             zone: chrono_tz::UTC,
             clock24: true,
+            choices: crate::view::Choices::USUAL,
         };
         let mut history = History::default();
         let said = |history: &History| teller.history(history).message.unwrap();

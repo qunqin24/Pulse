@@ -230,6 +230,20 @@ internal sealed class Shell : IDisposable
         {
             rail.Pose(told, told.Accounts[1].Id, true, folder);
         }
+        if (told.Accounts.Count > 1)
+        {
+            // Everything that can look otherwise, at once.
+            var changed = told with
+            {
+                Rail = told.Rail with
+                {
+                    Size = 1.22, Spacing = 0.6, Round = true, Light = true, Segmented = false, LabelAbove = true, Clock = true,
+                },
+                Accounts = told.Accounts.ConvertAll(
+                    account => account.Ring is null ? account : account with { Second = new Ring(0.3, "good"), Clock = 0.4 }),
+            };
+            rail.Pose(changed, told.Accounts[1].Id, false, folder, "changed");
+        }
         foreach (var (percent, tone) in new[] { (12, "good"), (63, "caution"), (86, "warning"), (100, "spent") })
         {
             using var icon = Draw(new TrayReading("", percent, tone));

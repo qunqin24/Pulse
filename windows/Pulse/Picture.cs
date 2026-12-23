@@ -12,7 +12,7 @@ public sealed record Picture(
     string? Notice,
     bool Refreshing,
     RailPlace Rail,
-    bool LocalUsage,
+    List<SettingsPage> Pages,
     string Tooltip,
     TrayReading? Tray,
     List<Account> Accounts,
@@ -24,7 +24,24 @@ public sealed record Picture(
 }
 
 /// <summary>Where the rings are at the edge of the screen: <c>Along</c> is how far down, 0 to 1.</summary>
-public sealed record RailPlace(bool Shown, bool Left, double Along, string? Screen);
+public sealed record RailPlace(
+    bool Shown,
+    bool Left,
+    double Along,
+    string? Screen,
+    double Size,
+    double Spacing,
+    bool Round,
+    bool Light,
+    bool Moves,
+    bool Segmented,
+    bool Figures,
+    bool LabelAbove,
+    bool Clock,
+    bool HidesInFullScreen,
+    bool HidesFromCapture,
+    bool Collapses,
+    bool FollowsPointer);
 
 public sealed record TrayReading(string Account, int Percent, string Tone);
 
@@ -42,6 +59,8 @@ public sealed record Account(
     Balance? Balance,
     string Title,
     Ring? Ring,
+    Ring? Second,
+    double? Clock,
     bool Refreshing,
     History? History);
 
@@ -69,12 +88,28 @@ public sealed record Service(
     string Name,
     string Icon,
     bool Enabled,
-    string? Detected,
+    bool Api,
+    List<Option> Rows,
     string Needs,
     string Note,
     string? Saved,
-    string Address,
-    string? Site,
-    List<Site> Sites);
+    string Address);
 
-public sealed record Site(string Id, string Name);
+/// <summary>A page of the settings window (core/crates/pulse-shell/src/options.rs).</summary>
+public sealed record SettingsPage(string Id, string Place, string Icon, string Title, List<Section> Sections);
+
+public sealed record Section(string? Title, List<Option> Rows);
+
+/// <summary>One setting, already in words: <c>Kind</c> says which control it has.</summary>
+public sealed record Option(
+    string Id,
+    string? Account,
+    string Kind,
+    string Icon,
+    string Name,
+    string? Note,
+    string Value,
+    List<Choice> Choices,
+    bool Enabled);
+
+public sealed record Choice(string Id, string Name);

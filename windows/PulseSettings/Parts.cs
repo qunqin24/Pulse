@@ -13,31 +13,26 @@ internal static class Parts
 
     public static TextBlock Text(string text, string look) => new() { Text = text, Style = Look(look) };
 
+    /// <summary>What a group of settings is about, above its card.</summary>
+    public static TextBlock Heading(string text)
+    {
+        var heading = Text(text, "BodyStrongTextBlockStyle");
+        heading.Margin = new Thickness(0, 20, 0, 4);
+        return heading;
+    }
+
     /// <summary>An icon, a name with a note under it, and a control on the right.</summary>
-    public static Grid Line(FrameworkElement? icon, string name, string? note, FrameworkElement? control)
+    public static Grid Line(FrameworkElement icon, TextBlock name, TextBlock note, FrameworkElement? control)
     {
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        var title = Text(name, "BodyTextBlockStyle");
-        title.TextWrapping = TextWrapping.Wrap;
-        words.Children.Add(title);
-        if (note is not null)
-        {
-            words.Children.Add(Text(note, "Note"));
-        }
+        words.Children.Add(name);
+        words.Children.Add(note);
         var line = new Grid { ColumnSpacing = 16 };
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        if (icon is not null)
-        {
-            icon.VerticalAlignment = VerticalAlignment.Center;
-            line.Children.Add(icon);
-        }
-        else
-        {
-            line.ColumnDefinitions[0].Width = new GridLength(0);
-            line.ColumnSpacing = 0;
-        }
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        line.Children.Add(icon);
         Grid.SetColumn(words, 1);
         line.Children.Add(words);
         if (control is not null)
@@ -56,37 +51,35 @@ internal static class Parts
         Child = content,
     };
 
-    /// <summary>A page: its name, whatever stays at the top, and a list that scrolls.</summary>
-    public static Grid Page(TextBlock title, FrameworkElement? top, StackPanel list)
+    /// <summary>A page: its name, which stays at the top, and the groups under it, which scroll.</summary>
+    public static Grid Page(FrameworkElement title, params UIElement[] groups)
     {
-        var head = new StackPanel { Spacing = 16, Margin = new Thickness(36, 24, 36, 12) };
-        head.Children.Add(title);
-        if (top is not null)
+        title.Margin = new Thickness(36, 24, 36, 12);
+        var list = new StackPanel { Padding = new Thickness(36, 4, 36, 24) };
+        foreach (var group in groups)
         {
-            head.Children.Add(top);
+            list.Children.Add(group);
         }
-        list.Spacing = 4;
-        list.Padding = new Thickness(36, 4, 36, 24);
         var scroll = new ScrollViewer { Content = list };
         Grid.SetRow(scroll, 1);
         var page = new Grid();
         page.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         page.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        page.Children.Add(head);
+        page.Children.Add(title);
         page.Children.Add(scroll);
         return page;
     }
 }
 
 /// <summary>A switch that tells the user's changes apart from what Pulse says.</summary>
-internal sealed class Choice
+internal sealed class Switch
 {
     private bool known;
 
     // The words beside a switch would be in the language of Windows, not of Pulse.
     public ToggleSwitch Toggle { get; } = new() { OnContent = "", OffContent = "", MinWidth = 0 };
 
-    public Choice(bool on, Action<bool> choose)
+    public Switch(bool on, Action<bool> choose)
     {
         Tell(on);
         Toggle.Toggled += (_, _) =>

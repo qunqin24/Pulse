@@ -34,6 +34,7 @@
     <Compile Include="..\Pulse\Picture.cs" Link="Picture.cs" />
     <Compile Include="..\Pulse\Lines.cs" Link="Lines.cs" />
     <EmbeddedResource Include="..\Pulse\icons.txt" LogicalName="icons.txt" />
+    <EmbeddedResource Include="lines.txt" LogicalName="lines.txt" />
     <Content Include="..\Pulse\Pulse.ico" Link="Pulse.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -9,6 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+async-trait.workspace = true
 pulse-model.workspace = true
 pulse-native.workspace = true
 pulse-platform.workspace = true

@@ -187,6 +187,10 @@ internal static class Parts
         return style;
     }
 
+    /// <summary>Letters fitted to the pixels look right only at their own size.</summary>
+    public static TextFormattingMode Letters(double scale, double size) =>
+        size == 1 && scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal;
+
     /// <summary>Named for each language, since the same character is drawn differently in each.</summary>
     public static FontFamily Font(string language) => new("Segoe UI Variable Text, Segoe UI, " + language switch
     {

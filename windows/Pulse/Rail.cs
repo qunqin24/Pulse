@@ -26,15 +26,45 @@ internal sealed class Rail : Window
 {
     public const double Thick = 64;
     public const double RingSize = 36;
-    private const double EndPadding = 46;
-    private const double ItemHeight = RingSize + 6 + 16;
+    private const double LabelHeight = 16;
     private const double Spacing = 30;
     private const double LeastSpacing = 8;
+    private const double SliverThick = 6;
+    private const double SliverLength = 96;
+    /// <summary>Further than the sliver is seen, so that it is easy to point at.</summary>
+    private const double SliverReach = 20;
+
+    /// <summary>The measurements that the settings change.</summary>
+    /// <param name="Item">The height of a ring and its figure.</param>
+    /// <param name="Ring">Where in it the ring begins.</param>
+    /// <param name="Label">Where in it the figure begins.</param>
+    /// <param name="End">From the end of the rail to the first item.</param>
+    private sealed record Sizes(double Item, double Ring, double Label, double End, double Corner, double Flare, double Reach)
+    {
+        public static Sizes Of(RailPlace rail)
+        {
+            // The arc for the time until the reset stands out by five.
+            var gap = 6 + (rail.Clock ? 5 : 0);
+            var above = rail.Figures && rail.LabelAbove;
+            // Half the rail, so that each end is a half circle, or softened corners.
+            var (corner, flare, reach) = rail.Round ? (Thick / 2, Thick / 2, Thick / 2) : (26.0, 24.0, 38.0);
+            return new Sizes(
+                RingSize + (rail.Figures ? gap + LabelHeight : 0),
+                above ? LabelHeight + gap : 0,
+                (above ? 0 : RingSize + gap) - 1,
+                rail.Round ? flare + corner - RingSize / 2 + 8 : 46,
+                corner,
+                flare,
+                reach);
+        }
+    }
 
     private readonly Core core;
     private readonly Card card;
     private readonly Func<Forms.ContextMenuStrip?> menu;
     private readonly Canvas surface = new();
+    private readonly Border sliver = new() { Width = SliverReach, Height = SliverLength, Visibility = Visibility.Hidden };
+    private readonly ScaleTransform whole = new();
     private readonly DispatcherTimer arriving = new() { Interval = TimeSpan.FromMilliseconds(90) };
     private readonly DispatcherTimer leaving = new() { Interval = TimeSpan.FromMilliseconds(60) };
     private readonly DispatcherTimer watching = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -44,17 +74,26 @@ internal sealed class Rail : Window
     private Picture? picture;
     private List<Account> shown = new();
     private string drawn = "";
+    private string look = "";
+    private Sizes sizes = new(0, 0, 0, 0, 0, 0, 0);
     private string open = "";
     private double spacing = Spacing;
     private bool left;
     private double along = 0.5;
     private string? screen;
+    /// <summary>The screen the pointer is on, when the rings go with it.</summary>
+    private string? followed;
+    private double dpi = 1;
+    /// <summary>Pixels to a unit of the rings, whose size the user can choose.</summary>
     private double scale = 1;
     private System.Drawing.Rectangle area;
     private Int32Rect place;
     private bool pressed;
     private bool dragging;
     private bool covered;
+    /// <summary>Only the sliver is left, until it is pointed at.</summary>
+    private bool tucked;
+    private bool secret;
     private Native.Point pressedAt;
     private int grip;
     private long outsideSince;
@@ -77,8 +116,11 @@ internal sealed class Rail : Window
         Focusable = false;
         Topmost = true;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Content = surface;
         surface.RenderTransform = slide;
+        // Next to nothing, but the mouse feels it.
+        sliver.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+        // Everything inside is measured at the usual size.
+        Content = new Grid { LayoutTransform = whole, Children = { surface, sliver } };
         Native.NeverActivate(this);
 
         arriving.Tick += (_, _) => OpenWhenStayed();
@@ -98,12 +140,22 @@ internal sealed class Rail : Window
             along = told.Rail.Along;
             screen = told.Rail.Screen;
         }
+        if (!told.Rail.FollowsPointer)
+        {
+            followed = null;
+        }
+        if (secret != told.Rail.HidesFromCapture)
+        {
+            secret = told.Rail.HidesFromCapture;
+            Native.HideFromCapture(this, secret);
+            Native.HideFromCapture(card, secret);
+        }
         Refresh();
     }
 
     public void ThemeChanged()
     {
-        drawn = "";
+        look = "";
         Refresh();
     }
 
@@ -135,6 +187,14 @@ internal sealed class Rail : Window
         Arrange();
         var back = !wanted;
         wanted = true;
+        if (tucked && !told.Rail.Collapses)
+        {
+            Tuck(false);
+        }
+        else if (!tucked && MayTuck && !Holds(place, Native.Cursor()))
+        {
+            Tuck(true);
+        }
         if (!covered && !IsVisible)
         {
             // Before it is shown, or it would be seen in its place for a moment.
@@ -160,13 +220,36 @@ internal sealed class Rail : Window
     private void Appear()
     {
         Motion.Put(slide, TranslateTransform.XProperty, Outside);
+        if (!tucked)
+        {
+            Motion.Spring(slide, TranslateTransform.XProperty, 0, 0.32, 0.86);
+        }
+    }
+
+    private bool MayTuck =>
+        picture is { Rail.Collapses: true } && open == "" && !pressed && !dragging && menu() is not { Visible: true };
+
+    /// <summary>Into the edge of the screen but for a sliver, or out again.</summary>
+    private void Tuck(bool away)
+    {
+        tucked = away;
+        sliver.Visibility = away ? Visibility.Visible : Visibility.Hidden;
+        if (away)
+        {
+            arriving.Stop();
+            leaving.Stop();
+            Motion.Ease(slide, TranslateTransform.XProperty, Outside, 160);
+            return;
+        }
         Motion.Spring(slide, TranslateTransform.XProperty, 0, 0.32, 0.86);
+        outsideSince = 0;
+        leaving.Start();
     }
 
     // ---- Where it is
 
     private Forms.Screen Chosen() =>
-        Forms.Screen.AllScreens.FirstOrDefault(found => found.DeviceName == screen)
+        Forms.Screen.AllScreens.FirstOrDefault(found => found.DeviceName == (followed ?? screen))
         ?? Forms.Screen.PrimaryScreen
         ?? Forms.Screen.AllScreens[0];
 
@@ -177,14 +260,17 @@ internal sealed class Rail : Window
             return;
         }
         area = Chosen().WorkingArea;
-        scale = ScaleOf(area);
+        dpi = ScaleOf(area);
+        scale = dpi * told.Rail.Size;
+        sizes = Sizes.Of(told.Rail);
         var room = area.Height / scale;
         // Closer together before any is left out.
-        var most = Math.Max(1, (int)((room - 2 * EndPadding + LeastSpacing) / (ItemHeight + LeastSpacing)));
+        var most = Math.Max(1, (int)((room - 2 * sizes.End + LeastSpacing) / (sizes.Item + LeastSpacing)));
         shown = told.Accounts.Take(most).ToList();
         var gaps = Math.Max(1, shown.Count - 1);
-        spacing = Math.Clamp((room - 2 * EndPadding - shown.Count * ItemHeight) / gaps, LeastSpacing, Spacing);
-        var length = 2 * EndPadding + shown.Count * ItemHeight + (shown.Count - 1) * spacing;
+        spacing = Math.Clamp(
+            (room - 2 * sizes.End - shown.Count * sizes.Item) / gaps, LeastSpacing, Spacing * told.Rail.Spacing);
+        var length = 2 * sizes.End + shown.Count * sizes.Item + (shown.Count - 1) * spacing;
 
         var width = (int)Math.Round(Thick * scale);
         var height = (int)Math.Round(length * scale);
@@ -201,12 +287,30 @@ internal sealed class Rail : Window
     private static double ScaleOf(System.Drawing.Rectangle area) =>
         Native.Scale(area.Left + area.Width / 2, area.Top + area.Height / 2);
 
-    private double RingCentre(int index) => EndPadding + index * (ItemHeight + spacing) + RingSize / 2;
+    private double Item(int index) => sizes.End + index * (sizes.Item + spacing);
+
+    private double RingCentre(int index) => Item(index) + sizes.Ring + RingSize / 2;
 
     private void Watch()
     {
+        if (picture is not { } told)
+        {
+            return;
+        }
+        if (told.Rail.FollowsPointer && open == "" && !pressed && !dragging && menu() is not { Visible: true })
+        {
+            var pointer = Native.Cursor();
+            var over = Forms.Screen.FromPoint(new System.Drawing.Point(pointer.X, pointer.Y)).DeviceName;
+            if (over != Chosen().DeviceName)
+            {
+                followed = over;
+                Motion.Put(slide, TranslateTransform.XProperty, Outside);
+                Arrange();
+                Appear();
+            }
+        }
         var on = Chosen();
-        var now = Native.IsFullScreen(on.Bounds);
+        var now = told.Rail.HidesInFullScreen && Native.IsFullScreen(on.Bounds);
         if (now != covered)
         {
             covered = now;
@@ -220,7 +324,7 @@ internal sealed class Rail : Window
                 Refresh();
             }
         }
-        else if (!dragging && (on.WorkingArea != area || ScaleOf(on.WorkingArea) != scale))
+        else if (!dragging && (on.WorkingArea != area || ScaleOf(on.WorkingArea) != dpi))
         {
             // Windows does not always tell such a window that the scale has changed (dotnet/wpf#10422).
             CloseCard();
@@ -236,23 +340,44 @@ internal sealed class Rail : Window
 
     private void Draw(Picture told, double length)
     {
-        var theme = Theme.Of(true);
+        var theme = Theme.Of(!told.Rail.Light);
         // The rings are kept as long as they are the same accounts, so that a new reading can move them.
-        var wanted = $"{left} {length} {spacing} {told.Language} {scale < 1.5} {SystemParameters.HighContrast} "
+        var colours = $"{told.Rail.Light} {SystemParameters.HighContrast}";
+        var wanted = $"{colours} {left} {length} {spacing} {sizes} {told.Rail.Figures} {told.Rail.Size} {told.Language} {dpi < 1.5} "
             + string.Join(' ', shown.Select(account => $"{account.Id}/{account.Icon}"));
-        if (wanted != drawn)
+        if (wanted != drawn || colours != look)
         {
-            if (drawn == "")
+            if (colours != look)
             {
-                // The colours may be others.
                 dials.Clear();
+                look = colours;
             }
             drawn = wanted;
+            whole.ScaleX = whole.ScaleY = told.Rail.Size;
             Language = XmlLanguage.GetLanguage(told.Language);
             FontFamily = Parts.Font(told.Language);
-            TextOptions.SetTextFormattingMode(this, scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+            TextOptions.SetTextFormattingMode(this, Parts.Letters(dpi, told.Rail.Size));
             surface.Children.Clear();
-            surface.Children.Add(new Path { Data = Berth(length, left), Fill = Card.Black(theme) });
+            var berth = Berth(length, left, sizes);
+            var rim = Card.Rim(theme);
+            surface.Children.Add(new Path
+            {
+                Data = berth,
+                Clip = berth,
+                Fill = Card.Fill(theme),
+                Stroke = rim?.Brush,
+                StrokeThickness = rim?.Thickness ?? 0,
+            });
+            sliver.HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            sliver.Child = new Border
+            {
+                Width = SliverThick,
+                HorizontalAlignment = sliver.HorizontalAlignment,
+                Background = Card.Fill(theme),
+                BorderBrush = rim?.Brush,
+                BorderThickness = rim is null ? new Thickness(0) : new Thickness(left ? 0 : 1, 1, left ? 1 : 0, 1),
+                CornerRadius = left ? new CornerRadius(0, 3, 3, 0) : new CornerRadius(3, 0, 0, 3),
+            };
             foreach (var gone in dials.Keys.Except(shown.Select(account => account.Id)).ToList())
             {
                 dials.Remove(gone);
@@ -267,43 +392,45 @@ internal sealed class Rail : Window
                 Canvas.SetLeft(dial, (Thick - RingSize) / 2);
                 Canvas.SetTop(dial, RingCentre(index) - RingSize / 2);
                 surface.Children.Add(dial);
-                Canvas.SetLeft(dial.Label, (Thick - dial.Label.Width) / 2);
-                Canvas.SetTop(dial.Label, RingCentre(index) + RingSize / 2 + 5);
-                surface.Children.Add(dial.Label);
+                if (told.Rail.Figures)
+                {
+                    Canvas.SetLeft(dial.Label, (Thick - dial.Label.Width) / 2);
+                    Canvas.SetTop(dial.Label, Item(index) + sizes.Label);
+                    surface.Children.Add(dial.Label);
+                }
             }
         }
         foreach (var account in shown)
         {
-            dials[account.Id].Tell(account);
+            dials[account.Id].Tell(account, told.Rail.Moves);
         }
         AutomationProperties.SetName(this, string.Join(", ", shown.Select(account => $"{account.Name} {account.Figure}")));
     }
 
     /// <summary>Black that grows out of the edge of the screen (DockBerthShape on the Mac).</summary>
-    private static Geometry Berth(double length, bool left)
+    private static Geometry Berth(double length, bool left, Sizes sizes)
     {
-        const double flare = 24;
-        const double reach = 38;
-        const double corner = 26;
+        var (flare, reach, corner) = (sizes.Flare, sizes.Reach, sizes.Corner);
         var turn = Turn();
         Point At(double x, double y) => new(left ? Thick - x : x, y);
         var sweep = left ? SweepDirection.Counterclockwise : SweepDirection.Clockwise;
         var shape = new StreamGeometry();
         using (var path = shape.Open())
         {
-            path.BeginFigure(At(Thick, 0), true, true);
+            // Not closed: there is no edge along the screen's own.
+            path.BeginFigure(At(Thick, 0), true, false);
             // Backwards along the top flare: from the edge of the screen to the body.
             foreach (var point in Enumerable.Reverse(turn))
             {
-                path.LineTo(At(Thick - reach + point.X * reach, flare - point.Y * flare), false, true);
+                path.LineTo(At(Thick - reach + point.X * reach, flare - point.Y * flare), true, true);
             }
-            path.LineTo(At(corner, flare), false, true);
-            path.ArcTo(At(0, flare + corner), new Size(corner, corner), 0, false, Reversed(sweep), false, true);
-            path.LineTo(At(0, length - flare - corner), false, true);
-            path.ArcTo(At(corner, length - flare), new Size(corner, corner), 0, false, Reversed(sweep), false, true);
+            path.LineTo(At(corner, flare), true, true);
+            path.ArcTo(At(0, flare + corner), new Size(corner, corner), 0, false, Reversed(sweep), true, true);
+            path.LineTo(At(0, length - flare - corner), true, true);
+            path.ArcTo(At(corner, length - flare), new Size(corner, corner), 0, false, Reversed(sweep), true, true);
             foreach (var point in turn)
             {
-                path.LineTo(At(Thick - reach + point.X * reach, length - flare + point.Y * flare), false, true);
+                path.LineTo(At(Thick - reach + point.X * reach, length - flare + point.Y * flare), true, true);
             }
         }
         shape.Freeze();
@@ -335,8 +462,8 @@ internal sealed class Rail : Window
     {
         for (var index = 0; index < shown.Count; index++)
         {
-            var middle = RingCentre(index) + (ItemHeight - RingSize) / 2;
-            if (Math.Abs(y - middle) <= (ItemHeight + spacing) / 2)
+            var middle = Item(index) + sizes.Item / 2;
+            if (Math.Abs(y - middle) <= (sizes.Item + spacing) / 2)
             {
                 return index;
             }
@@ -347,6 +474,10 @@ internal sealed class Rail : Window
     protected override void OnMouseMove(MouseEventArgs move)
     {
         base.OnMouseMove(move);
+        if (tucked)
+        {
+            Tuck(false);
+        }
         var pointer = Native.Cursor();
         if (pressed)
         {
@@ -377,7 +508,7 @@ internal sealed class Rail : Window
     {
         arriving.Stop();
         var pointer = Native.Cursor();
-        if (wanted && IsVisible && !pressed && Holds(place, pointer) && menu() is not { Visible: true })
+        if (wanted && IsVisible && !pressed && !tucked && Holds(place, pointer) && menu() is not { Visible: true })
         {
             OpenAt((pointer.Y - place.Y) / scale);
         }
@@ -447,8 +578,9 @@ internal sealed class Rail : Window
     {
         var over = Forms.Screen.FromPoint(new System.Drawing.Point(pointer.X, pointer.Y));
         var room = over.WorkingArea;
-        var before = (left, screen);
+        var before = (left, followed ?? screen);
         screen = over.DeviceName;
+        followed = null;
         left = pointer.X < room.Left + room.Width / 2;
         var half = place.Height / 2.0 / room.Height;
         along = Math.Clamp((double)(pointer.Y - grip - room.Top) / room.Height, Math.Min(half, 0.5), Math.Max(1 - half, 0.5));
@@ -492,7 +624,11 @@ internal sealed class Rail : Window
     {
         open = "";
         arriving.Stop();
-        leaving.Stop();
+        // It also sees when the rings can go back into the edge.
+        if (tucked || picture is not { Rail.Collapses: true })
+        {
+            leaving.Stop();
+        }
         card.Leave();
         foreach (var dial in dials.Values)
         {
@@ -507,7 +643,7 @@ internal sealed class Rail : Window
     private void CloseWhenLeft()
     {
         var pointer = Native.Cursor();
-        if (Holds(place, pointer) || Holds(card.Reach, pointer))
+        if (Holds(place, pointer) || (open != "" && Holds(card.Reach, pointer)) || pressed || menu() is { Visible: true })
         {
             outsideSince = 0;
         }
@@ -518,6 +654,10 @@ internal sealed class Rail : Window
         else if (Environment.TickCount64 - outsideSince > 250)
         {
             CloseCard();
+            if (MayTuck)
+            {
+                Tuck(true);
+            }
         }
     }
 
@@ -536,12 +676,14 @@ internal sealed class Rail : Window
         SystemEvents.DisplaySettingsChanged -= ScreensChanged;
         watching.Stop();
         CloseCard();
+        leaving.Stop();
         Hide();
     }
 
     // ---- Pictures, for checking the design
 
-    public void Pose(Picture told, string account, bool onLeft, string folder)
+    /// <param name="look">What the picture is of, when it is not the usual look.</param>
+    public void Pose(Picture told, string account, bool onLeft, string folder, string? look = null)
     {
         picture = told;
         left = onLeft;
@@ -556,7 +698,7 @@ internal sealed class Rail : Window
         leaving.Stop();
         UpdateLayout();
         Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
-        var side = onLeft ? "left" : "right";
+        var side = look ?? (onLeft ? "left" : "right");
         Parts.Save(this, System.IO.Path.Combine(folder, $"rail-{side}.png"));
         Parts.Save(card, System.IO.Path.Combine(folder, $"card-{account.Replace('#', '-')}-{side}.png"), card.Shown);
     }
@@ -588,7 +730,7 @@ internal sealed class Dial : Grid
         IsHitTestVisible = false;
         arc = new Arc(theme);
         sweep = new Sweep { Opacity = 0 };
-        mark = new Mark(account.Icon, 18, theme.Primary)
+        mark = new Mark(account.Icon, 20, theme.Primary)
         {
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
@@ -613,7 +755,8 @@ internal sealed class Dial : Grid
         };
     }
 
-    public void Tell(Account account)
+    /// <param name="moves">Whether it may show that the account is being read.</param>
+    public void Tell(Account account, bool moves)
     {
         // Which accounts have no reading can be seen without opening a card.
         mark.Opacity = account.Message is null ? 1 : 0.35;
@@ -626,10 +769,13 @@ internal sealed class Dial : Grid
             fraction = now;
             Motion.Spring(arc, Arc.FractionProperty, now, 0.5, 0.85);
         }
+        // The icon gives up two points a side to a ring inside this one.
+        mark.Width = mark.Height = account.Second is null ? 20 : 16;
+        arc.Tell(account.Second is { } second ? (second.Fraction, Theme.ToneColor(second.Tone, theme.Dark)) : null, account.Clock);
 
         var changed = figure.Text != account.Figure;
         figure.Text = account.Figure;
-        if (account.Refreshing)
+        if (account.Refreshing && moves)
         {
             settling.Stop();
             if (!refreshing)
@@ -699,18 +845,54 @@ internal sealed class Dial : Grid
     private static Pen Round(Brush brush, double thick) =>
         new(brush, thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
 
+    /// <summary>
+    /// The ring, the one inside it for the next limit and the thin one outside it for the time. The last two
+    /// are drawn here as well, since anything larger would make the element larger and move the ring.
+    /// </summary>
     private sealed class Arc : FrameworkElement
     {
         public const double Line = 4;
+        /// <summary>To the middle of the line, as on the Mac.</summary>
+        public const double Radius = Rail.RingSize / 2;
+        private const double SecondRadius = Radius - Line - 1;
+        private const double ClockLine = 2;
+        private const double ClockRadius = Radius + Line / 2 + 3 + ClockLine / 2;
 
         public static readonly DependencyProperty FractionProperty = Drawn("Fraction", 0);
         public static readonly DependencyProperty StrengthProperty = Drawn("Strength", 1);
         public static readonly DependencyProperty GlowProperty = Drawn("Glow", 0);
+        private static readonly DependencyProperty SecondProperty = Drawn("Second", 0);
+        private static readonly DependencyProperty ClockProperty = Drawn("Clock", 0);
 
         private readonly Theme theme;
         private SolidColorBrush brush = Brushes.Transparent;
+        private SolidColorBrush? inner;
+        private double second;
+        private double? clock;
 
         public Arc(Theme theme) => this.theme = theme;
+
+        public void Tell((double Fraction, Color Colour)? within, double? time)
+        {
+            if (within?.Colour != inner?.Color)
+            {
+                inner = within is { } drawn ? new SolidColorBrush(drawn.Colour) : null;
+                inner?.Freeze();
+                InvalidateVisual();
+            }
+            var now = within?.Fraction ?? 0;
+            if (now != second)
+            {
+                second = now;
+                Motion.Ease(this, SecondProperty, now, 350);
+            }
+            if (time != clock)
+            {
+                clock = time;
+                InvalidateVisual();
+                Motion.Ease(this, ClockProperty, time ?? 0, 350);
+            }
+        }
 
         public void Colour(Color colour)
         {
@@ -725,8 +907,30 @@ internal sealed class Dial : Grid
         protected override void OnRender(DrawingContext drawing)
         {
             var centre = new Point(Rail.RingSize / 2, Rail.RingSize / 2);
-            const double radius = (Rail.RingSize - Line) / 2;
+            const double radius = Radius;
             drawing.DrawEllipse(null, new Pen(theme.Track, Line), centre, radius, radius);
+            if (inner is not null)
+            {
+                drawing.DrawEllipse(null, new Pen(theme.Track, Line), centre, SecondRadius, SecondRadius);
+                var share = Math.Clamp((double)GetValue(SecondProperty), 0, 1);
+                if (share >= 0.001)
+                {
+                    drawing.DrawGeometry(null, Round(inner, Line), Part(centre, SecondRadius, share));
+                }
+            }
+            if (clock is not null)
+            {
+                drawing.PushOpacity(0.16);
+                drawing.DrawEllipse(null, new Pen(theme.Primary, ClockLine), centre, ClockRadius, ClockRadius);
+                drawing.Pop();
+                var passed = Math.Clamp((double)GetValue(ClockProperty), 0, 1);
+                if (passed >= 0.001)
+                {
+                    drawing.PushOpacity(0.7);
+                    drawing.DrawGeometry(null, Round(theme.Primary, ClockLine), Part(centre, ClockRadius, passed));
+                    drawing.Pop();
+                }
+            }
             // A spring goes a little past the end.
             var fraction = Math.Clamp((double)GetValue(FractionProperty), 0, 1);
             if (fraction < 0.001)
@@ -809,7 +1013,7 @@ internal sealed class Dial : Grid
         {
             var centre = new Point(Rail.RingSize / 2, Rail.RingSize / 2);
             var pen = Dial.Round(brush, Arc.Line);
-            drawing.DrawGeometry(null, pen, Part(centre, (Rail.RingSize - Arc.Line) / 2, Length));
+            drawing.DrawGeometry(null, pen, Part(centre, Arc.Radius, Length));
         }
     }
 }

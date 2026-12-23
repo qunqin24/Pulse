@@ -20,6 +20,8 @@ pub trait Backend: Send + Sync {
     fn change(&self, account: &AccountKey, change: &dyn Fn(&mut Account)) -> bool;
     /// The same for a choice that belongs to no account.
     fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool;
+    /// The proxy has been changed.
+    fn reconnect(&self) {}
     fn site(&self, account: &AccountKey) -> Option<&'static Site>;
     fn has_key(&self, account: &AccountKey) -> bool;
     fn set_key(&self, account: &AccountKey, key: Option<&str>) -> bool;
@@ -62,6 +64,9 @@ impl Backend for Host {
     }
     fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool {
         self.save_change(change)
+    }
+    fn reconnect(&self) {
+        Host::reconnect(self);
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         Host::site(self, account)

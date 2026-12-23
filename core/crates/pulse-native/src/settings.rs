@@ -98,6 +98,36 @@ pub struct Rail {
     pub along: Option<f64>,
     /// Windows' name for the screen. None for the main one.
     pub screen: Option<String>,
+    pub stays_in_full_screen: bool,
+    pub hides_from_capture: bool,
+    /// Shrinks to a sliver while the pointer is elsewhere.
+    pub collapses: bool,
+    /// Moves to the screen the pointer is on.
+    pub follows_pointer: bool,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
+/// How the rings and the card look. Everything is off or None until changed.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Look {
+    /// Swift's `PanelSize` and `RailSpacing` raw values.
+    pub size: Option<String>,
+    pub spacing: Option<String>,
+    pub round_ends: bool,
+    pub continuous_bars: bool,
+    pub light: bool,
+    /// No mark goes round a ring while it is refreshed.
+    pub still_rings: bool,
+    pub hides_figures: bool,
+    pub label_above: bool,
+    pub shows_remaining: bool,
+    pub second_ring: bool,
+    pub window_clock: bool,
+    pub clock_remaining: bool,
+    /// The percentage at which a ring turns red.
+    pub warning: Option<u8>,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }
@@ -110,6 +140,9 @@ pub struct Settings {
     /// Seconds. Zero is automatic.
     pub refresh_interval: u64,
     pub rail: Rail,
+    pub look: Look,
+    /// One of the six languages. None to follow Windows.
+    pub language: Option<String>,
     /// Leaves out of the card what the tools on this computer recorded, which
     /// is then not read either.
     pub hides_local_usage: bool,

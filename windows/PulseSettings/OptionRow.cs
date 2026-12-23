@@ -1,0 +1,197 @@
+using System;
+using System.Linq;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Windows.System;
+
+namespace Pulse.Settings;
+
+/// <summary>
+/// One setting: an icon, its name with a note under it, and its control on the right. It stays the same
+/// element while its texts and its value change, so that a control in use is not replaced.
+/// </summary>
+internal sealed class OptionRow
+{
+    private const double ControlWidth = 200;
+
+    private readonly Action<object> send;
+    private readonly TextBlock name = Parts.Text("", "BodyTextBlockStyle");
+    private readonly TextBlock note = Parts.Text("", "Note");
+    private readonly Switch? toggle;
+    private readonly ComboBox? list;
+    private readonly TextBox? field;
+    private readonly HyperlinkButton? link;
+    private readonly Button? first;
+    private readonly Button? second;
+    private Option now;
+
+    public Grid Element { get; }
+
+    /// <summary>Two pictures speak of the same row when this is the same.</summary>
+    public static string Key(Option option) => $"{option.Kind} {option.Id} {option.Account} {option.Icon}";
+
+    public OptionRow(Option option, Action<object> send)
+    {
+        this.send = send;
+        now = option;
+        name.TextWrapping = TextWrapping.Wrap;
+        FrameworkElement? control = null;
+        switch (option.Kind)
+        {
+            case "switch":
+                toggle = new Switch(On(option), on => Set(on ? "on" : "off"));
+                control = toggle.Toggle;
+                break;
+            case "choice":
+                var menu = new ComboBox { MinWidth = ControlWidth, MaxWidth = 280 };
+                menu.SelectionChanged += (_, _) =>
+                {
+                    if (menu.SelectedItem is ComboBoxItem { Tag: string chosen } && chosen != now.Value)
+                    {
+                        Set(chosen);
+                    }
+                };
+                control = list = menu;
+                break;
+            case "text":
+                var box = new TextBox { Width = ControlWidth, IsSpellCheckEnabled = false, Text = option.Value };
+                box.LostFocus += (_, _) =>
+                {
+                    Write(box.Text);
+                    if (box.Text.Trim() == "")
+                    {
+                        // An empty name is the provider's own again, which Pulse says.
+                        box.Text = now.Value;
+                    }
+                };
+                box.KeyDown += (_, pressed) =>
+                {
+                    if (pressed.Key == VirtualKey.Enter)
+                    {
+                        pressed.Handled = true;
+                        Write(box.Text);
+                    }
+                };
+                control = field = box;
+                break;
+            case "button":
+                first = new Button { MinWidth = 80 };
+                first.Click += (_, _) => Press(0);
+                control = first;
+                break;
+            case "link":
+                link = new HyperlinkButton();
+                control = link;
+                break;
+            case "order":
+                first = new Button { Content = Marks.Draw("line-chevron-up", 16), Padding = new Thickness(8) };
+                second = new Button { Content = Marks.Draw("line-chevron-down", 16), Padding = new Thickness(8) };
+                first.Click += (_, _) => Press(0);
+                second.Click += (_, _) => Press(1);
+                var pair = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+                pair.Children.Add(first);
+                pair.Children.Add(second);
+                control = pair;
+                break;
+        }
+        Element = Parts.Line(Marks.Draw(option.Icon, 20), name, note, control);
+        Element.Padding = new Thickness(16, 10, 16, 10);
+        Element.MinHeight = 56;
+        Tell(option);
+    }
+
+    public void Tell(Option told)
+    {
+        var before = now;
+        now = told;
+        name.Text = told.Name;
+        note.Text = told.Note ?? "";
+        note.Visibility = told.Note is null ? Visibility.Collapsed : Visibility.Visible;
+        if (toggle is not null)
+        {
+            toggle.Tell(On(told));
+            toggle.Name(told.Name);
+            toggle.Toggle.IsEnabled = told.Enabled;
+        }
+        if (list is not null)
+        {
+            if (list.Items.Count == 0 || !told.Choices.SequenceEqual(before.Choices))
+            {
+                list.Items.Clear();
+                foreach (var choice in told.Choices)
+                {
+                    list.Items.Add(new ComboBoxItem { Content = choice.Name, Tag = choice.Id });
+                }
+            }
+            list.SelectedItem = list.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == told.Value);
+            AutomationProperties.SetName(list, told.Name);
+            list.IsEnabled = told.Enabled;
+        }
+        if (field is not null)
+        {
+            // What is being typed stays.
+            if (field.FocusState == FocusState.Unfocused)
+            {
+                field.Text = told.Value;
+            }
+            AutomationProperties.SetName(field, told.Name);
+            field.IsEnabled = told.Enabled;
+        }
+        if (link is not null)
+        {
+            link.Content = told.Choices[0].Name;
+            link.NavigateUri = new Uri(told.Value);
+            AutomationProperties.SetName(link, $"{told.Choices[0].Name} {told.Name}");
+        }
+        if (first is not null && second is null)
+        {
+            first.Content = told.Choices[0].Name;
+            first.IsEnabled = told.Enabled;
+            AutomationProperties.SetName(first, told.Name);
+        }
+        if (first is not null && second is not null)
+        {
+            Direction(first, told.Choices[0].Name, told.Value is not ("first" or "only"));
+            Direction(second, told.Choices[1].Name, told.Value is not ("last" or "only"));
+        }
+    }
+
+    /// <summary>Which of its controls has the focus, for <see cref="Focus"/>. None is -1.</summary>
+    public int Focused()
+    {
+        var controls = Controls();
+        return Array.FindIndex(controls, control => control.FocusState != FocusState.Unfocused);
+    }
+
+    public void Focus(int which)
+    {
+        var controls = Controls();
+        var chosen = controls[which].IsEnabled ? controls[which] : controls.FirstOrDefault(control => control.IsEnabled);
+        chosen?.Focus(FocusState.Programmatic);
+    }
+
+    private Control[] Controls() =>
+        new Control?[] { toggle?.Toggle, list, field, link, first, second }.OfType<Control>().ToArray();
+
+    private static bool On(Option option) => option.Value == "on";
+
+    private static void Direction(Button button, string says, bool enabled)
+    {
+        button.IsEnabled = enabled;
+        AutomationProperties.SetName(button, says);
+        ToolTipService.SetToolTip(button, says);
+    }
+
+    private void Write(string text)
+    {
+        if (text.Trim() != now.Value)
+        {
+            Set(text);
+        }
+    }
+
+    private void Press(int which) => Set(now.Choices[which].Id);
+
+    private void Set(string value) => send(new { @do = "set", id = now.Id, account = now.Account, value });
+}

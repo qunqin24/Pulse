@@ -77,6 +77,15 @@ fn entry(line: &str) -> Option<(String, String)> {
 }
 
 impl Words {
+    /// Says every key as it is, to see which keys are asked for.
+    #[cfg(test)]
+    pub fn keys() -> Self {
+        Self {
+            language: "en",
+            entries: HashMap::new(),
+        }
+    }
+
     pub fn new(culture: &str) -> Self {
         let language = language(culture);
         let mut entries = HashMap::new();

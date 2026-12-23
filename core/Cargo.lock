@@ -1148,6 +1148,7 @@ dependencies = [
 name = "pulse-host"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "pulse-model",
  "pulse-native",
  "pulse-platform",

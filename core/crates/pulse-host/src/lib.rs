@@ -1,6 +1,7 @@
 //! Puts the live pieces of `pulse-native` together into the `Env` the core
 //! runs on. Apart from that crate because the providers build SQLite's C code,
 //! which a Mac cannot check for Windows; `pulse-native` alone it can.
+use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, Unavailability, UsageSource};
 use pulse_native::{
     http::NativeHttp,
@@ -13,7 +14,8 @@ use pulse_native::{
     system,
 };
 use pulse_platform::{
-    AccountCredentials, Env, Paths, SecretStore, StoredLogin,
+    AccountCredentials, Command, Env, Output, Paths, ProcessError, ProcessSession, Processes,
+    SecretStore, StoredLogin,
     replay::offline,
     system::{SystemClock, SystemFiles},
 };
@@ -27,6 +29,59 @@ use std::{
 /// As on the Mac: longer than any provider's own limits, so it only ends a
 /// read that is stuck.
 const LONGEST_READ: Duration = Duration::from_secs(155);
+
+/// The tools Pulse starts, which take the custom proxy from their environment.
+struct Tools(RwLock<Arc<NativeProcesses>>);
+
+impl Tools {
+    fn over(proxy: &ProxySettings) -> Arc<NativeProcesses> {
+        Arc::new(NativeProcesses {
+            binaries: Default::default(),
+            environment: proxy.process_environment(
+                &std::env::vars_os()
+                    .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
+                    .collect(),
+            ),
+            offline: false,
+        })
+    }
+    fn now(&self) -> Arc<NativeProcesses> {
+        self.0
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+#[async_trait]
+impl Processes for Tools {
+    fn network_offline(&self) -> bool {
+        self.now().network_offline()
+    }
+    fn may_prompt(&self) -> bool {
+        self.now().may_prompt()
+    }
+    fn find(&self, command: &str) -> Option<PathBuf> {
+        self.now().find(command)
+    }
+    async fn run(&self, command: Command, timeout: Duration) -> Result<Output, ProcessError> {
+        self.now().run(command, timeout).await
+    }
+    async fn start(&self, command: Command) -> Result<Box<dyn ProcessSession>, ProcessError> {
+        self.now().start(command).await
+    }
+    async fn run_bounded(
+        &self,
+        command: Command,
+        timeout: Duration,
+        ceiling: usize,
+        may_start: &(dyn Fn() -> bool + Send + Sync),
+    ) -> Result<Output, ProcessError> {
+        self.now()
+            .run_bounded(command, timeout, ceiling, may_start)
+            .await
+    }
+}
 
 /// Where there is no way to seal a value, nothing is held and nothing is kept.
 struct NoSecrets;
@@ -51,6 +106,8 @@ pub struct Host {
     /// None on a system without a sealer.
     pub secrets: Option<Arc<NativeSecrets>>,
     folder: PathBuf,
+    http: Arc<NativeHttp>,
+    tools: Arc<Tools>,
     env: Env,
 }
 
@@ -89,16 +146,10 @@ impl Host {
         env.files = Arc::new(SystemFiles);
         env.paths = Arc::new(paths);
         env.storage = Arc::new(NativeStorage::new(folder.clone()));
-        env.processes = Arc::new(NativeProcesses {
-            binaries: Default::default(),
-            environment: proxy.process_environment(
-                &std::env::vars_os()
-                    .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
-                    .collect(),
-            ),
-            offline: false,
-        });
-        env.http = Arc::new(NativeHttp::new(proxy));
+        let tools = Arc::new(Tools(RwLock::new(Tools::over(&proxy))));
+        env.processes = tools.clone();
+        let http = Arc::new(NativeHttp::new(proxy));
+        env.http = http.clone();
         env.secrets = match &secrets {
             Some(secrets) => secrets.clone(),
             None => Arc::new(NoSecrets),
@@ -108,8 +159,17 @@ impl Host {
             settings_unreadable,
             secrets,
             folder,
+            http,
+            tools,
             env,
         }
+    }
+
+    /// Uses the proxy now in the settings, for requests and for tools alike.
+    pub fn reconnect(&self) {
+        let proxy = self.settings().proxy.choice;
+        *self.tools.0.write().unwrap_or_else(PoisonError::into_inner) = Tools::over(&proxy);
+        self.http.set_proxy(proxy);
     }
 
     pub fn env(&self) -> &Env {

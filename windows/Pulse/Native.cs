@@ -106,6 +106,10 @@ internal static class Native
     [DllImport("user32.dll")]
     private static extern int GetSystemMetricsForDpi(int index, uint dpi);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
+
     [DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out int state);
 
@@ -134,6 +138,10 @@ internal static class Native
         handled = true;
         return new IntPtr(3);
     }
+
+    /// <summary>Leaves the window out of screenshots and recordings, from Windows 10 2004 on.</summary>
+    public static void HideFromCapture(Window window, bool hide) =>
+        SetWindowDisplayAffinity(new WindowInteropHelper(window).Handle, hide ? 0x11u : 0);
 
     public static void Place(Window window, Int32Rect place) =>
         SetWindowPos(new WindowInteropHelper(window).Handle, AboveAll, place.X, place.Y, place.Width, place.Height, DoNotActivate);
