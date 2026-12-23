@@ -87,7 +87,7 @@ struct CookieRedirectTests {
         RedirectingStub.seen = []
         var client = XiaomiMiMoClient()
         client.session = Self.session()
-        _ = try? await client.fetch(cookie: "api-platform_serviceToken=secret; userId=1")
+        _ = try? await client.fetch(cookie: "mimo-mi-st_serviceToken=secret")
         #expect(!RedirectingStub.seen.isEmpty)
         #expect(!Self.leaked())
     }

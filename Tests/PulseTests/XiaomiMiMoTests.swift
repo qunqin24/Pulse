@@ -22,24 +22,27 @@ struct XiaomiMiMoTests {
     @Test("Only the console's own cookies are kept")
     func normalizeKeepsOnlyWhatIsNeeded() throws {
         let header = """
-        _ga=GA1.1.99; api-platform_serviceToken=abc123; \
-        userId=42; sensorsdata=xyz; api-platform_ph=ph1
+        _ga=GA1.1.99; mimo-mi-st_serviceToken=abc123; \
+        userId=42; sensorsdata=xyz; mimo-mi-st_ph=ph1; mimo-mi-st_slh=slh1
         """
         let kept = try XiaomiMiMoCookie.normalize(header)
-        #expect(kept.contains("api-platform_serviceToken=abc123"))
-        #expect(kept.contains("userId=42"))
-        #expect(kept.contains("api-platform_ph=ph1"))
+        #expect(kept.contains("mimo-mi-st_serviceToken=abc123"))
+        #expect(kept.contains("mimo-mi-st_ph=ph1"))
+        #expect(kept.contains("mimo-mi-st_slh=slh1"))
         #expect(!kept.contains("_ga"))
         #expect(!kept.contains("sensorsdata"))
+        // Left over from the console's previous host; not one of the names
+        // `mimo.mi.com` sets.
+        #expect(!kept.contains("userId"))
     }
 
-    /// Either of the two required names missing is a session that cannot be
-    /// used, and saying so beats sending a request that comes back as a
-    /// mysterious refusal.
-    @Test("Both required cookies or nothing")
-    func normalizeNeedsBothRequiredNames() {
+    /// The service token is what the API is behind; a header without it is a
+    /// session that cannot be used, and saying so beats sending a request that
+    /// comes back as a mysterious refusal.
+    @Test("The service token or nothing")
+    func normalizeNeedsTheServiceToken() {
         #expect(throws: XiaomiMiMoError.invalidCookie) {
-            try XiaomiMiMoCookie.normalize("api-platform_serviceToken=abc123; _ga=1")
+            try XiaomiMiMoCookie.normalize("mimo-mi-st_ph=abc123; _ga=1")
         }
         #expect(throws: XiaomiMiMoError.invalidCookie) {
             try XiaomiMiMoCookie.normalize("userId=42; _ga=1")
@@ -49,8 +52,8 @@ struct XiaomiMiMoTests {
     /// A header pasted out of a network tab, `Cookie:` prefix and all.
     @Test("A pasted header is taken as pasted")
     func normalizeAcceptsAPastedHeader() throws {
-        let kept = try XiaomiMiMoCookie.normalize("Cookie: api-platform_serviceToken=t; userId=1")
-        #expect(kept == "api-platform_serviceToken=t; userId=1")
+        let kept = try XiaomiMiMoCookie.normalize("Cookie: mimo-mi-st_serviceToken=t; mimo-mi-st_ph=p")
+        #expect(kept == "mimo-mi-st_serviceToken=t; mimo-mi-st_ph=p")
     }
 
     /// A value carrying a newline would end the header and start whatever came
@@ -58,7 +61,7 @@ struct XiaomiMiMoTests {
     @Test("A control character is refused, not forwarded")
     func normalizeRefusesInjection() {
         #expect(throws: XiaomiMiMoError.invalidCookie) {
-            try XiaomiMiMoCookie.normalize("api-platform_serviceToken=a\r\nX-Evil: 1; userId=1")
+            try XiaomiMiMoCookie.normalize("mimo-mi-st_serviceToken=a\r\nX-Evil: 1; mimo-mi-st_ph=p")
         }
     }
 
@@ -68,9 +71,62 @@ struct XiaomiMiMoTests {
     @Test("A repeated cookie is not a broken one")
     func normalizeTakesTheFirstOfADuplicate() throws {
         let kept = try XiaomiMiMoCookie.normalize(
-            "api-platform_serviceToken=first; userId=1; api-platform_serviceToken=second")
-        #expect(kept.contains("api-platform_serviceToken=first"))
+            "mimo-mi-st_serviceToken=first; mimo-mi-st_ph=p; mimo-mi-st_serviceToken=second")
+        #expect(kept.contains("mimo-mi-st_serviceToken=first"))
         #expect(!kept.contains("second"))
+    }
+
+    /// The console signs every request since the move to `mimo.mi.com`, over
+    /// its own `/platform` deployment prefix stripped (`Lh` in its bundle).
+    @Test("The signed path is the API's, without the deployment prefix")
+    func signingStringStripsTheDeploymentPrefix() {
+        let url = URL(string: "https://mimo.mi.com/platform/api/v1/tokenPlan/detail")!
+        let canonical = XiaomiMiMoClient.signingString(
+            method: "get", url: url, body: "", timestamp: "1766500000")
+        #expect(canonical == "GET\n/api/v1/tokenPlan/detail\n\n\n1766500000")
+    }
+
+    @Test("A query string is sorted as whole items")
+    func signingStringSortsQuery() {
+        let url = URL(string: "https://mimo.mi.com/platform/api/v1/x?b=2&a=1&b=0")!
+        #expect(XiaomiMiMoClient.signingString(method: "GET", url: url, body: "", timestamp: "1")
+            == "GET\n/api/v1/x\na=1&b=0&b=2\n\n1")
+    }
+
+    @Test("X-Sign is HMAC-SHA256 hex, keyed by the sign key")
+    func signatureMatchesTheConsole() {
+        let canonical = "GET\n/api/v1/tokenPlan/detail\n\n\n1766500000"
+        #expect(XiaomiMiMoClient.signature(canonical, key: "test-key")
+            == "6e5563da7eb19b4eb718c0667b19a34905b06e3f78cdc2db0ae61c5562fedb91")
+    }
+
+    @Test("A sign key is read wrapped or bare, numbers as strings too")
+    func signKeyIsReadFromBothShapes() throws {
+        let wrapped = Data(#"{"code":200,"data":{"signKey":"k","epoch":1766500000,"expiresAt":1766586400}}"#.utf8)
+        let key = try XiaomiMiMoClient.parseSignKey(wrapped)
+        #expect(key.key == "k")
+        #expect(key.epoch == 1_766_500_000)
+        #expect(key.expiresAt == Date(timeIntervalSince1970: 1_766_586_400))
+
+        let bare = Data(#"{"signKey":"k","epoch":"1766500000"}"#.utf8)
+        let bareKey = try XiaomiMiMoClient.parseSignKey(bare)
+        #expect(bareKey.epoch == 1_766_500_000)
+        #expect(bareKey.expiresAt == Date(timeIntervalSince1970: 1_766_586_400))
+    }
+
+    @Test("A sign key that does not decode is a failure, not a key")
+    func brokenSignKeyThrows() {
+        #expect(throws: XiaomiMiMoError.self) {
+            try XiaomiMiMoClient.parseSignKey(Data(#"{"code":500}"#.utf8))
+        }
+    }
+
+    @Test("A sign refusal is read from code or message")
+    func signRefusalIsRead() {
+        #expect(XiaomiMiMoClient.signRefusal(in: Data(#"{"code":"SIGN_KEY_MISSING"}"#.utf8)) == .keyMissing)
+        #expect(XiaomiMiMoClient.signRefusal(in: Data(#"{"code":"TIMESTAMP_INVALID","message":"x"}"#.utf8)) == .timestampInvalid)
+        #expect(XiaomiMiMoClient.signRefusal(in: Data(#"{"message":"签名校验失败"}"#.utf8)) == .signInvalid)
+        #expect(XiaomiMiMoClient.signRefusal(in: Data(#"{"code":401,"loginUrl":"x"}"#.utf8)) == nil)
     }
 
     @Test("A plan reports what is used out of what was bought")

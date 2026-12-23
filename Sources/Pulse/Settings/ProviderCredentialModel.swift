@@ -268,7 +268,7 @@ final class ProviderCredentialModel {
                 // wrong site.
                 sessionMessage = switch account.provider {
                 case .xiaomiMiMo:
-                    String.localized("No Xiaomi session found. Sign in at platform.xiaomimimo.com first.")
+                    String.localized("No Xiaomi session found. Sign in at mimo.mi.com first.")
                 case .qoder:
                     String.localized("No Qoder session found. Sign in at \(settings.qoderSite.host) first.")
                 case .stepFun:
