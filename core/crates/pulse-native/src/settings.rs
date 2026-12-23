@@ -104,6 +104,20 @@ impl Settings {
         self.accounts.iter().find(|account| account.id == id)
     }
 
+    /// The account's entry, added at the end when there is none.
+    pub fn entry(&mut self, key: &AccountKey) -> &mut Account {
+        let id = key.id();
+        let at = self
+            .accounts
+            .iter()
+            .position(|account| account.id == id)
+            .unwrap_or(self.accounts.len());
+        if at == self.accounts.len() {
+            self.accounts.push(Account::new(key));
+        }
+        &mut self.accounts[at]
+    }
+
     /// An account that is not listed is off, so a new provider stays off.
     pub fn is_enabled(&self, key: &AccountKey) -> bool {
         self.account(key).is_some_and(|account| account.enabled)

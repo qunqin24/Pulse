@@ -106,6 +106,42 @@ impl StoreSettings {
         self
     }
 
+    /// How one account is reached, for a store that is about to open. Changing
+    /// these later goes through the store, which drops the old reading.
+    pub fn with_route(
+        mut self,
+        account: &AccountKey,
+        source: UsageSource,
+        site: Option<&str>,
+        address: Option<&str>,
+    ) -> Self {
+        let id = account.id();
+        if source != UsageSource::Automatic {
+            self.sources.insert(id.clone(), source);
+        }
+        if let Some(site) = site {
+            self.sites.insert(id.clone(), site.to_owned());
+        }
+        if let Some(address) = address.map(str::trim).filter(|text| !text.is_empty()) {
+            self.addresses.insert(id, address.to_owned());
+        }
+        self
+    }
+
+    /// What one account's money is measured against, for a store about to open.
+    pub fn with_balance(
+        mut self,
+        account: &AccountKey,
+        basis: pulse_providers::BalanceBasis,
+        budget: Option<f64>,
+    ) -> Self {
+        self.balance_bases.insert(account.id(), basis);
+        if let Some(budget) = budget {
+            self.balance_budgets.insert(account.id(), budget);
+        }
+        self
+    }
+
     pub fn with_panel_visible(mut self, visible: bool) -> Self {
         self.is_panel_visible = visible;
         self
@@ -641,6 +677,14 @@ impl UsageStore {
         } else {
             self.settings.sources.insert(account.id(), source);
         }
+        self.settings_changed_accounts([account.clone()]);
+    }
+
+    pub fn set_site(&mut self, site: &str, account: &AccountKey) {
+        if self.settings.site(account).as_deref() == Some(site) {
+            return;
+        }
+        self.settings.sites.insert(account.id(), site.to_owned());
         self.settings_changed_accounts([account.clone()]);
     }
 

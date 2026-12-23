@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No packages: everything here comes with the .NET SDK on Windows. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF>
+    <!-- For the tray icon only. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Pulse</RootNamespace>
+    <AssemblyName>Pulse</AssemblyName>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\VERSION').Trim())</Version>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <!-- WPF and Windows Forms share many type names, so every file says which it means. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>Pulse.Program</StartupObject>
+    <!-- The manifest sets the DPI mode, since WPF draws the window. -->
+    <NoWarn>$(NoWarn);WFO0003;WFAC010</NoWarn>
+    <CoreFolder>$(MSBuildThisFileDirectory)..\..\core</CoreFolder>
+    <CoreLibrary>$(CoreFolder)\target\release\pulse_shell.dll</CoreLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="icons.txt" LogicalName="icons.txt" />
+    <None Include="$(CoreLibrary)" Link="pulse_shell.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BuildCore" BeforeTargets="BeforeBuild">
+    <Exec Command="cargo build --release --locked -p pulse-shell --target-dir target" WorkingDirectory="$(CoreFolder)" />
+  </Target>
+
+</Project>

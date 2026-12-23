@@ -3,7 +3,6 @@
 use crate::summary::{live, summary};
 use pulse_host::Host;
 use pulse_model::{AccountKey, UsageSource};
-use pulse_native::settings::Account;
 use serde::Deserialize;
 use serde_json::Value;
 use std::{
@@ -65,7 +64,7 @@ pub async fn read(account: &str, options: &[&str]) -> ExitCode {
     let Ok(account) = account.parse::<AccountKey>() else {
         return refuse("unknown provider");
     };
-    let Some(mut host) = Host::open() else {
+    let Some(host) = Host::open() else {
         return refuse("no data folder");
     };
     let mut source = None;
@@ -77,13 +76,9 @@ pub async fn read(account: &str, options: &[&str]) -> ExitCode {
             },
             // For this read only; nothing is written to the settings file.
             ["--address", address] => {
-                let accounts = &mut host.settings.accounts;
-                let id = account.id();
-                let at = accounts.iter().position(|a| a.id == id).unwrap_or_else(|| {
-                    accounts.push(Account::new(&account));
-                    accounts.len() - 1
+                host.change(|settings| {
+                    settings.entry(&account).server_address = Some((*address).to_owned());
                 });
-                accounts[at].server_address = Some((*address).to_owned());
             }
             _ => return refuse(USAGE),
         }

@@ -18,7 +18,11 @@ use pulse_platform::{
     system::{SystemClock, SystemFiles},
 };
 use pulse_providers::{FetchContext, Site, registry};
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::PathBuf,
+    sync::{Arc, PoisonError, RwLock},
+    time::Duration,
+};
 
 /// As on the Mac: longer than any provider's own limits, so it only ends a
 /// read that is stuck.
@@ -41,7 +45,9 @@ impl SecretStore for NoSecrets {
 }
 
 pub struct Host {
-    pub settings: Settings,
+    settings: RwLock<Settings>,
+    /// The file is there and could not be read, so its choices are unknown.
+    pub settings_unreadable: bool,
     /// None on a system without a sealer.
     pub secrets: Option<Arc<NativeSecrets>>,
     folder: PathBuf,
@@ -57,7 +63,9 @@ impl Host {
 
     fn over(paths: NativePaths, secrets: Option<NativeSecrets>) -> Self {
         let folder = paths.pulse_data().to_owned();
-        let settings = match settings::load(&folder) {
+        let loaded = settings::load(&folder);
+        let settings_unreadable = matches!(loaded, Loaded::Unreadable);
+        let settings = match loaded {
             Loaded::Read(settings) => *settings,
             Loaded::Missing => Settings::default(),
             Loaded::Unreadable => {
@@ -96,27 +104,65 @@ impl Host {
             None => Arc::new(NoSecrets),
         };
         Self {
-            settings,
+            settings: RwLock::new(settings),
+            settings_unreadable,
             secrets,
             folder,
             env,
         }
     }
 
-    pub fn save_settings(&self) -> bool {
-        settings::save(&self.folder, &self.settings)
+    pub fn env(&self) -> &Env {
+        &self.env
+    }
+
+    pub fn settings(&self) -> Settings {
+        self.settings
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Changes the settings in memory only.
+    pub fn change(&self, change: impl FnOnce(&mut Settings)) {
+        change(
+            &mut self
+                .settings
+                .write()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+    }
+
+    /// Changes one account's settings and the file. When the file cannot be
+    /// written the change is undone, so what is shown is what is saved.
+    pub fn change_account(&self, key: &AccountKey, change: impl FnOnce(&mut Account)) -> bool {
+        let before = self.settings();
+        self.change(|settings| change(settings.entry(key)));
+        let saved = settings::save(&self.folder, &self.settings());
+        if !saved {
+            self.change(|settings| *settings = before);
+        }
+        saved
+    }
+
+    pub fn has_key(&self, account: &AccountKey) -> bool {
+        self.secrets.as_ref().is_some_and(|secrets| {
+            secrets
+                .key(account.provider, key_slot(account, self.site(account)))
+                .is_some()
+        })
     }
 
     /// The site chosen, else the provider's first. None for one without sites.
     pub fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         let sites = registry::lookup(account.provider)?.meta().sites;
         let chosen = self
-            .settings
+            .settings()
             .account(account)
-            .and_then(|a| a.site.as_deref());
+            .and_then(|a| a.site.clone());
         sites
             .iter()
-            .find(|site| Some(site.id) == chosen)
+            .find(|site| Some(site.id) == chosen.as_deref())
             .or(sites.first())
     }
 
@@ -134,7 +180,7 @@ impl Host {
             return ProviderUsage::unavailable(account, Unavailability::NotConnected);
         };
         let saved = self
-            .settings
+            .settings()
             .account(&account)
             .cloned()
             .unwrap_or_else(|| Account::new(&account));
@@ -205,7 +251,8 @@ mod tests {
     fn an_unreadable_settings_file_never_leads_to_a_direct_connection() {
         let folder = tempfile::tempdir().unwrap();
         let host = host(folder.path(), "{ not json");
-        assert_eq!(host.settings.proxy.choice.mode, ProxyMode::SystemRequired);
+        assert!(host.settings_unreadable);
+        assert_eq!(host.settings().proxy.choice.mode, ProxyMode::SystemRequired);
     }
 
     #[test]

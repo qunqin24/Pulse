@@ -1,6 +1,6 @@
-# Windows 外壳：待办与待决定的问题
+# Windows 外壳：原型、待办与待决定的问题
 
-状态：**计划，尚未开始**（2026-12-20）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)，不描述现有行为。
+状态：**原型代码已写成，尚未在 Windows 上编译和运行**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
 
 读取用量的部分（85 个服务商的读取、刷新、缓存、账本、提醒）由两个平台共用的 Rust 核心负责，见 [rust-core/README.md](rust-core/README.md)。本文只记录 Rust 核心之外、只属于 Windows 的工作，供以后规划 Windows 外壳时使用。外壳的正式规划要等原型验证之后再写。
 
@@ -11,6 +11,32 @@
 - **外壳用 C#。** Win32 负责窗口和输入，Composition 与 Direct2D 负责面板绘制，WinUI 3 负责设置窗口。
 - **外壳通过 C 接口调用 Rust 核心。** 绑定用 csbindgen 或 uniffi-bindgen-cs 生成，见 Rust 规划的第 3 步。
 - **先做原型验证，再写正式规划。**
+
+## 原型
+
+`windows/Pulse` 是 C# 程序，`core/crates/pulse-shell` 是它调用的 Rust 库。
+
+**分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、刷新、开关服务商、保存 key、服务器地址、站点）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close` 三个函数，手写绑定即可，没有使用绑定生成工具。
+
+**绘制用 WPF，与上文已定的 Composition、Direct2D 和 WinUI 3 不同。** 原因是 WPF 随 .NET SDK 安装，不需要任何 NuGet 包，代码量也小得多，适合先确认布局和操作。正式版是否改用已定的方案，等原型在 Windows 上运行之后再决定。
+
+**已有的功能。** 托盘图标显示最满的一项限额；左键点击弹出面板，右键打开菜单；面板有概览、单个账号和选择服务商三种页面，布局参照 Mac 的菜单栏面板；浅色、深色和高对比度跟随系统设置。
+
+**文字。** 直接使用 Mac 的 `Localizable.strings`；只有 Windows 上说法不同的句子写在 `pulse-shell/words/`，六种语言必须齐全，由测试检查。
+
+**图标。** `windows/Pulse/icons.txt` 由 `Scripts/windows-icons.py` 从 `Sources/Pulse/Resources` 的 SVG 生成。增改图标后重新运行该脚本；加 `--check` 只检查是否最新。
+
+在 Windows 上编译和运行（需要 .NET 10 SDK 和 Rust）：
+
+```powershell
+dotnet build windows\Pulse -c Release
+windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo
+windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
+```
+
+`--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把每个页面的浅色和深色样式保存成图片后退出。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
+
+**尚未包含。** 通知、开机启动、语言选择、刷新间隔、代理设置、账号改名与排序、额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
@@ -37,7 +63,7 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 
 ## 待决定的问题
 
-1. **有没有可用的 Windows 机器或虚拟机？** Apple 芯片的 Mac 可以运行 Windows 11 ARM 虚拟机，但 x64 安装包在 ARM 上的表现要另行确认。外壳原型和之后的测试都需要它。
+1. **正式版用什么绘制？** 继续使用 WPF，还是改用 Composition 与 Direct2D 加 WinUI 3，等原型运行之后决定。
 2. **首版先做哪些服务商？** 建议先做 A 类里用户最多的若干个，加上 Codex 和 Claude Code（它们在 Windows 上的凭据都是文件，改动可能不大）。需要给出名单，或者从 issue 里统计。
 3. **通过什么渠道发布？** GitHub Releases 上的安装包和便携版是最低要求；winget、Scoop、Microsoft Store 各有额外的审核或打包工作。签名证书是否付费，也取决于这里。
 4. **如何对待已有的社区工作？** issue #98 评论里有一个 Go 移植和准备提交的 PR：是邀请它们改为基于 Rust 核心，还是保持各自独立。

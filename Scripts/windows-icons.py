@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Writes the provider icons as text WPF can parse.
+
+WPF reads path data, not SVG files, and does not accept every shorthand SVG
+allows (arc flags without separators, for one). Each icon in
+Sources/Pulse/Resources becomes one line per shape in windows/Pulse/icons.txt:
+
+    name|x y width height|opacity|stroke width, 0 when filled|path data
+
+Run it after adding or changing an icon. With --check it only says whether the
+file is up to date.
+"""
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "Sources/Pulse/Resources"
+TARGET = ROOT / "windows/Pulse/icons.txt"
+COUNTS = dict(M=2, L=2, H=1, V=1, C=6, S=4, Q=4, T=2, A=7, Z=0)
+NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def number(value):
+    text = f"{value:.4f}".rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
+def absolute(data, scale):
+    """The same path in absolute commands, one per segment."""
+    out, at, x, y, start = [], 0, 0.0, 0.0, (0.0, 0.0)
+    command = None
+
+    def skip():
+        nonlocal at
+        while at < len(data) and data[at] in " ,\t\r\n":
+            at += 1
+
+    while True:
+        skip()
+        if at >= len(data):
+            break
+        if data[at].isalpha():
+            command = data[at]
+            at += 1
+            if command.upper() not in COUNTS:
+                raise ValueError(f"unknown command {command}")
+        elif command is None or command in "zZ":
+            raise ValueError("numbers without a command")
+        kind, relative = command.upper(), command.islower()
+        values = []
+        for index in range(COUNTS[kind]):
+            skip()
+            if kind == "A" and index in (3, 4):
+                if data[at] not in "01":
+                    raise ValueError("bad arc flag")
+                values.append(float(data[at]))
+                at += 1
+                continue
+            found = NUMBER.match(data, at)
+            if not found:
+                raise ValueError(f"expected a number at {at}")
+            values.append(float(found[0]))
+            at = found.end()
+        if kind == "Z":
+            out.append("Z")
+            x, y = start
+            continue
+        if kind == "H":
+            values, kind = [values[0], 0.0 if relative else y], "L"
+        elif kind == "V":
+            values, kind = [0.0 if relative else x, values[0]], "L"
+        if relative:
+            pairs = [5] if kind == "A" else range(0, len(values), 2)
+            for index in pairs:
+                values[index] += x
+                values[index + 1] += y
+        x, y = values[-2:]
+        if kind == "M":
+            start = (x, y)
+        scaled = [v if kind == "A" and i in (2, 3, 4) else v * scale for i, v in enumerate(values)]
+        out.append(kind + " ".join(number(v) for v in scaled))
+        # More pairs after a move are lines.
+        command = {"M": "L", "m": "l"}.get(command, command)
+    return " ".join(out)
+
+
+def outline(tag, shape):
+    get = lambda name, fallback=0.0: float(shape.get(name, fallback))
+    if tag == "path":
+        return shape.get("d")
+    if tag == "circle":
+        cx, cy, r = get("cx"), get("cy"), get("r")
+        return f"M{cx - r} {cy} A{r} {r} 0 1 1 {cx + r} {cy} A{r} {r} 0 1 1 {cx - r} {cy} Z"
+    if tag == "rect":
+        x, y, w, h = get("x"), get("y"), get("width"), get("height")
+        r = get("rx", shape.get("ry", 0))
+        if not r:
+            return f"M{x} {y} h{w} v{h} h{-w} Z"
+        arc = f"a{r} {r} 0 0 1"
+        return (
+            f"M{x + r} {y} h{w - 2 * r} {arc} {r} {r} v{h - 2 * r} {arc} {-r} {r} "
+            f"h{2 * r - w} {arc} {-r} {-r} v{2 * r - h} {arc} {r} {-r} Z"
+        )
+    raise ValueError(f"unsupported shape {tag}")
+
+
+def shapes(element, inherited):
+    tag = element.tag.split("}")[-1]
+    if tag in ("title", "defs", "clipPath", "mask"):
+        return
+    style = dict(inherited)
+    for name in ("fill", "stroke", "stroke-width", "fill-rule"):
+        style[name] = element.get(name, style.get(name))
+    style["opacity"] = style["opacity"] * float(element.get("opacity", 1))
+    transform = element.get("transform")
+    if transform:
+        scale = re.fullmatch(r"scale\(([\d.]+)\)", transform.strip())
+        if not scale:
+            raise ValueError(f"unsupported transform {transform}")
+        style["scale"] *= float(scale[1])
+    if tag in ("svg", "g"):
+        for child in element:
+            yield from shapes(child, style)
+        return
+    data = absolute(outline(tag, element), style["scale"])
+    if style["fill"] != "none":
+        opacity = style["opacity"] * float(element.get("fill-opacity", 1))
+        rule = "F0" if style["fill-rule"] == "evenodd" else "F1"
+        yield f"{number(opacity)}|0|{rule} {data}"
+    if style["stroke"] not in (None, "none"):
+        width = float(style["stroke-width"] or 1) * style["scale"]
+        yield f"{number(style['opacity'])}|{number(width)}|F1 {data}"
+
+
+def lines():
+    for file in sorted(SOURCE.glob("*.svg")):
+        root = ET.parse(file).getroot()
+        box = " ".join(number(float(part)) for part in root.get("viewBox").split())
+        start = {"opacity": 1.0, "scale": 1.0}
+        try:
+            for shape in shapes(root, start):
+                yield f"{file.stem}|{box}|{shape}\n"
+        except ValueError as problem:
+            sys.exit(f"{file.name}: {problem}")
+
+
+def main():
+    text = "".join(lines())
+    if "--check" in sys.argv[1:]:
+        if not TARGET.exists() or TARGET.read_text() != text:
+            sys.exit("windows/Pulse/icons.txt is out of date: run Scripts/windows-icons.py")
+        print("The Windows icons are up to date.")
+        return
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    TARGET.write_text(text)
+    print(f"{TARGET.relative_to(ROOT)}: {text.count(chr(10))} shapes")
+
+
+if __name__ == "__main__":
+    main()

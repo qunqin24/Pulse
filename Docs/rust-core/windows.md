@@ -3,7 +3,9 @@
 What a Windows Pulse runs on below its window. `core/crates/pulse-native` holds
 the live platform (network and proxy, sealed keys and logins, Pulse's own files,
 command-line tools) and `core/crates/pulse-host` puts it together with the
-providers. The Mac app uses neither.
+providers. `core/crates/pulse-shell` keeps the readings current and tells the
+window what to show; the window itself is in
+[windows-shell.md](../windows-shell.md) (Chinese). The Mac app uses none of them.
 
 ## Trying a provider
 
@@ -32,7 +34,10 @@ the app's folder, and cannot save a key.
   goes out directly by accident, and is copied aside before it is replaced.
 - Only the fixed read-only commands in `processes.rs` can be launched, each in a
   job object that ends its whole process tree.
-- `unsafe` is allowed only in the `win_*.rs` files of `pulse-native`.
+- `unsafe` is allowed only in the `win_*.rs` files of `pulse-native` and in
+  `pulse-shell/src/ffi.rs`, the C interface.
+- A key reaches the core as one command and is never sent back: the window is
+  told only that one is saved.
 - A path that is matched, split, sorted by, or kept in a key or an id goes
   through `pulse_platform::path_text`, which writes `C:/Users/me` on Windows and
   leaves Mac paths alone. A path read from a tool's log goes through `slashed`.

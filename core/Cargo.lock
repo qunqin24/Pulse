@@ -1235,6 +1235,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "pulse-shell"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "pulse-engine",
+ "pulse-host",
+ "pulse-model",
+ "pulse-native",
+ "pulse-platform",
+ "pulse-providers",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "pulse-spend"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,194 @@
+using System;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Drawing = System.Drawing;
+using Forms = System.Windows.Forms;
+
+namespace Pulse;
+
+/// <summary>The tray icon, and what joins it to the panel and the core.</summary>
+internal sealed class Shell : IDisposable
+{
+    private readonly Application app;
+    private readonly Core core;
+    private readonly Panel panel;
+    private readonly Forms.NotifyIcon tray;
+    private readonly string? shots;
+    private Picture? picture;
+    private string menuLanguage = "";
+    private bool taken;
+
+    public Shell(Application app, string? shots)
+    {
+        this.app = app;
+        this.shots = shots;
+        core = new Core(told => app.Dispatcher.BeginInvoke(new Action(() => Show(told))));
+        panel = new Panel(core) { StaysOpen = shots is not null };
+        tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(null) };
+        tray.MouseClick += (_, click) =>
+        {
+            if (click.Button == Forms.MouseButtons.Left)
+            {
+                panel.Toggle();
+            }
+        };
+        SystemEvents.UserPreferenceChanged += PreferenceChanged;
+    }
+
+    public bool Start(string culture, bool clock24, bool demo)
+    {
+        try
+        {
+            if (core.Open(culture, clock24, demo))
+            {
+                tray.Visible = true;
+                return true;
+            }
+        }
+        catch (Exception problem) when (problem is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+        {
+            // Said below. The words live in the core, so there are none to use here.
+        }
+        MessageBox.Show("Pulse can't start: pulse_shell.dll is missing or damaged.", "Pulse");
+        return false;
+    }
+
+    public void Open() => panel.Open();
+
+    private void Show(Picture told)
+    {
+        if (taken)
+        {
+            return;
+        }
+        var first = picture is null;
+        picture = told;
+        // The notification area allows 127 characters.
+        tray.Text = told.Tooltip.Length <= 127 ? told.Tooltip : told.Tooltip[..127];
+        ShowIcon();
+        if (menuLanguage != told.Language)
+        {
+            menuLanguage = told.Language;
+            ShowMenu(told);
+        }
+        panel.Tell(told);
+        if (shots is not null)
+        {
+            if (!told.Refreshing)
+            {
+                TakeShots(shots, told);
+            }
+        }
+        else if (first && told.Accounts.Count == 0)
+        {
+            // Nothing is switched on yet, so there is something to do.
+            panel.Open();
+        }
+    }
+
+    private void ShowMenu(Picture told)
+    {
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add(told.Label("Open Pulse"), null, (_, _) => panel.Open());
+        menu.Items.Add(told.Label("Refresh"), null, (_, _) => core.Refresh());
+        menu.Items.Add(told.Label("Settings"), null, (_, _) => panel.OpenSettings());
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(told.Label("Quit Pulse"), null, (_, _) => app.Shutdown());
+        var old = tray.ContextMenuStrip;
+        tray.ContextMenuStrip = menu;
+        old?.Dispose();
+    }
+
+    private void PreferenceChanged(object sender, UserPreferenceChangedEventArgs change) =>
+        app.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            ShowIcon();
+            panel.ThemeChanged();
+        }));
+
+    private void ShowIcon()
+    {
+        var old = tray.Icon;
+        tray.Icon = Draw(picture?.Tray);
+        old?.Dispose();
+    }
+
+    /// <summary>A ring as full as the fullest limit; an empty one when nothing is reported.</summary>
+    private static Drawing.Icon Draw(TrayReading? reading)
+    {
+        var dark = Theme.TaskbarIsDark();
+        var size = Forms.SystemInformation.SmallIconSize.Width;
+        using var bitmap = new Drawing.Bitmap(size, size);
+        using (var drawing = Drawing.Graphics.FromImage(bitmap))
+        {
+            drawing.SmoothingMode = SmoothingMode.AntiAlias;
+            var thick = size * 0.2f;
+            var ring = new Drawing.RectangleF(thick / 2 + 0.5f, thick / 2 + 0.5f, size - thick - 1, size - thick - 1);
+            var ink = dark ? Drawing.Color.White : Drawing.Color.Black;
+            using var track = new Drawing.Pen(Drawing.Color.FromArgb(reading is null ? 150 : 70, ink), thick);
+            drawing.DrawEllipse(track, ring);
+            if (reading is { Percent: > 0 })
+            {
+                var tone = Theme.ToneColor(reading.Tone, dark);
+                using var fill = new Drawing.Pen(Drawing.Color.FromArgb(tone.R, tone.G, tone.B), thick);
+                drawing.DrawArc(fill, ring, -90, 360f * Math.Min(reading.Percent, 100) / 100);
+            }
+        }
+        var handle = bitmap.GetHicon();
+        try
+        {
+            using var borrowed = Drawing.Icon.FromHandle(handle);
+            return (Drawing.Icon)borrowed.Clone();
+        }
+        finally
+        {
+            DestroyIcon(handle);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyIcon(IntPtr icon);
+
+    private void TakeShots(string folder, Picture told)
+    {
+        taken = true;
+        Directory.CreateDirectory(folder);
+        foreach (var dark in new[] { false, true })
+        {
+            var suffix = dark ? "dark" : "light";
+            panel.Pose(told, "", dark);
+            panel.Save(Path.Combine(folder, $"overview-{suffix}.png"));
+            foreach (var account in told.Accounts)
+            {
+                panel.Pose(told, account.Id, dark);
+                panel.Save(Path.Combine(folder, $"account-{account.Id.Replace('#', '-')}-{suffix}.png"));
+            }
+            panel.Pose(told, Panel.SettingsPage, dark);
+            panel.Save(Path.Combine(folder, $"settings-{suffix}.png"));
+            panel.Pose(told with { Accounts = new(), Tray = null }, "", dark);
+            panel.Save(Path.Combine(folder, $"empty-{suffix}.png"));
+        }
+        foreach (var (percent, tone) in new[] { (12, "good"), (63, "caution"), (86, "warning"), (100, "spent") })
+        {
+            using var icon = Draw(new TrayReading("", percent, tone));
+            using var bitmap = icon.ToBitmap();
+            bitmap.Save(Path.Combine(folder, $"tray-{percent}.png"));
+        }
+        app.Shutdown();
+    }
+
+    public void Dispose()
+    {
+        SystemEvents.UserPreferenceChanged -= PreferenceChanged;
+        core.Dispose();
+        tray.Visible = false;
+        tray.ContextMenuStrip?.Dispose();
+        tray.Icon?.Dispose();
+        tray.Dispose();
+    }
+}
