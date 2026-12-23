@@ -21,10 +21,13 @@ unimplemented = "deny"
 async-trait.workspace = true
 base64.workspace = true
 chrono.workspace = true
+# File locks shared between Pulse processes; std has none at this Rust version.
+fs4 = "1"
 pulse-model.workspace = true
 pulse-platform.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 tempfile = "3"
 tokio = { workspace = true, features = ["fs", "io-util", "net", "process", "time"] }
 url.workspace = true
