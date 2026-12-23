@@ -43,10 +43,14 @@ pub fn profiles(fs: &dyn Files, folder: &Path) -> Vec<PathBuf> {
 
 fn configured(home: &Path, vars: &crate::Environment, key: &str) -> Option<PathBuf> {
     let path = vars.get(key).filter(|v| !v.is_empty())?;
-    if let Some(tail) = path.strip_prefix("~/") {
+    if let Some(tail) = crate::paths::under_home(path) {
         return Some(home.join(tail));
     }
-    path.starts_with('/').then(|| PathBuf::from(path))
+    is_full(path).then(|| PathBuf::from(path))
+}
+
+fn is_full(path: &str) -> bool {
+    path.starts_with('/') || Path::new(path).is_absolute()
 }
 
 fn import_root(home: &Path, client: &str) -> PathBuf {
@@ -68,7 +72,7 @@ fn stored_folders(env: &Env) -> Vec<PathBuf> {
     };
     paths
         .into_iter()
-        .filter(|p| p.starts_with('/'))
+        .filter(|p| is_full(p))
         .map(PathBuf::from)
         .collect()
 }
@@ -204,7 +208,10 @@ pub fn inputs(env: &Env, client: &str, home: &Path, vars: &crate::Environment) -
 mod tests {
     use super::*;
     use pulse_engine::Instant;
-    use pulse_platform::replay::{MemoryFiles, offline};
+    use pulse_platform::{
+        path_text,
+        replay::{MemoryFiles, offline},
+    };
     use std::sync::Arc;
 
     fn env_with(files: &[&str]) -> Env {
@@ -232,7 +239,7 @@ mod tests {
         let home = Path::new("/home");
         let cli: Vec<_> = inputs(&env, "antigravity-cli", home, &Default::default())
             .into_iter()
-            .map(|p| p.display().to_string())
+            .map(|p| path_text(&p))
             .collect();
         assert_eq!(
             cli,
@@ -245,7 +252,7 @@ mod tests {
         );
         let ide: Vec<_> = inputs(&env, "antigravity-ide", home, &Default::default())
             .into_iter()
-            .map(|p| p.display().to_string())
+            .map(|p| path_text(&p))
             .collect();
         assert!(ide.contains(&"/home/.gemini/antigravity/conversations".into()));
         assert!(ide.contains(&"/home/.gemini/antigravity-ide/conversations".into()));
@@ -260,7 +267,7 @@ mod tests {
                     &[("GEMINI_CLI_HOME".into(), "/elsewhere".into())].into(),
                 )
             })
-            .map(|p| p.display().to_string())
+            .map(|p| path_text(&p))
             .collect();
         assert!(!overridden.is_empty());
         assert!(overridden.iter().all(|p| p.starts_with("/elsewhere/")));
@@ -337,7 +344,7 @@ mod tests {
         .collect();
         let found: Vec<String> = discover(&env, &home, &home.join(".gemini"), &vars)
             .into_iter()
-            .map(|p| p.display().to_string())
+            .map(|p| path_text(&p))
             .collect();
         assert_eq!(found.len(), 10, "{found:?}");
         for expected in [
@@ -375,7 +382,7 @@ mod tests {
         ]);
         let home = Path::new("/home");
         let found = discover(&env, home, &home.join(".gemini"), &Default::default());
-        let models: Vec<_> = found.iter().map(|p| p.display().to_string()).collect();
+        let models: Vec<_> = found.iter().map(|p| path_text(p)).collect();
         assert_eq!(
             models,
             [

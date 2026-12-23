@@ -34,7 +34,7 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> crate::Read {
                 .is_some_and(|name| name.ends_with(".messages.json"))
         })
         .collect();
-    found.sort_by(|left, right| left.to_string_lossy().cmp(&right.to_string_lossy()));
+    found.sort_by_cached_key(|path| pulse_platform::path_text(path));
     let mut records = Vec::new();
     for file in found {
         records.extend(parse_file(fs, &file));
@@ -170,7 +170,7 @@ mod tests {
             }
             inputs(&env, "cline", &variables)
                 .into_iter()
-                .map(|p| p.to_string_lossy().into_owned())
+                .map(|p| pulse_platform::path_text(&p))
                 .collect::<Vec<_>>()
         };
         assert!(paths(None).contains(&"/Users/test/.cline/data/sessions".into()));

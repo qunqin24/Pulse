@@ -316,7 +316,7 @@ fn standardized(path: &Path) -> PathBuf {
 }
 
 fn path_components(path: &Path) -> Vec<String> {
-    let raw = path.to_string_lossy();
+    let raw = pulse_platform::path_text(path);
     let mut parts = Vec::new();
     if raw.starts_with('/') {
         parts.push("/".to_owned());

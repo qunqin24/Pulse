@@ -105,7 +105,7 @@ fn read(env: &Env, file: &Path) -> Vec<AgentUsageRecord> {
             .or_else(|| directory.cloned());
         let embedded = payload.get("id").and_then(support::text).map(str::to_owned);
         let deduplication_id =
-            embedded.unwrap_or_else(|| format!("micode:{}:{row_id}", file.to_string_lossy()));
+            embedded.unwrap_or_else(|| format!("micode:{}:{row_id}", pulse_platform::path_text(file)));
         records.push(AgentUsageRecord {
             timestamp,
             model: model.to_owned(),

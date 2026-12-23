@@ -85,10 +85,6 @@ when the host passes them in it.
 | Tokscale captures (Cursor, Antigravity, Trae, Warp, Hindsight, MCode) | `~/.config/tokscale`, `~/.hindsight` | unknown | ? | none |
 | Imports into Pulse's folder, `antigravity-folders.json` | `~/Library/Application Support/Pulse/...` | Pulse's own: `%LOCALAPPDATA%\Pulse\...` | no | this repository |
 
-One more fault would show on Windows: `antigravity_folders.rs` accepts a
-configured folder, and a stored folder, only when it starts with `/`, so no
-Windows path passes.
-
 ## Not in the core
 
 The Swift host also reads Cursor's sign-in from

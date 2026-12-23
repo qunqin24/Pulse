@@ -25,7 +25,7 @@ pub fn records(env: &Env, roots: &[PathBuf]) -> Vec<AgentUsageRecord> {
         let Some(data) = env.files.read(&file) else {
             continue;
         };
-        let path = env.files.canonical(&file).to_string_lossy().into_owned();
+        let path = pulse_platform::path_text(&env.files.canonical(&file));
         let mut line_index = 0i64;
         for line in lines(&data) {
             line_index += 1;

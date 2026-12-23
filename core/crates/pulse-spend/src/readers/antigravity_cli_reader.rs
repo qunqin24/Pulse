@@ -453,7 +453,13 @@ fn path_from_uri(uri: &str) -> String {
     if let Ok(url) = Url::parse(uri) {
         if url.scheme() == "file" {
             if let Ok(path) = url.to_file_path() {
-                return path.to_string_lossy().into_owned();
+                return pulse_platform::path_text(&path);
+            }
+            // A folder on another system, such as WSL, names no drive.
+            if cfg!(windows) {
+                if let Some(path) = crate::stores::percent_decoded(url.path()) {
+                    return path;
+                }
             }
         }
     }

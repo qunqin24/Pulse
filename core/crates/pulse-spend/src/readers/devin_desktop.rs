@@ -340,7 +340,7 @@ fn legacy_record(
             tally,
             session_id: Some(session_id),
             project,
-            deduplication_id: Some(format!("devin-desktop:{}:{}", file.display(), index)),
+            deduplication_id: Some(format!("devin-desktop:{}:{}", pulse_platform::path_text(file), index)),
             ..Default::default()
         });
     }
@@ -424,7 +424,7 @@ fn read_file(
                 tally,
                 session_id: Some(session_id),
                 project,
-                deduplication_id: Some(format!("devin-desktop:{}:usage", file.display())),
+                deduplication_id: Some(format!("devin-desktop:{}:usage", pulse_platform::path_text(file))),
                 is_aggregate: true,
                 ..Default::default()
             });

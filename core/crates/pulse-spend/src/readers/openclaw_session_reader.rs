@@ -237,7 +237,7 @@ fn is_openclaw_jsonl(path: &Path) -> bool {
     if !name.contains(".jsonl") || name.ends_with(".zst") {
         return false;
     }
-    let text = path.to_string_lossy();
+    let text = pulse_platform::path_text(path);
     if !(text.contains("/sessions/") || text.contains("/session-sqlite-import-archive/")) {
         return false;
     }

@@ -58,7 +58,7 @@ fn relative_path(file: &Path, root: &Path) -> String {
                 file.file_name()
                     .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
             },
-            |path| path.to_string_lossy().into_owned(),
+            pulse_platform::path_text,
         )
 }
 
@@ -235,7 +235,7 @@ mod tests {
         let env = pulse_platform::replay::offline("/Users/test".into(), Instant::UNIX_EPOCH);
         let roots: Vec<String> = inputs(&env, "cherrystudio", &Environment::new())
             .into_iter()
-            .map(|path| path.to_string_lossy().into_owned())
+            .map(|path| pulse_platform::path_text(&path))
             .collect();
         assert_eq!(
             roots.first().map(String::as_str),

@@ -31,7 +31,7 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
                 .is_some_and(|name| name.ends_with(".checkpoints.jsonl"))
         })
         .collect::<Vec<_>>();
-    files.sort_by(|a, b| a.to_string_lossy().cmp(&b.to_string_lossy()));
+    files.sort_by_cached_key(|path| pulse_platform::path_text(path));
     let mut records = Vec::new();
     for file in files {
         records.extend(parse(env.files.as_ref(), &file, config_model.as_deref()));

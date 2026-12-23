@@ -8,7 +8,7 @@ use base64::Engine;
 use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Utc};
 use chrono_tz::Tz;
 use pulse_model::ProviderId;
-use pulse_platform::{Clock, Env, Files, Storage};
+use pulse_platform::{Clock, Env, Files, Storage, has_drive, path_text, slashed};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -457,20 +457,31 @@ impl<'de> Deserialize<'de> for UsageProject {
 
 impl UsageProject {
     pub fn new(value: Option<&str>) -> Option<Self> {
-        let value = value?.trim();
+        Self::recorded(value?, cfg!(windows))
+    }
+    fn recorded(value: &str, windows: bool) -> Option<Self> {
+        let value = value.trim();
         if value.is_empty() {
             return None;
         }
-        if value.starts_with('/') {
-            if Self::is_scratch_directory(value) {
+        let path = slashed(value, windows);
+        let start = if windows && has_drive(&path) {
+            Some("")
+        } else if windows && path.starts_with("//") {
+            Some("//")
+        } else {
+            path.starts_with('/').then_some("/")
+        };
+        if let Some(start) = start {
+            if Self::is_scratch_directory(&path) {
                 return None;
             }
-            let joined = value
+            let joined = path
                 .split('/')
                 .filter(|s| !s.is_empty())
                 .collect::<Vec<_>>()
                 .join("/");
-            let path = Self::repository_of(&format!("/{joined}"));
+            let path = Self::repository_of(&format!("{start}{joined}"));
             let name = path
                 .split('/')
                 .rfind(|s| !s.is_empty())
@@ -3349,10 +3360,7 @@ fn plain_path(path: &str) -> &str {
 
 fn is_inside(files: &dyn Files, path: &str, roots: &[PathBuf]) -> bool {
     roots.iter().any(|root| {
-        let root_str = root.to_string_lossy();
-        let canonical = files.canonical(root);
-        let canonical_str = canonical.to_string_lossy();
-        [root_str.as_ref(), canonical_str.as_ref()]
+        [path_text(root), path_text(&files.canonical(root))]
             .iter()
             .any(|candidate| plain_path(path).starts_with(&format!("{}/", plain_path(candidate))))
     })
@@ -3555,7 +3563,7 @@ impl UsageLedgerReader {
     ) -> Scanned {
         let actual_len = files.length(file).unwrap_or(0);
         let mut cursor = Cursor::default();
-        let key = file.to_string_lossy().to_string();
+        let key = path_text(file);
         let mut start = 0usize;
         if let Some(old) = self.cursors.remove(&key) {
             let size_ok = stamp.size > old.stamp.size && stamp.modified >= old.stamp.modified;
@@ -3728,7 +3736,7 @@ impl UsageLedgerReader {
             let Some(stamp) = Stamp::of_file(files, &file) else {
                 continue;
             };
-            listed.insert(file.to_string_lossy().to_string(), (file, stamp));
+            listed.insert(path_text(&file), (file, stamp));
         }
         let logs: BTreeMap<String, Stamp> = listed
             .iter()
@@ -4287,10 +4295,7 @@ fn project_of(file: &Path, provider: ProviderId) -> Option<UsageProject> {
     let parent = file.parent()?;
     let folder = parent.file_name()?.to_str()?;
     let last = folder.split('-').rfind(|part| !part.is_empty())?;
-    Some(UsageProject::source(
-        parent.to_string_lossy().to_string(),
-        last.to_owned(),
-    ))
+    Some(UsageProject::source(path_text(parent), last.to_owned()))
 }
 
 fn priced(
@@ -5532,6 +5537,31 @@ mod tests {
             }
         );
         assert_ne!(one, two);
+        // What tools on Windows write down, in every spelling they use.
+        let on_windows = |path: &str| UsageProject::recorded(path, true);
+        let pulse = on_windows(r"C:\Users\me\Pulse").unwrap();
+        assert_eq!(pulse.name, "Pulse");
+        assert_eq!(pulse.path(), Some("C:/Users/me/Pulse"));
+        for path in [
+            "c:/Users/me/Pulse/",
+            "/c:/Users/me/Pulse",
+            r"C:\Users\me\Pulse\.claude\worktrees\agent-a\Sources",
+        ] {
+            assert_eq!(on_windows(path).as_ref(), Some(&pulse), "{path}");
+        }
+        assert_eq!(
+            on_windows(r"C:\Users\me\Documents\Codex\2026-10-04\slug"),
+            None
+        );
+        assert_eq!(
+            on_windows(r"\\host\share\api").unwrap().path(),
+            Some("//host/share/api")
+        );
+        assert_eq!(on_windows(r"team\api").unwrap().name, r"team\api");
+        assert_eq!(
+            on_windows("/work/api"),
+            UsageProject::new(Some("/work/api"))
+        );
         let worktree = UsageProject::new(Some(
             "/Users/me/Pulse/.claude/worktrees/agent-a4734cf379be4c74a/Sources",
         ))

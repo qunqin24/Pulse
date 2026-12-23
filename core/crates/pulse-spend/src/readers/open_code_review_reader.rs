@@ -18,7 +18,7 @@ fn inputs(env: &Env, _client: &str, _vars: &Environment) -> Vec<PathBuf> {
 
 fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
     let mut files = files(env.files.as_ref(), roots, &["jsonl"], &[], &[]);
-    files.sort_by(|a, b| a.to_string_lossy().cmp(&b.to_string_lossy()));
+    files.sort_by_cached_key(|path| pulse_platform::path_text(path));
     let mut seen: HashSet<String> = HashSet::new();
     let mut records: Vec<AgentUsageRecord> = Vec::new();
     let mut skipped_unprovable = false;

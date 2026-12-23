@@ -70,8 +70,27 @@ impl Files for SystemFiles {
         Some(fs::metadata(path).ok()?.modified().ok()?.into())
     }
     fn canonical(&self, path: &Path) -> PathBuf {
-        path.canonicalize().unwrap_or_else(|_| path.into())
+        path.canonicalize()
+            .map_or_else(|_| path.into(), without_verbatim)
     }
+}
+
+/// Windows resolves a path to its `\\?\C:\` spelling, which few tools accept.
+/// A path too long for the ordinary spelling keeps it.
+fn without_verbatim(path: PathBuf) -> PathBuf {
+    match path.to_str().and_then(|text| text.strip_prefix(r"\\?\")) {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') && rest.len() < 260 => rest.into(),
+        _ => path,
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn resolved_paths_keep_the_ordinary_spelling() {
+    let plain = |text: &str| without_verbatim(text.into());
+    assert_eq!(plain(r"\\?\C:\a"), Path::new(r"C:\a"));
+    assert_eq!(plain(r"\\?\UNC\h\s"), Path::new(r"\\?\UNC\h\s"));
+    assert_eq!(plain("/a/b"), Path::new("/a/b"));
 }
 
 pub struct SystemPaths {

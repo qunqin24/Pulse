@@ -310,7 +310,14 @@ mod tests {
                 let (mut stream, _) = listener.accept().await.unwrap();
                 let (reply, seen) = (reply.clone(), seen.clone());
                 tokio::spawn(async move {
-                    seen.send(read_head(&mut stream).await).unwrap();
+                    let head = read_head(&mut stream).await;
+                    // Closing with a body unread resets the connection on Windows.
+                    let length = head
+                        .lines()
+                        .find_map(|line| line.strip_prefix("content-length: "))
+                        .map_or(0, |length| length.parse().unwrap());
+                    stream.read_exact(&mut vec![0; length]).await.unwrap();
+                    seen.send(head).unwrap();
                     let _ = stream.write_all(&reply).await;
                 });
             }

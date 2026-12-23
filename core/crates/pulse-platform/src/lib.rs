@@ -14,6 +14,65 @@ pub mod mac;
 pub mod replay;
 pub mod system;
 
+/// A path as text with `/` between its parts on every system. Matching,
+/// splitting and stored keys use this, never the path's own separators.
+pub fn path_text(path: &Path) -> String {
+    slashed(&path.to_string_lossy(), cfg!(windows))
+}
+
+/// `path_text` for a path some tool wrote down. Windows accepts `\` and `/`,
+/// a drive letter in either case, a `\\?\` prefix and, from file addresses,
+/// a `/` before the drive. Elsewhere `\` is an ordinary character.
+pub fn slashed(text: &str, windows: bool) -> String {
+    if !windows {
+        return text.to_owned();
+    }
+    let text = text.replace('\\', "/");
+    if let Some(share) = text.strip_prefix("//?/UNC/") {
+        return format!("//{share}");
+    }
+    let bare = text.strip_prefix("//?/").unwrap_or(&text);
+    let bare = bare
+        .strip_prefix('/')
+        .filter(|rest| has_drive(rest))
+        .unwrap_or(bare);
+    if !has_drive(bare) {
+        return text;
+    }
+    let (drive, rest) = bare.split_at(1);
+    format!("{}{rest}", drive.to_ascii_uppercase())
+}
+
+/// Whether slashed text starts at a Windows drive, as `C:/` does.
+pub fn has_drive(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    bytes.first().is_some_and(u8::is_ascii_alphabetic)
+        && bytes.get(1) == Some(&b':')
+        && bytes.get(2).is_none_or(|byte| *byte == b'/')
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    #[test]
+    fn windows_paths_have_one_spelling() {
+        for text in [
+            r"C:\Users\me\Code",
+            r"c:\Users/me\Code",
+            "/c:/Users/me/Code",
+            r"\\?\C:\Users\me\Code",
+        ] {
+            assert_eq!(slashed(text, true), "C:/Users/me/Code", "{text}");
+        }
+        assert_eq!(slashed(r"\\host\share\a", true), "//host/share/a");
+        assert_eq!(slashed(r"\\?\UNC\host\share\a", true), "//host/share/a");
+        assert_eq!(slashed("/home/me", true), "/home/me");
+        assert_eq!(slashed(r"C:\a", false), r"C:\a");
+        assert!(!has_drive("vscode-remote://host"));
+    }
+}
+
 pub type Headers = BTreeMap<String, String>;
 // Never derive Debug for requests, responses, command lines or secret storage.
 #[derive(Clone)]

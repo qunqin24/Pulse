@@ -265,7 +265,7 @@ mod tests {
 
         let paths: Vec<String> = inputs(&env, "copilot", &vars)
             .iter()
-            .map(|path| path.to_string_lossy().into_owned())
+            .map(|path| pulse_platform::path_text(path))
             .collect();
         for expected in [
             "/Users/test/.copilot/otel",

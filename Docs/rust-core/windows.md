@@ -33,6 +33,10 @@ the app's folder, and cannot save a key.
 - Only the fixed read-only commands in `processes.rs` can be launched, each in a
   job object that ends its whole process tree.
 - `unsafe` is allowed only in the `win_*.rs` files of `pulse-native`.
+- A path that is matched, split, sorted by, or kept in a key or an id goes
+  through `pulse_platform::path_text`, which writes `C:/Users/me` on Windows and
+  leaves Mac paths alone. A path read from a tool's log goes through `slashed`.
+  `to_string_lossy` keeps `\`, and then nothing matches.
 
 ## Not there yet
 

@@ -9,11 +9,12 @@ pub fn value(home: &Path, raw: &str) -> Option<PathBuf> {
     match raw.trim() {
         "" => None,
         "~" => Some(home.into()),
-        s => Some(
-            s.strip_prefix("~/")
-                .map_or_else(|| s.into(), |tail| home.join(tail)),
-        ),
+        s => Some(under_home(s).map_or_else(|| s.into(), |tail| home.join(tail))),
     }
+}
+/// What follows `~/`, or `~\` where that separates folders.
+pub fn under_home(raw: &str) -> Option<&str> {
+    raw.strip_prefix('~')?.strip_prefix(std::path::is_separator)
 }
 pub fn directory(vars: &Environment, key: &str) -> Option<PathBuf> {
     vars.get(key)

@@ -79,7 +79,7 @@ fn signature(record: &AgentUsageRecord) -> String {
 }
 
 fn replay_distinct(fs: &dyn pulse_platform::Files, mut paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    paths.sort_by(|a, b| a.to_string_lossy().cmp(&b.to_string_lossy()));
+    paths.sort_by_cached_key(|path| pulse_platform::path_text(path));
     let mut seen = HashSet::new();
     let mut distinct = Vec::new();
     for path in paths {

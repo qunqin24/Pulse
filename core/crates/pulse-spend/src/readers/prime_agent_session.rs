@@ -192,7 +192,7 @@ fn rounded_millis(at: pulse_model::Instant) -> i64 {
 }
 
 fn path_string(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
+    pulse_platform::path_text(path)
 }
 
 fn standardize(raw: &str) -> String {

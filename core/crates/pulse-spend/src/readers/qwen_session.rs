@@ -100,7 +100,7 @@ fn file_stem(file: &Path) -> String {
 }
 
 fn project_segment(file: &Path) -> Option<String> {
-    let raw = file.to_str()?;
+    let raw = pulse_platform::path_text(file);
     let parts: Vec<&str> = raw.split('/').collect();
     let index = parts.iter().rposition(|part| *part == "projects")?;
     let segment = *parts.get(index + 1)?;

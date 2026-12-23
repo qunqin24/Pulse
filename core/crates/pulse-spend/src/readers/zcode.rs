@@ -89,7 +89,7 @@ fn jsonl(env: &Env, file: &Path) -> Vec<AgentUsageRecord> {
             project: None,
             deduplication_id: Some(format!(
                 "zcode:{}:{index}:{session}:{}",
-                file.to_string_lossy(),
+                pulse_platform::path_text(file),
                 swift_double(seconds)
             )),
             provider: None,
@@ -236,7 +236,7 @@ fn database(env: &Env, file: &Path) -> Vec<AgentUsageRecord> {
             session_name: None,
             title: None,
             project: directory,
-            deduplication_id: Some(format!("zcode:{}:{identifier}", file.to_string_lossy())),
+            deduplication_id: Some(format!("zcode:{}:{identifier}", pulse_platform::path_text(file))),
             provider: None,
             unclassified_tokens: unclassified,
             is_aggregate: false,

@@ -428,7 +428,14 @@ mod tests {
     #[test]
     fn wal_databases_are_read_with_their_log() {
         let root = scratch("wal");
-        let path = root.join("a b?.db");
+        // Characters a database address must escape; Windows forbids `?` in names.
+        let name = if cfg!(windows) {
+            "a b#%.db"
+        } else {
+            "a b?#%.db"
+        };
+        let path = root.join(name);
+        let log = root.join(format!("{name}-wal"));
         let writer = Connection::open(&path).unwrap();
         writer
             .execute_batch(
@@ -439,9 +446,9 @@ mod tests {
         writer.execute_batch("INSERT INTO t VALUES (2);").unwrap();
         assert_eq!(stored(&database(&SystemFiles, &path).unwrap()), 2);
         drop(writer);
-        assert!(!root.join("a b?.db-wal").exists());
+        assert!(!log.exists());
         assert_eq!(stored(&database(&SystemFiles, &path).unwrap()), 2);
-        assert!(!root.join("a b?.db-wal").exists());
+        assert!(!log.exists());
         let mut memory = MemoryFiles::default();
         memory.0.insert(
             path.clone(),

@@ -393,7 +393,7 @@ fn open_code_build(
         .filter_map(|(id, run)| {
             let info = meta.get(id);
             let mut session = run.session(
-                format!("{}#{id}", path.display()),
+                format!("{}#{id}", pulse_platform::path_text(path)),
                 info.and_then(|m| m.0.clone()).unwrap_or_else(|| id.clone()),
                 info.and_then(|m| m.1.clone()),
                 UsageProject::new(info.and_then(|m| m.2.as_deref())),
@@ -678,7 +678,7 @@ pub fn kimi(files: &dyn Files, roots: &[PathBuf], pricing: &Pricing<'_>) -> Usag
             directory.clone()
         };
         sessions.extend(run.session(
-            id.display().to_string(),
+            pulse_platform::path_text(&id),
             name_of(directory),
             title,
             project,
@@ -708,7 +708,7 @@ fn kimi_workspaces(files: &dyn Files, home: &Path) -> HashMap<String, String> {
 // MARK: - Grok Build
 
 /// `String.removingPercentEncoding`: nil for a broken escape or bad UTF-8.
-fn percent_decoded(text: &str) -> Option<String> {
+pub(crate) fn percent_decoded(text: &str) -> Option<String> {
     let mut bytes = text.bytes();
     let mut out = Vec::with_capacity(text.len());
     let hex = |b: u8| char::from(b).to_digit(16);
@@ -812,7 +812,7 @@ pub fn grok(files: &dyn Files, root: &Path, pricing: &Pricing<'_>) -> UsageLedge
                 continue;
             }
             sessions.extend(run.session(
-                file.display().to_string(),
+                pulse_platform::path_text(&file),
                 name_of(&run_directory),
                 title,
                 project.clone(),
@@ -919,7 +919,7 @@ pub fn devin_cli(path: &Path, pricing: &Pricing<'_>) -> UsageLedger {
         .filter_map(|(id, run)| {
             let info = directories.get(id);
             run.session(
-                format!("{}#{id}", path.display()),
+                format!("{}#{id}", pulse_platform::path_text(path)),
                 id.clone(),
                 info.and_then(|x| x.1.clone()),
                 UsageProject::new(info.and_then(|x| x.0.as_deref())),

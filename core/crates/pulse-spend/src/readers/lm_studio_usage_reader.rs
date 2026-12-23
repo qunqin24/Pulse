@@ -53,7 +53,7 @@ fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {
         let Ok(text) = String::from_utf8(bytes) else {
             continue;
         };
-        let path_text = env.files.canonical(&file).to_string_lossy().into_owned();
+        let path_text = pulse_platform::path_text(&env.files.canonical(&file));
         let session_name = file
             .file_name()
             .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
