@@ -24,3 +24,9 @@
 "Cookie" = "Cookie";
 "Sign in to the Claude desktop app to see usage." = "Sign in to the Claude desktop app to see usage.";
 "The Claude desktop app's session was refused. Open it and sign in again." = "The Claude desktop app's session was refused. Open it and sign in again.";
+"On this PC" = "On this PC";
+"%@ hr" = "%@ hr";
+"%@ min" = "%@ min";
+"Show rings at the edge of the screen" = "Show rings at the edge of the screen";
+"Show this PC's usage on the card" = "Show this PC's usage on the card";
+"Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.";

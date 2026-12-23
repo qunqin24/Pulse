@@ -24,3 +24,9 @@
 "Cookie" = "Cookie";
 "Sign in to the Claude desktop app to see usage." = "Войдите в приложение Claude для компьютера, чтобы видеть расход.";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Сеанс приложения Claude для компьютера отклонён. Откройте приложение и войдите снова.";
+"On this PC" = "На этом ПК";
+"%@ hr" = "%@ ч";
+"%@ min" = "%@ мин";
+"Show rings at the edge of the screen" = "Показывать кольца у края экрана";
+"Show this PC's usage on the card" = "Показывать использование на этом ПК в карточке";
+"Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "Читает записи, которые инструменты хранят на этом ПК, и запрашивает публичные цены. Суммы — оценка.";

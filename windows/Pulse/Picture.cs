@@ -11,6 +11,8 @@ public sealed record Picture(
     Dictionary<string, string> Labels,
     string? Notice,
     bool Refreshing,
+    RailPlace Rail,
+    bool LocalUsage,
     string Tooltip,
     TrayReading? Tray,
     List<Account> Accounts,
@@ -20,6 +22,9 @@ public sealed record Picture(
     public string Label(string english) =>
         Labels.TryGetValue(english, out var text) ? text : english;
 }
+
+/// <summary>Where the rings are at the edge of the screen: <c>Along</c> is how far down, 0 to 1.</summary>
+public sealed record RailPlace(bool Shown, bool Left, double Along, string? Screen);
 
 public sealed record TrayReading(string Account, int Percent, string Tone);
 
@@ -34,9 +39,27 @@ public sealed record Account(
     string? Updated,
     string? Message,
     List<Limit> Limits,
-    Balance? Balance);
+    Balance? Balance,
+    string Title,
+    Ring? Ring,
+    History? History);
 
-public sealed record Limit(string Name, string Reset, double Fraction, string Tone, string Used);
+public sealed record Ring(double Fraction, string Tone);
+
+/// <summary>What the tools on this computer recorded.</summary>
+public sealed record History(
+    string Title,
+    string? Message,
+    List<Figure> Figures,
+    List<double> Days,
+    int Slots,
+    List<Row> Rows);
+
+public sealed record Figure(string Label, string Tokens, string? Cost);
+
+public sealed record Row(string Label, string Value, bool Quiet, string? Note);
+
+public sealed record Limit(string Name, string Reset, double Fraction, string Tone, string Used, string? Value);
 
 public sealed record Balance(string Title, string Text);
 

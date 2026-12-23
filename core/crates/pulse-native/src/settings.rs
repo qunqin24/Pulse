@@ -87,6 +87,21 @@ impl<'de> Deserialize<'de> for Proxy {
     }
 }
 
+/// The rings at the edge of the screen.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Rail {
+    pub hidden: bool,
+    /// On the left edge rather than the right.
+    pub left: bool,
+    /// How far down the screen its middle is, 0 to 1. None for halfway.
+    pub along: Option<f64>,
+    /// Windows' name for the screen. None for the main one.
+    pub screen: Option<String>,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -94,6 +109,10 @@ pub struct Settings {
     pub proxy: Proxy,
     /// Seconds. Zero is automatic.
     pub refresh_interval: u64,
+    pub rail: Rail,
+    /// Leaves out of the card what the tools on this computer recorded, which
+    /// is then not read either.
+    pub hides_local_usage: bool,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }

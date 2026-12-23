@@ -58,6 +58,15 @@ internal sealed class Core : IDisposable
 
     public void SetSite(string id, string value) => Send(new { @do = "site", id, value });
 
+    /// <summary>An account's card has been opened, so what this computer recorded is wanted.</summary>
+    public void Card(string id) => Send(new { @do = "card", id });
+
+    public void MoveRail(bool left, double along, string? screen) => Send(new { @do = "rail", left, along, screen });
+
+    public void ShowRail(bool on) => Send(new { @do = "showRail", on });
+
+    public void SetLocalUsage(bool on) => Send(new { @do = "localUsage", on });
+
     private static void Send(object command)
     {
         var text = JsonSerializer.SerializeToUtf8Bytes(command, command.GetType());

@@ -24,3 +24,9 @@
 "Cookie" = "쿠키";
 "Sign in to the Claude desktop app to see usage." = "Claude 데스크탑 앱에 로그인하면 사용량이 표시됩니다.";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Claude 데스크탑 앱의 세션이 거부되었습니다. 앱을 열고 다시 로그인하십시오.";
+"On this PC" = "이 PC에서의 사용량";
+"%@ hr" = "%@시간";
+"%@ min" = "%@분";
+"Show rings at the edge of the screen" = "화면 가장자리에 링 표시";
+"Show this PC's usage on the card" = "카드에 이 PC의 사용량 표시";
+"Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "각 도구가 이 PC에 저장한 기록을 읽고 공개 가격을 조회합니다. 금액은 추정치입니다.";

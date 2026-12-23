@@ -1,11 +1,16 @@
 //! What the window's state is worked out from: this computer, or sample data.
-use pulse_engine::usage_store::BoxFetch;
+use crate::history;
+use pulse_engine::{
+    ModelPrices, prompt_cache::PromptCache, usage_ledger::UsageLedger, usage_store::BoxFetch,
+};
 use pulse_host::Host;
 use pulse_model::{AccountKey, ProviderId};
 use pulse_native::settings::{Account, Settings};
 use pulse_platform::{Clock, Storage};
 use pulse_providers::{Site, registry};
-use std::{path::PathBuf, sync::Arc};
+use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
+
+pub type Read<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
 pub trait Backend: Send + Sync {
     fn settings(&self) -> Settings;
@@ -13,6 +18,8 @@ pub trait Backend: Send + Sync {
     fn notice(&self) -> Option<&'static str>;
     /// False when the change could not be saved, and so was not made.
     fn change(&self, account: &AccountKey, change: &dyn Fn(&mut Account)) -> bool;
+    /// The same for a choice that belongs to no account.
+    fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool;
     fn site(&self, account: &AccountKey) -> Option<&'static Site>;
     fn has_key(&self, account: &AccountKey) -> bool;
     fn set_key(&self, account: &AccountKey, key: Option<&str>) -> bool;
@@ -21,6 +28,9 @@ pub trait Backend: Send + Sync {
     fn storage(&self) -> Arc<dyn Storage>;
     fn clock(&self) -> Arc<dyn Clock>;
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
+    /// What this computer recorded for a provider. None when it broke.
+    fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
+    fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
 }
 
 /// Where Windows apps keep what Mac apps keep in Application Support. None for
@@ -49,6 +59,9 @@ impl Backend for Host {
     }
     fn change(&self, account: &AccountKey, change: &dyn Fn(&mut Account)) -> bool {
         self.change_account(account, change)
+    }
+    fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool {
+        self.save_change(change)
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         Host::site(self, account)
@@ -79,6 +92,26 @@ impl Backend for Host {
     }
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
         Box::pin(async move { Host::read(&self, account, None).await })
+    }
+    fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
+        Box::pin(async move {
+            let prices = self
+                .env()
+                .runtime
+                .shared::<ModelPrices>()
+                .prices(self.env())
+                .await;
+            tokio::task::spawn_blocking(move || history::ledger(self.env(), provider, &prices))
+                .await
+                .ok()
+        })
+    }
+    fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || history::prompt_cache(self.env(), provider))
+                .await
+                .unwrap_or_default()
+        })
     }
 }
 

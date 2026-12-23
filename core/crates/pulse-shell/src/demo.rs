@@ -1,8 +1,13 @@
 //! Sample accounts, so the window can be seen without any login. Nothing is
 //! read, sent or saved.
-use crate::backend::Backend;
+use crate::backend::{Backend, Read};
 use chrono::TimeDelta;
-use pulse_engine::usage_store::BoxFetch;
+use pulse_engine::{
+    ModelPrices,
+    prompt_cache::{HOUR, Lapse, PromptCache, Session},
+    usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger},
+    usage_store::BoxFetch,
+};
 use pulse_model::{
     AccountKey, CreditAmount, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageWindow,
@@ -10,6 +15,7 @@ use pulse_model::{
 use pulse_native::settings::{Account, Settings};
 use pulse_platform::{Clock, Storage, replay::MemoryStorage, system::SystemClock};
 use pulse_providers::{Site, registry};
+use pulse_spend::{AgentUsageRecord, TokenTally};
 use std::{
     collections::BTreeSet,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -101,6 +107,53 @@ fn sample(account: AccountKey, has_key: bool, now: Instant) -> ProviderUsage {
     usage
 }
 
+/// A month of work, a few busy days among quiet ones.
+pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
+    const BUSY: [i64; 31] = [
+        4, 1, 3, 4, 3, 0, 0, 12, 3, 5, 0, 1, 0, 0, 3, 1, 6, 0, 0, 0, 0, 2, 1, 0, 3, 5, 2, 4, 6, 7,
+        5,
+    ];
+    let model = match provider {
+        ProviderId::ClaudeCode => "claude-opus-5-5",
+        ProviderId::Codex => "gpt-5.6",
+        _ => return UsageLedger::empty(),
+    };
+    let prices = ModelPrices::table(&serde_json::json!({
+        "anthropic": {"models": {"claude-opus-5-5": {"name": "Claude Opus 5.5",
+            "cost": {"input": 5, "output": 25, "cache_read": 0.5, "cache_write": 6.25}}}},
+        "openai": {"models": {"gpt-5.6": {"name": "GPT-5.6",
+            "cost": {"input": 2, "output": 12, "cache_read": 0.2}}}},
+    }))
+    .unwrap_or_default();
+    let mut records = Vec::new();
+    for (ago, busy) in (0..).zip(BUSY.iter().rev()) {
+        // Three stretches a day, the last of today's just now.
+        for stretch in 0..3 {
+            let count = busy * 70_000;
+            records.push(AgentUsageRecord {
+                timestamp: now - TimeDelta::days(ago) - TimeDelta::minutes(stretch * 50),
+                model: model.into(),
+                tally: TokenTally {
+                    input: count / 10,
+                    cache_write: count / 2,
+                    cache_read: count * 60,
+                    output: count / 5,
+                    ..TokenTally::default()
+                },
+                ..AgentUsageRecord::default()
+            });
+        }
+    }
+    pulse_spend::ledger::build(
+        &records,
+        &prices,
+        "sample",
+        None,
+        LedgerCalendar::from_clock(&SystemClock),
+        LedgerOrigin::LocalTranscripts,
+    )
+}
+
 impl Backend for Demo {
     fn settings(&self) -> Settings {
         locked(&self.settings).clone()
@@ -110,6 +163,10 @@ impl Backend for Demo {
     }
     fn change(&self, account: &AccountKey, change: &dyn Fn(&mut Account)) -> bool {
         change(locked(&self.settings).entry(account));
+        true
+    }
+    fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool {
+        change(&mut locked(&self.settings));
         true
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
@@ -145,6 +202,24 @@ impl Backend for Demo {
         Box::pin(async move {
             let has_key = self.has_key(&account);
             sample(account, has_key, chrono::Utc::now())
+        })
+    }
+    fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
+        Box::pin(async move { Some(ledger(provider, chrono::Utc::now())) })
+    }
+    fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache> {
+        let live = (provider == ProviderId::ClaudeCode).then(|| Session {
+            name: None,
+            lapse: Lapse {
+                last_request: chrono::Utc::now() - TimeDelta::seconds(90),
+                lifetime: HOUR,
+            },
+        });
+        Box::pin(async move {
+            PromptCache {
+                live: live.into_iter().collect(),
+                last_lapsed: None,
+            }
         })
     }
 }

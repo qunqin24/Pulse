@@ -24,3 +24,6 @@ tokio.workspace = true
 url.workspace = true
 async-trait.workspace = true
 zstd = "0.13"
+
+[dev-dependencies]
+tempfile = "3"

@@ -24,3 +24,9 @@
 "Cookie" = "Cookie";
 "Sign in to the Claude desktop app to see usage." = "登入 Claude 桌面版後就會看到用量。";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Claude 桌面版的登入資訊遭拒絕，請開啟 Claude 桌面版重新登入。";
+"On this PC" = "本機用量";
+"%@ hr" = "%@ 小時";
+"%@ min" = "%@ 分鐘";
+"Show rings at the edge of the screen" = "在螢幕邊緣顯示圓環";
+"Show this PC's usage on the card" = "在卡片中顯示本機用量";
+"Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "讀取各工具在本機儲存的記錄，並連線查詢公開價格。金額為估算。";

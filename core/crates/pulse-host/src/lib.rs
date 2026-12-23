@@ -133,11 +133,15 @@ impl Host {
         );
     }
 
-    /// Changes one account's settings and the file. When the file cannot be
-    /// written the change is undone, so what is shown is what is saved.
     pub fn change_account(&self, key: &AccountKey, change: impl FnOnce(&mut Account)) -> bool {
+        self.save_change(|settings| change(settings.entry(key)))
+    }
+
+    /// Changes the settings and the file. When the file cannot be written the
+    /// change is undone, so what is shown is what is saved.
+    pub fn save_change(&self, change: impl FnOnce(&mut Settings)) -> bool {
         let before = self.settings();
-        self.change(|settings| change(settings.entry(key)));
+        self.change(change);
         let saved = settings::save(&self.folder, &self.settings());
         if !saved {
             self.change(|settings| *settings = before);

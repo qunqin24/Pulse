@@ -19,6 +19,8 @@ internal sealed class Theme
     public Brush Accent { get; }
     public Brush OnAccent { get; }
     public Brush Alert { get; }
+    /// <summary>A bar for a day that is over.</summary>
+    public Brush Past { get; }
 
     private Theme(bool dark)
     {
@@ -31,7 +33,7 @@ internal sealed class Theme
             Field = SystemColors.WindowBrush;
             Accent = SystemColors.HighlightBrush;
             OnAccent = SystemColors.HighlightTextBrush;
-            Alert = SystemColors.WindowTextBrush;
+            Alert = Past = SystemColors.WindowTextBrush;
             return;
         }
         var ink = dark ? Colors.White : Colors.Black;
@@ -41,6 +43,7 @@ internal sealed class Theme
         Secondary = Solid(Faded(ink, 0.62));
         Track = Solid(Faded(ink, 0.12));
         Hover = Solid(Faded(ink, 0.07));
+        Past = Solid(Faded(ink, 0.36));
         Field = Solid(dark ? Color.FromRgb(0x1F, 0x1F, 0x1F) : Colors.White);
         var accent = SystemParameters.WindowGlassColor;
         accent.A = 255;

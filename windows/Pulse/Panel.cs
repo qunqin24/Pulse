@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Windows;
@@ -12,7 +11,6 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Pulse;
@@ -237,7 +235,7 @@ internal sealed class Panel : Window
 
         // The settings are only built again when they change: a field in use is there.
         var wanted = page == SettingsPage
-            ? SettingsPage + JsonSerializer.Serialize(shown.Services)
+            ? $"{SettingsPage} {shown.Rail.Shown} {shown.LocalUsage} " + JsonSerializer.Serialize(shown.Services)
             : page + JsonSerializer.Serialize(shown.Accounts);
         if (wanted != bodyShown)
         {
@@ -297,7 +295,7 @@ internal sealed class Panel : Window
     };
 
     /// <summary>Something that gives way on the left, and something that does not on the right.</summary>
-    private static Grid Line(UIElement left, UIElement? right)
+    internal static Grid Line(UIElement left, UIElement? right)
     {
         var line = new Grid();
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -405,7 +403,7 @@ internal sealed class Panel : Window
         return rows;
     }
 
-    private static Grid Beside(FrameworkElement icon, UIElement content)
+    internal static Grid Beside(FrameworkElement icon, UIElement content)
     {
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -543,7 +541,7 @@ internal sealed class Panel : Window
         };
         AutomationProperties.SetName(back, shown.Label("Back"));
         back.Click += (_, _) => GoTo("");
-        var title = Text(shown.Label("Providers"), 14, theme.Primary, strong: true);
+        var title = Text(shown.Label("Settings"), 14, theme.Primary, strong: true);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         var header = new Grid { Margin = new Thickness(6, 6, 6, 6) };
         header.Children.Add(title);
@@ -599,7 +597,7 @@ internal sealed class Panel : Window
         var scroll = new ScrollViewer
         {
             Content = list,
-            Height = Math.Min(420, Math.Max(200, SystemParameters.WorkArea.Height - 220)),
+            Height = Math.Min(420, Math.Max(200, SystemParameters.WorkArea.Height - 380)),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Focusable = false,
         };
@@ -615,9 +613,36 @@ internal sealed class Panel : Window
         };
 
         var parts = new StackPanel();
-        parts.Children.Add(new Grid { Margin = new Thickness(Side, 9, Side, 7), Children = { field, hint } });
+        parts.Children.Add(Choice(
+            shown.Label("Show rings at the edge of the screen"), null, shown.Rail.Shown, core.ShowRail));
+        parts.Children.Add(Choice(
+            shown.Label("Show this PC's usage on the card"),
+            shown.Label("Reads the records your tools keep on this PC and looks up public prices. Costs are estimates."),
+            shown.LocalUsage,
+            core.SetLocalUsage));
+        parts.Children.Add(Divider());
+        var heading = Text(shown.Label("Providers"), 14, theme.Primary, strong: true);
+        heading.Margin = new Thickness(Side, 9, Side, 0);
+        parts.Children.Add(heading);
+        parts.Children.Add(new Grid { Margin = new Thickness(Side, 7, Side, 7), Children = { field, hint } });
         parts.Children.Add(scroll);
         return parts;
+    }
+
+    private UIElement Choice(string name, string? note, bool on, Action<bool> choose)
+    {
+        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        words.Children.Add(Paragraph(name, 14, theme.Primary));
+        if (note is not null)
+        {
+            words.Children.Add(Paragraph(note, 12, theme.Secondary));
+        }
+        var toggle = new Switch(theme, on) { VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(toggle, name);
+        toggle.Click += (_, _) => choose(toggle.IsChecked == true);
+        var row = Line(words, toggle);
+        row.Margin = new Thickness(Side, 8, Side, 8);
+        return row;
     }
 
     private UIElement ServiceRow(Picture shown, Service service)
@@ -776,22 +801,5 @@ internal sealed class Panel : Window
         }
         UpdateLayout();
         Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
-    }
-
-    public void Save(string file)
-    {
-        // As sharp as the screen is, so that the picture shows what a user sees.
-        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var bitmap = new RenderTargetBitmap(
-            (int)Math.Ceiling(ActualWidth * scale),
-            (int)Math.Ceiling(ActualHeight * scale),
-            96 * scale,
-            96 * scale,
-            PixelFormats.Pbgra32);
-        bitmap.Render(this);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(file);
-        encoder.Save(stream);
     }
 }

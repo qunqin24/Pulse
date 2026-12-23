@@ -1,5 +1,8 @@
 //! One picture of everything the window shows, already in the user's language.
-use crate::words::Words;
+use crate::{
+    history::{History, HistoryView},
+    words::Words,
+};
 use chrono::{Datelike, Timelike};
 use chrono_tz::Tz;
 use pulse_engine::usage_report::{BalanceFormatting, balance_text, format_reported};
@@ -15,7 +18,7 @@ const CAUTION: f64 = 0.5;
 const WARNING: f64 = 0.75;
 
 /// The fixed texts the window itself needs, by their English form.
-pub const LABELS: [&str; 18] = [
+pub const LABELS: [&str; 21] = [
     "API key",
     "Back",
     "Choose providers",
@@ -26,6 +29,7 @@ pub const LABELS: [&str; 18] = [
     "Paste a new one to replace what is saved.",
     "Providers",
     "Quit Pulse",
+    "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
     "Refresh",
     "Refreshing…",
     "Remove",
@@ -33,6 +37,8 @@ pub const LABELS: [&str; 18] = [
     "Search",
     "Server address",
     "Settings",
+    "Show rings at the edge of the screen",
+    "Show this PC's usage on the card",
     "Switch on a provider to see its usage here.",
 ];
 
@@ -54,6 +60,28 @@ pub struct Limit {
     pub fraction: f64,
     pub tone: Tone,
     pub used: String,
+    /// What the limit is worth at published prices, in words that say it is
+    /// an estimate. Only once this computer's records have been read.
+    pub value: Option<String>,
+}
+
+/// The arc of a ring. None is drawn for a reading without a percentage.
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ring {
+    pub fraction: f64,
+    pub tone: Tone,
+}
+
+/// The rings at the edge of the screen.
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RailView {
+    pub shown: bool,
+    pub left: bool,
+    /// How far down the screen its middle is, 0 to 1.
+    pub along: f64,
+    pub screen: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -80,6 +108,11 @@ pub struct AccountView {
     pub message: Option<String>,
     pub limits: Vec<Limit>,
     pub balance: Option<Balance>,
+    /// "Codex usage", over the card.
+    pub title: String,
+    pub ring: Option<Ring>,
+    /// None where this computer keeps no records, or they are switched off.
+    pub history: Option<HistoryView>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -133,6 +166,8 @@ pub struct Picture {
     pub labels: BTreeMap<&'static str, String>,
     pub notice: Option<String>,
     pub refreshing: bool,
+    pub rail: RailView,
+    pub local_usage: bool,
     pub tooltip: String,
     /// None when no account has a percentage a provider reported.
     pub tray: Option<Tray>,
@@ -423,7 +458,13 @@ impl Teller<'_> {
         self.say(message(reason))
     }
 
-    pub fn account(&self, usage: &ProviderUsage, name: String, icon: &'static str) -> AccountView {
+    pub fn account(
+        &self,
+        usage: &ProviderUsage,
+        name: String,
+        icon: &'static str,
+        history: Option<&History>,
+    ) -> AccountView {
         let reason = is_unavailable(usage);
         let money = match reason {
             Some(_) => None,
@@ -447,6 +488,7 @@ impl Teller<'_> {
         };
         AccountView {
             id: usage.id(),
+            title: self.words.fill("%@ usage", &[&name]),
             name,
             icon,
             plan: usage.plan.clone(),
@@ -454,6 +496,14 @@ impl Teller<'_> {
                 .map(|window| format!("{}%", window.percent_value(false)))
                 .or_else(|| money.clone())
                 .unwrap_or_else(|| "–".into()),
+            ring: window.map(|window| Ring {
+                fraction: if window.is_spent() {
+                    1.
+                } else {
+                    window.used_fraction.clamp(0., 1.)
+                },
+                tone: tone(window),
+            }),
             alert: window.is_some_and(|window| matches!(tone(window), Tone::Warning | Tone::Spent)),
             detail,
             updated: usage.observed_at.map(|at| self.updated(at)),
@@ -473,6 +523,7 @@ impl Teller<'_> {
                     used: self
                         .words
                         .fill("%@ Used", &[&format!("{}%", window.percent_value(false))]),
+                    value: history.and_then(|history| self.value(usage, window, history)),
                 })
                 .collect(),
             balance: money.map(|money| Balance {
@@ -483,6 +534,7 @@ impl Teller<'_> {
                 }),
                 text: self.words.fill("%@ remaining", &[&money]),
             }),
+            history: history.map(|history| self.history(history)),
         }
     }
 }
@@ -742,6 +794,8 @@ mod tests {
 
     const PANEL: &str = include_str!("../../../../windows/Pulse/Panel.cs");
     const SHELL: &str = include_str!("../../../../windows/Pulse/Shell.cs");
+    const CARD: &str = include_str!("../../../../windows/Pulse/Card.cs");
+    const RAIL: &str = include_str!("../../../../windows/Pulse/Rail.cs");
     const RECORDS: &str = include_str!("../../../../windows/Pulse/Picture.cs");
 
     /// The window asks for its fixed texts by name, and a name this side does
@@ -749,7 +803,7 @@ mod tests {
     #[test]
     fn the_window_asks_only_for_texts_it_is_sent() {
         let mut asked = std::collections::BTreeSet::new();
-        for call in [PANEL, SHELL]
+        for call in [PANEL, SHELL, CARD, RAIL]
             .iter()
             .flat_map(|s| s.split(".Label(").skip(1))
         {
@@ -770,6 +824,13 @@ mod tests {
             labels: BTreeMap::new(),
             notice: None,
             refreshing: false,
+            rail: RailView {
+                shown: true,
+                left: false,
+                along: 0.5,
+                screen: None,
+            },
+            local_usage: true,
             tooltip: String::new(),
             tray: tray(&[live(vec![window(1., "2026-10-21T07:05:00Z")])]),
             accounts: vec![AccountView {
@@ -781,6 +842,13 @@ mod tests {
                     &live(vec![window(1., "2026-10-21T07:05:00Z")]),
                     String::new(),
                     "",
+                    Some(&History {
+                        ledger: Some(std::sync::Arc::new(crate::demo::ledger(
+                            ProviderId::Codex,
+                            chrono::Utc::now(),
+                        ))),
+                        ..History::default()
+                    }),
                 )
             }],
             services: vec![ServiceView {
@@ -804,6 +872,11 @@ mod tests {
             ("Account", &json["accounts"][0]),
             ("Limit", &json["accounts"][0]["limits"][0]),
             ("Balance", &json["accounts"][0]["balance"]),
+            ("Ring", &json["accounts"][0]["ring"]),
+            ("History", &json["accounts"][0]["history"]),
+            ("Figure", &json["accounts"][0]["history"]["figures"][0]),
+            ("Row", &json["accounts"][0]["history"]["rows"][0]),
+            ("RailPlace", &json["rail"]),
             ("Service", &json["services"][0]),
             ("Site", &json["services"][0]["sites"][0]),
         ] {
@@ -844,6 +917,7 @@ mod tests {
             ]),
             "Codex".into(),
             "openai",
+            None,
         );
         assert_eq!(account.figure, "86%");
         assert!(account.alert);
@@ -858,6 +932,7 @@ mod tests {
                 &live(vec![window(0.4, "2026-10-21T07:05:00Z")]),
                 "".into(),
                 "",
+                None,
             )
             .limits
             .remove(0);
@@ -871,7 +946,7 @@ mod tests {
         let mut unstated = window(0.2, "2026-10-21T07:05:00Z");
         unstated.resets_at = None;
         unstated.reports_length = false;
-        let account = teller.account(&live(vec![unstated]), "".into(), "");
+        let account = teller.account(&live(vec![unstated]), "".into(), "", None);
         assert_eq!(account.limits[0].reset, "");
         assert_eq!(account.detail.as_deref(), Some("Weekly limit"));
 
@@ -882,7 +957,7 @@ mod tests {
             amount: 1234.5,
             currency: "USD".into(),
         });
-        let account = teller.account(&usage, "".into(), "");
+        let account = teller.account(&usage, "".into(), "", None);
         assert_eq!(account.figure, "$1,234.50");
         assert!(!account.alert);
         assert!(account.limits[0].name.ends_with("since top-up"));
@@ -892,7 +967,7 @@ mod tests {
             AccountKey::primary(ProviderId::Zai),
             Unavailability::ApiKeyMissing,
         );
-        let account = teller.account(&missing, "".into(), "");
+        let account = teller.account(&missing, "".into(), "", None);
         assert_eq!(account.figure, "–");
         assert_eq!(account.detail.as_deref(), Some("No reading"));
         assert_eq!(

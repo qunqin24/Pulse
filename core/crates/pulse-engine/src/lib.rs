@@ -19,6 +19,7 @@ pub mod connection_diagnostic;
 pub mod money;
 pub mod outage_memory;
 pub mod prices;
+pub mod prompt_cache;
 pub mod pulse_extension;
 pub mod quota_history;
 pub mod recap_notice;

@@ -3,7 +3,8 @@
 use crate::{
     backend::Backend,
     demo::Demo,
-    view::{self, Needs, Picture, ServiceView, SiteView, Teller},
+    history::{self, History},
+    view::{self, Needs, Picture, RailView, ServiceView, SiteView, Teller},
     words::Words,
 };
 use pulse_engine::{
@@ -26,6 +27,10 @@ use tokio::sync::{Notify, mpsc, oneshot};
 
 /// How often "Updated 3 min. ago" is worked out again.
 const LONGEST_WAIT: Duration = Duration::from_secs(30);
+
+/// Seconds a provider's local records are kept before they are read again, so
+/// that moving along the rings does not read everything at each one.
+const RECORDS_LAST: i64 = 5 * 60;
 
 /// Providers with no way to sign in on Windows yet: on the Mac, Pulse signs in
 /// to them itself or reads a browser's storage.
@@ -69,9 +74,26 @@ pub enum Command {
         id: String,
         value: String,
     },
+    /// An account's card has been opened.
+    Card {
+        id: String,
+    },
+    /// The rings were dragged to another place.
+    Rail {
+        left: bool,
+        along: f64,
+        screen: Option<String>,
+    },
+    ShowRail {
+        on: bool,
+    },
+    LocalUsage {
+        on: bool,
+    },
 }
 
 type Answered = Arc<Mutex<BTreeSet<String>>>;
+type Histories = Arc<Mutex<std::collections::HashMap<ProviderId, History>>>;
 
 /// Reads on the runtime and wakes the loop, since the store does not wait for
 /// a read by itself.
@@ -149,6 +171,8 @@ struct Core {
     answered: Answered,
     detected: BTreeSet<&'static str>,
     save_failed: bool,
+    histories: Histories,
+    done: Arc<Notify>,
 }
 
 impl Core {
@@ -159,7 +183,7 @@ impl Core {
             store_settings(&backend.settings()),
             Arc::new(Reads {
                 backend: backend.clone(),
-                done,
+                done: done.clone(),
                 answered: answered.clone(),
             }),
             UsageCache::new(backend.storage()),
@@ -174,6 +198,8 @@ impl Core {
             answered,
             detected: BTreeSet::new(),
             save_failed: false,
+            histories: Histories::default(),
+            done,
         };
         core.detect();
         core
@@ -194,6 +220,69 @@ impl Core {
             .remove(&account.id());
     }
 
+    /// Reads what this computer recorded, for an account whose card is open.
+    fn read_history(&self, account: &AccountKey) {
+        if !self.keeps_history(account, &self.backend.settings()) {
+            return;
+        }
+        let provider = account.provider;
+        let now = self.clock.now();
+        let due = {
+            let mut histories = lock(&self.histories);
+            let held = histories.entry(provider).or_default();
+            let fresh = held
+                .read_at
+                .is_some_and(|at| (now - at).num_seconds() < RECORDS_LAST);
+            let due = !fresh && !held.reading;
+            held.reading |= due;
+            due
+        };
+        // One new message moves the countdown, so it is read at each opening.
+        let (backend, histories, done) = (
+            self.backend.clone(),
+            self.histories.clone(),
+            self.done.clone(),
+        );
+        tokio::spawn(async move {
+            let cache = backend.prompt_cache(provider).await;
+            lock(&histories).entry(provider).or_default().cache = cache;
+            done.notify_one();
+        });
+        if !due {
+            return;
+        }
+        let read = tokio::spawn(self.backend.clone().ledger(provider));
+        let (histories, done, clock) = (
+            self.histories.clone(),
+            self.done.clone(),
+            self.clock.clone(),
+        );
+        tokio::spawn(async move {
+            // A read that broke must not leave the card waiting.
+            let ledger = read.await.ok().flatten();
+            {
+                let mut histories = lock(&histories);
+                let held = histories.entry(provider).or_default();
+                held.reading = false;
+                held.read_at = Some(clock.now());
+                held.failed = ledger.is_none();
+                if let Some(ledger) = ledger {
+                    held.ledger = Some(Arc::new(ledger));
+                }
+            }
+            done.notify_one();
+        });
+    }
+
+    /// This computer's records belong to nobody in particular, so they are
+    /// shown with the first account only.
+    fn keeps_history(&self, account: &AccountKey, settings: &Settings) -> bool {
+        account.is_primary()
+            && !settings.hides_local_usage
+            && settings.is_enabled(account)
+            && history::is_kept(account.provider)
+    }
+
     fn obey(&mut self, command: Command) {
         let (id, saved) = match &command {
             Command::Looked => {
@@ -203,6 +292,42 @@ impl Core {
             }
             Command::Refresh => {
                 self.store.refresh(false);
+                return;
+            }
+            Command::Card { id } => {
+                if let Ok(account) = id.parse::<AccountKey>() {
+                    self.read_history(&account);
+                }
+                return;
+            }
+            Command::Rail {
+                left,
+                along,
+                screen,
+            } => {
+                let along = if along.is_finite() {
+                    along.clamp(0., 1.)
+                } else {
+                    0.5
+                };
+                self.save_failed = !self.backend.choose(&|settings| {
+                    settings.rail.left = *left;
+                    settings.rail.along = Some(along);
+                    settings.rail.screen.clone_from(screen);
+                });
+                return;
+            }
+            Command::ShowRail { on } => {
+                self.save_failed = !self.backend.choose(&|settings| settings.rail.hidden = !on);
+                return;
+            }
+            Command::LocalUsage { on } => {
+                self.save_failed = !self
+                    .backend
+                    .choose(&|settings| settings.hides_local_usage = !on);
+                if !on {
+                    lock(&self.histories).clear();
+                }
                 return;
             }
             Command::Enable { id, .. }
@@ -256,7 +381,7 @@ impl Core {
                 }
                 done
             }
-            Command::Looked | Command::Refresh => true,
+            _ => true,
         };
         self.save_failed = !done;
     }
@@ -290,6 +415,8 @@ impl Core {
             .filter(|account| self.store.settings().is_enabled(account))
             .collect();
         let readings: Vec<ProviderUsage> = shown.iter().map(|a| self.reading(a)).collect();
+        let histories = lock(&self.histories).clone();
+        let unread = History::default();
         let accounts: Vec<_> = readings
             .iter()
             .filter_map(|usage| {
@@ -299,7 +426,10 @@ impl Core {
                     .map(|saved| saved.label.trim().to_owned())
                     .filter(|label| !label.is_empty());
                 let name = label.unwrap_or_else(|| meta.display_name.to_owned());
-                Some(teller.account(usage, name, meta.icon_resource))
+                let history = self
+                    .keeps_history(&usage.account, &settings)
+                    .then(|| histories.get(&usage.provider()).unwrap_or(&unread));
+                Some(teller.account(usage, name, meta.icon_resource, history))
             })
             .collect();
         let tray = view::tray(&readings);
@@ -320,6 +450,13 @@ impl Core {
             labels: labels(&self.words),
             notice: notice.map(|text| self.words.say(text)),
             refreshing: self.store.is_refreshing(),
+            rail: RailView {
+                shown: !settings.rail.hidden,
+                left: settings.rail.left,
+                along: settings.rail.along.unwrap_or(0.5),
+                screen: settings.rail.screen.clone(),
+            },
+            local_usage: !settings.hides_local_usage,
             tooltip,
             tray,
             accounts,
@@ -417,6 +554,10 @@ impl Core {
     }
 }
 
+fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    value.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 fn labels(words: &Words) -> BTreeMap<&'static str, String> {
     view::LABELS
         .iter()
@@ -431,6 +572,13 @@ fn closed(words: &Words) -> Picture {
         labels: labels(words),
         notice: Some(words.say("Pulse can't open its data folder.")),
         refreshing: false,
+        rail: RailView {
+            shown: false,
+            left: false,
+            along: 0.5,
+            screen: None,
+        },
+        local_usage: false,
         tooltip: "Pulse".into(),
         tray: None,
         accounts: Vec::new(),
@@ -543,6 +691,8 @@ impl Drop for Service {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::backend::Read;
+    use pulse_engine::{prompt_cache::PromptCache, usage_ledger::UsageLedger};
     use pulse_native::settings::Account;
     use pulse_platform::Storage;
     use pulse_providers::Site;
@@ -716,6 +866,15 @@ mod tests {
         fn change(&self, _: &AccountKey, _: &dyn Fn(&mut Account)) -> bool {
             false
         }
+        fn choose(&self, _: &dyn Fn(&mut Settings)) -> bool {
+            false
+        }
+        fn ledger(self: Arc<Self>, _: ProviderId) -> Read<Option<UsageLedger>> {
+            Box::pin(async { panic!("the records broke") })
+        }
+        fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache> {
+            self.demo.clone().prompt_cache(provider)
+        }
         fn site(&self, account: &AccountKey) -> Option<&'static Site> {
             self.demo.site(account)
         }
@@ -759,6 +918,94 @@ mod tests {
         );
         let picture = until(&pictures, |p| p["notice"].is_string());
         assert!(account(&picture, "codex").is_some());
+    }
+
+    #[test]
+    fn a_card_reads_this_computer_s_records_when_it_opens() {
+        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let picture = until(&pictures, settled);
+        let claude = account(&picture, "claudeCode").unwrap();
+        assert_eq!(claude["title"], "Claude Code usage");
+        assert_eq!(claude["ring"]["fraction"], 1.);
+        assert_eq!(claude["history"]["message"], "Reading local records…");
+        assert!(claude["limits"][0]["value"].is_null());
+        assert!(account(&picture, "deepSeek").unwrap()["history"].is_null());
+        assert!(account(&picture, "deepSeek").unwrap()["ring"].is_null());
+
+        send(
+            &service_,
+            serde_json::json!({"do": "card", "id": "claudeCode"}),
+        );
+        let read = |p: &Value| {
+            let history = &account(p, "claudeCode").unwrap()["history"];
+            history["rows"].as_array().unwrap().len() == 3 && history["days"].is_array()
+        };
+        let picture = until(&pictures, read);
+        let claude = account(&picture, "claudeCode").unwrap();
+        let history = &claude["history"];
+        assert_eq!(history["title"], "On this PC");
+        assert_eq!(history["figures"][2]["label"], "31 days");
+        assert!(
+            history["figures"][2]["cost"]
+                .as_str()
+                .unwrap()
+                .starts_with('$')
+        );
+        assert_eq!(history["days"].as_array().unwrap().len(), 31);
+        assert_eq!(history["rows"][0]["value"], "Claude Opus 5.5 · 100%");
+        assert_eq!(history["rows"][2]["label"], "Prompt cache (1 hr)");
+        assert!(
+            claude["limits"][1]["value"]
+                .as_str()
+                .unwrap()
+                .starts_with("Estimated value $")
+        );
+        // A limit on some models only is not priced from all of them.
+        assert!(claude["limits"][2]["value"].is_null());
+
+        send(
+            &service_,
+            serde_json::json!({"do": "localUsage", "on": false}),
+        );
+        let picture = until(&pictures, |p| p["localUsage"] == false);
+        let claude = account(&picture, "claudeCode").unwrap();
+        assert!(claude["history"].is_null());
+        assert!(claude["limits"][1]["value"].is_null());
+    }
+
+    #[test]
+    fn the_rings_stay_where_they_were_put() {
+        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let picture = until(&pictures, settled);
+        assert_eq!(
+            picture["rail"],
+            serde_json::json!({"shown": true, "left": false, "along": 0.5, "screen": null})
+        );
+        send(
+            &service_,
+            serde_json::json!({"do": "rail", "left": true, "along": 7, "screen": "two"}),
+        );
+        let picture = until(&pictures, |p| p["rail"]["left"] == true);
+        assert_eq!(picture["rail"]["along"], 1.);
+        assert_eq!(picture["rail"]["screen"], "two");
+        send(
+            &service_,
+            serde_json::json!({"do": "showRail", "on": false}),
+        );
+        until(&pictures, |p| p["rail"]["shown"] == false);
+    }
+
+    #[test]
+    fn records_that_break_are_said_so() {
+        let (service_, pictures) = open(|| Broken::open(false));
+        until(&pictures, settled);
+        send(
+            &service_,
+            serde_json::json!({"do": "card", "id": "claudeCode"}),
+        );
+        until(&pictures, |p| {
+            account(p, "claudeCode").unwrap()["history"]["message"] == "Couldn't read the history."
+        });
     }
 
     #[test]

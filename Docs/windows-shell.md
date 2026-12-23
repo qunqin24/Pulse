@@ -1,6 +1,6 @@
 # Windows 外壳：原型、待办与待决定的问题
 
-状态：**原型代码已写成，尚未在 Windows 上编译和运行**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
+状态：**托盘和面板已在 Windows 上编译运行；侧边圆环、悬停卡片和本机用量刚写成，尚未在 Windows 上编译**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
 
 读取用量的部分（85 个服务商的读取、刷新、缓存、账本、提醒）由两个平台共用的 Rust 核心负责，见 [rust-core/README.md](rust-core/README.md)。本文只记录 Rust 核心之外、只属于 Windows 的工作，供以后规划 Windows 外壳时使用。外壳的正式规划要等原型验证之后再写。
 
@@ -16,11 +16,20 @@
 
 `windows/Pulse` 是 C# 程序，`core/crates/pulse-shell` 是它调用的 Rust 库。
 
-**分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、刷新、开关服务商、保存 key、服务器地址、站点）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close` 三个函数，手写绑定即可，没有使用绑定生成工具。
+**分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、打开了某个账号的卡片、刷新、开关服务商、保存 key、服务器地址、站点、圆环的位置和开关）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close` 三个函数，手写绑定即可，没有使用绑定生成工具。
 
 **绘制用 WPF，与上文已定的 Composition、Direct2D 和 WinUI 3 不同。** 原因是 WPF 随 .NET SDK 安装，不需要任何 NuGet 包，代码量也小得多，适合先确认布局和操作。正式版是否改用已定的方案，等原型在 Windows 上运行之后再决定。
 
 **已有的功能。** 托盘图标显示最满的一项限额；左键点击弹出面板，右键打开菜单；面板有概览、单个账号和选择服务商三种页面，布局参照 Mac 的菜单栏面板；浅色、深色和高对比度跟随系统设置。
+
+**侧边圆环和卡片。** 用户 2026-12-23 决定首版就要有。圆环贴在屏幕左侧或右侧（`Rail.cs`），指针停留约 0.1 秒后在旁边弹出卡片（`Card.cs`）；尺寸和样式参照 Mac。圆环可以上下拖动、拖到另一侧或另一块屏幕，位置由核心保存；点击圆环刷新，右键打开托盘菜单；设置里可以关闭。实现时要遵守这几条：
+
+- 圆环和卡片是两个独立的窗口，打开卡片不改变圆环窗口。两个窗口都不获取焦点，也不出现在 Alt+Tab 里。
+- 位置一律按物理像素计算，因为各屏幕的缩放比例可能不同。Windows 不一定通知缩放变化（[dotnet/wpf#10422](https://github.com/dotnet/wpf/issues/10422)），所以每秒核对一次。
+- 打开卡片靠鼠标事件，关闭靠读取指针位置，不依赖「鼠标离开」事件；圆环与卡片之间的空隙也算在内。
+- 圆环所在的屏幕有全屏程序时隐藏。只看那一块屏幕，自动隐藏任务栏时的最大化窗口不算全屏。
+
+**本机用量。** 卡片下半部分显示今天、7 天和 31 天的 Token 与估算金额、每日用量、主力模型、缓存命中率，以及 Claude Code 的提示缓存；限额下方显示按公开价格估算的价值。由 `pulse-shell/src/history.rs` 读取，规则与 Mac 的 `CardLedgers.swift` 相同。只在打开卡片时读取，只读已启用的服务商，结果保留 5 分钟；价格每天从 models.dev 下载一次。**与 Mac 不同，Windows 上默认开启**，可以在设置里关闭。Mac 的 `ElsewhereWatch`（限额在另一台电脑上也有使用时不显示估算）还没有移植，因此这种情况下估算的价值会偏低。
 
 **文字。** 直接使用 Mac 的 `Localizable.strings`；只有 Windows 上说法不同的句子写在 `pulse-shell/words/`，六种语言必须齐全，由测试检查。
 
@@ -34,7 +43,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo
 windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 ```
 
-`--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把每个页面的浅色和深色样式保存成图片后退出。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
+`--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
 **尚未包含。** 通知、开机启动、语言选择、刷新间隔、代理设置、账号改名与排序、额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
@@ -50,14 +59,14 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 
 ## 只属于 Windows 的工作
 
-- **托盘与面板。** 托盘图标显示读数，点击弹出面板。macOS 的悬浮胶囊、侧边停靠和液态玻璃（[ui/panel-geometry.md](ui/panel-geometry.md)、[ui/input.md](ui/input.md)）不照搬。首版只做托盘弹出面板和一个简单的设置窗口（启用服务商、填写凭据、语言、通知），其余按需求再加。
+- **托盘与面板。** 托盘图标显示读数，点击弹出面板。侧边圆环和悬停卡片见上文「原型」。macOS 的顶部停靠、自动收起和液态玻璃（[ui/panel-geometry.md](ui/panel-geometry.md)）不照搬。设置只包括启用服务商、填写凭据、圆环、语言和通知，其余按需求再加。
 - **凭据存储。** Rust 核心的 `SecretStore` 在 Windows 上用 DPAPI（`CryptProtectData`，按当前用户）加密，保留现有的文件格式和「读、改一条、写回」的锁。凭据管理器（`CredWrite` / `CredRead`）单条长度有上限，整段会话 cookie 可能放不下，所以不用。
 - **浏览器 cookie。** Windows 上 Chromium 的 cookie 密钥存在 `Local State` 的 `os_crypt.encrypted_key` 里，用 DPAPI 解开后按 AES-GCM 解密 `v10` 记录。但 Chrome 从 127 版起在 Windows 上改用绑定到浏览器本身的加密（`v20`），第三方程序无法正常解开；Edge、Brave 等是否跟进，要逐个实测。浏览器运行时还可能独占锁住 cookie 数据库。Firefox 的 cookie 是明文 SQLite，可以读取。因此首版只支持粘贴和 Firefox；Chromium 自动导入在实测可行之后再做，做不到就在界面上如实说明。`localStorage`（LevelDB）不加密，只需改路径。
 - **各服务商的路径。** C 类的 11 个服务商和 A 类的 10 条备用路线，逐个确认 Windows 上的凭据文件、数据库和 CLI 位置，写进各自的 `Docs/providers/*.md`。
-- **通知。** 使用 WinRT toast，需要 AppUserModelID，由安装程序创建开始菜单快捷方式。规则不变：默认关闭，只说 Pulse 亲眼看到的事（[notifications.md](notifications.md)）。
-- **开机启动。** 安装时可选，写入当前用户的 `Run` 注册表项或启动文件夹；与 macOS 一样只决定一次。
+- **通知。** 使用 WinRT toast。Pulse 运行期间只需在 `HKCU\Software\Classes\AppUserModelId` 注册名称和图标，不需要开始菜单快捷方式（[Papercut 的做法](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/98fbbdec866c22af3056a5a1c4abd0a3b9698357/src/Papercut.Desktop/Platform/Windows/WindowsToastNotifier.cs)，Apache-2.0）。规则不变：默认关闭，只说 Pulse 亲眼看到的事（[notifications.md](notifications.md)）。
+- **开机启动。** 安装时可选，写入当前用户的 `Run` 注册表项；与 macOS 一样只决定一次。用户在任务管理器里禁用时，记录在 `StartupApproved`，设置里的开关要如实显示为关闭。
 - **自动更新。** 使用 WinSparkle，它读取 Sparkle 格式的 appcast。更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
-- **签名。** 未签名的安装包会被 SmartScreen 拦截，需要 Authenticode 签名（Azure 的代码签名服务，或购买 OV / EV 证书），并在 CI 里签名。
+- **签名。** 未签名的安装包会被 SmartScreen 拦截，需要 Authenticode 签名，并在 CI 里签名。[SignPath Foundation](https://signpath.org/terms) 为开源项目免费签名，但要申请并等待审核；Azure 的签名服务只对美国和加拿大的个人开放。签名后最初一段时间仍会有警告，EV 证书也不例外。
 - **CI 与发版。** Rust 核心在 `windows-latest` 上的编译已经由 Rust 规划的 CI 负责；外壳另需构建、签名和打包安装包。与 macOS 共用版本号和 CHANGELOG。
 - **`pulse://` 链接与 `--json`。** 注册 URL 协议；`pulse-core --json` 在 Windows 上保持同一格式，现有的状态栏集成（[integrations.md](integrations.md)）可以照用。
 

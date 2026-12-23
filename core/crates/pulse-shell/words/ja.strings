@@ -24,3 +24,9 @@
 "Cookie" = "Cookie";
 "Sign in to the Claude desktop app to see usage." = "Claude デスクトップ App にサインインすると使用量が表示されます。";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Claude デスクトップ App のセッションが拒否されました。App を開いてサインインし直してください。";
+"On this PC" = "この PC での利用";
+"%@ hr" = "%@ 時間";
+"%@ min" = "%@ 分";
+"Show rings at the edge of the screen" = "画面の端にリングを表示";
+"Show this PC's usage on the card" = "この PC での利用をカードに表示";
+"Reads the records your tools keep on this PC and looks up public prices. Costs are estimates." = "各ツールがこの PC に保存した記録を読み取り、公開価格を取得します。金額は推定です。";

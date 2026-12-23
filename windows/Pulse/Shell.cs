@@ -16,10 +16,12 @@ internal sealed class Shell : IDisposable
     private readonly Application app;
     private readonly Core core;
     private readonly Panel panel;
+    private readonly Rail rail;
     private readonly Forms.NotifyIcon tray;
     private readonly string? shots;
     private Picture? picture;
     private string menuLanguage = "";
+    private bool posing;
     private bool taken;
 
     public Shell(Application app, string? shots)
@@ -36,7 +38,9 @@ internal sealed class Shell : IDisposable
                 panel.Toggle();
             }
         };
+        rail = new Rail(core, () => tray.ContextMenuStrip);
         SystemEvents.UserPreferenceChanged += PreferenceChanged;
+        SystemEvents.DisplaySettingsChanged += ScreensChanged;
     }
 
     public bool Start(string culture, bool clock24, bool demo)
@@ -75,15 +79,18 @@ internal sealed class Shell : IDisposable
             menuLanguage = told.Language;
             ShowMenu(told);
         }
-        panel.Tell(told);
         if (shots is not null)
         {
-            if (!told.Refreshing)
+            if (!told.Refreshing && !posing)
             {
-                TakeShots(shots, told);
+                posing = true;
+                PrepareShots(shots, told);
             }
+            return;
         }
-        else if (first && told.Accounts.Count == 0)
+        panel.Tell(told);
+        rail.Tell(told);
+        if (first && told.Accounts.Count == 0)
         {
             // Nothing is switched on yet, so there is something to do.
             panel.Open();
@@ -108,7 +115,10 @@ internal sealed class Shell : IDisposable
         {
             ShowIcon();
             panel.ThemeChanged();
+            rail.ThemeChanged();
         }));
+
+    private void ScreensChanged(object? sender, EventArgs change) => app.Dispatcher.BeginInvoke(new Action(ShowIcon));
 
     private void ShowIcon()
     {
@@ -121,7 +131,7 @@ internal sealed class Shell : IDisposable
     private static Drawing.Icon Draw(TrayReading? reading)
     {
         var dark = Theme.TaskbarIsDark();
-        var size = Forms.SystemInformation.SmallIconSize.Width;
+        var size = Native.TrayIconSize();
         using var bitmap = new Drawing.Bitmap(size, size);
         using (var drawing = Drawing.Graphics.FromImage(bitmap))
         {
@@ -154,6 +164,22 @@ internal sealed class Shell : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr icon);
 
+    /// <summary>The cards are complete a moment after they are asked for.</summary>
+    private void PrepareShots(string folder, Picture told)
+    {
+        foreach (var account in told.Accounts)
+        {
+            core.Card(account.Id);
+        }
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        wait.Tick += (_, _) =>
+        {
+            wait.Stop();
+            TakeShots(folder, picture ?? told);
+        };
+        wait.Start();
+    }
+
     private void TakeShots(string folder, Picture told)
     {
         taken = true;
@@ -162,16 +188,24 @@ internal sealed class Shell : IDisposable
         {
             var suffix = dark ? "dark" : "light";
             panel.Pose(told, "", dark);
-            panel.Save(Path.Combine(folder, $"overview-{suffix}.png"));
+            Parts.Save(panel, Path.Combine(folder, $"overview-{suffix}.png"));
             foreach (var account in told.Accounts)
             {
                 panel.Pose(told, account.Id, dark);
-                panel.Save(Path.Combine(folder, $"account-{account.Id.Replace('#', '-')}-{suffix}.png"));
+                Parts.Save(panel, Path.Combine(folder, $"account-{account.Id.Replace('#', '-')}-{suffix}.png"));
             }
             panel.Pose(told, Panel.SettingsPage, dark);
-            panel.Save(Path.Combine(folder, $"settings-{suffix}.png"));
+            Parts.Save(panel, Path.Combine(folder, $"settings-{suffix}.png"));
             panel.Pose(told with { Accounts = new(), Tray = null }, "", dark);
-            panel.Save(Path.Combine(folder, $"empty-{suffix}.png"));
+            Parts.Save(panel, Path.Combine(folder, $"empty-{suffix}.png"));
+        }
+        foreach (var account in told.Accounts)
+        {
+            rail.Pose(told, account.Id, false, folder);
+        }
+        if (told.Accounts.Count > 1)
+        {
+            rail.Pose(told, told.Accounts[1].Id, true, folder);
         }
         foreach (var (percent, tone) in new[] { (12, "good"), (63, "caution"), (86, "warning"), (100, "spent") })
         {
@@ -185,6 +219,8 @@ internal sealed class Shell : IDisposable
     public void Dispose()
     {
         SystemEvents.UserPreferenceChanged -= PreferenceChanged;
+        SystemEvents.DisplaySettingsChanged -= ScreensChanged;
+        rail.Stop();
         core.Dispose();
         tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();

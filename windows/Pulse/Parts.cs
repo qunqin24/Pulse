@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace Pulse;
 
@@ -184,6 +185,23 @@ internal static class Parts
           </Border>
         </ControlTemplate>
         """);
+
+    /// <summary>Saves a picture of a window as sharp as the screen is, so that it shows what a user sees.</summary>
+    public static void Save(Window window, string file)
+    {
+        var scale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Ceiling(window.ActualWidth * scale),
+            (int)Math.Ceiling(window.ActualHeight * scale),
+            96 * scale,
+            96 * scale,
+            PixelFormats.Pbgra32);
+        bitmap.Render(window);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = File.Create(file);
+        encoder.Save(stream);
+    }
 
     /// <summary>A thin bar without arrows. Only the panel's vertical lists show one.</summary>
     public static Style ThinScrollBar(Theme theme)
