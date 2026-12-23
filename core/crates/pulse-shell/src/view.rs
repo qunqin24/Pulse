@@ -116,6 +116,8 @@ pub struct AccountView {
     /// "Codex usage", over the card.
     pub title: String,
     pub ring: Option<Ring>,
+    /// This account alone is being read, because its ring was clicked.
+    pub refreshing: bool,
     /// None where this computer keeps no records, or they are switched off.
     pub history: Option<HistoryView>,
 }
@@ -501,6 +503,7 @@ impl Teller<'_> {
                 .map(|window| format!("{}%", window.percent_value(false)))
                 .or_else(|| money.clone())
                 .unwrap_or_else(|| "–".into()),
+            refreshing: false,
             ring: window.map(|window| Ring {
                 fraction: if window.is_spent() {
                     1.

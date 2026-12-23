@@ -57,6 +57,10 @@ pub enum Command {
     /// The window has been opened.
     Looked,
     Refresh,
+    /// A ring was clicked: only its account is read.
+    RefreshAccount {
+        id: String,
+    },
     Enable {
         id: String,
         on: bool,
@@ -294,6 +298,12 @@ impl Core {
                 self.store.refresh(false);
                 return;
             }
+            Command::RefreshAccount { id } => {
+                if let Ok(account) = id.parse::<AccountKey>() {
+                    self.store.refresh_account(&account);
+                }
+                return;
+            }
             Command::Card { id } => {
                 if let Ok(account) = id.parse::<AccountKey>() {
                     self.read_history(&account);
@@ -429,7 +439,9 @@ impl Core {
                 let history = self
                     .keeps_history(&usage.account, &settings)
                     .then(|| histories.get(&usage.provider()).unwrap_or(&unread));
-                Some(teller.account(usage, name, meta.icon_resource, history))
+                let mut account = teller.account(usage, name, meta.icon_resource, history);
+                account.refreshing = self.store.is_refreshing_account(&usage.account);
+                Some(account)
             })
             .collect();
         let tray = view::tray(&readings);
@@ -993,6 +1005,26 @@ mod tests {
             serde_json::json!({"do": "showRail", "on": false}),
         );
         until(&pictures, |p| p["rail"]["shown"] == false);
+    }
+
+    #[test]
+    fn a_clicked_ring_reads_only_its_account() {
+        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        until(&pictures, settled);
+        send(
+            &service_,
+            serde_json::json!({"do": "refreshAccount", "id": "codex"}),
+        );
+        let picture = until(&pictures, |p| {
+            account(p, "codex").unwrap()["refreshing"] == true
+        });
+        assert_eq!(
+            account(&picture, "claudeCode").unwrap()["refreshing"],
+            false
+        );
+        until(&pictures, |p| {
+            account(p, "codex").unwrap()["refreshing"] == false
+        });
     }
 
     #[test]

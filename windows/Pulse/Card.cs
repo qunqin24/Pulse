@@ -26,17 +26,24 @@ internal sealed class Card : Window
     private const double PointerHeight = 40;
     private const double Gap = 6;
 
-    private readonly Path bubble = new();
+    private readonly Bubble bubble = new();
+    private readonly TranslateTransform place = new();
+    private readonly RectangleGeometry inside = new();
+    private readonly ScaleTransform size = new();
+    private readonly TranslateTransform slide = new();
+    private readonly Grid root = new();
     private readonly ContentControl holder = new() { Focusable = false };
     private readonly ScrollViewer scroll;
     private string drawn = "";
     private string account = "";
+    private Int32Rect at;
+    private bool going;
 
     /// <summary>The card and the gap to the rings, in pixels: the pointer may be anywhere in it.</summary>
     public Int32Rect Reach { get; private set; }
 
-    /// <summary>Appears at once, for a picture of it.</summary>
-    public bool Still { get; set; }
+    /// <summary>The card within its window, which is as tall as the screen.</summary>
+    public Rect Shown { get; private set; }
 
     public Card()
     {
@@ -56,8 +63,16 @@ internal sealed class Card : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
             VerticalAlignment = VerticalAlignment.Top,
             Focusable = false,
+            RenderTransform = place,
+            Clip = inside,
         };
-        var root = new Grid();
+        // The text goes with the outline, and nothing of it is seen outside while the outline grows.
+        bubble.Moved = () =>
+        {
+            place.Y = bubble.Top;
+            inside.Rect = new Rect(0, 0, Wide, Math.Max(bubble.Tall, 0));
+        };
+        root.RenderTransform = new TransformGroup { Children = { size, slide } };
         root.Children.Add(bubble);
         root.Children.Add(scroll);
         Content = root;
@@ -71,7 +86,7 @@ internal sealed class Card : Window
     public void Show(Picture told, Account wanted, bool left, int edge, int ring, Drawing.Rectangle area, double scale)
     {
         var theme = Theme.Of(true);
-        var content = $"{told.Language} {scale} {SystemParameters.HighContrast} " + JsonSerializer.Serialize(wanted);
+        var content = $"{told.Language} {scale} {SystemParameters.HighContrast} " + JsonSerializer.Serialize(wanted with { Refreshing = false });
         if (content != drawn)
         {
             drawn = content;
@@ -80,7 +95,8 @@ internal sealed class Card : Window
             TextOptions.SetTextFormattingMode(this, scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
             holder.Content = new Leaf(theme, scale).Build(wanted);
         }
-        if (account != wanted.Id)
+        var other = account != wanted.Id;
+        if (other)
         {
             account = wanted.Id;
             scroll.ScrollToTop();
@@ -93,29 +109,83 @@ internal sealed class Card : Window
         var gap = (int)Math.Round(Gap * scale);
         var margin = (int)Math.Round(8 * scale);
         var top = Math.Clamp(ring - tall / 2, area.Top + margin, Math.Max(area.Top + margin, area.Bottom - margin - tall));
-        var place = new Int32Rect(left ? edge + gap : edge - gap - wide, top, wide, tall);
-        Reach = new Int32Rect(left ? edge : place.X, top, wide + gap, tall);
+        Reach = new Int32Rect(left ? edge : edge - gap - wide, top, wide + gap, tall);
 
         scroll.Width = Wide;
         scroll.Height = height;
         scroll.HorizontalAlignment = left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        bubble.Fill = Black(theme);
-        bubble.Data = Bubble(height, (ring - top) / scale, left);
+        var from = (top - area.Top) / scale;
+        var tip = (ring - area.Top) / scale;
+        Shown = new Rect(0, from, Wide + Pointer, height);
+        bubble.Dress(Black(theme), left);
 
-        var appears = !IsVisible;
-        Native.Place(this, place);
-        if (appears)
+        // As tall as the screen, so that going from ring to ring moves the drawing and never the window.
+        // What is transparent lets clicks through.
+        var window = new Int32Rect(left ? edge + gap : edge - gap - wide, area.Top, wide, area.Height);
+        var appears = !IsVisible || going;
+        going = false;
+        if (window != at || !IsVisible)
         {
-            Show();
-            Native.Place(this, place);
-            BeginAnimation(OpacityProperty, SystemParameters.ClientAreaAnimation && !Still
-                ? new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140))
-                : null);
+            at = window;
+            Native.Place(this, window);
         }
+        if (!appears)
+        {
+            bubble.Go(from, height, tip);
+            if (other)
+            {
+                Motion.Put(holder, OpacityProperty, 0.25);
+                Motion.Ease(holder, OpacityProperty, 1, 120);
+            }
+            return;
+        }
+        bubble.Put(from, height, tip);
+        Motion.Put(holder, OpacityProperty, 1);
+        size.CenterX = left ? 0 : Wide + Pointer;
+        size.CenterY = tip;
+        if (!IsVisible)
+        {
+            Away(left);
+            Show();
+            Native.Place(this, window);
+        }
+        Motion.Ease(root, OpacityProperty, 1, 120);
+        Motion.Spring(size, ScaleTransform.ScaleXProperty, 1, 0.28, 0.84);
+        Motion.Spring(size, ScaleTransform.ScaleYProperty, 1, 0.28, 0.84);
+        Motion.Spring(slide, TranslateTransform.XProperty, 0, 0.28, 0.84);
+    }
+
+    /// <summary>Smaller and nearer to its ring, where it comes from.</summary>
+    private void Away(bool left)
+    {
+        Motion.Put(root, OpacityProperty, 0);
+        Motion.Put(size, ScaleTransform.ScaleXProperty, 0.88);
+        Motion.Put(size, ScaleTransform.ScaleYProperty, 0.88);
+        Motion.Put(slide, TranslateTransform.XProperty, left ? -10 : 10);
+    }
+
+    public void Leave()
+    {
+        if (!IsVisible || going)
+        {
+            return;
+        }
+        going = true;
+        Motion.Ease(size, ScaleTransform.ScaleXProperty, 0.94, 110);
+        Motion.Ease(size, ScaleTransform.ScaleYProperty, 0.94, 110);
+        Motion.Ease(root, OpacityProperty, 0, 110, () =>
+        {
+            // It may have been wanted again since.
+            if (going)
+            {
+                going = false;
+                Hide();
+            }
+        });
     }
 
     /// <summary>A rounded card with a tail that leans towards the ring (UsageBubbleShape on the Mac).</summary>
-    private static Geometry Bubble(double height, double ring, bool left)
+    public static Geometry Outline(double height, double ring, bool left)
     {
         var half = Math.Min(PointerHeight / 2, Math.Max(height / 2 - Corner, 0));
         var inset = Corner + half;
@@ -279,6 +349,75 @@ internal sealed class Card : Window
             element.Margin = new Thickness(0, space, 0, 0);
             return element;
         }
+    }
+}
+
+/// <summary>The card's outline, which slides and grows from one ring to the next.</summary>
+internal sealed class Bubble : FrameworkElement
+{
+    private static readonly DependencyProperty TopProperty = Kept("Top");
+    private static readonly DependencyProperty TallProperty = Kept("Tall");
+    private static readonly DependencyProperty RingProperty = Kept("Ring");
+
+    private Brush fill = Brushes.Black;
+    private bool left;
+    private (double Top, double Tall, double Ring) end;
+
+    public Action? Moved { get; set; }
+
+    public double Top => (double)GetValue(TopProperty);
+
+    public double Tall => (double)GetValue(TallProperty);
+
+    private double Ring => (double)GetValue(RingProperty);
+
+    private static DependencyProperty Kept(string name) => DependencyProperty.Register(
+        name,
+        typeof(double),
+        typeof(Bubble),
+        new FrameworkPropertyMetadata(
+            0.0, FrameworkPropertyMetadataOptions.AffectsRender, (bubble, _) => ((Bubble)bubble).Moved?.Invoke()));
+
+    public void Dress(Brush fill, bool left)
+    {
+        if (this.fill != fill || this.left != left)
+        {
+            this.fill = fill;
+            this.left = left;
+            InvalidateVisual();
+        }
+    }
+
+    public void Put(double top, double tall, double ring)
+    {
+        end = (top, tall, ring);
+        Motion.Put(this, TopProperty, top);
+        Motion.Put(this, TallProperty, tall);
+        Motion.Put(this, RingProperty, ring);
+    }
+
+    public void Go(double top, double tall, double ring)
+    {
+        if (end == (top, tall, ring))
+        {
+            // Told again on the way there.
+            return;
+        }
+        end = (top, tall, ring);
+        Motion.Spring(this, TopProperty, top, 0.28, 0.84);
+        Motion.Spring(this, TallProperty, tall, 0.28, 0.84);
+        Motion.Spring(this, RingProperty, ring, 0.28, 0.84);
+    }
+
+    protected override void OnRender(DrawingContext drawing)
+    {
+        if (Tall <= 0)
+        {
+            return;
+        }
+        drawing.PushTransform(new TranslateTransform(0, Top));
+        drawing.DrawGeometry(fill, null, Card.Outline(Tall, Ring - Top, left));
+        drawing.Pop();
     }
 }
 

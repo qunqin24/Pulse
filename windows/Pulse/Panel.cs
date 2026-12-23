@@ -35,6 +35,8 @@ internal sealed class Panel : Window
     private readonly ContentControl body = new() { Focusable = false };
     private readonly StackPanel bottom = new();
 
+    private readonly TranslateTransform slide = new();
+
     private Theme theme = Theme.Current();
     private Theme? styled;
     private Picture? picture;
@@ -70,7 +72,7 @@ internal sealed class Panel : Window
         card.Child = column;
         // Apart from the card, so that its text is not drawn through the effect.
         shade.Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Direction = 270, Opacity = 0.3 };
-        var root = new Grid { Margin = new Thickness(Shadow) };
+        var root = new Grid { Margin = new Thickness(Shadow), RenderTransform = slide };
         root.Children.Add(shade);
         root.Children.Add(card);
         Content = root;
@@ -129,9 +131,14 @@ internal sealed class Panel : Window
         }
         bodyShown = "";
         Render();
+        // Away from the taskbar, as Windows' own panels do.
+        Motion.Put(this, OpacityProperty, 0);
+        Motion.Put(slide, TranslateTransform.YProperty, SystemParameters.WorkArea.Top > 0 ? -Shadow : Shadow);
         Show();
         Place();
         Activate();
+        Motion.Ease(this, OpacityProperty, 1, 120);
+        Motion.Ease(slide, TranslateTransform.YProperty, 0, 180);
         core.Looked();
     }
 
@@ -207,7 +214,7 @@ internal sealed class Panel : Window
             top.Children.Add(Divider());
         }
 
-        var wanted = page + JsonSerializer.Serialize(shown.Accounts);
+        var wanted = page + JsonSerializer.Serialize(shown.Accounts.Select(account => account with { Refreshing = false }));
         if (wanted != bodyShown)
         {
             bodyShown = wanted;

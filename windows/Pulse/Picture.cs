@@ -42,6 +42,7 @@ public sealed record Account(
     Balance? Balance,
     string Title,
     Ring? Ring,
+    bool Refreshing,
     History? History);
 
 public sealed record Ring(double Fraction, string Tone);

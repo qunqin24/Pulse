@@ -148,7 +148,8 @@ internal static class Parts
         """);
 
     /// <summary>Saves a picture of a window as sharp as the screen is, so that it shows what a user sees.</summary>
-    public static void Save(Window window, string file)
+    /// <param name="part">Only this much of it.</param>
+    public static void Save(Window window, string file, Rect? part = null)
     {
         var scale = VisualTreeHelper.GetDpi(window).DpiScaleX;
         var bitmap = new RenderTargetBitmap(
@@ -159,7 +160,18 @@ internal static class Parts
             PixelFormats.Pbgra32);
         bitmap.Render(window);
         var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        BitmapSource picture = bitmap;
+        if (part is { } wanted)
+        {
+            var left = (int)Math.Round(wanted.X * scale);
+            var top = (int)Math.Round(wanted.Y * scale);
+            picture = new CroppedBitmap(bitmap, new Int32Rect(
+                left,
+                top,
+                Math.Min((int)Math.Round(wanted.Width * scale), bitmap.PixelWidth - left),
+                Math.Min((int)Math.Round(wanted.Height * scale), bitmap.PixelHeight - top)));
+        }
+        encoder.Frames.Add(BitmapFrame.Create(picture));
         using var stream = File.Create(file);
         encoder.Save(stream);
     }

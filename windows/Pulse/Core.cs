@@ -49,6 +49,9 @@ internal sealed class Core : IDisposable
 
     public void Looked() => Send(new { @do = "looked" });
 
+    /// <summary>Reads one account again.</summary>
+    public void Refresh(string id) => Send(new { @do = "refreshAccount", id });
+
     public void Refresh() => Send(new { @do = "refresh" });
 
     /// <summary>An account's card has been opened, so what this computer recorded is wanted.</summary>
