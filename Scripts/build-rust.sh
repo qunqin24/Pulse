@@ -16,6 +16,9 @@ if [[ ${1:-} == --universal ]]; then
     lipo -create target/{aarch64,x86_64}-apple-darwin/release/libpulse_ffi.a -output "$out/release/libpulse_ffi.a"
 else
     cargo build --locked -p pulse-ffi
+    # SwiftPM's new build system links a debug build against the release
+    # folder first, so an older release library there hides new exports.
+    rm -f "$out/release/libpulse_ffi.a"
     cp target/debug/libpulse_ffi.a "$out/libpulse_ffi.a"
 fi
 if [[ ${1:-} == --bindings ]]; then

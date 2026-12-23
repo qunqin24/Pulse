@@ -56,6 +56,7 @@ enum ExchangeRates {
     /// next update has passed and the last request is an hour gone.
     static func isDue(_ kept: Stored?, now: Date = Date()) -> Bool {
         guard let kept else { return true }
+        if RustMode.enabled { return RustCalc.isDue(kept, now: now) }
         return now >= kept.nextUpdateAt && now.timeIntervalSince(kept.fetchedAt) >= minimumInterval
     }
 
@@ -64,6 +65,7 @@ enum ExchangeRates {
     /// currencies only, each a positive number. Nil for anything else — an
     /// `"error"` result, another base, no rates Pulse offers.
     static func parse(_ data: Data, fetchedAt: Date) -> Stored? {
+        if RustMode.enabled, let stored = RustCalc.exchangeRates(data, fetchedAt: fetchedAt) { return stored }
         guard
             let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             object["result"] as? String == "success",

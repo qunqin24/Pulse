@@ -57,6 +57,12 @@ impl Files for SystemFiles {
     fn is_file(&self, path: &Path) -> bool {
         path.is_file()
     }
+    fn is_link(&self, path: &Path) -> bool {
+        path.is_symlink()
+    }
+    fn on_disk(&self, path: &Path) -> Option<PathBuf> {
+        Some(path.to_owned())
+    }
     fn exists(&self, path: &Path) -> bool {
         path.exists()
     }

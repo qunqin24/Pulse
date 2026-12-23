@@ -57,6 +57,7 @@ enum BurnRate {
         observedAt: Date,
         now: Date = Date()
     ) -> Reading? {
+        if RustMode.enabled { return RustCalc.burnRate(window, observedAt: observedAt, now: now) }
         guard observedAt <= now else { return nil }
         // `elapsedFraction` already refuses a window whose length was chosen
         // to sort by rather than reported — which is exactly the length this

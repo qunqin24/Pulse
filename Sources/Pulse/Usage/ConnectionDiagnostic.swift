@@ -51,6 +51,9 @@ struct ConnectionDiagnostic: Equatable, Sendable {
         version: String,
         now: Date
     ) -> String {
+        if RustMode.enabled, let report = RustRules.diagnosticReport(
+            account: account, preference: preference, displayed: displayed,
+            diagnostic: diagnostic, version: version, now: now) { return report }
         let formatter = ISO8601DateFormatter()
         func stamp(_ date: Date?) -> String { date.map(formatter.string) ?? "unknown" }
         var lines = [

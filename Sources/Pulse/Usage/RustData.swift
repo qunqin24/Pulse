@@ -6,9 +6,27 @@ import PulseRust
 /// Background ledger workers must never reach into the main actor's settings.
 enum RustMode {
     private static let selected = OSAllocatedUnfairLock(initialState: false)
+    /// One task's own choice, so tests compare both sides without moving the
+    /// switch under each other.
+    @TaskLocal static var override: Bool?
+    /// Where a test collects which calculations the core answered.
+    @TaskLocal static var trace: RustTrace?
+
     static var enabled: Bool {
-        get { selected.withLock { $0 } }
+        get { override ?? selected.withLock { $0 } }
         set { selected.withLock { $0 = newValue } }
+    }
+
+    static func used(_ name: String) {
+        trace?.add(name)
+    }
+}
+
+final class RustTrace: Sendable {
+    private let seen = OSAllocatedUnfairLock(initialState: Set<String>())
+    var names: Set<String> { seen.withLock { $0 } }
+    func add(_ name: String) {
+        _ = seen.withLock { $0.insert(name) }
     }
 }
 

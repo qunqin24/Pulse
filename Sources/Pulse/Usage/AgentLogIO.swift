@@ -18,6 +18,16 @@ import os
 /// rather than showing a figure nobody measured.
 enum AgentLogIO {
 
+    /// The roots as the walk below reads them, for the Rust core: a root that
+    /// is itself a link is not entered, and links above it are resolved.
+    static func walked(_ roots: [URL]) -> [URL] {
+        roots.compactMap { root in
+            let plain = root.standardizedFileURL
+            let link = (try? plain.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
+            return link ? nil : plain.resolvingSymlinksInPath().standardizedFileURL
+        }
+    }
+
     /// Every regular file under `roots` that matches the filters.
     ///
     /// `roots` may name directories or files; callers pass the **specific,

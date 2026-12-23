@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import PulseRust
 
 /// Remembers when an account's limit last turned over.
 ///
@@ -38,6 +39,21 @@ final class ResetWatch {
               let observedAt = reading.observedAt,
               now.timeIntervalSince(observedAt) <= UsageCache.maximumAge else { return }
         var seen = windows[account.id] ?? [:]
+        if RustMode.enabled {
+            RustMode.used("resetWatch")
+            if let turned = PulseRust.resetWatch(
+                seen: seen.map { SeenRecord(id: $0.key, fraction: $0.value.fraction,
+                                            resetsAt: $0.value.resetsAt?.timeIntervalSinceReferenceDate) },
+                windows: reading.windows.map(RustCalc.window), now: now.timeIntervalSinceReferenceDate
+            ) {
+                if turned.reset { resets[account.id] = now }
+                windows[account.id] = Dictionary(turned.seen.map {
+                    ($0.id, Seen(fraction: $0.fraction,
+                                 resetsAt: $0.resetsAt.map(Date.init(timeIntervalSinceReferenceDate:))))
+                }) { _, latest in latest }
+                return
+            }
+        }
         for window in reading.windows where window.resetsAt.map({ $0 > now }) ?? true {
             if let previous = seen[window.id],
                window.hasTurnedOver(since: previous.fraction, resetsAt: previous.resetsAt) {

@@ -51,6 +51,7 @@ enum ResetReminderRule {
     /// past; when the window is spent (`UsageWindow.isSpent`: the provider's
     /// `isExhausted`, or a figure that has reached 100%).
     static func weeklyDeadline(in reading: ProviderUsage, now: Date) -> ResetDeadline? {
+        if RustMode.enabled, let answer = RustRules.weeklyDeadline(in: reading, now: now) { return answer }
         guard weeklyProviders.contains(reading.account.provider),
               case .live = reading.state, reading.observedAt != nil,
               let current = reading.current(at: now),
@@ -88,7 +89,8 @@ enum ResetReminderRule {
     /// reason added later keeps the reading until one of these, or the age
     /// limit, says otherwise.
     static func dropsHeldWeekly(_ reason: ProviderUsage.Unavailability) -> Bool {
-        switch reason {
+        if RustMode.enabled, let drops = RustRules.dropsHeldWeekly(reason) { return drops }
+        return switch reason {
         case .signInRequired, .signedOut, .notSignedIn, .noLimitsReported, .noPlan: true
         default: false
         }
@@ -100,6 +102,8 @@ enum ResetReminderRule {
     static func creditDeadlines(
         _ credits: [CodexResetCredit], for account: AccountKey, readAt: Date, now: Date
     ) -> [ResetDeadline] {
+        if RustMode.enabled,
+           let kept = RustRules.creditDeadlines(credits, for: account, readAt: readAt, now: now) { return kept }
         guard now.timeIntervalSince(readAt) <= UsageCache.maximumAge else { return [] }
         return credits
             .filter { $0.expiresAt > now }
@@ -200,6 +204,7 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
     /// past says nothing, and what was said about past ones is forgotten.
     /// Pure apart from `self`.
     mutating func reminders(for deadlines: [ResetDeadline], now: Date) -> [ResetReminder] {
+        if RustMode.enabled, let due = RustRules.reminders(&self, for: deadlines, now: now) { return due }
         said = said.filter { $0.value.at > now }
         var due: [ResetReminder] = []
         for deadline in deadlines where deadline.at > now {
@@ -225,7 +230,8 @@ struct ResetReminderMemory: Codable, Sendable, Equatable {
     /// The next moment a stage falls due among `deadlines`, if any: what the
     /// reminder clock sleeps until.
     func nextCheck(for deadlines: [ResetDeadline], now: Date) -> Date? {
-        deadlines.flatMap { deadline -> [Date] in
+        if RustMode.enabled, let next = RustRules.nextReminder(self, for: deadlines, now: now) { return next }
+        return deadlines.flatMap { deadline -> [Date] in
             let record = said[deadline.key].flatMap {
                 abs($0.at.timeIntervalSince(deadline.at)) <= Self.sameDeadline ? $0 : nil
             }

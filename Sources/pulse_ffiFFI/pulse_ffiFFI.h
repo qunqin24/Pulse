@@ -378,6 +378,31 @@ RustBuffer uniffi_pulse_ffi_fn_method_machost_credential(uint64_t ptr, RustCallS
 void uniffi_pulse_ffi_fn_method_machost_notify(uint64_t ptr, RustBuffer event, RustBuffer window, RustBuffer detail, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_PRICEBOOK
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_PRICEBOOK
+uint64_t uniffi_pulse_ffi_fn_clone_pricebook(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FREE_PRICEBOOK
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FREE_PRICEBOOK
+void uniffi_pulse_ffi_fn_free_pricebook(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CONSTRUCTOR_PRICEBOOK_NEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CONSTRUCTOR_PRICEBOOK_NEW
+uint64_t uniffi_pulse_ffi_fn_constructor_pricebook_new(RustBuffer entries, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_PRICEBOOK_DEFAULT_PRICE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_PRICEBOOK_DEFAULT_PRICE
+RustBuffer uniffi_pulse_ffi_fn_method_pricebook_default_price(uint64_t ptr, RustBuffer model, RustBuffer vendor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_PRICEBOOK_PRICE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_PRICEBOOK_PRICE
+RustBuffer uniffi_pulse_ffi_fn_method_pricebook_price(uint64_t ptr, RustBuffer model, RustBuffer vendor, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_TRANSCRIPTREADER
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_TRANSCRIPTREADER
 uint64_t uniffi_pulse_ffi_fn_clone_transcriptreader(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -396,6 +421,97 @@ uint64_t uniffi_pulse_ffi_fn_constructor_transcriptreader_new(RustBuffer home, R
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_TRANSCRIPTREADER_SCAN
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_TRANSCRIPTREADER_SCAN
 RustBuffer uniffi_pulse_ffi_fn_method_transcriptreader_scan(uint64_t ptr, RustBuffer path, RustBuffer provider, RustBuffer stamp, RustBuffer previous, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_OPENCODESCAN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CLONE_OPENCODESCAN
+uint64_t uniffi_pulse_ffi_fn_clone_opencodescan(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FREE_OPENCODESCAN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FREE_OPENCODESCAN
+void uniffi_pulse_ffi_fn_free_opencodescan(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CONSTRUCTOR_OPENCODESCAN_NEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_CONSTRUCTOR_OPENCODESCAN_NEW
+uint64_t uniffi_pulse_ffi_fn_constructor_opencodescan_new(RustCallStatus *_Nonnull out_status
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_OPENCODESCAN_BYTES_FETCHED
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_OPENCODESCAN_BYTES_FETCHED
+uint64_t uniffi_pulse_ffi_fn_method_opencodescan_bytes_fetched(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_OPENCODESCAN_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_METHOD_OPENCODESCAN_LEDGER
+RustBuffer uniffi_pulse_ffi_fn_method_opencodescan_ledger(uint64_t ptr, uint64_t book, RustBuffer path, RustBuffer vendor, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BALANCE_MARK
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BALANCE_MARK
+RustBuffer uniffi_pulse_ffi_fn_func_balance_mark(RustBuffer previous, double balance, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BALANCE_WINDOW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BALANCE_WINDOW
+RustBuffer uniffi_pulse_ffi_fn_func_balance_window(double balance, RustBuffer currency, RustBuffer basis, RustBuffer budget, double peak, int8_t is_exhausted, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BUDGET_ESTIMATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BUDGET_ESTIMATE
+RustBuffer uniffi_pulse_ffi_fn_func_budget_estimate(RustBuffer record, RustBuffer slots, RustBuffer observed_at, RustBuffer filter, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BURN_RATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_BURN_RATE
+RustBuffer uniffi_pulse_ffi_fn_func_burn_rate(RustBuffer record, double observed_at, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_COST_BREAKDOWN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_COST_BREAKDOWN
+RustBuffer uniffi_pulse_ffi_fn_func_cost_breakdown(RustBuffer record, RustBuffer rates, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_EXCHANGE_DUE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_EXCHANGE_DUE
+int8_t uniffi_pulse_ffi_fn_func_exchange_due(double next_update_at, double fetched_at, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_EXCHANGE_RATES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_EXCHANGE_RATES
+RustBuffer uniffi_pulse_ffi_fn_func_exchange_rates(RustBuffer bytes, double fetched_at, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_EXTENSION_READING
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_EXTENSION_READING
+RustBuffer uniffi_pulse_ffi_fn_func_extension_reading(RustBuffer bytes, RustBuffer account, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_MODEL_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_MODEL_FILTER
+RustBuffer uniffi_pulse_ffi_fn_func_model_filter(RustBuffer provider, RustBuffer record, RustBuffer sibling_ids, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_MONEY_CONVERTED
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_MONEY_CONVERTED
+RustBuffer uniffi_pulse_ffi_fn_func_money_converted(double usd, RustBuffer currency, RustBuffer rates, RustBuffer manual, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_MONEY_RATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_MONEY_RATE
+RustBuffer uniffi_pulse_ffi_fn_func_money_rate(RustBuffer code, RustBuffer rates, RustBuffer manual, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRICE_TABLE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRICE_TABLE
+RustBuffer uniffi_pulse_ffi_fn_func_price_table(RustBuffer bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RESET_WATCH
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RESET_WATCH
+RustBuffer uniffi_pulse_ffi_fn_func_reset_watch(RustBuffer seen, RustBuffer windows, double now, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_ADAPTIVE
@@ -441,6 +557,196 @@ double uniffi_pulse_ffi_fn_func_timer_wait(RustBuffer waits, RustBuffer fixed, d
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_VALID_SNAPSHOT
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_VALID_SNAPSHOT
 int8_t uniffi_pulse_ffi_fn_func_valid_snapshot(RustBuffer bytes, int8_t history, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_AGENT_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_AGENT_LEDGER
+RustBuffer uniffi_pulse_ffi_fn_func_agent_ledger(uint64_t book, RustBuffer records, RustBuffer namespace, RustBuffer vendor, int8_t imported, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_ADD
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_ADD
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_add(RustBuffer records, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_CACHE_RATES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_CACHE_RATES
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_cache_rates(RustBuffer record, int64_t count, double now, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_CACHE_READING
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_CACHE_READING
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_cache_reading(RustBuffer record, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_COST
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_COST
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_cost(RustBuffer record, double from, double to, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_COST_MODELS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_COST_MODELS
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_cost_models(RustBuffer record, double from, double to, RustBuffer models, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_RECENT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_RECENT
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_recent(RustBuffer record, int64_t count, double now, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_SHARES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_SHARES
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_shares(RustBuffer record, int64_t count, double now, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_SPEEDS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_SPEEDS
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_speeds(RustBuffer record, double since, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_SPEND
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_SPEND
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_spend(RustBuffer record, double since, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_TOKENS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_TOKENS
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_tokens(RustBuffer record, double from, double to, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_TOP_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_TOP_MODEL
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_top_model(RustBuffer record, int64_t count, double now, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_TOTALS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_LEDGER_TOTALS
+RustBuffer uniffi_pulse_ffi_fn_func_ledger_totals(RustBuffer record, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRICED_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRICED_LEDGER
+RustBuffer uniffi_pulse_ffi_fn_func_priced_ledger(uint64_t book, RustBuffer days, RustBuffer timings, RustBuffer zone, RustBuffer vendor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_STORE_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_STORE_LEDGER
+RustBuffer uniffi_pulse_ffi_fn_func_store_ledger(uint64_t book, RustBuffer store, RustBuffer roots, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_TRANSCRIPT_SESSIONS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_TRANSCRIPT_SESSIONS
+RustBuffer uniffi_pulse_ffi_fn_func_transcript_sessions(uint64_t book, RustBuffer files, RustBuffer provider, RustBuffer zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_CREDIT_DEADLINES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_CREDIT_DEADLINES
+RustBuffer uniffi_pulse_ffi_fn_func_credit_deadlines(RustBuffer expiries, double read_at, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_DIAGNOSTIC_REPORT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_DIAGNOSTIC_REPORT
+RustBuffer uniffi_pulse_ffi_fn_func_diagnostic_report(RustBuffer account, RustBuffer preference, RustBuffer displayed, RustBuffer checked, RustBuffer checked_at, RustBuffer last_success, RustBuffer version, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_DROPS_HELD_WEEKLY
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_DROPS_HELD_WEEKLY
+RustBuffer uniffi_pulse_ffi_fn_func_drops_held_weekly(RustBuffer reason, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_IS_SECRET_NAME
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_IS_SECRET_NAME
+int8_t uniffi_pulse_ffi_fn_func_is_secret_name(RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_NEXT_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_NEXT_REMINDER
+RustBuffer uniffi_pulse_ffi_fn_func_next_reminder(RustBuffer memory, RustBuffer records, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_OUTAGE_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_OUTAGE_CHANGES
+RustBuffer uniffi_pulse_ffi_fn_func_outage_changes(RustBuffer memory, RustBuffer components, RustBuffer page, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_OUTAGE_KEEP_ONLY
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_OUTAGE_KEEP_ONLY
+RustBuffer uniffi_pulse_ffi_fn_func_outage_keep_only(RustBuffer memory, RustBuffer pages, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_CONTAINS
+RustBuffer uniffi_pulse_ffi_fn_func_primer_contains(double date, RustBuffer allowed, RustBuffer timezone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_DUE_BY_CLOCK
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_DUE_BY_CLOCK
+RustBuffer uniffi_pulse_ffi_fn_func_primer_due_by_clock(RustBuffer held, RustBuffer last, double now, RustBuffer allowed, RustBuffer timezone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_ELIGIBLE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_ELIGIBLE
+RustBuffer uniffi_pulse_ffi_fn_func_primer_eligible(RustBuffer record, int8_t estimated, RustBuffer provider, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_IS_DUE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_IS_DUE
+RustBuffer uniffi_pulse_ffi_fn_func_primer_is_due(RustBuffer reset, RustBuffer current, double now, RustBuffer allowed, RustBuffer timezone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_NEEDS_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_NEEDS_FRESH
+RustBuffer uniffi_pulse_ffi_fn_func_primer_needs_fresh(int8_t due_by_clock, RustBuffer received_at, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_NEXT_ALLOWED
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_NEXT_ALLOWED
+RustBuffer uniffi_pulse_ffi_fn_func_primer_next_allowed(double date, RustBuffer allowed, RustBuffer timezone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_NEXT_START
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_NEXT_START
+RustBuffer uniffi_pulse_ffi_fn_func_primer_next_start(RustBuffer held, RustBuffer last, double now, RustBuffer allowed, RustBuffer timezone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_PRIMER_RECORD
+RustBuffer uniffi_pulse_ffi_fn_func_primer_record(RustBuffer held, RustBuffer seen, double received_at, double now, RustBuffer last, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_QUOTA_SERIES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_QUOTA_SERIES
+RustBuffer uniffi_pulse_ffi_fn_func_quota_series(RustBuffer record, RustBuffer cycle_id, RustBuffer points, RustBuffer span, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RECAP_CANDIDATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RECAP_CANDIDATE
+RustBuffer uniffi_pulse_ffi_fn_func_recap_candidate(double now, int32_t offset_seconds, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RECAP_IDENTIFIER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RECAP_IDENTIFIER
+RustBuffer uniffi_pulse_ffi_fn_func_recap_identifier(RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_REDACTED_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_REDACTED_TEXT
+RustBuffer uniffi_pulse_ffi_fn_func_redacted_text(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RESET_REMINDERS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_RESET_REMINDERS
+RustBuffer uniffi_pulse_ffi_fn_func_reset_reminders(RustBuffer memory, RustBuffer records, double now, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_USAGE_REPORT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_USAGE_REPORT
+RustBuffer uniffi_pulse_ffi_fn_func_usage_report(RustBuffer accounts, double generated_at, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_WEEKLY_DEADLINE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_FN_FUNC_WEEKLY_DEADLINE
+RustBuffer uniffi_pulse_ffi_fn_func_weekly_deadline(RustBuffer reading, double now, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_PULSE_FFI_RUSTBUFFER_ALLOC
@@ -703,6 +1009,84 @@ void ffi_pulse_ffi_rust_future_free_void(uint64_t handle
 void ffi_pulse_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BALANCE_MARK
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BALANCE_MARK
+uint16_t uniffi_pulse_ffi_checksum_func_balance_mark(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BALANCE_WINDOW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BALANCE_WINDOW
+uint16_t uniffi_pulse_ffi_checksum_func_balance_window(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BUDGET_ESTIMATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BUDGET_ESTIMATE
+uint16_t uniffi_pulse_ffi_checksum_func_budget_estimate(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BURN_RATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_BURN_RATE
+uint16_t uniffi_pulse_ffi_checksum_func_burn_rate(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_COST_BREAKDOWN
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_COST_BREAKDOWN
+uint16_t uniffi_pulse_ffi_checksum_func_cost_breakdown(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_EXCHANGE_DUE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_EXCHANGE_DUE
+uint16_t uniffi_pulse_ffi_checksum_func_exchange_due(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_EXCHANGE_RATES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_EXCHANGE_RATES
+uint16_t uniffi_pulse_ffi_checksum_func_exchange_rates(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_EXTENSION_READING
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_EXTENSION_READING
+uint16_t uniffi_pulse_ffi_checksum_func_extension_reading(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_MODEL_FILTER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_MODEL_FILTER
+uint16_t uniffi_pulse_ffi_checksum_func_model_filter(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_MONEY_CONVERTED
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_MONEY_CONVERTED
+uint16_t uniffi_pulse_ffi_checksum_func_money_converted(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_MONEY_RATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_MONEY_RATE
+uint16_t uniffi_pulse_ffi_checksum_func_money_rate(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRICE_TABLE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRICE_TABLE
+uint16_t uniffi_pulse_ffi_checksum_func_price_table(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RESET_WATCH
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RESET_WATCH
+uint16_t uniffi_pulse_ffi_checksum_func_reset_watch(void
+
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ADAPTIVE
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_ADAPTIVE
 uint16_t uniffi_pulse_ffi_checksum_func_adaptive(void
@@ -754,6 +1138,234 @@ uint16_t uniffi_pulse_ffi_checksum_func_timer_wait(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_VALID_SNAPSHOT
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_VALID_SNAPSHOT
 uint16_t uniffi_pulse_ffi_checksum_func_valid_snapshot(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_AGENT_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_AGENT_LEDGER
+uint16_t uniffi_pulse_ffi_checksum_func_agent_ledger(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_ADD
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_ADD
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_add(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_CACHE_RATES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_CACHE_RATES
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_cache_rates(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_CACHE_READING
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_CACHE_READING
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_cache_reading(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_COST
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_COST
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_cost(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_COST_MODELS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_COST_MODELS
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_cost_models(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_RECENT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_RECENT
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_recent(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_SHARES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_SHARES
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_shares(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_SPEEDS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_SPEEDS
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_speeds(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_SPEND
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_SPEND
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_spend(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_TOKENS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_TOKENS
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_tokens(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_TOP_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_TOP_MODEL
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_top_model(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_TOTALS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_LEDGER_TOTALS
+uint16_t uniffi_pulse_ffi_checksum_func_ledger_totals(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRICED_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRICED_LEDGER
+uint16_t uniffi_pulse_ffi_checksum_func_priced_ledger(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_STORE_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_STORE_LEDGER
+uint16_t uniffi_pulse_ffi_checksum_func_store_ledger(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_TRANSCRIPT_SESSIONS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_TRANSCRIPT_SESSIONS
+uint16_t uniffi_pulse_ffi_checksum_func_transcript_sessions(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_CREDIT_DEADLINES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_CREDIT_DEADLINES
+uint16_t uniffi_pulse_ffi_checksum_func_credit_deadlines(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_DIAGNOSTIC_REPORT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_DIAGNOSTIC_REPORT
+uint16_t uniffi_pulse_ffi_checksum_func_diagnostic_report(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_DROPS_HELD_WEEKLY
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_DROPS_HELD_WEEKLY
+uint16_t uniffi_pulse_ffi_checksum_func_drops_held_weekly(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_IS_SECRET_NAME
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_IS_SECRET_NAME
+uint16_t uniffi_pulse_ffi_checksum_func_is_secret_name(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_NEXT_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_NEXT_REMINDER
+uint16_t uniffi_pulse_ffi_checksum_func_next_reminder(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_OUTAGE_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_OUTAGE_CHANGES
+uint16_t uniffi_pulse_ffi_checksum_func_outage_changes(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_OUTAGE_KEEP_ONLY
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_OUTAGE_KEEP_ONLY
+uint16_t uniffi_pulse_ffi_checksum_func_outage_keep_only(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_CONTAINS
+uint16_t uniffi_pulse_ffi_checksum_func_primer_contains(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_DUE_BY_CLOCK
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_DUE_BY_CLOCK
+uint16_t uniffi_pulse_ffi_checksum_func_primer_due_by_clock(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_ELIGIBLE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_ELIGIBLE
+uint16_t uniffi_pulse_ffi_checksum_func_primer_eligible(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_IS_DUE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_IS_DUE
+uint16_t uniffi_pulse_ffi_checksum_func_primer_is_due(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_NEEDS_FRESH
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_NEEDS_FRESH
+uint16_t uniffi_pulse_ffi_checksum_func_primer_needs_fresh(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_NEXT_ALLOWED
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_NEXT_ALLOWED
+uint16_t uniffi_pulse_ffi_checksum_func_primer_next_allowed(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_NEXT_START
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_NEXT_START
+uint16_t uniffi_pulse_ffi_checksum_func_primer_next_start(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_PRIMER_RECORD
+uint16_t uniffi_pulse_ffi_checksum_func_primer_record(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_QUOTA_SERIES
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_QUOTA_SERIES
+uint16_t uniffi_pulse_ffi_checksum_func_quota_series(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RECAP_CANDIDATE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RECAP_CANDIDATE
+uint16_t uniffi_pulse_ffi_checksum_func_recap_candidate(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RECAP_IDENTIFIER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RECAP_IDENTIFIER
+uint16_t uniffi_pulse_ffi_checksum_func_recap_identifier(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_REDACTED_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_REDACTED_TEXT
+uint16_t uniffi_pulse_ffi_checksum_func_redacted_text(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RESET_REMINDERS
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_RESET_REMINDERS
+uint16_t uniffi_pulse_ffi_checksum_func_reset_reminders(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_USAGE_REPORT
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_USAGE_REPORT
+uint16_t uniffi_pulse_ffi_checksum_func_usage_report(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_WEEKLY_DEADLINE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_FUNC_WEEKLY_DEADLINE
+uint16_t uniffi_pulse_ffi_checksum_func_weekly_deadline(void
 
 );
 #endif
@@ -817,9 +1429,33 @@ uint16_t uniffi_pulse_ffi_checksum_method_machost_notify(void
 
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_PRICEBOOK_DEFAULT_PRICE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_PRICEBOOK_DEFAULT_PRICE
+uint16_t uniffi_pulse_ffi_checksum_method_pricebook_default_price(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_PRICEBOOK_PRICE
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_PRICEBOOK_PRICE
+uint16_t uniffi_pulse_ffi_checksum_method_pricebook_price(void
+
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_TRANSCRIPTREADER_SCAN
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_TRANSCRIPTREADER_SCAN
 uint16_t uniffi_pulse_ffi_checksum_method_transcriptreader_scan(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_OPENCODESCAN_BYTES_FETCHED
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_OPENCODESCAN_BYTES_FETCHED
+uint16_t uniffi_pulse_ffi_checksum_method_opencodescan_bytes_fetched(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_OPENCODESCAN_LEDGER
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_METHOD_OPENCODESCAN_LEDGER
+uint16_t uniffi_pulse_ffi_checksum_method_opencodescan_ledger(void
 
 );
 #endif
@@ -829,9 +1465,21 @@ uint16_t uniffi_pulse_ffi_checksum_constructor_maccore_new(void
 
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_PRICEBOOK_NEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_PRICEBOOK_NEW
+uint16_t uniffi_pulse_ffi_checksum_constructor_pricebook_new(void
+
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_TRANSCRIPTREADER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_TRANSCRIPTREADER_NEW
 uint16_t uniffi_pulse_ffi_checksum_constructor_transcriptreader_new(void
+
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_OPENCODESCAN_NEW
+#define UNIFFI_FFIDEF_UNIFFI_PULSE_FFI_CHECKSUM_CONSTRUCTOR_OPENCODESCAN_NEW
+uint16_t uniffi_pulse_ffi_checksum_constructor_opencodescan_new(void
 
 );
 #endif

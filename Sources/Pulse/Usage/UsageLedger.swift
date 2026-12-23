@@ -191,6 +191,7 @@ struct TokenTally: Codable, Sendable, Equatable {
     /// requests are taken out and priced at the tier their size reached; the
     /// rest at the base rates.
     func costBreakdown(at price: ModelPrice) -> TokenCost {
+        if RustMode.enabled { return RustCalc.cost(self, at: price) }
         var rest = self
         rest.contextBands = [:]
         var cost = TokenCost()
@@ -562,7 +563,8 @@ struct UsageLedger: Sendable, Equatable {
     /// few minutes' work high; at fifteen-minute steps that is well inside the
     /// rounding the providers' own percentages carry.
     func spend(since start: Date) -> (tokens: Int, cost: Double) {
-        slots.reduce(into: (0, 0.0)) { running, slot in
+        if RustMode.enabled, let total = RustLedger.spend(self, since: start) { return total }
+        return slots.reduce(into: (0, 0.0)) { running, slot in
             guard slot.start >= start, slot.tokens >= 0, slot.tokens <= Int.max - running.0 else { return }
             running.0 += slot.tokens
             running.1 += slot.cost
@@ -580,7 +582,8 @@ struct UsageLedger: Sendable, Equatable {
     /// opened in. Work inside a quarter-hour is taken as even, which is an
     /// approximation; leaving it out or counting it whole is a worse one.
     func cost(from start: Date, to end: Date) -> Double {
-        share(from: start, to: end) { $0.cost }
+        if RustMode.enabled, let money = RustLedger.cost(self, from: start, to: end) { return money }
+        return share(from: start, to: end) { $0.cost }
     }
 
     /// The money in the same span spent on the models `includes` accepts,
@@ -588,6 +591,9 @@ struct UsageLedger: Sendable, Equatable {
     /// with work in it kept no per-model detail: its share of the money
     /// cannot be told, and counting it as none would set the figure low.
     func cost(from start: Date, to end: Date, models includes: (String) -> Bool) -> Double? {
+        if RustMode.enabled, let answer = RustLedger.cost(self, from: start, to: end, models: includes) {
+            return answer.amount
+        }
         let quarter: TimeInterval = 15 * 60
         var total = 0.0
         for slot in slots {
@@ -603,7 +609,8 @@ struct UsageLedger: Sendable, Equatable {
     /// The tokens in the same span, the same way — priced or not, which is
     /// what tells "nothing happened here" from "nothing here has a price".
     func tokens(from start: Date, to end: Date) -> Double {
-        share(from: start, to: end) { Double($0.tokens) }
+        if RustMode.enabled, let tokens = RustLedger.tokens(self, from: start, to: end) { return tokens }
+        return share(from: start, to: end) { Double($0.tokens) }
     }
 
     private func share(from start: Date, to end: Date, of value: (Slot) -> Double) -> Double {
@@ -627,6 +634,7 @@ struct UsageLedger: Sendable, Equatable {
     var allTime: (tokens: Int, cost: Double, unpriced: Int) { Self.total(days) }
 
     private static func total(_ days: [LedgerDay]) -> (tokens: Int, cost: Double, unpriced: Int) {
+        if RustMode.enabled { return RustLedger.total(days) }
         var counted = TokenCountSum()
         var cost = 0.0
         var unpriced = 0
@@ -652,6 +660,7 @@ struct UsageLedger: Sendable, Equatable {
     /// after the last record are filled in as quiet; days before the first are
     /// left off, so a week-old install does not draw a month of empty bars.
     func recent(_ count: Int, now: Date = Date()) -> [LedgerDay] {
+        if RustMode.enabled, let span = RustLedger.recent(self, count, now: now) { return span }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
         guard count > 0, let first = days.first,
@@ -703,6 +712,7 @@ struct UsageLedger: Sendable, Equatable {
     }
 
     func cacheReading(in span: [LedgerDay]) -> CacheReading {
+        if RustMode.enabled, let reading = RustLedger.cacheReading(self, in: span) { return reading }
         guard reportsCacheReads else { return .unrecorded }
         guard !hasPartialCounts else { return .unvouched }
         var tally = TokenTally()
@@ -744,6 +754,7 @@ struct UsageLedger: Sendable, Equatable {
     /// split kept (read before the split was), or tokens its source could not
     /// classify — so no model's rate is worked out over part of its work.
     func cacheHitRatesByModel(overLast count: Int) -> [ModelCacheRate] {
+        if RustMode.enabled, let rates = RustLedger.cacheRates(self, overLast: count) { return rates }
         guard !hasPartialCounts, reportsCacheReads else { return [] }
         var tallies: [String: TokenTally] = [:]
         var unvouched: Set<String> = []
@@ -792,6 +803,7 @@ struct UsageLedger: Sendable, Equatable {
     /// is the mean over turns. Grouped by display name like the cache rates.
     /// A quarter-hour straddling `start` is left out.
     func outputSpeedsByModel(since start: Date) -> [ModelSpeed] {
+        if RustMode.enabled, let speeds = RustLedger.speeds(self, since: start) { return speeds }
         var timings: [String: ReplyTiming] = [:]
         for slot in slots where slot.start >= start {
             for (raw, timing) in slot.timings {
@@ -816,6 +828,7 @@ struct UsageLedger: Sendable, Equatable {
     /// Each model's share of the tokens over a span, largest first — the
     /// whole list `topModel` is the head of, grouped by display name.
     func modelShares(overLast count: Int) -> [(name: String, tokens: Int, share: Double)] {
+        if RustMode.enabled, let shares = RustLedger.shares(self, overLast: count) { return shares }
         var totals: [String: Int] = [:]
         var counted = TokenCountSum()
         for day in recent(count) {
@@ -843,6 +856,7 @@ struct UsageLedger: Sendable, Equatable {
     /// to the whole history when the recent window is quiet, so the line
     /// doesn't vanish after a week off.
     func topModel(overLast count: Int) -> (name: String, share: Double)? {
+        if RustMode.enabled, let answer = RustLedger.topModel(self, overLast: count) { return answer.found }
         let recent = recent(count)
         let window = recent.contains { $0.tokens > 0 } ? recent : days
 
@@ -1016,6 +1030,9 @@ actor UsageLedgerReader {
         timings: [String: [String: ReplyTiming]] = [:]
     ) -> UsageLedger {
         guard !buckets.isEmpty else { return .empty }
+        if RustMode.enabled, let ledger = RustLedger.priced(
+            buckets, with: prices, calendar: calendar, vendor: vendor, timings: timings
+        ) { return ledger }
 
         var unpriced: Set<String> = []
         var names: [String: String] = [:]
@@ -1452,6 +1469,8 @@ actor UsageLedgerReader {
         provider: Provider,
         prices: [String: ModelPrice]
     ) -> [UsageLedger.Session] {
+        if RustMode.enabled, !Task.isCancelled,
+           let rows = RustLedger.sessions(files, provider: provider, prices: prices) { return rows }
         /// One conversation's files, added up.
         struct Rollup {
             var tokens = 0

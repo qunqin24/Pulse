@@ -41,6 +41,7 @@ enum DeepSeekBaseline {
 
     /// Pure: a first sight and a top-up set the mark; anything else leaves it.
     static func advanced(_ mark: Mark?, seeing balance: Double, at now: Date) -> Mark {
+        if RustMode.enabled, let next = RustCalc.balanceMark(mark, seeing: balance, at: now) { return next }
         guard let mark, balance <= mark.peak else {
             return Mark(peak: max(balance, 0), setAt: now)
         }

@@ -1,6 +1,6 @@
 //! When Pulse sends a first message after a usage window resets.
 use crate::{AccountKey, Instant, Kind, ProviderId, UsageWindow};
-use chrono::{Duration, FixedOffset, TimeZone, Timelike};
+use chrono::{Duration, TimeZone, Timelike};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -36,40 +36,35 @@ impl PrimerHours {
         }
     }
 
-    pub fn contains(&self, date: Instant, offset: FixedOffset) -> bool {
-        self.contains_hour(date.with_timezone(&offset).hour() as i32)
+    pub fn contains<Z: TimeZone>(&self, date: Instant, zone: Z) -> bool {
+        self.contains_hour(date.with_timezone(&zone).hour() as i32)
     }
 
     /// The next moment at or after `date` inside these hours.
-    pub fn next(&self, date: Instant, offset: FixedOffset) -> Instant {
-        if self.contains(date, offset) {
+    pub fn next<Z: TimeZone + Copy>(&self, date: Instant, zone: Z) -> Instant {
+        if self.contains(date, zone) {
             return date;
         }
-        let local = date.with_timezone(&offset);
-        let date_naive = local.date_naive();
-        let today = offset
-            .from_local_datetime(
-                &date_naive
-                    .and_hms_opt(self.start.rem_euclid(24) as u32, 0, 0)
-                    .unwrap_or_default(),
-            )
-            .earliest()
-            .map(|dt| dt.with_timezone(&chrono::Utc))
+        // Like `Calendar.date(bySettingHour:)`: a wall time skipped by a clock
+        // change moves to the next one that exists, a repeated one is the first.
+        let at = |wall: chrono::NaiveDateTime| {
+            (0..=180).find_map(|minute| {
+                zone.from_local_datetime(&(wall + Duration::minutes(minute)))
+                    .earliest()
+                    .map(|dt| dt.with_timezone(&chrono::Utc))
+            })
+        };
+        let day = date.with_timezone(&zone).date_naive();
+        let today = day
+            .and_hms_opt(self.start.rem_euclid(24) as u32, 0, 0)
+            .and_then(at)
             .unwrap_or(date);
         if today > date {
-            today
-        } else {
-            let tomorrow = date_naive + Duration::days(1);
-            offset
-                .from_local_datetime(
-                    &tomorrow
-                        .and_hms_opt(self.start.rem_euclid(24) as u32, 0, 0)
-                        .unwrap_or_default(),
-                )
-                .earliest()
-                .map(|dt| dt.with_timezone(&chrono::Utc))
-                .unwrap_or(today)
+            return today;
         }
+        // Tomorrow is a day after today's answer, so it keeps the hour today
+        // was moved to where a clock change skipped the one asked for.
+        at(today.with_timezone(&zone).naive_local() + Duration::days(1)).unwrap_or(today)
     }
 }
 
@@ -111,6 +106,29 @@ impl WindowState {
             current: None,
             nil_since: None,
         }
+    }
+
+    /// A state the caller keeps between calls (the Mac keeps its own).
+    pub fn restore(
+        reset: Option<PrimerReset>,
+        clock_armed: bool,
+        current: Option<UsageWindow>,
+        nil_since: Option<Instant>,
+    ) -> Self {
+        Self {
+            reset,
+            clock_armed,
+            current,
+            nil_since,
+        }
+    }
+
+    pub fn clock_armed(&self) -> bool {
+        self.clock_armed
+    }
+
+    pub fn nil_since(&self) -> Option<Instant> {
+        self.nil_since
     }
 
     pub fn record(
@@ -186,7 +204,7 @@ impl WindowState {
         last: Option<&PrimerRun>,
         now: Instant,
         hours: PrimerHours,
-        offset: FixedOffset,
+        offset: impl TimeZone + Copy,
     ) -> bool {
         if !self.clock_armed {
             return false;
@@ -205,7 +223,7 @@ impl WindowState {
         last: Option<&PrimerRun>,
         now: Instant,
         hours: PrimerHours,
-        offset: FixedOffset,
+        offset: impl TimeZone + Copy,
     ) -> Option<Instant> {
         let allowed = |date: Instant| hours.next(now.max(date), offset);
         let idle = self.idle_start(last, now).map(&allowed);
@@ -250,7 +268,7 @@ impl WindowPrimer {
         let Some(received_at) = received_at else {
             return true;
         };
-        (now - received_at).num_milliseconds() as f64 / 1000. > IDLE_FRESHNESS_SECONDS as f64
+        (now - received_at).as_seconds_f64() > IDLE_FRESHNESS_SECONDS as f64
     }
 
     pub fn eligible(window: &UsageWindow, provider: ProviderId) -> bool {
@@ -269,7 +287,7 @@ impl WindowPrimer {
         current: Option<&UsageWindow>,
         now: Instant,
         hours: PrimerHours,
-        offset: FixedOffset,
+        offset: impl TimeZone + Copy,
     ) -> bool {
         let Some(reset) = reset else {
             return false;

@@ -101,7 +101,7 @@ impl BurnRate {
 }
 
 fn seconds(d: chrono::TimeDelta) -> f64 {
-    d.num_milliseconds() as f64 / 1000.
+    d.as_seconds_f64()
 }
 
 fn clamp_unit(value: f64) -> f64 {

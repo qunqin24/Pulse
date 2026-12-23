@@ -12,7 +12,6 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub const FILE: &str = "last-readings.json";
-const SWIFT_REFERENCE: f64 = 978_307_200.;
 
 pub fn confirms_no_plan(reason: Unavailability) -> bool {
     matches!(
@@ -192,11 +191,7 @@ fn swift_number(at: Instant) -> f64 {
 }
 
 fn instant_from_swift(value: &Value) -> Option<Instant> {
-    let n = value.as_f64()?;
-    if !n.is_finite() {
-        return None;
-    }
-    crate::swift_date::unix(n + SWIFT_REFERENCE)
+    crate::swift_date::reference(value.as_f64()?)
 }
 
 fn date_value(at: Instant) -> Value {

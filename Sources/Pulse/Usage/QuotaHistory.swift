@@ -288,6 +288,10 @@ final class QuotaHistory {
             return Series(segments: [], domain: nil)
         }
 
+        if RustMode.enabled, let series = RustRules.series(stored, window: window, span: span, now: now) {
+            return series
+        }
+
         switch span {
         case .currentWindow:
             // Do not carry an expired cycle's curve onto a freshly turned-over

@@ -3,10 +3,39 @@ use crate::{AccountKey, Instant, ProviderUsage, State};
 use chrono::TimeDelta;
 use std::collections::BTreeMap;
 
+/// What a window looked like when it was last seen live.
 #[derive(Clone, Copy)]
-struct Seen {
-    fraction: f64,
-    resets_at: Option<Instant>,
+pub struct Seen {
+    pub fraction: f64,
+    pub resets_at: Option<Instant>,
+}
+
+/// Takes one live reading's windows into `seen` and says whether any of them
+/// turned over since. Windows already past their reset are left out.
+pub fn turned_over(
+    seen: &mut BTreeMap<String, Seen>,
+    windows: &[crate::UsageWindow],
+    now: Instant,
+) -> bool {
+    let mut reset = false;
+    for window in windows {
+        if window.resets_at.is_some_and(|at| at <= now) {
+            continue;
+        }
+        if let Some(previous) = seen.get(&window.id)
+            && window.has_turned_over(previous.fraction, previous.resets_at)
+        {
+            reset = true;
+        }
+        seen.insert(
+            window.id.clone(),
+            Seen {
+                fraction: window.used_fraction,
+                resets_at: window.resets_at,
+            },
+        );
+    }
+    reset
 }
 
 #[derive(Default)]
@@ -37,22 +66,8 @@ impl ResetWatch {
         }
         let id = reading.account.id();
         let mut seen = self.windows.get(&id).cloned().unwrap_or_default();
-        for window in &reading.windows {
-            if window.resets_at.is_some_and(|at| at <= now) {
-                continue;
-            }
-            if let Some(previous) = seen.get(&window.id)
-                && window.has_turned_over(previous.fraction, previous.resets_at)
-            {
-                self.resets.insert(id.clone(), now);
-            }
-            seen.insert(
-                window.id.clone(),
-                Seen {
-                    fraction: window.used_fraction,
-                    resets_at: window.resets_at,
-                },
-            );
+        if turned_over(&mut seen, &reading.windows, now) {
+            self.resets.insert(id.clone(), now);
         }
         self.windows.insert(id, seen);
     }

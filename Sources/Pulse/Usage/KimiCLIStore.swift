@@ -53,6 +53,9 @@ enum KimiCLIStore {
     }
 
     static func ledger(at roots: [URL], prices: [String: ModelPrice]) -> UsageLedger {
+        if RustMode.enabled, let ledger = RustLedger.store("kimiCLI", roots: AgentLogIO.walked(roots), prices: prices) {
+            return ledger
+        }
         var lookup = ModelPriceLookup(prices)
         var requests: [Request] = []
 

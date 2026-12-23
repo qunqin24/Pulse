@@ -450,11 +450,18 @@ impl QuotaHistory {
                 return Series::empty();
             }
         }
-        let stored: Vec<Point> = entry
-            .windows
-            .get(&window.id)
-            .cloned()
-            .unwrap_or_default()
+        let stored: Vec<Point> = entry.windows.get(&window.id).cloned().unwrap_or_default();
+        Self::series_of(stored, window, span, now)
+    }
+
+    /// One window's stored points, cut to what `span` draws.
+    pub fn series_of(
+        stored: Vec<Point>,
+        window: &UsageWindow,
+        span: QuotaCurveSpan,
+        now: Instant,
+    ) -> Series {
+        let stored: Vec<Point> = stored
             .into_iter()
             .filter(|p| {
                 p.estimate == window.estimate && p.balance_denominator == window.balance_denominator

@@ -1359,7 +1359,7 @@ impl UsageLedger {
             }
             slots.sort_by_key(|slot| slot.start);
         }
-        let mut ledger = Self {
+        Self {
             origin: if present
                 .iter()
                 .any(|ledger| ledger.origin == LedgerOrigin::ImportedRecords)
@@ -1379,11 +1379,7 @@ impl UsageLedger {
             model_names,
             slots,
             sessions: vec![],
-        };
-        if present.iter().any(|ledger| ledger.has_aggregate_timing) {
-            ledger.has_aggregate_timing = true;
         }
-        ledger
     }
 }
 
@@ -3526,6 +3522,16 @@ impl UsageLedgerReader {
         timings: &SlotTimings,
     ) -> UsageLedger {
         priced(buckets, prices, calendar, vendor, timings)
+    }
+
+    /// One row per conversation from each file's own buckets.
+    pub fn transcript_sessions(
+        &self,
+        files: &BTreeMap<String, FileEntry>,
+        provider: ProviderId,
+        prices: &PriceTable,
+    ) -> Vec<LedgerSession> {
+        self.sessions(files, provider, prices)
     }
 
     pub fn parse_claude_code(&self, data: &[u8]) -> Scanned {

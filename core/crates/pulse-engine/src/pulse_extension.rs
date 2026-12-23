@@ -8,10 +8,11 @@ use crate::{
     AccountKey, Attempt, CreditAmount, Instant, Kind, Point, ProviderUsage, State, UsageMetric,
     UsageRoute, UsageWindow,
 };
-use chrono::{DateTime, Utc};
+use chrono::{NaiveDate, TimeDelta};
 use pulse_model::Unavailability;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
+use unicode_segmentation::UnicodeSegmentation;
 
 pub const SCHEMA_VERSION: i64 = 1;
 pub const METRIC_LIMIT: usize = 4;
@@ -160,6 +161,28 @@ pub fn reading(from: &[u8], account: AccountKey, now: Instant) -> ProviderUsage 
     ExtensionReport::reading(from, account, now)
 }
 
+/// Whether this report reads the same here as in Foundation: it is JSON, and
+/// every date in it is plain ISO 8601. `ISO8601DateFormatter` also takes many
+/// loose spellings that are not copied here.
+pub fn reads_like_foundation(bytes: &[u8]) -> bool {
+    let Some(report) = parse_report(bytes) else {
+        return false;
+    };
+    report
+        .limits
+        .iter()
+        .flatten()
+        .flatten()
+        .filter_map(|limit| limit.resets_at.as_deref())
+        .chain(
+            report
+                .metrics
+                .iter()
+                .flat_map(|metric| metric.history.iter().map(|point| point.t.as_str())),
+        )
+        .all(|date| date.is_empty() || parse_date(date).is_some())
+}
+
 fn parse_report(bytes: &[u8]) -> Option<ReportRaw> {
     let value: Value = serde_json::from_slice(bytes).ok()?;
     let map = value.as_object()?;
@@ -242,9 +265,14 @@ fn number(value: &Value) -> Option<f64> {
     }
 }
 
+/// `JSONDecoder` reads `2.0` as the integer 2.
 fn integer(value: &Value) -> Option<i64> {
     match value {
-        Value::Number(n) => n.as_i64(),
+        Value::Number(n) => n.as_i64().or_else(|| {
+            n.as_f64()
+                .filter(|v| v.fract() == 0.0 && v.abs() < 9.0e15)
+                .map(|v| v as i64)
+        }),
         _ => None,
     }
 }
@@ -362,28 +390,88 @@ fn build_history(points: &[PointRaw]) -> Vec<Point> {
     dated
 }
 
+/// `yyyy-MM-ddTHH:mm:ss[.fraction](Z|±HH[[:]mm])`. Like Foundation, a
+/// fraction is kept to the millisecond.
 fn parse_date(text: &str) -> Option<Instant> {
-    DateTime::parse_from_rfc3339(text)
-        .ok()
-        .map(|at| at.with_timezone(&Utc))
+    let bytes = text.as_bytes();
+    let number = |from: usize, len: usize| -> Option<u32> {
+        let digits = bytes.get(from..from + len)?;
+        digits.iter().try_fold(0u32, |n, b| {
+            b.is_ascii_digit().then(|| n * 10 + u32::from(b - b'0'))
+        })
+    };
+    for (at, mark) in [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':')] {
+        if bytes.get(at) != Some(&mark) {
+            return None;
+        }
+    }
+    let year = i32::try_from(number(0, 4)?).ok()?;
+    let date = NaiveDate::from_ymd_opt(year, number(5, 2)?, number(8, 2)?)?;
+    let mut end = 19;
+    let mut millis = 0;
+    if bytes.get(end) == Some(&b'.') {
+        end += 1;
+        let start = end;
+        while bytes.get(end).is_some_and(u8::is_ascii_digit) {
+            if end - start < 3 {
+                millis += number(end, 1)? * [100, 10, 1].get(end - start)?;
+            }
+            end += 1;
+        }
+        if end == start {
+            return None;
+        }
+    }
+    let time = date.and_hms_milli_opt(number(11, 2)?, number(14, 2)?, number(17, 2)?, millis)?;
+    let zone = bytes.get(end..)?;
+    let offset = match zone {
+        b"Z" => 0,
+        [sign @ (b'+' | b'-'), rest @ ..] => {
+            let minutes_at = match rest.len() {
+                2 => None,
+                4 => Some(end + 3),
+                5 if rest.get(2) == Some(&b':') => Some(end + 4),
+                _ => return None,
+            };
+            let hours = number(end + 1, 2)?;
+            let minutes = match minutes_at {
+                Some(at) => number(at, 2)?,
+                None => 0,
+            };
+            if hours > 18 || minutes > 59 {
+                return None;
+            }
+            let seconds = i64::from(hours * 3600 + minutes * 60);
+            if *sign == b'-' { -seconds } else { seconds }
+        }
+        _ => return None,
+    };
+    time.and_utc()
+        .checked_sub_signed(TimeDelta::seconds(offset))
 }
 
+/// Swift's `String.prefix` counts grapheme clusters.
 fn prefix_chars(text: &str, count: usize) -> String {
-    text.chars().take(count).collect()
+    text.graphemes(true).take(count).collect()
 }
 
-fn trim_ws_newlines(text: &str) -> &str {
-    text.trim_matches(char::is_whitespace)
-}
-
-fn trim_ws(text: &str) -> &str {
-    text.trim_matches(|c: char| {
-        c.is_whitespace()
+/// Foundation's `CharacterSet.whitespaces`: tab, the space separators, and
+/// the zero-width space.
+fn is_space(c: char) -> bool {
+    c == '\u{200B}'
+        || (c.is_whitespace()
             && !matches!(
                 c,
                 '\n' | '\r' | '\u{000B}' | '\u{000C}' | '\u{0085}' | '\u{2028}' | '\u{2029}'
-            )
-    })
+            ))
+}
+
+fn trim_ws_newlines(text: &str) -> &str {
+    text.trim_matches(|c: char| c.is_whitespace() || c == '\u{200B}')
+}
+
+fn trim_ws(text: &str) -> &str {
+    text.trim_matches(is_space)
 }
 
 #[cfg(test)]

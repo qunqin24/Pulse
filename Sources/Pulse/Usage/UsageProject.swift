@@ -38,6 +38,12 @@ struct UsageProject: Hashable, Codable, Sendable {
         }
     }
 
+    /// A project the core has already worked out.
+    init(identity: Identity, name: String) {
+        self.identity = identity
+        self.name = name
+    }
+
     init(source: String, name: String) {
         identity = .source(source)
         self.name = name

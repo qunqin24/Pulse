@@ -20,6 +20,8 @@ enum UsageReport {
         // The cache is an actor and `main()` is not async; a semaphore is
         // simpler than `dispatchMain()`, which never returns.
         let rail = AppSettings.storedRail()
+        // Nor does it build the settings store, which is what sets the switch.
+        RustMode.enabled = UserDefaults.standard.bool(forKey: AppSettings.Key.usesRustCore)
         // The command bypasses GUI startup. Honour the selected language for
         // display fields without restoring or writing any other preference.
         LocalizationSource.use(UserDefaults.standard.settingsChoice(AppSettings.Key.language) ?? .system)
@@ -51,6 +53,9 @@ enum UsageReport {
         readings: [String: ProviderUsage],
         generatedAt: Date
     ) -> Data? {
+        if RustMode.enabled, let data = RustRules.report(rail: rail, readings: readings, generatedAt: generatedAt) {
+            return data
+        }
         let report = Report(
             generatedAt: generatedAt,
             accounts: rail.accounts.map { account in

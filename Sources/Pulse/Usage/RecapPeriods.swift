@@ -359,6 +359,7 @@ enum RecapNoticeRule {
 
     /// The month a notification may be about today, or nil outside the window.
     static func candidate(now: Date, calendar: Calendar = Recap.calendar) -> Recap.Period? {
+        if RustMode.enabled, let month = RustRules.recapCandidate(now: now, calendar: calendar) { return month }
         guard calendar.component(.day, from: now) <= windowDays,
               let previous = calendar.date(byAdding: .month, value: -1, to: now) else { return nil }
         let parts = calendar.dateComponents([.year, .month], from: previous)
@@ -378,7 +379,10 @@ enum RecapNoticeRule {
         return month
     }
 
-    static func identifier(for period: Recap.Period) -> String { identifierPrefix + period.key }
+    static func identifier(for period: Recap.Period) -> String {
+        if RustMode.enabled, let identifier = RustRules.recapIdentifier(period) { return identifier }
+        return identifierPrefix + period.key
+    }
 
     static func period(fromIdentifier identifier: String) -> Recap.Period? {
         guard identifier.hasPrefix(identifierPrefix) else { return nil }

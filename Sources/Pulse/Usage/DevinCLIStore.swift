@@ -19,6 +19,7 @@ import SQLite3
 /// database, and the two know nothing about each other.
 enum DevinCLIStore {
     static func ledger(at file: URL, prices: [String: ModelPrice]) -> UsageLedger {
+        if RustMode.enabled, let ledger = RustLedger.store("devinCLI", roots: [file], prices: prices) { return ledger }
         var handle: OpaquePointer?
         guard sqlite3_open_v2(file.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
             sqlite3_close(handle)

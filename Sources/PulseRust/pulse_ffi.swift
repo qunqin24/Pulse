@@ -441,6 +441,22 @@ fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
     typealias FfiType = Int32
     typealias SwiftType = Int32
@@ -450,6 +466,38 @@ fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
     }
 
     public static func write(_ value: Int32, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
+    typealias FfiType = UInt64
+    typealias SwiftType = UInt64
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt64 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterInt64: FfiConverterPrimitive {
+    typealias FfiType = Int64
+    typealias SwiftType = Int64
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int64 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int64, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
@@ -1149,6 +1197,293 @@ public func FfiConverterTypeMacHost_lower(_ value: MacHost) -> UInt64 {
 
 
 
+/**
+ * One OpenCode-shaped database's counters, kept between scans.
+ */
+public protocol OpenCodeScanProtocol: AnyObject, Sendable {
+
+    /**
+     * How many body bytes have been read, over every scan so far.
+     */
+    func bytesFetched()  -> UInt64
+
+    func ledger(book: PriceBook, path: String, vendor: String?, zone: String)  -> LedgerRecord?
+
+}
+/**
+ * One OpenCode-shaped database's counters, kept between scans.
+ */
+open class OpenCodeScan: OpenCodeScanProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_pulse_ffi_fn_clone_opencodescan(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+    uniffi_pulse_ffi_fn_constructor_opencodescan_new($0
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_pulse_ffi_fn_free_opencodescan(handle, $0) }
+    }
+
+
+
+
+    /**
+     * How many body bytes have been read, over every scan so far.
+     */
+open func bytesFetched() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_opencodescan_bytes_fetched(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+
+open func ledger(book: PriceBook, path: String, vendor: String?, zone: String) -> LedgerRecord?  {
+    return try!  FfiConverterOptionTypeLedgerRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_opencodescan_ledger(
+            self.uniffiCloneHandle(),
+        FfiConverterTypePriceBook_lower(book),
+        FfiConverterString.lower(path),
+        FfiConverterOptionString.lower(vendor),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+
+
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOpenCodeScan: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = OpenCodeScan
+
+    public static func lift(_ handle: UInt64) throws -> OpenCodeScan {
+        return OpenCodeScan(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: OpenCodeScan) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OpenCodeScan {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: OpenCodeScan, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenCodeScan_lift(_ handle: UInt64) throws -> OpenCodeScan {
+    return try FfiConverterTypeOpenCodeScan.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenCodeScan_lower(_ value: OpenCodeScan) -> UInt64 {
+    return FfiConverterTypeOpenCodeScan.lower(value)
+}
+
+
+
+
+
+
+public protocol PriceBookProtocol: AnyObject, Sendable {
+
+    func defaultPrice(model: String, vendor: String?)  -> DefaultPriceRecord?
+
+    func price(model: String, vendor: String?)  -> PriceRecord?
+
+}
+open class PriceBook: PriceBookProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_pulse_ffi_fn_clone_pricebook(self.handle, $0) }
+    }
+public convenience init(entries: [String: PriceRecord]) {
+    let handle =
+        try! rustCall() {
+    uniffi_pulse_ffi_fn_constructor_pricebook_new(
+        FfiConverterDictionaryStringTypePriceRecord.lower(entries),$0
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_pulse_ffi_fn_free_pricebook(handle, $0) }
+    }
+
+
+
+
+open func defaultPrice(model: String, vendor: String?) -> DefaultPriceRecord?  {
+    return try!  FfiConverterOptionTypeDefaultPriceRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_pricebook_default_price(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(model),
+        FfiConverterOptionString.lower(vendor),$0
+    )
+})
+}
+
+open func price(model: String, vendor: String?) -> PriceRecord?  {
+    return try!  FfiConverterOptionTypePriceRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_method_pricebook_price(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(model),
+        FfiConverterOptionString.lower(vendor),$0
+    )
+})
+}
+
+
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePriceBook: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = PriceBook
+
+    public static func lift(_ handle: UInt64) throws -> PriceBook {
+        return PriceBook(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: PriceBook) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PriceBook {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: PriceBook, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePriceBook_lift(_ handle: UInt64) throws -> PriceBook {
+    return try FfiConverterTypePriceBook.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePriceBook_lower(_ value: PriceBook) -> UInt64 {
+    return FfiConverterTypePriceBook.lower(value)
+}
+
+
+
+
+
+
 public protocol TranscriptReaderProtocol: AnyObject, Sendable {
 
     func scan(path: String, provider: String, stamp: Data, previous: Data?)  -> Data?
@@ -1273,6 +1608,96 @@ public func FfiConverterTypeTranscriptReader_lower(_ value: TranscriptReader) ->
 }
 
 
+
+
+public struct AgentRecord: Equatable, Hashable {
+    public var timestamp: Double
+    public var model: String
+    public var tally: TallyRecord
+    public var sessionId: String?
+    public var sessionName: String?
+    public var title: String?
+    public var project: String?
+    public var deduplicationId: String?
+    public var unclassifiedTokens: Int64
+    public var isAggregate: Bool
+    public var isPartial: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(timestamp: Double, model: String, tally: TallyRecord, sessionId: String?, sessionName: String?, title: String?, project: String?, deduplicationId: String?, unclassifiedTokens: Int64, isAggregate: Bool, isPartial: Bool) {
+        self.timestamp = timestamp
+        self.model = model
+        self.tally = tally
+        self.sessionId = sessionId
+        self.sessionName = sessionName
+        self.title = title
+        self.project = project
+        self.deduplicationId = deduplicationId
+        self.unclassifiedTokens = unclassifiedTokens
+        self.isAggregate = isAggregate
+        self.isPartial = isPartial
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AgentRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAgentRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AgentRecord {
+        return
+            try AgentRecord(
+                timestamp: FfiConverterDouble.read(from: &buf),
+                model: FfiConverterString.read(from: &buf),
+                tally: FfiConverterTypeTallyRecord.read(from: &buf),
+                sessionId: FfiConverterOptionString.read(from: &buf),
+                sessionName: FfiConverterOptionString.read(from: &buf),
+                title: FfiConverterOptionString.read(from: &buf),
+                project: FfiConverterOptionString.read(from: &buf),
+                deduplicationId: FfiConverterOptionString.read(from: &buf),
+                unclassifiedTokens: FfiConverterInt64.read(from: &buf),
+                isAggregate: FfiConverterBool.read(from: &buf),
+                isPartial: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AgentRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.timestamp, into: &buf)
+        FfiConverterString.write(value.model, into: &buf)
+        FfiConverterTypeTallyRecord.write(value.tally, into: &buf)
+        FfiConverterOptionString.write(value.sessionId, into: &buf)
+        FfiConverterOptionString.write(value.sessionName, into: &buf)
+        FfiConverterOptionString.write(value.title, into: &buf)
+        FfiConverterOptionString.write(value.project, into: &buf)
+        FfiConverterOptionString.write(value.deduplicationId, into: &buf)
+        FfiConverterInt64.write(value.unclassifiedTokens, into: &buf)
+        FfiConverterBool.write(value.isAggregate, into: &buf)
+        FfiConverterBool.write(value.isPartial, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAgentRecord_lift(_ buf: RustBuffer) throws -> AgentRecord {
+    return try FfiConverterTypeAgentRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAgentRecord_lower(_ value: AgentRecord) -> RustBuffer {
+    return FfiConverterTypeAgentRecord.lower(value)
+}
 
 
 public struct AgentRecords: Equatable, Hashable {
@@ -1415,6 +1840,548 @@ public func FfiConverterTypeAlertInput_lower(_ value: AlertInput) -> RustBuffer 
 }
 
 
+public struct BalanceMarkRecord: Equatable, Hashable {
+    public var peak: Double
+    public var setAt: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peak: Double, setAt: Double) {
+        self.peak = peak
+        self.setAt = setAt
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BalanceMarkRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBalanceMarkRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BalanceMarkRecord {
+        return
+            try BalanceMarkRecord(
+                peak: FfiConverterDouble.read(from: &buf),
+                setAt: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BalanceMarkRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.peak, into: &buf)
+        FfiConverterDouble.write(value.setAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBalanceMarkRecord_lift(_ buf: RustBuffer) throws -> BalanceMarkRecord {
+    return try FfiConverterTypeBalanceMarkRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBalanceMarkRecord_lower(_ value: BalanceMarkRecord) -> RustBuffer {
+    return FfiConverterTypeBalanceMarkRecord.lower(value)
+}
+
+
+public struct BalanceWindowRecord: Equatable, Hashable {
+    public var usedFraction: Double
+    /**
+     * `sinceTopUp` or `yourBudget`.
+     */
+    public var estimate: String
+    public var denominator: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(usedFraction: Double,
+        /**
+         * `sinceTopUp` or `yourBudget`.
+         */estimate: String, denominator: Double) {
+        self.usedFraction = usedFraction
+        self.estimate = estimate
+        self.denominator = denominator
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BalanceWindowRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBalanceWindowRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BalanceWindowRecord {
+        return
+            try BalanceWindowRecord(
+                usedFraction: FfiConverterDouble.read(from: &buf),
+                estimate: FfiConverterString.read(from: &buf),
+                denominator: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BalanceWindowRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.usedFraction, into: &buf)
+        FfiConverterString.write(value.estimate, into: &buf)
+        FfiConverterDouble.write(value.denominator, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBalanceWindowRecord_lift(_ buf: RustBuffer) throws -> BalanceWindowRecord {
+    return try FfiConverterTypeBalanceWindowRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBalanceWindowRecord_lower(_ value: BalanceWindowRecord) -> RustBuffer {
+    return FfiConverterTypeBalanceWindowRecord.lower(value)
+}
+
+
+public struct BandRecord: Equatable, Hashable {
+    public var band: Int64
+    public var input: Int64
+    public var cacheWrite: Int64
+    public var cacheRead: Int64
+    public var output: Int64
+    public var cacheWrite1h: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(band: Int64, input: Int64, cacheWrite: Int64, cacheRead: Int64, output: Int64, cacheWrite1h: Int64) {
+        self.band = band
+        self.input = input
+        self.cacheWrite = cacheWrite
+        self.cacheRead = cacheRead
+        self.output = output
+        self.cacheWrite1h = cacheWrite1h
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BandRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBandRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BandRecord {
+        return
+            try BandRecord(
+                band: FfiConverterInt64.read(from: &buf),
+                input: FfiConverterInt64.read(from: &buf),
+                cacheWrite: FfiConverterInt64.read(from: &buf),
+                cacheRead: FfiConverterInt64.read(from: &buf),
+                output: FfiConverterInt64.read(from: &buf),
+                cacheWrite1h: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BandRecord, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.band, into: &buf)
+        FfiConverterInt64.write(value.input, into: &buf)
+        FfiConverterInt64.write(value.cacheWrite, into: &buf)
+        FfiConverterInt64.write(value.cacheRead, into: &buf)
+        FfiConverterInt64.write(value.output, into: &buf)
+        FfiConverterInt64.write(value.cacheWrite1h, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBandRecord_lift(_ buf: RustBuffer) throws -> BandRecord {
+    return try FfiConverterTypeBandRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBandRecord_lower(_ value: BandRecord) -> RustBuffer {
+    return FfiConverterTypeBandRecord.lower(value)
+}
+
+
+public struct BucketRecord: Equatable, Hashable {
+    public var key: String
+    public var models: [String: TallyRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, models: [String: TallyRecord]) {
+        self.key = key
+        self.models = models
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BucketRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBucketRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BucketRecord {
+        return
+            try BucketRecord(
+                key: FfiConverterString.read(from: &buf),
+                models: FfiConverterDictionaryStringTypeTallyRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BucketRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterDictionaryStringTypeTallyRecord.write(value.models, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBucketRecord_lift(_ buf: RustBuffer) throws -> BucketRecord {
+    return try FfiConverterTypeBucketRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBucketRecord_lower(_ value: BucketRecord) -> RustBuffer {
+    return FfiConverterTypeBucketRecord.lower(value)
+}
+
+
+public struct BudgetRecord: Equatable, Hashable {
+    public var full: Double
+    public var remaining: Double
+    public var spent: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(full: Double, remaining: Double, spent: Double) {
+        self.full = full
+        self.remaining = remaining
+        self.spent = spent
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BudgetRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBudgetRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BudgetRecord {
+        return
+            try BudgetRecord(
+                full: FfiConverterDouble.read(from: &buf),
+                remaining: FfiConverterDouble.read(from: &buf),
+                spent: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BudgetRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.full, into: &buf)
+        FfiConverterDouble.write(value.remaining, into: &buf)
+        FfiConverterDouble.write(value.spent, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBudgetRecord_lift(_ buf: RustBuffer) throws -> BudgetRecord {
+    return try FfiConverterTypeBudgetRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBudgetRecord_lower(_ value: BudgetRecord) -> RustBuffer {
+    return FfiConverterTypeBudgetRecord.lower(value)
+}
+
+
+public struct BudgetSlotRecord: Equatable, Hashable {
+    public var start: Double
+    public var tokens: Int64
+    public var cost: Double
+    public var unpricedTokens: Int64
+    public var hasModels: Bool
+    public var modelCosts: [String: Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: Double, tokens: Int64, cost: Double, unpricedTokens: Int64, hasModels: Bool, modelCosts: [String: Double]) {
+        self.start = start
+        self.tokens = tokens
+        self.cost = cost
+        self.unpricedTokens = unpricedTokens
+        self.hasModels = hasModels
+        self.modelCosts = modelCosts
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BudgetSlotRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBudgetSlotRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BudgetSlotRecord {
+        return
+            try BudgetSlotRecord(
+                start: FfiConverterDouble.read(from: &buf),
+                tokens: FfiConverterInt64.read(from: &buf),
+                cost: FfiConverterDouble.read(from: &buf),
+                unpricedTokens: FfiConverterInt64.read(from: &buf),
+                hasModels: FfiConverterBool.read(from: &buf),
+                modelCosts: FfiConverterDictionaryStringDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BudgetSlotRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.start, into: &buf)
+        FfiConverterInt64.write(value.tokens, into: &buf)
+        FfiConverterDouble.write(value.cost, into: &buf)
+        FfiConverterInt64.write(value.unpricedTokens, into: &buf)
+        FfiConverterBool.write(value.hasModels, into: &buf)
+        FfiConverterDictionaryStringDouble.write(value.modelCosts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBudgetSlotRecord_lift(_ buf: RustBuffer) throws -> BudgetSlotRecord {
+    return try FfiConverterTypeBudgetSlotRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBudgetSlotRecord_lower(_ value: BudgetSlotRecord) -> RustBuffer {
+    return FfiConverterTypeBudgetSlotRecord.lower(value)
+}
+
+
+public struct BurnReading: Equatable, Hashable {
+    public var exhaustsBeforeReset: Bool
+    public var timeToExhaustion: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(exhaustsBeforeReset: Bool, timeToExhaustion: Double?) {
+        self.exhaustsBeforeReset = exhaustsBeforeReset
+        self.timeToExhaustion = timeToExhaustion
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BurnReading: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBurnReading: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BurnReading {
+        return
+            try BurnReading(
+                exhaustsBeforeReset: FfiConverterBool.read(from: &buf),
+                timeToExhaustion: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BurnReading, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.exhaustsBeforeReset, into: &buf)
+        FfiConverterOptionDouble.write(value.timeToExhaustion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBurnReading_lift(_ buf: RustBuffer) throws -> BurnReading {
+    return try FfiConverterTypeBurnReading.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBurnReading_lower(_ value: BurnReading) -> RustBuffer {
+    return FfiConverterTypeBurnReading.lower(value)
+}
+
+
+public struct CacheRateRecord: Equatable, Hashable {
+    public var name: String
+    public var rate: Double
+    public var inputTokens: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, rate: Double, inputTokens: Int64) {
+        self.name = name
+        self.rate = rate
+        self.inputTokens = inputTokens
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CacheRateRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCacheRateRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CacheRateRecord {
+        return
+            try CacheRateRecord(
+                name: FfiConverterString.read(from: &buf),
+                rate: FfiConverterDouble.read(from: &buf),
+                inputTokens: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CacheRateRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterDouble.write(value.rate, into: &buf)
+        FfiConverterInt64.write(value.inputTokens, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCacheRateRecord_lift(_ buf: RustBuffer) throws -> CacheRateRecord {
+    return try FfiConverterTypeCacheRateRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCacheRateRecord_lower(_ value: CacheRateRecord) -> RustBuffer {
+    return FfiConverterTypeCacheRateRecord.lower(value)
+}
+
+
+public struct CacheRecord: Equatable, Hashable {
+    /**
+     * `measured`, `unrecorded` or `unvouched`.
+     */
+    public var state: String
+    public var tally: TallyRecord?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `measured`, `unrecorded` or `unvouched`.
+         */state: String, tally: TallyRecord?) {
+        self.state = state
+        self.tally = tally
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CacheRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCacheRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CacheRecord {
+        return
+            try CacheRecord(
+                state: FfiConverterString.read(from: &buf),
+                tally: FfiConverterOptionTypeTallyRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CacheRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.state, into: &buf)
+        FfiConverterOptionTypeTallyRecord.write(value.tally, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCacheRecord_lift(_ buf: RustBuffer) throws -> CacheRecord {
+    return try FfiConverterTypeCacheRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCacheRecord_lower(_ value: CacheRecord) -> RustBuffer {
+    return FfiConverterTypeCacheRecord.lower(value)
+}
+
+
 public struct CacheUpdate: Equatable, Hashable {
     public var result: Data?
     public var stored: Data
@@ -1466,6 +2433,630 @@ public func FfiConverterTypeCacheUpdate_lift(_ buf: RustBuffer) throws -> CacheU
 #endif
 public func FfiConverterTypeCacheUpdate_lower(_ value: CacheUpdate) -> RustBuffer {
     return FfiConverterTypeCacheUpdate.lower(value)
+}
+
+
+public struct ComponentRecord: Equatable, Hashable {
+    public var id: String
+    public var state: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, state: String) {
+        self.id = id
+        self.state = state
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ComponentRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeComponentRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ComponentRecord {
+        return
+            try ComponentRecord(
+                id: FfiConverterString.read(from: &buf),
+                state: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ComponentRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.state, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeComponentRecord_lift(_ buf: RustBuffer) throws -> ComponentRecord {
+    return try FfiConverterTypeComponentRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeComponentRecord_lower(_ value: ComponentRecord) -> RustBuffer {
+    return FfiConverterTypeComponentRecord.lower(value)
+}
+
+
+public struct ConvertedRecord: Equatable, Hashable {
+    public var amount: Double
+    public var code: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(amount: Double, code: String) {
+        self.amount = amount
+        self.code = code
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ConvertedRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeConvertedRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ConvertedRecord {
+        return
+            try ConvertedRecord(
+                amount: FfiConverterDouble.read(from: &buf),
+                code: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ConvertedRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.amount, into: &buf)
+        FfiConverterString.write(value.code, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeConvertedRecord_lift(_ buf: RustBuffer) throws -> ConvertedRecord {
+    return try FfiConverterTypeConvertedRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeConvertedRecord_lower(_ value: ConvertedRecord) -> RustBuffer {
+    return FfiConverterTypeConvertedRecord.lower(value)
+}
+
+
+public struct CostRecord: Equatable, Hashable {
+    public var input: Double
+    public var cacheWrite: Double
+    public var cacheRead: Double
+    public var output: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(input: Double, cacheWrite: Double, cacheRead: Double, output: Double) {
+        self.input = input
+        self.cacheWrite = cacheWrite
+        self.cacheRead = cacheRead
+        self.output = output
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CostRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCostRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CostRecord {
+        return
+            try CostRecord(
+                input: FfiConverterDouble.read(from: &buf),
+                cacheWrite: FfiConverterDouble.read(from: &buf),
+                cacheRead: FfiConverterDouble.read(from: &buf),
+                output: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CostRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.input, into: &buf)
+        FfiConverterDouble.write(value.cacheWrite, into: &buf)
+        FfiConverterDouble.write(value.cacheRead, into: &buf)
+        FfiConverterDouble.write(value.output, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCostRecord_lift(_ buf: RustBuffer) throws -> CostRecord {
+    return try FfiConverterTypeCostRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCostRecord_lower(_ value: CostRecord) -> RustBuffer {
+    return FfiConverterTypeCostRecord.lower(value)
+}
+
+
+public struct DayRecord: Equatable, Hashable {
+    public var date: Double
+    public var tokens: Int64
+    public var cost: Double
+    public var unpricedTokens: Int64
+    public var models: [String: Int64]
+    public var tally: TallyRecord
+    public var modelTallies: [String: TallyRecord]
+    public var modelCosts: [String: CostRecord]
+    public var unclassified: [String: Int64]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(date: Double, tokens: Int64, cost: Double, unpricedTokens: Int64, models: [String: Int64], tally: TallyRecord, modelTallies: [String: TallyRecord], modelCosts: [String: CostRecord], unclassified: [String: Int64]) {
+        self.date = date
+        self.tokens = tokens
+        self.cost = cost
+        self.unpricedTokens = unpricedTokens
+        self.models = models
+        self.tally = tally
+        self.modelTallies = modelTallies
+        self.modelCosts = modelCosts
+        self.unclassified = unclassified
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension DayRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDayRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DayRecord {
+        return
+            try DayRecord(
+                date: FfiConverterDouble.read(from: &buf),
+                tokens: FfiConverterInt64.read(from: &buf),
+                cost: FfiConverterDouble.read(from: &buf),
+                unpricedTokens: FfiConverterInt64.read(from: &buf),
+                models: FfiConverterDictionaryStringInt64.read(from: &buf),
+                tally: FfiConverterTypeTallyRecord.read(from: &buf),
+                modelTallies: FfiConverterDictionaryStringTypeTallyRecord.read(from: &buf),
+                modelCosts: FfiConverterDictionaryStringTypeCostRecord.read(from: &buf),
+                unclassified: FfiConverterDictionaryStringInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DayRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.date, into: &buf)
+        FfiConverterInt64.write(value.tokens, into: &buf)
+        FfiConverterDouble.write(value.cost, into: &buf)
+        FfiConverterInt64.write(value.unpricedTokens, into: &buf)
+        FfiConverterDictionaryStringInt64.write(value.models, into: &buf)
+        FfiConverterTypeTallyRecord.write(value.tally, into: &buf)
+        FfiConverterDictionaryStringTypeTallyRecord.write(value.modelTallies, into: &buf)
+        FfiConverterDictionaryStringTypeCostRecord.write(value.modelCosts, into: &buf)
+        FfiConverterDictionaryStringInt64.write(value.unclassified, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDayRecord_lift(_ buf: RustBuffer) throws -> DayRecord {
+    return try FfiConverterTypeDayRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDayRecord_lower(_ value: DayRecord) -> RustBuffer {
+    return FfiConverterTypeDayRecord.lower(value)
+}
+
+
+public struct DeadlineRecord: Equatable, Hashable {
+    public var key: String
+    public var at: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, at: Double) {
+        self.key = key
+        self.at = at
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension DeadlineRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDeadlineRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DeadlineRecord {
+        return
+            try DeadlineRecord(
+                key: FfiConverterString.read(from: &buf),
+                at: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DeadlineRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterDouble.write(value.at, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDeadlineRecord_lift(_ buf: RustBuffer) throws -> DeadlineRecord {
+    return try FfiConverterTypeDeadlineRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDeadlineRecord_lower(_ value: DeadlineRecord) -> RustBuffer {
+    return FfiConverterTypeDeadlineRecord.lower(value)
+}
+
+
+public struct DefaultPriceRecord: Equatable, Hashable {
+    public var price: PriceRecord
+    public var makerPage: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(price: PriceRecord, makerPage: Bool) {
+        self.price = price
+        self.makerPage = makerPage
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension DefaultPriceRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDefaultPriceRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DefaultPriceRecord {
+        return
+            try DefaultPriceRecord(
+                price: FfiConverterTypePriceRecord.read(from: &buf),
+                makerPage: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DefaultPriceRecord, into buf: inout [UInt8]) {
+        FfiConverterTypePriceRecord.write(value.price, into: &buf)
+        FfiConverterBool.write(value.makerPage, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDefaultPriceRecord_lift(_ buf: RustBuffer) throws -> DefaultPriceRecord {
+    return try FfiConverterTypeDefaultPriceRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDefaultPriceRecord_lower(_ value: DefaultPriceRecord) -> RustBuffer {
+    return FfiConverterTypeDefaultPriceRecord.lower(value)
+}
+
+
+public struct DueRecord: Equatable, Hashable {
+    public var index: UInt32
+    public var stage: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(index: UInt32, stage: Int64) {
+        self.index = index
+        self.stage = stage
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension DueRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDueRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DueRecord {
+        return
+            try DueRecord(
+                index: FfiConverterUInt32.read(from: &buf),
+                stage: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DueRecord, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.index, into: &buf)
+        FfiConverterInt64.write(value.stage, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDueRecord_lift(_ buf: RustBuffer) throws -> DueRecord {
+    return try FfiConverterTypeDueRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDueRecord_lower(_ value: DueRecord) -> RustBuffer {
+    return FfiConverterTypeDueRecord.lower(value)
+}
+
+
+public struct FileRecord: Equatable, Hashable {
+    public var path: String
+    public var days: [BucketRecord]
+    public var title: String?
+    public var cwd: String?
+    public var isReview: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, days: [BucketRecord], title: String?, cwd: String?, isReview: Bool) {
+        self.path = path
+        self.days = days
+        self.title = title
+        self.cwd = cwd
+        self.isReview = isReview
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension FileRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFileRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FileRecord {
+        return
+            try FileRecord(
+                path: FfiConverterString.read(from: &buf),
+                days: FfiConverterSequenceTypeBucketRecord.read(from: &buf),
+                title: FfiConverterOptionString.read(from: &buf),
+                cwd: FfiConverterOptionString.read(from: &buf),
+                isReview: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FileRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterSequenceTypeBucketRecord.write(value.days, into: &buf)
+        FfiConverterOptionString.write(value.title, into: &buf)
+        FfiConverterOptionString.write(value.cwd, into: &buf)
+        FfiConverterBool.write(value.isReview, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFileRecord_lift(_ buf: RustBuffer) throws -> FileRecord {
+    return try FfiConverterTypeFileRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFileRecord_lower(_ value: FileRecord) -> RustBuffer {
+    return FfiConverterTypeFileRecord.lower(value)
+}
+
+
+public struct HoursRecord: Equatable, Hashable {
+    public var start: Int32
+    public var end: Int32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: Int32, end: Int32) {
+        self.start = start
+        self.end = end
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension HoursRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHoursRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HoursRecord {
+        return
+            try HoursRecord(
+                start: FfiConverterInt32.read(from: &buf),
+                end: FfiConverterInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HoursRecord, into buf: inout [UInt8]) {
+        FfiConverterInt32.write(value.start, into: &buf)
+        FfiConverterInt32.write(value.end, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHoursRecord_lift(_ buf: RustBuffer) throws -> HoursRecord {
+    return try FfiConverterTypeHoursRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHoursRecord_lower(_ value: HoursRecord) -> RustBuffer {
+    return FfiConverterTypeHoursRecord.lower(value)
+}
+
+
+public struct LedgerRecord: Equatable, Hashable {
+    public var origin: String
+    public var currency: String?
+    public var hasAggregateTiming: Bool
+    public var hasPartialCounts: Bool
+    public var reportsCacheReads: Bool
+    public var days: [DayRecord]
+    public var earliest: Double?
+    public var unpricedModels: [String]
+    public var modelNames: [String: String]
+    public var slots: [SlotRecord]
+    public var sessions: [SessionRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(origin: String, currency: String?, hasAggregateTiming: Bool, hasPartialCounts: Bool, reportsCacheReads: Bool, days: [DayRecord], earliest: Double?, unpricedModels: [String], modelNames: [String: String], slots: [SlotRecord], sessions: [SessionRecord]) {
+        self.origin = origin
+        self.currency = currency
+        self.hasAggregateTiming = hasAggregateTiming
+        self.hasPartialCounts = hasPartialCounts
+        self.reportsCacheReads = reportsCacheReads
+        self.days = days
+        self.earliest = earliest
+        self.unpricedModels = unpricedModels
+        self.modelNames = modelNames
+        self.slots = slots
+        self.sessions = sessions
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension LedgerRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLedgerRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LedgerRecord {
+        return
+            try LedgerRecord(
+                origin: FfiConverterString.read(from: &buf),
+                currency: FfiConverterOptionString.read(from: &buf),
+                hasAggregateTiming: FfiConverterBool.read(from: &buf),
+                hasPartialCounts: FfiConverterBool.read(from: &buf),
+                reportsCacheReads: FfiConverterBool.read(from: &buf),
+                days: FfiConverterSequenceTypeDayRecord.read(from: &buf),
+                earliest: FfiConverterOptionDouble.read(from: &buf),
+                unpricedModels: FfiConverterSequenceString.read(from: &buf),
+                modelNames: FfiConverterDictionaryStringString.read(from: &buf),
+                slots: FfiConverterSequenceTypeSlotRecord.read(from: &buf),
+                sessions: FfiConverterSequenceTypeSessionRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LedgerRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.origin, into: &buf)
+        FfiConverterOptionString.write(value.currency, into: &buf)
+        FfiConverterBool.write(value.hasAggregateTiming, into: &buf)
+        FfiConverterBool.write(value.hasPartialCounts, into: &buf)
+        FfiConverterBool.write(value.reportsCacheReads, into: &buf)
+        FfiConverterSequenceTypeDayRecord.write(value.days, into: &buf)
+        FfiConverterOptionDouble.write(value.earliest, into: &buf)
+        FfiConverterSequenceString.write(value.unpricedModels, into: &buf)
+        FfiConverterDictionaryStringString.write(value.modelNames, into: &buf)
+        FfiConverterSequenceTypeSlotRecord.write(value.slots, into: &buf)
+        FfiConverterSequenceTypeSessionRecord.write(value.sessions, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLedgerRecord_lift(_ buf: RustBuffer) throws -> LedgerRecord {
+    return try FfiConverterTypeLedgerRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLedgerRecord_lower(_ value: LedgerRecord) -> RustBuffer {
+    return FfiConverterTypeLedgerRecord.lower(value)
 }
 
 
@@ -1753,6 +3344,628 @@ public func FfiConverterTypeMacRequest_lower(_ value: MacRequest) -> RustBuffer 
 }
 
 
+public struct ModelFilterRecord: Equatable, Hashable {
+    public var prefixes: [String]
+    public var excludedPrefixes: [String]
+    public var excludedWords: [String]
+    public var word: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(prefixes: [String], excludedPrefixes: [String], excludedWords: [String], word: String?) {
+        self.prefixes = prefixes
+        self.excludedPrefixes = excludedPrefixes
+        self.excludedWords = excludedWords
+        self.word = word
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ModelFilterRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeModelFilterRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ModelFilterRecord {
+        return
+            try ModelFilterRecord(
+                prefixes: FfiConverterSequenceString.read(from: &buf),
+                excludedPrefixes: FfiConverterSequenceString.read(from: &buf),
+                excludedWords: FfiConverterSequenceString.read(from: &buf),
+                word: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ModelFilterRecord, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.prefixes, into: &buf)
+        FfiConverterSequenceString.write(value.excludedPrefixes, into: &buf)
+        FfiConverterSequenceString.write(value.excludedWords, into: &buf)
+        FfiConverterOptionString.write(value.word, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeModelFilterRecord_lift(_ buf: RustBuffer) throws -> ModelFilterRecord {
+    return try FfiConverterTypeModelFilterRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeModelFilterRecord_lower(_ value: ModelFilterRecord) -> RustBuffer {
+    return FfiConverterTypeModelFilterRecord.lower(value)
+}
+
+
+public struct MoneyAnswer: Equatable, Hashable {
+    /**
+     * Nil when a slot with work kept no per-model detail.
+     */
+    public var amount: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Nil when a slot with work kept no per-model detail.
+         */amount: Double?) {
+        self.amount = amount
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension MoneyAnswer: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMoneyAnswer: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MoneyAnswer {
+        return
+            try MoneyAnswer(
+                amount: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MoneyAnswer, into buf: inout [UInt8]) {
+        FfiConverterOptionDouble.write(value.amount, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMoneyAnswer_lift(_ buf: RustBuffer) throws -> MoneyAnswer {
+    return try FfiConverterTypeMoneyAnswer.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMoneyAnswer_lower(_ value: MoneyAnswer) -> RustBuffer {
+    return FfiConverterTypeMoneyAnswer.lower(value)
+}
+
+
+public struct NextRecord: Equatable, Hashable {
+    public var at: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(at: Double?) {
+        self.at = at
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension NextRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNextRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NextRecord {
+        return
+            try NextRecord(
+                at: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NextRecord, into buf: inout [UInt8]) {
+        FfiConverterOptionDouble.write(value.at, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNextRecord_lift(_ buf: RustBuffer) throws -> NextRecord {
+    return try FfiConverterTypeNextRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNextRecord_lower(_ value: NextRecord) -> RustBuffer {
+    return FfiConverterTypeNextRecord.lower(value)
+}
+
+
+public struct OutageRecord: Equatable, Hashable {
+    public var memory: Data
+    /**
+     * Positions in the list given.
+     */
+    public var worse: [UInt32]
+    public var recovered: [UInt32]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(memory: Data,
+        /**
+         * Positions in the list given.
+         */worse: [UInt32], recovered: [UInt32]) {
+        self.memory = memory
+        self.worse = worse
+        self.recovered = recovered
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension OutageRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOutageRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OutageRecord {
+        return
+            try OutageRecord(
+                memory: FfiConverterData.read(from: &buf),
+                worse: FfiConverterSequenceUInt32.read(from: &buf),
+                recovered: FfiConverterSequenceUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: OutageRecord, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.memory, into: &buf)
+        FfiConverterSequenceUInt32.write(value.worse, into: &buf)
+        FfiConverterSequenceUInt32.write(value.recovered, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOutageRecord_lift(_ buf: RustBuffer) throws -> OutageRecord {
+    return try FfiConverterTypeOutageRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOutageRecord_lower(_ value: OutageRecord) -> RustBuffer {
+    return FfiConverterTypeOutageRecord.lower(value)
+}
+
+
+public struct PointRecord: Equatable, Hashable {
+    public var at: Double
+    public var usedFraction: Double
+    public var resetsAt: Double?
+    public var cycleId: String?
+    public var cycle: Int32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(at: Double, usedFraction: Double, resetsAt: Double?, cycleId: String?, cycle: Int32) {
+        self.at = at
+        self.usedFraction = usedFraction
+        self.resetsAt = resetsAt
+        self.cycleId = cycleId
+        self.cycle = cycle
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension PointRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePointRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PointRecord {
+        return
+            try PointRecord(
+                at: FfiConverterDouble.read(from: &buf),
+                usedFraction: FfiConverterDouble.read(from: &buf),
+                resetsAt: FfiConverterOptionDouble.read(from: &buf),
+                cycleId: FfiConverterOptionString.read(from: &buf),
+                cycle: FfiConverterInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PointRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.at, into: &buf)
+        FfiConverterDouble.write(value.usedFraction, into: &buf)
+        FfiConverterOptionDouble.write(value.resetsAt, into: &buf)
+        FfiConverterOptionString.write(value.cycleId, into: &buf)
+        FfiConverterInt32.write(value.cycle, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePointRecord_lift(_ buf: RustBuffer) throws -> PointRecord {
+    return try FfiConverterTypePointRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePointRecord_lower(_ value: PointRecord) -> RustBuffer {
+    return FfiConverterTypePointRecord.lower(value)
+}
+
+
+public struct PriceRecord: Equatable, Hashable {
+    public var input: Double
+    public var output: Double
+    public var cacheRead: Double?
+    public var cacheWrite: Double?
+    public var name: String?
+    public var tiers: [RateRecord]?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(input: Double, output: Double, cacheRead: Double?, cacheWrite: Double?, name: String?, tiers: [RateRecord]?) {
+        self.input = input
+        self.output = output
+        self.cacheRead = cacheRead
+        self.cacheWrite = cacheWrite
+        self.name = name
+        self.tiers = tiers
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension PriceRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePriceRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PriceRecord {
+        return
+            try PriceRecord(
+                input: FfiConverterDouble.read(from: &buf),
+                output: FfiConverterDouble.read(from: &buf),
+                cacheRead: FfiConverterOptionDouble.read(from: &buf),
+                cacheWrite: FfiConverterOptionDouble.read(from: &buf),
+                name: FfiConverterOptionString.read(from: &buf),
+                tiers: FfiConverterOptionSequenceTypeRateRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PriceRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.input, into: &buf)
+        FfiConverterDouble.write(value.output, into: &buf)
+        FfiConverterOptionDouble.write(value.cacheRead, into: &buf)
+        FfiConverterOptionDouble.write(value.cacheWrite, into: &buf)
+        FfiConverterOptionString.write(value.name, into: &buf)
+        FfiConverterOptionSequenceTypeRateRecord.write(value.tiers, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePriceRecord_lift(_ buf: RustBuffer) throws -> PriceRecord {
+    return try FfiConverterTypePriceRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePriceRecord_lower(_ value: PriceRecord) -> RustBuffer {
+    return FfiConverterTypePriceRecord.lower(value)
+}
+
+
+public struct PrimerRecord: Equatable, Hashable {
+    public var reset: ResetSeenRecord?
+    public var clockArmed: Bool
+    public var current: WindowRecord?
+    public var nilSince: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(reset: ResetSeenRecord?, clockArmed: Bool, current: WindowRecord?, nilSince: Double?) {
+        self.reset = reset
+        self.clockArmed = clockArmed
+        self.current = current
+        self.nilSince = nilSince
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension PrimerRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePrimerRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PrimerRecord {
+        return
+            try PrimerRecord(
+                reset: FfiConverterOptionTypeResetSeenRecord.read(from: &buf),
+                clockArmed: FfiConverterBool.read(from: &buf),
+                current: FfiConverterOptionTypeWindowRecord.read(from: &buf),
+                nilSince: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PrimerRecord, into buf: inout [UInt8]) {
+        FfiConverterOptionTypeResetSeenRecord.write(value.reset, into: &buf)
+        FfiConverterBool.write(value.clockArmed, into: &buf)
+        FfiConverterOptionTypeWindowRecord.write(value.current, into: &buf)
+        FfiConverterOptionDouble.write(value.nilSince, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrimerRecord_lift(_ buf: RustBuffer) throws -> PrimerRecord {
+    return try FfiConverterTypePrimerRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePrimerRecord_lower(_ value: PrimerRecord) -> RustBuffer {
+    return FfiConverterTypePrimerRecord.lower(value)
+}
+
+
+public struct ProjectRecord: Equatable, Hashable {
+    /**
+     * `directory`, `label` or `source`.
+     */
+    public var kind: String
+    public var value: String
+    public var name: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `directory`, `label` or `source`.
+         */kind: String, value: String, name: String) {
+        self.kind = kind
+        self.value = value
+        self.name = name
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ProjectRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeProjectRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ProjectRecord {
+        return
+            try ProjectRecord(
+                kind: FfiConverterString.read(from: &buf),
+                value: FfiConverterString.read(from: &buf),
+                name: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ProjectRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeProjectRecord_lift(_ buf: RustBuffer) throws -> ProjectRecord {
+    return try FfiConverterTypeProjectRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeProjectRecord_lower(_ value: ProjectRecord) -> RustBuffer {
+    return FfiConverterTypeProjectRecord.lower(value)
+}
+
+
+public struct RateRecord: Equatable, Hashable {
+    public var threshold: Int64
+    public var input: Double
+    public var output: Double
+    public var cacheRead: Double?
+    public var cacheWrite: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(threshold: Int64, input: Double, output: Double, cacheRead: Double?, cacheWrite: Double?) {
+        self.threshold = threshold
+        self.input = input
+        self.output = output
+        self.cacheRead = cacheRead
+        self.cacheWrite = cacheWrite
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension RateRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRateRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RateRecord {
+        return
+            try RateRecord(
+                threshold: FfiConverterInt64.read(from: &buf),
+                input: FfiConverterDouble.read(from: &buf),
+                output: FfiConverterDouble.read(from: &buf),
+                cacheRead: FfiConverterOptionDouble.read(from: &buf),
+                cacheWrite: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RateRecord, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.threshold, into: &buf)
+        FfiConverterDouble.write(value.input, into: &buf)
+        FfiConverterDouble.write(value.output, into: &buf)
+        FfiConverterOptionDouble.write(value.cacheRead, into: &buf)
+        FfiConverterOptionDouble.write(value.cacheWrite, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRateRecord_lift(_ buf: RustBuffer) throws -> RateRecord {
+    return try FfiConverterTypeRateRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRateRecord_lower(_ value: RateRecord) -> RustBuffer {
+    return FfiConverterTypeRateRecord.lower(value)
+}
+
+
+public struct RatesRecord: Equatable, Hashable {
+    public var updatedAt: Double
+    public var nextUpdateAt: Double
+    public var fetchedAt: Double
+    public var rates: [String: Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(updatedAt: Double, nextUpdateAt: Double, fetchedAt: Double, rates: [String: Double]) {
+        self.updatedAt = updatedAt
+        self.nextUpdateAt = nextUpdateAt
+        self.fetchedAt = fetchedAt
+        self.rates = rates
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension RatesRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRatesRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RatesRecord {
+        return
+            try RatesRecord(
+                updatedAt: FfiConverterDouble.read(from: &buf),
+                nextUpdateAt: FfiConverterDouble.read(from: &buf),
+                fetchedAt: FfiConverterDouble.read(from: &buf),
+                rates: FfiConverterDictionaryStringDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RatesRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.updatedAt, into: &buf)
+        FfiConverterDouble.write(value.nextUpdateAt, into: &buf)
+        FfiConverterDouble.write(value.fetchedAt, into: &buf)
+        FfiConverterDictionaryStringDouble.write(value.rates, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRatesRecord_lift(_ buf: RustBuffer) throws -> RatesRecord {
+    return try FfiConverterTypeRatesRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRatesRecord_lower(_ value: RatesRecord) -> RustBuffer {
+    return FfiConverterTypeRatesRecord.lower(value)
+}
+
+
 public struct RefreshSignals: Equatable, Hashable {
     public var activity: Double?
     public var changed: Double?
@@ -1827,6 +4040,1014 @@ public func FfiConverterTypeRefreshSignals_lower(_ value: RefreshSignals) -> Rus
 }
 
 
+public struct ReminderRecord: Equatable, Hashable {
+    public var memory: Data
+    public var due: [DueRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(memory: Data, due: [DueRecord]) {
+        self.memory = memory
+        self.due = due
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ReminderRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeReminderRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ReminderRecord {
+        return
+            try ReminderRecord(
+                memory: FfiConverterData.read(from: &buf),
+                due: FfiConverterSequenceTypeDueRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ReminderRecord, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.memory, into: &buf)
+        FfiConverterSequenceTypeDueRecord.write(value.due, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReminderRecord_lift(_ buf: RustBuffer) throws -> ReminderRecord {
+    return try FfiConverterTypeReminderRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReminderRecord_lower(_ value: ReminderRecord) -> RustBuffer {
+    return FfiConverterTypeReminderRecord.lower(value)
+}
+
+
+public struct ReportAccount: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var label: String
+    public var pinned: String?
+    /**
+     * The balance as the card words it.
+     */
+    public var balance: String?
+    public var reading: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, label: String, pinned: String?,
+        /**
+         * The balance as the card words it.
+         */balance: String?, reading: Data?) {
+        self.id = id
+        self.name = name
+        self.label = label
+        self.pinned = pinned
+        self.balance = balance
+        self.reading = reading
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ReportAccount: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeReportAccount: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ReportAccount {
+        return
+            try ReportAccount(
+                id: FfiConverterString.read(from: &buf),
+                name: FfiConverterString.read(from: &buf),
+                label: FfiConverterString.read(from: &buf),
+                pinned: FfiConverterOptionString.read(from: &buf),
+                balance: FfiConverterOptionString.read(from: &buf),
+                reading: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ReportAccount, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterOptionString.write(value.pinned, into: &buf)
+        FfiConverterOptionString.write(value.balance, into: &buf)
+        FfiConverterOptionData.write(value.reading, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReportAccount_lift(_ buf: RustBuffer) throws -> ReportAccount {
+    return try FfiConverterTypeReportAccount.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReportAccount_lower(_ value: ReportAccount) -> RustBuffer {
+    return FfiConverterTypeReportAccount.lower(value)
+}
+
+
+public struct ResetRecord: Equatable, Hashable {
+    public var reset: Bool
+    public var seen: [SeenRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(reset: Bool, seen: [SeenRecord]) {
+        self.reset = reset
+        self.seen = seen
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ResetRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeResetRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ResetRecord {
+        return
+            try ResetRecord(
+                reset: FfiConverterBool.read(from: &buf),
+                seen: FfiConverterSequenceTypeSeenRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ResetRecord, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.reset, into: &buf)
+        FfiConverterSequenceTypeSeenRecord.write(value.seen, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeResetRecord_lift(_ buf: RustBuffer) throws -> ResetRecord {
+    return try FfiConverterTypeResetRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeResetRecord_lower(_ value: ResetRecord) -> RustBuffer {
+    return FfiConverterTypeResetRecord.lower(value)
+}
+
+
+public struct ResetSeenRecord: Equatable, Hashable {
+    public var date: Double
+    public var seenAt: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(date: Double, seenAt: Double) {
+        self.date = date
+        self.seenAt = seenAt
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ResetSeenRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeResetSeenRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ResetSeenRecord {
+        return
+            try ResetSeenRecord(
+                date: FfiConverterDouble.read(from: &buf),
+                seenAt: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ResetSeenRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.date, into: &buf)
+        FfiConverterDouble.write(value.seenAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeResetSeenRecord_lift(_ buf: RustBuffer) throws -> ResetSeenRecord {
+    return try FfiConverterTypeResetSeenRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeResetSeenRecord_lower(_ value: ResetSeenRecord) -> RustBuffer {
+    return FfiConverterTypeResetSeenRecord.lower(value)
+}
+
+
+public struct RunRecord: Equatable, Hashable {
+    public var date: Double
+    /**
+     * `sent`, `toolMissing`, `failed` or `timedOut`.
+     */
+    public var outcome: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(date: Double,
+        /**
+         * `sent`, `toolMissing`, `failed` or `timedOut`.
+         */outcome: String) {
+        self.date = date
+        self.outcome = outcome
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension RunRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRunRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RunRecord {
+        return
+            try RunRecord(
+                date: FfiConverterDouble.read(from: &buf),
+                outcome: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RunRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.date, into: &buf)
+        FfiConverterString.write(value.outcome, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRunRecord_lift(_ buf: RustBuffer) throws -> RunRecord {
+    return try FfiConverterTypeRunRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRunRecord_lower(_ value: RunRecord) -> RustBuffer {
+    return FfiConverterTypeRunRecord.lower(value)
+}
+
+
+public struct SeenRecord: Equatable, Hashable {
+    public var id: String
+    public var fraction: Double
+    public var resetsAt: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, fraction: Double, resetsAt: Double?) {
+        self.id = id
+        self.fraction = fraction
+        self.resetsAt = resetsAt
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SeenRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSeenRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SeenRecord {
+        return
+            try SeenRecord(
+                id: FfiConverterString.read(from: &buf),
+                fraction: FfiConverterDouble.read(from: &buf),
+                resetsAt: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SeenRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterDouble.write(value.fraction, into: &buf)
+        FfiConverterOptionDouble.write(value.resetsAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSeenRecord_lift(_ buf: RustBuffer) throws -> SeenRecord {
+    return try FfiConverterTypeSeenRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSeenRecord_lower(_ value: SeenRecord) -> RustBuffer {
+    return FfiConverterTypeSeenRecord.lower(value)
+}
+
+
+public struct SeriesRecord: Equatable, Hashable {
+    public var segments: [[PointRecord]]
+    public var start: Double?
+    public var end: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(segments: [[PointRecord]], start: Double?, end: Double?) {
+        self.segments = segments
+        self.start = start
+        self.end = end
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SeriesRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSeriesRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SeriesRecord {
+        return
+            try SeriesRecord(
+                segments: FfiConverterSequenceSequenceTypePointRecord.read(from: &buf),
+                start: FfiConverterOptionDouble.read(from: &buf),
+                end: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SeriesRecord, into buf: inout [UInt8]) {
+        FfiConverterSequenceSequenceTypePointRecord.write(value.segments, into: &buf)
+        FfiConverterOptionDouble.write(value.start, into: &buf)
+        FfiConverterOptionDouble.write(value.end, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSeriesRecord_lift(_ buf: RustBuffer) throws -> SeriesRecord {
+    return try FfiConverterTypeSeriesRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSeriesRecord_lower(_ value: SeriesRecord) -> RustBuffer {
+    return FfiConverterTypeSeriesRecord.lower(value)
+}
+
+
+public struct SessionDayRecord: Equatable, Hashable {
+    public var date: Double
+    public var tokens: Int64
+    public var cost: Double
+    public var unpricedTokens: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(date: Double, tokens: Int64, cost: Double, unpricedTokens: Int64) {
+        self.date = date
+        self.tokens = tokens
+        self.cost = cost
+        self.unpricedTokens = unpricedTokens
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SessionDayRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSessionDayRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SessionDayRecord {
+        return
+            try SessionDayRecord(
+                date: FfiConverterDouble.read(from: &buf),
+                tokens: FfiConverterInt64.read(from: &buf),
+                cost: FfiConverterDouble.read(from: &buf),
+                unpricedTokens: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SessionDayRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.date, into: &buf)
+        FfiConverterInt64.write(value.tokens, into: &buf)
+        FfiConverterDouble.write(value.cost, into: &buf)
+        FfiConverterInt64.write(value.unpricedTokens, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSessionDayRecord_lift(_ buf: RustBuffer) throws -> SessionDayRecord {
+    return try FfiConverterTypeSessionDayRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSessionDayRecord_lower(_ value: SessionDayRecord) -> RustBuffer {
+    return FfiConverterTypeSessionDayRecord.lower(value)
+}
+
+
+public struct SessionRecord: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var title: String?
+    public var isReview: Bool
+    public var project: ProjectRecord?
+    public var start: Double
+    public var end: Double
+    public var tokens: Int64
+    public var cost: Double
+    public var unpricedTokens: Int64
+    public var slots: [SlotRecord]
+    public var days: [SessionDayRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, title: String?, isReview: Bool, project: ProjectRecord?, start: Double, end: Double, tokens: Int64, cost: Double, unpricedTokens: Int64, slots: [SlotRecord], days: [SessionDayRecord]) {
+        self.id = id
+        self.name = name
+        self.title = title
+        self.isReview = isReview
+        self.project = project
+        self.start = start
+        self.end = end
+        self.tokens = tokens
+        self.cost = cost
+        self.unpricedTokens = unpricedTokens
+        self.slots = slots
+        self.days = days
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SessionRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSessionRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SessionRecord {
+        return
+            try SessionRecord(
+                id: FfiConverterString.read(from: &buf),
+                name: FfiConverterString.read(from: &buf),
+                title: FfiConverterOptionString.read(from: &buf),
+                isReview: FfiConverterBool.read(from: &buf),
+                project: FfiConverterOptionTypeProjectRecord.read(from: &buf),
+                start: FfiConverterDouble.read(from: &buf),
+                end: FfiConverterDouble.read(from: &buf),
+                tokens: FfiConverterInt64.read(from: &buf),
+                cost: FfiConverterDouble.read(from: &buf),
+                unpricedTokens: FfiConverterInt64.read(from: &buf),
+                slots: FfiConverterSequenceTypeSlotRecord.read(from: &buf),
+                days: FfiConverterSequenceTypeSessionDayRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SessionRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterOptionString.write(value.title, into: &buf)
+        FfiConverterBool.write(value.isReview, into: &buf)
+        FfiConverterOptionTypeProjectRecord.write(value.project, into: &buf)
+        FfiConverterDouble.write(value.start, into: &buf)
+        FfiConverterDouble.write(value.end, into: &buf)
+        FfiConverterInt64.write(value.tokens, into: &buf)
+        FfiConverterDouble.write(value.cost, into: &buf)
+        FfiConverterInt64.write(value.unpricedTokens, into: &buf)
+        FfiConverterSequenceTypeSlotRecord.write(value.slots, into: &buf)
+        FfiConverterSequenceTypeSessionDayRecord.write(value.days, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSessionRecord_lift(_ buf: RustBuffer) throws -> SessionRecord {
+    return try FfiConverterTypeSessionRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSessionRecord_lower(_ value: SessionRecord) -> RustBuffer {
+    return FfiConverterTypeSessionRecord.lower(value)
+}
+
+
+public struct ShareRecord: Equatable, Hashable {
+    public var name: String
+    public var tokens: Int64
+    public var share: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, tokens: Int64, share: Double) {
+        self.name = name
+        self.tokens = tokens
+        self.share = share
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ShareRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeShareRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ShareRecord {
+        return
+            try ShareRecord(
+                name: FfiConverterString.read(from: &buf),
+                tokens: FfiConverterInt64.read(from: &buf),
+                share: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ShareRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterInt64.write(value.tokens, into: &buf)
+        FfiConverterDouble.write(value.share, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeShareRecord_lift(_ buf: RustBuffer) throws -> ShareRecord {
+    return try FfiConverterTypeShareRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeShareRecord_lower(_ value: ShareRecord) -> RustBuffer {
+    return FfiConverterTypeShareRecord.lower(value)
+}
+
+
+public struct SlotRecord: Equatable, Hashable {
+    public var start: Double
+    public var tokens: Int64
+    public var cost: Double
+    public var unpricedTokens: Int64
+    public var models: [String: TallyRecord]
+    public var timings: [String: TimingRecord]
+    public var modelCosts: [String: Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: Double, tokens: Int64, cost: Double, unpricedTokens: Int64, models: [String: TallyRecord], timings: [String: TimingRecord], modelCosts: [String: Double]) {
+        self.start = start
+        self.tokens = tokens
+        self.cost = cost
+        self.unpricedTokens = unpricedTokens
+        self.models = models
+        self.timings = timings
+        self.modelCosts = modelCosts
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SlotRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSlotRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SlotRecord {
+        return
+            try SlotRecord(
+                start: FfiConverterDouble.read(from: &buf),
+                tokens: FfiConverterInt64.read(from: &buf),
+                cost: FfiConverterDouble.read(from: &buf),
+                unpricedTokens: FfiConverterInt64.read(from: &buf),
+                models: FfiConverterDictionaryStringTypeTallyRecord.read(from: &buf),
+                timings: FfiConverterDictionaryStringTypeTimingRecord.read(from: &buf),
+                modelCosts: FfiConverterDictionaryStringDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SlotRecord, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.start, into: &buf)
+        FfiConverterInt64.write(value.tokens, into: &buf)
+        FfiConverterDouble.write(value.cost, into: &buf)
+        FfiConverterInt64.write(value.unpricedTokens, into: &buf)
+        FfiConverterDictionaryStringTypeTallyRecord.write(value.models, into: &buf)
+        FfiConverterDictionaryStringTypeTimingRecord.write(value.timings, into: &buf)
+        FfiConverterDictionaryStringDouble.write(value.modelCosts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlotRecord_lift(_ buf: RustBuffer) throws -> SlotRecord {
+    return try FfiConverterTypeSlotRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlotRecord_lower(_ value: SlotRecord) -> RustBuffer {
+    return FfiConverterTypeSlotRecord.lower(value)
+}
+
+
+public struct SlotTimingRecord: Equatable, Hashable {
+    public var key: String
+    public var models: [String: TimingRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, models: [String: TimingRecord]) {
+        self.key = key
+        self.models = models
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SlotTimingRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSlotTimingRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SlotTimingRecord {
+        return
+            try SlotTimingRecord(
+                key: FfiConverterString.read(from: &buf),
+                models: FfiConverterDictionaryStringTypeTimingRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SlotTimingRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterDictionaryStringTypeTimingRecord.write(value.models, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlotTimingRecord_lift(_ buf: RustBuffer) throws -> SlotTimingRecord {
+    return try FfiConverterTypeSlotTimingRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlotTimingRecord_lower(_ value: SlotTimingRecord) -> RustBuffer {
+    return FfiConverterTypeSlotTimingRecord.lower(value)
+}
+
+
+public struct SpeedRecord: Equatable, Hashable {
+    public var name: String
+    public var tokensPerSecond: Double?
+    public var firstToken: Double?
+    public var outputTokens: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, tokensPerSecond: Double?, firstToken: Double?, outputTokens: Int64) {
+        self.name = name
+        self.tokensPerSecond = tokensPerSecond
+        self.firstToken = firstToken
+        self.outputTokens = outputTokens
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SpeedRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpeedRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpeedRecord {
+        return
+            try SpeedRecord(
+                name: FfiConverterString.read(from: &buf),
+                tokensPerSecond: FfiConverterOptionDouble.read(from: &buf),
+                firstToken: FfiConverterOptionDouble.read(from: &buf),
+                outputTokens: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SpeedRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterOptionDouble.write(value.tokensPerSecond, into: &buf)
+        FfiConverterOptionDouble.write(value.firstToken, into: &buf)
+        FfiConverterInt64.write(value.outputTokens, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpeedRecord_lift(_ buf: RustBuffer) throws -> SpeedRecord {
+    return try FfiConverterTypeSpeedRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpeedRecord_lower(_ value: SpeedRecord) -> RustBuffer {
+    return FfiConverterTypeSpeedRecord.lower(value)
+}
+
+
+public struct StartRecord: Equatable, Hashable {
+    public var at: Double?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(at: Double?) {
+        self.at = at
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StartRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStartRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StartRecord {
+        return
+            try StartRecord(
+                at: FfiConverterOptionDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StartRecord, into buf: inout [UInt8]) {
+        FfiConverterOptionDouble.write(value.at, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStartRecord_lift(_ buf: RustBuffer) throws -> StartRecord {
+    return try FfiConverterTypeStartRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStartRecord_lower(_ value: StartRecord) -> RustBuffer {
+    return FfiConverterTypeStartRecord.lower(value)
+}
+
+
+public struct TallyRecord: Equatable, Hashable {
+    public var input: Int64
+    public var cacheWrite: Int64
+    public var cacheRead: Int64
+    public var output: Int64
+    public var cacheWrite1h: Int64
+    public var repliesWithoutCacheFields: Int64
+    public var bands: [BandRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(input: Int64, cacheWrite: Int64, cacheRead: Int64, output: Int64, cacheWrite1h: Int64, repliesWithoutCacheFields: Int64, bands: [BandRecord]) {
+        self.input = input
+        self.cacheWrite = cacheWrite
+        self.cacheRead = cacheRead
+        self.output = output
+        self.cacheWrite1h = cacheWrite1h
+        self.repliesWithoutCacheFields = repliesWithoutCacheFields
+        self.bands = bands
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TallyRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTallyRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TallyRecord {
+        return
+            try TallyRecord(
+                input: FfiConverterInt64.read(from: &buf),
+                cacheWrite: FfiConverterInt64.read(from: &buf),
+                cacheRead: FfiConverterInt64.read(from: &buf),
+                output: FfiConverterInt64.read(from: &buf),
+                cacheWrite1h: FfiConverterInt64.read(from: &buf),
+                repliesWithoutCacheFields: FfiConverterInt64.read(from: &buf),
+                bands: FfiConverterSequenceTypeBandRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TallyRecord, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.input, into: &buf)
+        FfiConverterInt64.write(value.cacheWrite, into: &buf)
+        FfiConverterInt64.write(value.cacheRead, into: &buf)
+        FfiConverterInt64.write(value.output, into: &buf)
+        FfiConverterInt64.write(value.cacheWrite1h, into: &buf)
+        FfiConverterInt64.write(value.repliesWithoutCacheFields, into: &buf)
+        FfiConverterSequenceTypeBandRecord.write(value.bands, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTallyRecord_lift(_ buf: RustBuffer) throws -> TallyRecord {
+    return try FfiConverterTypeTallyRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTallyRecord_lower(_ value: TallyRecord) -> RustBuffer {
+    return FfiConverterTypeTallyRecord.lower(value)
+}
+
+
+public struct TimingRecord: Equatable, Hashable {
+    public var outputTokens: Int64
+    public var seconds: Double
+    public var replies: Int64
+    public var firstTokenSeconds: Double
+    public var firstTokenTurns: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(outputTokens: Int64, seconds: Double, replies: Int64, firstTokenSeconds: Double, firstTokenTurns: Int64) {
+        self.outputTokens = outputTokens
+        self.seconds = seconds
+        self.replies = replies
+        self.firstTokenSeconds = firstTokenSeconds
+        self.firstTokenTurns = firstTokenTurns
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TimingRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTimingRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TimingRecord {
+        return
+            try TimingRecord(
+                outputTokens: FfiConverterInt64.read(from: &buf),
+                seconds: FfiConverterDouble.read(from: &buf),
+                replies: FfiConverterInt64.read(from: &buf),
+                firstTokenSeconds: FfiConverterDouble.read(from: &buf),
+                firstTokenTurns: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TimingRecord, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.outputTokens, into: &buf)
+        FfiConverterDouble.write(value.seconds, into: &buf)
+        FfiConverterInt64.write(value.replies, into: &buf)
+        FfiConverterDouble.write(value.firstTokenSeconds, into: &buf)
+        FfiConverterInt64.write(value.firstTokenTurns, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTimingRecord_lift(_ buf: RustBuffer) throws -> TimingRecord {
+    return try FfiConverterTypeTimingRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTimingRecord_lower(_ value: TimingRecord) -> RustBuffer {
+    return FfiConverterTypeTimingRecord.lower(value)
+}
+
+
 public struct ToolReply: Equatable, Hashable {
     public var status: Int32
     public var stdout: Data
@@ -1884,6 +5105,263 @@ public func FfiConverterTypeToolReply_lower(_ value: ToolReply) -> RustBuffer {
     return FfiConverterTypeToolReply.lower(value)
 }
 
+
+public struct TopModelRecord: Equatable, Hashable {
+    public var found: ShareRecord?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(found: ShareRecord?) {
+        self.found = found
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TopModelRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTopModelRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TopModelRecord {
+        return
+            try TopModelRecord(
+                found: FfiConverterOptionTypeShareRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TopModelRecord, into buf: inout [UInt8]) {
+        FfiConverterOptionTypeShareRecord.write(value.found, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTopModelRecord_lift(_ buf: RustBuffer) throws -> TopModelRecord {
+    return try FfiConverterTypeTopModelRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTopModelRecord_lower(_ value: TopModelRecord) -> RustBuffer {
+    return FfiConverterTypeTopModelRecord.lower(value)
+}
+
+
+public struct TotalRecord: Equatable, Hashable {
+    public var tokens: Int64
+    public var cost: Double
+    public var unpriced: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tokens: Int64, cost: Double, unpriced: Int64) {
+        self.tokens = tokens
+        self.cost = cost
+        self.unpriced = unpriced
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TotalRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTotalRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TotalRecord {
+        return
+            try TotalRecord(
+                tokens: FfiConverterInt64.read(from: &buf),
+                cost: FfiConverterDouble.read(from: &buf),
+                unpriced: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TotalRecord, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.tokens, into: &buf)
+        FfiConverterDouble.write(value.cost, into: &buf)
+        FfiConverterInt64.write(value.unpriced, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTotalRecord_lift(_ buf: RustBuffer) throws -> TotalRecord {
+    return try FfiConverterTypeTotalRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTotalRecord_lower(_ value: TotalRecord) -> RustBuffer {
+    return FfiConverterTypeTotalRecord.lower(value)
+}
+
+
+/**
+ * The weekly reset a reading has something left to lose at.
+ */
+public struct WeeklyRecord: Equatable, Hashable {
+    public var windowId: String?
+    public var at: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(windowId: String?, at: Double) {
+        self.windowId = windowId
+        self.at = at
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension WeeklyRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWeeklyRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WeeklyRecord {
+        return
+            try WeeklyRecord(
+                windowId: FfiConverterOptionString.read(from: &buf),
+                at: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WeeklyRecord, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.windowId, into: &buf)
+        FfiConverterDouble.write(value.at, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWeeklyRecord_lift(_ buf: RustBuffer) throws -> WeeklyRecord {
+    return try FfiConverterTypeWeeklyRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWeeklyRecord_lower(_ value: WeeklyRecord) -> RustBuffer {
+    return FfiConverterTypeWeeklyRecord.lower(value)
+}
+
+
+public struct WindowRecord: Equatable, Hashable {
+    public var id: String
+    /**
+     * The Swift case name; `other_seconds` belongs to `"other"`.
+     */
+    public var kind: String
+    public var otherSeconds: Int64
+    public var scope: String?
+    public var usedFraction: Double
+    public var windowSeconds: Int64
+    public var resetsAt: Double?
+    public var reportsLength: Bool
+    public var isExhausted: Bool
+    public var reportsExhaustion: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String,
+        /**
+         * The Swift case name; `other_seconds` belongs to `"other"`.
+         */kind: String, otherSeconds: Int64, scope: String?, usedFraction: Double, windowSeconds: Int64, resetsAt: Double?, reportsLength: Bool, isExhausted: Bool, reportsExhaustion: Bool) {
+        self.id = id
+        self.kind = kind
+        self.otherSeconds = otherSeconds
+        self.scope = scope
+        self.usedFraction = usedFraction
+        self.windowSeconds = windowSeconds
+        self.resetsAt = resetsAt
+        self.reportsLength = reportsLength
+        self.isExhausted = isExhausted
+        self.reportsExhaustion = reportsExhaustion
+    }
+
+
+
+
+}
+
+#if compiler(>=6)
+extension WindowRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWindowRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WindowRecord {
+        return
+            try WindowRecord(
+                id: FfiConverterString.read(from: &buf),
+                kind: FfiConverterString.read(from: &buf),
+                otherSeconds: FfiConverterInt64.read(from: &buf),
+                scope: FfiConverterOptionString.read(from: &buf),
+                usedFraction: FfiConverterDouble.read(from: &buf),
+                windowSeconds: FfiConverterInt64.read(from: &buf),
+                resetsAt: FfiConverterOptionDouble.read(from: &buf),
+                reportsLength: FfiConverterBool.read(from: &buf),
+                isExhausted: FfiConverterBool.read(from: &buf),
+                reportsExhaustion: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WindowRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterInt64.write(value.otherSeconds, into: &buf)
+        FfiConverterOptionString.write(value.scope, into: &buf)
+        FfiConverterDouble.write(value.usedFraction, into: &buf)
+        FfiConverterInt64.write(value.windowSeconds, into: &buf)
+        FfiConverterOptionDouble.write(value.resetsAt, into: &buf)
+        FfiConverterBool.write(value.reportsLength, into: &buf)
+        FfiConverterBool.write(value.isExhausted, into: &buf)
+        FfiConverterBool.write(value.reportsExhaustion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWindowRecord_lift(_ buf: RustBuffer) throws -> WindowRecord {
+    return try FfiConverterTypeWindowRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWindowRecord_lower(_ value: WindowRecord) -> RustBuffer {
+    return FfiConverterTypeWindowRecord.lower(value)
+}
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -1903,6 +5381,30 @@ fileprivate struct FfiConverterOptionDouble: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterDouble.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionBool: FfiConverterRustBuffer {
+    typealias SwiftType = Bool?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterBool.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterBool.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -1983,6 +5485,102 @@ fileprivate struct FfiConverterOptionTypeAgentRecords: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeBalanceMarkRecord: FfiConverterRustBuffer {
+    typealias SwiftType = BalanceMarkRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeBalanceMarkRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeBalanceMarkRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeBalanceWindowRecord: FfiConverterRustBuffer {
+    typealias SwiftType = BalanceWindowRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeBalanceWindowRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeBalanceWindowRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeBudgetRecord: FfiConverterRustBuffer {
+    typealias SwiftType = BudgetRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeBudgetRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeBudgetRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeBurnReading: FfiConverterRustBuffer {
+    typealias SwiftType = BurnReading?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeBurnReading.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeBurnReading.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeCacheUpdate: FfiConverterRustBuffer {
     typealias SwiftType = CacheUpdate?
 
@@ -1999,6 +5597,54 @@ fileprivate struct FfiConverterOptionTypeCacheUpdate: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeCacheUpdate.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeDefaultPriceRecord: FfiConverterRustBuffer {
+    typealias SwiftType = DefaultPriceRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeDefaultPriceRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeDefaultPriceRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeLedgerRecord: FfiConverterRustBuffer {
+    typealias SwiftType = LedgerRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeLedgerRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeLedgerRecord.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -2055,6 +5701,390 @@ fileprivate struct FfiConverterOptionTypeMacReply: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeModelFilterRecord: FfiConverterRustBuffer {
+    typealias SwiftType = ModelFilterRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeModelFilterRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeModelFilterRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeMoneyAnswer: FfiConverterRustBuffer {
+    typealias SwiftType = MoneyAnswer?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMoneyAnswer.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMoneyAnswer.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNextRecord: FfiConverterRustBuffer {
+    typealias SwiftType = NextRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNextRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNextRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeOutageRecord: FfiConverterRustBuffer {
+    typealias SwiftType = OutageRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeOutageRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeOutageRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypePriceRecord: FfiConverterRustBuffer {
+    typealias SwiftType = PriceRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePriceRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePriceRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypePrimerRecord: FfiConverterRustBuffer {
+    typealias SwiftType = PrimerRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePrimerRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePrimerRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeProjectRecord: FfiConverterRustBuffer {
+    typealias SwiftType = ProjectRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeProjectRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeProjectRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeRatesRecord: FfiConverterRustBuffer {
+    typealias SwiftType = RatesRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeRatesRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeRatesRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeReminderRecord: FfiConverterRustBuffer {
+    typealias SwiftType = ReminderRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeReminderRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeReminderRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeResetRecord: FfiConverterRustBuffer {
+    typealias SwiftType = ResetRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeResetRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeResetRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeResetSeenRecord: FfiConverterRustBuffer {
+    typealias SwiftType = ResetSeenRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeResetSeenRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeResetSeenRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeRunRecord: FfiConverterRustBuffer {
+    typealias SwiftType = RunRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeRunRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeRunRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeSeriesRecord: FfiConverterRustBuffer {
+    typealias SwiftType = SeriesRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSeriesRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSeriesRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeShareRecord: FfiConverterRustBuffer {
+    typealias SwiftType = ShareRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeShareRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeShareRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeStartRecord: FfiConverterRustBuffer {
+    typealias SwiftType = StartRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeStartRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeStartRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTallyRecord: FfiConverterRustBuffer {
+    typealias SwiftType = TallyRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTallyRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTallyRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeToolReply: FfiConverterRustBuffer {
     typealias SwiftType = ToolReply?
 
@@ -2071,6 +6101,270 @@ fileprivate struct FfiConverterOptionTypeToolReply: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeToolReply.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTopModelRecord: FfiConverterRustBuffer {
+    typealias SwiftType = TopModelRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTopModelRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTopModelRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTotalRecord: FfiConverterRustBuffer {
+    typealias SwiftType = TotalRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTotalRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTotalRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeWeeklyRecord: FfiConverterRustBuffer {
+    typealias SwiftType = WeeklyRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeWeeklyRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeWeeklyRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeWindowRecord: FfiConverterRustBuffer {
+    typealias SwiftType = WindowRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeWindowRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeWindowRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceUInt32: FfiConverterRustBuffer {
+    typealias SwiftType = [UInt32]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceUInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceUInt32.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceDouble.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceDouble.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeCacheRateRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [CacheRateRecord]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeCacheRateRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeCacheRateRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeRateRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [RateRecord]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeRateRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeRateRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeSessionRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SessionRecord]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeSessionRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeSessionRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeShareRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [ShareRecord]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeShareRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeShareRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeSpeedRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SpeedRecord]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeSpeedRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeSpeedRecord.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -2097,6 +6391,55 @@ fileprivate struct FfiConverterOptionDictionaryStringString: FfiConverterRustBuf
         case 1: return try FfiConverterDictionaryStringString.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionDictionaryStringTypePriceRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [String: PriceRecord]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterDictionaryStringTypePriceRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterDictionaryStringTypePriceRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceUInt32: FfiConverterRustBuffer {
+    typealias SwiftType = [UInt32]
+
+    public static func write(_ value: [UInt32], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterUInt32.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UInt32] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [UInt32]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterUInt32.read(from: &buf))
+        }
+        return seq
     }
 }
 
@@ -2153,6 +6496,633 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeAgentRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [AgentRecord]
+
+    public static func write(_ value: [AgentRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAgentRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AgentRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AgentRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAgentRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBandRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [BandRecord]
+
+    public static func write(_ value: [BandRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBandRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BandRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BandRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBandRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBucketRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [BucketRecord]
+
+    public static func write(_ value: [BucketRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBucketRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BucketRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BucketRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBucketRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBudgetSlotRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [BudgetSlotRecord]
+
+    public static func write(_ value: [BudgetSlotRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBudgetSlotRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BudgetSlotRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BudgetSlotRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBudgetSlotRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCacheRateRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [CacheRateRecord]
+
+    public static func write(_ value: [CacheRateRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCacheRateRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CacheRateRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CacheRateRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCacheRateRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeComponentRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [ComponentRecord]
+
+    public static func write(_ value: [ComponentRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeComponentRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ComponentRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ComponentRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeComponentRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDayRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [DayRecord]
+
+    public static func write(_ value: [DayRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDayRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DayRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DayRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDayRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDeadlineRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [DeadlineRecord]
+
+    public static func write(_ value: [DeadlineRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDeadlineRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DeadlineRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DeadlineRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDeadlineRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDueRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [DueRecord]
+
+    public static func write(_ value: [DueRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDueRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DueRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DueRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDueRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFileRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [FileRecord]
+
+    public static func write(_ value: [FileRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFileRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FileRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FileRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFileRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeLedgerRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [LedgerRecord]
+
+    public static func write(_ value: [LedgerRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeLedgerRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [LedgerRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [LedgerRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeLedgerRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePointRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [PointRecord]
+
+    public static func write(_ value: [PointRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePointRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PointRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PointRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePointRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeRateRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [RateRecord]
+
+    public static func write(_ value: [RateRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeRateRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [RateRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [RateRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeRateRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeReportAccount: FfiConverterRustBuffer {
+    typealias SwiftType = [ReportAccount]
+
+    public static func write(_ value: [ReportAccount], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeReportAccount.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ReportAccount] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ReportAccount]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeReportAccount.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSeenRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SeenRecord]
+
+    public static func write(_ value: [SeenRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSeenRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SeenRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SeenRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSeenRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSessionDayRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SessionDayRecord]
+
+    public static func write(_ value: [SessionDayRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSessionDayRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SessionDayRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SessionDayRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSessionDayRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSessionRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SessionRecord]
+
+    public static func write(_ value: [SessionRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSessionRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SessionRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SessionRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSessionRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeShareRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [ShareRecord]
+
+    public static func write(_ value: [ShareRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeShareRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ShareRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ShareRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeShareRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSlotRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SlotRecord]
+
+    public static func write(_ value: [SlotRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSlotRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SlotRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SlotRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSlotRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSlotTimingRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SlotTimingRecord]
+
+    public static func write(_ value: [SlotTimingRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSlotTimingRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SlotTimingRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SlotTimingRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSlotTimingRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSpeedRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [SpeedRecord]
+
+    public static func write(_ value: [SpeedRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSpeedRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SpeedRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SpeedRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSpeedRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeWindowRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [WindowRecord]
+
+    public static func write(_ value: [WindowRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeWindowRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [WindowRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [WindowRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeWindowRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceSequenceTypePointRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [[PointRecord]]
+
+    public static func write(_ value: [[PointRecord]], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterSequenceTypePointRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [[PointRecord]] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [[PointRecord]]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterSequenceTypePointRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringInt64: FfiConverterRustBuffer {
+    public static func write(_ value: [String: Int64], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterInt64.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: Int64] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: Int64]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterInt64.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringDouble: FfiConverterRustBuffer {
+    public static func write(_ value: [String: Double], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterDouble.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: Double] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: Double]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterDouble.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
     public static func write(_ value: [String: String], into buf: inout [UInt8]) {
         let len = Int32(value.count)
@@ -2170,6 +7140,110 @@ fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
         for _ in 0..<len {
             let key = try FfiConverterString.read(from: &buf)
             let value = try FfiConverterString.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringTypeCostRecord: FfiConverterRustBuffer {
+    public static func write(_ value: [String: CostRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeCostRecord.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: CostRecord] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: CostRecord]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterTypeCostRecord.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringTypePriceRecord: FfiConverterRustBuffer {
+    public static func write(_ value: [String: PriceRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypePriceRecord.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: PriceRecord] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: PriceRecord]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterTypePriceRecord.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringTypeTallyRecord: FfiConverterRustBuffer {
+    public static func write(_ value: [String: TallyRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeTallyRecord.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: TallyRecord] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: TallyRecord]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterTypeTallyRecord.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringTypeTimingRecord: FfiConverterRustBuffer {
+    public static func write(_ value: [String: TimingRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeTimingRecord.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: TimingRecord] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: TimingRecord]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterTypeTimingRecord.read(from: &buf)
             dict[key] = value
         }
         return dict
@@ -2313,6 +7387,135 @@ private func uniffiForeignFutureDroppedCallback(handle: UInt64) {
 public func uniffiForeignFutureHandleCountPulseFfi() -> Int {
     UNIFFI_FOREIGN_FUTURE_HANDLE_MAP.count
 }
+public func balanceMark(previous: BalanceMarkRecord?, balance: Double, now: Double) -> BalanceMarkRecord?  {
+    return try!  FfiConverterOptionTypeBalanceMarkRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_balance_mark(
+        FfiConverterOptionTypeBalanceMarkRecord.lower(previous),
+        FfiConverterDouble.lower(balance),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func balanceWindow(balance: Double, currency: String, basis: String, budget: Double?, peak: Double, isExhausted: Bool) -> BalanceWindowRecord?  {
+    return try!  FfiConverterOptionTypeBalanceWindowRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_balance_window(
+        FfiConverterDouble.lower(balance),
+        FfiConverterString.lower(currency),
+        FfiConverterString.lower(basis),
+        FfiConverterOptionDouble.lower(budget),
+        FfiConverterDouble.lower(peak),
+        FfiConverterBool.lower(isExhausted),$0
+    )
+})
+}
+/**
+ * `slots`: the ledger's first one, then those overlapping the window.
+ */
+public func budgetEstimate(record: WindowRecord, slots: [BudgetSlotRecord], observedAt: Double?, filter: ModelFilterRecord?, now: Double) -> BudgetRecord?  {
+    return try!  FfiConverterOptionTypeBudgetRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_budget_estimate(
+        FfiConverterTypeWindowRecord_lower(record),
+        FfiConverterSequenceTypeBudgetSlotRecord.lower(slots),
+        FfiConverterOptionDouble.lower(observedAt),
+        FfiConverterOptionTypeModelFilterRecord.lower(filter),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func burnRate(record: WindowRecord, observedAt: Double, now: Double) -> BurnReading?  {
+    return try!  FfiConverterOptionTypeBurnReading.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_burn_rate(
+        FfiConverterTypeWindowRecord_lower(record),
+        FfiConverterDouble.lower(observedAt),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func costBreakdown(record: TallyRecord, rates: PriceRecord) -> CostRecord  {
+    return try!  FfiConverterTypeCostRecord_lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_cost_breakdown(
+        FfiConverterTypeTallyRecord_lower(record),
+        FfiConverterTypePriceRecord_lower(rates),$0
+    )
+})
+}
+/**
+ * Swift asks at least an hour after the last fetch, to the fraction.
+ */
+public func exchangeDue(nextUpdateAt: Double, fetchedAt: Double, now: Double) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_exchange_due(
+        FfiConverterDouble.lower(nextUpdateAt),
+        FfiConverterDouble.lower(fetchedAt),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func exchangeRates(bytes: Data, fetchedAt: Double) -> RatesRecord?  {
+    return try!  FfiConverterOptionTypeRatesRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_exchange_rates(
+        FfiConverterData.lower(bytes),
+        FfiConverterDouble.lower(fetchedAt),$0
+    )
+})
+}
+/**
+ * A program's printed report as an encoded reading. Nil hands it to Swift:
+ * the report is not JSON, or writes a date in a form only Foundation reads.
+ */
+public func extensionReading(bytes: Data, account: String, now: Double) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_extension_reading(
+        FfiConverterData.lower(bytes),
+        FfiConverterString.lower(account),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func modelFilter(provider: String, record: WindowRecord, siblingIds: [String]) -> ModelFilterRecord?  {
+    return try!  FfiConverterOptionTypeModelFilterRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_model_filter(
+        FfiConverterString.lower(provider),
+        FfiConverterTypeWindowRecord_lower(record),
+        FfiConverterSequenceString.lower(siblingIds),$0
+    )
+})
+}
+public func moneyConverted(usd: Double, currency: String, rates: [String: Double], manual: [String: Double]) -> ConvertedRecord  {
+    return try!  FfiConverterTypeConvertedRecord_lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_money_converted(
+        FfiConverterDouble.lower(usd),
+        FfiConverterString.lower(currency),
+        FfiConverterDictionaryStringDouble.lower(rates),
+        FfiConverterDictionaryStringDouble.lower(manual),$0
+    )
+})
+}
+public func moneyRate(code: String, rates: [String: Double], manual: [String: Double]) -> Double?  {
+    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_money_rate(
+        FfiConverterString.lower(code),
+        FfiConverterDictionaryStringDouble.lower(rates),
+        FfiConverterDictionaryStringDouble.lower(manual),$0
+    )
+})
+}
+public func priceTable(bytes: Data) -> [String: PriceRecord]?  {
+    return try!  FfiConverterOptionDictionaryStringTypePriceRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_price_table(
+        FfiConverterData.lower(bytes),$0
+    )
+})
+}
+public func resetWatch(seen: [SeenRecord], windows: [WindowRecord], now: Double) -> ResetRecord?  {
+    return try!  FfiConverterOptionTypeResetRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_reset_watch(
+        FfiConverterSequenceTypeSeenRecord.lower(seen),
+        FfiConverterSequenceTypeWindowRecord.lower(windows),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
 public func adaptive(input: RefreshSignals) -> Double?  {
     return try!  FfiConverterOptionDouble.lift(try! rustCall() {
     uniffi_pulse_ffi_fn_func_adaptive(
@@ -2386,6 +7589,395 @@ public func validSnapshot(bytes: Data, history: Bool) -> Bool  {
     )
 })
 }
+public func agentLedger(book: PriceBook, records: [AgentRecord], namespace: String, vendor: String?, imported: Bool, zone: String) -> LedgerRecord?  {
+    return try!  FfiConverterOptionTypeLedgerRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_agent_ledger(
+        FfiConverterTypePriceBook_lower(book),
+        FfiConverterSequenceTypeAgentRecord.lower(records),
+        FfiConverterString.lower(namespace),
+        FfiConverterOptionString.lower(vendor),
+        FfiConverterBool.lower(imported),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+public func ledgerAdd(records: [LedgerRecord], zone: String) -> LedgerRecord?  {
+    return try!  FfiConverterOptionTypeLedgerRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_add(
+        FfiConverterSequenceTypeLedgerRecord.lower(records),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+/**
+ * Like the two below: `record.days` holds at least the last `count` days.
+ */
+public func ledgerCacheRates(record: LedgerRecord, count: Int64, now: Double, zone: String) -> [CacheRateRecord]?  {
+    return try!  FfiConverterOptionSequenceTypeCacheRateRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_cache_rates(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterInt64.lower(count),
+        FfiConverterDouble.lower(now),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+/**
+ * Over `record.days` as given.
+ */
+public func ledgerCacheReading(record: LedgerRecord) -> CacheRecord  {
+    return try!  FfiConverterTypeCacheRecord_lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_cache_reading(
+        FfiConverterTypeLedgerRecord_lower(record),$0
+    )
+})
+}
+public func ledgerCost(record: LedgerRecord, from: Double, to: Double) -> Double?  {
+    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_cost(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterDouble.lower(from),
+        FfiConverterDouble.lower(to),$0
+    )
+})
+}
+/**
+ * `models`: the ids the caller's filter accepts.
+ */
+public func ledgerCostModels(record: LedgerRecord, from: Double, to: Double, models: [String]) -> MoneyAnswer?  {
+    return try!  FfiConverterOptionTypeMoneyAnswer.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_cost_models(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterDouble.lower(from),
+        FfiConverterDouble.lower(to),
+        FfiConverterSequenceString.lower(models),$0
+    )
+})
+}
+/**
+ * The dates of the last `count` calendar days, the quiet ones included.
+ */
+public func ledgerRecent(record: LedgerRecord, count: Int64, now: Double, zone: String) -> [Double]?  {
+    return try!  FfiConverterOptionSequenceDouble.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_recent(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterInt64.lower(count),
+        FfiConverterDouble.lower(now),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+public func ledgerShares(record: LedgerRecord, count: Int64, now: Double, zone: String) -> [ShareRecord]?  {
+    return try!  FfiConverterOptionSequenceTypeShareRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_shares(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterInt64.lower(count),
+        FfiConverterDouble.lower(now),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+public func ledgerSpeeds(record: LedgerRecord, since: Double) -> [SpeedRecord]?  {
+    return try!  FfiConverterOptionSequenceTypeSpeedRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_speeds(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterDouble.lower(since),$0
+    )
+})
+}
+public func ledgerSpend(record: LedgerRecord, since: Double) -> TotalRecord?  {
+    return try!  FfiConverterOptionTypeTotalRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_spend(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterDouble.lower(since),$0
+    )
+})
+}
+public func ledgerTokens(record: LedgerRecord, from: Double, to: Double) -> Double?  {
+    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_tokens(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterDouble.lower(from),
+        FfiConverterDouble.lower(to),$0
+    )
+})
+}
+public func ledgerTopModel(record: LedgerRecord, count: Int64, now: Double, zone: String) -> TopModelRecord?  {
+    return try!  FfiConverterOptionTypeTopModelRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_top_model(
+        FfiConverterTypeLedgerRecord_lower(record),
+        FfiConverterInt64.lower(count),
+        FfiConverterDouble.lower(now),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+/**
+ * Totals over `record.days` as given.
+ */
+public func ledgerTotals(record: LedgerRecord) -> TotalRecord  {
+    return try!  FfiConverterTypeTotalRecord_lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_ledger_totals(
+        FfiConverterTypeLedgerRecord_lower(record),$0
+    )
+})
+}
+public func pricedLedger(book: PriceBook, days: [BucketRecord], timings: [SlotTimingRecord], zone: String, vendor: String?) -> LedgerRecord?  {
+    return try!  FfiConverterOptionTypeLedgerRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_priced_ledger(
+        FfiConverterTypePriceBook_lower(book),
+        FfiConverterSequenceTypeBucketRecord.lower(days),
+        FfiConverterSequenceTypeSlotTimingRecord.lower(timings),
+        FfiConverterString.lower(zone),
+        FfiConverterOptionString.lower(vendor),$0
+    )
+})
+}
+/**
+ * `store` is `kimiCLI`, `grok` or `devinCLI`.
+ */
+public func storeLedger(book: PriceBook, store: String, roots: [String], zone: String) -> LedgerRecord?  {
+    return try!  FfiConverterOptionTypeLedgerRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_store_ledger(
+        FfiConverterTypePriceBook_lower(book),
+        FfiConverterString.lower(store),
+        FfiConverterSequenceString.lower(roots),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+public func transcriptSessions(book: PriceBook, files: [FileRecord], provider: String, zone: String) -> [SessionRecord]?  {
+    return try!  FfiConverterOptionSequenceTypeSessionRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_transcript_sessions(
+        FfiConverterTypePriceBook_lower(book),
+        FfiConverterSequenceTypeFileRecord.lower(files),
+        FfiConverterString.lower(provider),
+        FfiConverterString.lower(zone),$0
+    )
+})
+}
+/**
+ * Which credits still have a deadline, by position.
+ */
+public func creditDeadlines(expiries: [Double], readAt: Double, now: Double) -> [UInt32]?  {
+    return try!  FfiConverterOptionSequenceUInt32.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_credit_deadlines(
+        FfiConverterSequenceDouble.lower(expiries),
+        FfiConverterDouble.lower(readAt),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+/**
+ * `displayed` is an encoded reading; `checked` is one carrying the last
+ * check's state and attempts, stamped with when it ran.
+ */
+public func diagnosticReport(account: String, preference: String, displayed: Data, checked: Data?, checkedAt: Double?, lastSuccess: Double?, version: String, now: Double) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_diagnostic_report(
+        FfiConverterString.lower(account),
+        FfiConverterString.lower(preference),
+        FfiConverterData.lower(displayed),
+        FfiConverterOptionData.lower(checked),
+        FfiConverterOptionDouble.lower(checkedAt),
+        FfiConverterOptionDouble.lower(lastSuccess),
+        FfiConverterString.lower(version),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func dropsHeldWeekly(reason: String) -> Bool?  {
+    return try!  FfiConverterOptionBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_drops_held_weekly(
+        FfiConverterString.lower(reason),$0
+    )
+})
+}
+public func isSecretName(name: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_is_secret_name(
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+public func nextReminder(memory: Data, records: [DeadlineRecord], now: Double) -> NextRecord?  {
+    return try!  FfiConverterOptionTypeNextRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_next_reminder(
+        FfiConverterData.lower(memory),
+        FfiConverterSequenceTypeDeadlineRecord.lower(records),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func outageChanges(memory: Data, components: [ComponentRecord], page: String) -> OutageRecord?  {
+    return try!  FfiConverterOptionTypeOutageRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_outage_changes(
+        FfiConverterData.lower(memory),
+        FfiConverterSequenceTypeComponentRecord.lower(components),
+        FfiConverterString.lower(page),$0
+    )
+})
+}
+public func outageKeepOnly(memory: Data, pages: [String]) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_outage_keep_only(
+        FfiConverterData.lower(memory),
+        FfiConverterSequenceString.lower(pages),$0
+    )
+})
+}
+public func primerContains(date: Double, allowed: HoursRecord, timezone: String) -> Bool?  {
+    return try!  FfiConverterOptionBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_contains(
+        FfiConverterDouble.lower(date),
+        FfiConverterTypeHoursRecord_lower(allowed),
+        FfiConverterString.lower(timezone),$0
+    )
+})
+}
+public func primerDueByClock(held: PrimerRecord, last: RunRecord?, now: Double, allowed: HoursRecord, timezone: String) -> Bool?  {
+    return try!  FfiConverterOptionBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_due_by_clock(
+        FfiConverterTypePrimerRecord_lower(held),
+        FfiConverterOptionTypeRunRecord.lower(last),
+        FfiConverterDouble.lower(now),
+        FfiConverterTypeHoursRecord_lower(allowed),
+        FfiConverterString.lower(timezone),$0
+    )
+})
+}
+public func primerEligible(record: WindowRecord, estimated: Bool, provider: String) -> Bool?  {
+    return try!  FfiConverterOptionBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_eligible(
+        FfiConverterTypeWindowRecord_lower(record),
+        FfiConverterBool.lower(estimated),
+        FfiConverterString.lower(provider),$0
+    )
+})
+}
+public func primerIsDue(reset: Double?, current: WindowRecord?, now: Double, allowed: HoursRecord, timezone: String) -> Bool?  {
+    return try!  FfiConverterOptionBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_is_due(
+        FfiConverterOptionDouble.lower(reset),
+        FfiConverterOptionTypeWindowRecord.lower(current),
+        FfiConverterDouble.lower(now),
+        FfiConverterTypeHoursRecord_lower(allowed),
+        FfiConverterString.lower(timezone),$0
+    )
+})
+}
+public func primerNeedsFresh(dueByClock: Bool, receivedAt: Double?, now: Double) -> Bool?  {
+    return try!  FfiConverterOptionBool.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_needs_fresh(
+        FfiConverterBool.lower(dueByClock),
+        FfiConverterOptionDouble.lower(receivedAt),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func primerNextAllowed(date: Double, allowed: HoursRecord, timezone: String) -> Double?  {
+    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_next_allowed(
+        FfiConverterDouble.lower(date),
+        FfiConverterTypeHoursRecord_lower(allowed),
+        FfiConverterString.lower(timezone),$0
+    )
+})
+}
+public func primerNextStart(held: PrimerRecord, last: RunRecord?, now: Double, allowed: HoursRecord, timezone: String) -> StartRecord?  {
+    return try!  FfiConverterOptionTypeStartRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_next_start(
+        FfiConverterTypePrimerRecord_lower(held),
+        FfiConverterOptionTypeRunRecord.lower(last),
+        FfiConverterDouble.lower(now),
+        FfiConverterTypeHoursRecord_lower(allowed),
+        FfiConverterString.lower(timezone),$0
+    )
+})
+}
+/**
+ * The state after a reading; `current` is the window just recorded, which
+ * the caller already holds.
+ */
+public func primerRecord(held: PrimerRecord, seen: WindowRecord?, receivedAt: Double, now: Double, last: RunRecord?) -> PrimerRecord?  {
+    return try!  FfiConverterOptionTypePrimerRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_primer_record(
+        FfiConverterTypePrimerRecord_lower(held),
+        FfiConverterOptionTypeWindowRecord.lower(seen),
+        FfiConverterDouble.lower(receivedAt),
+        FfiConverterDouble.lower(now),
+        FfiConverterOptionTypeRunRecord.lower(last),$0
+    )
+})
+}
+/**
+ * `points`: the window's stored ones, already those of its own estimate and
+ * balance denominator.
+ */
+public func quotaSeries(record: WindowRecord, cycleId: String?, points: [PointRecord], span: String, now: Double) -> SeriesRecord?  {
+    return try!  FfiConverterOptionTypeSeriesRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_quota_series(
+        FfiConverterTypeWindowRecord_lower(record),
+        FfiConverterOptionString.lower(cycleId),
+        FfiConverterSequenceTypePointRecord.lower(points),
+        FfiConverterString.lower(span),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+/**
+ * The month (`yyyy-MM`) a notice may be about, or an empty string for none.
+ */
+public func recapCandidate(now: Double, offsetSeconds: Int32) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_recap_candidate(
+        FfiConverterDouble.lower(now),
+        FfiConverterInt32.lower(offsetSeconds),$0
+    )
+})
+}
+public func recapIdentifier(key: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_recap_identifier(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+public func redactedText(text: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_redacted_text(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+public func resetReminders(memory: Data, records: [DeadlineRecord], now: Double) -> ReminderRecord?  {
+    return try!  FfiConverterOptionTypeReminderRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_reset_reminders(
+        FfiConverterData.lower(memory),
+        FfiConverterSequenceTypeDeadlineRecord.lower(records),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
+public func usageReport(accounts: [ReportAccount], generatedAt: Double) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_usage_report(
+        FfiConverterSequenceTypeReportAccount.lower(accounts),
+        FfiConverterDouble.lower(generatedAt),$0
+    )
+})
+}
+/**
+ * `reading` is an encoded reading. Nil hands the question to Swift.
+ */
+public func weeklyDeadline(reading: Data, now: Double) -> WeeklyRecord?  {
+    return try!  FfiConverterOptionTypeWeeklyRecord.lift(try! rustCall() {
+    uniffi_pulse_ffi_fn_func_weekly_deadline(
+        FfiConverterData.lower(reading),
+        FfiConverterDouble.lower(now),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -2401,6 +7993,45 @@ private let initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_pulse_ffi_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_balance_mark() != 8927) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_balance_window() != 45750) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_budget_estimate() != 48725) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_burn_rate() != 61131) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_cost_breakdown() != 29006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_exchange_due() != 40694) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_exchange_rates() != 34744) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_extension_reading() != 46671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_model_filter() != 43414) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_money_converted() != 61515) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_money_rate() != 21705) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_price_table() != 5698) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_reset_watch() != 52263) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pulse_ffi_checksum_func_adaptive() != 39231) {
         return InitializationResult.apiChecksumMismatch
@@ -2427,6 +8058,120 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pulse_ffi_checksum_func_valid_snapshot() != 2481) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_agent_ledger() != 39471) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_add() != 33792) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_cache_rates() != 44233) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_cache_reading() != 58865) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_cost() != 19529) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_cost_models() != 4643) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_recent() != 2677) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_shares() != 26113) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_speeds() != 32185) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_spend() != 11311) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_tokens() != 50998) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_top_model() != 9934) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_ledger_totals() != 31798) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_priced_ledger() != 65453) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_store_ledger() != 36797) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_transcript_sessions() != 50367) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_credit_deadlines() != 60920) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_diagnostic_report() != 43053) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_drops_held_weekly() != 51373) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_is_secret_name() != 60469) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_next_reminder() != 54949) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_outage_changes() != 26806) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_outage_keep_only() != 16408) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_contains() != 40930) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_due_by_clock() != 2913) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_eligible() != 65514) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_is_due() != 39477) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_needs_fresh() != 43867) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_next_allowed() != 64392) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_next_start() != 49288) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_primer_record() != 11410) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_quota_series() != 53787) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_recap_candidate() != 10917) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_recap_identifier() != 33880) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_redacted_text() != 12012) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_reset_reminders() != 44733) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_usage_report() != 29747) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_func_weekly_deadline() != 16834) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pulse_ffi_checksum_method_maccore_codex_details() != 28279) {
@@ -2459,13 +8204,31 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pulse_ffi_checksum_method_machost_notify() != 60088) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pulse_ffi_checksum_method_pricebook_default_price() != 61128) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_method_pricebook_price() != 5616) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pulse_ffi_checksum_method_transcriptreader_scan() != 39061) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_method_opencodescan_bytes_fetched() != 6402) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_method_opencodescan_ledger() != 1340) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pulse_ffi_checksum_constructor_maccore_new() != 4370) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pulse_ffi_checksum_constructor_pricebook_new() != 14104) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pulse_ffi_checksum_constructor_transcriptreader_new() != 19210) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pulse_ffi_checksum_constructor_opencodescan_new() != 19865) {
         return InitializationResult.apiChecksumMismatch
     }
 

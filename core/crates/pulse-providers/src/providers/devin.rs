@@ -483,9 +483,14 @@ fn open_database(bytes: &[u8]) -> Option<Connection> {
     if !bytes.starts_with(b"SQLite format 3\0") {
         return None;
     }
+    // An image cannot be opened in WAL mode, only as a plain database.
+    let mut bytes = bytes.to_vec();
+    if let Some(mode) = bytes.get_mut(18..20) {
+        mode.fill(1);
+    }
     let mut database = Connection::open_in_memory().ok()?;
     database
-        .deserialize_read_exact("main", bytes, bytes.len(), true)
+        .deserialize_read_exact("main", bytes.as_slice(), bytes.len(), true)
         .ok()?;
     database
         .execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY;")

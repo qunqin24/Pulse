@@ -1,5 +1,7 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 
+import PulseRust
+
 /// One immutable price table, indexed once for a read. Memoizes misses too:
 /// an unpublished model can occur in thousands of records. No process-global
 /// cache can carry a missing or outdated rate into the next price snapshot.
@@ -13,6 +15,9 @@ struct ModelPriceLookup {
     private var folded: [String: ModelPrice]?
     private var resolved: [Key: ModelPrice?] = [:]
 
+    /// The same table in the core, built on the first name it is asked.
+    private var book: PriceBook?
+
     init(_ table: [String: ModelPrice]) {
         self.table = table
     }
@@ -23,6 +28,14 @@ struct ModelPriceLookup {
         if let price = table[model] { return price }
         let key = Key(model: model, vendor: vendor)
         if let answer = resolved[key] { return answer }
+        if RustMode.enabled {
+            RustMode.used("priceLookup")
+            let book = book ?? RustCalc.book(table)
+            self.book = book
+            let answer = book.price(model: model, vendor: vendor).map(RustCalc.price)
+            resolved.updateValue(answer, forKey: key)
+            return answer
+        }
         if folded == nil {
             var index: [String: ModelPrice] = [:]
             for (id, price) in table {

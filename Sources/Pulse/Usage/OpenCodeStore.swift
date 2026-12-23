@@ -1,5 +1,6 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
+import PulseRust
 import SQLite3
 
 /// OpenCode's store, and Kilo CLI's — the same schema, because Kilo is a fork
@@ -51,6 +52,8 @@ enum OpenCodeStore {
         fileprivate var inode: UInt64?
         fileprivate var rows: [Key: DecodeResult] = [:]
         private(set) var bytesFetched = 0
+        /// The core's own row index, kept while the switch is on.
+        fileprivate var core: OpenCodeScan?
         fileprivate mutating func fetched(_ count: Int) { bytesFetched += count }
     }
 
@@ -74,7 +77,18 @@ enum OpenCodeStore {
     static func ledger(
         at file: URL, prices: [String: ModelPrice], vendor: String? = nil, index: inout Index
     ) -> UsageLedger {
-        AgentSQLite.read(at: file) { handle in
+        if RustMode.enabled {
+            let scan = index.core ?? OpenCodeScan()
+            let before = scan.bytesFetched()
+            if let ledger = RustLedger.openCode(scan, at: file, prices: prices, vendor: vendor) {
+                // The count is of this read alone, as Swift's is.
+                index = Index()
+                index.core = scan
+                index.fetched(Int(scan.bytesFetched() - before))
+                return ledger
+            }
+        }
+        return AgentSQLite.read(at: file) { handle in
             // Read the metadata and the selected bodies in the same snapshot.
             guard sqlite3_exec(handle, "BEGIN", nil, nil, nil) == SQLITE_OK else { return .empty }
             defer { sqlite3_exec(handle, "ROLLBACK", nil, nil, nil) }

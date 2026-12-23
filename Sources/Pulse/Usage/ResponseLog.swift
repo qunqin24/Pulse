@@ -196,6 +196,7 @@ enum ResponseLog {
 
     /// A name that sounds like a credential: its value is never kept.
     static func isSecretName(_ name: String) -> Bool {
+        if RustMode.enabled, let secret = RustRules.isSecretName(name) { return secret }
         let lowered = name.lowercased()
         return ["token", "secret", "password", "passwd", "cookie", "session", "credential", "signature",
                 "authorization", "apikey", "api_key", "api-key", "private", "jwt", "bearer", "otp"]
@@ -234,6 +235,7 @@ enum ResponseLog {
     /// of defence; the first is `credentials(in:)`, the values the request
     /// really carried.
     static func redacted(_ text: String) -> String {
+        if RustMode.enabled, let masked = RustRules.redacted(text) { return masked }
         guard let pattern = try? Regex(#"[A-Za-z0-9\-_.~+/=]{16,}"#) else { return text }
         return text.replacing(pattern) { match in
             let run = String(text[match.range])

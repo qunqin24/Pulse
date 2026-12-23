@@ -190,10 +190,16 @@ actor ModelPrices {
 
         guard
             let (data, response) = try? await NetworkSession.shared.data(for: request),
-            (response as? HTTPURLResponse)?.statusCode == 200,
-            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
 
+        return table(parsing: data)
+    }
+
+    /// The downloaded document as the kept table.
+    static func table(parsing data: Data) -> [String: ModelPrice]? {
+        if RustMode.enabled, let table = RustCalc.priceTable(data) { return table }
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         return table(from: root)
     }
 
@@ -303,6 +309,10 @@ actor ModelPrices {
         vendor: String? = nil
     ) -> ModelPrice? {
         if let price = table[model] { return price }
+        if RustMode.enabled {
+            RustMode.used("priceLookup")
+            return RustCalc.book(table).price(model: model, vendor: vendor).map(RustCalc.price)
+        }
         return resolve(for: model, vendor: vendor, exact: { table[$0] }, folded: { lowered in
             table.first(where: { $0.key.lowercased() == lowered })?.value
         })
@@ -320,6 +330,12 @@ actor ModelPrices {
     /// publishes one. `table` is the published table (`publishedPrices()`).
     static func defaultPrice(for model: String, in table: [String: ModelPrice], vendor: String? = nil)
         -> (price: ModelPrice, source: DefaultSource)? {
+        if RustMode.enabled {
+            RustMode.used("defaultPrice")
+            return RustCalc.book(table).defaultPrice(model: model, vendor: vendor).map {
+                (RustCalc.price($0.price), $0.makerPage ? .makerPage : .modelsDev)
+            }
+        }
         guard let price = price(for: model, in: table, vendor: vendor) else { return nil }
         let fromTable = resolve(for: model, vendor: vendor, exact: { table[$0] }, folded: { lowered in
             table.first(where: { $0.key.lowercased() == lowered })?.value

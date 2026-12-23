@@ -109,6 +109,9 @@ enum AgentUsageLedger {
         calendar: Calendar = .current,
         origin: UsageLedger.Origin = .localTranscripts
     ) -> UsageLedger {
+        if RustMode.enabled, let ledger = RustLedger.build(
+            records, prices: prices, namespace: namespace, vendor: vendor, calendar: calendar, origin: origin
+        ) { return ledger }
         // Classified kinds of every record: what the shared pricing pass turns
         // into days, names and money.
         var knownBuckets: [String: [String: TokenTally]] = [:]

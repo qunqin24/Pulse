@@ -3,7 +3,7 @@ use crate::{AgentUsageRecord, TokenTally};
 use chrono::{DateTime, NaiveDateTime};
 use pulse_engine::{Instant, swift_date};
 use pulse_platform::Files;
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -23,6 +23,10 @@ pub fn files(
         let mut seen = HashSet::new();
         let mut stack = vec![root.clone()];
         while let Some(p) = stack.pop() {
+            // Swift's walk neither enters nor reads a link, a root included.
+            if fs.is_link(&p) {
+                continue;
+            }
             let canonical = fs.canonical(&p);
             let name = p.file_name().and_then(|s| s.to_str()).unwrap_or_default();
             if fs.is_file(&p) {
@@ -341,14 +345,55 @@ pub fn csv_rows(s: &str) -> Vec<Vec<String>> {
     }
     rows
 }
-pub fn database(fs: &dyn Files, path: &Path) -> Option<Connection> {
-    let bytes = fs.read(path)?;
-    if !bytes.starts_with(b"SQLite format 3\0") {
-        return None;
+/// Opens a database read-only where it is, as Swift's `AgentSQLite` does: a
+/// closed WAL database (neither `-wal` nor `-shm`) is opened as immutable.
+pub fn open_in_place(path: &Path) -> Option<Connection> {
+    let beside = |suffix: &str| {
+        let mut name = path.as_os_str().to_owned();
+        name.push(suffix);
+        PathBuf::from(name).exists()
+    };
+    let closed_wal = !beside("-wal") && !beside("-shm") && {
+        use std::io::Read as _;
+        let mut header = [0u8; 20];
+        std::fs::File::open(path)
+            .and_then(|mut file| file.read_exact(&mut header))
+            .is_ok()
+            && header.get(18) == Some(&2)
+            && header.get(19) == Some(&2)
+    };
+    if closed_wal {
+        let mut uri = url::Url::from_file_path(path).ok()?;
+        uri.set_query(Some("immutable=1"));
+        Connection::open_with_flags(
+            uri.as_str(),
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+        )
+        .ok()
+    } else {
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()
     }
-    let mut db = Connection::open_in_memory().ok()?;
-    db.deserialize_read_exact("main", bytes.as_slice(), bytes.len(), true)
-        .ok()?;
+}
+
+/// A real file is read in place, so its write-ahead log counts too. A file
+/// held only in memory is opened as an image.
+pub fn database(fs: &dyn Files, path: &Path) -> Option<Connection> {
+    let db = if let Some(file) = fs.on_disk(path) {
+        open_in_place(&file)?
+    } else {
+        let mut bytes = fs.read(path)?;
+        if !bytes.starts_with(b"SQLite format 3\0") {
+            return None;
+        }
+        // An image cannot be opened in WAL mode, only as a plain database.
+        if let Some(mode) = bytes.get_mut(18..20) {
+            mode.fill(1);
+        }
+        let mut db = Connection::open_in_memory().ok()?;
+        db.deserialize_read_exact("main", bytes.as_slice(), bytes.len(), true)
+            .ok()?;
+        db
+    };
     db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY;")
         .ok()?;
     Some(db)
@@ -366,7 +411,64 @@ pub fn columns(db: &Connection, table: &str) -> HashSet<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pulse_platform::{replay::MemoryFiles, system::SystemFiles};
     use serde_json::json;
+
+    fn scratch(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("pulse-spend-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+    fn stored(db: &Connection) -> i64 {
+        db.query_row("SELECT count(*) FROM t", [], |row| row.get(0))
+            .unwrap()
+    }
+    /// Agents keep their stores in WAL mode, open or closed.
+    #[test]
+    fn wal_databases_are_read_with_their_log() {
+        let root = scratch("wal");
+        let path = root.join("a b?.db");
+        let writer = Connection::open(&path).unwrap();
+        writer
+            .execute_batch(
+                "PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; CREATE TABLE t (n); INSERT INTO t VALUES (1);",
+            )
+            .unwrap();
+        assert_eq!(stored(&database(&SystemFiles, &path).unwrap()), 1);
+        writer.execute_batch("INSERT INTO t VALUES (2);").unwrap();
+        assert_eq!(stored(&database(&SystemFiles, &path).unwrap()), 2);
+        drop(writer);
+        assert!(!root.join("a b?.db-wal").exists());
+        assert_eq!(stored(&database(&SystemFiles, &path).unwrap()), 2);
+        assert!(!root.join("a b?.db-wal").exists());
+        let mut memory = MemoryFiles::default();
+        memory.0.insert(
+            path.clone(),
+            (std::fs::read(&path).unwrap(), Instant::default()),
+        );
+        assert_eq!(stored(&database(&memory, &path).unwrap()), 2);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[cfg(unix)]
+    #[test]
+    fn links_are_neither_entered_nor_read() {
+        use std::os::unix::fs::symlink;
+        let root = scratch("links");
+        let store = root.join("store");
+        std::fs::create_dir_all(root.join("elsewhere")).unwrap();
+        std::fs::create_dir_all(&store).unwrap();
+        for file in ["store/own.jsonl", "elsewhere/other.jsonl"] {
+            std::fs::write(root.join(file), "{}").unwrap();
+        }
+        symlink(root.join("elsewhere"), store.join("folder")).unwrap();
+        symlink(root.join("elsewhere/other.jsonl"), store.join("file.jsonl")).unwrap();
+        symlink(&store, root.join("store-link")).unwrap();
+        let found = |root: PathBuf| files(&SystemFiles, &[root], &["jsonl"], &[], &[]);
+        assert_eq!(found(store.clone()), [store.join("own.jsonl")]);
+        assert!(found(root.join("store-link")).is_empty());
+        std::fs::remove_dir_all(root).unwrap();
+    }
     // AgentLogIOTests.countsRejectBooleansFractionsAndOverflow
     #[test]
     fn counts() {

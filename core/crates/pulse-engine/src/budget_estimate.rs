@@ -111,7 +111,7 @@ impl BudgetLedger for Vec<BudgetSlot> {
 }
 
 fn seconds(d: TimeDelta) -> f64 {
-    d.num_milliseconds() as f64 / 1000.
+    d.as_seconds_f64()
 }
 
 pub struct BudgetEstimator;

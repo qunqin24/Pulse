@@ -321,6 +321,7 @@ extension UsageLedger {
     static func adding(_ ledgers: [UsageLedger]) -> UsageLedger {
         let present = ledgers.filter { !$0.days.isEmpty }
         guard present.count > 1 else { return present.first ?? .empty }
+        if RustMode.enabled, let sum = RustLedger.adding(present) { return sum }
 
         var tokens: [Date: Int] = [:]
         var cost: [Date: Double] = [:]

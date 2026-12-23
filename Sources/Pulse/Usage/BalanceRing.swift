@@ -25,6 +25,10 @@ enum BalanceRing {
         peak: Double,
         isExhausted: Bool
     ) -> UsageWindow? {
+        if RustMode.enabled {
+            return RustCalc.balanceWindow(balance: balance, currency: currency, basis: basis, budget: budget,
+                                          peak: peak, isExhausted: isExhausted)
+        }
         let measured: (fraction: Double, estimate: UsageWindow.Estimate, denominator: Double)? = switch basis {
         case .balanceOnly:
             nil

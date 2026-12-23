@@ -254,28 +254,41 @@ impl ResetReminderMemory {
     }
 
     pub fn reminders(&mut self, deadlines: &[ResetDeadline], now: Instant) -> Vec<ResetReminder> {
+        let items: Vec<(String, Instant)> = deadlines.iter().map(|d| (d.key(), d.at)).collect();
+        self.due(&items, now)
+            .into_iter()
+            .filter_map(|(index, stage)| {
+                Some(ResetReminder {
+                    deadline: deadlines.get(index)?.clone(),
+                    stage,
+                })
+            })
+            .collect()
+    }
+
+    /// `reminders` over deadlines known only by their key and time: which of
+    /// them are due, by position, and at what stage.
+    pub fn due(&mut self, deadlines: &[(String, Instant)], now: Instant) -> Vec<(usize, i64)> {
         self.said.retain(|_, said| said.at > now);
         let mut due = Vec::new();
-        for deadline in deadlines {
-            if deadline.at <= now {
+        for (index, (key, at)) in deadlines.iter().enumerate() {
+            let at = *at;
+            if at <= now {
                 continue;
             }
-            let key = deadline.key();
-            let mut record = match self.said.get(&key) {
-                Some(known)
-                    if seconds((known.at - deadline.at).abs()) <= SAME_DEADLINE_SECONDS as f64 =>
-                {
+            let mut record = match self.said.get(key) {
+                Some(known) if seconds((known.at - at).abs()) <= SAME_DEADLINE_SECONDS as f64 => {
                     Said {
-                        at: deadline.at,
+                        at,
                         stages: known.stages.clone(),
                     }
                 }
                 _ => Said {
-                    at: deadline.at,
+                    at,
                     stages: Vec::new(),
                 },
             };
-            let left = seconds(deadline.at - now);
+            let left = seconds(at - now);
             if let Some(stage) = STAGES
                 .iter()
                 .copied()
@@ -283,31 +296,34 @@ impl ResetReminderMemory {
                 .min()
             {
                 if !record.stages.contains(&stage) {
-                    due.push(ResetReminder {
-                        deadline: deadline.clone(),
-                        stage,
-                    });
+                    due.push((index, stage));
                     let mut stages: BTreeSet<i64> = record.stages.iter().copied().collect();
                     stages.extend(STAGES.iter().copied().filter(|s| *s >= stage));
                     record.stages = stages.into_iter().rev().collect();
                 }
             }
-            self.said.insert(key, record);
+            self.said.insert(key.clone(), record);
         }
         due
     }
 
     pub fn next_check(&self, deadlines: &[ResetDeadline], now: Instant) -> Option<Instant> {
+        let items: Vec<(String, Instant)> = deadlines.iter().map(|d| (d.key(), d.at)).collect();
+        self.next(&items, now)
+    }
+
+    pub fn next(&self, deadlines: &[(String, Instant)], now: Instant) -> Option<Instant> {
         let mut earliest: Option<Instant> = None;
-        for deadline in deadlines {
-            let record = self.said.get(&deadline.key()).filter(|known| {
-                seconds((known.at - deadline.at).abs()) <= SAME_DEADLINE_SECONDS as f64
+        for (key, deadline) in deadlines {
+            let deadline = *deadline;
+            let record = self.said.get(key).filter(|known| {
+                seconds((known.at - deadline).abs()) <= SAME_DEADLINE_SECONDS as f64
             });
             for stage in STAGES {
                 if record.is_some_and(|known| known.stages.contains(&stage)) {
                     continue;
                 }
-                let at = deadline.at - TimeDelta::seconds(stage);
+                let at = deadline - TimeDelta::seconds(stage);
                 if at > now && earliest.is_none_or(|current| at < current) {
                     earliest = Some(at);
                 }
@@ -318,7 +334,7 @@ impl ResetReminderMemory {
 }
 
 fn seconds(d: TimeDelta) -> f64 {
-    d.num_milliseconds() as f64 / 1000.
+    d.as_seconds_f64()
 }
 
 #[cfg(test)]

@@ -216,12 +216,18 @@ struct RustReading: Codable {
         return try? JSONEncoder().encode(row)
     }
 
-    static func decode(_ bytes: Data?, for account: AccountKey) -> ProviderUsage? {
+    /// `money` writes a reported balance where the reader words it its own way.
+    static func decode(
+        _ bytes: Data?, for account: AccountKey, money written: ((ProviderUsage.CreditAmount) -> String)? = nil
+    ) -> ProviderUsage? {
         guard let bytes, let row = try? JSONDecoder().decode(Self.self, from: bytes),
               row.account == account.id else { return nil }
         var balance = row.creditBalance
         if account.provider == .codex, let credits = row.codexCredits {
             balance = CodexUsageService.creditBalance(["balance": credits])
+        }
+        if balance == nil, let written, let money = row.creditRemaining {
+            balance = written(money)
         }
         if balance == nil, let money = row.creditRemaining {
             balance = money.amount.formatted(.currency(code: money.currency).locale(LocalizationSource.locale))

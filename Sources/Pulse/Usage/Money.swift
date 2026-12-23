@@ -68,6 +68,7 @@ enum Money {
         /// Units of `code` to one US dollar: the typed rate, else the fetched
         /// one; nil when there is neither.
         func rate(for code: String) -> Double? {
+            if RustMode.enabled { return RustCalc.rate(code, in: self) }
             guard code != "USD" else { return 1 }
             if let typed = manual[code], typed > 0, typed.isFinite { return typed }
             return rates[code].flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
@@ -78,6 +79,7 @@ enum Money {
         /// none kept — rather than a figure converted at a rate Pulse does not
         /// have.
         func converted(_ usd: Double) -> (amount: Double, code: String) {
+            if RustMode.enabled { return RustCalc.converted(usd, in: self) }
             let code = currency.code
             guard let rate = rate(for: code) else { return (usd, "USD") }
             return (usd * rate, code)

@@ -85,6 +85,8 @@ impl ModelPrice {
             .as_ref()?
             .iter()
             .filter(|t| t.threshold <= band)
+            // Swift's `max(by:)` keeps the first of equal thresholds.
+            .rev()
             .max_by_key(|t| t.threshold)
     }
     fn parse(v: &Value) -> Option<Self> {

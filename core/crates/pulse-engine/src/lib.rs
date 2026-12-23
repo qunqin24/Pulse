@@ -52,13 +52,25 @@ pub mod swift_date {
             nanos % 1_000_000_000,
         )
     }
+    /// A Foundation date, seconds since 2001. Split before the epochs are
+    /// added, which would round the fraction away: a `Date` read here and
+    /// written back is the same `Date`.
+    pub fn reference(seconds: f64) -> Option<Instant> {
+        if !seconds.is_finite() {
+            return None;
+        }
+        let at = unix(seconds)?;
+        Instant::from_timestamp(
+            at.timestamp().checked_add(978307200)?,
+            at.timestamp_subsec_nanos(),
+        )
+    }
     pub fn serialize<S: Serializer>(at: &Instant, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_f64(
             (at.timestamp() - 978307200) as f64 + f64::from(at.timestamp_subsec_nanos()) / 1e9,
         )
     }
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Instant, D::Error> {
-        unix(f64::deserialize(d)? + 978307200.)
-            .ok_or_else(|| serde::de::Error::custom("date out of range"))
+        reference(f64::deserialize(d)?).ok_or_else(|| serde::de::Error::custom("date out of range"))
     }
 }

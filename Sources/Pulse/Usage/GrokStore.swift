@@ -23,6 +23,7 @@ import Foundation
 /// it are used only when it is absent.
 enum GrokStore {
     static func ledger(at root: URL, prices: [String: ModelPrice]) -> UsageLedger {
+        if RustMode.enabled, let ledger = RustLedger.store("grok", roots: [root], prices: prices) { return ledger }
         var lookup = ModelPriceLookup(prices)
         var buckets: [String: [String: TokenTally]] = [:]
         var sessions: [UsageLedger.Session] = []

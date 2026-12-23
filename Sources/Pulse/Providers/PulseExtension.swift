@@ -373,6 +373,7 @@ enum ExtensionReport {
     }
 
     static func reading(from data: Data, for account: AccountKey, now: Date = ProviderInputs.current.now()) -> ProviderUsage {
+        if RustMode.enabled, let usage = RustCalc.extensionReading(data, for: account, now: now) { return usage }
         guard let report = try? JSONDecoder().decode(Report.self, from: data),
               report.schemaVersion == ExtensionCatalog.schemaVersion
         else { return .unavailable(account, reason: .unreadableReply) }

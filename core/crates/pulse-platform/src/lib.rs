@@ -103,6 +103,15 @@ pub trait Files: Send + Sync {
     fn is_file(&self, path: &Path) -> bool {
         self.modified(path).is_some()
     }
+    /// The path itself is a symbolic link, wherever it leads.
+    fn is_link(&self, _path: &Path) -> bool {
+        false
+    }
+    /// Where SQLite can open this file in place, with its write-ahead log.
+    /// None for files that exist only in memory.
+    fn on_disk(&self, _path: &Path) -> Option<PathBuf> {
+        None
+    }
 }
 fn copy_range(data: &[u8], offset: u64, limit: usize) -> Option<Vec<u8>> {
     let tail = data.get(usize::try_from(offset).ok()?..)?;

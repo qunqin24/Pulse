@@ -1,6 +1,7 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 import Observation
+import PulseRust
 
 /// Hours of the day the window starter may act in, by the Mac's clock. A
 /// window started at 3 a.m. resets at 8, while the user sleeps; waking hours
@@ -13,6 +14,7 @@ struct PrimerHours: Equatable, Sendable {
     static let `default` = PrimerHours(start: 7, end: 23)
 
     func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
+        if RustMode.enabled, let inside = RustRules.contains(date, self, calendar) { return inside }
         let hour = calendar.component(.hour, from: date)
         if start == end { return true }
         return start < end ? (start..<end).contains(hour) : (hour >= start || hour < end)
@@ -20,6 +22,7 @@ struct PrimerHours: Equatable, Sendable {
 
     /// The next moment at or after `date` inside these hours.
     func next(after date: Date, calendar: Calendar = .current) -> Date {
+        if RustMode.enabled, let next = RustRules.nextAllowed(date, self, calendar) { return next }
         if contains(date, calendar: calendar) { return date }
         let today = calendar.date(bySettingHour: start, minute: 0, second: 0, of: date) ?? date
         return today > date ? today : (calendar.date(byAdding: .day, value: 1, to: today) ?? today)
@@ -60,6 +63,8 @@ final class WindowPrimer {
     /// Whether a due start must wait for a fresh reading: only when no known
     /// reset makes it due and the reading it rests on is too old.
     nonisolated static func needsFreshReading(dueByClock: Bool, receivedAt: Date?, now: Date) -> Bool {
+        if RustMode.enabled, let needs = RustRules.needsFreshReading(
+            dueByClock: dueByClock, receivedAt: receivedAt, now: now) { return needs }
         guard !dueByClock else { return false }
         guard let receivedAt else { return true }
         return now.timeIntervalSince(receivedAt) > idleFreshness
@@ -79,7 +84,16 @@ final class WindowPrimer {
 
         init(reset: Reset? = nil) { self.reset = reset }
 
+        private var core: PrimerRecord {
+            RustRules.primer(reset: reset, clockArmed: clockArmed, current: current, nilSince: nilSince)
+        }
+
         mutating func record(_ window: UsageWindow?, receivedAt: Date, now: Date, last: Run?) {
+            if RustMode.enabled, let next = RustRules.record(
+                core, window: window, receivedAt: receivedAt, now: now, last: last) {
+                (reset, clockArmed, current, nilSince) = (next.reset, next.clockArmed, window, next.nilSince)
+                return
+            }
             current = window
             guard let window else {
                 nilSince = nil
@@ -122,6 +136,8 @@ final class WindowPrimer {
         /// now. A reset is a fact about the clock and needs no fresh look; an
         /// idle reading is only as good as its age (`needsFreshReading`).
         func dueByClock(last: Run?, now: Date, hours: PrimerHours, calendar: Calendar = .current) -> Bool {
+            if RustMode.enabled, let due = RustRules.dueByClock(
+                core, last: last, now: now, hours: hours, calendar: calendar) { return due }
             guard clockArmed, let reset, reset.date > (last?.date ?? .distantPast) else { return false }
             return WindowPrimer.isDue(reset: reset.date, current: current, now: now, hours: hours, calendar: calendar)
         }
@@ -129,6 +145,8 @@ final class WindowPrimer {
         /// Earliest permitted action for this window, shared by the timer and
         /// its callback. Restored evidence alone never arms the clock.
         func nextStart(last: Run?, now: Date, hours: PrimerHours, calendar: Calendar = .current) -> Date? {
+            if RustMode.enabled, let next = RustRules.nextStart(
+                core, last: last, now: now, hours: hours, calendar: calendar) { return next }
             func allowed(_ date: Date) -> Date { hours.next(after: max(now, date), calendar: calendar) }
             let idle = idleStart(last: last, now: now).map(allowed)
             guard clockArmed, let reset, reset.date > (last?.date ?? .distantPast) else { return idle }
@@ -166,6 +184,7 @@ final class WindowPrimer {
     /// whatever anybody does, so only its five hours; Codex's five hours and
     /// week both wait for a first message. Account-wide limits only.
     nonisolated static func eligible(_ window: UsageWindow, of provider: Provider) -> Bool {
+        if RustMode.enabled, let eligible = RustRules.eligible(window, of: provider) { return eligible }
         guard window.scope == nil, window.estimate == nil else { return false }
         switch provider {
         case .claudeCode: return window.kind == .fiveHour
@@ -181,6 +200,8 @@ final class WindowPrimer {
     nonisolated static func isDue(
         reset: Date?, current: UsageWindow?, now: Date, hours: PrimerHours, calendar: Calendar = .current
     ) -> Bool {
+        if RustMode.enabled, let due = RustRules.isDue(
+            reset: reset, current: current, now: now, hours: hours, calendar: calendar) { return due }
         guard let reset, now >= reset.addingTimeInterval(grace), hours.contains(now, calendar: calendar) else { return false }
         // A later reset than the one that passed: somebody has used it since.
         if let next = current?.resetsAt, next > reset.addingTimeInterval(grace) { return false }

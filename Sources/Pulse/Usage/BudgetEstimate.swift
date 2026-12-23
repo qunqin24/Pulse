@@ -65,6 +65,7 @@ enum BudgetEstimator {
     /// where it is not, the plan folds Argon into the Gemini group.
     /// - Parameter siblings: every limit of the reading, not one group's.
     static func modelFilter(for window: UsageWindow, provider: Provider, siblings: [UsageWindow]) -> ModelFilter? {
+        if RustMode.enabled { return RustCalc.modelFilter(for: window, provider: provider, siblings: siblings) }
         guard provider == .antigravity, window.scope != nil else { return nil }
         let id = window.id.lowercased()
         if id.contains("argon") { return ModelFilter(word: "argon") }
@@ -118,6 +119,9 @@ enum BudgetEstimator {
         models: ModelFilter? = nil,
         now: Date = Date()
     ) -> BudgetEstimate? {
+        if RustMode.enabled {
+            return RustCalc.estimate(for: window, ledger: ledger, observedAt: observedAt, models: models, now: now)
+        }
         guard
             window.windowSeconds > 0,
             // **A length that only orders the rows is not a period.** Kimi's

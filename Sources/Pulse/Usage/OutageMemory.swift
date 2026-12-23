@@ -45,6 +45,7 @@ struct OutageMemory: Codable, Sendable, Equatable {
     /// said it. `components` is everything on the page Pulse watches. Pure: no
     /// clock, no disk, no notification centre.
     mutating func changes(in components: [ServiceStatus.Component], on page: StatusPage) -> Change {
+        if RustMode.enabled, let change = RustRules.changes(&self, in: components, on: page) { return change }
         let key = page.provider.rawValue
         let said = announced[key] ?? [:]
         var now: [String: ServiceStatus.State] = [:]
@@ -74,6 +75,7 @@ struct OutageMemory: Codable, Sendable, Equatable {
 
     /// Forgets the pages Pulse is no longer watching.
     mutating func keepOnly(_ pages: Set<StatusPage>) {
+        if RustMode.enabled, RustRules.keepOnly(&self, pages) { return }
         let watched = Set(pages.map(\.provider.rawValue))
         announced = announced.filter { watched.contains($0.key) }
     }
