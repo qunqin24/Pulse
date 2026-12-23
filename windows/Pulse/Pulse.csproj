@@ -33,12 +33,23 @@
     <Exec Command="cargo build --release --locked -p pulse-shell --target-dir target" WorkingDirectory="$(CoreFolder)" />
   </Target>
 
-  <!-- In a folder of its own: WinUI 3 brings many files, and the two programs do not share any. -->
+  <!-- In a folder of its own: WinUI 3 brings many files, and the two programs do not share any.
+       Built into its own output folder and copied here, never with `-o`: given another output
+       folder, the XAML compiler names the entry `App.xbf` after that folder — `SettingsApp.xbf`
+       here — and `ms-appx:///App.xaml` then finds nothing, so every style in App.xaml is missing
+       and the window ends as it opens (0xC000027B). -->
   <Target Name="BuildSettings" AfterTargets="Build">
     <PropertyGroup>
       <SettingsFolder>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)', 'Settings'))</SettingsFolder>
+      <SettingsBuilt>$([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', '..', 'PulseSettings', 'bin', 'x64', '$(Configuration)', 'net10.0-windows10.0.19041.0', 'win-x64'))</SettingsBuilt>
     </PropertyGroup>
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\PulseSettings\PulseSettings.csproj&quot; -c $(Configuration) -p:Platform=x64 -o &quot;$(SettingsFolder)&quot; --nologo" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\PulseSettings\PulseSettings.csproj&quot; -c $(Configuration) -p:Platform=x64 --nologo" />
+    <ItemGroup>
+      <SettingsFiles Include="$(SettingsBuilt)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SettingsFiles)" DestinationFiles="@(SettingsFiles->'$(SettingsFolder)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <!-- WinUI 3 looks for the app's XAML under resources.pri and nowhere else. -->
+    <Copy SourceFiles="$(SettingsFolder)\PulseSettings.pri" DestinationFiles="$(SettingsFolder)\resources.pri" />
   </Target>
 
 </Project>
