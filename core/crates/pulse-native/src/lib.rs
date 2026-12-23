@@ -11,5 +11,8 @@ pub mod secrets;
 pub mod settings;
 pub mod storage;
 #[cfg(windows)]
-mod win_seal;
+mod win_job;
+#[cfg(windows)]
 mod win_proxy;
+#[cfg(windows)]
+mod win_seal;
