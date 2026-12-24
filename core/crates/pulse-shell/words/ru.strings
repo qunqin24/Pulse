@@ -43,3 +43,9 @@
 "Checks once a day." = "Проверяет раз в сутки.";
 "Font" = "Шрифт";
 "Everything Pulse shows. This window follows the next time it is opened." = "Для всех окон Pulse. Окно настроек сменит шрифт при следующем открытии.";
+"The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "На странице указано название %@, потому что Pulse использует способ входа этого продукта. Pulse не является официальной интеграцией.";
+"Finish signing in on the page in your browser." = "Завершите вход на странице, открытой в браузере.";
+"Pulse couldn't open the browser." = "Pulse не удалось открыть браузер.";
+"Couldn't save the login on this PC." = "Не удалось сохранить данные входа на этом компьютере.";
+"Signed in. Pulse holds a read-only token on this PC." = "Вход выполнен. Pulse хранит на этом компьютере токен только для чтения.";
+"Signed in. Pulse holds the token on this PC." = "Вход выполнен. Pulse хранит токен на этом компьютере.";

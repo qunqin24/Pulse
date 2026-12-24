@@ -43,3 +43,9 @@
 "Checks once a day." = "1 日に 1 回確認します。";
 "Font" = "フォント";
 "Everything Pulse shows. This window follows the next time it is opened." = "Pulse のすべての画面に使います。設定ウインドウには、次に開いたときに反映されます。";
+"The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "ページには %@ の名前が表示されます。Pulse が同製品のサインイン方式を使うためです。Pulse は公式の連携ではありません。";
+"Finish signing in on the page in your browser." = "ブラウザで開いたページでサインインを完了してください。";
+"Pulse couldn't open the browser." = "ブラウザを開けませんでした。";
+"Couldn't save the login on this PC." = "この PC にログイン情報を保存できませんでした。";
+"Signed in. Pulse holds a read-only token on this PC." = "サインイン済みです。Pulse はこの PC に読み取り専用のトークンを保存しています。";
+"Signed in. Pulse holds the token on this PC." = "サインイン済みです。Pulse はこの PC にトークンを保存しています。";

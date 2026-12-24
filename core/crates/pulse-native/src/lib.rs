@@ -3,7 +3,9 @@
 //! tested on the Mac wherever the behaviour is not Windows' own. The Mac app
 //! does not use this crate; there Swift supplies these through `pulse-ffi`.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+pub mod browser;
 pub mod http;
+pub mod logins;
 pub mod paths;
 pub mod processes;
 pub mod proxy;
@@ -13,6 +15,8 @@ pub mod storage;
 pub mod system;
 #[cfg(windows)]
 mod win_job;
+#[cfg(windows)]
+mod win_open;
 #[cfg(windows)]
 mod win_proxy;
 #[cfg(windows)]

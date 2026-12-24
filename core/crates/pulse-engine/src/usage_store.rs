@@ -104,6 +104,12 @@ impl StoreSettings {
         self
     }
 
+    /// An added account that is switched off, so that it can be switched on.
+    pub fn with_idle_account(mut self, account: AccountKey) -> Self {
+        self.extras.push(account);
+        self
+    }
+
     pub fn with_extensions(mut self, extensions: Vec<AccountKey>) -> Self {
         self.extensions = extensions;
         self
@@ -745,6 +751,30 @@ impl UsageStore {
         self.settings.extras.push(account.clone());
         self.settings_changed(UsageChange::Selection);
         account
+    }
+
+    /// Forgets an added account and everything held against it.
+    pub fn remove_extra_account(&mut self, account: &AccountKey) {
+        if account.is_primary() {
+            return;
+        }
+        let id = account.id();
+        let settings = &mut self.settings;
+        settings.extras.retain(|extra| extra != account);
+        settings.enabled_ids.remove(&id);
+        settings.sources.remove(&id);
+        settings.sites.remove(&id);
+        settings.addresses.remove(&id);
+        settings.balance_bases.remove(&id);
+        settings.balance_budgets.remove(&id);
+        settings.low_balance_alerts.remove(&id);
+        settings.card_parts.remove(&id);
+        settings.pinned_windows.remove(&id);
+        self.settings_changed(UsageChange::Selection);
+        self.forget_removed(account);
+        self.balances.forget(account);
+        self.routes.remove(&id);
+        self.asked_at.remove(&id);
     }
 
     pub fn apply_extensions(&mut self, extensions: Vec<AccountKey>) {
@@ -2044,6 +2074,66 @@ mod tests {
         assert!(services.asks.accounts().contains(&extra_account));
         assert!(!store.is_refreshing());
         assert_eq!(store.usage(&extra_account).state, State::Live);
+        store.stop();
+    }
+
+    #[test]
+    fn an_idle_account_can_be_switched_on_and_a_removed_one_leaves_nothing() {
+        let gate = Gate::new();
+        let gate_for_answer = Arc::clone(&gate);
+        let gateway = extra(ProviderId::Sub2api, "second");
+        let services = FakeServices::new(Arc::new(move |account, count| {
+            let mut reading = live_reading(account.clone(), 0.3);
+            if account.is_primary() {
+                return ready_reading(reading);
+            }
+            reading.windows.clear();
+            reading.has_balance = true;
+            reading.credit_remaining = Some(pulse_model::CreditAmount {
+                amount: 40.,
+                currency: "USD".into(),
+            });
+            if count == 1 {
+                ready_reading(reading)
+            } else {
+                gated_reading(Arc::clone(&gate_for_answer), reading)
+            }
+        }));
+        let settings = StoreSettings::new(vec![kiro()])
+            .with_idle_account(gateway.clone())
+            .with_route(
+                &gateway,
+                UsageSource::ApiKey,
+                None,
+                Some("https://example.com"),
+            );
+        let (mut store, storage) = make_store(settings, Arc::clone(&services), new_clock());
+        store.refresh(false);
+        store.drive();
+        assert!(!services.asks.accounts().contains(&gateway));
+
+        store.set_enabled(true, &gateway);
+        store.drive();
+        assert_eq!(store.usage(&gateway).state, State::Live);
+        let written = |storage: &MemoryStorage| {
+            ["last-readings.json", "balance-baseline.json"].map(|name| {
+                storage
+                    .load(name)
+                    .is_some_and(|bytes| String::from_utf8_lossy(&bytes).contains("second"))
+            })
+        };
+        assert_eq!(written(&storage), [true, true]);
+
+        // Removed while it is being read: the late answer is not kept.
+        store.refresh_account(&gateway);
+        store.drive();
+        store.remove_extra_account(&gateway);
+        gate.open();
+        store.drive();
+        assert!(store.settings().shown_accounts() == [kiro()]);
+        assert!(!store.usage.contains_key(&gateway.id()));
+        assert_eq!(written(&storage), [false, false]);
+        assert_eq!(store.settings().server_address(&gateway), "");
         store.stop();
     }
 

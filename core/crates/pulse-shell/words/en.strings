@@ -43,3 +43,9 @@
 "Checks once a day." = "Checks once a day.";
 "Font" = "Font";
 "Everything Pulse shows. This window follows the next time it is opened." = "Everything Pulse shows. This window follows the next time it is opened.";
+"The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "The page names %@, because Pulse signs in the way it does. Pulse is not an official integration.";
+"Finish signing in on the page in your browser." = "Finish signing in on the page in your browser.";
+"Pulse couldn't open the browser." = "Pulse couldn't open the browser.";
+"Couldn't save the login on this PC." = "Couldn't save the login on this PC.";
+"Signed in. Pulse holds a read-only token on this PC." = "Signed in. Pulse holds a read-only token on this PC.";
+"Signed in. Pulse holds the token on this PC." = "Signed in. Pulse holds the token on this PC.";

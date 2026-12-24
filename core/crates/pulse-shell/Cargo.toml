@@ -21,6 +21,7 @@ todo = "deny"
 unimplemented = "deny"
 
 [dependencies]
+async-trait.workspace = true
 chrono.workspace = true
 chrono-tz.workspace = true
 pulse-engine.workspace = true

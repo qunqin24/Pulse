@@ -43,3 +43,9 @@
 "Checks once a day." = "每天檢查一次。";
 "Font" = "字型";
 "Everything Pulse shows. This window follows the next time it is opened." = "用於 Pulse 的所有介面。設定視窗重新開啟後生效。";
+"The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "頁面上會顯示 %@ 的名稱，因為 Pulse 使用該產品的登入方式。Pulse 不是官方整合。";
+"Finish signing in on the page in your browser." = "請在瀏覽器開啟的頁面上完成登入。";
+"Pulse couldn't open the browser." = "Pulse 無法開啟瀏覽器。";
+"Couldn't save the login on this PC." = "無法在本機儲存登入資訊。";
+"Signed in. Pulse holds a read-only token on this PC." = "已登入。Pulse 在本機儲存了一個唯讀權杖。";
+"Signed in. Pulse holds the token on this PC." = "已登入。Pulse 在本機儲存了權杖。";

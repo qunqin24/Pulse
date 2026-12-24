@@ -1,5 +1,7 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
+mod accounts;
+
 use crate::{
     activity::Watcher,
     backend::Backend,
@@ -27,7 +29,7 @@ use pulse_model::{
     AccountKey, Instant, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
     WindowClockDirection,
 };
-use pulse_native::settings::Settings;
+use pulse_native::{logins, settings::Settings};
 use pulse_platform::Clock;
 use pulse_providers::{BalanceBasis, Billing, Credential, registry};
 use serde::Deserialize;
@@ -46,13 +48,8 @@ const LONGEST_WAIT: Duration = Duration::from_secs(30);
 /// that moving along the rings does not read everything at each one.
 const RECORDS_LAST: i64 = 5 * 60;
 
-/// Providers with no way to sign in on Windows yet: on the Mac, Pulse signs in
-/// to them itself or reads a browser's storage.
-const NOT_OFFERED: [ProviderId; 3] = [
-    ProviderId::Copilot,
-    ProviderId::GrokBot,
-    ProviderId::JetBrainsAI,
-];
+/// Providers with no way to sign in on Windows yet.
+const NOT_OFFERED: [ProviderId; 1] = [ProviderId::JetBrainsAI];
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -98,6 +95,22 @@ pub enum Command {
         id: String,
         account: Option<String>,
         value: String,
+    },
+    /// Another account of a provider, signed in to or typed in.
+    AddAccount {
+        id: String,
+    },
+    SignIn {
+        id: String,
+    },
+    /// The page the code is typed on, once more.
+    OpenSignInPage,
+    CancelSignIn,
+    SignOut {
+        id: String,
+    },
+    RemoveAccount {
+        id: String,
     },
     /// An account's card has been opened.
     Card {
@@ -212,6 +225,9 @@ fn store_settings(settings: &Settings) -> StoreSettings {
     for account in extra {
         store = store.with_extra_account(account);
     }
+    for account in accounts::idle(settings) {
+        store = store.with_idle_account(account);
+    }
     for saved in &settings.accounts {
         let Some(key) = saved.key() else { continue };
         store = store.with_route(
@@ -285,6 +301,7 @@ struct Core {
     /// To be posted with the next picture.
     notices: Vec<NoticeView>,
     fonts: Vec<ChoiceView>,
+    desk: accounts::Desk,
 }
 
 impl Core {
@@ -338,6 +355,7 @@ impl Core {
             elsewhere,
             notices: Vec::new(),
             fonts: Vec::new(),
+            desk: accounts::Desk::default(),
         };
         core.detect();
         core
@@ -708,6 +726,9 @@ impl Core {
     }
 
     fn obey(&mut self, command: Command) {
+        let Some(command) = self.obey_about_accounts(command) else {
+            return;
+        };
         let command = match command {
             Command::Set {
                 id,
@@ -772,7 +793,13 @@ impl Core {
                 });
                 return;
             }
-            Command::Set { .. } => return,
+            Command::Set { .. }
+            | Command::AddAccount { .. }
+            | Command::SignIn { .. }
+            | Command::OpenSignInPage
+            | Command::CancelSignIn
+            | Command::SignOut { .. }
+            | Command::RemoveAccount { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -913,7 +940,7 @@ impl Core {
     }
 
     fn pages<'a>(&'a self, settings: &'a Settings, accounts: &[view::AccountView]) -> Pages<'a> {
-        let order: Vec<usize> = settings
+        let order: Vec<_> = settings
             .enabled_accounts()
             .into_iter()
             .map(|account| usual_place(Some(account)))
@@ -946,7 +973,14 @@ impl Core {
     ) -> Vec<ServiceView> {
         let mut services: Vec<ServiceView> = registry::ALL
             .iter()
-            .filter_map(|provider| self.service(provider.meta(), settings, teller, readings))
+            .flat_map(|provider| {
+                let meta = provider.meta();
+                accounts::of(settings, meta.id)
+                    .into_iter()
+                    .filter_map(move |account| {
+                        self.service(meta, &account, settings, teller, readings)
+                    })
+            })
             .collect();
         // Stable, so the rest keep the usual order.
         services.sort_by_key(|service| {
@@ -963,12 +997,12 @@ impl Core {
     fn account_rows(
         &self,
         meta: &'static pulse_providers::ProviderMeta,
+        account: &AccountKey,
         settings: &Settings,
         teller: &Teller,
         readings: &[(ProviderUsage, Option<String>)],
     ) -> Vec<OptionView> {
-        let account = AccountKey::primary(meta.id);
-        let entry = settings.account(&account);
+        let entry = settings.account(account);
         let enabled = entry.is_some_and(|entry| entry.enabled);
         let row = |id: &str, kind, icon: &str, name: &str, value: String| OptionView {
             id: id.into(),
@@ -983,9 +1017,7 @@ impl Core {
         };
         let on = if enabled { "on" } else { "off" };
         let mut rows = vec![OptionView {
-            note: self
-                .detected
-                .contains(meta.id.raw())
+            note: (account.is_primary() && self.detected.contains(meta.id.raw()))
                 .then(|| self.words.say("Detected on this PC")),
             ..row("enabled", Kind::Switch, "eye", "Show in panel", on.into())
         }];
@@ -997,7 +1029,7 @@ impl Core {
             .filter(|label| !label.is_empty())
             .unwrap_or(meta.display_name);
         rows.push(row("name", Kind::Text, "tag", "Name", label.into()));
-        let reading = readings.iter().find(|(usage, _)| usage.account == account);
+        let reading = readings.iter().find(|(usage, _)| usage.account == *account);
         if let Some((usage, pin)) = reading.filter(|(usage, _)| usage.windows.len() > 1) {
             let pinned = pin
                 .as_ref()
@@ -1060,7 +1092,7 @@ impl Core {
                     "globe",
                     "Site",
                     self.backend
-                        .site(&account)
+                        .site(account)
                         .map(|site| site.id.to_owned())
                         .unwrap_or_default(),
                 )
@@ -1072,6 +1104,7 @@ impl Core {
     fn service(
         &self,
         meta: &'static pulse_providers::ProviderMeta,
+        account: &AccountKey,
         settings: &Settings,
         teller: &Teller,
         readings: &[(ProviderUsage, Option<String>)],
@@ -1079,9 +1112,9 @@ impl Core {
         if NOT_OFFERED.contains(&meta.id) {
             return None;
         }
-        let account = AccountKey::primary(meta.id);
-        let site = self.backend.site(&account);
+        let site = self.backend.site(account);
         let (needs, note) = match &meta.credential {
+            _ if logins::signs_in_here(account) => (Needs::SignIn, String::new()),
             Credential::BrowserStorage { .. } => return None,
             Credential::LocalLogin => (
                 Needs::Login,
@@ -1101,21 +1134,27 @@ impl Core {
                 )
             }
         };
-        let saved = (needs != Needs::Login && self.backend.has_key(&account)).then(|| {
+        let types_key = !matches!(needs, Needs::Login | Needs::SignIn);
+        let saved = (types_key && self.backend.has_key(account)).then(|| {
             self.words.say(if needs == Needs::Cookie {
                 "Cookie saved"
             } else {
                 "API key saved"
             })
         });
-        let entry = settings.account(&account);
+        let entry = settings.account(account);
         Some(ServiceView {
             id: account.id(),
-            name: meta.display_name.to_owned(),
+            name: if account.is_primary() {
+                meta.display_name.to_owned()
+            } else {
+                name_of(settings, account)
+            },
             icon: meta.icon_resource,
             enabled: entry.is_some_and(|entry| entry.enabled),
             api: matches!(meta.billing, Billing::Api),
-            rows: self.account_rows(meta, settings, teller, readings),
+            rows: self.account_rows(meta, account, settings, teller, readings),
+            groups: self.sign_in_groups(meta, account, settings),
             needs,
             note,
             saved,
@@ -1140,15 +1179,17 @@ impl Core {
     }
 }
 
-/// Where Pulse lists a provider until the user moves it.
-fn usual_place(account: Option<AccountKey>) -> usize {
+/// Where Pulse lists an account until the user moves it: with its provider,
+/// the added ones last.
+fn usual_place(account: Option<AccountKey>) -> (usize, bool) {
     account
         .and_then(|account| {
             registry::ALL
                 .iter()
                 .position(|provider| provider.meta().id == account.provider)
+                .map(|place| (place, !account.is_primary()))
         })
-        .unwrap_or(usize::MAX)
+        .unwrap_or((usize::MAX, false))
 }
 
 pub fn rail(settings: &Settings) -> RailView {
@@ -1224,6 +1265,7 @@ async fn run(
     let mut told = String::new();
     loop {
         core.watch_activity();
+        core.hear_sign_in();
         core.store.drive();
         core.judge();
         let mut picture = core.picture();
@@ -1405,7 +1447,9 @@ mod tests {
     fn the_sample_accounts_fill_the_window() {
         let (_service, pictures) = open(|| Some(Arc::new(Demo::new())));
         let picture = until(&pictures, settled);
-        assert_eq!(picture["accounts"].as_array().unwrap().len(), 5);
+        assert_eq!(picture["accounts"].as_array().unwrap().len(), 6);
+        // A second account of Codex, under a name of its own.
+        assert_eq!(picture["accounts"][5]["name"], "Work");
         assert_eq!(picture["accounts"][0]["name"], "Codex");
         assert_eq!(picture["accounts"][0]["figure"], "86%");
         assert_eq!(picture["accounts"][3]["figure"], "¥42.50");
@@ -1414,13 +1458,13 @@ mod tests {
         assert_eq!(picture["tooltip"], "Pulse · Claude Code 100%");
         assert_eq!(picture["notice"], "Sample data");
         // Those in use lead the list, in the order of the rings.
-        for index in 0..5 {
+        for index in 0..6 {
             assert_eq!(
                 picture["services"][index]["id"],
                 picture["accounts"][index]["id"]
             );
         }
-        assert_eq!(picture["services"][5]["enabled"], false);
+        assert_eq!(picture["services"][6]["enabled"], false);
         assert_eq!(
             option(&picture, "codex", "enabled")["note"],
             "Detected on this PC"
@@ -1431,7 +1475,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .iter()
-                .all(|service| service["id"] != "copilot" && service["id"] != "windsurf")
+                .all(|service| service["id"] != "jetBrainsAI" && service["id"] != "windsurf")
         );
     }
 
@@ -1469,7 +1513,14 @@ mod tests {
         assert_eq!(service(&picture, "deepSeek")["saved"], "API key saved");
         assert!(!picture.to_string().contains("\"test\""));
 
-        for id in ["codex", "claudeCode", "kimiCode", "deepSeek", "zai"] {
+        for id in [
+            "codex",
+            "claudeCode",
+            "kimiCode",
+            "deepSeek",
+            "zai",
+            "codex#sample",
+        ] {
             send(
                 &service_,
                 serde_json::json!({"do": "enable", "id": id, "on": false}),
@@ -1583,6 +1634,7 @@ mod tests {
         }
         fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
             match account.provider {
+                _ if !account.is_primary() => self.demo.clone().read(account),
                 ProviderId::Codex if self.held.is_some() => Box::pin(async move {
                     if let Some(held) = &self.held {
                         held.acquire().await.unwrap().forget();

@@ -16,7 +16,7 @@
 
 `windows/Pulse` 是 C# 主程序，`core/crates/pulse-shell` 是它调用的 Rust 库，`windows/PulseSettings` 是设置窗口。
 
-**分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、打开了某个账号的卡片、刷新全部或某个账号、修改某一项设置、保存 key 和服务器地址、圆环拖动后的位置）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close` 三个函数，手写绑定即可，没有使用绑定生成工具。
+**分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、打开了某个账号的卡片、刷新全部或某个账号、修改某一项设置、保存 key 和服务器地址、登录和增减账号、圆环拖动后的位置）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close` 三个函数，手写绑定即可，没有使用绑定生成工具。
 
 **面板、圆环和卡片用 WPF 绘制，与上文已定的 Composition 和 Direct2D 不同；设置窗口按已定的方案使用 WinUI 3。** 原因是 WPF 随 .NET SDK 安装，不需要任何 NuGet 包，代码量也小得多，适合先确认布局和操作。正式版是否改用已定的方案，等原型在 Windows 上运行之后再决定。
 
@@ -26,6 +26,7 @@
 
 - 左侧顶部是搜索框，可以搜索页面、设置项和服务商。下面依次是「面板」（外观、圆环与数字、位置与行为、Token 消耗）、「应用」（通用、通知、网络与刷新）、「已启用」「订阅」「API 与按量付费」三组服务商，以及底部的「关于」。每个服务商各有一页，包含开关、名称、圆环显示哪条限额、站点和连接方式。
 - 有哪些页面、每页有哪些设置、文字和可选的值，都由核心的 `pulse-shell/src/options.rs` 决定，设置窗口只负责绘制（`OptionRow.cs`、`SectionList.cs`）。增加一项设置时修改 `options.rs`，并在使用它的地方处理；测试会检查每个选项能否保存和读回、六种语言是否齐全、图标是否存在。
+- 额外账号各有一页，紧跟在服务商之后或按圆环的顺序排在「已启用」里。新增账号后自动打开它的页面，移除后回到第一页。
 - 只有「开机自启」不经过核心：它就是当前用户的 `Run` 注册表项，由 `Login.cs` 读写。在任务管理器里禁用后，这里显示为关闭。
 - 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、顶部和自由停靠、截图时隐藏、收起时的提醒颜色、圆环颜色和机器人、实验性功能、扩展、开发者集成、货币和快捷键。
 
@@ -53,6 +54,17 @@
 **按 agent 活动调整刷新。** 自动刷新与 Mac 一样，在 agent 工作时更快（2 到 30 分钟，单次定时器；选了固定间隔时不受影响）。`pulse-engine/src/agent_activity.rs` 只查看会话文件的修改时间，从不读取内容，只看已启用的服务商：Claude Code 的 `%USERPROFILE%\.claude\projects` 和 Codex 的 `%USERPROFILE%\.codex\sessions`。每 30 秒在后台线程查看一次最近一小时写过的文件和最新的一个文件，每 5 分钟遍历一次文件夹，因此新开的会话或重新打开的旧会话最多晚 5 分钟才被发现。与 Mac 一样，结果在安排下一次刷新时使用，不会打断已经排好的定时器。Kiro、ZCode、Command Code 和 Antigravity 在 Windows 上的文件夹尚未确认（[rust-core/windows-paths.md](rust-core/windows-paths.md)），没有包括在内。用 `CLAUDE_CONFIG_DIR` 或 `CODEX_HOME` 改过位置时，会跟随新的位置。圆环上的工作标记还没有做。尚未在 Windows 上编译和实测。
 
 **文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字不对齐像素（`Ideal`、`TextHintingMode.Animated`、灰度）：100% 和 125% 缩放时，对齐像素会让笔画多的小号汉字糊成一团，看上去有颗粒感。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。
+
+**登录和额外账号。** Claude Code、Codex、Grok 和 Grok Bot 可以再登录其他账号，sub2api 和 New API 可以按地址和 key 添加其他网关；Copilot（GitHub 设备登录）和 Grok Bot 的首个账号也在设置窗口里登录。各服务商的登录参数见 [providers/authentication.md](providers/authentication.md)，规则与 Mac 相同；核心部分见 [rust-core/windows.md](rust-core/windows.md#signing-in)。
+
+- 同一时间只有一个登录，由 `pulse-shell/src/service/accounts.rs` 管理。设置窗口在按下按钮的那个账号下显示正在等待、要输入的验证码或失败原因；取消、关闭该账号或移除它都会立即结束登录。
+- 登录之前先说明两点：授权页面上显示的是哪个产品的名称，以及 Pulse 不是官方集成。
+- 验证码出现时由设置窗口复制到剪贴板。令牌不会发给任何窗口。
+- 移除账号时先删除它的登录信息或 key，删除失败就保留账号并提示；成功后再清除设置、缓存的读数、通知记录和余额基准。之后才到的登录、续期或改名都不会让它重新出现。
+- 与 Mac 不同：移除唯一启用的账号后，不会自动启用它的服务商，因为 Windows 允许一个都不启用。
+- Grok Bot 没有登录时不会读取 Grok Build 应用的登录，因为 Windows 上还没有这条路线。Cursor 的登录不提供续期接口，过期后需要重新登录。
+
+以上流程只用虚构的数据在 Mac 上测试过，没有完成过真实登录；打开浏览器、复制验证码和设置窗口里的新页面还没有在 Windows 上编译和运行过。
 
 **通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。
 
@@ -86,7 +98,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - `--demo` 显示一个虚构的新版本，不联网。
 - 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。
 
-**尚未包含。** 额外账号和自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要的登录流程或浏览器存储读取，Windows 上还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 

@@ -406,7 +406,7 @@ impl SecretStore for NativeSecrets {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use chrono::{TimeDelta, TimeZone, Utc};
     use std::path::Path;
@@ -446,7 +446,7 @@ mod tests {
         }
     }
 
-    fn store(folder: &Path) -> NativeSecrets {
+    pub(crate) fn store(folder: &Path) -> NativeSecrets {
         NativeSecrets::with_sealer(folder.to_owned(), Box::new(Fake("me")))
     }
     fn other_user(folder: &Path) -> NativeSecrets {

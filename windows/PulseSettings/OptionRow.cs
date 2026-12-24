@@ -1,8 +1,11 @@
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 
 namespace Pulse.Settings;
@@ -22,6 +25,7 @@ internal sealed class OptionRow
     private readonly ComboBox? list;
     private readonly TextBox? field;
     private readonly HyperlinkButton? link;
+    private readonly TextBlock? code;
     private readonly Button? first;
     private readonly Button? second;
     private Option now;
@@ -94,6 +98,21 @@ internal sealed class OptionRow
                 pair.Children.Add(second);
                 control = pair;
                 break;
+            case "code":
+                code = Parts.Text("", "BodyStrongTextBlockStyle");
+                code.FontFamily = new FontFamily("Consolas");
+                code.IsTextSelectionEnabled = true;
+                code.VerticalAlignment = VerticalAlignment.Center;
+                first = new Button();
+                second = new Button();
+                first.Click += (_, _) => Copy(now.Value);
+                second.Click += (_, _) => Press(1);
+                var beside = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                beside.Children.Add(code);
+                beside.Children.Add(first);
+                beside.Children.Add(second);
+                control = beside;
+                break;
         }
         Element = Parts.Line(Marks.Draw(option.Icon, 20), name, note, control);
         Element.Padding = new Thickness(16, 10, 16, 10);
@@ -150,7 +169,18 @@ internal sealed class OptionRow
             first.IsEnabled = told.Enabled;
             AutomationProperties.SetName(first, told.Name);
         }
-        if (first is not null && second is not null)
+        if (first is not null && second is not null && code is not null)
+        {
+            first.Content = told.Choices[0].Name;
+            second.Content = told.Choices[1].Name;
+            if (code.Text != told.Value)
+            {
+                // The note says that it has been copied.
+                code.Text = told.Value;
+                Copy(told.Value);
+            }
+        }
+        else if (first is not null && second is not null)
         {
             Direction(first, told.Choices[0].Name, told.Value is not ("first" or "only"));
             Direction(second, told.Choices[1].Name, told.Value is not ("last" or "only"));
@@ -191,7 +221,34 @@ internal sealed class OptionRow
         }
     }
 
-    private void Press(int which) => Set(now.Choices[which].Id);
+    private void Press(int which)
+    {
+        // It may open a page in the browser, which only the window in front can let come forward.
+        AllowSetForegroundWindow(AnyProgram);
+        Set(now.Choices[which].Id);
+    }
+
+    private const uint AnyProgram = uint.MaxValue;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint process);
+
+    private static void Copy(string text)
+    {
+        var package = new DataPackage();
+        package.SetText(text);
+        try
+        {
+            Clipboard.SetContent(package);
+            // Still there once this window is closed.
+            Clipboard.Flush();
+        }
+        catch (COMException)
+        {
+            // Another program holds the clipboard. The code can be selected, or copied with the button.
+        }
+    }
 
     private void Set(string value) => send(new { @do = "set", id = now.Id, account = now.Account, value });
 }

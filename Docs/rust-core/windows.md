@@ -43,12 +43,34 @@ the app's folder, and cannot save a key.
   leaves Mac paths alone. A path read from a tool's log goes through `slashed`.
   `to_string_lossy` keeps `\`, and then nothing matches.
 
+## Signing in
+
+`pulse-native/src/logins` ports the Mac's sign-ins: the browser redirect for
+Claude Code, the device codes of Codex, Grok and GitHub, and Cursor's page for
+Grok Bot. The parameters are in
+[authentication.md](../providers/authentication.md); change them in both places.
+
+- A sign-in is one future over `Env.http` and the clock. Dropping it cancels it
+  and closes its port. It keeps nothing: `pulse-host` stores what it returns.
+- The redirect listens on 127.0.0.1 only, for one answer with the right state,
+  for five minutes at most.
+- The browser is opened by `ShellExecuteW` (`win_open.rs`), with an `https`
+  address and nothing else, because the same call starts programs.
+- `logins::current` renews a login a minute before it expires, through the
+  store's compare-and-set. Only a refused renewal reads as signed out.
+- An error shows the service's own words, except when they repeat something that
+  was sent.
+
+No real sign-in has been completed with this code, and `win_open.rs` has been
+type-checked for Windows but not run there.
+
 ## Not there yet
 
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a
   browser sign-in on Windows. Its desktop route needs `ps` and `lsof`.
 - Local files whose Windows place no source confirms, and none of the places
   has been checked on a Windows machine: see [windows-paths.md](windows-paths.md).
-- Browser cookies, sign-in windows and the desktop readings Swift supplies.
+- Browser cookies, JetBrains' sign-in and the desktop readings Swift supplies,
+  among them the Grok Build app's login for Grok Bot.
 - The reason shown when System Proxy Only holds a request back
   (`systemProxyOff`); it reads as unreachable for now.

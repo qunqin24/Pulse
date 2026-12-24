@@ -1,6 +1,8 @@
 //! Puts the live pieces of `pulse-native` together into the `Env` the core
 //! runs on. Apart from that crate because the providers build SQLite's C code,
 //! which a Mac cannot check for Windows; `pulse-native` alone it can.
+mod accounts;
+
 use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, Unavailability, UsageSource};
 use pulse_native::{
@@ -247,17 +249,18 @@ impl Host {
         let Some(provider) = registry::lookup(account.provider) else {
             return ProviderUsage::unavailable(account, Unavailability::NotConnected);
         };
-        let saved = self
+        let mut saved = self
             .settings()
             .account(&account)
             .cloned()
             .unwrap_or_else(|| Account::new(&account));
         let site = self.site(&account);
+        let credential = match self.credential(&account, site, &mut saved).await {
+            Ok(credential) => credential,
+            Err(reason) => return ProviderUsage::unavailable(account, reason),
+        };
         let context = FetchContext {
-            credential: self
-                .secrets
-                .as_ref()
-                .and_then(|secrets| secrets.key(account.provider, key_slot(&account, site))),
+            credential,
             server_address: saved.server_address.clone(),
             site,
             source: source.unwrap_or_else(|| saved.source()),
@@ -294,7 +297,7 @@ pub fn key_slot<'a>(account: &'a AccountKey, site: Option<&'a Site>) -> Option<&
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use pulse_model::State;
     use pulse_native::secrets::Sealer;
@@ -314,7 +317,7 @@ mod tests {
         }
     }
 
-    fn host(folder: &Path, settings: &str) -> Host {
+    pub(crate) fn host(folder: &Path, settings: &str) -> Host {
         std::fs::write(folder.join(settings::FILE), settings).unwrap();
         Host::over(
             NativePaths::new(folder.to_owned(), folder.to_owned(), Default::default()),

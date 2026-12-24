@@ -75,7 +75,7 @@ impl Teller<'_> {
             _ => limit.map(|window| self.name(window)).unwrap_or_default(),
         };
         let text = match &alert.kind {
-            AlertKind::Unreadable(Some(reason)) => self.message(*reason),
+            AlertKind::Unreadable(Some(reason)) => self.message(&alert.account, *reason),
             AlertKind::Unreadable(None) => self.words.say(
                 "The last few checks didn't get through, so the panel is showing older figures.",
             ),
