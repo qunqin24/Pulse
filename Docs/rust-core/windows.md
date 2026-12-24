@@ -64,6 +64,25 @@ Grok Bot. The parameters are in
 No real sign-in has been completed with this code, and `win_open.rs` has been
 type-checked for Windows but not run there.
 
+## Diagnostics, status pages and curves
+
+- `Host::read_over` reads an account through another `Http`. `pulse-shell` gives
+  it `pulse_engine::recorded_http`, which keeps the servers' replies through
+  `response_log`, the one place that hides credentials. Never record a reply in
+  any other way, and never write one to a file or a log. Renewing Pulse's own
+  login goes around it.
+- Replies leave the core only for the page that is open, after the user opened
+  them (`service/insight.rs`). A test sends made-up keys, cookies and tokens to a
+  server that echoes them, and looks for them in everything the shell says.
+- `service_history` reads a status page with its days, only while somebody looks
+  at it. `service_status` is the smaller read behind the outage notification.
+  No figure in either is Pulse's.
+- `quota_history` is written to `quota-history.json` after each new reading, in
+  the Mac's format.
+
+Tested on a Mac with made-up data and the Mac's fixtures. No real reply has been
+through it on Windows.
+
 ## Not there yet
 
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a
