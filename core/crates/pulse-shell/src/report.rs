@@ -1,6 +1,7 @@
 //! `pulse-json --json`: the saved readings, in the Mac's `Pulse --json` format.
-//! It reads Pulse's settings and cache and nothing else: no provider, no saved
-//! key and no network.
+//! It reads Pulse's settings, its cache and the names of the extensions, and
+//! nothing else: no provider, no saved key and no network, and runs nothing.
+use crate::extensions::{self, FOLDER};
 use pulse_engine::{
     usage_cache::UsageCache,
     usage_report::{StoredRail, encode},
@@ -26,10 +27,11 @@ impl Storage for ReadOnly {
     }
 }
 
-fn rail(settings: &Settings) -> StoredRail {
+/// `names` are the extensions' own, by account id.
+fn rail(settings: &Settings, names: BTreeMap<String, String>) -> StoredRail {
     let mut rail = StoredRail {
         accounts: settings.enabled_accounts(),
-        labels: BTreeMap::new(),
+        labels: names,
         pinned_windows: BTreeMap::new(),
     };
     for account in &settings.accounts {
@@ -45,8 +47,13 @@ fn rail(settings: &Settings) -> StoredRail {
     rail
 }
 
-fn report(settings: &Settings, saved: Arc<dyn Storage>, now: Instant) -> Option<Vec<u8>> {
-    let rail = rail(settings);
+fn report(
+    settings: &Settings,
+    names: BTreeMap<String, String>,
+    saved: Arc<dyn Storage>,
+    now: Instant,
+) -> Option<Vec<u8>> {
+    let rail = rail(settings, names);
     let mut cache = UsageCache::new(Arc::new(ReadOnly(saved)));
     let readings = rail
         .accounts
@@ -65,8 +72,13 @@ pub fn json_report() -> Result<Vec<u8>, &'static str> {
         Loaded::Read(settings) => *settings,
         Loaded::Unreadable => return Err("Pulse's settings could not be read"),
     };
+    let names = pulse_native::extensions::scan(&folder.join(FOLDER))
+        .extensions
+        .into_iter()
+        .map(|found| (extensions::account(&found.id).id(), found.name))
+        .collect();
     let saved = Arc::new(NativeStorage::new(folder));
-    report(&settings, saved, chrono::Utc::now()).ok_or("the report could not be written")
+    report(&settings, names, saved, chrono::Utc::now()).ok_or("the report could not be written")
 }
 
 #[cfg(test)]
@@ -85,6 +97,9 @@ mod tests {
         let account = settings.entry(&codex);
         account.enabled = true;
         account.label = "Work".into();
+        let relay = extensions::account("my-relay");
+        settings.entry(&relay).enabled = true;
+        let names = BTreeMap::from([(relay.id(), "My relay".to_owned())]);
         settings
             .entry(&AccountKey::primary(ProviderId::Zai))
             .enabled = false;
@@ -95,17 +110,24 @@ mod tests {
         UsageCache::new(saved.clone()).reconciled(usage, now);
         let held = saved.load(FILE);
 
-        let bytes = report(&settings, saved.clone(), now).unwrap();
+        let bytes = report(&settings, names, saved.clone(), now).unwrap();
         let out: Value = serde_json::from_slice(&bytes).unwrap();
         let rows = out["accounts"].as_array().unwrap();
-        assert_eq!(rows.len(), 1);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1]["id"], "extension#my-relay");
+        assert_eq!(rows[1]["name"], "Extension");
+        assert_eq!(rows[1]["label"], "My relay");
+        assert_eq!(
+            rows[1]["settingsURL"],
+            "pulse://account/extension%23my-relay"
+        );
         assert_eq!(rows[0]["id"], "codex");
         assert_eq!(rows[0]["label"], "Work");
         assert_eq!(rows[0]["settingsURL"], "pulse://account/codex");
         assert_eq!(rows[0]["windows"][0]["usedPercent"], 42);
         assert_eq!(saved.load(FILE), held);
 
-        let none = report(&Settings::default(), saved, now).unwrap();
+        let none = report(&Settings::default(), BTreeMap::new(), saved, now).unwrap();
         let none: Value = serde_json::from_slice(&none).unwrap();
         assert_eq!(none["accounts"], serde_json::json!([]));
     }

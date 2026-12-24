@@ -46,6 +46,7 @@ pub mod meshy;
 pub mod minimax;
 pub mod mistral;
 pub mod moonshot;
+pub mod muse;
 pub mod neuralwatt;
 pub mod new_api;
 pub mod notion_ai;

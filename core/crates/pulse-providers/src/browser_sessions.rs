@@ -45,6 +45,57 @@ pub fn session(provider: ProviderId, site: Option<&Site>) -> Option<Session> {
     }
 }
 
+/// The second sign-in a provider's web console takes, kept beside its key and
+/// never instead of it (`DeepSeekConsole`, `OpenCodeConsole`).
+pub fn console(provider: ProviderId) -> Option<Session> {
+    match provider {
+        ProviderId::DeepSeek => Some(Session::Stored {
+            origin: "https://platform.deepseek.com",
+        }),
+        ProviderId::OpenCodeGo => Some(Session::Cookies {
+            host: "opencode.ai",
+        }),
+        _ => None,
+    }
+}
+
+/// Where "Read from browser" and the sign-in window look for an account: the
+/// provider's own session, else its console's.
+pub fn looked_for(provider: ProviderId, site: Option<&Site>) -> Option<Session> {
+    session(provider, site).or_else(|| console(provider))
+}
+
+/// The values a console keeps its sign-in in, for the sign-in window.
+pub const DEEPSEEK_KEYS: [&str; 1] = ["userToken"];
+
+/// DeepSeek wraps it: `{"value":"…","__version":"0"}`, null once signed out.
+pub fn console_token(values: &BTreeMap<String, String>) -> Option<String> {
+    let raw: Value = serde_json::from_str(values.get(DEEPSEEK_KEYS[0])?).ok()?;
+    let token = raw.get("value")?.as_str()?.trim();
+    (!token.is_empty()).then(|| token.to_owned())
+}
+
+/// The two cookies that sign in to OpenCode's console. None without the
+/// session one: signed out.
+pub fn console_cookies(header: &str) -> Option<String> {
+    const SESSION: &str = "__Host-console_session";
+    let pairs: Vec<(&str, &str)> = header
+        .split(';')
+        .filter_map(|part| part.trim().split_once('='))
+        .filter(|(name, _)| [SESSION, "auth"].contains(name))
+        .collect();
+    pairs
+        .iter()
+        .any(|(name, value)| *name == SESSION && !value.is_empty())
+        .then(|| {
+            pairs
+                .iter()
+                .map(|(name, value)| format!("{name}={value}"))
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+}
+
 /// The provider's own page that Pulse's sign-in window opens (the Windows
 /// app), where a person signs in to it. What is kept afterwards is what
 /// `session` says, so a provider with none has no page.
@@ -62,9 +113,12 @@ pub fn sign_in_page(provider: ProviderId, site: Option<&Site>) -> Option<&'stati
             Some("nanBuilders") => "https://cloud.nan.builders/dashboard",
             _ => "https://cloud.helmcode.com/dashboard",
         },
+        ProviderId::DeepSeek => "https://platform.deepseek.com/usage",
+        ProviderId::OpenCodeGo => "https://opencode.ai/console",
         ProviderId::LongCat => "https://longcat.chat/platform/usage",
         ProviderId::Manus => "https://manus.im",
         ProviderId::Mistral => "https://admin.mistral.ai/organization/usage",
+        ProviderId::Muse => "https://muse.ai/subscriptions",
         ProviderId::NotionAI => "https://www.notion.com/login",
         ProviderId::OllamaCloud => "https://ollama.com/settings",
         ProviderId::OpenDesign => "https://open-design.ai",
@@ -260,7 +314,7 @@ mod tests {
                 meta.sites.iter().map(Some).collect()
             };
             for site in sites {
-                let kept = match session(meta.id, site) {
+                let kept = match looked_for(meta.id, site) {
                     Some(Session::Cookies { host }) => Some(host),
                     Some(Session::Stored { origin }) => origin.strip_prefix("https://"),
                     _ => None,

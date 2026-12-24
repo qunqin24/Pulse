@@ -30,6 +30,7 @@ internal sealed class OptionRow
     private readonly TextBlock? after;
     private readonly HyperlinkButton? link;
     private readonly TextBlock? code;
+    private readonly TextBlock? said;
     private readonly Button? first;
     private readonly Button? second;
     private readonly ColourWell? well;
@@ -132,6 +133,12 @@ internal sealed class OptionRow
                 first = new Button { MinWidth = 80 };
                 first.Click += (_, _) => Press(0);
                 control = first;
+                break;
+            case "value":
+                said = Parts.Text("", "Note");
+                said.IsTextSelectionEnabled = true;
+                said.VerticalAlignment = VerticalAlignment.Center;
+                control = said;
                 break;
             case "link":
                 link = new HyperlinkButton();
@@ -243,6 +250,10 @@ internal sealed class OptionRow
             Fill(fromHour, told, earlier, hours[0]);
             Fill(toHour, told, earlier, hours[^1]);
             filling = false;
+        }
+        if (said is not null)
+        {
+            said.Text = told.Value;
         }
         well?.Tell(told);
         shortcut?.Tell(told);

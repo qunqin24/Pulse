@@ -5,7 +5,7 @@ use pulse_model::{
     Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageRoute, UsageSource,
     UsageWindow,
 };
-use pulse_platform::Request;
+use pulse_platform::{Env, Request};
 use serde::Deserialize;
 use serde_json::Value;
 use std::sync::Mutex;
@@ -329,18 +329,14 @@ fn stored_key(ctx: &FetchContext<'_>) -> Option<String> {
     (!key.is_empty()).then_some(key)
 }
 
-async fn workspaces(
-    ctx: &FetchContext<'_>,
-    cookie: &str,
-) -> Result<Vec<Workspace>, WorkspaceFailure> {
+async fn workspaces(env: &Env, cookie: &str) -> Result<Vec<Workspace>, WorkspaceFailure> {
     let mut request = Request::get(CONSOLE_ORGS);
     request.timeout = Duration::from_secs(15);
     request.headers.insert("Cookie".into(), cookie.into());
     request
         .headers
         .insert("Accept".into(), "application/json".into());
-    let reply = ctx
-        .env
+    let reply = env
         .http
         .send(request)
         .await
@@ -365,12 +361,12 @@ async fn workspaces(
     }
 }
 
-async fn has_go_access(ctx: &FetchContext<'_>, cookie: &str, org: &str) -> bool {
+async fn has_go_access(env: &Env, cookie: &str, org: &str) -> bool {
     let mut request = Request::get(CONSOLE_STATUS);
     request.timeout = Duration::from_secs(15);
     request.headers.insert("Cookie".into(), cookie.into());
     request.headers.insert("x-org-id".into(), org.into());
-    let Ok(reply) = ctx.env.http.send(request).await else {
+    let Ok(reply) = env.http.send(request).await else {
         return false;
     };
     if reply.status != 200 {
@@ -381,13 +377,13 @@ async fn has_go_access(ctx: &FetchContext<'_>, cookie: &str, org: &str) -> bool 
         .is_some_and(|status| status.access.is_some())
 }
 
-async fn resolve_workspace(ctx: &FetchContext<'_>, cookie: &str) -> Resolved {
+async fn resolve_workspace(env: &Env, cookie: &str) -> Resolved {
     let cookie_hash = profile_http::fingerprint(cookie);
-    let cache = ctx.env.runtime.shared::<ConsoleWorkspaceCache>();
+    let cache = env.runtime.shared::<ConsoleWorkspaceCache>();
     if let Some(id) = cache.cached_for(&cookie_hash) {
         return Resolved::Workspace(id);
     }
-    let list = match workspaces(ctx, cookie).await {
+    let list = match workspaces(env, cookie).await {
         Ok(list) => list,
         Err(WorkspaceFailure::SignedOut) => return Resolved::SignedOut,
         Err(WorkspaceFailure::Failed) => return Resolved::Failed,
@@ -401,13 +397,23 @@ async fn resolve_workspace(ctx: &FetchContext<'_>, cookie: &str) -> Resolved {
         return Resolved::Workspace(id);
     }
     for workspace in &list {
-        if has_go_access(ctx, cookie, &workspace.id).await {
+        if has_go_access(env, cookie, &workspace.id).await {
             let id = workspace.id.clone();
             cache.remember(&cookie_hash, &id);
             return Resolved::Workspace(id);
         }
     }
     Resolved::Workspace(first.id.clone())
+}
+
+/// The workspace the console's session is asked about, by the same choice the
+/// limits use. `Err(true)` when the session is turned away.
+pub async fn console_workspace(env: &Env, cookie: &str) -> Result<String, bool> {
+    match resolve_workspace(env, cookie).await {
+        Resolved::Workspace(id) => Ok(id),
+        Resolved::SignedOut => Err(true),
+        Resolved::Failed => Err(false),
+    }
 }
 
 fn sync_workspace_memo(ctx: &FetchContext<'_>) {
@@ -466,7 +472,7 @@ async fn fetch_key(ctx: &FetchContext<'_>, key: &str) -> ProviderUsage {
 }
 
 async fn fetch_console(ctx: &FetchContext<'_>, cookie: &str) -> ProviderUsage {
-    let org = match resolve_workspace(ctx, cookie).await {
+    let org = match resolve_workspace(ctx.env, cookie).await {
         Resolved::Workspace(id) => id,
         Resolved::SignedOut => {
             return ProviderUsage::unavailable(ctx.account.clone(), Unavailability::SessionExpired);

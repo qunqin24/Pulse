@@ -119,7 +119,10 @@ impl Core {
             return;
         }
         let account = AccountKey::primary(provider);
-        if let Some(notice) = self.failure(&name_of(&settings, &account), outcome) {
+        if let Some(notice) = self.failure(
+            &name_of(&settings, &self.backend.extensions(), &account),
+            outcome,
+        ) {
             self.notices.push(notice);
         }
         self.store.refresh_account(&account);

@@ -20,7 +20,7 @@ serde_json.workspace = true
 sha2.workspace = true
 base64.workspace = true
 regex.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["time"] }
 url.workspace = true
 async-trait.workspace = true
 zstd = "0.13"

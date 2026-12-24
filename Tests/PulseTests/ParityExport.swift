@@ -125,6 +125,7 @@ import Testing
             let workspace = OpenCodeConsoleWorkspace()
             let actions = TypeSafeUsageService.ActionCache()
             let desktop = ClaudeDesktopSession.Known()
+            let muse = MuseUsageService.ActionCache()
             let config = URLSessionConfiguration.ephemeral
             config.protocolClasses = [ParityReplay.self]
             config.httpCookieStorage = nil
@@ -160,13 +161,17 @@ import Testing
                 case .xiaomiMiMo: 0..<3
                 default: 0..<0
                 }
-                ParityReplay.begin(exchanges, concurrent: concurrent, awaitBatch: provider == .codebuff && exchanges.count == 2)
+                let chunks = exchanges.indices.filter {
+                    ((exchanges[$0]["request"] as? ParityObject)?["url"] as? String)?.contains("/_next/") == true
+                }
+                let range = provider == .muse && !chunks.isEmpty ? chunks.first!..<(chunks.last! + 1) : concurrent
+                ParityReplay.begin(exchanges, concurrent: range, awaitBatch: provider == .codebuff && exchanges.count == 2)
                 let currency = settings["currency"] as? String
                 let parts = settings["showsParts"] as? Bool ?? false
                 let renew = provider == .jetBrainsAI && settings["expiringLogin"] as? Bool == true
                 let usage = try await ProviderInputs.$current.withValue(inputs) {
                     try await read(context, account: account, accepted: accepted, site: siteID, currency: currency,
-                                   console: console, parts: parts, agents: agents.map(ParityData.expand), renew: renew)
+                                   console: console, parts: parts, agents: agents.map(ParityData.expand), renew: renew, muse: muse)
                 }
                 var history: ParityObject?
                 if settings["creditDays"] as? Bool == true {
@@ -196,6 +201,10 @@ import Testing
                    let org = await workspace.workspaceID(for: cookie) {
                     let id = SHA256.hash(data: Data(cookie.utf8)).map { String(format: "%02x", $0) }.joined()
                     memo["openCodeGo.workspace.\(id)"] = org
+                }
+                if provider == .muse, let id = await muse.id, let found = await muse.foundAt {
+                    memo["muse.action"] = id
+                    memo["muse.foundAt"] = ParityUsage.timestamp(found)
                 }
                 if provider == .claudeCode {
                     if let entry = await plan.snapshot(for: account) {
@@ -262,7 +271,7 @@ import Testing
     /// Require the offline transports before dispatching any local route.
     private func read(_ c: ProfileContext, account: AccountKey, accepted: MoonshotUsageService.Accepted,
                       site: String?, currency: String?, console: String?, parts: Bool, agents: [String],
-                      renew: Bool) async throws -> ProviderUsage {
+                      renew: Bool, muse: MuseUsageService.ActionCache) async throws -> ProviderUsage {
         guard ProviderInputs.current.processes != nil, let session = ProviderInputs.current.session else {
             throw ParityFailure.input
         }
@@ -332,6 +341,7 @@ import Testing
              .ibmBob, .neuralwatt, .synthetic, .trustedRouter, .warp:
             guard let profile = c.provider.profile else { throw ParityFailure.unsupportedRoute }
             return await profile.fetch(c)
+        case .muse: return await MuseUsageService.fetch(c, cache: muse, now: ProviderInputs.current.now())
         case .pulseExtension: throw ParityFailure.unsupportedRoute
         }
     }

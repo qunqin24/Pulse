@@ -4,6 +4,7 @@
 mod accounts;
 mod app_logins;
 pub mod browsers;
+mod consoles;
 
 use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, State, Unavailability, UsageSource};
@@ -25,9 +26,9 @@ use pulse_platform::{
     system::{SystemClock, SystemFiles},
 };
 use pulse_providers::{
-    FetchContext, Site,
+    FetchContext, QoderCreditDays, Site, browser_sessions,
     codex_account::{self, CodexResetCreditsReading},
-    registry,
+    fetch_qoder_credit_days, registry,
 };
 use std::{
     path::PathBuf,
@@ -276,6 +277,28 @@ impl Host {
         source: Option<UsageSource>,
         http: Arc<dyn Http>,
     ) -> ProviderUsage {
+        let usage = self.read_once(account.clone(), source, http.clone()).await;
+        let expired = usage.state
+            == (State::Unavailable {
+                reason: Unavailability::SessionExpired,
+            });
+        // With no key set the refresh loop notices an expired console sign-in
+        // first, and should not wait for a history read.
+        if expired
+            && account.provider == ProviderId::DeepSeek
+            && self.renew_console(&account).await.is_some()
+        {
+            return self.read_once(account, source, http).await;
+        }
+        usage
+    }
+
+    async fn read_once(
+        &self,
+        account: AccountKey,
+        source: Option<UsageSource>,
+        http: Arc<dyn Http>,
+    ) -> ProviderUsage {
         let Some(provider) = registry::lookup(account.provider) else {
             return ProviderUsage::unavailable(account, Unavailability::NotConnected);
         };
@@ -301,6 +324,21 @@ impl Host {
         if let (true, Some(session)) = (provider.meta().sends_browser_user_agent, &credential) {
             let agents = self.user_agents(&account, session).await;
             saved.options.insert("userAgents".into(), agents.into());
+        }
+        // The console's sign-in goes beside the key, never instead of it,
+        // unless it is the route chosen.
+        let console = self.console(&account);
+        let credential = match &console {
+            Some(console) if source == UsageSource::BrowserSession => Some(console.clone()),
+            _ if source == UsageSource::BrowserSession
+                && browser_sessions::console(account.provider).is_some() =>
+            {
+                None
+            }
+            _ => credential,
+        };
+        if let Some(console) = console {
+            saved.options.insert("console".into(), console.into());
         }
         let env = Env {
             http,
@@ -332,6 +370,18 @@ impl Host {
 }
 
 impl Host {
+    /// Qoder's credit history for the month, asked for its settings page.
+    pub async fn qoder_credits(&self) -> Option<QoderCreditDays> {
+        let account = AccountKey::primary(ProviderId::Qoder);
+        let site = self.site(&account);
+        let cookie = self
+            .secrets
+            .as_ref()?
+            .key(account.provider, key_slot(&account, site))?;
+        let read = fetch_qoder_credit_days(&self.env, &cookie, site);
+        tokio::time::timeout(LONGEST_READ, read).await.ok()?
+    }
+
     /// Codex's limit reset credits, from the same helper its limits may use.
     pub async fn reset_credits(&self) -> CodexResetCreditsReading {
         let reading =

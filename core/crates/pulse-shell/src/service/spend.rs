@@ -240,6 +240,11 @@ fn put(saved: &mut TokenSpend, id: &str, value: &str, today: NaiveDate) -> bool 
 }
 
 impl Core {
+    /// Where the records are has changed, so they are all read again.
+    pub(super) fn spend_again(&mut self) {
+        self.spend.wanted = Some(true);
+    }
+
     /// A command of the page. `None` for any other.
     pub(super) fn obey_about_spend(&mut self, command: Command) -> Option<Command> {
         let Command::Spend { id, value } = command else {

@@ -199,7 +199,7 @@ impl Vars {
 
 /// A full path with a drive or a server. `\tools` and `C:tools` depend on
 /// where the process happens to be.
-fn windows_absolute(path: &str) -> bool {
+pub(crate) fn windows_absolute(path: &str) -> bool {
     let bytes = path.as_bytes();
     let drive = bytes.len() > 2
         && bytes[0].is_ascii_alphabetic()
@@ -413,7 +413,7 @@ async fn capped(reader: Option<impl AsyncRead + Unpin>, ceiling: usize) -> Resul
 }
 
 /// Run to the end with no input, within one deadline for output and exit.
-async fn collect(
+pub(crate) async fn collect(
     mut cmd: Exec,
     delay: Duration,
     ceiling: usize,

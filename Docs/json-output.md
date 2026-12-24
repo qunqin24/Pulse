@@ -109,4 +109,4 @@ The installed app has a console program beside it, `pulse-json.exe`, because `Pu
 & "$env:LOCALAPPDATA\Programs\Pulse\pulse-json.exe" --json
 ```
 
-The format is the one above. It reads `settings.json` and the cache in `%LOCALAPPDATA%\Pulse` and nothing else: no provider, saved key or network. It takes no other argument. Extensions are not on Windows. The portable zip has the same program in its folder.
+The format is the one above. It reads `settings.json`, the cache and the names in the extensions' manifests in `%LOCALAPPDATA%\Pulse`, and nothing else: no provider, saved key or network, and it runs no extension. It takes no other argument. The portable zip has the same program in its folder.

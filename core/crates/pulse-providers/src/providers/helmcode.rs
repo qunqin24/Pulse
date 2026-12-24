@@ -150,7 +150,7 @@ struct ImportedSession {
 }
 
 /// A pasted `Cookie` header or a saved scoped browser session.
-fn session_header(saved: &str, url: &str) -> Option<String> {
+pub(crate) fn session_header(saved: &str, url: &str) -> Option<String> {
     let trimmed = saved.trim_matches(char::is_whitespace);
     if trimmed.is_empty() {
         return None;

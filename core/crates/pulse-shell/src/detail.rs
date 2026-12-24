@@ -3,7 +3,10 @@
 //! picture, so it is a message of its own, sent only while a page is open.
 use crate::{
     card_parts::Part,
+    credits::CreditsView,
+    metrics::MetricsView,
     options::{ChoiceView, OptionView},
+    usage_now::UsageNow,
     view::{Teller, Tone, tone},
 };
 use chrono::{NaiveDateTime, TimeDelta};
@@ -31,6 +34,11 @@ pub struct Detail {
     pub curve: Option<CurveView>,
     pub status: Option<StatusView>,
     pub diagnostics: Option<DiagnosticsView>,
+    /// An extension's figures that are not limits.
+    pub metrics: Option<MetricsView>,
+    pub usage: Option<UsageNow>,
+    /// Qoder's credit history.
+    pub credits: Option<CreditsView>,
     /// Text the user has just asked to copy. Sent once.
     pub copy: Option<CopyView>,
 }

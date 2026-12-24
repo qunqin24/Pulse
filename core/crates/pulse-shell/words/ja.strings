@@ -85,3 +85,11 @@
 "Counted from this PC's local records" = "この PC のローカル記録から集計";
 "Nothing in this PC's usage records falls in this period." = "この PC の使用量記録に、この期間の分はありません。";
 "Shareable cards for a month or a year, from this PC's records." = "この PC の記録から、月や年の振り返りカードを作ります。共有できます。";
+"Show in Explorer" = "エクスプローラーで表示";
+"Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "プログラムが見つからないか、.exe、.cmd、.bat、.ps1、.py、.js、.mjs のいずれのファイルでもありません。";
+"Kept. The detailed card reads the whole account with it." = "保存しました。詳細カードはこれでアカウント全体を読み取ります。";
+"DeepSeek's console usage for the account: every key and machine, by day, with what was charged. It also gives the balance when no key is set or the key is refused. Pulse keeps only the console's sign-in, encrypted on this PC." = "DeepSeek コンソールに記録されたアカウントの使用量です。すべてのキーと端末の分が、日ごとに課金額とともに表示されます。キーが未設定の場合や拒否された場合は、残高もここから取得します。Pulse が保存するのはコンソールのサインイン情報のみで、この PC 上で暗号化されます。";
+"OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this PC." = "OpenCode コンソールは 30 日分のリクエストを保持しています。アカウントのすべての端末とアプリの分が、それぞれの料金とともに記録されます。キーが未設定の場合や拒否された場合は、プランの上限もここから取得します。Pulse が保存するのはコンソールのサインイン用 Cookie のみで、この PC 上で暗号化されます。";
+"%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there." = "%@ は他のアプリによる Cookie の読み取りを許可していません。「サインイン…」を使うか、Firefox でサインインしてそこから読み取ってください。";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC." = "この PC には Microsoft Edge WebView2 ランタイムがインストールされていません。";
+"Type the full path of a conversations folder, its parent, or a folder containing separate chats, then press Enter. For Paperclip, enter acpx." = "会話フォルダ、その親フォルダ、または複数のチャットを別々に保存しているフォルダのフルパスを入力して Enter キーを押してください。Paperclip の場合は acpx を入力します。";

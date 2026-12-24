@@ -6,6 +6,7 @@
 pub mod browser;
 pub mod browser_keys;
 pub mod download;
+pub mod extensions;
 pub mod folders;
 pub mod http;
 pub mod logins;

@@ -1,0 +1,213 @@
+{
+  "description" : "超过全部额度时记为用完，套餐名取自用量行",
+  "input" : {
+    "account" : "muse",
+    "credential" : "hatch_sess=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-21T13:33:20.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "muse",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<script src=\"/_next/static/chunks/app.js\"></script>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "*/*",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/_next/static/chunks/app.js"
+          },
+          "response" : {
+            "body" : {
+              "text" : "createServerReference(\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",callServer,void 0,findSourceMapURL,\"fetchSubscriptionAction\")"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "text" : "0:{}\n1:{\"success\":true,\"subscription\":{\"usage\":{\"percentUsed\":140,\"resetsAt\":0},\"tier\":{\"name\":\"  \"},\"usageRowLabel\":\"Power plan\",\"topupBalance\":0,\"topupTotal\":5,\"topupRowValueLabel\":\"100% used (0 tokens left)\"}}\n"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "muse.action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "muse.foundAt" : "2026-09-21T13:33:20.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "*/*",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/_next/static/chunks/app.js"
+          },
+          {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "muse",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-21T13:33:20.000Z",
+          "origin" : null,
+          "plan" : "Power plan",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "muse.weekly",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "muse.topup",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "topUp"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "MuseTests.spent"
+  ]
+}

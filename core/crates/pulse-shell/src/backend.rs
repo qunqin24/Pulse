@@ -1,11 +1,12 @@
 //! What the window's state is worked out from: this computer, or sample data.
 use crate::{
+    extensions::{self, Found, Shelf},
     history, message, starter_tool,
     update_install::{PageOnly, Setup, Updater, installed},
     updates::{self, Release, Unanswered},
 };
 use pulse_engine::{
-    CustomModelPrices, ModelPrices, PriceTable,
+    CustomModelPrices, ModelPrices, PriceTable, console_history,
     money::{DisplayCurrency, ExchangeRateKeeper, ExchangeRates},
     outage_memory::Component,
     prompt_cache::PromptCache,
@@ -29,7 +30,9 @@ use pulse_native::{
     settings::{Account, Settings},
 };
 use pulse_platform::{Clock, Files, Paths, Storage};
+use pulse_providers::QoderCreditDays;
 use pulse_providers::{Site, hugging_face_token_file, registry};
+use pulse_spend::readers::antigravity_folders as acp;
 use pulse_spend::scan;
 use std::{
     future::Future,
@@ -60,6 +63,31 @@ pub struct SpendRead {
     pub published: PriceTable,
 }
 
+/// The account's records from its console. None when they could not be read.
+async fn console_ledger(host: &Host, account: &AccountKey, console: String) -> Option<UsageLedger> {
+    let read = if account.provider == ProviderId::DeepSeek {
+        let settings = host.settings();
+        let currency = settings
+            .account(account)
+            .and_then(|entry| entry.options.get("currency"))
+            .and_then(|currency| currency.as_str());
+        match console_history::deep_seek(host.env(), &console, currency).await {
+            // Renewed from the browser once, as the balance is.
+            console_history::Read::SignedOut => {
+                let renewed = host.renew_console(account).await?;
+                console_history::deep_seek(host.env(), &renewed, currency).await
+            }
+            read => read,
+        }
+    } else {
+        console_history::open_code(host.env(), &console).await
+    };
+    match read {
+        console_history::Read::Answered(ledger) => Some(*ledger),
+        _ => None,
+    }
+}
+
 pub trait Backend: Send + Sync {
     fn settings(&self) -> Settings;
     /// Something the user should know from the start.
@@ -74,6 +102,15 @@ pub trait Backend: Send + Sync {
     /// data.
     fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
         None
+    }
+    /// What the last look at the extensions folder found.
+    fn extensions(&self) -> Arc<Found>;
+    /// Looks again. Runs nothing.
+    fn scan_extensions(&self) {}
+    fn extensions_folder(&self) -> String;
+    /// Shows the extensions folder, or one extension's, in the file manager.
+    fn open_extensions(&self, _: Option<&AccountKey>) -> bool {
+        false
     }
     /// Tells what is written under one of those folders. None when it cannot
     /// be watched.
@@ -141,6 +178,20 @@ pub trait Backend: Send + Sync {
     }
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
+    fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
+        Box::pin(async { None })
+    }
+    /// Antigravity's added folders, after `change`.
+    fn antigravity_folders(&self, _: Option<acp::Change>) -> Result<Vec<PathBuf>, acp::Failure> {
+        Ok(Vec::new())
+    }
+    /// Whether a console's sign-in is kept for this account.
+    fn has_console(&self, _: &AccountKey) -> bool {
+        false
+    }
+    fn set_console(&self, _: &AccountKey, _: Option<&str>) -> bool {
+        false
+    }
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
     /// The day's exchange rates, from what is kept while that is new enough.
     fn rates(self: Arc<Self>, _: DisplayCurrency) -> Read<Option<ExchangeRates>> {
@@ -232,6 +283,34 @@ impl Backend for Host {
     fn watch(&self, folder: &Path, tell: Tell) -> Option<Watch> {
         folders::watch(folder, tell)
     }
+    fn extensions(&self) -> Arc<Found> {
+        self.env().runtime.shared::<Shelf>().found()
+    }
+    fn scan_extensions(&self) {
+        let env = self.env();
+        env.runtime.shared::<Shelf>().scan(env.paths.pulse_data());
+    }
+    fn extensions_folder(&self) -> String {
+        let folder = self.env().paths.pulse_data().join(extensions::FOLDER);
+        folder.to_string_lossy().into_owned()
+    }
+    /// The extensions folder is made when it is first asked for.
+    fn open_extensions(&self, account: Option<&AccountKey>) -> bool {
+        let folder = match account {
+            Some(account) => match Backend::extensions(self).of(account) {
+                Some(found) => found.folder.clone(),
+                None => return false,
+            },
+            None => {
+                let folder = self.env().paths.pulse_data().join(extensions::FOLDER);
+                if std::fs::create_dir_all(&folder).is_err() {
+                    return false;
+                }
+                folder
+            }
+        };
+        pulse_native::extensions::open_folder(&folder)
+    }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         Host::site(self, account)
     }
@@ -254,6 +333,21 @@ impl Backend for Host {
             .map(|path| env.paths.home().join(path))
             .chain(windows_places(env.paths.as_ref(), provider.meta().id))
             .any(|path| env.files.exists(&path))
+    }
+    fn has_console(&self, account: &AccountKey) -> bool {
+        self.console(account).is_some()
+    }
+    fn antigravity_folders(
+        &self,
+        change: Option<acp::Change>,
+    ) -> Result<Vec<PathBuf>, acp::Failure> {
+        acp::added(self.env(), change)
+    }
+    fn set_console(&self, account: &AccountKey, kept: Option<&str>) -> bool {
+        if account.provider == ProviderId::OpenCodeGo {
+            console_history::forget_open_code(self.env());
+        }
+        Host::set_console(self, account, kept)
     }
     fn is_signed_in(&self, account: &AccountKey) -> bool {
         Host::is_signed_in(self, account)
@@ -293,6 +387,12 @@ impl Backend for Host {
     }
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
         Box::pin(async move {
+            if account.provider == ProviderId::PulseExtension {
+                let found = Backend::extensions(self.as_ref());
+                let proxy = Host::settings(&self).proxy.choice;
+                let clock = self.env().clock.clone();
+                return extensions::read(&found, account, &proxy, || clock.now()).await;
+            }
             let http = RecordedHttp::over(self.env());
             let mut usage = self.read_over(account, None, http.clone()).await;
             // Held in memory until the next check, for the diagnostics.
@@ -319,8 +419,15 @@ impl Backend for Host {
     fn status_page(self: Arc<Self>, source: Source) -> Read<Result<Vec<Service>, Failed>> {
         Box::pin(async move { service_history::read(self.env(), &source).await })
     }
+    fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
+        Box::pin(async move { Host::qoder_credits(&self).await })
+    }
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
         Box::pin(async move {
+            let account = AccountKey::primary(provider);
+            if let Some(console) = self.console(&account) {
+                return console_ledger(&self, &account, console).await;
+            }
             let prices = self
                 .env()
                 .runtime

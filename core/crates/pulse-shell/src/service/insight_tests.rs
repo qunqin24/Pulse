@@ -57,6 +57,12 @@ impl Http for Echo {
 }
 
 impl Backend for Careless {
+    fn extensions(&self) -> std::sync::Arc<crate::extensions::Found> {
+        self.demo.extensions()
+    }
+    fn extensions_folder(&self) -> String {
+        self.demo.extensions_folder()
+    }
     fn settings(&self) -> Settings {
         self.demo.settings()
     }

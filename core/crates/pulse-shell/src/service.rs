@@ -2,7 +2,11 @@
 //! whenever what it shows has changed.
 mod accounts;
 mod antigravity;
+mod antigravity_folders;
 mod browsers;
+pub(crate) mod consoles;
+mod credits;
+mod extensions;
 mod insight;
 mod integrations;
 mod rates;
@@ -18,6 +22,7 @@ use crate::{
     backend::Backend,
     demo::Demo,
     elsewhere::Elsewhere,
+    extensions::Found as Extensions,
     history::{self, History},
     message::Letter,
     notices::{self, NoticeView},
@@ -296,14 +301,22 @@ impl UsageServices for Reads {
     }
 }
 
-fn store_settings(settings: &Settings) -> StoreSettings {
+fn store_settings(settings: &Settings, extensions: Vec<AccountKey>) -> StoreSettings {
     let known: Vec<AccountKey> = settings
         .enabled_accounts()
         .into_iter()
         .filter(|account| account.provider != ProviderId::PulseExtension)
         .collect();
-    let (first, extra): (Vec<_>, Vec<_>) = known.into_iter().partition(AccountKey::is_primary);
-    let mut store = StoreSettings::new(first);
+    let (mut first, extra): (Vec<_>, Vec<_>) = known.into_iter().partition(AccountKey::is_primary);
+    // Switched on as the others are, but listed apart: the folder says which
+    // there are.
+    first.extend(
+        extensions
+            .iter()
+            .filter(|account| settings.is_enabled(account))
+            .cloned(),
+    );
+    let mut store = StoreSettings::new(first).with_extensions(extensions);
     store.refresh_interval = settings.fixed_interval().map(|seconds| seconds as f64);
     store.alerts_before_credit_expiry = settings.notifications.before_credit_expiry;
     for account in extra {
@@ -349,11 +362,12 @@ fn wanted(settings: &Settings, account: Option<&AccountKey>) -> AlertSettings {
 }
 
 /// The name the user gave an account, or else its provider's.
-fn name_of(settings: &Settings, account: &AccountKey) -> String {
+fn name_of(settings: &Settings, found: &Extensions, account: &AccountKey) -> String {
     settings
         .account(account)
         .map(|saved| saved.label.trim())
         .filter(|label| !label.is_empty())
+        .or_else(|| Some(found.of(account)?.name.as_str()))
         .or_else(|| Some(registry::lookup(account.provider)?.meta().display_name))
         .unwrap_or("Pulse")
         .to_owned()
@@ -367,6 +381,9 @@ struct Core {
     culture: String,
     words: Words,
     clock24: bool,
+    credits: credits::Credits,
+    /// What the last change to Antigravity's folders came to.
+    folder_said: Option<&'static str>,
     answered: Answered,
     detected: BTreeSet<&'static str>,
     save_failed: bool,
@@ -420,8 +437,9 @@ impl Core {
         let elsewhere = Elsewhere::load(storage.as_ref(), started);
         let updates = Updates::load(storage.as_ref(), started, updates::VERSION).over(updater);
         let owner = Owner::load(&mut UsageCache::new(storage.clone()), started);
+        backend.scan_extensions();
         let mut store = UsageStore::new(
-            store_settings(&settings),
+            store_settings(&settings, backend.extensions().accounts()),
             Arc::new(Reads {
                 backend: backend.clone(),
                 done: done.clone(),
@@ -437,6 +455,8 @@ impl Core {
             }
         }
         let mut core = Self {
+            folder_said: None,
+            credits: Default::default(),
             backend,
             store,
             clock,
@@ -480,6 +500,7 @@ impl Core {
             tell_again: false,
         };
         insight::share_parts(&mut core.store, &settings);
+        core.look_for_extensions();
         core.detect();
         core
     }
@@ -493,6 +514,9 @@ impl Core {
     }
 
     fn forget_answer(&self, account: &AccountKey) {
+        if account.provider == ProviderId::Qoder {
+            self.credits.forget();
+        }
         self.answered
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -512,6 +536,8 @@ impl Core {
             let fresh = held
                 .read_at
                 .is_some_and(|at| (now - at).num_seconds() < RECORDS_LAST);
+            held.account_wide =
+                crate::card_parts::has_account_history(&self.backend.settings(), account);
             let due = !fresh && !held.reading;
             held.reading |= due;
             due
@@ -559,7 +585,8 @@ impl Core {
         account.is_primary()
             && !settings.hides_local_usage
             && settings.is_enabled(account)
-            && history::is_kept(account.provider)
+            && (history::is_kept(account.provider)
+                || crate::card_parts::has_account_history(settings, account))
     }
 
     fn teller(&self, settings: &Settings) -> Teller<'_> {
@@ -658,11 +685,12 @@ impl Core {
             .alerts
             .consider_reminders(storage.as_ref(), &wanted(&settings, None), now);
         let teller = self.teller(&settings);
+        let found = self.backend.extensions();
         let mut notices: Vec<NoticeView> = said
             .iter()
-            .map(|alert| teller.alert(alert, &name_of(&settings, &alert.account)))
+            .map(|alert| teller.alert(alert, &name_of(&settings, &found, &alert.account)))
             .collect();
-        notices.extend(teller.reminders(&due, |account| name_of(&settings, account)));
+        notices.extend(teller.reminders(&due, |account| name_of(&settings, &found, account)));
         self.notices.append(&mut notices);
         self.watch_services(&settings, now);
         let automatic = !settings.skips_update_checks;
@@ -900,6 +928,11 @@ impl Core {
             "browser" => self.choose_browser(account, value),
             antigravity::ROW => self.choose_source(account, value),
             "readBrowser" => return self.read_browser(account),
+            credits::REFRESH => return self.credits.forget(),
+            consoles::REMOVE => self.keep_console(account, None),
+            id if id == antigravity_folders::ADD || id.starts_with(antigravity_folders::REMOVE) => {
+                return self.change_folders(id, value);
+            }
             _ => return,
         };
         self.save_failed = !done;
@@ -907,6 +940,9 @@ impl Core {
 
     fn obey(&mut self, command: Command) {
         self.shelf.overtaken_by(&command);
+        let Some(command) = self.obey_about_extensions(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_spend(command) else {
             return;
         };
@@ -945,6 +981,7 @@ impl Core {
         let (id, saved) = match &command {
             Command::Looked => {
                 self.detect();
+                self.look_for_extensions();
                 self.store.note_looked();
                 // The overview adds them up.
                 for account in self.backend.settings().enabled_accounts() {
@@ -1131,16 +1168,19 @@ impl Core {
             }
         }
         let unread = History::default();
+        let found = self.backend.extensions();
         let accounts: Vec<_> = readings
             .iter()
             .filter_map(|(usage, pin)| {
-                let meta = registry::lookup(usage.provider())?.meta();
-                let name = name_of(&settings, &usage.account);
+                let icon = match registry::lookup(usage.provider()) {
+                    Some(provider) => provider.meta().icon_resource.to_owned(),
+                    None => found.icon(&found.of(&usage.account)?.id),
+                };
+                let name = name_of(&settings, &found, &usage.account);
                 let history = self
                     .keeps_history(&usage.account, &settings)
                     .then(|| histories.get(&usage.provider()).unwrap_or(&unread));
-                let mut account =
-                    teller.account(usage, name, meta.icon_resource, pin.as_deref(), history);
+                let mut account = teller.account(usage, name, &icon, pin.as_deref(), history);
                 account.refreshing = self.store.is_refreshing_account(&usage.account);
                 self.dress(&mut account, usage, &settings, &teller);
                 ring_colour::dress(&mut account, settings.account(&usage.account));
@@ -1182,7 +1222,11 @@ impl Core {
                 ..rail(&settings)
             },
             shortcuts: (!self.recording).then(|| shortcuts::wanted(&settings)),
-            pages: self.pages(&settings, &accounts, &teller).all(),
+            pages: {
+                let mut pages = self.pages(&settings, &accounts, &teller).all();
+                pages.push(self.extension_page(&settings, &found));
+                pages
+            },
             tooltip,
             message: self.letter.view(&self.words),
             today,
@@ -1211,7 +1255,7 @@ impl Core {
                 .map(|account| Listed {
                     id: account.id.clone(),
                     name: account.name.clone(),
-                    icon: account.icon.to_owned(),
+                    icon: account.icon.clone(),
                 })
                 .collect(),
             reordered: !order.is_sorted(),
@@ -1242,6 +1286,8 @@ impl Core {
                     })
             })
             .collect();
+        let found = self.backend.extensions();
+        services.extend(self.extension_services(settings, &found, teller, readings));
         // Stable, so the rest keep the usual order.
         services.sort_by_key(|service| {
             settings
@@ -1290,30 +1336,7 @@ impl Core {
             .unwrap_or(meta.display_name);
         rows.push(row("name", Kind::Text, "tag", "Name", label.into()));
         let reading = readings.iter().find(|(usage, _)| usage.account == *account);
-        if let Some((usage, pin)) = reading.filter(|(usage, _)| usage.windows.len() > 1) {
-            let pinned = pin
-                .as_ref()
-                .filter(|pin| usage.windows.iter().any(|window| window.id == **pin));
-            let mut choices = vec![ChoiceView {
-                id: String::new(),
-                name: self.words.say("Highest usage"),
-            }];
-            choices.extend(usage.windows.iter().map(|window| ChoiceView {
-                id: window.id.clone(),
-                name: teller.name(window),
-            }));
-            rows.push(OptionView {
-                note: Some(self.words.say("Which limit the rail's ring tracks.")),
-                choices,
-                ..row(
-                    "ring",
-                    Kind::Choice,
-                    "loader",
-                    "Ring shows",
-                    pinned.cloned().unwrap_or_default(),
-                )
-            });
-        }
+        rows.extend(self.pin_row(account, teller, readings));
         rows.extend(ring_colour::rows(&self.words, &account.id(), entry));
         rows.extend(robot::rows(&self.words, account, entry));
         // Xiaomi's is money only for an account without a plan.
@@ -1321,24 +1344,10 @@ impl Core {
             || (meta.id == ProviderId::XiaomiMiMo
                 && reading.is_some_and(|(usage, _)| usage.credit_remaining.is_some()));
         if holds_money {
-            rows.push(OptionView {
-                note: Some(
-                    self.words
-                        .say("Notify once when the balance falls under this. Blank for never."),
-                ),
-                ..row(
-                    "lowBalance",
-                    Kind::Text,
-                    "bell",
-                    "Warn below",
-                    entry
-                        .and_then(|entry| entry.low_balance)
-                        .map(|figure| figure.to_string())
-                        .unwrap_or_default(),
-                )
-            });
+            rows.push(self.low_balance_row(account, entry));
         }
         rows.extend(self.antigravity_source(account, settings));
+        rows.extend(self.antigravity_folder_rows(account));
         if meta.sites.len() > 1 {
             rows.push(OptionView {
                 choices: meta
@@ -1362,6 +1371,60 @@ impl Core {
             });
         }
         rows
+    }
+
+    /// Which limit the ring tracks, where there is more than one.
+    fn pin_row(
+        &self,
+        account: &AccountKey,
+        teller: &Teller,
+        readings: &[(ProviderUsage, Option<String>)],
+    ) -> Option<OptionView> {
+        let (usage, pin) = readings
+            .iter()
+            .find(|(usage, _)| usage.account == *account && usage.windows.len() > 1)?;
+        let pinned = pin
+            .as_ref()
+            .filter(|pin| usage.windows.iter().any(|window| window.id == **pin));
+        let mut choices = vec![ChoiceView {
+            id: String::new(),
+            name: self.words.say("Highest usage"),
+        }];
+        choices.extend(usage.windows.iter().map(|window| ChoiceView {
+            id: window.id.clone(),
+            name: teller.name(window),
+        }));
+        Some(OptionView {
+            id: "ring".into(),
+            account: Some(account.id()),
+            kind: Kind::Choice,
+            icon: "line-loader".into(),
+            name: self.words.say("Ring shows"),
+            note: Some(self.words.say("Which limit the rail's ring tracks.")),
+            value: pinned.cloned().unwrap_or_default(),
+            choices,
+            enabled: true,
+        })
+    }
+
+    fn low_balance_row(&self, account: &AccountKey, entry: Option<&Account>) -> OptionView {
+        OptionView {
+            id: "lowBalance".into(),
+            account: Some(account.id()),
+            kind: Kind::Text,
+            icon: "line-bell".into(),
+            name: self.words.say("Warn below"),
+            note: Some(
+                self.words
+                    .say("Notify once when the balance falls under this. Blank for never."),
+            ),
+            value: entry
+                .and_then(|entry| entry.low_balance)
+                .map(|figure| figure.to_string())
+                .unwrap_or_default(),
+            choices: Vec::new(),
+            enabled: true,
+        }
     }
 
     fn service(
@@ -1422,9 +1485,9 @@ impl Core {
             name: if account.is_primary() {
                 meta.display_name.to_owned()
             } else {
-                name_of(settings, account)
+                name_of(settings, &self.backend.extensions(), account)
             },
-            icon: meta.icon_resource,
+            icon: meta.icon_resource.to_owned(),
             enabled: entry.is_some_and(|entry| entry.enabled),
             api: matches!(meta.billing, Billing::Api),
             rows: self.account_rows(meta, account, settings, teller, readings),
@@ -1589,6 +1652,7 @@ async fn run(
             }
         }
         core.look_at_status();
+        core.look_at_credits();
         match core.detail().map(|detail| serde_json::to_string(&detail)) {
             Some(Ok(text)) if text != detailed => {
                 tell(&text);
@@ -1958,7 +2022,7 @@ mod tests {
         // None is left out, and Codex is there twice.
         assert_eq!(
             picture["services"].as_array().unwrap().len(),
-            registry::ALL.len() + 1
+            registry::ALL.len() + 2
         );
     }
 
@@ -2087,6 +2151,12 @@ mod tests {
         }
     }
     impl Backend for Broken {
+        fn extensions(&self) -> std::sync::Arc<crate::extensions::Found> {
+            self.demo.extensions()
+        }
+        fn extensions_folder(&self) -> String {
+            self.demo.extensions_folder()
+        }
         fn settings(&self) -> Settings {
             self.demo.settings()
         }
@@ -2178,7 +2248,7 @@ mod tests {
         assert_eq!(claude["ring"]["fraction"], 1.);
         assert_eq!(claude["history"]["message"], "Reading local records…");
         assert!(claude["limits"][0]["value"].is_null());
-        assert!(account(&picture, "deepSeek").unwrap()["history"].is_null());
+        assert!(account(&picture, "zai").unwrap()["history"].is_null());
         assert!(account(&picture, "deepSeek").unwrap()["ring"].is_null());
 
         send(

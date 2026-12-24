@@ -1,0 +1,561 @@
+{
+  "description" : "记住的 id 直接使用；过期后只重新查找一次",
+  "input" : {
+    "account" : "muse",
+    "credential" : "hatch_sess=<<COOKIE>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-09-21T13:33:20.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "muse",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<script src=\"/_next/static/chunks/app.js\"></script>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "*/*",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/_next/static/chunks/app.js"
+          },
+          "response" : {
+            "body" : {
+              "text" : "createServerReference(\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",callServer,void 0,findSourceMapURL,\"fetchSubscriptionAction\")"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "muse-subscription.txt"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "muse.action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "muse.foundAt" : "2026-09-21T13:33:20.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "*/*",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/_next/static/chunks/app.js"
+          },
+          {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "muse",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-21T13:33:20.000Z",
+          "origin" : null,
+          "plan" : "Power",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "muse.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-28T12:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.28000000000000003,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "muse.topup",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "topUp"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.75,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "fixture" : "muse-subscription.txt"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "muse.action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "muse.foundAt" : "2026-09-21T13:34:20.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "muse",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : true,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-21T13:34:20.000Z",
+          "origin" : null,
+          "plan" : "Power",
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "muse.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2026-09-28T12:00:00.000Z",
+              "scope" : null,
+              "usedFraction" : 0.28000000000000003,
+              "windowSeconds" : 604800
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "muse.topup",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "topUp"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : false,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.75,
+              "windowSeconds" : 2592000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "advance" : 60,
+      "exchanges" : [
+        {
+          "request" : {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "text" : ""
+            },
+            "headers" : {
+
+            },
+            "status" : 409
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "text" : "<script src=\"/_next/static/chunks/app.js\"></script>"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "*/*",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/_next/static/chunks/app.js"
+          },
+          "response" : {
+            "body" : {
+              "text" : "createServerReference(\"c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3\",callServer,void 0,findSourceMapURL,\"fetchSubscriptionAction\")"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          },
+          "response" : {
+            "body" : {
+              "text" : "0:{}\n1:{\"success\":true,\"subscription\":{\"usage\":{\"percentUsed\":10}}}\n"
+            },
+            "headers" : {
+
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+          "muse.action" : "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "muse.foundAt" : "2026-09-21T13:35:20.000Z"
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "text/html",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "*/*",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "GET",
+            "url" : "https://muse.ai/_next/static/chunks/app.js"
+          },
+          {
+            "body" : {
+              "text" : "[{\"includeAgreement\":true}]"
+            },
+            "headers" : {
+              "Accept" : "text/x-component",
+              "Content-Type" : "text/plain;charset=UTF-8",
+              "Cookie" : "hatch_sess=<<COOKIE>>",
+              "Next-Action" : "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+              "Origin" : "https://muse.ai",
+              "Sec-Fetch-Dest" : "empty",
+              "Sec-Fetch-Mode" : "cors",
+              "Sec-Fetch-Site" : "same-origin",
+              "User-Agent" : "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            },
+            "method" : "POST",
+            "url" : "https://muse.ai/"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "muse",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-09-21T13:35:20.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "muse.weekly",
+              "isExhausted" : false,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.10000000000000001,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "MuseTests.fetchRediscovers"
+  ]
+}

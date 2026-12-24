@@ -67,6 +67,40 @@ Press **Look again** after changing or removing the image. Pulse snapshots the b
 
 A program that exits non-zero shows "The extension stopped with an error." Anything it wrote to stderr is not displayed. One that runs out of time shows "The extension didn't answer in time." A program that has disappeared since the last scan shows "This extension's program can't be run."
 
+## On Windows
+
+The Windows app follows the same contract: the manifest, the id and name rules, the icon, the time and output limits, the reply and the cards. The source is [`core/crates/pulse-native/src/extensions.rs`](../core/crates/pulse-native/src/extensions.rs). What differs is below. None of it has been compiled or run on Windows yet.
+
+**Folder.** `%LOCALAPPDATA%\Pulse\Extensions\<folder>\`, in Pulse's own data folder (`PULSE_DATA_DIR` moves it with the rest). Settings shows the path, and **Show in Explorer** creates the folder the first time. Pulse reads it when it starts, when the settings window is opened and on **Look again**. An extension whose folder is gone, or can no longer be used, is switched off.
+
+**Which files can be a program.** Windows has no executable bit, so the manifest's `executable` has to have one of these endings. An absolute path, or one with a colon, is refused.
+
+| Ending | How Pulse starts it |
+|---|---|
+| `.exe`, `.com` | Directly. |
+| `.cmd`, `.bat` | Through `cmd.exe`, with the quoting of Rust's standard library. |
+| `.ps1` | `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File <program>` |
+| `.py` | `py.exe -3 <program>`, or `python.exe <program>` from `PATH`. |
+| `.js`, `.mjs` | `node.exe <program>`, from `PATH` or `%PROGRAMFILES%\nodejs`. |
+
+The program is always one argument of its own; Pulse never builds a command line from text, and no window is opened. Interpreters are not looked for in relative `PATH` entries or among the Microsoft Store's `WindowsApps` stand-ins. When there is none, the card says the program can't be run.
+
+**PowerShell's execution policy.** Windows refuses `.ps1` files by default. `-ExecutionPolicy RemoteSigned` applies to the one process Pulse starts and changes no setting of the computer. A script written on this PC then runs, while an unsigned script that carries the mark of a download is still refused. A policy set by an organization through Group Policy takes precedence. `-ExecutionPolicy Bypass` is not used, because it would also run downloaded scripts without the mark being looked at. Turning the extension on is the user's consent to run that folder's program.
+
+**Environment.** The Mac's variables, those Windows programs need to find themselves (`SYSTEMROOT`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP`, `PATHEXT`, `PROGRAMFILES` and the like), the proxy variables as on the Mac, `PULSE_EXTENSION_ID`, `PULSE_EXTENSION_SCHEMA=1` and `PYTHONUTF8=1`. Unlike on the Mac, `PATH` is the user's own, because Windows has no fixed folders where interpreters live. Nothing else is passed on.
+
+**Time limit.** The program runs in a job object, so it and everything it started end at the limit, and also when Pulse quits. Anything it leaves running ends when the run is over.
+
+**Output.** Print UTF-8; a byte order mark at the start is accepted. Windows PowerShell writes in the console's code page unless the script says otherwise, so start with:
+
+```powershell
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+@{ schemaVersion = 1; limits = @(@{ id = "day"; label = "Requests"; used = 620; limit = 1000 }) } |
+  ConvertTo-Json -Depth 5 -Compress
+```
+
+**In the window.** Settings has an **Extensions** section: **Manage extensions**, then one page per extension with its switch, ring settings and the program's path, time limit and id. **Ring measures** is not offered on Windows, for extensions or for built-in API accounts; a balance is drawn since the last top-up that Pulse saw.
+
 ## What it prints
 
 One JSON object on standard output, then exit 0:

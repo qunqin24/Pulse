@@ -63,13 +63,16 @@ impl Core {
     pub(super) fn web_sign_in(&self, account: &AccountKey, name: &str) -> Option<WebSignInView> {
         let site = self.backend.site(account);
         let url = browser_sessions::sign_in_page(account.provider, site)?;
-        let (host, origin) = match browser_sessions::session(account.provider, site)? {
+        let (host, origin) = match browser_sessions::looked_for(account.provider, site)? {
             Session::Cookies { host } => (Some(host), None),
             Session::Stored { origin } => (None, Some(origin)),
             Session::Live { .. } => return None,
         };
         let keys = match &registry::lookup(account.provider)?.meta().credential {
             Credential::BrowserStorage { keys, .. } => *keys,
+            _ if super::consoles::is_console(account) && origin.is_some() => {
+                &browser_sessions::DEEPSEEK_KEYS
+            }
             _ => &[],
         };
         let answer = self
@@ -91,9 +94,11 @@ impl Core {
             instruction: say("Sign in on the page below, then press Save sign-in."),
             save: say("Save sign-in"),
             cancel: say("Cancel"),
-            missing: say(
-                "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead.",
-            ),
+            missing: say(if super::consoles::is_console(account) {
+                "Microsoft Edge WebView2 Runtime isn't installed on this PC."
+            } else {
+                "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead."
+            }),
             turn: answer.map_or(0, |answer| answer.turn),
             saved: answer.is_some_and(|answer| answer.saved),
             said: answer.and_then(|answer| answer.said.clone()),
@@ -143,7 +148,7 @@ impl Core {
         let (saved, said) = match found {
             None => (false, Some(self.not_signed_in(&account))),
             Some(sign_in) => {
-                self.save_failed = !self.backend.set_key(&account, Some(&sign_in));
+                self.save_failed = !self.keep_sign_in(&account, &sign_in);
                 if !self.save_failed {
                     self.forget_answer(&account);
                     self.store.reset_reading(&account);

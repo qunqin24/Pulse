@@ -4,6 +4,7 @@ use crate::{
     backend::{Backend, Read, SignIn, SpendJob, SpendRead},
     card_parts::Part,
     demo_insight,
+    extensions::{self, Found},
     update_install::Updater,
     updates::{self, Release, Unanswered},
 };
@@ -35,11 +36,13 @@ use pulse_platform::{
     replay::{FixedPaths, MemoryStorage},
     system::SystemClock,
 };
+use pulse_providers::{QoderCreditDay, QoderCreditDays};
 use pulse_providers::{
     Site,
     browser_sessions::{self, session},
     registry,
 };
+use pulse_spend::readers::antigravity_folders as acp;
 use pulse_spend::{
     AgentUsageRecord, Ledgers, SpendAgent, TokenTally,
     scan::{Progress, Scanned},
@@ -95,6 +98,10 @@ impl Demo {
         }
         settings.token_spend.on = true;
         settings.recap.price = Some(200.);
+        settings
+            .entry(&AccountKey::primary(ProviderId::DeepSeek))
+            .options
+            .insert("accountHistory".into(), true.into());
         let storage = Arc::<MemoryStorage>::default();
         updates::keep_sample(storage.as_ref(), chrono::Utc::now());
         let second = settings.entry(&added());
@@ -140,6 +147,7 @@ impl Demo {
                 AccountKey::primary(ProviderId::KimiCode).id(),
                 AccountKey::primary(ProviderId::DeepSeek).id(),
                 added().id(),
+                "console:deepSeek".into(),
             ])),
             storage,
             began,
@@ -157,6 +165,14 @@ impl Demo {
         let browser = AccountKey::primary(ProviderId::OllamaCloud);
         demo.change(&browser, &|entry| entry.enabled = true);
         demo.set_key(&browser, Some("sample"));
+        // And one extension, which runs nothing.
+        demo.change(&extensions::account(extensions::SAMPLE), &|entry| {
+            entry.enabled = true;
+        });
+        // Qoder's settings page has its credit history.
+        let qoder = AccountKey::primary(ProviderId::Qoder);
+        demo.change(&qoder, &|entry| entry.enabled = true);
+        demo.set_key(&qoder, Some("sample"));
         // Robots in the moods that hold still enough to be told apart: idle
         // (Codex), working (Claude Code), spent (Kimi Code) and asleep (Z.ai,
         // without a key). The second Codex has a colour and figure of its own.
@@ -199,6 +215,7 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
     };
     let mut usage = ProviderUsage::new(account.clone(), State::Live, Some(now));
     match provider {
+        ProviderId::PulseExtension => return extensions::sample_reading(account, now),
         _ if !has_key && signs_in_here(&account) => {
             return ProviderUsage::unavailable(account, Unavailability::SignedOut);
         }
@@ -261,6 +278,15 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
                 window("week", Kind::Weekly, 0.35, 604_800, TimeDelta::days(6)),
             ];
         }
+        ProviderId::Qoder if has_key => {
+            usage.windows = vec![window(
+                "month",
+                Kind::Monthly,
+                0.44,
+                2_592_000,
+                TimeDelta::days(12),
+            )];
+        }
         ProviderId::DeepSeek if has_key => {
             usage.credit_remaining = Some(CreditAmount {
                 amount: 42.5,
@@ -273,6 +299,22 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
     usage
 }
 
+/// A made-up month of credits.
+fn credit_days(now: Instant) -> QoderCreditDays {
+    QoderCreditDays {
+        days: (0..31)
+            .map(|day| {
+                let used = f64::from((day * 7) % 11) * 12.5;
+                QoderCreditDay {
+                    date: now - TimeDelta::days(i64::from(30 - day)),
+                    used,
+                    charged: used * 0.4,
+                }
+            })
+            .collect(),
+    }
+}
+
 /// A month of work, a few busy days among quiet ones.
 pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
     const BUSY: [i64; 31] = [
@@ -282,6 +324,8 @@ pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
     let model = match provider {
         ProviderId::ClaudeCode => "claude-opus-5-5",
         ProviderId::Codex => "gpt-5.6",
+        // Read from its console, which the sample keeps a sign-in for.
+        ProviderId::DeepSeek => "deepseek-chat",
         _ => return UsageLedger::empty(),
     };
     let prices = ModelPrices::table(&serde_json::json!({
@@ -289,6 +333,8 @@ pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
             "cost": {"input": 5, "output": 25, "cache_read": 0.5, "cache_write": 6.25}}}},
         "openai": {"models": {"gpt-5.6": {"name": "GPT-5.6",
             "cost": {"input": 2, "output": 12, "cache_read": 0.2}}}},
+        "deepseek": {"models": {"deepseek-chat": {"name": "DeepSeek Chat",
+            "cost": {"input": 0.3, "output": 1.2, "cache_read": 0.03}}}},
     }))
     .unwrap_or_default();
     let mut records = Vec::new();
@@ -474,6 +520,12 @@ impl Backend for Demo {
         change(&mut locked(&self.settings));
         true
     }
+    fn extensions(&self) -> Arc<Found> {
+        Arc::new(extensions::sample())
+    }
+    fn extensions_folder(&self) -> String {
+        r"%LOCALAPPDATA%\Pulse\Extensions".into()
+    }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         let chosen = self.settings().account(account)?.site.clone();
         let sites = registry::lookup(account.provider)?.meta().sites;
@@ -481,6 +533,25 @@ impl Backend for Demo {
             .iter()
             .find(|site| Some(site.id) == chosen.as_deref())
             .or(sites.first())
+    }
+    fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
+        Box::pin(async { Some(credit_days(chrono::Utc::now())) })
+    }
+    fn antigravity_folders(&self, _: Option<acp::Change>) -> Result<Vec<PathBuf>, acp::Failure> {
+        Ok(vec![PathBuf::from(r"C:\Users\sample\acpx")])
+    }
+    fn has_console(&self, account: &AccountKey) -> bool {
+        locked(&self.keys).contains(&format!("console:{}", account.id()))
+    }
+    fn set_console(&self, account: &AccountKey, kept: Option<&str>) -> bool {
+        let mut keys = locked(&self.keys);
+        let name = format!("console:{}", account.id());
+        if kept.is_some() {
+            keys.insert(name);
+        } else {
+            keys.remove(&name);
+        }
+        true
     }
     fn has_key(&self, account: &AccountKey) -> bool {
         locked(&self.keys).contains(&account.id())

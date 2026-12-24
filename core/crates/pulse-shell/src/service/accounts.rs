@@ -277,6 +277,10 @@ impl Core {
     }
 
     fn knows(&self, account: &AccountKey) -> bool {
+        // An extension is there when its folder is, saved or not.
+        if account.provider == ProviderId::PulseExtension {
+            return self.backend.extensions().of(account).is_some();
+        }
         account.is_primary() || self.backend.settings().account(account).is_some()
     }
 
@@ -528,7 +532,7 @@ impl Core {
         }
     }
 
-    fn says(&self, text: &str) -> ChoiceView {
+    pub(super) fn says(&self, text: &str) -> ChoiceView {
         ChoiceView {
             id: String::new(),
             name: self.words.say(text),

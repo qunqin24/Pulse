@@ -105,6 +105,10 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - Windows 关闭「动画效果」后不显示这个标记。没有 agent 工作、圆环收进边缘或因全屏程序隐藏时，不留动画在运行。
 - 文件夹监视和绘制尚未在 Windows 上实测。
 
+**当前用量。** 服务商页面的这一组与 Mac 的 `AccountLiveUsageGroup` 相同：上次读取时间和「刷新」、每个限额的进度条、数字和重置时间、本周用量占比、套餐和余额（`pulse-shell/src/usage_now.rs`）。与 Mac 不同，本周用量占比只用文字列出，没有分段条。
+
+**Antigravity ACP 文件夹。** 与 Mac 的 `AntigravityFolderRows` 相同：Antigravity 的服务商页面列出手动添加的文件夹，可以添加和移除；移除不会删除任何文件。规则和文件（数据文件夹的 `antigravity-folders.json`）与 Mac 一致（`pulse-spend/src/readers/antigravity_folders.rs`）。与 Mac 不同，添加时输入完整路径后按 Enter，没有文件夹选择窗口。
+
 **文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字在 150% 缩放以下对齐像素（`Display`），否则笔画多的小号汉字会发虚；2026-12-24 试过不对齐像素（`Ideal` 加 `TextHintingMode.Animated`），截图对比后改回。汉字在 11、12 号时像素太少，看上去有颗粒感，所以卡片和面板的小字比 Mac 大一号，卡片也相应加宽到 288。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。
 
 **登录和额外账号。** Claude Code、Codex、Grok 和 Grok Bot 可以再登录其他账号，sub2api 和 New API 可以按地址和 key 添加其他网关；Copilot（GitHub 设备登录）和 Grok Bot 的首个账号也在设置窗口里登录。各服务商的登录参数见 [providers/authentication.md](providers/authentication.md)，规则与 Mac 相同；核心部分见 [rust-core/windows.md](rust-core/windows.md#signing-in)。
@@ -120,7 +124,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 
 **预测、用量曲线、服务状态和连接诊断。** 都在服务商的页面里，每个启用的账号各自设置，文字和规则与 Mac 相同。
 
-- **卡片内容。** 可以选择这个账号的卡片显示哪些部分，写在设置文件的 `cardParts`，规则在 `pulse-shell/src/card_parts.rs`。与 Mac 不同，原来卡片上已有的部分默认仍然开启；预测、用量曲线、配额数值、本周用量占比和限额重置次数默认关闭。没有「上一步的速度」，因为 Windows 上还不读取会话内容；没有 Qoder 每天的积分用量。开启「限额重置次数」后，每次刷新都会询问 Codex 的 app server。
+- **卡片内容。** 可以选择这个账号的卡片显示哪些部分，写在设置文件的 `cardParts`，规则在 `pulse-shell/src/card_parts.rs`。与 Mac 不同，原来卡片上已有的部分默认仍然开启；预测、用量曲线、配额数值、本周用量占比和限额重置次数默认关闭。没有「上一步的速度」，因为 Windows 上还不读取会话内容；卡片上没有 Qoder 每天的积分用量（设置页有：见 `pulse-shell/src/credits.rs`，打开页面、按「刷新」或更换会话时读取）。开启「限额重置次数」后，每次刷新都会询问 Codex 的 app server。
 - **预测。** 只显示在卡片的限额下方，由 `pulse-engine` 的 `BurnRate` 计算；已用完、读数不是最新或信息不足时不显示。
 - **用量曲线。** 每次新读数由核心记到数据文件夹的 `quota-history.json`，格式与 Mac 相同，保留 8 天；更换 key、登录或移除账号时一并清除。设置里可以选择限额和时间范围（当前窗口、24 小时、7 天），卡片使用同样的选择。
 - **服务状态。** 由 `pulse-engine/src/service_history.rs` 读取状态页，包括每天的记录和页面自己公布的可用率，只在页面打开时读取，之后每 5 分钟一次。读不到时说明原因，不保留旧的结果。它与「服务商故障」通知分开读取。
@@ -128,14 +132,24 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 
 这些内容不在整份 JSON 里（卡片上的部分除外，曲线只随最近打开的那张卡片发送）。设置窗口打开某个账号的页面时发送 `watch` 命令，核心才计算并另外发送一份以 `{"detail":` 开头的 JSON（`pulse-shell/src/detail.rs`，C# 对应 `Detail.cs`）；切换页面、最小化或关闭窗口后停止。界面在 `ContentsSection.cs`、`CurveSection.cs`、`DiagnosticsSection.cs`、`StatusSection.cs` 和卡片的 `CardCharts.cs`，图表都是直接画的，没有引入其他包。规则和发送内容用虚构的数据在 Mac 上测试过，**C# 部分还没有编译，也没有在 Windows 上看过**；真实服务器的回复也没有试过。
 
+**扩展。** 与 Mac 相同：用户在数据文件夹的 `Extensions` 里放一个文件夹，里面是 `pulse-extension.json` 和一个程序，每个扩展算一个账号，发现后默认关闭。格式和规则见 [extensions.md](extensions.md)，Windows 上允许的文件类型、启动方式、环境变量和 PowerShell 执行策略见其中的「On Windows」。
+
+- 扫描和运行在 `pulse-native/src/extensions.rs`，窗口部分在 `pulse-shell/src/extensions.rs` 和 `service/extensions.rs`。启动、点开设置窗口和按「重新查找」时扫描，不监视文件夹。
+- 设置窗口侧栏有单独的「扩展」分组：管理页和每个扩展一页。开启前，页面上写明它会运行什么。
+- 指标显示在卡片上（前两个带折线），服务商页面的「指标」组画出每条序列。扩展自带的图片复制到数据文件夹的 `ExtensionIcons`，按内容命名。
+- `--demo` 里有一个示例扩展，不运行任何程序。
+- **尚未在 Windows 上编译或运行过**：各类文件的启动、时限结束时整个进程树退出、PowerShell 的编码和执行策略都要实机确认。
+
 **网页登录。** 靠浏览器会话读取的服务商，除了粘贴和从浏览器读取，还可以在连接卡片上按「登录…」。设置程序用 WebView2 打开一个 Pulse 自己的窗口（`windows/PulseSettings/SignInWindow.cs`，核心部分在 `pulse-shell/src/service/web_sign_in.rs`），细节见 [rust-core/windows.md](rust-core/windows.md#sign-ins-read-from-a-browser-or-a-window-of-pulses)。
 
 - 只在用户点击时打开，只打开该服务商自己的页面，窗口上方显示当前地址（不含问号之后的部分）。
 - 浏览器资料单独建在 `%LOCALAPPDATA%\Pulse\WebSignIn`，窗口关闭时清除并删除。
 - 用户登录后按「保存登录」，只把该服务商的 cookie 或指定的 `localStorage` 值交给核心，按粘贴的 cookie 保存；内容不写日志，也不发回任何窗口。
-- Google 不允许在内嵌浏览器里登录，界面上直接说明。T3 Chat 目前只确认到 Google 登录，Devin 每次刷新都要重新读取，这两个没有这个按钮。
+- Google 不允许在内嵌浏览器里登录，界面上直接说明。T3 Chat 目前只确认到 Google 登录，Devin 每次刷新都要重新读取，这两个没有这个按钮。Muse（muse.ai，保存整个会话并记录每个 cookie 的范围）也有这个按钮；Meta 是否允许在内嵌浏览器里登录，还没有试过。
 - `--shots` 另外保存一张这个窗口的上下两栏（`settings-sign-in-window-dark.png`，打开的是空白页；网页内容拍不进图片）。
 - 不需要新的 NuGet 包；电脑上要有 WebView2 Runtime。**这部分 C# 还没有编译，也没有在 Windows 上试过任何一个服务商的登录。**
+
+**网页控制台（DeepSeek、OpenCode Go）。** 与 Mac 的两个「控制台」分组相同：服务商页面多一组，可以从浏览器读取控制台登录信息，也可以按「登录…」在 Pulse 的窗口里登录，还可以移除。登录信息与密钥分开保存（`pulse-host/src/consoles.rs`，`console` 槽位），路线选「浏览器会话」或没有密钥时用它读取余额和限额。保存后，卡片下半部分改为显示整个账号的记录，标题为「整个账号」（`pulse-engine/src/console_history.rs`）：DeepSeek 按天取 30 天；OpenCode 翻页读取 31 天的请求记录，结果缓存在数据文件夹的 `opencode-console-log.json`，每次只补读新的部分。这部分不计入概览里的本机合计。与 Mac 的差别：读取完成后一次显示，不边读边更新；控制台拒绝时卡片只说读取失败；OpenCode 读取登录信息后不显示工作区名称；设置页没有单独的用量历史图。DeepSeek 只有从浏览器读到的登录信息会在被拒绝时自动向同一浏览器重读一次。
 
 **Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
 
@@ -185,7 +199,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 按「在 Windows 上要做多少事」，86 个服务商分三类（分类依据和名单见 [rust-core/packages.md](rust-core/packages.md)）：
 
 - **A 类，50 个：HTTP 加用户在 Pulse 里填写的凭据。** 只需要网络、凭据存储和 Pulse 自己的登录流程，首版可以直接使用。其中 10 个另有读取本机文件、CLI 或浏览器的备用路线，首版可以只提供填写凭据的路线。
-- **B 类，24 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。也可以从浏览器读取或在 Pulse 的窗口里登录，见上文「网页登录」和下文「浏览器 cookie」。
+- **B 类，25 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。也可以从浏览器读取或在 Pulse 的窗口里登录，见上文「网页登录」和下文「浏览器 cookie」。
 - **C 类，11 个：本机其他工具的登录或进程。** 要逐个核实 Windows 上的文件位置、CLI 名称和启动方式。Claude Code、Codex、Grok 的额外账号走 Pulse 自己的 OAuth，属于 A 类。
 
 Token 消耗读的是各个 agent 在本机的记录，已经可以使用（见上文「原型」）；各 agent 在 Windows 上的默认位置见 [rust-core/windows-paths.md](rust-core/windows-paths.md)，都还没有在实机上核实。

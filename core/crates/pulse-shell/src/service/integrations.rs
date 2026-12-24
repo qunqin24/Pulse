@@ -45,8 +45,9 @@ impl Core {
             Some(Link::Integrations) => "integrations".to_owned(),
             Some(Link::Account(account)) => {
                 let settings = self.backend.settings();
-                let known = registry::lookup(account.provider).is_some()
-                    && super::accounts::of(&settings, account.provider).contains(&account);
+                let known = self.backend.extensions().of(&account).is_some()
+                    || registry::lookup(account.provider).is_some()
+                        && super::accounts::of(&settings, account.provider).contains(&account);
                 if !known {
                     return;
                 }

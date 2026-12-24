@@ -80,6 +80,10 @@ impl Insight {
         self.watched = account;
     }
 
+    pub fn watched(&self) -> Option<&AccountKey> {
+        self.watched.as_ref()
+    }
+
     pub fn check_again(&mut self) {
         self.look.asked_at = None;
     }
@@ -221,7 +225,8 @@ impl Core {
     ) -> Option<bool> {
         let backend = self.backend.clone();
         if let Some(part) = id.strip_prefix("card.") {
-            let part = Part::of(part).filter(|part| part.suits(account))?;
+            let part =
+                Part::of(part).filter(|part| part.suits_saved(&backend.settings(), account))?;
             let parts = card_parts::shown(&backend.settings(), account);
             let done = backend.change(account, &|entry| {
                 card_parts::put(entry, parts.clone(), part, value == "on");
@@ -259,6 +264,9 @@ impl Core {
             curve: None,
             status: None,
             diagnostics: None,
+            metrics: None,
+            credits: None,
+            usage: None,
             copy: None,
         };
         if !settings.is_enabled(&account) {
@@ -267,7 +275,10 @@ impl Core {
         let teller = self.teller(&settings);
         let usage = self.reading(&account);
         let diagnostic = self.store.diagnostic(&account);
+        detail.usage = Some(teller.usage_now(&usage, settings.is_enabled(&account)));
         detail.card = Some(self.parts(&account, &settings));
+        detail.metrics = teller.metrics(&usage.metrics);
+        detail.credits = self.credits_view(&account, &teller);
         if let Some(window) = followed(&settings, &usage) {
             let chosen = span_of(&settings, &account);
             let series = self.series(&usage, window, chosen.0, 1);
@@ -328,7 +339,7 @@ impl Core {
         let shown = card_parts::shown(settings, account);
         let rows: Vec<OptionView> = Part::ALL
             .into_iter()
-            .filter(|part| part.suits(account))
+            .filter(|part| part.suits_saved(settings, account))
             .map(|part| OptionView {
                 id: format!("card.{}", part.raw()),
                 account: Some(account.id()),

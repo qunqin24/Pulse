@@ -85,3 +85,11 @@
 "Counted from this PC's local records" = "数据来自本机记录";
 "Nothing in this PC's usage records falls in this period." = "本机的用量记录里，没有这段时间的内容。";
 "Shareable cards for a month or a year, from this PC's records." = "用本机记录生成月度或年度回顾卡片，可以分享。";
+"Show in Explorer" = "在资源管理器中显示";
+"Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "找不到它的程序，或者该程序不是 .exe、.cmd、.bat、.ps1、.py、.js 或 .mjs 文件。";
+"Kept. The detailed card reads the whole account with it." = "已保存。详细卡片用它读取整个账号的数据。";
+"DeepSeek's console usage for the account: every key and machine, by day, with what was charged. It also gives the balance when no key is set or the key is refused. Pulse keeps only the console's sign-in, encrypted on this PC." = "DeepSeek 控制台记录的账号用量：包括所有密钥和设备，按天列出，并附实际扣费。未设置密钥或密钥被拒绝时，余额也从这里读取。Pulse 只保存控制台的登录信息，并在本机加密。";
+"OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this PC." = "OpenCode 控制台保留 30 天的请求记录：包括账号下的所有设备和应用，以及每次请求的费用。未设置密钥或密钥被拒绝时，套餐额度也从这里读取。Pulse 只保存控制台的登录 Cookie，并在本机加密。";
+"%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there." = "%@ 不允许其他应用读取它的 Cookie。请使用“登录…”，或在 Firefox 中登录后从那里读取。";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC." = "本机未安装 Microsoft Edge WebView2 运行时。";
+"Type the full path of a conversations folder, its parent, or a folder containing separate chats, then press Enter. For Paperclip, enter acpx." = "输入对话文件夹、其上级文件夹，或分别存放各个对话的文件夹的完整路径，然后按 Enter。Paperclip 请输入 acpx。";

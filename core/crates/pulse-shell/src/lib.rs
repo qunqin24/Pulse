@@ -5,15 +5,18 @@
 mod activity;
 mod backend;
 mod card_parts;
+mod credits;
 mod dates;
 mod demo;
 mod demo_insight;
 mod detail;
 mod elsewhere;
+mod extensions;
 mod ffi;
 mod history;
 mod links;
 mod message;
+mod metrics;
 mod money;
 mod notices;
 mod options;
@@ -31,6 +34,7 @@ mod starter;
 mod starter_tool;
 mod update_install;
 mod updates;
+mod usage_now;
 mod view;
 mod words;
 

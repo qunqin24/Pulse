@@ -73,8 +73,8 @@ enum MuseUsageService {
 
     /// The action id, kept for the launch. One site, one id.
     actor ActionCache {
-        private var id: String?
-        private var foundAt: Date?
+        var id: String?
+        var foundAt: Date?
 
         func current(at now: Date) -> String? {
             guard let id, let foundAt, now.timeIntervalSince(foundAt) < MuseUsageService.actionLifetime

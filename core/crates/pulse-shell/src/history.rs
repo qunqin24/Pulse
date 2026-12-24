@@ -97,6 +97,8 @@ pub struct History {
     pub elsewhere: BTreeSet<String>,
     pub reading: bool,
     pub failed: bool,
+    /// The account's records from its console, not this computer's.
+    pub account_wide: bool,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -245,6 +247,15 @@ impl Teller<'_> {
     /// be read: a total that leaves something out would not say so.
     pub fn today(&self, histories: &[&History]) -> Option<Today> {
         let title = format!("{} · {}", self.say("Today"), self.say("On this PC"));
+        // A whole account's records are not what this computer spent.
+        let histories: Vec<&History> = histories
+            .iter()
+            .copied()
+            .filter(|history| !history.account_wide)
+            .collect();
+        if histories.is_empty() {
+            return None;
+        }
         if histories
             .iter()
             .any(|history| history.ledger.is_none() && !history.failed)
@@ -286,7 +297,11 @@ impl Teller<'_> {
 
     pub fn history(&self, history: &History) -> HistoryView {
         let mut view = HistoryView {
-            title: self.words.say("On this PC"),
+            title: self.words.say(if history.account_wide {
+                "Whole account"
+            } else {
+                "On this PC"
+            }),
             message: None,
             figures: Vec::new(),
             days: Vec::new(),
@@ -347,6 +362,15 @@ impl Teller<'_> {
                 note,
             });
         };
+        if ledger.has_partial_counts {
+            row(
+                Part::Figures,
+                self.words.say("Counts may be incomplete."),
+                String::new(),
+                true,
+                None,
+            );
+        }
         let percent = |share: f64| format!("{}%", (share * 100.).round());
         if let Some((name, share)) = ledger.top_model(SPAN, self.now, calendar) {
             let value = format!("{name} · {}", percent(share));
