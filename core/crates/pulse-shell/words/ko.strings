@@ -41,3 +41,9 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Windows 설정의 프록시를 사용하며, 설정되지 않았으면 연결하지 않습니다.";
 "Line icons by Kubai, available under the MIT License." = "선형 아이콘은 Kubai가 디자인했으며 MIT 라이선스로 제공됩니다.";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "지금 알림을 하나 보냅니다. 보이지 않으면 Windows 설정에서 알림과 방해 금지를 확인하세요.";
+"The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "페이지에는 %@ 이름이 표시됩니다. Pulse가 해당 제품의 로그인 방식을 사용하기 때문입니다. Pulse는 공식 연동이 아닙니다.";
+"Finish signing in on the page in your browser." = "브라우저에 열린 페이지에서 로그인을 완료하세요.";
+"Pulse couldn't open the browser." = "Pulse가 브라우저를 열 수 없습니다.";
+"Couldn't save the login on this PC." = "이 PC에 로그인 정보를 저장하지 못했습니다.";
+"Signed in. Pulse holds a read-only token on this PC." = "로그인되었습니다. Pulse가 이 PC에 읽기 전용 토큰을 보관합니다.";
+"Signed in. Pulse holds the token on this PC." = "로그인되었습니다. Pulse가 이 PC에 토큰을 보관합니다.";

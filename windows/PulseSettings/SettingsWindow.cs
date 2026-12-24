@@ -156,6 +156,7 @@ internal sealed class SettingsWindow
 
     public void Tell(Picture now)
     {
+        var before = told;
         // Whether Pulse opens at login is for Windows to say.
         told = now = now with { Pages = now.Pages.Select(Local).ToList() };
         Name(now);
@@ -166,6 +167,7 @@ internal sealed class SettingsWindow
         if (shown)
         {
             Turn();
+            Follow(before, now);
             return;
         }
         shown = true;
@@ -262,7 +264,7 @@ internal sealed class SettingsWindow
 
         arranging = true;
         var moved = Put(pages.MenuItems, wanted) | Put(pages.FooterMenuItems, Pages("end").ToList());
-        if (moved && entries.TryGetValue(current, out var chosen))
+        if (moved && entries.TryGetValue(current, out var chosen) && Listed().Contains(chosen))
         {
             pages.SelectedItem = null;
             pages.SelectedItem = chosen.Item;
@@ -354,6 +356,26 @@ internal sealed class SettingsWindow
         }
     }
 
+    /// <summary>An account that has just been added is shown. In place of one that has been removed, the first page is.</summary>
+    private void Follow(Picture? before, Picture now)
+    {
+        if (before is null)
+        {
+            return;
+        }
+        var known = before.Services.Select(service => service.Id).ToHashSet();
+        if (now.Services.FirstOrDefault(one => one.Id.Contains('#') && !known.Contains(one.Id)) is { } added)
+        {
+            Select($"provider {added.Id}");
+        }
+        else if (known.Any(id => $"provider {id}" == current) && now.Services.All(one => $"provider {one.Id}" != current))
+        {
+            providers.Remove(current["provider ".Length..]);
+            entries.Remove(current);
+            Select(now.Pages[0].Id);
+        }
+    }
+
     /// <summary>Draws the chosen page. A page that has been open is kept, with what was typed into it.</summary>
     private void Turn()
     {
@@ -439,7 +461,7 @@ internal sealed class SettingsWindow
         {
             Directory.CreateDirectory(folder);
             var chosen = now.Pages.Select(page => (Key: page.Id, Name: page.Id)).ToList();
-            foreach (var needs in new[] { "login", "key" })
+            foreach (var needs in new[] { "login", "key", "signIn" })
             {
                 if (now.Services.FirstOrDefault(one => one.Enabled && one.Needs == needs) is { } service)
                 {

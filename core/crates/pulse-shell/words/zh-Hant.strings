@@ -41,3 +41,9 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "使用 Windows 設定中的代理；未開啟代理時不連線。";
 "Line icons by Kubai, available under the MIT License." = "介面中的線條圖示由枯白（Kubai）設計，採用 MIT 授權條款。";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "立即傳送一則通知。如果沒有看到，請檢查 Windows 設定中的通知和請勿打擾。";
+"The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "頁面上會顯示 %@ 的名稱，因為 Pulse 使用該產品的登入方式。Pulse 不是官方整合。";
+"Finish signing in on the page in your browser." = "請在瀏覽器開啟的頁面上完成登入。";
+"Pulse couldn't open the browser." = "Pulse 無法開啟瀏覽器。";
+"Couldn't save the login on this PC." = "無法在本機儲存登入資訊。";
+"Signed in. Pulse holds a read-only token on this PC." = "已登入。Pulse 在本機儲存了一個唯讀權杖。";
+"Signed in. Pulse holds the token on this PC." = "已登入。Pulse 在本機儲存了權杖。";

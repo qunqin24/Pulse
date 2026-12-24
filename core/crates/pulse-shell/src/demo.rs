@@ -1,6 +1,6 @@
 //! Sample accounts, so the window can be seen without any login. Nothing is
 //! read, sent or saved.
-use crate::backend::{Backend, Read};
+use crate::backend::{Backend, Read, SignIn};
 use chrono::TimeDelta;
 use pulse_engine::{
     ModelPrices,
@@ -14,7 +14,10 @@ use pulse_model::{
     AccountKey, CreditAmount, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageWindow,
 };
-use pulse_native::settings::{Account, Settings};
+use pulse_native::{
+    logins::{Front, Pages, Prompt, signs_in_here},
+    settings::{Account, Settings},
+};
 use pulse_platform::{Clock, Storage, replay::MemoryStorage, system::SystemClock};
 use pulse_providers::{Site, registry};
 use pulse_spend::{AgentUsageRecord, TokenTally};
@@ -30,6 +33,14 @@ const SHOWN: [ProviderId; 5] = [
     ProviderId::DeepSeek,
     ProviderId::Zai,
 ];
+
+/// A second Codex account, as if Pulse had signed in to it.
+fn added() -> AccountKey {
+    AccountKey {
+        provider: ProviderId::Codex,
+        slot: "sample".into(),
+    }
+}
 
 pub struct Demo {
     settings: Mutex<Settings>,
@@ -47,11 +58,15 @@ impl Demo {
         for provider in SHOWN {
             settings.entry(&AccountKey::primary(provider)).enabled = true;
         }
+        let second = settings.entry(&added());
+        second.enabled = true;
+        second.label = "Work".into();
         Self {
             settings: Mutex::new(settings),
             keys: Mutex::new(BTreeSet::from([
                 AccountKey::primary(ProviderId::KimiCode).id(),
                 AccountKey::primary(ProviderId::DeepSeek).id(),
+                added().id(),
             ])),
             storage: Arc::default(),
         }
@@ -65,6 +80,22 @@ fn sample(account: AccountKey, has_key: bool, now: Instant) -> ProviderUsage {
     };
     let mut usage = ProviderUsage::new(account.clone(), State::Live, Some(now));
     match provider {
+        _ if !has_key && signs_in_here(&account) => {
+            return ProviderUsage::unavailable(account, Unavailability::SignedOut);
+        }
+        ProviderId::Codex if !account.is_primary() => {
+            usage.plan = Some("Pro".into());
+            usage.windows = vec![
+                window(
+                    "five",
+                    Kind::FiveHour,
+                    0.34,
+                    18_000,
+                    TimeDelta::minutes(140),
+                ),
+                window("week", Kind::Weekly, 0.58, 604_800, TimeDelta::days(4)),
+            ];
+        }
         ProviderId::Codex => {
             usage.plan = Some("Plus".into());
             usage.windows = vec![
@@ -193,6 +224,26 @@ impl Backend for Demo {
     }
     fn is_detected(&self, provider: ProviderId) -> bool {
         matches!(provider, ProviderId::Codex | ProviderId::ClaudeCode)
+    }
+    fn is_signed_in(&self, account: &AccountKey) -> bool {
+        self.has_key(account)
+    }
+    /// Shows a made-up code, and waits until it is cancelled.
+    fn sign_in(self: Arc<Self>, provider: ProviderId, _: Pages, front: Arc<dyn Front>) -> SignIn {
+        Box::pin(async move {
+            // The other two come back from the browser by themselves.
+            if !matches!(provider, ProviderId::ClaudeCode | ProviderId::GrokBot) {
+                front.show(Prompt {
+                    code: "ABCD-1234".into(),
+                    page: "https://example.com/".into(),
+                    prefilled: false,
+                });
+            }
+            std::future::pending().await
+        })
+    }
+    fn forget(&self, account: &AccountKey) -> bool {
+        self.set_key(account, None)
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.storage.clone()

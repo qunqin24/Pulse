@@ -2,16 +2,17 @@
 use crate::{
     history::{History, HistoryView},
     notices::NoticeView,
-    options::{OptionView, PageView},
+    options::{OptionView, PageView, SectionView},
     words::Words,
 };
 use chrono::{Datelike, Timelike};
 use chrono_tz::Tz;
 use pulse_engine::usage_report::{BalanceFormatting, balance_text, format_reported};
 use pulse_model::{
-    Estimate, Expiry, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UnitBalance,
-    UsageWindow, WindowClockDirection,
+    AccountKey, Estimate, Expiry, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
+    UnitBalance, UsageWindow, WindowClockDirection,
 };
+use pulse_native::logins::signs_in_here;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -177,6 +178,8 @@ pub enum Needs {
     Key,
     Cookie,
     KeyAndAddress,
+    /// Pulse signs in itself, with the rows under `groups`.
+    SignIn,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -190,6 +193,8 @@ pub struct ServiceView {
     pub api: bool,
     /// Its settings, above the connection.
     pub rows: Vec<OptionView>,
+    /// Signing in, and the provider's other accounts, below the connection.
+    pub groups: Vec<SectionView>,
     pub needs: Needs,
     /// What to enter, or whose login is used.
     pub note: String,
@@ -529,8 +534,25 @@ impl Teller<'_> {
         Units(self.words).format_credit(amount, currency)
     }
 
-    pub fn message(&self, reason: Unavailability) -> String {
-        self.say(message(reason))
+    pub fn message(&self, account: &AccountKey, reason: Unavailability) -> String {
+        self.say(match reason {
+            // Not in the provider's own tool, which has another login.
+            Unavailability::SignedOut
+            | Unavailability::NotSignedIn
+            | Unavailability::NotConnected
+            | Unavailability::ClaudeLoginExpired
+            | Unavailability::SignInRequired
+            | Unavailability::GrokLoginExpired
+                if signs_in_here(account) =>
+            {
+                if account.is_primary() {
+                    "Sign in from Settings to see usage."
+                } else {
+                    "Sign in to this account again in Settings."
+                }
+            }
+            reason => message(reason),
+        })
     }
 
     pub fn account(
@@ -590,7 +612,7 @@ impl Teller<'_> {
             }),
             detail,
             updated: usage.observed_at.map(|at| self.updated(at)),
-            message: reason.map(|reason| self.message(reason)),
+            message: reason.map(|reason| self.message(&usage.account, reason)),
             limits: usage
                 .windows
                 .iter()
@@ -959,6 +981,7 @@ mod tests {
                 enabled: true,
                 api: false,
                 rows: Vec::new(),
+                groups: Vec::new(),
                 needs: Needs::Key,
                 note: String::new(),
                 saved: None,

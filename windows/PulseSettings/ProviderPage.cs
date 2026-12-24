@@ -5,12 +5,13 @@ using Windows.System;
 
 namespace Pulse.Settings;
 
-/// <summary>One provider: its settings, and the key, address or cookie it needs once it is on.</summary>
+/// <summary>One account of a provider: its settings, the key, address or cookie it needs once it is on, and signing in.</summary>
 internal sealed class ProviderPage
 {
     private readonly Action<object> send;
     private readonly SectionList settings;
     private readonly StackPanel connection = new() { Spacing = 4 };
+    private readonly SectionList accounts;
     private readonly TextBlock title;
     private Service service;
     private string built = "";
@@ -24,11 +25,12 @@ internal sealed class ProviderPage
         this.send = send;
         this.service = service;
         settings = new SectionList(send);
+        accounts = new SectionList(send);
         title = Parts.Text(service.Name, "TitleTextBlockStyle");
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         head.Children.Add(Marks.Draw(service.Icon, 28));
         head.Children.Add(title);
-        Element = Parts.Page(head, settings.Element, connection);
+        Element = Parts.Page(head, settings.Element, connection, accounts.Element);
     }
 
     /// <summary>A field in use must stay, so the connection is only built again when it has to look different.</summary>
@@ -37,6 +39,7 @@ internal sealed class ProviderPage
         service = now;
         title.Text = now.Name;
         settings.Tell(new[] { new Section(null, now.Rows) });
+        accounts.Tell(now.Groups);
         var wanted = string.Join('\n', told.Language, now.Enabled, now.Needs, now.Note, now.Saved, now.Address);
         if (wanted == built)
         {
@@ -44,7 +47,8 @@ internal sealed class ProviderPage
         }
         built = wanted;
         connection.Children.Clear();
-        if (now.Enabled)
+        // Where Pulse signs in itself there is nothing to type.
+        if (now.Enabled && now.Needs != "signIn")
         {
             connection.Children.Add(Parts.Heading(told.Label("Connection")));
             connection.Children.Add(Parts.Card(Details(told), new Thickness(16)));

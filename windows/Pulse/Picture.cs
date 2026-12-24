@@ -94,6 +94,7 @@ public sealed record Service(
     bool Enabled,
     bool Api,
     List<Option> Rows,
+    List<Section> Groups,
     string Needs,
     string Note,
     string? Saved,

@@ -10,12 +10,17 @@ use pulse_engine::{
 };
 use pulse_host::Host;
 use pulse_model::{AccountKey, ProviderId};
-use pulse_native::settings::{Account, Settings};
+use pulse_native::{
+    browser,
+    logins::{Failure, Front, Granted, Pages},
+    settings::{Account, Settings},
+};
 use pulse_platform::{Clock, Storage};
 use pulse_providers::{Site, registry};
 use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
 
 pub type Read<T> = Pin<Box<dyn Future<Output = T> + Send>>;
+pub type SignIn = Read<Result<Granted, Failure>>;
 
 pub trait Backend: Send + Sync {
     fn settings(&self) -> Settings;
@@ -32,6 +37,26 @@ pub trait Backend: Send + Sync {
     fn set_key(&self, account: &AccountKey, key: Option<&str>) -> bool;
     /// The provider's own app or tool has left its folder here.
     fn is_detected(&self, provider: ProviderId) -> bool;
+    /// Pulse is signed in to the account itself.
+    fn is_signed_in(&self, _: &AccountKey) -> bool {
+        false
+    }
+    /// Signs in to an account of this provider. Dropped, it is cancelled.
+    fn sign_in(self: Arc<Self>, _: ProviderId, _: Pages, _: Arc<dyn Front>) -> SignIn {
+        Box::pin(async { Err(Failure::Unsupported) })
+    }
+    /// Opens a page in the user's browser. May block for a moment.
+    fn open_page(&self, _: &str) -> bool {
+        false
+    }
+    /// Keeps what a sign-in brought. False when it could not be saved.
+    fn keep(&self, _: &AccountKey, _: Granted) -> bool {
+        false
+    }
+    /// Forgets an account's key or login. False when it is still there.
+    fn forget(&self, _: &AccountKey) -> bool {
+        false
+    }
     fn storage(&self) -> Arc<dyn Storage>;
     fn clock(&self) -> Arc<dyn Clock>;
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
@@ -97,6 +122,26 @@ impl Backend for Host {
             .iter()
             .filter_map(|path| place(path, cfg!(windows)))
             .any(|path| env.files.exists(&env.paths.home().join(path)))
+    }
+    fn is_signed_in(&self, account: &AccountKey) -> bool {
+        Host::is_signed_in(self, account)
+    }
+    fn sign_in(
+        self: Arc<Self>,
+        provider: ProviderId,
+        pages: Pages,
+        front: Arc<dyn Front>,
+    ) -> SignIn {
+        Box::pin(async move { Host::sign_in(&self, provider, front.as_ref(), &pages).await })
+    }
+    fn open_page(&self, page: &str) -> bool {
+        browser::open(page)
+    }
+    fn keep(&self, account: &AccountKey, granted: Granted) -> bool {
+        Host::keep(self, account, granted)
+    }
+    fn forget(&self, account: &AccountKey) -> bool {
+        Host::forget(self, account)
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.env().storage.clone()
