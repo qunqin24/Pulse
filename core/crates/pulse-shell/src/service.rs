@@ -1989,7 +1989,7 @@ mod tests {
             serde_json::json!({
                 "shown": true, "dock": "right", "across": 1., "down": 0.5, "snaps": true,
                 "screen": null,
-                "size": 1., "spacing": 1., "round": false, "light": false, "moves": true,
+                "size": 0.8125, "spacing": 1., "round": false, "light": false, "moves": true,
                 "segmented": true, "figures": true, "figuresAcross": false,
                 "figuresBeside": false, "labelAbove": false, "clock": false,
                 "hidesInFullScreen": true, "hidesFromCapture": false, "collapses": false,
@@ -2026,7 +2026,7 @@ mod tests {
         set("warning", "90");
         set("remaining", "on");
         let picture = until(&pictures, |p| setting(p, "remaining")["value"] == "on");
-        assert_eq!(picture["rail"]["size"], 0.82);
+        assert_eq!(picture["rail"]["size"], 0.71875);
         assert_eq!(account(&picture, "codex").unwrap()["figure"], "14%");
         assert_eq!(
             account(&picture, "codex").unwrap()["ring"]["tone"],
@@ -2038,7 +2038,7 @@ mod tests {
         set("nothing", "on");
         set("language", "zh-Hans");
         let picture = until(&pictures, |p| p["language"] == "zh-Hans");
-        assert_eq!(picture["rail"]["size"], 0.82);
+        assert_eq!(picture["rail"]["size"], 0.71875);
         assert_eq!(setting(&picture, "size")["name"], "整体大小");
         set("language", "system");
         until(&pictures, |p| p["language"] == "en");

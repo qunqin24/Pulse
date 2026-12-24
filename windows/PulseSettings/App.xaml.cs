@@ -44,7 +44,10 @@ public partial class App : Application
         }
         window = new SettingsWindow(
             command => outgoing.Writer.TryWrite(JsonSerializer.SerializeToUtf8Bytes(command, command.GetType())),
-            After("--shots"));
+            After("--shots"),
+            // The program goes on for a moment, in which Pulse may still send a picture. WinUI throws when a
+            // closed window is changed.
+            () => window = null);
         var queue = DispatcherQueue.GetForCurrentThread();
         _ = Task.Run(async () =>
         {

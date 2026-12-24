@@ -200,12 +200,15 @@ pub fn dock(settings: &Settings) -> Dock {
     saved.and_then(Dock::read).unwrap_or(Dock::Right)
 }
 
-/// How much larger than usual the rings and the card are.
+/// The rings and the card against the Mac's standard size, which is `large`
+/// here. The dots of a Windows screen at 100% are a fifth to a third larger
+/// than the points of a Mac's, so the same numbers looked oversized (the user,
+/// 2026-12-24). Each makes the rail, 64 across, a whole number of pixels.
 pub fn scale(settings: &Settings) -> f64 {
     match known(&SIZES, settings.look.size.as_deref(), "standard") {
-        "small" => 0.82,
-        "large" => 1.22,
-        _ => 1.,
+        "small" => 46. / 64.,
+        "large" => 1.,
+        _ => 52. / 64.,
     }
 }
 

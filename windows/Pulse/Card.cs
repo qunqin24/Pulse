@@ -127,8 +127,8 @@ internal sealed class Card : Window
         if (content != drawn)
         {
             drawn = content;
-            Parts.Write(this, told, scale / enlarged, enlarged);
-            var leaf = new Leaf(theme, scale, told.Rail.Segmented);
+            Parts.Write(this, told, scale / enlarged);
+            var leaf = new Leaf(theme, scale, enlarged, told.Rail.Segmented);
             heading.Content = leaf.Head(wanted);
             holder.Content = leaf.Rows(wanted);
         }
@@ -310,12 +310,16 @@ internal sealed class Card : Window
     {
         private readonly Theme theme;
         private readonly double scale;
+        private readonly double size;
         private readonly bool segmented;
 
-        public Leaf(Theme theme, double scale, bool segmented)
+        /// <param name="scale">Pixels to a unit of the card.</param>
+        /// <param name="size">What the user chose, which is part of it.</param>
+        public Leaf(Theme theme, double scale, double size, bool segmented)
         {
             this.theme = theme;
             this.scale = scale;
+            this.size = size;
             this.segmented = segmented;
         }
 
@@ -486,15 +490,19 @@ internal sealed class Card : Window
             return block;
         }
 
-        private static TextBlock Text(string text, double size, Brush brush, FontWeight? weight = null) => new()
+        private TextBlock Text(string text, double height, Brush brush, FontWeight? weight = null)
         {
-            Text = text,
-            FontSize = size,
-            Foreground = brush,
-            FontWeight = weight ?? FontWeights.Normal,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+            var block = new TextBlock
+            {
+                Text = text,
+                Foreground = brush,
+                FontWeight = weight ?? FontWeights.Normal,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Parts.Letters(block, height, size);
+            return block;
+        }
 
         private static FrameworkElement Below(FrameworkElement element, double space)
         {

@@ -99,7 +99,8 @@ internal sealed class SettingsWindow
 
     /// <param name="send">Takes a command for the core.</param>
     /// <param name="shots">A folder for pictures of the pages, instead of a window to use.</param>
-    public SettingsWindow(Action<object> send, string? shots)
+    /// <param name="gone">Called when the window is closed. It must not be told anything after that.</param>
+    public SettingsWindow(Action<object> send, string? shots, Action gone)
     {
         this.send = command => Send(command, send);
         this.shots = shots;
@@ -153,7 +154,11 @@ internal sealed class SettingsWindow
             visible = now.Visible;
             Watch();
         };
-        window.Closed += (_, _) => SignInWindow.Shut();
+        window.Closed += (_, _) =>
+        {
+            gone();
+            SignInWindow.Shut();
+        };
         window.Content = root;
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(bar);

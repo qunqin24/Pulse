@@ -194,14 +194,24 @@ internal static class Parts
     /// ClearType is not to be had, since these windows are see-through.
     /// </summary>
     /// <param name="scale">Of the screen.</param>
-    /// <param name="size">How much the window's contents are enlarged.</param>
-    public static void Write(Window window, Picture told, double scale, double size = 1)
+    public static void Write(Window window, Picture told, double scale)
     {
         window.Language = XmlLanguage.GetLanguage(told.Language);
         window.FontFamily = Font(told.Language, told.Font);
         TextOptions.SetTextFormattingMode(
             window,
-            size == 1 && scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+            scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+    }
+
+    /// <summary>
+    /// Letters where everything round them is drawn at <paramref name="size"/>: a whole size of their own,
+    /// not shrunk with the rest, since only so they are sharp, and never too small to read Chinese in.
+    /// </summary>
+    /// <param name="height">At the usual size, on which <paramref name="size"/> is 1.</param>
+    public static void Letters(TextBlock text, double height, double size)
+    {
+        text.FontSize = Math.Max(Math.Ceiling(height * size), size < 0.8 ? 10 : 11);
+        text.LayoutTransform = size == 1 ? Transform.Identity : new ScaleTransform(1 / size, 1 / size);
     }
 
     /// <summary>Named for each language, since the same character is drawn differently in each.</summary>

@@ -29,6 +29,8 @@ fn screen(name: &str, x: i32, scale: f64) -> Screen {
 
 fn rail(change: impl Fn(&mut RailView)) -> RailView {
     let mut rail = crate::service::rail(&Settings::default());
+    // At which the measures below are written.
+    rail.size = 1.;
     change(&mut rail);
     rail
 }
@@ -254,6 +256,19 @@ fn everything_on_the_rail_has_its_measured_place() {
         (rail.dock, rail.figures_across, rail.figures_beside) = (Dock::Bottom, true, true);
     });
     assert!(!docked.beside);
+}
+
+/// Otherwise the text on it, which is drawn for whole pixels, would be blurred.
+#[test]
+fn every_size_is_a_whole_number_of_pixels_across() {
+    for (size, across) in [("small", 46), ("standard", 52), ("large", 64)] {
+        let mut settings = Settings::default();
+        settings.look.size = Some(size.into());
+        let rail = crate::service::rail(&settings);
+        let laid = lay(rail, 3, vec![screen("one", 0, 1.)], None);
+        assert_eq!(laid.place.width, across, "{size}");
+        assert!((64. * laid.scale - f64::from(across)).abs() < 1e-9);
+    }
 }
 
 #[test]

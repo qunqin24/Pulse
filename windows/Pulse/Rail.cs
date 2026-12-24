@@ -422,7 +422,7 @@ internal sealed class Rail : Window
             }
             drawn = wanted;
             whole.ScaleX = whole.ScaleY = told.Rail.Size;
-            Parts.Write(this, told, dpi, told.Rail.Size);
+            Parts.Write(this, told, dpi);
             rings.Children.Clear();
             berth.Tell(now, theme);
             sliver.Width = now.Lies ? Berth.SliverLength : SliverReach;
@@ -456,6 +456,7 @@ internal sealed class Rail : Window
                 if (index < now.Figures.Count)
                 {
                     var figure = now.Figures[index];
+                    dial.Write(figure.Height, told.Rail.Size);
                     dial.Label.Width = figure.Width;
                     dial.Label.Height = figure.Height;
                     dial.Label.HorizontalAlignment = now.Beside ? HorizontalAlignment.Left : HorizontalAlignment.Center;
@@ -784,7 +785,12 @@ internal sealed class Dial : Grid
         Children.Add(mark);
         robot = new RobotView(account.Id, Dress);
         Children.Add(robot);
-        figure = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = theme.Primary };
+        figure = new TextBlock
+        {
+            FontWeight = FontWeights.SemiBold,
+            Foreground = theme.Primary,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+        };
         // Money can be longer than a percentage.
         Label = new Viewbox
         {
@@ -797,6 +803,14 @@ internal sealed class Dial : Grid
             settling.Stop();
             Busy(false);
         };
+    }
+
+    /// <summary>The percentage as large as there is room for: a line no taller, or it would be shrunk and blur.</summary>
+    /// <param name="room">For the line, at the usual size.</param>
+    public void Write(double room, double size)
+    {
+        Parts.Letters(figure, 13, size);
+        figure.LineHeight = room * size;
     }
 
     /// <param name="moves">Whether it may show that the account is being read, or its tool working.</param>

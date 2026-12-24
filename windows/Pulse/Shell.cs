@@ -278,7 +278,7 @@ internal sealed class Shell : IDisposable
             {
                 Rail = told.Rail with
                 {
-                    Size = 1.22, Spacing = 0.6, Round = true, Light = true, Segmented = false, LabelAbove = true, Clock = true,
+                    Size = 1, Spacing = 0.6, Round = true, Light = true, Segmented = false, LabelAbove = true, Clock = true,
                 },
                 Accounts = told.Accounts.ConvertAll(
                     account => account.Ring is null ? account : account with { Second = new Ring(0.3, "good", null), Clock = 0.4 }),
