@@ -512,10 +512,16 @@ fn reading(data: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
 }
 
 fn newest_quota_file(ctx: &FetchContext<'_>) -> Option<PathBuf> {
-    let home = ctx.env.paths.home();
+    let paths = ctx.env.paths.as_ref();
     let mut best: Option<(PathBuf, Option<Instant>)> = None;
-    for root in SETTINGS_ROOTS {
-        let folder = home.join(root);
+    let mut folders: Vec<PathBuf> = SETTINGS_ROOTS
+        .iter()
+        .map(|root| paths.home().join(root))
+        .collect();
+    if let Some(roaming) = paths.roaming_data() {
+        folders.extend(["JetBrains", "Google"].map(|vendor| roaming.join(vendor)));
+    }
+    for folder in folders {
         for entry in ctx.env.files.list(&folder) {
             let Some(name) = entry.file_name().and_then(|name| name.to_str()) else {
                 continue;

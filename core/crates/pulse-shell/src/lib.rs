@@ -13,6 +13,7 @@ mod options;
 #[cfg(test)]
 mod pacing_tests;
 mod service;
+mod updates;
 mod view;
 mod words;
 

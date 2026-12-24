@@ -40,3 +40,4 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Uses the proxy in Windows settings, and doesn't connect when there is none.";
 "Line icons by Kubai, available under the MIT License." = "Line icons by Kubai, available under the MIT License.";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings.";
+"Checks once a day." = "Checks once a day.";

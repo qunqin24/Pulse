@@ -47,7 +47,8 @@ the app's folder, and cannot save a key.
 
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a
   browser sign-in on Windows. Its desktop route needs `ps` and `lsof`.
-- Files in places other than the Mac's: see [windows-paths.md](windows-paths.md).
+- Local files whose Windows place no source confirms, and none of the places
+  has been checked on a Windows machine: see [windows-paths.md](windows-paths.md).
 - Browser cookies, sign-in windows and the desktop readings Swift supplies.
 - The reason shown when System Proxy Only holds a request back
   (`systemProxyOff`); it reads as unreachable for now.

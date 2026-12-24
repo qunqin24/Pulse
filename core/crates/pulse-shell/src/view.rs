@@ -928,6 +928,7 @@ mod tests {
                 accounts: Vec::new(),
                 reordered: false,
                 version: "1",
+                update: Default::default(),
             }
             .all(),
             tooltip: String::new(),

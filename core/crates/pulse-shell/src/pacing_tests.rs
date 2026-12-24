@@ -3,6 +3,7 @@ use crate::{
     backend::{Backend, Read},
     demo::{self, Demo},
     service::{Options, Service},
+    updates::{Release, Unanswered},
 };
 use chrono::TimeDelta;
 use pulse_engine::{
@@ -16,8 +17,8 @@ use pulse_engine::{
 use pulse_model::{AccountKey, Instant, Kind, ProviderId, ProviderUsage, State, UsageWindow};
 use pulse_native::settings::{Account, Settings};
 use pulse_platform::{
-    Clock, Files, Storage,
-    replay::{FixedClock, MemoryFiles},
+    Clock, Files, Paths, Storage,
+    replay::{FixedClock, MemoryFiles, WindowsPaths},
 };
 use pulse_providers::Site;
 use serde_json::{Value, json};
@@ -104,8 +105,11 @@ impl Backend for Made {
     fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool {
         self.demo.choose(change)
     }
-    fn agent_files(&self) -> Option<(Arc<dyn Files>, PathBuf)> {
-        Some((self.files.clone(), "/home".into()))
+    fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
+        Some((
+            self.files.clone(),
+            Arc::new(WindowsPaths::new("/home", "/data")),
+        ))
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         self.demo.site(account)
@@ -118,6 +122,12 @@ impl Backend for Made {
     }
     fn is_detected(&self, _: ProviderId) -> bool {
         false
+    }
+    fn latest_release(
+        self: Arc<Self>,
+        _: &'static str,
+    ) -> Read<Result<Option<Release>, Unanswered>> {
+        Box::pin(async { Ok(None) })
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.demo.storage()

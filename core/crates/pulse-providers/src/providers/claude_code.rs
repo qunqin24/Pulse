@@ -697,8 +697,13 @@ async fn read_keychain_credentials(ctx: &FetchContext<'_>) -> Option<Map<String,
     }
 }
 
+/// Claude Code's own folder, which `CLAUDE_CONFIG_DIR` moves.
+fn folder(ctx: &FetchContext<'_>) -> std::path::PathBuf {
+    ctx.env.paths.tool_folder("claude", ".claude")
+}
+
 fn read_credentials_file(ctx: &FetchContext<'_>) -> Option<Map<String, Value>> {
-    let path = ctx.env.paths.home().join(".claude/.credentials.json");
+    let path = folder(ctx).join(".credentials.json");
     json_object(&ctx.env.files.read(&path)?)
 }
 
@@ -721,7 +726,7 @@ fn unexpired_access_token(credentials: &Map<String, Value>, now: Instant) -> Opt
 }
 
 fn statusline_installed(ctx: &FetchContext<'_>) -> bool {
-    let path = ctx.env.paths.home().join(".claude/settings.json");
+    let path = folder(ctx).join("settings.json");
     let Some(data) = ctx.env.files.read(&path) else {
         return false;
     };
@@ -772,7 +777,7 @@ fn captured_windows(limits: &Map<String, Value>, now: Instant) -> Vec<UsageWindo
 }
 
 fn read_captured_usage(ctx: &FetchContext<'_>) -> Option<ProviderUsage> {
-    let path = ctx.env.paths.home().join(".claude/pulse-usage.json");
+    let path = folder(ctx).join("pulse-usage.json");
     let root = json_object(&ctx.env.files.read(&path)?)?;
     let limits = root.get("rate_limits")?.as_object()?;
     let now = ctx.env.clock.now();

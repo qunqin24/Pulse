@@ -53,7 +53,10 @@ pub fn inputs(env: &Env, client: &str, vars: &Environment) -> Vec<PathBuf> {
 /// Match AgentLedgers: suppress desktop mirrors only when counting CLI usage too.
 pub fn read_for_ledger(env: &Env, client: &str, roots: &[PathBuf]) -> Read {
     if client == "devin-desktop" {
-        let stores = [env.paths.home().join(".local/share/devin/cli/sessions.db")];
+        let mut stores = vec![env.paths.home().join(".local/share/devin/cli/sessions.db")];
+        if let Some(roaming) = env.paths.roaming_data() {
+            stores.push(roaming.join("devin/cli/sessions.db"));
+        }
         return readers::devin_desktop::records_with_authoritative(env, roots, &stores);
     }
     read(env, client, roots)

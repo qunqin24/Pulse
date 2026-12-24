@@ -22,6 +22,14 @@ The stored tokens are `direct`, `system`, `systemRequired` and `manual`; an olde
 
 An older build could save `manual` before an endpoint was complete. On read, assignment, storage and application such a value is recovered as System Proxy Only (keeping its type, host and port), so `URLSession` follows macOS's proxy when one is switched on and is refused otherwise instead of connecting directly. `NetworkSession.refuses`, `configured`, `apply` and `NetworkProxySettings.processEnvironment` also treat an incomplete manual value this way. Helper processes under the recovered mode inherit Pulse's environment unchanged, like System Proxy Only (they are not held back; see [Helper processes](#helper-processes)).
 
+## The Windows update check
+
+The Windows app, which has no Sparkle, asks
+`https://api.github.com/repos/qunqin24/Pulse/releases` once a day, and when
+"Check now" is pressed. The request names only the agent `Pulse`, follows no
+redirect and goes over the proxy chosen in Settings
+([windows-shell.md](windows-shell.md)).
+
 ## URLSession boundary
 
 `NetworkSession` owns the default session and applies the setting to every external session Pulse creates. No Proxy sets `connectionProxyDictionary` to `[:]`. Custom HTTP uses `ProxyConfiguration(httpCONNECTProxy:)`; SOCKS5 uses `ProxyConfiguration(socksv5Proxy:)`. Replacing the setting cancels the previous shared session so requests queued by the settings change cannot continue to reuse its connections.

@@ -12,7 +12,7 @@ const DATA_OVERRIDE: &str = "PULSE_CORE_DATA";
 /// The variables each tool itself honours for the folder it keeps files in.
 /// The value is handed on as the tool reads it: `GEMINI_CLI_HOME`, for one,
 /// names the folder that holds `.gemini`, not `.gemini` itself.
-const TOOLS: [(&str, &str); 10] = [
+const TOOLS: [(&str, &str); 12] = [
     ("claude", "CLAUDE_CONFIG_DIR"),
     ("codex", "CODEX_HOME"),
     ("copilot", "COPILOT_HOME"),
@@ -20,8 +20,10 @@ const TOOLS: [(&str, &str); 10] = [
     ("gemini", "GEMINI_CLI_HOME"),
     ("goose", "GOOSE_PATH_ROOT"),
     ("huggingface", "HF_HOME"),
+    ("huggingface-token", "HF_TOKEN_PATH"),
     ("kimi", "KIMI_CODE_HOME"),
     ("trilium", "TRILIUM_DATA_DIR"),
+    ("xdg-cache", "XDG_CACHE_HOME"),
     ("xdg-data", "XDG_DATA_HOME"),
 ];
 
@@ -58,6 +60,9 @@ pub struct NativePaths {
     home: PathBuf,
     data: PathBuf,
     configs: BTreeMap<String, PathBuf>,
+    /// `%APPDATA%` and `%LOCALAPPDATA%`, on Windows only.
+    roaming: Option<PathBuf>,
+    local: Option<PathBuf>,
 }
 
 impl NativePaths {
@@ -67,6 +72,8 @@ impl NativePaths {
             home,
             data,
             configs,
+            roaming: None,
+            local: None,
         }
     }
 
@@ -107,7 +114,12 @@ impl NativePaths {
             .iter()
             .filter_map(|(tool, variable)| Some(((*tool).to_owned(), absolute(variable)?)))
             .collect();
-        Some(Self::new(home, data, configs))
+        let mut paths = Self::new(home, data, configs);
+        if system == System::Windows {
+            paths.roaming = absolute("APPDATA");
+            paths.local = absolute("LOCALAPPDATA");
+        }
+        Some(paths)
     }
 }
 
@@ -130,6 +142,12 @@ impl Paths for NativePaths {
     }
     fn config(&self, tool: &str) -> Option<&Path> {
         self.configs.get(tool).map(PathBuf::as_path)
+    }
+    fn roaming_data(&self) -> Option<&Path> {
+        self.roaming.as_deref()
+    }
+    fn local_data(&self) -> Option<&Path> {
+        self.local.as_deref()
     }
 }
 
@@ -194,6 +212,39 @@ mod tests {
             assert_eq!(paths.pulse_data(), Path::new("/d"));
             assert!(discover(system, &[("HOME", "/h"), (DATA_OVERRIDE, "d")]).is_none());
         }
+    }
+
+    #[test]
+    fn app_data_folders_are_windows_only_and_absolute() {
+        const HOME: &str = r"D:\用户\张 伟";
+        let roaming = ("APPDATA", r"D:\用户\张 伟\AppData\Roaming");
+        let local = ("LOCALAPPDATA", "D:/用户/张 伟/AppData/Local");
+        let paths = discover(System::Windows, &[("USERPROFILE", HOME), roaming, local]).unwrap();
+        assert_eq!(paths.home(), Path::new(HOME));
+        assert_eq!(paths.roaming_data(), Some(Path::new(roaming.1)));
+        assert_eq!(paths.local_data(), Some(Path::new(local.1)));
+        let paths = discover(
+            System::Windows,
+            &[
+                PROFILE,
+                LOCAL,
+                ("APPDATA", "Roaming"),
+                ("CODEX_HOME", r"x\y"),
+            ],
+        )
+        .unwrap();
+        assert_eq!(paths.roaming_data(), None);
+        assert_eq!(paths.config("codex"), None);
+        assert_eq!(
+            paths.tool_folder("codex", ".codex"),
+            Path::new(PROFILE.1).join(".codex")
+        );
+        let mac = discover(
+            System::Mac,
+            &[("HOME", "/h"), ("APPDATA", "/a"), ("LOCALAPPDATA", "/l")],
+        )
+        .unwrap();
+        assert_eq!((mac.roaming_data(), mac.local_data()), (None, None));
     }
 
     #[test]

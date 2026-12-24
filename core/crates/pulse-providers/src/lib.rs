@@ -14,6 +14,7 @@ mod profile_http;
 mod providers;
 pub use providers::codex::account as codex_account;
 pub use providers::deep_seek::{BalanceBasis, DeepSeekBaseline, Mark as DeepSeekMark};
+pub use providers::hugging_face::token_file as hugging_face_token_file;
 pub use providers::qoder::{
     QoderCreditDay, QoderCreditDays, fetch_credit_days as fetch_qoder_credit_days,
 };

@@ -1,7 +1,7 @@
 //! The settings window's pages, as on the Mac: which rows each one has, what
 //! they say, and what a change does to the saved settings. Only what works on
 //! Windows is listed.
-use crate::words::Words;
+use crate::{updates::UpdateView, words::Words};
 use pulse_native::{
     proxy::{ProxyKind, ProxyMode, ProxySettings},
     settings::Settings,
@@ -135,6 +135,7 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "secondRing" => (&mut look.second_ring, false),
         "windowClock" => (&mut look.window_clock, false),
         "localUsage" => (&mut settings.hides_local_usage, true),
+        "updateCheck" => (&mut settings.skips_update_checks, true),
         "tellReset" => (&mut tell.on_reset, false),
         "tellFailure" => (&mut tell.on_failure, false),
         "tellWeekly" => (&mut tell.before_weekly_reset, false),
@@ -353,6 +354,7 @@ pub struct Pages<'a> {
     /// The order is not the one Pulse starts with.
     pub reordered: bool,
     pub version: &'static str,
+    pub update: UpdateView,
 }
 
 impl Pages<'_> {
@@ -832,6 +834,45 @@ impl Pages<'_> {
         ]
     }
 
+    /// The version and what is known about a newer one: a link to its page
+    /// when there is one, else the button that asks.
+    fn version_row(&self) -> OptionView {
+        let update = &self.update;
+        if let Some(newer) = &update.newer {
+            return OptionView {
+                note: Some(self.words.fill(
+                    "%@ installed · %@ available",
+                    &[self.version, &newer.version],
+                )),
+                value: newer.page.clone(),
+                choices: vec![ChoiceView {
+                    id: "open".into(),
+                    name: self.words.fill("Update to %@", &[&newer.version]),
+                }],
+                ..self.row(Kind::Link, "version", "info", "Version", "")
+            };
+        }
+        // Four states, so that a check that failed is not read as "no update".
+        let note = if update.checking {
+            self.say("Checking…")
+        } else if update.failed {
+            self.say("Couldn't reach the update feed.")
+        } else if update.answered {
+            self.words.fill("%@ · up to date", &[self.version])
+        } else {
+            self.version.into()
+        };
+        OptionView {
+            note: Some(note),
+            choices: vec![ChoiceView {
+                id: "check".into(),
+                name: self.say("Check now"),
+            }],
+            enabled: !update.checking,
+            ..self.row(Kind::Button, "version", "info", "Version", "")
+        }
+    }
+
     fn about(&self) -> Vec<SectionView> {
         let credit = |icon, name: &str, note, address| OptionView {
             name: name.into(),
@@ -841,10 +882,13 @@ impl Pages<'_> {
             self.section(
                 "",
                 vec![
-                    OptionView {
-                        note: Some(self.version.into()),
-                        ..self.row(Kind::Fact, "version", "info", "Version", "")
-                    },
+                    self.version_row(),
+                    self.switch(
+                        "updateCheck",
+                        "rotate-cw",
+                        "Check automatically",
+                        "Checks once a day.",
+                    ),
                     self.row(
                         Kind::Fact,
                         "data",
@@ -954,6 +998,7 @@ mod tests {
             accounts: vec![listed("a"), listed("b"), listed("c")],
             reordered: true,
             version: "1",
+            update: UpdateView::default(),
         }
         .all()
     }

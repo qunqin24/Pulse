@@ -25,6 +25,8 @@ function Get-Megabytes($Files) {
 if ($Step -eq 'Stage') {
     # The C runtime goes into our own library, so nothing has to be installed first.
     $env:RUSTFLAGS = "$env:RUSTFLAGS -C target-feature=+crt-static".Trim()
+    # What Pulse compares with the version in a newer installer's name.
+    $env:PULSE_WINDOWS_VERSION = $version
 
     # From this folder, so that global.json picks the SDK.
     Push-Location $PSScriptRoot

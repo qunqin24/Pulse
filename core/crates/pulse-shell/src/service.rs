@@ -8,6 +8,7 @@ use crate::{
     history::{self, History},
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
+    updates::{self, Updates},
     view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
     words::Words,
 };
@@ -270,6 +271,7 @@ struct Core {
     seen: Arc<Mutex<Vec<Seen>>>,
     alerts: UsageAlerts,
     outages: OutageMemory,
+    updates: Updates,
     /// The status pages are being read.
     looking: bool,
     looked_at: Option<Instant>,
@@ -287,7 +289,8 @@ impl Core {
         let settings = backend.settings();
         let seen = Arc::<Mutex<Vec<Seen>>>::default();
         let storage = backend.storage();
-        let elsewhere = Elsewhere::load(storage.as_ref(), clock.now());
+        let started = clock.now();
+        let elsewhere = Elsewhere::load(storage.as_ref(), started);
         let mut store = UsageStore::new(
             store_settings(&settings),
             Arc::new(Reads {
@@ -322,6 +325,7 @@ impl Core {
                 .load(OUTAGES_FILE)
                 .and_then(|bytes| OutageMemory::from_bytes(&bytes))
                 .unwrap_or_default(),
+            updates: Updates::load(storage.as_ref(), started, updates::VERSION),
             looking: false,
             looked_at: None,
             found: Arc::default(),
@@ -494,6 +498,15 @@ impl Core {
         notices.extend(teller.reminders(&due, |account| name_of(&settings, account)));
         self.notices.append(&mut notices);
         self.watch_services(&settings, now);
+        let automatic = !settings.skips_update_checks;
+        let backend = self.backend.clone();
+        let ask = |current| backend.clone().latest_release(current);
+        if let Some(version) = self
+            .updates
+            .turn(storage.as_ref(), &ask, &self.done, now, automatic)
+        {
+            self.notices.push(notices::update(&self.words, &version));
+        }
     }
 
     /// Compares the status pages of the providers in use with what was said
@@ -595,6 +608,13 @@ impl Core {
                     .accounts
                     .sort_by_key(|saved| usual_place(saved.key()));
             });
+            return;
+        }
+        if id == "version" {
+            let (backend, now) = (self.backend.clone(), self.clock.now());
+            let ask = |current| backend.clone().latest_release(current);
+            self.updates
+                .check_now(backend.storage().as_ref(), &ask, &self.done, now);
             return;
         }
         if id == "tellTest" {
@@ -890,7 +910,8 @@ impl Core {
                 })
                 .collect(),
             reordered: !order.is_sorted(),
-            version: include_str!("../../../../VERSION").trim(),
+            version: updates::VERSION,
+            update: self.updates.view(),
         }
     }
 
@@ -1271,7 +1292,10 @@ impl Drop for Service {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backend::Read;
+    use crate::{
+        backend::Read,
+        updates::{Release, Unanswered},
+    };
     use pulse_engine::{prompt_cache::PromptCache, usage_ledger::UsageLedger};
     use pulse_native::settings::Account;
     use pulse_platform::Storage;
@@ -1441,6 +1465,21 @@ mod tests {
     }
 
     #[test]
+    fn the_sample_shows_a_newer_version_without_a_balloon() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let picture = until(&pictures, settled);
+        let row = setting(&picture, "version");
+        assert_eq!(row["kind"], "link");
+        assert_eq!(row["value"], crate::updates::sample().page.as_str());
+        assert!(picture["notices"].as_array().unwrap().is_empty());
+        send(
+            &service,
+            serde_json::json!({"do": "set", "id": "updateCheck", "value": "off"}),
+        );
+        until(&pictures, |p| setting(p, "updateCheck")["value"] == "off");
+    }
+
+    #[test]
     fn a_folder_that_cannot_be_opened_is_said_so() {
         let (service, pictures) = open(|| None);
         let picture = until(&pictures, |_| true);
@@ -1485,6 +1524,12 @@ mod tests {
         }
         fn ledger(self: Arc<Self>, _: ProviderId) -> Read<Option<UsageLedger>> {
             Box::pin(async { panic!("the records broke") })
+        }
+        fn latest_release(
+            self: Arc<Self>,
+            current: &'static str,
+        ) -> Read<Result<Option<Release>, Unanswered>> {
+            self.demo.clone().latest_release(current)
         }
         fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache> {
             self.demo.clone().prompt_cache(provider)

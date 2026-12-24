@@ -6,8 +6,8 @@ use pulse_model::{
     CreditAmount, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
     UsageWindow,
 };
+use pulse_platform::Paths;
 use serde_json::{Map, Value};
-use std::path::Path;
 
 pub struct NousPortal;
 static META: ProviderMeta = ProviderMeta {
@@ -177,18 +177,26 @@ fn login_from(data: &[u8]) -> Option<StoredLogin> {
     entry(root)
 }
 
-fn login_files(home: &Path) -> Vec<std::path::PathBuf> {
-    let root = home.join(".hermes");
-    vec![
-        root.join("auth.json"),
-        root.join("shared").join("nous_auth.json"),
-    ]
+fn login_files(paths: &dyn Paths) -> Vec<std::path::PathBuf> {
+    // A native Windows install keeps `hermes` under `%LOCALAPPDATA%`; older
+    // ones, and every other system, `~/.hermes`.
+    paths
+        .local_data()
+        .map(|local| local.join("hermes"))
+        .into_iter()
+        .chain([paths.home().join(".hermes")])
+        .flat_map(|root| {
+            [
+                root.join("auth.json"),
+                root.join("shared").join("nous_auth.json"),
+            ]
+        })
+        .collect()
 }
 
 fn stored_login(ctx: &FetchContext<'_>, now: Instant) -> Result<StoredLogin, Unavailability> {
-    let home = ctx.env.paths.home();
     let mut saw_expired = false;
-    for file in login_files(home) {
+    for file in login_files(ctx.env.paths.as_ref()) {
         let Some(data) = ctx.env.files.read(&file) else {
             continue;
         };

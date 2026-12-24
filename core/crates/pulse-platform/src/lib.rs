@@ -188,6 +188,20 @@ pub trait Paths: Send + Sync {
     fn home(&self) -> &Path;
     fn pulse_data(&self) -> &Path;
     fn config(&self, tool: &str) -> Option<&Path>;
+    /// The folder a tool was moved to, else `usual` under the home folder.
+    fn tool_folder(&self, tool: &str, usual: &str) -> PathBuf {
+        self.config(tool)
+            .map_or_else(|| self.home().join(usual), Path::to_owned)
+    }
+    /// Windows' `%APPDATA%`. None elsewhere, which is how a reader tells that
+    /// there are Windows places to look in as well.
+    fn roaming_data(&self) -> Option<&Path> {
+        None
+    }
+    /// Windows' `%LOCALAPPDATA%`.
+    fn local_data(&self) -> Option<&Path> {
+        None
+    }
 }
 #[derive(Clone, PartialEq, Eq)]
 pub struct Command {

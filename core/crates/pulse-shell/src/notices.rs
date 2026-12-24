@@ -62,6 +62,10 @@ pub fn test(words: &Words) -> NoticeView {
     notice("Pulse", "", words.say(text))
 }
 
+pub fn update(words: &Words, version: &str) -> NoticeView {
+    notice("Pulse", "", words.fill("Pulse %@ is available", &[version]))
+}
+
 impl Teller<'_> {
     pub fn alert(&self, alert: &UsageAlert, name: &str) -> NoticeView {
         let limit = alert.window.as_ref();
@@ -374,6 +378,7 @@ mod tests {
                 "Service status",
                 "%@ reports %@.",
                 "Back to normal: %@.",
+                "Pulse %@ is available",
             ] {
                 assert!(words.has(key), "{language}: {key}");
             }

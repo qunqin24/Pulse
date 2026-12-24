@@ -47,6 +47,15 @@ fn inputs(env: &Env, client: &str, _environment: &crate::Environment) -> Vec<Pat
                 .join(extension)
                 .join("tasks"),
         );
+        if let Some(roaming) = env.paths.roaming_data() {
+            roots.push(
+                roaming
+                    .join(editor)
+                    .join("User/globalStorage")
+                    .join(extension)
+                    .join("tasks"),
+            );
+        }
     }
     for server in REMOTE_SERVERS {
         roots.push(

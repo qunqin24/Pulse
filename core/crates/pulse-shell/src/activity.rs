@@ -82,7 +82,7 @@ impl Watcher {
         if !due {
             return;
         }
-        let Some((files, home)) = backend.agent_files() else {
+        let Some((files, paths)) = backend.agent_files() else {
             return;
         };
         let Some(mut watch) = self.watch.take() else {
@@ -92,7 +92,7 @@ impl Watcher {
         self.looked_at = Some(now);
         let (found, done) = (self.found.clone(), done.clone());
         tokio::task::spawn_blocking(move || {
-            let at = watch.last_write(files.as_ref(), &home, &providers, now);
+            let at = watch.last_write(files.as_ref(), paths.as_ref(), &providers, now);
             *found.lock().unwrap_or_else(PoisonError::into_inner) = Some((watch, at));
             done.notify_one();
         });

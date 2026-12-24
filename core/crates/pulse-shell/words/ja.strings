@@ -40,3 +40,4 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Windows の設定にあるプロキシを使います。設定がなければ接続しません。";
 "Line icons by Kubai, available under the MIT License." = "線画アイコンは Kubai 氏の作品です。MIT ライセンスで提供されています。";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "通知を今すぐ1件送ります。表示されない場合は、Windows の設定で通知と応答不可を確認してください。";
+"Checks once a day." = "1 日に 1 回確認します。";

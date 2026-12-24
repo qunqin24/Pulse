@@ -8,7 +8,7 @@
 //! waits for the next walk (Swift's `resyncAfter`).
 use crate::Instant;
 use pulse_model::ProviderId;
-use pulse_platform::Files;
+use pulse_platform::{Files, Paths};
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
@@ -22,19 +22,20 @@ const KEPT_FOR: i64 = 60 * 60;
 /// Far deeper than either tool nests its sessions.
 const DEPTH: usize = 8;
 
-/// The session folder under the home folder. Only the tools whose Windows
-/// folder is confirmed (`Docs/rust-core/windows-paths.md`): Swift also watches
-/// Kiro, ZCode, Command Code and Antigravity.
-fn folder(provider: ProviderId) -> Option<&'static str> {
+/// A tool, its usual folder under the home folder, and where in it the
+/// sessions are. Only the tools whose Windows folder is confirmed
+/// (`Docs/rust-core/windows-paths.md`): Swift also watches Kiro, ZCode, Command
+/// Code and Antigravity.
+fn place(provider: ProviderId) -> Option<[&'static str; 3]> {
     match provider {
-        ProviderId::ClaudeCode => Some(".claude/projects"),
-        ProviderId::Codex => Some(".codex/sessions"),
+        ProviderId::ClaudeCode => Some(["claude", ".claude", "projects"]),
+        ProviderId::Codex => Some(["codex", ".codex", "sessions"]),
         _ => None,
     }
 }
 
 pub fn is_watched(provider: ProviderId) -> bool {
-    folder(provider).is_some()
+    place(provider).is_some()
 }
 
 #[derive(Default)]
@@ -55,14 +56,14 @@ impl AgentActivity {
     pub fn last_write(
         &mut self,
         files: &dyn Files,
-        home: &Path,
+        paths: &dyn Paths,
         providers: &HashSet<ProviderId>,
         now: Instant,
     ) -> Option<Instant> {
         self.0.retain(|provider, _| providers.contains(provider));
         let mut newest = None;
         for provider in providers {
-            let Some(folder) = folder(*provider) else {
+            let Some([tool, usual, sessions]) = place(*provider) else {
                 continue;
             };
             let known = self.0.entry(*provider).or_default();
@@ -71,7 +72,7 @@ impl AgentActivity {
                 .is_none_or(|at| now < at || (now - at).num_seconds() >= RESYNC_AFTER);
             if due {
                 known.walked_at = Some(now);
-                known.files = walk(files, &home.join(folder), now);
+                known.files = walk(files, &paths.tool_folder(tool, usual).join(sessions), now);
             }
             newest = known
                 .files
@@ -134,7 +135,7 @@ fn walk(files: &dyn Files, root: &Path, now: Instant) -> Vec<PathBuf> {
 mod tests {
     use super::*;
     use chrono::TimeDelta;
-    use pulse_platform::replay::MemoryFiles;
+    use pulse_platform::replay::{MemoryFiles, WindowsPaths};
     use std::sync::Mutex;
 
     /// The made-up files, remembering what was touched.
@@ -190,9 +191,13 @@ mod tests {
         HashSet::from([provider])
     }
 
+    fn home() -> WindowsPaths {
+        WindowsPaths::new("/home", "/data")
+    }
+
     fn last(watch: &mut AgentActivity, files: &Watched, seconds: i64) -> Option<Instant> {
         let providers = only(ProviderId::Codex);
-        watch.last_write(files, Path::new("/home"), &providers, after(seconds))
+        watch.last_write(files, &home(), &providers, after(seconds))
     }
 
     // AgentActivityTests.quietDiscoveryWalksOnce, writtenPathsWithoutWalk
@@ -223,6 +228,17 @@ mod tests {
         assert_eq!(last(&mut watch, &files, 30), Some(after(10)));
     }
 
+    #[test]
+    fn a_folder_that_was_moved_is_followed() {
+        let mut files = Watched::default();
+        files.put(".codex/sessions/one.jsonl", after(-50));
+        files.put("elsewhere/sessions/two.jsonl", after(-90));
+        let paths = home().moved("codex", "/home/elsewhere");
+        let mut watch = AgentActivity::default();
+        let at = watch.last_write(&files, &paths, &only(ProviderId::Codex), base());
+        assert_eq!(at, Some(after(-90)));
+    }
+
     // AgentActivityTests.cachedActivity: a deleted file
     #[test]
     fn a_deleted_file_stops_counting() {
@@ -242,8 +258,7 @@ mod tests {
         let mut watch = AgentActivity::default();
         assert_eq!(last(&mut watch, &files, 0), None);
         let none = HashSet::from([ProviderId::Kiro]);
-        let home = Path::new("/home");
-        assert_eq!(watch.last_write(&files, home, &none, base()), None);
+        assert_eq!(watch.last_write(&files, &home(), &none, base()), None);
         let listed = files.listed.lock().unwrap();
         assert!(listed.iter().all(|path| path.starts_with("/home/.codex")));
     }

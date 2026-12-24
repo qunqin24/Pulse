@@ -135,7 +135,8 @@ pub fn ledger(env: &Env, provider: ProviderId, prices: &PriceTable) -> UsageLedg
 
 pub fn prompt_cache(env: &Env, provider: ProviderId) -> PromptCache {
     if provider == ProviderId::ClaudeCode {
-        prompt_cache::read(env.files.as_ref(), env.paths.home(), env.clock.now())
+        let folder = env.paths.tool_folder("claude", ".claude");
+        prompt_cache::read_folder(env.files.as_ref(), &folder, env.clock.now())
     } else {
         PromptCache::default()
     }

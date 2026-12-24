@@ -19,13 +19,19 @@ fn inputs(env: &Env, _client: &str, _variables: &Environment) -> Vec<PathBuf> {
     let config = ".config/CherryStudio";
     // V2 is listed before V1 everywhere so a same-named session in both
     // trees resolves to the current one.
-    vec![
-        home.join(application_support)
-            .join("Data/Agents/.claude/projects"),
-        home.join(application_support).join(".claude/projects"),
-        home.join(config).join("Data/Agents/.claude/projects"),
-        home.join(config).join(".claude/projects"),
-    ]
+    let mut trees = vec![home.join(application_support), home.join(config)];
+    if let Some(roaming) = env.paths.roaming_data() {
+        trees.push(roaming.join("CherryStudio"));
+    }
+    trees
+        .iter()
+        .flat_map(|tree| {
+            [
+                tree.join("Data/Agents/.claude/projects"),
+                tree.join(".claude/projects"),
+            ]
+        })
+        .collect()
 }
 
 fn read(env: &Env, _client: &str, roots: &[PathBuf]) -> Read {

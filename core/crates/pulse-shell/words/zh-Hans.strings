@@ -40,3 +40,4 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "使用 Windows 设置中的代理；未开启代理时不联网。";
 "Line icons by Kubai, available under the MIT License." = "界面中的线性图标由枯白（Kubai）设计，采用 MIT 许可证。";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "立即发送一条通知。如果没有看到，请检查 Windows 设置中的通知和请勿打扰。";
+"Checks once a day." = "每天检查一次。";

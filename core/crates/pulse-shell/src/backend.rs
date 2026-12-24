@@ -1,5 +1,8 @@
 //! What the window's state is worked out from: this computer, or sample data.
-use crate::history;
+use crate::{
+    history,
+    updates::{self, Release, Unanswered},
+};
 use pulse_engine::{
     ModelPrices,
     outage_memory::Component,
@@ -11,8 +14,8 @@ use pulse_engine::{
 use pulse_host::Host;
 use pulse_model::{AccountKey, ProviderId};
 use pulse_native::settings::{Account, Settings};
-use pulse_platform::{Clock, Files, Storage};
-use pulse_providers::{Site, registry};
+use pulse_platform::{Clock, Files, Paths, Storage};
+use pulse_providers::{Site, hugging_face_token_file, registry};
 use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
 
 pub type Read<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -27,9 +30,9 @@ pub trait Backend: Send + Sync {
     fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool;
     /// The proxy has been changed.
     fn reconnect(&self) {}
-    /// Where the tools on this computer keep their sessions: the files, and the
-    /// home folder. None for sample data.
-    fn agent_files(&self) -> Option<(Arc<dyn Files>, PathBuf)> {
+    /// Where the tools on this computer keep their sessions. None for sample
+    /// data.
+    fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
         None
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site>;
@@ -47,6 +50,11 @@ pub trait Backend: Send + Sync {
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
+    /// A release newer than `current` for Windows, None when up to date.
+    fn latest_release(
+        self: Arc<Self>,
+        current: &'static str,
+    ) -> Read<Result<Option<Release>, Unanswered>>;
 }
 
 /// Where Windows apps keep what Mac apps keep in Application Support. None for
@@ -62,6 +70,24 @@ fn place(path: &str, windows: bool) -> Option<PathBuf> {
         Some(rest) => PathBuf::from("AppData/Roaming").join(rest),
         None => path.into(),
     })
+}
+
+/// What shows a provider's tool is here, where the Mac's list of paths doesn't
+/// say: folders a variable moved, and ones Windows keeps elsewhere.
+fn windows_places(paths: &dyn Paths, provider: ProviderId) -> Vec<PathBuf> {
+    let moved = |tool: &str| paths.config(tool).map(PathBuf::from);
+    let local = |name: &str| paths.local_data().map(|at| at.join(name));
+    let found = match provider {
+        ProviderId::ClaudeCode => moved("claude"),
+        ProviderId::Codex => moved("codex"),
+        ProviderId::Gemini => moved("gemini").map(|at| at.join(".gemini")),
+        ProviderId::HuggingFace => Some(hugging_face_token_file(paths)),
+        ProviderId::NousPortal => local("hermes"),
+        ProviderId::Zed => local("Zed/threads"),
+        ProviderId::JetBrainsAI => paths.roaming_data().map(|at| at.join("JetBrains")),
+        _ => None,
+    };
+    found.into_iter().collect()
 }
 
 impl Backend for Host {
@@ -82,9 +108,9 @@ impl Backend for Host {
     fn reconnect(&self) {
         Host::reconnect(self);
     }
-    fn agent_files(&self) -> Option<(Arc<dyn Files>, PathBuf)> {
+    fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
         let env = self.env();
-        Some((env.files.clone(), env.paths.home().to_owned()))
+        Some((env.files.clone(), env.paths.clone()))
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         Host::site(self, account)
@@ -105,7 +131,9 @@ impl Backend for Host {
             .discovery_paths
             .iter()
             .filter_map(|path| place(path, cfg!(windows)))
-            .any(|path| env.files.exists(&env.paths.home().join(path)))
+            .map(|path| env.paths.home().join(path))
+            .chain(windows_places(env.paths.as_ref(), provider.meta().id))
+            .any(|path| env.files.exists(&path))
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.env().storage.clone()
@@ -142,11 +170,30 @@ impl Backend for Host {
                 .unwrap_or_default()
         })
     }
+    fn latest_release(
+        self: Arc<Self>,
+        current: &'static str,
+    ) -> Read<Result<Option<Release>, Unanswered>> {
+        Box::pin(async move { updates::ask(self.env(), current).await })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pulse_platform::replay::WindowsPaths;
+
+    #[test]
+    fn detection_follows_moved_and_local_folders() {
+        let paths = WindowsPaths::new("/home/a", "/data").moved("codex", "/elsewhere");
+        let places = |provider| windows_places(&paths, provider);
+        assert_eq!(places(ProviderId::Codex), [PathBuf::from("/elsewhere")]);
+        assert!(places(ProviderId::ClaudeCode).is_empty());
+        assert_eq!(
+            places(ProviderId::NousPortal),
+            [PathBuf::from("/home/a/AppData/Local/hermes")]
+        );
+    }
 
     #[test]
     fn detection_looks_where_windows_keeps_things() {
