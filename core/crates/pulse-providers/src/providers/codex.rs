@@ -404,7 +404,11 @@ fn parse_app_server_usage(result: &Map<String, Value>, now: Instant) -> Provider
 }
 
 fn load_credentials(ctx: &FetchContext<'_>) -> Option<(String, String)> {
-    let path = ctx.env.paths.home().join(".codex").join("auth.json");
+    let path = ctx
+        .env
+        .paths
+        .tool_folder("codex", ".codex")
+        .join("auth.json");
     let data = ctx.env.files.read(&path)?;
     let root: Value = serde_json::from_slice(&data).ok()?;
     let root = root.as_object()?;

@@ -14,8 +14,8 @@ use pulse_engine::{
 use pulse_host::Host;
 use pulse_model::{AccountKey, ProviderId};
 use pulse_native::settings::{Account, Settings};
-use pulse_platform::{Clock, Storage};
-use pulse_providers::{Site, registry};
+use pulse_platform::{Clock, Paths, Storage};
+use pulse_providers::{Site, hugging_face_token_file, registry};
 use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
 
 pub type Read<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -67,6 +67,24 @@ fn place(path: &str, windows: bool) -> Option<PathBuf> {
     })
 }
 
+/// What shows a provider's tool is here, where the Mac's list of paths doesn't
+/// say: folders a variable moved, and ones Windows keeps elsewhere.
+fn windows_places(paths: &dyn Paths, provider: ProviderId) -> Vec<PathBuf> {
+    let moved = |tool: &str| paths.config(tool).map(PathBuf::from);
+    let local = |name: &str| paths.local_data().map(|at| at.join(name));
+    let found = match provider {
+        ProviderId::ClaudeCode => moved("claude"),
+        ProviderId::Codex => moved("codex"),
+        ProviderId::Gemini => moved("gemini").map(|at| at.join(".gemini")),
+        ProviderId::HuggingFace => Some(hugging_face_token_file(paths)),
+        ProviderId::NousPortal => local("hermes"),
+        ProviderId::Zed => local("Zed/threads"),
+        ProviderId::JetBrainsAI => paths.roaming_data().map(|at| at.join("JetBrains")),
+        _ => None,
+    };
+    found.into_iter().collect()
+}
+
 impl Backend for Host {
     fn settings(&self) -> Settings {
         Host::settings(self)
@@ -104,7 +122,9 @@ impl Backend for Host {
             .discovery_paths
             .iter()
             .filter_map(|path| place(path, cfg!(windows)))
-            .any(|path| env.files.exists(&env.paths.home().join(path)))
+            .map(|path| env.paths.home().join(path))
+            .chain(windows_places(env.paths.as_ref(), provider.meta().id))
+            .any(|path| env.files.exists(&path))
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.env().storage.clone()
@@ -152,6 +172,19 @@ impl Backend for Host {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pulse_platform::replay::WindowsPaths;
+
+    #[test]
+    fn detection_follows_moved_and_local_folders() {
+        let paths = WindowsPaths::new("/home/a", "/data").moved("codex", "/elsewhere");
+        let places = |provider| windows_places(&paths, provider);
+        assert_eq!(places(ProviderId::Codex), [PathBuf::from("/elsewhere")]);
+        assert!(places(ProviderId::ClaudeCode).is_empty());
+        assert_eq!(
+            places(ProviderId::NousPortal),
+            [PathBuf::from("/home/a/AppData/Local/hermes")]
+        );
+    }
 
     #[test]
     fn detection_looks_where_windows_keeps_things() {

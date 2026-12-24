@@ -24,6 +24,9 @@ fn inputs(env: &Env, _client: &str, vars: &Environment) -> Vec<PathBuf> {
     candidates.push(xdg_data_home(home, vars).join("goose/sessions/sessions.db"));
     candidates.push(home.join("Library/Application Support/Block/goose/sessions/sessions.db"));
     candidates.push(home.join(".local/share/Block/goose/sessions/sessions.db"));
+    if let Some(roaming) = env.paths.roaming_data() {
+        candidates.push(roaming.join("Block/goose/data/sessions/sessions.db"));
+    }
     candidates
 }
 

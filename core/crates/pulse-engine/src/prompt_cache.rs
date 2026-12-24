@@ -75,8 +75,13 @@ impl PromptCache {
 /// anything deeper is a subagent's. Only files written in the last hour can
 /// hold a live cache, so only those and the newest are opened.
 pub fn read(files: &dyn Files, home: &Path, now: Instant) -> PromptCache {
+    read_folder(files, &home.join(".claude"), now)
+}
+
+/// The same, with Claude Code's own folder given, which may have been moved.
+pub fn read_folder(files: &dyn Files, claude: &Path, now: Instant) -> PromptCache {
     let mut found: Vec<(PathBuf, Instant)> = Vec::new();
-    for project in files.list(&home.join(".claude/projects")) {
+    for project in files.list(&claude.join("projects")) {
         for file in files.list(&project) {
             if file.extension().is_some_and(|kind| kind == "jsonl") && files.is_file(&file) {
                 if let Some(modified) = files.modified(&file) {

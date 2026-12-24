@@ -4,7 +4,9 @@ use chrono::{DateTime, Utc};
 use pulse_model::{
     Instant, Kind, ProviderId, ProviderUsage, State, Unavailability, UsageSource, UsageWindow,
 };
+use pulse_platform::Paths;
 use serde_json::Value;
+use std::path::PathBuf;
 
 pub struct HuggingFace;
 static META: ProviderMeta = ProviderMeta {
@@ -153,14 +155,22 @@ fn saved_token_from(bytes: &[u8]) -> Option<String> {
     (!token.is_empty()).then_some(token)
 }
 
-fn saved_token(ctx: &FetchContext<'_>) -> Option<String> {
-    let path = ctx
-        .env
-        .paths
-        .home()
-        .join(".cache")
+/// Where `huggingface_hub` keeps the token, in the order it decides.
+pub fn token_file(paths: &dyn Paths) -> PathBuf {
+    if let Some(file) = paths.config("huggingface-token") {
+        return file.to_owned();
+    }
+    if let Some(folder) = paths.config("huggingface") {
+        return folder.join("token");
+    }
+    paths
+        .tool_folder("xdg-cache", ".cache")
         .join("huggingface")
-        .join("token");
+        .join("token")
+}
+
+fn saved_token(ctx: &FetchContext<'_>) -> Option<String> {
+    let path = token_file(ctx.env.paths.as_ref());
     let data = ctx.env.files.read(&path)?;
     saved_token_from(&data)
 }

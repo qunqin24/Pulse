@@ -1,5 +1,5 @@
 use crate::{Environment, support};
-use pulse_platform::Env;
+use pulse_platform::{Env, Paths};
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -29,6 +29,26 @@ pub fn xdg_data_home(home: &Path, vars: &Environment) -> PathBuf {
 }
 pub fn application_support(home: &Path) -> PathBuf {
     home.join("Library/Application Support")
+}
+/// Pulse's own folder. On Windows it is under `%LOCALAPPDATA%`, not in
+/// Application Support.
+pub fn pulse_folder(paths: &dyn Paths) -> PathBuf {
+    if paths.roaming_data().is_some() {
+        paths.pulse_data().to_owned()
+    } else {
+        application_support(paths.home()).join("Pulse")
+    }
+}
+/// Gemini CLI's `.gemini` folder. On Windows the variable names the folder that
+/// holds it, as the tool reads it; elsewhere it is taken as the folder itself,
+/// as the Swift readers do.
+pub fn gemini(paths: &dyn Paths, moved: Option<PathBuf>) -> PathBuf {
+    let home = paths.home();
+    if paths.roaming_data().is_some() {
+        paths.config("gemini").unwrap_or(home).join(".gemini")
+    } else {
+        moved.unwrap_or_else(|| home.join(".gemini"))
+    }
 }
 pub fn cwd_values(env: &Env, roots: &[PathBuf]) -> Vec<PathBuf> {
     support::files(env.files.as_ref(), roots, &["jsonl"], &[], &[])
@@ -108,11 +128,7 @@ pub fn inputs(env: &Env, id: &str, vars: &Environment) -> Vec<PathBuf> {
             }
             roots
         }
-        "gemini" => vec![
-            var("GEMINI_CLI_HOME")
-                .unwrap_or_else(|| h.join(".gemini"))
-                .join("tmp"),
-        ],
+        "gemini" => vec![gemini(env.paths.as_ref(), var("GEMINI_CLI_HOME")).join("tmp")],
         "qwen" => vec![h.join(".qwen/projects")],
         "amp" => vec![h.join(".local/share/amp/threads")],
         "droid" => vec![h.join(".factory/sessions")],
@@ -160,7 +176,11 @@ pub fn inputs(env: &Env, id: &str, vars: &Environment) -> Vec<PathBuf> {
                 "trae" | "antigravity" => vec![cache.join(format!("{id}-cache/sessions"))],
                 _ => vec![cache.join(format!("{id}-cache"))],
             };
-            r.push(application_support(h).join("Pulse/UsageImports").join(id));
+            r.push(
+                pulse_folder(env.paths.as_ref())
+                    .join("UsageImports")
+                    .join(id),
+            );
             return r;
         }
         _ => vec![],

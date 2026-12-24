@@ -53,14 +53,14 @@ fn is_full(path: &str) -> bool {
     path.starts_with('/') || Path::new(path).is_absolute()
 }
 
-fn import_root(home: &Path, client: &str) -> PathBuf {
-    home.join(format!(
-        "Library/Application Support/Pulse/UsageImports/{client}"
-    ))
+fn import_root(env: &Env, client: &str) -> PathBuf {
+    crate::paths::pulse_folder(env.paths.as_ref())
+        .join("UsageImports")
+        .join(client)
 }
 
 fn stored_folders(env: &Env) -> Vec<PathBuf> {
-    let path = support_path(env, "Pulse/antigravity-folders.json");
+    let path = crate::paths::pulse_folder(env.paths.as_ref()).join("antigravity-folders.json");
     if !env.files.exists(&path) {
         return Vec::new();
     }
@@ -106,7 +106,10 @@ pub fn discover(env: &Env, home: &Path, root: &Path, vars: &crate::Environment) 
 
     let trilium = match configured(home, vars, "TRILIUM_DATA_DIR") {
         Some(path) => vec![path],
-        None => vec![home.join("trilium-data"), support_path(env, "trilium-data")],
+        None => [home.join("trilium-data"), support_path(env, "trilium-data")]
+            .into_iter()
+            .chain(env.paths.roaming_data().map(|at| at.join("trilium-data")))
+            .collect(),
     };
     directories.extend(
         trilium
@@ -131,7 +134,7 @@ pub fn discover(env: &Env, home: &Path, root: &Path, vars: &crate::Environment) 
     if let Some(runner) = configured(home, vars, "PAPERCLIP_RUNNER_HARNESS_STATE_DIR") {
         parents.push(runner.join("acpx"));
     }
-    parents.extend(children(fs, &import_root(home, "antigravity-cli")));
+    parents.extend(children(fs, &import_root(env, "antigravity-cli")));
     parents.extend(stored_folders(env));
 
     let mut heard = HashSet::new();
@@ -164,11 +167,11 @@ fn valid_profile_name(profile: &str) -> bool {
 
 pub fn inputs(env: &Env, client: &str, home: &Path, vars: &crate::Environment) -> Vec<PathBuf> {
     let fs = env.files.as_ref();
-    let root = vars
+    let moved = vars
         .get("GEMINI_CLI_HOME")
         .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join(".gemini"));
+        .map(PathBuf::from);
+    let root = crate::paths::gemini(env.paths.as_ref(), moved);
     let ide = [root.join("antigravity"), root.join("antigravity-ide")];
     let mut directories = Vec::new();
     if client == "antigravity-ide" {

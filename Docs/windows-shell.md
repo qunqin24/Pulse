@@ -72,7 +72,17 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 `--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
-**尚未包含。** 额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**检查更新。** 预览版的安装包没有签名，所以 Pulse 不下载也不运行任何程序，只告诉用户有新版本，并在浏览器里打开发布页。代码在 `pulse-shell/src/updates.rs`。
+
+- 向 `https://api.github.com/repos/qunqin24/Pulse/releases?per_page=20` 请求，不登录，只带通用的 `User-Agent: Pulse`，走设置里选的代理。只认不是草稿、并带有名为 `Pulse-Windows-<版本>-x64-Setup.exe` 的文件的发布（预发布也算），因此只有 macOS 文件的版本会被忽略。版本号逐段比较，`-preview.2` 之类的预发布版早于同号的正式版。
+- 只打开以 `https://github.com/qunqin24/Pulse/releases/tag/` 开头、标签名不含路径或查询字符的地址，回复里写什么都一样。
+- 启动约一分钟后检查一次，之后每天一次。上次检查时间记在数据文件夹的 `updates.json`，重启不会重新请求；系统时间被调回时按很久以前处理。自动检查失败时不提示，手动检查失败时在「版本」一行说明。
+- 设置「关于」页的「版本」一行显示结果和「检查更新」按钮；发现新版本后这一行改为打开发布页的链接。「自动检查」开关默认开启，关闭后不再自动请求。
+- 自动检查开启时，每个新版本只发一次通知。
+- `--demo` 显示一个虚构的新版本，不联网。
+- 本机版本取自 `VERSION`。版本号带后缀的预览版，编译时要用环境变量 `PULSE_WINDOWS_VERSION` 写入完整版本号（与安装包文件名一致），否则收不到下一个预览版。
+
+**尚未包含。** 额外账号和安装包。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
@@ -92,7 +102,7 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 - **各服务商的路径。** C 类的 11 个服务商和 A 类的 10 条备用路线，逐个确认 Windows 上的凭据文件、数据库和 CLI 位置，写进各自的 `Docs/providers/*.md`。
 - **通知。** 目前使用托盘图标的气泡通知，见上文「原型」；它不需要任何额外的包。如果显示效果不够好，再改用 WinRT toast：Pulse 运行期间只需在 `HKCU\Software\Classes\AppUserModelId` 注册名称和图标，不需要开始菜单快捷方式（[Papercut 的做法](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/98fbbdec866c22af3056a5a1c4abd0a3b9698357/src/Papercut.Desktop/Platform/Windows/WindowsToastNotifier.cs)，Apache-2.0）。
 - **开机启动。** 设置里的开关已经完成，见上文「原型」。安装时是否提供这个选项，制作安装包时再决定。
-- **自动更新。** 使用 WinSparkle，它读取 Sparkle 格式的 appcast。更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
+- **自动更新。** 目前只检查新版本并打开发布页，见上文「检查更新」。安装包签名之后再考虑用 WinSparkle 自动下载安装：它读取 Sparkle 格式的 appcast，更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
 - **签名。** 未签名的安装包会被 SmartScreen 拦截，需要 Authenticode 签名，并在 CI 里签名。[SignPath Foundation](https://signpath.org/terms) 为开源项目免费签名，但要申请并等待审核；Azure 的签名服务只对美国和加拿大的个人开放。签名后最初一段时间仍会有警告，EV 证书也不例外。
 - **CI 与发版。** Rust 核心在 `windows-latest` 上的编译已经由 Rust 规划的 CI 负责；外壳另需构建、签名和打包安装包。与 macOS 共用版本号和 CHANGELOG。
 - **`pulse://` 链接与 `--json`。** 注册 URL 协议；`pulse-core --json` 在 Windows 上保持同一格式，现有的状态栏集成（[integrations.md](integrations.md)）可以照用。

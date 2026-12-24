@@ -208,6 +208,48 @@ impl Paths for FixedPaths {
         self.configs.get(tool).map(PathBuf::as_path)
     }
 }
+/// `FixedPaths` as they are on Windows, with its two app data folders in their
+/// usual places.
+pub struct WindowsPaths {
+    paths: FixedPaths,
+    roaming: PathBuf,
+    local: PathBuf,
+}
+impl WindowsPaths {
+    pub fn new(home: impl Into<PathBuf>, data: impl Into<PathBuf>) -> Self {
+        let home = home.into();
+        Self {
+            roaming: home.join("AppData/Roaming"),
+            local: home.join("AppData/Local"),
+            paths: FixedPaths {
+                home,
+                data: data.into(),
+                configs: Default::default(),
+            },
+        }
+    }
+    pub fn moved(mut self, tool: &str, to: impl Into<PathBuf>) -> Self {
+        self.paths.configs.insert(tool.into(), to.into());
+        self
+    }
+}
+impl Paths for WindowsPaths {
+    fn home(&self) -> &Path {
+        self.paths.home()
+    }
+    fn pulse_data(&self) -> &Path {
+        self.paths.pulse_data()
+    }
+    fn config(&self, tool: &str) -> Option<&Path> {
+        self.paths.config(tool)
+    }
+    fn roaming_data(&self) -> Option<&Path> {
+        Some(&self.roaming)
+    }
+    fn local_data(&self) -> Option<&Path> {
+        Some(&self.local)
+    }
+}
 pub struct Invocation {
     pub command: Command,
     pub result: Result<Output, ProcessError>,

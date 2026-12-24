@@ -30,10 +30,13 @@ fn inputs(env: &Env, client: &str, environment: &Environment) -> Vec<PathBuf> {
         return Vec::new();
     }
     let home = env.paths.home();
+    // `COPILOT_HOME`, honoured on Windows only: the Swift reader has no such rule.
+    let moved = env.paths.roaming_data().and(env.paths.config("copilot"));
+    let copilot = moved.map_or_else(|| home.join(".copilot"), PathBuf::from);
     let mut roots = vec![
-        home.join(".copilot/otel"),
-        home.join(".copilot/data.db"),
-        home.join(".copilot/session-state"),
+        copilot.join("otel"),
+        copilot.join("data.db"),
+        copilot.join("session-state"),
         crate::paths::application_support(home).join("Code/User/workspaceStorage"),
         home.join(".config/Code/User/workspaceStorage"),
         home.join("AppData/Roaming/Code/User/workspaceStorage"),

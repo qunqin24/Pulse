@@ -265,7 +265,10 @@ fn post(url: &str, token: &str, body: Vec<u8>) -> Request {
 }
 
 fn home_path(ctx: &FetchContext<'_>, name: &str) -> std::path::PathBuf {
-    ctx.env.paths.home().join(".gemini").join(name)
+    // `GEMINI_CLI_HOME` names the folder that holds `.gemini`.
+    let paths = ctx.env.paths.as_ref();
+    let holder = paths.config("gemini").unwrap_or_else(|| paths.home());
+    holder.join(".gemini").join(name)
 }
 
 #[async_trait]

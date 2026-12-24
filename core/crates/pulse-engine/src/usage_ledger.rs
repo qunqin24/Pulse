@@ -3412,19 +3412,30 @@ fn log_files(files: &dyn Files, roots: &[PathBuf], compressed: bool) -> Vec<Path
     result.into_iter().collect()
 }
 
-fn load_calendar_cache_roots(provider: ProviderId, home: &Path) -> Vec<PathBuf> {
+fn load_calendar_cache_roots(
+    provider: ProviderId,
+    home: &Path,
+    moved: &HashMap<ProviderId, PathBuf>,
+) -> Vec<PathBuf> {
+    let folder = |usual: &str| {
+        moved
+            .get(&provider)
+            .map_or_else(|| home.join(usual), Clone::clone)
+    };
     match provider {
-        ProviderId::ClaudeCode => vec![home.join(".claude/projects")],
-        ProviderId::Codex => vec![
-            home.join(".codex/sessions"),
-            home.join(".codex/archived_sessions"),
-        ],
+        ProviderId::ClaudeCode => vec![folder(".claude").join("projects")],
+        ProviderId::Codex => {
+            let codex = folder(".codex");
+            vec![codex.join("sessions"), codex.join("archived_sessions")]
+        }
         _ => vec![],
     }
 }
 
 pub struct UsageLedgerReader {
     pub home: PathBuf,
+    /// The tools' folders that have been moved from the usual place.
+    moved: HashMap<ProviderId, PathBuf>,
     pub calendar: LedgerCalendar,
     cached: HashMap<ProviderId, UsageLedger>,
     validated: HashMap<ProviderId, Inputs>,
@@ -3437,6 +3448,7 @@ impl UsageLedgerReader {
     pub fn new(home: impl Into<PathBuf>) -> Self {
         Self {
             home: home.into(),
+            moved: HashMap::new(),
             calendar: LedgerCalendar::utc(),
             cached: HashMap::new(),
             validated: HashMap::new(),
@@ -3446,8 +3458,17 @@ impl UsageLedgerReader {
         }
     }
     pub fn from_env(env: &Env) -> Self {
-        Self::new(env.paths.home().to_path_buf())
-            .with_calendar(LedgerCalendar::from_clock(env.clock.as_ref()))
+        let mut reader = Self::new(env.paths.home().to_path_buf())
+            .with_calendar(LedgerCalendar::from_clock(env.clock.as_ref()));
+        for (provider, tool) in [
+            (ProviderId::ClaudeCode, "claude"),
+            (ProviderId::Codex, "codex"),
+        ] {
+            if let Some(folder) = env.paths.config(tool) {
+                reader.moved.insert(provider, folder.to_owned());
+            }
+        }
+        reader
     }
     pub fn with_calendar(mut self, calendar: LedgerCalendar) -> Self {
         self.calendar = calendar;
@@ -3730,7 +3751,7 @@ impl UsageLedgerReader {
             }
         }
         self.parsed_bytes = 0;
-        let roots = load_calendar_cache_roots(provider, &self.home);
+        let roots = load_calendar_cache_roots(provider, &self.home, &self.moved);
         let mut listed: BTreeMap<String, (PathBuf, Stamp)> = BTreeMap::new();
         for file in log_files(files, &roots, provider == ProviderId::Codex) {
             let Some(stamp) = Stamp::of_file(files, &file) else {
@@ -8361,5 +8382,28 @@ mod tests {
         assert_eq!(content_stamp(&storage, "ledger"), Some(first_meta.clone()));
         storage.set_metadata("ledger", 4, now + TimeDelta::seconds(1));
         assert_ne!(content_stamp(&storage, "ledger"), Some(first_meta));
+    }
+}
+
+#[cfg(test)]
+mod moved_folder_tests {
+    use super::*;
+
+    #[test]
+    fn transcripts_follow_a_tool_that_was_moved() {
+        let home = Path::new("/users/张 伟");
+        let none = HashMap::new();
+        assert_eq!(
+            load_calendar_cache_roots(ProviderId::ClaudeCode, home, &none),
+            [home.join(".claude/projects")]
+        );
+        let moved = HashMap::from([(ProviderId::Codex, PathBuf::from("/d/codex"))]);
+        assert_eq!(
+            load_calendar_cache_roots(ProviderId::Codex, home, &moved),
+            [
+                PathBuf::from("/d/codex/sessions"),
+                PathBuf::from("/d/codex/archived_sessions")
+            ]
+        );
     }
 }
