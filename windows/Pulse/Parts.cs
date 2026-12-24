@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -187,18 +188,44 @@ internal static class Parts
         return style;
     }
 
-    /// <summary>Letters fitted to the pixels look right only at their own size.</summary>
-    public static TextFormattingMode Letters(double scale, double size) =>
-        size == 1 && scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal;
+    /// <summary>
+    /// The language, the font and how letters are drawn, for a window. Letters keep their own shape rather than
+    /// being fitted to the pixels: at 100% and 125% that closes up Chinese characters of many strokes, which
+    /// then look grainy. ClearType is not to be had, since these windows are see-through.
+    /// </summary>
+    public static void Write(Window window, Picture told)
+    {
+        window.Language = XmlLanguage.GetLanguage(told.Language);
+        window.FontFamily = Font(told.Language, told.Font);
+        TextOptions.SetTextFormattingMode(window, TextFormattingMode.Ideal);
+        TextOptions.SetTextHintingMode(window, TextHintingMode.Animated);
+        TextOptions.SetTextRenderingMode(window, TextRenderingMode.Grayscale);
+    }
 
     /// <summary>Named for each language, since the same character is drawn differently in each.</summary>
-    public static FontFamily Font(string language) => new("Segoe UI Variable Text, Segoe UI, " + language switch
+    /// <param name="chosen">In front of the usual ones, which fill in what it lacks.</param>
+    private static FontFamily Font(string language, string? chosen) => new(
+        // A comma goes between names, so one inside a name is written twice.
+        (chosen is null ? "" : chosen.Replace(",", ",,") + ", ") + "Segoe UI Variable Text, Segoe UI, " + language switch
     {
         "zh-Hant" => "Microsoft JhengHei UI",
         "ja" => "Yu Gothic UI, Meiryo UI",
         "ko" => "Malgun Gothic",
         _ => "Microsoft YaHei UI",
     });
+
+    /// <summary>The fonts on this computer that can be read, by the name each has in the user's language.</summary>
+    public static List<KeyValuePair<string, string>> Fonts(string culture)
+    {
+        var symbols = new[] { "Marlett", "Webdings", "Wingdings", "Symbol", "MDL2", "Icons", "Emoji" };
+        var language = XmlLanguage.GetLanguage(culture);
+        return System.Windows.Media.Fonts.SystemFontFamilies
+            .Where(font => !symbols.Any(symbol => font.Source.Contains(symbol, StringComparison.OrdinalIgnoreCase)))
+            .Select(font => KeyValuePair.Create(
+                font.Source, font.FamilyNames.TryGetValue(language, out var name) ? name : font.Source))
+            .OrderBy(font => font.Value, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
 }
 
 /// <summary>A button that is only its content and a rounded background.</summary>

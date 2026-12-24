@@ -129,6 +129,8 @@ pub struct Look {
     pub clock_remaining: bool,
     /// The percentage at which a ring turns red.
     pub warning: Option<u8>,
+    /// The family that everything is written in. None for Windows' own.
+    pub font: Option<String>,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }

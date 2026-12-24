@@ -41,3 +41,5 @@
 "Line icons by Kubai, available under the MIT License." = "介面中的線條圖示由枯白（Kubai）設計，採用 MIT 授權條款。";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "立即傳送一則通知。如果沒有看到，請檢查 Windows 設定中的通知和請勿打擾。";
 "Checks once a day." = "每天檢查一次。";
+"Font" = "字型";
+"Everything Pulse shows. This window follows the next time it is opened." = "用於 Pulse 的所有介面。設定視窗重新開啟後生效。";

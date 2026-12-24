@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -56,6 +58,10 @@ internal sealed class Core : IDisposable
 
     /// <summary>An account's card has been opened, so what this computer recorded is wanted.</summary>
     public void Card(string id) => Send(new { @do = "card", id });
+
+    /// <summary>The fonts to choose from: the name each is known by, and the one to show.</summary>
+    public void Fonts(IEnumerable<KeyValuePair<string, string>> fonts) =>
+        Send(new { @do = "fonts", fonts = fonts.Select(font => new { id = font.Key, name = font.Value }) });
 
     public void MoveRail(bool left, double along, string? screen) => Send(new { @do = "rail", left, along, screen });
 

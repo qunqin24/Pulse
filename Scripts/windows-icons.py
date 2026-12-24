@@ -31,7 +31,7 @@ LINES = """
 arrow-left-right arrow-up-down bell camera chart-bar chart-donut chevron-down chevron-up circle-check
 circle-dashed clock code expand eye gauge globe hash history hourglass info layout-dashboard loader
 monitor mouse-pointer-click move network paintbrush palette pen-tool pill power rotate-ccw rotate-cw
-server-crash server-rack sidebar sliders split-view star tag text-size triangle-alert wifi-off
+server-crash server-rack sidebar sliders split-view star tag text-size triangle-alert type wifi-off
 """.split()
 LINE_WIDTH = "1.8"
 # The package hides a line behind a knob; here the line stops at its edge.

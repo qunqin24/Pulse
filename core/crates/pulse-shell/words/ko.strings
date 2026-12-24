@@ -41,3 +41,5 @@
 "Line icons by Kubai, available under the MIT License." = "선형 아이콘은 Kubai가 디자인했으며 MIT 라이선스로 제공됩니다.";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "지금 알림을 하나 보냅니다. 보이지 않으면 Windows 설정에서 알림과 방해 금지를 확인하세요.";
 "Checks once a day." = "하루에 한 번 확인합니다.";
+"Font" = "글꼴";
+"Everything Pulse shows. This window follows the next time it is opened." = "Pulse의 모든 화면에 사용합니다. 설정 창에는 다음에 열 때 적용됩니다.";

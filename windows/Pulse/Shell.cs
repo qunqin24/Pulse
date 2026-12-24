@@ -2,6 +2,7 @@ using System;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -58,6 +59,8 @@ internal sealed class Shell : IDisposable
             if (core.Open(culture, clock24, demo))
             {
                 tray.Visible = true;
+                // Looking through every font takes a moment, and only the settings need them.
+                _ = Task.Run(() => core.Fonts(Parts.Fonts(culture)));
                 return true;
             }
         }

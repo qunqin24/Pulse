@@ -36,7 +36,7 @@ try {
     $written = (Get-ItemProperty $run).Pulse
     if ($written -ne "`"$app\Pulse.exe`"") { throw "The Run value is $written" }
 
-    Invoke-Timed (Join-Path $app 'Pulse.exe') @('--demo', '--shots', "`"$Pictures`"") 180
+    Invoke-Timed (Join-Path $app 'Pulse.exe') @('--demo', '--language', 'zh-CN', '--shots', "`"$Pictures`"") 180
     foreach ($kind in 'overview-*.png', 'rail-*.png', 'settings-*.png') {
         if (-not (Get-ChildItem $Pictures -Filter $kind)) { throw "No picture like $kind was made" }
     }

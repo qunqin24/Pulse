@@ -103,6 +103,10 @@ pub enum Command {
     Card {
         id: String,
     },
+    /// The fonts on this computer, which the window looks up as it starts.
+    Fonts {
+        fonts: Vec<ChoiceView>,
+    },
     /// The rings were dragged to another place.
     Rail {
         left: bool,
@@ -280,6 +284,7 @@ struct Core {
     elsewhere: Elsewhere,
     /// To be posted with the next picture.
     notices: Vec<NoticeView>,
+    fonts: Vec<ChoiceView>,
 }
 
 impl Core {
@@ -332,6 +337,7 @@ impl Core {
             activity: Watcher::default(),
             elsewhere,
             notices: Vec::new(),
+            fonts: Vec::new(),
         };
         core.detect();
         core
@@ -621,6 +627,16 @@ impl Core {
             self.notices.push(notices::test(&self.words));
             return;
         }
+        if id == "font" {
+            // Only one that is here, since the name comes from outside.
+            let font = self.fonts.iter().find(|font| font.id == value);
+            if font.is_some() || value == "system" {
+                self.save_failed = !self.backend.choose(&|settings| {
+                    settings.look.font = font.map(|font| font.id.clone());
+                });
+            }
+            return;
+        }
         // Tried first, so that nonsense is not written to the file.
         if !options::put(&mut self.backend.settings(), id, value) {
             return;
@@ -733,6 +749,10 @@ impl Core {
                 if let Ok(account) = id.parse::<AccountKey>() {
                     self.read_history(&account);
                 }
+                return;
+            }
+            Command::Fonts { fonts } => {
+                self.fonts.clone_from(fonts);
                 return;
             }
             Command::Rail {
@@ -878,6 +898,7 @@ impl Core {
         };
         Picture {
             language: self.words.language,
+            font: settings.look.font.clone(),
             labels: labels(&self.words),
             notice: notice.map(|text| self.words.say(text)),
             notices: Vec::new(),
@@ -912,6 +933,7 @@ impl Core {
             reordered: !order.is_sorted(),
             version: updates::VERSION,
             update: self.updates.view(),
+            fonts: &self.fonts,
         }
     }
 
@@ -1166,6 +1188,7 @@ fn labels(words: &Words) -> BTreeMap<&'static str, String> {
 fn closed(words: &Words) -> Picture {
     Picture {
         language: words.language,
+        font: None,
         labels: labels(words),
         notice: Some(words.say("Pulse can't open its data folder.")),
         notices: Vec::new(),
@@ -1702,6 +1725,23 @@ mod tests {
         assert_eq!(setting(&picture, "size")["name"], "整体大小");
         set("language", "system");
         until(&pictures, |p| p["language"] == "en");
+
+        // A font is only taken once it is known to be here.
+        set("font", "Noto Sans SC");
+        send(
+            &service_,
+            serde_json::json!({"do": "fonts", "fonts": [{"id": "DengXian", "name": "等线"}]}),
+        );
+        let picture = until(&pictures, |p| {
+            setting(p, "font")["choices"].as_array().map(Vec::len) == Some(2)
+        });
+        assert_eq!(picture["font"], Value::Null);
+        assert_eq!(setting(&picture, "font")["value"], "system");
+        set("font", "DengXian");
+        let picture = until(&pictures, |p| p["font"] == "DengXian");
+        assert_eq!(setting(&picture, "font")["value"], "DengXian");
+        set("font", "system");
+        until(&pictures, |p| p["font"].is_null());
 
         set("interval", "300");
         let picture = until(&pictures, |p| setting(p, "interval")["value"] == "300");

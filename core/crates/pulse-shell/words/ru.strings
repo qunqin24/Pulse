@@ -41,3 +41,5 @@
 "Line icons by Kubai, available under the MIT License." = "Контурные значки создал Kubai. Они доступны по лицензии MIT.";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "Отправляет уведомление сейчас. Если ничего не появилось, проверьте в параметрах Windows уведомления и режим «Не беспокоить».";
 "Checks once a day." = "Проверяет раз в сутки.";
+"Font" = "Шрифт";
+"Everything Pulse shows. This window follows the next time it is opened." = "Для всех окон Pulse. Окно настроек сменит шрифт при следующем открытии.";

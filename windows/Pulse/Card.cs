@@ -108,13 +108,11 @@ internal sealed class Card : Window
         var theme = Theme.Of(!told.Rail.Light);
         var enlarged = told.Rail.Size;
         whole.ScaleX = whole.ScaleY = enlarged;
-        var content = $"{told.Language} {scale} {SystemParameters.HighContrast} {told.Rail.Light} {told.Rail.Segmented} " + JsonSerializer.Serialize(wanted with { Refreshing = false });
+        var content = $"{told.Language} {told.Font} {scale} {SystemParameters.HighContrast} {told.Rail.Light} {told.Rail.Segmented} " + JsonSerializer.Serialize(wanted with { Refreshing = false });
         if (content != drawn)
         {
             drawn = content;
-            Language = XmlLanguage.GetLanguage(told.Language);
-            FontFamily = Parts.Font(told.Language);
-            TextOptions.SetTextFormattingMode(this, Parts.Letters(scale / enlarged, enlarged));
+            Parts.Write(this, told);
             holder.Content = new Leaf(theme, scale, told.Rail.Segmented).Build(wanted);
         }
         var other = account != wanted.Id;

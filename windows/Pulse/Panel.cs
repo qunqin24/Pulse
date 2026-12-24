@@ -188,12 +188,7 @@ internal sealed class Panel : Window
         {
             return;
         }
-        Language = XmlLanguage.GetLanguage(shown.Language);
-        FontFamily = Parts.Font(shown.Language);
-        // Below 150% small text, Chinese above all, blurs unless it is fitted to the pixels.
-        TextOptions.SetTextFormattingMode(
-            this,
-            VisualTreeHelper.GetDpi(this).DpiScaleX < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+        Parts.Write(this, shown);
         if (styled != theme)
         {
             styled = theme;

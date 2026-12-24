@@ -336,7 +336,7 @@ internal sealed class Rail : Window
         var theme = Theme.Of(!told.Rail.Light);
         // The rings are kept as long as they are the same accounts, so that a new reading can move them.
         var colours = $"{told.Rail.Light} {SystemParameters.HighContrast}";
-        var wanted = $"{colours} {left} {length} {spacing} {sizes} {told.Rail.Figures} {told.Rail.Size} {told.Language} {dpi < 1.5} "
+        var wanted = $"{colours} {left} {length} {spacing} {sizes} {told.Rail.Figures} {told.Rail.Size} {told.Language} {told.Font} "
             + string.Join(' ', shown.Select(account => $"{account.Id}/{account.Icon}"));
         if (wanted != drawn || colours != look)
         {
@@ -347,9 +347,7 @@ internal sealed class Rail : Window
             }
             drawn = wanted;
             whole.ScaleX = whole.ScaleY = told.Rail.Size;
-            Language = XmlLanguage.GetLanguage(told.Language);
-            FontFamily = Parts.Font(told.Language);
-            TextOptions.SetTextFormattingMode(this, Parts.Letters(dpi, told.Rail.Size));
+            Parts.Write(this, told);
             surface.Children.Clear();
             var berth = Berth(length, left, sizes);
             var rim = Card.Rim(theme);

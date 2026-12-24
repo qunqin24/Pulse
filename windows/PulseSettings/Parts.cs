@@ -2,6 +2,7 @@ using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace Pulse.Settings;
 
@@ -11,7 +12,31 @@ internal static class Parts
     /// <summary>A style of this program's (App.xaml) or of WinUI's own.</summary>
     public static Style Look(string name) => (Style)Application.Current.Resources[name];
 
-    public static TextBlock Text(string text, string look) => new() { Text = text, Style = Look(look) };
+    /// <summary>The font chosen in the settings, or null for the one of Windows. Set before anything is made.</summary>
+    public static FontFamily? Face
+    {
+        get => face;
+        set
+        {
+            face = value;
+            if (value is not null)
+            {
+                Application.Current.Resources["ContentControlThemeFontFamily"] = value;
+            }
+        }
+    }
+
+    private static FontFamily? face;
+
+    public static TextBlock Text(string text, string look)
+    {
+        var block = new TextBlock { Text = text, Style = Look(look) };
+        if (face is not null)
+        {
+            block.FontFamily = face;
+        }
+        return block;
+    }
 
     /// <summary>What a group of settings is about, above its card.</summary>
     public static TextBlock Heading(string text)

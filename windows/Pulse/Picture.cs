@@ -8,6 +8,7 @@ namespace Pulse;
 /// </summary>
 public sealed record Picture(
     string Language,
+    string? Font,
     Dictionary<string, string> Labels,
     string? Notice,
     List<Notice> Notices,

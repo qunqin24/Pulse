@@ -181,6 +181,10 @@ internal sealed class SettingsWindow
     {
         // Whether Pulse opens at login is for Windows to say.
         told = now = now with { Pages = now.Pages.Select(Local).ToList() };
+        if (!shown && now.Font is { } font)
+        {
+            Parts.Face = new FontFamily(font);
+        }
         Name(now);
         notice.Message = now.Notice ?? "";
         notice.IsOpen = now.Notice is not null;

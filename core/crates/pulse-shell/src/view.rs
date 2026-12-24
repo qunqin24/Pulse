@@ -201,6 +201,8 @@ pub struct ServiceView {
 #[serde(rename_all = "camelCase")]
 pub struct Picture {
     pub language: &'static str,
+    /// The family chosen in the settings, None for Windows' own.
+    pub font: Option<String>,
     pub labels: BTreeMap<&'static str, String>,
     pub notice: Option<String>,
     /// Notifications to post now. Each is in one picture only.
@@ -916,6 +918,7 @@ mod tests {
         let settings = Settings::default();
         let picture = Picture {
             language: "en",
+            font: None,
             labels: BTreeMap::new(),
             notice: None,
             notices: vec![crate::notices::test(&words)],
@@ -929,6 +932,7 @@ mod tests {
                 reordered: false,
                 version: "1",
                 update: Default::default(),
+                fonts: &[],
             }
             .all(),
             tooltip: String::new(),

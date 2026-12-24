@@ -6,7 +6,7 @@ use pulse_native::{
     proxy::{ProxyKind, ProxyMode, ProxySettings},
     settings::Settings,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
 
@@ -26,7 +26,7 @@ pub enum Kind {
     Fact,
 }
 
-#[derive(Clone, PartialEq, Serialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChoiceView {
     pub id: String,
@@ -228,6 +228,7 @@ fn value(settings: &Settings, id: &str) -> String {
         "position" => if settings.rail.left { "left" } else { "right" }.into(),
         "interval" => settings.fixed_interval().unwrap_or(0).to_string(),
         "language" => language(settings).unwrap_or("system").into(),
+        "font" => look.font.as_deref().unwrap_or("system").into(),
         "proxyMode" => MODES
             .iter()
             .find(|(mode, _, _)| *mode == proxy.mode)
@@ -355,6 +356,8 @@ pub struct Pages<'a> {
     pub reordered: bool,
     pub version: &'static str,
     pub update: UpdateView,
+    /// The fonts on this computer.
+    pub fonts: &'a [ChoiceView],
 }
 
 impl Pages<'_> {
@@ -443,8 +446,27 @@ impl Pages<'_> {
         }
     }
 
+    fn font(&self) -> OptionView {
+        let mut row = self.choice(
+            "font",
+            "type",
+            "Font",
+            "Everything Pulse shows. This window follows the next time it is opened.",
+            &[("system", "System")],
+        );
+        row.choices.extend_from_slice(self.fonts);
+        if !row.choices.iter().any(|choice| choice.id == row.value) {
+            // It was removed since, or the list has not come yet.
+            row.choices.push(ChoiceView {
+                id: row.value.clone(),
+                name: row.value.clone(),
+            });
+        }
+        row
+    }
+
     fn appearance(&self) -> Vec<SectionView> {
-        vec![self.section(
+        vec![self.section("", vec![self.font()]), self.section(
             "",
             self.with_rail(vec![
                 self.choice(
@@ -999,6 +1021,7 @@ mod tests {
             reordered: true,
             version: "1",
             update: UpdateView::default(),
+            fonts: &[],
         }
         .all()
     }
@@ -1020,8 +1043,8 @@ mod tests {
     /// Whatever a row offers can be chosen, and is then what the row shows.
     #[test]
     fn every_row_does_what_it_says() {
-        // Windows keeps the first, and the core does the second by itself.
-        const ELSEWHERE: [&str; 2] = ["openAtLogin", "resetOrder"];
+        // Windows keeps the first, and the core does the others by itself.
+        const ELSEWHERE: [&str; 3] = ["openAtLogin", "resetOrder", "font"];
         for row in rows(&manual()) {
             let values: Vec<String> = match row.kind {
                 Kind::Switch => vec!["on".into(), "off".into()],
