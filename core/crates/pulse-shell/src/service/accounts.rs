@@ -1,7 +1,7 @@
 //! Signing in to accounts from the settings window, adding more of them, and
 //! getting rid of one. As on the Mac there is one sign-in at a time, and its
 //! code and its error belong to the account it was started for.
-use super::{Command, Core, NOT_OFFERED, lock};
+use super::{Command, Core, lock};
 use crate::{
     backend::Backend,
     options::{ChoiceView, Kind, OptionView, SectionView},
@@ -165,6 +165,7 @@ fn named_on_page(provider: ProviderId) -> &'static str {
         ProviderId::Codex => "Codex",
         ProviderId::Grok => "Grok",
         ProviderId::GrokBot => "Cursor",
+        ProviderId::JetBrainsAI => "Junie",
         _ => "Visual Studio Code",
     }
 }
@@ -177,9 +178,6 @@ impl Core {
         match &command {
             Command::AddAccount { id } => {
                 let account = parsed(id).filter(AccountKey::is_primary)?;
-                if NOT_OFFERED.contains(&account.provider) {
-                    return None;
-                }
                 if logins::adds_by_address(account.provider) {
                     self.add_gateway(account.provider);
                 } else if logins::adds_by_sign_in(account.provider) {
@@ -577,13 +575,13 @@ impl Core {
         rows
     }
 
-    /// Copilot and Grok Bot: the first account's own login.
+    /// Copilot, Grok Bot and JetBrains AI: the first account's own login.
     fn own_login(&self, account: &AccountKey) -> Vec<OptionView> {
         let copilot = account.provider == ProviderId::Copilot;
-        let name = if copilot {
-            "GitHub account"
-        } else {
-            "Grok Build account"
+        let name = match account.provider {
+            ProviderId::Copilot => "GitHub account",
+            ProviderId::JetBrainsAI => "JetBrains account",
+            _ => "Grok Build account",
         };
         let place = Place {
             account: account.clone(),
@@ -601,10 +599,14 @@ impl Core {
             self.button(account, "signOut", "user-round", name, "Sign out", note)
         };
         if running || !self.backend.is_signed_in(account) {
-            let first = if copilot {
-                "Authorize on GitHub's page. Pulse asks only to read your profile."
-            } else {
-                "Opens the provider's own sign-in page."
+            let first = match account.provider {
+                ProviderId::Copilot => {
+                    "Authorize on GitHub's page. Pulse asks only to read your profile."
+                }
+                ProviderId::JetBrainsAI => {
+                    "Optional. Without it, Pulse reads only the quota the IDE saved."
+                }
+                _ => "Opens the provider's own sign-in page.",
             };
             let note = self.warned(first, account.provider);
             return self.sign_in_row(&place, start("Sign in…", note));

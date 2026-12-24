@@ -1,6 +1,7 @@
 //! Signing Pulse in to an account of its own, and keeping it signed in.
 //!
-//! A port of the Mac's `OAuthLogin`, `GitHubDeviceLogin` and `CursorWebLogin`.
+//! A port of the Mac's `OAuthLogin`, `GitHubDeviceLogin`, `CursorWebLogin`
+//! and `JetBrainsLogin`.
 //! Pulse cannot register with these services, so each sign-in drives the public
 //! client of the service's own tool. Settings says so before it starts.
 //!
@@ -8,6 +9,7 @@
 //! that `sign_in` returns cancels it, and closes the port it listened on.
 mod cursor;
 mod github;
+mod jetbrains;
 mod loopback;
 mod oauth;
 #[cfg(test)]
@@ -119,6 +121,9 @@ pub async fn sign_in(
     match provider {
         ProviderId::Copilot => github::sign_in(env, front).await.map(Granted::Token),
         ProviderId::GrokBot => cursor::sign_in(env, front).await.map(Granted::Login),
+        ProviderId::JetBrainsAI => jetbrains::sign_in(env, front, pages)
+            .await
+            .map(Granted::Login),
         _ => oauth::sign_in(env, provider, front, pages)
             .await
             .map(Granted::Login),
@@ -148,10 +153,17 @@ pub fn keeps_login(account: &AccountKey) -> bool {
     }
 }
 
+/// Whether a login of Pulse's own may be held for it, in `accounts.dat`.
+/// JetBrains AI's is asked for only when the IDE saved no quota, and the
+/// provider reads and renews it itself.
+pub fn may_keep_login(account: &AccountKey) -> bool {
+    keeps_login(account) || (account.is_primary() && account.provider == ProviderId::JetBrainsAI)
+}
+
 /// Whether the account is put right by signing in from Settings, rather than
 /// in the provider's own tool.
 pub fn signs_in_here(account: &AccountKey) -> bool {
-    keeps_login(account) || (account.is_primary() && account.provider == ProviderId::Copilot)
+    may_keep_login(account) || (account.is_primary() && account.provider == ProviderId::Copilot)
 }
 
 /// A new account's slot. Never used again, so that a later account cannot
@@ -429,8 +441,12 @@ mod tests {
             let account = AccountKey::primary(provider);
             assert_eq!(keeps_login(&account), provider == ProviderId::GrokBot);
             assert_eq!(
+                may_keep_login(&account),
+                matches!(provider, ProviderId::GrokBot | ProviderId::JetBrainsAI)
+            );
+            assert_eq!(
                 signs_in_here(&account),
-                matches!(provider, ProviderId::GrokBot | ProviderId::Copilot)
+                may_keep_login(&account) || provider == ProviderId::Copilot
             );
         }
     }

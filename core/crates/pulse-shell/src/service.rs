@@ -49,9 +49,6 @@ const LONGEST_WAIT: Duration = Duration::from_secs(30);
 /// that moving along the rings does not read everything at each one.
 const RECORDS_LAST: i64 = 5 * 60;
 
-/// Providers with no way to sign in on Windows yet.
-const NOT_OFFERED: [ProviderId; 1] = [ProviderId::JetBrainsAI];
-
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Options {
@@ -1115,9 +1112,6 @@ impl Core {
         teller: &Teller,
         readings: &[(ProviderUsage, Option<String>)],
     ) -> Option<ServiceView> {
-        if NOT_OFFERED.contains(&meta.id) {
-            return None;
-        }
         let site = self.backend.site(account);
         let (needs, note) = match &meta.credential {
             _ if logins::signs_in_here(account) => (Needs::SignIn, String::new()),
@@ -1492,12 +1486,10 @@ mod tests {
             "Detected on this PC"
         );
         assert!(option(&picture, "zai", "enabled")["note"].is_null());
-        assert!(
-            picture["services"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .all(|service| service["id"] != "jetBrainsAI")
+        // None is left out, and Codex is there twice.
+        assert_eq!(
+            picture["services"].as_array().unwrap().len(),
+            registry::ALL.len() + 1
         );
     }
 
