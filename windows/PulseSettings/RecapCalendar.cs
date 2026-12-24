@@ -298,7 +298,7 @@ internal static partial class RecapCards
                     (glyph, 0), (null, 2),
                     (Kit.Text(row.Note, 15, lead ? 0xB9B9B2 : Kit.Tertiary, mono: true), 0),
                     (Kit.Fit(Kit.Text(row.Name, 20, color, Kit.Medium)), 0),
-                    (Kit.Figure(new RecapNumber(row.Text, "%"), 54, 26, color, unitWeight: Kit.Bold, gap: 3), 0),
+                    (Below(10, Kit.Figure(new RecapNumber(row.Text, "%"), 54, 26, color, unitWeight: Kit.Bold, gap: 3)), 0),
                     (Below(10, Kit.Share(row.Fraction, 8, Kit.Lime, lead ? 0x34343Au : Kit.Track, 4)), 0)),
                     20, 18, 18);
                 tile.Height = 194;

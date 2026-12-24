@@ -78,7 +78,7 @@
 
 **货币。** 「通用」页的「估算金额显示为」可以选美元以外的货币，只换算 Pulse 按 API 价格估算的金额，服务商报告的余额保持原币种。非美元时显示「汇率」一项：默认用当天汇率（与 Mac 同一来源，只在选了其他货币时请求，记录在本机），也可以自己填；没有汇率时仍以美元显示。规则在 `pulse-engine/src/money.rs`、`pulse-shell/src/money.rs` 和 `service/rates.rs`。
 
-Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；历史记录只用虚构的数据在 Mac 上测试过，没有读过真实记录。
+历史记录只用虚构的数据测试过，没有在 Windows 上读过真实记录。
 
 **用量回顾。** 月度和年度回顾，内容和措辞照 Mac（[recap.md](recap.md#windows)）。数字、句子、卡片顺序和名次都在 `pulse-shell` 的 `recap` 模块里算好，沿用「Token 消耗」读到的记录，不另外读取；窗口打开期间另发一行以 `{"recap":` 开头的 JSON，C# 只负责画。需要先开启「读取本机用量记录」。回顾窗口属于设置程序（`RecapWindow.cs`），从「Token 消耗」页的按钮或月度通知打开；卡片按 1080 × 1920 绘制（`RecapPoster.cs`、`RecapStory.cs`、`RecapCalendar.cs`、`RecapNumbers.cs`），可以保存单张、保存全部或拷贝为图片（`RecapPictures.cs`）。`--shots` 会把样例的月度和年度卡片存为 `recap-*.png`。
 
@@ -94,7 +94,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 
 **截图时隐藏。** 「位置与行为」页的开关，默认关闭。圆环和卡片显示后调用 `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`，截图、录屏和共享屏幕都看不到它们，需要 Windows 10 2004 或更新版本。GitHub 的 Windows Server 2025 上透明窗口可以这样隐藏（2026-12-24，用 BitBlt 截图检查）；此前一次测试返回过错误 8，原因没有查明，所以 Windows 拒绝时设置里会写明，下次重绘再试。`Pulse.exe --capture-trial 文件夹`（`CaptureTrial.cs`）会逐一测试几种窗口并写出结果，CI 每次运行。
 
-位置、快捷键和这项试验的 C# 部分还没有在 Windows 上编译和运行过；多显示器、不同缩放、自动隐藏的任务栏和全屏程序都需要实机检查。
+多显示器、不同缩放、自动隐藏的任务栏和全屏程序都需要实机检查。
 
 **按 agent 活动调整刷新。** 自动刷新与 Mac 一样，在 agent 工作时更快（2 到 30 分钟，单次定时器；选了固定间隔时不受影响）。只看已启用的服务商：Claude Code 的 `%USERPROFILE%\.claude\projects` 和 Codex 的 `%USERPROFILE%\.codex\sessions`。调整刷新只用会话文件的修改时间（`pulse-engine/src/agent_activity.rs`），与 Mac 一样，结果在安排下一次刷新时使用，不会打断已经排好的定时器。Kiro、ZCode、Command Code 和 Antigravity 在 Windows 上的文件夹尚未确认（[rust-core/windows-paths.md](rust-core/windows-paths.md)），没有包括在内。用 `CLAUDE_CONFIG_DIR` 或 `CODEX_HOME` 改过位置时，会跟随新的位置。
 
@@ -120,7 +120,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - 与 Mac 不同：移除唯一启用的账号后，不会自动启用它的服务商，因为 Windows 允许一个都不启用。
 - Cursor 读取编辑器（现名 Grok Build）自己的登录；Grok Bot 没有登录时也使用它，规则与 Mac 相同。Claude Code 可以使用 Claude 桌面应用的登录。这两处每次刷新时读取，不保存，见 [rust-core/windows.md](rust-core/windows.md#logins-borrowed-from-desktop-apps)。Grok Bot 自己的登录没有续期接口，过期后需要重新登录。
 
-以上流程只用虚构的数据在 Mac 上测试过，没有完成过真实登录；打开浏览器、复制验证码和设置窗口里的新页面还没有在 Windows 上编译和运行过。
+以上流程只用虚构的数据测试过，没有完成过真实登录；打开浏览器和复制验证码还没有在 Windows 上试过。
 
 **预测、用量曲线、服务状态和连接诊断。** 都在服务商的页面里，每个启用的账号各自设置，文字和规则与 Mac 相同。
 
@@ -138,7 +138,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - 设置窗口侧栏有单独的「扩展」分组：管理页和每个扩展一页。开启前，页面上写明它会运行什么。
 - 指标显示在卡片上（前两个带折线），服务商页面的「指标」组画出每条序列。扩展自带的图片复制到数据文件夹的 `ExtensionIcons`，按内容命名。
 - `--demo` 里有一个示例扩展，不运行任何程序。
-- **尚未在 Windows 上编译或运行过**：各类文件的启动、时限结束时整个进程树退出、PowerShell 的编码和执行策略都要实机确认。
+- **尚未在 Windows 上试过**：各类文件的启动、时限结束时整个进程树退出、PowerShell 的编码和执行策略都要实机确认。
 
 **网页登录。** 靠浏览器会话读取的服务商，除了粘贴和从浏览器读取，还可以在连接卡片上按「登录…」。设置程序用 WebView2 打开一个 Pulse 自己的窗口（`windows/PulseSettings/SignInWindow.cs`，核心部分在 `pulse-shell/src/service/web_sign_in.rs`），细节见 [rust-core/windows.md](rust-core/windows.md#sign-ins-read-from-a-browser-or-a-window-of-pulses)。
 
@@ -147,7 +147,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - 用户登录后按「保存登录」，只把该服务商的 cookie 或指定的 `localStorage` 值交给核心，按粘贴的 cookie 保存；内容不写日志，也不发回任何窗口。
 - Google 不允许在内嵌浏览器里登录，界面上直接说明。T3 Chat 目前只确认到 Google 登录，Devin 每次刷新都要重新读取，这两个没有这个按钮。Muse（muse.ai，保存整个会话并记录每个 cookie 的范围）也有这个按钮；Meta 是否允许在内嵌浏览器里登录，还没有试过。
 - `--shots` 另外保存一张这个窗口的上下两栏（`settings-sign-in-window-dark.png`，打开的是空白页；网页内容拍不进图片）。
-- 不需要新的 NuGet 包；电脑上要有 WebView2 Runtime。**这部分 C# 还没有编译，也没有在 Windows 上试过任何一个服务商的登录。**
+- 不需要新的 NuGet 包；电脑上要有 WebView2 Runtime。**还没有在 Windows 上试过任何一个服务商的登录。**
 
 **网页控制台（DeepSeek、OpenCode Go）。** 与 Mac 的两个「控制台」分组相同：服务商页面多一组，可以从浏览器读取控制台登录信息，也可以按「登录…」在 Pulse 的窗口里登录，还可以移除。登录信息与密钥分开保存（`pulse-host/src/consoles.rs`，`console` 槽位），路线选「浏览器会话」或没有密钥时用它读取余额和限额。保存后，卡片下半部分改为显示整个账号的记录，标题为「整个账号」（`pulse-engine/src/console_history.rs`）：DeepSeek 按天取 30 天；OpenCode 翻页读取 31 天的请求记录，结果缓存在数据文件夹的 `opencode-console-log.json`，每次只补读新的部分。这部分不计入概览里的本机合计。与 Mac 的差别：读取完成后一次显示，不边读边更新；控制台拒绝时卡片只说读取失败；OpenCode 读取登录信息后不显示工作区名称；设置页没有单独的用量历史图。DeepSeek 只有从浏览器读到的登录信息会在被拒绝时自动向同一浏览器重读一次。
 
@@ -192,7 +192,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 **链接与开发者集成。** 见 [integrations.md](integrations.md#windows) 与 [json-output.md](json-output.md#windows)。安装包只为当前用户注册 `pulse://`；链接启动的是 `Pulse.exe --link …`，之后的参数一律不再读取，已运行的 Pulse 通过只有当前用户能打开的命名管道接收它。链接只决定打开哪个设置页。`pulse-json.exe --json` 只读设置和缓存。设置里的「开发者集成」页导出一个 PowerShell 脚本。
 
-**尚未包含。** 安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 与 Mac 相比，还缺少：安装 Claude Code 状态栏的开关、服务商用量页面的链接、余额圆环满额基准的设置。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
