@@ -240,6 +240,17 @@ fn summed(
     SpendSummary::of(ledgers, bounds, now, calendar, &BTreeSet::new())
 }
 
+/// The tokens of a period, for the rule of the monthly notification.
+pub fn tokens_of(
+    ledgers: &Ledgers,
+    period: RecapPeriod,
+    now: Instant,
+    calendar: LedgerCalendar,
+) -> Option<i64> {
+    let (start, end) = bounds(period)?;
+    Some(summed(ledgers, start, end, now, calendar).tokens)
+}
+
 /// The same work with no cache: reads and writes billed as fresh input.
 fn without_cache(tally: &TokenTally) -> TokenTally {
     let mut copy = tally.clone();

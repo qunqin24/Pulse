@@ -1,14 +1,19 @@
 //! The recap window: built from the records Token spend reads, and told only
 //! while it is open. Swift's `RecapWindowModel`.
 use super::{Command, Core, lock};
+use crate::notices;
 use crate::recap::{
     self, Price, RecapView,
     data::{self, Kind, Recap},
     periods,
 };
+use chrono::{Offset, TimeZone};
 use pulse_engine::{
-    prices::CustomModelPrices, recap_notice::RecapPeriod, usage_ledger::LedgerCalendar,
+    prices::CustomModelPrices,
+    recap_notice::{RecapNoticeRule, RecapPeriod},
+    usage_ledger::LedgerCalendar,
 };
+use pulse_native::settings::Settings;
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
 
@@ -20,6 +25,9 @@ type Brought = Arc<Mutex<Option<(Key, Option<Arc<Recap>>)>>>;
 #[derive(Default)]
 pub struct Desk {
     open: bool,
+    /// Counts the times it was asked for, so that the window program knows
+    /// an old line from a new wish.
+    raised: u32,
     /// None for the one the window opens on.
     period: Option<RecapPeriod>,
     kind: Option<Kind>,
@@ -44,6 +52,7 @@ impl Core {
         if id == "open" {
             let desk = &mut self.recap;
             desk.open = true;
+            desk.raised += 1;
             desk.told.clear();
             if let Some(period) =
                 RecapPeriod::from_key(&value).filter(|p| data::bounds(*p).is_some())
@@ -60,7 +69,10 @@ impl Core {
     fn do_recap(&mut self, id: &str, value: &str) {
         match id {
             "close" => {
-                self.recap = Desk::default();
+                self.recap = Desk {
+                    raised: self.recap.raised,
+                    ..Desk::default()
+                };
                 self.spend.watched = false;
             }
             "period" => {
@@ -123,6 +135,43 @@ impl Core {
             &read.scanned.ledgers,
             LedgerCalendar::in_zone(self.clock.zone()),
         )
+    }
+
+    /// "Your September recap is ready", in the first days of October, once,
+    /// and only where the records show work in September.
+    pub(super) fn announce_recap(&mut self, settings: &Settings) {
+        if !settings.notifications.on_recap || !super::spend::is_on(settings) {
+            return;
+        }
+        let Some(read) = self.spend.read() else {
+            return;
+        };
+        let now = self.clock.now();
+        let zone = self.clock.zone();
+        let offset = zone.offset_from_utc_datetime(&now.naive_utc()).fix();
+        let announced = settings
+            .recap
+            .announced
+            .as_deref()
+            .and_then(RecapPeriod::from_key);
+        let calendar = LedgerCalendar::in_zone(zone);
+        let due = RecapNoticeRule::due(
+            now,
+            announced,
+            |month| data::tokens_of(&read.scanned.ledgers, month, now, calendar),
+            offset,
+        );
+        let Some(month @ RecapPeriod::Month { month: number, .. }) = due else {
+            return;
+        };
+        let key = month.key();
+        // Remembered before it is shown: a month is announced once.
+        self.save_failed = !self
+            .backend
+            .choose(&|settings| settings.recap.announced = Some(key.clone()));
+        let words = &self.words;
+        let notice = notices::recap(words, &recap::month_name(words, number), key);
+        self.notices.push(notice);
     }
 
     /// Takes what was built, and has the wanted recap built where it is not.
@@ -197,6 +246,7 @@ impl Core {
         let mut view = recap::frame(teller.words, kind);
         view.price = recap::price_text(settings.recap.price, language);
         view.hides = settings.recap.hides_projects;
+        view.raised = self.recap.raised;
         recap::choose(&mut view, language, period, earliest, today);
 
         let say = |key: &str| teller.words.say(key);

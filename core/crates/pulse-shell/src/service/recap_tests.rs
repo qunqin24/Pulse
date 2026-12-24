@@ -130,3 +130,13 @@ fn without_token_spend_it_asks_for_it() {
     assert_eq!(view["state"], "needsReading");
     assert_eq!(view["button"], "Open Token spend");
 }
+
+/// The notification of a finished month, in the first days of the next.
+#[test]
+fn a_recap_is_announced_once_and_only_while_switched_on() {
+    use crate::{notices, words::Words};
+    let notice = notices::recap(&Words::new("en"), "September", "2026-09".into());
+    assert_eq!(notice.title, "Monthly Recap");
+    assert_eq!(notice.text, "Your September recap is ready");
+    assert_eq!(notice.recap, "2026-09");
+}

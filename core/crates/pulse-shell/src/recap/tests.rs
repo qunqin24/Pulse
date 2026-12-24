@@ -517,3 +517,65 @@ fn the_cards_say_what_the_mac_says() {
     );
     assert_eq!(score.closing, "See you in October");
 }
+
+/// Every record of `windows/PulseSettings/Recap.cs` names the fields that are
+/// sent. A record no card of the samples has would not be checked, so each
+/// must turn up.
+#[test]
+fn the_window_reads_every_field() {
+    const RECORDS: &str = include_str!("../../../../../windows/PulseSettings/Recap.cs");
+    let records = RECORDS.replace("internal sealed record", "public sealed record");
+    let words = english();
+    let ledgers = busy();
+    let mut seen = std::collections::BTreeSet::new();
+    let year = RecapPeriod::Year(2026);
+    for (period, now) in [(SEPTEMBER, at(10, 20, 12)), (year, at(10, 20, 12))] {
+        let recap = build(period, &ledgers, now);
+        let mut view = super::frame(&words, super::data::kind(period));
+        view.cards = draw(&recap, &words, dollars(), true, Some(200.), false);
+        let sent = serde_json::to_value(&view).unwrap();
+        walk("RecapView", &sent, &records, &mut seen);
+    }
+    for name in records.split("public sealed record ").skip(1) {
+        let name = name.split('(').next().unwrap();
+        assert!(seen.contains(name) || name == "RecapMessage", "{name}");
+    }
+}
+
+/// Checks a value against its record, and what it holds against the records
+/// the fields are declared with.
+fn walk<'a>(
+    record: &'a str,
+    value: &serde_json::Value,
+    records: &'a str,
+    seen: &mut std::collections::BTreeSet<&'a str>,
+) {
+    crate::view::tests::same_fields(records, record, value);
+    seen.insert(record);
+    let declared = records
+        .split(&format!("public sealed record {record}("))
+        .nth(1)
+        .unwrap()
+        .split(')')
+        .next()
+        .unwrap();
+    for field in declared.split(',') {
+        let mut parts = field.split_whitespace().rev();
+        let (name, kind) = (parts.next().unwrap(), parts.next().unwrap());
+        let name = name[..1].to_lowercase() + &name[1..];
+        let kind = kind.trim_end_matches('?');
+        // `List<List<RecapSegment>>` and the like: the record inside.
+        let inner = kind.rsplit('<').next().unwrap().trim_end_matches(['>', '?']);
+        if !inner.starts_with("Recap") {
+            continue;
+        }
+        let mut held = vec![&value[&name]];
+        while let Some(one) = held.pop() {
+            match one {
+                serde_json::Value::Array(all) => held.extend(all),
+                serde_json::Value::Object(_) => walk(inner, one, records, seen),
+                _ => {}
+            }
+        }
+    }
+}

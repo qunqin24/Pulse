@@ -138,6 +138,7 @@ internal sealed class SettingsLink
         core.Unwatch();
         core.NothingIsRecorded();
         core.Send("""{"do":"spend","id":"close"}""");
+        core.Send("""{"do":"recap","id":"close"}""");
         var broke = started.ExitCode != 0;
         started.Dispose();
         if (ended is null && !broke && asked != 0 && Environment.TickCount64 - asked < 1500)

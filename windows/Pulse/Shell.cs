@@ -49,7 +49,14 @@ internal sealed class Shell : IDisposable
                 panel.Toggle();
             }
         };
-        notices = new Notices(tray, settings.Open);
+        notices = new Notices(tray, recap =>
+        {
+            settings.Open();
+            if (recap.Length > 0)
+            {
+                core.Recap(recap);
+            }
+        });
         rail = new Rail(core, () => tray.ContextMenuStrip);
         shortcuts = new Shortcuts(core, id =>
         {

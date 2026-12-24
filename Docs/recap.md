@@ -211,8 +211,27 @@ window is open. The window sends `{"do":"recap","id":…}`: `open` (with a
 period such as `2026-11`, or empty), `close`, `kind`, `period`, `price`,
 `hide`, `retry`.
 
+The window is `windows/PulseSettings/RecapWindow.cs`. It opens from the Open
+button on the Token spend page, or from the monthly notification. The cards are
+drawn at 1080 × 1920 by `RecapPoster.cs`, `RecapStory.cs`, `RecapCalendar.cs`
+and `RecapNumbers.cs`, with the shared parts in `RecapKit.cs`; `Recap.cs` names
+the fields of the JSON, and a test in `recap/tests.rs` holds the two together.
+The cards are paper in light and in dark.
+
+`RecapPictures.cs` saves one card, saves all of them into a folder, and copies
+one to the clipboard, at 1080 × 1920. A picture holds the card and nothing else.
+`--shots` saves every card of the sample month and year as `recap-*.png`.
+
+The notification follows `recap_notice.rs`. Its switch, "When a recap is
+ready", is on the Notifications page and is off by default. Pressing the
+notification opens that month.
+
 Differences from the Mac:
 
 - Months and years only; days and weeks are not offered.
 - "This Mac" reads "this PC".
 - No "Share image".
+- Fonts are Segoe UI and Consolas, so line breaks and widths differ slightly.
+- Cards have square corners and no shadow in the window.
+- The recap window belongs to the settings program: opening it from the
+  notification also opens Settings, and closing Settings closes it.

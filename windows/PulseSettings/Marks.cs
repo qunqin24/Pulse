@@ -18,7 +18,8 @@ internal static class Marks
 
     private static readonly Dictionary<string, List<Shape>> Shapes = Load();
 
-    public static FrameworkElement Draw(string name, double size)
+    /// <param name="ink">One colour for it, in place of that of the theme.</param>
+    public static FrameworkElement Draw(string name, double size, Brush? ink = null)
     {
         var mark = new Grid { Width = size, Height = size };
         foreach (var shape in Shapes.TryGetValue(name, out var found) ? found : Shapes["extension"])
@@ -33,6 +34,14 @@ internal static class Marks
             if (shape.Stroke > 0)
             {
                 path.StrokeThickness = shape.Stroke;
+            }
+            if (ink is not null && shape.Stroke > 0)
+            {
+                path.Stroke = ink;
+            }
+            else if (ink is not null)
+            {
+                path.Fill = ink;
             }
             var area = new Canvas { Width = shape.Box[2], Height = shape.Box[3] };
             area.Children.Add(path);

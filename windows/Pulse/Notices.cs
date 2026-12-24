@@ -17,11 +17,13 @@ internal sealed class Notices
     private readonly Forms.NotifyIcon tray;
     private readonly Queue<Notice> waiting = new();
     private readonly DispatcherTimer next;
+    private string recap = "";
 
-    public Notices(Forms.NotifyIcon tray, Action open)
+    /// <param name="open">Given the month a recap's notification is about, or "".</param>
+    public Notices(Forms.NotifyIcon tray, Action<string> open)
     {
         this.tray = tray;
-        tray.BalloonTipClicked += (_, _) => open();
+        tray.BalloonTipClicked += (_, _) => open(recap);
         // An icon has one notification at a time: posted at once, the second would take the first one's place.
         next = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
         next.Tick += (_, _) => Post();
@@ -47,6 +49,7 @@ internal sealed class Notices
             return;
         }
         next.Start();
+        recap = notice.Recap;
         tray.ShowBalloonTip(5000, Cut(notice.Title, LongestTitle), Cut(notice.Text, LongestText), Forms.ToolTipIcon.None);
     }
 

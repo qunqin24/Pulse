@@ -180,6 +180,7 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "tellWeekly" => (&mut tell.before_weekly_reset, false),
         "tellCredits" => (&mut tell.before_credit_expiry, false),
         "tellOutage" => (&mut tell.on_outage, false),
+        "tellRecap" => (&mut tell.on_recap, false),
         _ => return None,
     })
 }
@@ -982,6 +983,7 @@ impl Pages<'_> {
                         "When a service is down",
                         "From each provider's own status page, for the providers you have switched on and only about what their accounts run on.",
                     ),
+                    self.recap_switch(),
                 ],
             ),
             self.section(
@@ -1003,6 +1005,24 @@ impl Pages<'_> {
         ]
     }
 
+    /// It can always be switched off again, though not on without the records
+    /// it needs.
+    fn recap_switch(&self) -> OptionView {
+        OptionView {
+            enabled: self.reads_records() || self.settings.notifications.on_recap,
+            ..self.switch(
+                "tellRecap",
+                "calendar",
+                "When a recap is ready",
+                "Last month's recap, at the start of the month. Needs Token spend reading.",
+            )
+        }
+    }
+
+    fn reads_records(&self) -> bool {
+        self.settings.token_spend.on && !self.settings.hides_local_usage
+    }
+
     /// The page itself is told separately (`spend.rs`), below these.
     fn spend(&self) -> Vec<SectionView> {
         let mut every_agent = self.switch(
@@ -1012,18 +1032,32 @@ impl Pages<'_> {
             "Adds up all agents on this PC below, reading their records and exports in the background.",
         );
         every_agent.enabled = !self.settings.hides_local_usage;
-        vec![self.section(
-            "",
-            vec![
-                self.switch(
-                    "localUsage",
-                    "chart-bar",
-                    "Read local usage records",
-                    "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
-                ),
-                every_agent,
-            ],
-        )]
+        let mut rows = vec![
+            self.switch(
+                "localUsage",
+                "chart-bar",
+                "Read local usage records",
+                "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
+            ),
+            every_agent,
+        ];
+        if self.reads_records() {
+            // The window is the settings program's own, which takes this press.
+            rows.push(OptionView {
+                choices: vec![ChoiceView {
+                    id: "open".into(),
+                    name: self.say("Open"),
+                }],
+                ..self.row(
+                    Kind::Button,
+                    "openRecap",
+                    "calendar",
+                    "Usage recaps",
+                    "Shareable cards for a month or a year, from this PC's records.",
+                )
+            });
+        }
+        vec![self.section("", rows)]
     }
 
     fn network(&self) -> Vec<SectionView> {

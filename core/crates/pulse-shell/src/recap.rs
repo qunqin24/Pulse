@@ -16,7 +16,10 @@ use chrono::NaiveDate;
 use data::{Kind, Recap};
 use deck::Deck;
 use format::Format;
-use pulse_engine::{money::Money, recap_notice::RecapPeriod};
+use pulse_engine::{
+    money::{DisplayCurrency, Money, Rates},
+    recap_notice::RecapPeriod,
+};
 use serde::Serialize;
 
 /// A month's price in dollars: past anything sold, and low enough that a
@@ -139,7 +142,23 @@ pub struct RecapView {
     pub later: String,
     pub price: String,
     pub hides: bool,
+    /// Goes up each time the window is asked for.
+    pub raised: u32,
     pub cards: Vec<Card>,
+}
+
+/// The month as the cards write it.
+pub fn month_name(words: &Words, month: u32) -> String {
+    Format {
+        words,
+        money: Money {
+            currency: DisplayCurrency::Usd,
+            rates: Rates::default(),
+            manual: Rates::default(),
+        },
+        clock24: true,
+    }
+    .month_name(month)
 }
 
 /// The period as the list and the empty state name it.

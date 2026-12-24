@@ -619,6 +619,7 @@ impl Core {
         }
         self.elsewhere.settle(storage.as_ref(), now);
         self.insight.history.flush(storage.as_ref());
+        self.announce_recap(&settings);
         let due = self
             .alerts
             .consider_reminders(storage.as_ref(), &wanted(&settings, None), now);
