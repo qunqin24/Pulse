@@ -37,6 +37,8 @@ pub enum Kind {
     Order,
     /// Only said.
     Fact,
+    /// The value is said where a control would be.
+    Value,
     /// The value is a code to type elsewhere. The choices are what the buttons
     /// say: the first copies it, the second is sent.
     Code,

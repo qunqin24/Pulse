@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "아래 페이지에서 로그인한 다음 ‘로그인 저장’을 누르세요.";
 "Save sign-in" = "로그인 저장";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "이 PC에는 Microsoft Edge WebView2 런타임이 설치되어 있지 않습니다. 대신 쿠키를 붙여 넣으세요.";
+"Show in Explorer" = "파일 탐색기에서 보기";
+"Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "프로그램이 없거나 .exe, .cmd, .bat, .ps1, .py, .js, .mjs 파일이 아닙니다.";

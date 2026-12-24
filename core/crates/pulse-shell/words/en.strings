@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "Sign in on the page below, then press Save sign-in.";
 "Save sign-in" = "Save sign-in";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead.";
+"Show in Explorer" = "Show in Explorer";
+"Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file.";

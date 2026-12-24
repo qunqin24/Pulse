@@ -4,6 +4,7 @@ use crate::{
     backend::{Backend, Read, SignIn, SpendJob, SpendRead},
     card_parts::Part,
     demo_insight,
+    extensions::{self, Found},
     updates::{self, Release, Unanswered},
 };
 use chrono::TimeDelta;
@@ -140,6 +141,10 @@ impl Demo {
         let browser = AccountKey::primary(ProviderId::OllamaCloud);
         demo.change(&browser, &|entry| entry.enabled = true);
         demo.set_key(&browser, Some("sample"));
+        // And one extension, which runs nothing.
+        demo.change(&extensions::account(extensions::SAMPLE), &|entry| {
+            entry.enabled = true;
+        });
         // Robots in the moods that hold still enough to be told apart: idle
         // (Codex), working (Claude Code), spent (Kimi Code) and asleep (Z.ai,
         // without a key). The second Codex has a colour and figure of its own.
@@ -182,6 +187,7 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
     };
     let mut usage = ProviderUsage::new(account.clone(), State::Live, Some(now));
     match provider {
+        ProviderId::PulseExtension => return extensions::sample_reading(account, now),
         _ if !has_key && signs_in_here(&account) => {
             return ProviderUsage::unavailable(account, Unavailability::SignedOut);
         }
@@ -448,6 +454,12 @@ impl Backend for Demo {
     fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool {
         change(&mut locked(&self.settings));
         true
+    }
+    fn extensions(&self) -> Arc<Found> {
+        Arc::new(extensions::sample())
+    }
+    fn extensions_folder(&self) -> String {
+        r"%LOCALAPPDATA%\Pulse\Extensions".into()
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         let chosen = self.settings().account(account)?.site.clone();

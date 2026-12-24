@@ -3,6 +3,7 @@
 //! picture, so it is a message of its own, sent only while a page is open.
 use crate::{
     card_parts::Part,
+    metrics::MetricsView,
     options::{ChoiceView, OptionView},
     view::{Teller, Tone, tone},
 };
@@ -31,6 +32,8 @@ pub struct Detail {
     pub curve: Option<CurveView>,
     pub status: Option<StatusView>,
     pub diagnostics: Option<DiagnosticsView>,
+    /// An extension's figures that are not limits.
+    pub metrics: Option<MetricsView>,
     /// Text the user has just asked to copy. Sent once.
     pub copy: Option<CopyView>,
 }

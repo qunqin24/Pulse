@@ -21,18 +21,51 @@ internal sealed class Mark : FrameworkElement
 
     private static readonly Dictionary<string, List<Shape>> Shapes = Load();
 
+    /// <summary>An extension's own picture, drawn in its own colours.</summary>
+    private const string Own = "file:";
+
     private readonly List<Shape> shapes;
     private readonly Brush brush;
+    private readonly ImageSource? picture;
 
     public Mark(string name, double size, Brush brush)
     {
         this.brush = brush;
         shapes = Shapes.TryGetValue(name, out var found) ? found : Shapes["extension"];
+        picture = name.StartsWith(Own, StringComparison.Ordinal) ? Read(name[Own.Length..]) : null;
         Width = Height = size;
+    }
+
+    /// <summary>Null when it cannot be read, and then the puzzle piece is drawn.</summary>
+    private static ImageSource? Read(string file)
+    {
+        try
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            // Read now, so that the file can be replaced.
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri(file);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch (Exception problem) when (problem is IOException or NotSupportedException or FileFormatException
+            or UnauthorizedAccessException or UriFormatException)
+        {
+            return null;
+        }
     }
 
     protected override void OnRender(DrawingContext drawing)
     {
+        if (picture is not null)
+        {
+            var fit = Math.Min(Width / picture.Width, Height / picture.Height);
+            double wide = picture.Width * fit, high = picture.Height * fit;
+            drawing.DrawImage(picture, new Rect((Width - wide) / 2, (Height - high) / 2, wide, high));
+            return;
+        }
         foreach (var shape in shapes)
         {
             var scale = Math.Min(Width / shape.Box.Width, Height / shape.Box.Height);

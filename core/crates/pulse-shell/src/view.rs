@@ -4,6 +4,7 @@ use crate::{
     dates,
     detail::CardCurve,
     history::{History, HistoryView, Today},
+    metrics::MetricView,
     notices::NoticeView,
     options::{OptionView, PageView, SectionView},
     placement::Dock,
@@ -50,7 +51,7 @@ impl Choices {
 }
 
 /// The fixed texts the window itself needs, by their English form.
-pub const LABELS: [&str; 24] = [
+pub const LABELS: [&str; 25] = [
     "API estimate",
     "API and pay-as-you-go",
     "Application",
@@ -58,6 +59,7 @@ pub const LABELS: [&str; 24] = [
     "Connection",
     "Each day's tokens, today on the right",
     "Enabled",
+    "Extensions",
     "No matches",
     "Open Pulse",
     "Overview",
@@ -165,7 +167,8 @@ pub struct Balance {
 pub struct AccountView {
     pub id: String,
     pub name: String,
-    pub icon: &'static str,
+    /// An icon's name, or "file:" and an extension's own picture.
+    pub icon: String,
     pub plan: Option<String>,
     /// The overview's figure: a percentage, else money, else a dash.
     pub figure: String,
@@ -202,6 +205,8 @@ pub struct AccountView {
     pub share: Option<ShareView>,
     /// Codex's limit reset credits.
     pub credits: Vec<Balance>,
+    /// An extension's figures that are not limits.
+    pub metrics: Vec<MetricView>,
 }
 
 /// What a provider needs from the user.
@@ -214,6 +219,9 @@ pub enum Needs {
     KeyAndAddress,
     /// Pulse signs in itself, with the rows under `groups`.
     SignIn,
+    /// An extension, whose program has its own sign-in. The sidebar lists
+    /// these apart.
+    Extension,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -221,7 +229,7 @@ pub enum Needs {
 pub struct ServiceView {
     pub id: String,
     pub name: String,
-    pub icon: &'static str,
+    pub icon: String,
     pub enabled: bool,
     /// Paid by use rather than by subscription.
     pub api: bool,
@@ -590,7 +598,7 @@ impl Teller<'_> {
         &self,
         usage: &ProviderUsage,
         name: String,
-        icon: &'static str,
+        icon: &str,
         pin: Option<&str>,
         history: Option<&History>,
     ) -> AccountView {
@@ -624,7 +632,7 @@ impl Teller<'_> {
             id: usage.id(),
             title: self.words.fill("%@ usage", &[&name]),
             name,
-            icon,
+            icon: icon.to_owned(),
             plan: usage.plan.clone(),
             figure: window
                 .map(|window| self.percent(window))
@@ -687,6 +695,7 @@ impl Teller<'_> {
             trace: Vec::new(),
             share: None,
             credits: Vec::new(),
+            metrics: self.card_metrics(&usage.metrics),
         }
     }
 }
@@ -1116,7 +1125,7 @@ pub mod tests {
                 }),
                 id: String::new(),
                 name: String::new(),
-                icon: "",
+                icon: String::new(),
                 enabled: true,
                 api: false,
                 rows: Vec::new(),

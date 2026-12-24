@@ -61,8 +61,8 @@ internal sealed class ProviderPage
         built = wanted;
         connection.Children.Clear();
         (keyField, addressField) = (null, null);
-        // Where Pulse signs in itself there is nothing to type.
-        if (now.Enabled && now.Needs != "signIn")
+        // Where Pulse signs in itself there is nothing to type, nor for an extension's program.
+        if (now.Enabled && now.Needs is not ("signIn" or "extension"))
         {
             connection.Children.Add(Parts.Heading(told.Label("Connection")));
             connection.Children.Add(Parts.Card(Details(told), new Thickness(16)));

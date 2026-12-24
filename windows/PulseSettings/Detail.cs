@@ -12,7 +12,20 @@ public sealed record PageDetail(
     UsageCurve? Curve,
     ServiceStatus? Status,
     Diagnostics? Diagnostics,
+    MetricsSeries? Metrics,
     CopiedText? Copy);
+
+/// <summary>An extension's figures that are not limits (core/crates/pulse-shell/src/metrics.rs).</summary>
+public sealed record MetricsSeries(string Title, List<MetricSeries> Rows);
+
+/// <summary>The points are placed by Pulse; there are none for a figure without a series.</summary>
+public sealed record MetricSeries(
+    string Label,
+    string Value,
+    List<CurvePoint> Points,
+    string From,
+    string Until,
+    string Spoken);
 
 /// <summary>Text the user has just asked for, to put on the clipboard: the "report" or the "replies".</summary>
 public sealed record CopiedText(string What, string Text);

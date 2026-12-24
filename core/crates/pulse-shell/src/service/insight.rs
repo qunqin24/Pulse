@@ -259,6 +259,7 @@ impl Core {
             curve: None,
             status: None,
             diagnostics: None,
+            metrics: None,
             copy: None,
         };
         if !settings.is_enabled(&account) {
@@ -268,6 +269,7 @@ impl Core {
         let usage = self.reading(&account);
         let diagnostic = self.store.diagnostic(&account);
         detail.card = Some(self.parts(&account, &settings));
+        detail.metrics = teller.metrics(&usage.metrics);
         if let Some(window) = followed(&settings, &usage) {
             let chosen = span_of(&settings, &account);
             let series = self.series(&usage, window, chosen.0, 1);

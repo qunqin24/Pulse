@@ -1,5 +1,6 @@
 //! What the window's state is worked out from: this computer, or sample data.
 use crate::{
+    extensions::{self, Found, Shelf},
     history,
     updates::{self, Release, Unanswered},
 };
@@ -70,6 +71,15 @@ pub trait Backend: Send + Sync {
     /// data.
     fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
         None
+    }
+    /// What the last look at the extensions folder found.
+    fn extensions(&self) -> Arc<Found>;
+    /// Looks again. Runs nothing.
+    fn scan_extensions(&self) {}
+    fn extensions_folder(&self) -> String;
+    /// Shows the extensions folder, or one extension's, in the file manager.
+    fn open_extensions(&self, _: Option<&AccountKey>) -> bool {
+        false
     }
     /// Tells what is written under one of those folders. None when it cannot
     /// be watched.
@@ -203,6 +213,34 @@ impl Backend for Host {
     fn watch(&self, folder: &Path, tell: Tell) -> Option<Watch> {
         folders::watch(folder, tell)
     }
+    fn extensions(&self) -> Arc<Found> {
+        self.env().runtime.shared::<Shelf>().found()
+    }
+    fn scan_extensions(&self) {
+        let env = self.env();
+        env.runtime.shared::<Shelf>().scan(env.paths.pulse_data());
+    }
+    fn extensions_folder(&self) -> String {
+        let folder = self.env().paths.pulse_data().join(extensions::FOLDER);
+        folder.to_string_lossy().into_owned()
+    }
+    /// The extensions folder is made when it is first asked for.
+    fn open_extensions(&self, account: Option<&AccountKey>) -> bool {
+        let folder = match account {
+            Some(account) => match Backend::extensions(self).of(account) {
+                Some(found) => found.folder.clone(),
+                None => return false,
+            },
+            None => {
+                let folder = self.env().paths.pulse_data().join(extensions::FOLDER);
+                if std::fs::create_dir_all(&folder).is_err() {
+                    return false;
+                }
+                folder
+            }
+        };
+        pulse_native::extensions::open_folder(&folder)
+    }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         Host::site(self, account)
     }
@@ -264,6 +302,12 @@ impl Backend for Host {
     }
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
         Box::pin(async move {
+            if account.provider == ProviderId::PulseExtension {
+                let found = Backend::extensions(self.as_ref());
+                let proxy = Host::settings(&self).proxy.choice;
+                let clock = self.env().clock.clone();
+                return extensions::read(&found, account, &proxy, || clock.now()).await;
+            }
             let http = RecordedHttp::over(self.env());
             let mut usage = self.read_over(account, None, http.clone()).await;
             // Held in memory until the next check, for the diagnostics.

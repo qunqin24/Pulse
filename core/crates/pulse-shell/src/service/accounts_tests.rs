@@ -37,6 +37,12 @@ struct Office {
 }
 
 impl Backend for Office {
+    fn extensions(&self) -> std::sync::Arc<crate::extensions::Found> {
+        self.demo.extensions()
+    }
+    fn extensions_folder(&self) -> String {
+        self.demo.extensions_folder()
+    }
     fn settings(&self) -> Settings {
         self.demo.settings()
     }
@@ -681,7 +687,9 @@ async fn nothing_about_accounts_is_left_in_english() {
     let mut asked = Vec::new();
     let mut look = |desk: &mut Desktop| {
         let picture = desk.picture();
-        for service in picture["services"].as_array().unwrap() {
+        // An extension's rows hold its own name and paths; its own tests read them.
+        let ours = |service: &&Value| service["needs"] != "extension";
+        for service in picture["services"].as_array().unwrap().iter().filter(ours) {
             for group in service["groups"].as_array().unwrap() {
                 asked.push(said(group, "title").to_owned());
             }

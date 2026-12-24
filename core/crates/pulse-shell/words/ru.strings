@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "Войдите на странице ниже, затем нажмите «Сохранить вход».";
 "Save sign-in" = "Сохранить вход";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "На этом компьютере не установлена среда выполнения Microsoft Edge WebView2. Вставьте cookie вручную.";
+"Show in Explorer" = "Показать в проводнике";
+"Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "Программы нет на месте, или это не файл .exe, .cmd, .bat, .ps1, .py, .js или .mjs.";

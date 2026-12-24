@@ -5,6 +5,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 pub mod browser;
 pub mod browser_keys;
+pub mod extensions;
 pub mod folders;
 pub mod http;
 pub mod logins;

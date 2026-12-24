@@ -353,6 +353,16 @@ internal sealed class Card : Window
             {
                 parts.Children.Add(Below(Panel.Line(Quiet(balance.Title), Said(balance.Text)), 13));
             }
+            foreach (var metric in account.Metrics)
+            {
+                parts.Children.Add(Below(Panel.Line(Quiet(metric.Label), Said(metric.Value)), 13));
+                if (metric.Line.Count > 0)
+                {
+                    var chart = new Curve(metric.Line, theme.Secondary, Brushes.Transparent);
+                    AutomationProperties.SetName(chart, metric.Spoken);
+                    parts.Children.Add(Below(chart, 6));
+                }
+            }
             if (account.History is { } history)
             {
                 parts.Children.Add(Below(new Border { Height = 1, Background = theme.Edge }, 14));

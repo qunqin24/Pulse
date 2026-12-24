@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "在下方頁面中登入，然後按「儲存登入」。";
 "Save sign-in" = "儲存登入";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "這台電腦沒有安裝 Microsoft Edge WebView2 Runtime。請改為貼上 Cookie。";
+"Show in Explorer" = "在檔案總管中顯示";
+"Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "找不到它的程式，或該程式不是 .exe、.cmd、.bat、.ps1、.py、.js 或 .mjs 檔案。";

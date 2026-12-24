@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace Pulse.Settings;
@@ -21,6 +22,12 @@ internal static class Marks
     public static FrameworkElement Draw(string name, double size)
     {
         var mark = new Grid { Width = size, Height = size };
+        // An extension's own picture, in its own colours. One that cannot be read leaves its place empty.
+        if (name.StartsWith("file:", StringComparison.Ordinal))
+        {
+            mark.Children.Add(new Image { Source = new BitmapImage(new Uri(name["file:".Length..])) });
+            return mark;
+        }
         foreach (var shape in Shapes.TryGetValue(name, out var found) ? found : Shapes["extension"])
         {
             var path = new Path

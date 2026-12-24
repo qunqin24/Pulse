@@ -126,6 +126,14 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 
 这些内容不在整份 JSON 里（卡片上的部分除外，曲线只随最近打开的那张卡片发送）。设置窗口打开某个账号的页面时发送 `watch` 命令，核心才计算并另外发送一份以 `{"detail":` 开头的 JSON（`pulse-shell/src/detail.rs`，C# 对应 `Detail.cs`）；切换页面、最小化或关闭窗口后停止。界面在 `ContentsSection.cs`、`CurveSection.cs`、`DiagnosticsSection.cs`、`StatusSection.cs` 和卡片的 `CardCharts.cs`，图表都是直接画的，没有引入其他包。规则和发送内容用虚构的数据在 Mac 上测试过，**C# 部分还没有编译，也没有在 Windows 上看过**；真实服务器的回复也没有试过。
 
+**扩展。** 与 Mac 相同：用户在数据文件夹的 `Extensions` 里放一个文件夹，里面是 `pulse-extension.json` 和一个程序，每个扩展算一个账号，发现后默认关闭。格式和规则见 [extensions.md](extensions.md)，Windows 上允许的文件类型、启动方式、环境变量和 PowerShell 执行策略见其中的「On Windows」。
+
+- 扫描和运行在 `pulse-native/src/extensions.rs`，窗口部分在 `pulse-shell/src/extensions.rs` 和 `service/extensions.rs`。启动、点开设置窗口和按「重新查找」时扫描，不监视文件夹。
+- 设置窗口侧栏有单独的「扩展」分组：管理页和每个扩展一页。开启前，页面上写明它会运行什么。
+- 指标显示在卡片上（前两个带折线），服务商页面的「指标」组画出每条序列。扩展自带的图片复制到数据文件夹的 `ExtensionIcons`，按内容命名。
+- `--demo` 里有一个示例扩展，不运行任何程序。
+- **尚未在 Windows 上编译或运行过**：各类文件的启动、时限结束时整个进程树退出、PowerShell 的编码和执行策略都要实机确认。
+
 **网页登录。** 靠浏览器会话读取的服务商，除了粘贴和从浏览器读取，还可以在连接卡片上按「登录…」。设置程序用 WebView2 打开一个 Pulse 自己的窗口（`windows/PulseSettings/SignInWindow.cs`，核心部分在 `pulse-shell/src/service/web_sign_in.rs`），细节见 [rust-core/windows.md](rust-core/windows.md#sign-ins-read-from-a-browser-or-a-window-of-pulses)。
 
 - 只在用户点击时打开，只打开该服务商自己的页面，窗口上方显示当前地址（不含问号之后的部分）。

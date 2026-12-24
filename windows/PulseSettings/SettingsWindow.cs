@@ -81,6 +81,7 @@ internal sealed class SettingsWindow
     private readonly NavigationViewItemHeader enabled = new();
     private readonly NavigationViewItemHeader subscriptions = new();
     private readonly NavigationViewItemHeader api = new();
+    private readonly NavigationViewItemHeader extensions = new();
     private readonly NavigationViewItemHeader none = new();
     private readonly Dictionary<string, Entry> entries = new();
     private readonly Dictionary<string, (Grid Element, TextBlock Title, SectionList List)> plain = new();
@@ -249,6 +250,12 @@ internal sealed class SettingsWindow
 
     private void Send(object command, Action<object> core)
     {
+        // Going to another page is the window's own doing.
+        if (command.GetType().GetProperty("id")?.GetValue(command) is "showExtension")
+        {
+            Select($"provider {command.GetType().GetProperty("account")?.GetValue(command)}");
+            return;
+        }
         if (command.GetType().GetProperty("id")?.GetValue(command) is "openAtLogin")
         {
             Login.Set(command.GetType().GetProperty("value")?.GetValue(command) is "on");
@@ -273,6 +280,7 @@ internal sealed class SettingsWindow
         enabled.Content = now.Label("Enabled");
         subscriptions.Content = now.Label("Subscriptions");
         api.Content = now.Label("API and pay-as-you-go");
+        extensions.Content = now.Label("Extensions");
         none.Content = now.Label("No matches");
         foreach (var page in now.Pages)
         {
@@ -309,11 +317,15 @@ internal sealed class SettingsWindow
         wanted.Add(application);
         wanted.AddRange(Pages("application"));
         wanted.Add(enabled);
-        wanted.AddRange(Services(service => service.Enabled));
+        // Extensions are programs somebody added, listed apart whether on or off.
+        wanted.AddRange(Services(service => service.Enabled && service.Needs != "extension"));
         wanted.Add(subscriptions);
-        wanted.AddRange(Services(service => !service.Enabled && !service.Api));
+        wanted.AddRange(Services(service => !service.Enabled && !service.Api && service.Needs != "extension"));
         wanted.Add(api);
         wanted.AddRange(Services(service => !service.Enabled && service.Api));
+        wanted.Add(extensions);
+        wanted.AddRange(Pages("extensions"));
+        wanted.AddRange(Services(service => service.Needs == "extension"));
 
         arranging = true;
         var moved = Put(pages.MenuItems, wanted) | Put(pages.FooterMenuItems, Pages("end").ToList());
@@ -417,7 +429,9 @@ internal sealed class SettingsWindow
             return;
         }
         var known = before.Services.Select(service => service.Id).ToHashSet();
-        if (now.Services.FirstOrDefault(one => one.Id.Contains('#') && !known.Contains(one.Id)) is { } added)
+        // Not an extension found by looking again, which nobody added here.
+        if (now.Services.FirstOrDefault(
+                one => one.Id.Contains('#') && one.Needs != "extension" && !known.Contains(one.Id)) is { } added)
         {
             Select($"provider {added.Id}");
         }
@@ -584,6 +598,10 @@ internal sealed class SettingsWindow
                 {
                     chosen.Add(($"provider {service.Id}", $"provider-{needs}"));
                 }
+            }
+            if (now.Services.FirstOrDefault(one => one.Needs == "extension") is { } added)
+            {
+                chosen.Add(($"provider {added.Id}", "provider-extension"));
             }
             // An account whose robot has a colour of its own, which shows every row it has.
             if (now.Services.FirstOrDefault(one => one.Enabled && one.Rows.Any(row => row.Id == "robotInk")) is { } wearing)

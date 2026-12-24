@@ -17,6 +17,7 @@ internal sealed class InsightSections
     private readonly CurveSection curve;
     private readonly DiagnosticsSection diagnostics;
     private readonly StatusSection status;
+    private readonly MetricsGroup metrics = new();
 
     public StackPanel Element { get; } = new() { Spacing = 4 };
 
@@ -33,6 +34,7 @@ internal sealed class InsightSections
         status = new StatusSection(send);
         Element.Children.Add(contents.Element);
         Element.Children.Add(curve.Element);
+        Element.Children.Add(metrics.Element);
         Element.Children.Add(diagnostics.Element);
         Element.Children.Add(status.Element);
     }
@@ -41,6 +43,7 @@ internal sealed class InsightSections
     {
         contents.Tell(told.Card);
         curve.Tell(told.Curve);
+        metrics.Tell(told.Metrics);
         diagnostics.Tell(told.Diagnostics);
         status.Tell(told.Status);
         if (told.Copy is { } copy)
