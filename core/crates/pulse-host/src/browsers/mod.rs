@@ -176,11 +176,34 @@ impl Browsers<'_> {
             return Outcome::NoBrowser;
         };
         match session {
-            Session::Cookies { host } => self.cookies(browser, provider, site, host),
+            Session::Cookies { host } => {
+                let whole = browser_sessions::keeps_scope(provider, site);
+                self.cookies(browser, host, whole, |rows| {
+                    keep(browser.id(), provider, site, whole, rows)
+                })
+            }
             Session::Stored { origin } => self.stored(browser, &[origin], |values| {
                 browser_sessions::stored(provider, values)
             }),
             // Never saved.
+            Session::Live { .. } => Outcome::Nothing,
+        }
+    }
+
+    /// A console's sign-in, as it is kept beside the key (`consoles.rs`).
+    pub fn console(&self, provider: ProviderId, chosen: Option<Browser>) -> Outcome<String> {
+        let Some(session) = browser_sessions::console(provider) else {
+            return Outcome::Nothing;
+        };
+        let Some(browser) = self.asked(session, chosen) else {
+            return Outcome::NoBrowser;
+        };
+        match session {
+            Session::Cookies { host } => self.cookies(browser, host, false, console_header),
+            Session::Stored { origin } => self.stored(browser, &[origin], |values| {
+                let token = browser_sessions::console_token(values)?;
+                Some(crate::consoles::kept_token(&token, Some(browser.id())))
+            }),
             Session::Live { .. } => Outcome::Nothing,
         }
     }
@@ -203,11 +226,10 @@ impl Browsers<'_> {
     fn cookies(
         &self,
         browser: Browser,
-        provider: ProviderId,
-        site: Option<&Site>,
         host: &str,
+        whole: bool,
+        keep: impl Fn(&[Cookie]) -> Option<String>,
     ) -> Outcome<String> {
-        let whole = browser_sessions::keeps_scope(provider, site);
         let key = self
             .user_data(browser)
             .and_then(|folder| cookies::key(&folder, self.keys));
@@ -223,9 +245,7 @@ impl Browsers<'_> {
             let closed = rows.iter().any(|row| row.value.is_none());
             // Of a whole session nobody can say which cookie signs in, so a
             // part of one is not taken for it.
-            let kept = (!whole || !closed)
-                .then(|| keep(browser.id(), provider, site, whole, &rows))
-                .flatten();
+            let kept = (!whole || !closed).then(|| keep(&rows)).flatten();
             if let Some(kept) = kept {
                 return Outcome::Found(browser, kept);
             }
@@ -332,6 +352,21 @@ fn folders(parent: &Path, fits: impl Fn(&str) -> bool) -> Vec<PathBuf> {
     found
 }
 
+fn console_header(rows: &[Cookie]) -> Option<String> {
+    let header: Vec<String> = rows
+        .iter()
+        .filter_map(|row| Some((row.name.as_str(), row.value.as_deref()?)))
+        // Neither can be in a cookie, and either would change the header.
+        .filter(|(name, value)| {
+            ![name, value]
+                .iter()
+                .any(|text| text.contains(|c: char| c == ';' || c.is_control()))
+        })
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect();
+    browser_sessions::console_cookies(&header.join("; "))
+}
+
 /// What the provider keeps of these cookies, as it is saved: a header, or for a
 /// whole session every cookie with where it may be sent (`ImportedSession`).
 fn keep(
@@ -401,7 +436,8 @@ pub fn signed_in(
     cookies: Vec<WindowCookie>,
     values: &BTreeMap<String, String>,
 ) -> Option<String> {
-    match browser_sessions::session(provider, site)? {
+    let console = browser_sessions::session(provider, site).is_none();
+    match browser_sessions::looked_for(provider, site)? {
         Session::Cookies { host } => {
             let under = format!(".{host}");
             let rows: Vec<Cookie> = cookies
@@ -416,11 +452,18 @@ pub fn signed_in(
                     secure: cookie.secure,
                 })
                 .collect();
+            if console {
+                return console_header(&rows);
+            }
             let whole = browser_sessions::keeps_scope(provider, site);
             // The window is Edge's engine, which is what a site is told when it
             // asks for the browser the session came from.
             keep(Browser::Edge.id(), provider, site, whole, &rows)
         }
+        // No browser is named, so it is never renewed from one: that may be
+        // another account.
+        Session::Stored { .. } if console => browser_sessions::console_token(values)
+            .map(|token| crate::consoles::kept_token(&token, None)),
         Session::Stored { .. } => browser_sessions::stored(provider, values),
         Session::Live { .. } => None,
     }
@@ -446,12 +489,12 @@ impl Host {
 
     /// None for a provider that is not read from a browser.
     pub async fn browsers(&self, account: &AccountKey) -> Option<Installed> {
-        let session = browser_sessions::session(account.provider, self.site(account))?;
+        let session = browser_sessions::looked_for(account.provider, self.site(account))?;
         self.with_browsers(move |browsers| browsers.installed(session))
             .await
     }
 
-    fn chosen_browser(&self, account: &AccountKey) -> Option<Browser> {
+    pub(crate) fn chosen_browser(&self, account: &AccountKey) -> Option<Browser> {
         let id = self.settings().account(account)?.browser.clone()?;
         Browser::from_id(&id)
     }
@@ -463,6 +506,7 @@ impl Host {
         let (site, chosen) = (self.site(account), self.chosen_browser(account));
         self.with_browsers(move |browsers| {
             match browser_sessions::session(provider, site) {
+                None => browsers.console(provider, chosen).map(Some),
                 // Read again at every refresh, so there is nothing to keep.
                 Some(Session::Live { .. }) => browsers.live(provider, chosen).map(|_| None),
                 _ => browsers.sign_in(provider, site, chosen).map(Some),

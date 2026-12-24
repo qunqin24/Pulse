@@ -5,7 +5,7 @@ use crate::{
     updates::{self, Release, Unanswered},
 };
 use pulse_engine::{
-    CustomModelPrices, ModelPrices, PriceTable,
+    CustomModelPrices, ModelPrices, PriceTable, console_history,
     money::{DisplayCurrency, ExchangeRateKeeper, ExchangeRates},
     outage_memory::Component,
     prompt_cache::PromptCache,
@@ -55,6 +55,31 @@ pub struct SpendRead {
     pub scanned: scan::Scanned,
     /// Without the user's own prices.
     pub published: PriceTable,
+}
+
+/// The account's records from its console. None when they could not be read.
+async fn console_ledger(host: &Host, account: &AccountKey, console: String) -> Option<UsageLedger> {
+    let read = if account.provider == ProviderId::DeepSeek {
+        let settings = host.settings();
+        let currency = settings
+            .account(account)
+            .and_then(|entry| entry.options.get("currency"))
+            .and_then(|currency| currency.as_str());
+        match console_history::deep_seek(host.env(), &console, currency).await {
+            // Renewed from the browser once, as the balance is.
+            console_history::Read::SignedOut => {
+                let renewed = host.renew_console(account).await?;
+                console_history::deep_seek(host.env(), &renewed, currency).await
+            }
+            read => read,
+        }
+    } else {
+        console_history::open_code(host.env(), &console).await
+    };
+    match read {
+        console_history::Read::Answered(ledger) => Some(*ledger),
+        _ => None,
+    }
 }
 
 pub trait Backend: Send + Sync {
@@ -138,6 +163,13 @@ pub trait Backend: Send + Sync {
     }
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
+    /// Whether a console's sign-in is kept for this account.
+    fn has_console(&self, _: &AccountKey) -> bool {
+        false
+    }
+    fn set_console(&self, _: &AccountKey, _: Option<&str>) -> bool {
+        false
+    }
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
     /// The day's exchange rates, from what is kept while that is new enough.
     fn rates(self: Arc<Self>, _: DisplayCurrency) -> Read<Option<ExchangeRates>> {
@@ -264,6 +296,15 @@ impl Backend for Host {
             .chain(windows_places(env.paths.as_ref(), provider.meta().id))
             .any(|path| env.files.exists(&path))
     }
+    fn has_console(&self, account: &AccountKey) -> bool {
+        self.console(account).is_some()
+    }
+    fn set_console(&self, account: &AccountKey, kept: Option<&str>) -> bool {
+        if account.provider == ProviderId::OpenCodeGo {
+            console_history::forget_open_code(self.env());
+        }
+        Host::set_console(self, account, kept)
+    }
     fn is_signed_in(&self, account: &AccountKey) -> bool {
         Host::is_signed_in(self, account)
     }
@@ -326,6 +367,10 @@ impl Backend for Host {
     }
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
         Box::pin(async move {
+            let account = AccountKey::primary(provider);
+            if let Some(console) = self.console(&account) {
+                return console_ledger(&self, &account, console).await;
+            }
             let prices = self
                 .env()
                 .runtime

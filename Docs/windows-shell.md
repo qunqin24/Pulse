@@ -143,6 +143,8 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - `--shots` 另外保存一张这个窗口的上下两栏（`settings-sign-in-window-dark.png`，打开的是空白页；网页内容拍不进图片）。
 - 不需要新的 NuGet 包；电脑上要有 WebView2 Runtime。**这部分 C# 还没有编译，也没有在 Windows 上试过任何一个服务商的登录。**
 
+**网页控制台（DeepSeek、OpenCode Go）。** 与 Mac 的两个「控制台」分组相同：服务商页面多一组，可以从浏览器读取控制台登录信息，也可以按「登录…」在 Pulse 的窗口里登录，还可以移除。登录信息与密钥分开保存（`pulse-host/src/consoles.rs`，`console` 槽位），路线选「浏览器会话」或没有密钥时用它读取余额和限额。保存后，卡片下半部分改为显示整个账号的记录，标题为「整个账号」（`pulse-engine/src/console_history.rs`）：DeepSeek 按天取 30 天；OpenCode 翻页读取 31 天的请求记录，结果缓存在数据文件夹的 `opencode-console-log.json`，每次只补读新的部分。这部分不计入概览里的本机合计。与 Mac 的差别：读取完成后一次显示，不边读边更新；控制台拒绝时卡片只说读取失败；OpenCode 读取登录信息后不显示工作区名称；设置页没有单独的用量历史图。DeepSeek 只有从浏览器读到的登录信息会在被拒绝时自动向同一浏览器重读一次。
+
 **Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
 
 **通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。

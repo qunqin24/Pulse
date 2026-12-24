@@ -3,6 +3,7 @@
 mod accounts;
 mod antigravity;
 mod browsers;
+pub(crate) mod consoles;
 mod extensions;
 mod insight;
 mod rates;
@@ -485,6 +486,8 @@ impl Core {
             let fresh = held
                 .read_at
                 .is_some_and(|at| (now - at).num_seconds() < RECORDS_LAST);
+            held.account_wide =
+                crate::card_parts::has_account_history(&self.backend.settings(), account);
             let due = !fresh && !held.reading;
             held.reading |= due;
             due
@@ -532,7 +535,8 @@ impl Core {
         account.is_primary()
             && !settings.hides_local_usage
             && settings.is_enabled(account)
-            && history::is_kept(account.provider)
+            && (history::is_kept(account.provider)
+                || crate::card_parts::has_account_history(settings, account))
     }
 
     fn teller(&self, settings: &Settings) -> Teller<'_> {
@@ -856,6 +860,7 @@ impl Core {
             "browser" => self.choose_browser(account, value),
             antigravity::ROW => self.choose_source(account, value),
             "readBrowser" => return self.read_browser(account),
+            consoles::REMOVE => self.keep_console(account, None),
             _ => return,
         };
         self.save_failed = !done;
@@ -1979,7 +1984,7 @@ mod tests {
         assert_eq!(claude["ring"]["fraction"], 1.);
         assert_eq!(claude["history"]["message"], "Reading local records…");
         assert!(claude["limits"][0]["value"].is_null());
-        assert!(account(&picture, "deepSeek").unwrap()["history"].is_null());
+        assert!(account(&picture, "zai").unwrap()["history"].is_null());
         assert!(account(&picture, "deepSeek").unwrap()["ring"].is_null());
 
         send(

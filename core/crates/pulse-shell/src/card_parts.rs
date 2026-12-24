@@ -104,12 +104,33 @@ impl Part {
         }
     }
 
+    /// The same, and what a kept console adds: an account with no records on
+    /// this computer has its console's.
+    pub fn suits_saved(self, settings: &Settings, account: &AccountKey) -> bool {
+        self.suits(account)
+            || (matches!(
+                self,
+                Part::Figures | Part::Chart | Part::TopModel | Part::CacheHitRate
+            ) && has_account_history(settings, account))
+    }
+
     fn is_usual(self) -> bool {
         !matches!(
             self,
             Forecast | UsageCurve | Amounts | ProductShare | ResetCredits
         )
     }
+}
+
+/// Whether a console's sign-in is kept, so that the card reads the account's
+/// own records.
+pub fn has_account_history(settings: &Settings, account: &AccountKey) -> bool {
+    account.is_primary()
+        && settings.account(account).is_some_and(|entry| {
+            entry
+                .options
+                .contains_key(crate::service::consoles::HISTORY)
+        })
 }
 
 /// The parts this account's card shows.
@@ -119,7 +140,7 @@ pub fn shown(settings: &Settings, account: &AccountKey) -> BTreeSet<Part> {
         .and_then(|entry| entry.card_parts.as_ref());
     Part::ALL
         .into_iter()
-        .filter(|part| part.suits(account))
+        .filter(|part| part.suits_saved(settings, account))
         .filter(|part| match saved {
             Some(saved) => saved.iter().any(|raw| raw == part.raw()),
             None => part.is_usual(),

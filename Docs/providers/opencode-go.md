@@ -26,6 +26,8 @@ Settings › *Read usage from* can pin either route: *API key* (the pasted key o
 
 Changing the console session invalidates outstanding log reads. When the key is pinned or last supplied live limits in this run, the key's quota history and warning state survive that edit. A replacement console that subsequently supplies limits starts fresh. See [console changes](../refresh-and-data.md#one-path-from-an-account-to-its-fetch).
 
+**Windows.** The session is read from a browser or from Pulse's sign-in window and kept beside the key (`pulse-host/src/consoles.rs`); the log is walked and cached by `pulse-engine/src/console_history.rs` and shows on the card as "Whole account". See [../windows-shell.md](../windows-shell.md) for what differs.
+
 ## Route
 
 `GET https://opencode.ai/zen/go/v1/usage` with `Authorization: Bearer …`.

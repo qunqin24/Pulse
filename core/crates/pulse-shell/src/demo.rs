@@ -91,6 +91,10 @@ impl Demo {
             settings.entry(&AccountKey::primary(provider)).enabled = true;
         }
         settings.token_spend.on = true;
+        settings
+            .entry(&AccountKey::primary(ProviderId::DeepSeek))
+            .options
+            .insert("accountHistory".into(), true.into());
         let storage = Arc::<MemoryStorage>::default();
         updates::keep_sample(storage.as_ref(), chrono::Utc::now());
         let second = settings.entry(&added());
@@ -126,6 +130,7 @@ impl Demo {
                 AccountKey::primary(ProviderId::KimiCode).id(),
                 AccountKey::primary(ProviderId::DeepSeek).id(),
                 added().id(),
+                "console:deepSeek".into(),
             ])),
             storage,
             began,
@@ -271,6 +276,8 @@ pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
     let model = match provider {
         ProviderId::ClaudeCode => "claude-opus-5-5",
         ProviderId::Codex => "gpt-5.6",
+        // Read from its console, which the sample keeps a sign-in for.
+        ProviderId::DeepSeek => "deepseek-chat",
         _ => return UsageLedger::empty(),
     };
     let prices = ModelPrices::table(&serde_json::json!({
@@ -278,6 +285,8 @@ pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
             "cost": {"input": 5, "output": 25, "cache_read": 0.5, "cache_write": 6.25}}}},
         "openai": {"models": {"gpt-5.6": {"name": "GPT-5.6",
             "cost": {"input": 2, "output": 12, "cache_read": 0.2}}}},
+        "deepseek": {"models": {"deepseek-chat": {"name": "DeepSeek Chat",
+            "cost": {"input": 0.3, "output": 1.2, "cache_read": 0.03}}}},
     }))
     .unwrap_or_default();
     let mut records = Vec::new();
@@ -468,6 +477,19 @@ impl Backend for Demo {
             .iter()
             .find(|site| Some(site.id) == chosen.as_deref())
             .or(sites.first())
+    }
+    fn has_console(&self, account: &AccountKey) -> bool {
+        locked(&self.keys).contains(&format!("console:{}", account.id()))
+    }
+    fn set_console(&self, account: &AccountKey, kept: Option<&str>) -> bool {
+        let mut keys = locked(&self.keys);
+        let name = format!("console:{}", account.id());
+        if kept.is_some() {
+            keys.insert(name);
+        } else {
+            keys.remove(&name);
+        }
+        true
     }
     fn has_key(&self, account: &AccountKey) -> bool {
         locked(&self.keys).contains(&account.id())

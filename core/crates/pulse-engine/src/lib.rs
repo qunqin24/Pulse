@@ -18,6 +18,7 @@ pub mod budget_estimate;
 pub mod burn_rate;
 pub mod compression;
 pub mod connection_diagnostic;
+pub mod console_history;
 pub mod elsewhere_watch;
 pub mod money;
 pub mod outage_memory;

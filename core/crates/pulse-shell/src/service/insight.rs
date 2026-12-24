@@ -221,7 +221,8 @@ impl Core {
     ) -> Option<bool> {
         let backend = self.backend.clone();
         if let Some(part) = id.strip_prefix("card.") {
-            let part = Part::of(part).filter(|part| part.suits(account))?;
+            let part =
+                Part::of(part).filter(|part| part.suits_saved(&backend.settings(), account))?;
             let parts = card_parts::shown(&backend.settings(), account);
             let done = backend.change(account, &|entry| {
                 card_parts::put(entry, parts.clone(), part, value == "on");
@@ -330,7 +331,7 @@ impl Core {
         let shown = card_parts::shown(settings, account);
         let rows: Vec<OptionView> = Part::ALL
             .into_iter()
-            .filter(|part| part.suits(account))
+            .filter(|part| part.suits_saved(settings, account))
             .map(|part| OptionView {
                 id: format!("card.{}", part.raw()),
                 account: Some(account.id()),

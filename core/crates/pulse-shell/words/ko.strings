@@ -69,3 +69,8 @@
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "이 PC에는 Microsoft Edge WebView2 런타임이 설치되어 있지 않습니다. 대신 쿠키를 붙여 넣으세요.";
 "Show in Explorer" = "파일 탐색기에서 보기";
 "Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "프로그램이 없거나 .exe, .cmd, .bat, .ps1, .py, .js, .mjs 파일이 아닙니다.";
+"Kept. The detailed card reads the whole account with it." = "저장했습니다. 상세 카드는 이것으로 계정 전체를 읽습니다.";
+"DeepSeek's console usage for the account: every key and machine, by day, with what was charged. It also gives the balance when no key is set or the key is refused. Pulse keeps only the console's sign-in, encrypted on this PC." = "DeepSeek 콘솔에 기록된 계정 사용량입니다. 모든 키와 기기의 사용량을 날짜별로 청구 금액과 함께 보여 줍니다. 키가 없거나 거부되면 잔액도 여기에서 가져옵니다. Pulse는 콘솔 로그인 정보만 이 PC에 암호화하여 보관합니다.";
+"OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this PC." = "OpenCode 콘솔은 30일간의 요청을 보관합니다. 계정의 모든 기기와 앱의 요청이 각각의 비용과 함께 기록됩니다. 키가 없거나 거부되면 요금제 한도도 여기에서 가져옵니다. Pulse는 콘솔 로그인 쿠키만 이 PC에 암호화하여 보관합니다.";
+"%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there." = "%@은(는) 다른 앱이 쿠키를 읽는 것을 허용하지 않습니다. ‘로그인…’을 사용하거나 Firefox에서 로그인한 뒤 거기에서 읽어 오세요.";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC." = "이 PC에 Microsoft Edge WebView2 런타임이 설치되어 있지 않습니다.";

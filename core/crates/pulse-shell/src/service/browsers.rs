@@ -63,7 +63,13 @@ impl Shelf {
                 id: row,
                 account: Some(id),
                 ..
-            } if matches!(row.as_str(), "enabled" | "site" | BROWSER) => id,
+            } if matches!(
+                row.as_str(),
+                "enabled" | "site" | BROWSER | super::consoles::REMOVE
+            ) =>
+            {
+                id
+            }
             _ => return,
         };
         if let Ok(account) = id.parse() {
@@ -74,7 +80,7 @@ impl Shelf {
 
 impl Core {
     fn session(&self, account: &AccountKey) -> Option<Session> {
-        browser_sessions::session(account.provider, self.backend.site(account))
+        browser_sessions::looked_for(account.provider, self.backend.site(account))
     }
 
     /// Asked at every turn of the loop.
@@ -151,7 +157,7 @@ impl Core {
         Some(match outcome {
             Outcome::Found(browser, found) => {
                 if let Some(sign_in) = found {
-                    self.save_failed = !self.backend.set_key(account, Some(&sign_in));
+                    self.save_failed = !self.keep_sign_in(account, &sign_in);
                     if self.save_failed {
                         return None;
                     }
@@ -166,6 +172,10 @@ impl Core {
             Outcome::NoBrowser => self.no_browser(account),
             Outcome::Locked(browser) => self.words.fill(
                 "%@ keeps its files locked while it is open. Close it, then read again.",
+                &[browser.name()],
+            ),
+            Outcome::Closed(browser) if is_console(account) => self.words.fill(
+                "%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there.",
                 &[browser.name()],
             ),
             Outcome::Closed(browser) => self.words.fill(
@@ -183,6 +193,12 @@ impl Core {
             _ => "",
         };
         match account.provider {
+            ProviderId::DeepSeek => self
+                .words
+                .say("No DeepSeek console sign-in found. Sign in at platform.deepseek.com first."),
+            ProviderId::OpenCodeGo => self
+                .words
+                .say("No OpenCode console session found. Sign in at opencode.ai first."),
             ProviderId::Devin => self
                 .words
                 .say("No Devin session found. Sign in at app.devin.ai first."),
@@ -210,6 +226,11 @@ impl Core {
         let installed = self.shelf.installed.get(&account.id());
         let none = installed.is_some_and(|installed| installed.browsers.is_empty());
         let chosen = chosen(&self.backend.settings(), account).is_some();
+        if account.provider == ProviderId::DeepSeek && (none || chosen) {
+            return self.words.say(
+                "No Chromium browser was found. Sign in at platform.deepseek.com in Chrome, Edge, Brave or Arc.",
+            );
+        }
         self.words.say(if !none && !chosen {
             "Pulse can't read your default browser. Choose a browser from the list."
         } else if matches!(self.session(account), Some(Session::Cookies { .. })) {
@@ -262,7 +283,7 @@ impl Core {
             .running
             .as_ref()
             .is_some_and(|(_, at)| at == account);
-        Some(SectionView {
+        let section = SectionView {
             title: None,
             rows: vec![
                 OptionView {
@@ -284,8 +305,17 @@ impl Core {
                     )
                 },
             ],
+        };
+        Some(if is_console(account) {
+            self.console_section(account, section, said.is_some())
+        } else {
+            section
         })
     }
+}
+
+fn is_console(account: &AccountKey) -> bool {
+    super::consoles::is_console(account)
 }
 
 fn chosen(settings: &Settings, account: &AccountKey) -> Option<Browser> {

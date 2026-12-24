@@ -608,6 +608,10 @@ internal sealed class SettingsWindow
             {
                 chosen.Add(($"provider {wearing.Id}", "provider-robot"));
             }
+            if (now.Services.FirstOrDefault(one => one.Enabled && one.Id == "deepSeek") is { } console)
+            {
+                chosen.Add(($"provider {console.Id}", "provider-console"));
+            }
             foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
             {
                 root.RequestedTheme = theme;
