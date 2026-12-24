@@ -24,6 +24,12 @@
     <CoreLibrary>$(CoreFolder)\target\release\pulse_shell.dll</CoreLibrary>
   </PropertyGroup>
 
+  <!-- Set by windows/package.ps1. The published program then looks for .NET only in the `dotnet` folder
+       beside it, which the script fills and the settings window shares, so nothing is installed first. -->
+  <PropertyGroup Condition="'$(PulsePrivateRuntime)' == 'true'">
+    <AppHostRelativeDotNet>dotnet</AppHostRelativeDotNet>
+  </PropertyGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="icons.txt" LogicalName="icons.txt" />
     <None Include="$(CoreLibrary)" Link="pulse_shell.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
@@ -38,18 +44,39 @@
        folder, the XAML compiler names the entry `App.xbf` after that folder — `SettingsApp.xbf`
        here — and `ms-appx:///App.xaml` then finds nothing, so every style in App.xaml is missing
        and the window ends as it opens (0xC000027B). -->
+  <PropertyGroup>
+    <SettingsProject>$([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', '..', 'PulseSettings', 'PulseSettings.csproj'))</SettingsProject>
+    <!-- What the settings build is told again, being a process of its own. -->
+    <SettingsOptions>-c $(Configuration) -p:Platform=x64 -p:PulsePrivateRuntime=$(PulsePrivateRuntime) -p:TreatWarningsAsErrors=$(TreatWarningsAsErrors) --nologo</SettingsOptions>
+  </PropertyGroup>
+
   <Target Name="BuildSettings" AfterTargets="Build">
     <PropertyGroup>
       <SettingsFolder>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)', 'Settings'))</SettingsFolder>
       <SettingsBuilt>$([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', '..', 'PulseSettings', 'bin', 'x64', '$(Configuration)', 'net10.0-windows10.0.19041.0', 'win-x64'))</SettingsBuilt>
     </PropertyGroup>
-    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\PulseSettings\PulseSettings.csproj&quot; -c $(Configuration) -p:Platform=x64 --nologo" />
+    <Exec Command="dotnet build &quot;$(SettingsProject)&quot; $(SettingsOptions)" />
     <ItemGroup>
-      <SettingsFiles Include="$(SettingsBuilt)\**\*" />
+      <SettingsFiles Include="$(SettingsBuilt)\**\*" Exclude="$(SettingsBuilt)\publish\**\*" />
     </ItemGroup>
     <Copy SourceFiles="@(SettingsFiles)" DestinationFiles="@(SettingsFiles->'$(SettingsFolder)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     <!-- WinUI 3 looks for the app's XAML under resources.pri and nowhere else. -->
     <Copy SourceFiles="$(SettingsFolder)\PulseSettings.pri" DestinationFiles="$(SettingsFolder)\resources.pri" />
+  </Target>
+
+  <!-- `dotnet publish` takes the same Settings folder, then lays the settings window's own publish over it:
+       only a publish writes a PulseSettings.exe that looks for the private .NET. -->
+  <Target Name="PublishSettings" AfterTargets="Publish">
+    <PropertyGroup>
+      <SettingsPublishFolder>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Settings'))</SettingsPublishFolder>
+    </PropertyGroup>
+    <Exec Command="dotnet publish &quot;$(SettingsProject)&quot; $(SettingsOptions)" />
+    <ItemGroup>
+      <SettingsReady Include="$(SettingsFolder)\**\*" />
+      <SettingsPublished Include="$(SettingsBuilt)\publish\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SettingsReady)" DestinationFiles="@(SettingsReady->'$(SettingsPublishFolder)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(SettingsPublished)" DestinationFiles="@(SettingsPublished->'$(SettingsPublishFolder)\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
 </Project>

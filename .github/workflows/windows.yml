@@ -1,0 +1,109 @@
+name: Windows
+
+# Builds the Windows app, which nobody on a Mac can compile, packs it and tries the result. It publishes
+# nothing: the files are kept with the run for a few days. See Docs/windows-packaging.md.
+on:
+  push:
+    branches: [windows/core]
+    paths: ['windows/**', 'core/**', VERSION, .github/workflows/windows.yml]
+  pull_request:
+    branches: [main]
+    paths: ['windows/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RUSTFLAGS: -D warnings
+      RUSTUP_TOOLCHAIN: stable
+      INNO_VERSION: 7.1.1
+      INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: rustup toolchain install stable --profile minimal
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core/target
+            ~/.nuget/packages
+          key: windows-${{ hashFiles('core/Cargo.lock', 'windows/**/*.csproj') }}
+          restore-keys: windows-
+
+      # The hosted image has Inno Setup 6, which has no Chinese translation.
+      - name: Install Inno Setup
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          $tag = 'is-' + $env:INNO_VERSION.Replace('.', '_')
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$env:INNO_VERSION-x64.exe" -OutFile $installer
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash
+          if ($hash -ne $env:INNO_SHA256) { throw "Inno Setup's SHA-256 is $hash" }
+          $into = Join-Path $env:RUNNER_TEMP 'inno'
+          Start-Process $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$into" -Wait
+          "ISCC=$into\ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: Build
+        run: ./windows/package.ps1 -Step Stage
+
+      # ---- Code signing, first part: not set up. -----------------------------------------------
+      # Sign our own programs here, before they are packed: Pulse.exe, Pulse.dll, pulse_shell.dll,
+      # Settings\PulseSettings.exe and Settings\PulseSettings.dll under windows\dist\stage\Pulse.
+      - name: Sign the programs
+        if: ${{ false }}
+        run: throw 'Code signing is not set up'
+
+      - name: Pack
+        run: ./windows/package.ps1 -Step Pack -Iscc $env:ISCC
+
+      # ---- Code signing, second part: not set up. ----------------------------------------------
+      # Sign Setup.exe here, before its SHA-256 is written. The uninstaller inside it needs Inno
+      # Setup's SignTool setting in windows/installer/Pulse.iss instead.
+      - name: Sign the setup program
+        if: ${{ false }}
+        run: throw 'Code signing is not set up'
+
+      - name: SHA-256
+        run: |
+          Get-ChildItem windows/dist -File | Where-Object Extension -in '.exe', '.zip' |
+            ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } |
+            Set-Content windows/dist/SHA256SUMS.txt
+          Get-Content windows/dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pulse-windows
+          path: |
+            windows/dist/*.exe
+            windows/dist/*.zip
+            windows/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Smoke run
+        timeout-minutes: 15
+        run: ./windows/smoke.ps1 -Setup (Get-Item windows/dist/*-Setup.exe).FullName -Pictures windows/dist/pictures
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: pulse-windows-smoke
+          path: windows/dist/pictures
+          if-no-files-found: ignore
+          retention-days: 7

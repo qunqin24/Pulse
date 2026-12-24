@@ -53,9 +53,10 @@ internal sealed class SettingsLink
     }
 
     /// <summary>Saves pictures of the settings pages, for checking the design.</summary>
-    public void Shoot(string folder, Action ended) => Start(folder, ended);
+    /// <param name="ended">Told whether the window ran and ended without trouble.</param>
+    public void Shoot(string folder, Action<bool> ended) => Start(folder, ended);
 
-    private void Start(string? shots, Action? ended)
+    private void Start(string? shots, Action<bool>? ended)
     {
         var name = "Pulse.Settings." + Guid.NewGuid().ToString("N");
         var pipe = new NamedPipeServerStream(
@@ -83,7 +84,14 @@ internal sealed class SettingsLink
         if (started is null)
         {
             pipe.Dispose();
-            (ended ?? failed)();
+            if (ended is not null)
+            {
+                ended(false);
+            }
+            else
+            {
+                failed();
+            }
             return;
         }
         Native.LetForward(started.Id);
@@ -97,7 +105,7 @@ internal sealed class SettingsLink
     }
 
     /// <summary>Begun on the window's thread, and comes back to it after each wait.</summary>
-    private async Task Serve(NamedPipeServerStream pipe, Channel<byte[]> channel, Process started, Action? ended)
+    private async Task Serve(NamedPipeServerStream pipe, Channel<byte[]> channel, Process started, Action<bool>? ended)
     {
         var exit = started.WaitForExitAsync();
         using (var over = new CancellationTokenSource())
@@ -134,7 +142,7 @@ internal sealed class SettingsLink
         if (ended is not null)
         {
             // Nobody is there to close a message.
-            ended();
+            ended(!broke);
         }
         else if (broke)
         {

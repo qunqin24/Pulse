@@ -15,6 +15,7 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [architecture.md](architecture.md) | App shell, settings state, first-run / offer-once, login item, defaults domain |
 | [rust-core/README.md](rust-core/README.md) | Plan, not current behaviour: moving the readers to a Rust core shared with Windows — phases, parity with Swift, work packages, the briefs for the lead and the implementers (Chinese) |
 | [windows-shell.md](windows-shell.md) | The Windows prototype (`windows/Pulse`, `windows/PulseSettings`, `pulse-shell`): how it is split, built and run. The rest is a plan, not current behaviour: the Windows-only work outside the Rust core (browser cookies, notifications, signing, updates) and the questions still open (Chinese) |
+| [windows-packaging.md](windows-packaging.md) | The Windows CI build, installer and portable zip: layout, private .NET, smoke run, signing placeholder (Chinese) |
 | [networking.md](networking.md) | System/manual proxy boundary, URLSession coverage, helper environment, Sparkle exception |
 | [refresh-and-data.md](refresh-and-data.md) | Refresh loop, cache, connection diagnostics and server replies, activity, ledger, forecast, estimate, currency, chart hover |
 | [token-spend.md](token-spend.md) | Token spend pane: agents read, model drill-down, pricing, what may be said about the figures |

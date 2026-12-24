@@ -27,3 +27,5 @@ Integrations/raycast/raycast-env.d.ts
 # IDEs
 .idea/
 .vscode/
+# windows/package.ps1 puts its results here.
+windows/dist/

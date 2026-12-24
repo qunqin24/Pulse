@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- CI builds with warnings as errors, for our own code. NuGet's advisory notes are about packages. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

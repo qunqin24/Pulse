@@ -31,10 +31,10 @@
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
-- 使用完整的 `Microsoft.WindowsAppSDK` 包。运行库随程序一起发布，用户不需要另外安装。`Settings` 文件夹目前有 158 MB、335 个文件（2026-12-23 实测），制作安装包时再精简。
+- 只引用 Windows App SDK 的 WinUI 组件包，运行库随程序一起发布，用户不需要另外安装（见 [windows-packaging.md](windows-packaging.md)）。此前引用整个 `Microsoft.WindowsAppSDK` 时 `Settings` 文件夹有 158 MB、335 个文件（2026-12-23 实测）；改为组件包后的大小尚未在 Windows 上量过。
 - WinUI 3 遇到未处理的异常时只留下 `0xC000027B`，所以 `Trouble.cs` 会先把原因写入临时文件夹的 `PulseSettings-error.txt`（使用 `--shots` 时写入图片文件夹），再退出；主程序随后提示无法打开设置。
 - **编译设置窗口时不能使用 `dotnet build -o`。** 使用 `-o` 时，入口 `App.xbf` 会按输出文件夹的名称改名（输出到 `Settings` 时成为 `SettingsApp.xbf`），`App.xaml` 因此找不到，其中的样式全部缺失，窗口启动即崩溃，只留下 `0xC000027B`（2026-12-23 查明，与 Windows 版本无关）。`Pulse.csproj` 先在 `PulseSettings` 自己的输出目录编译，再复制到 `Settings`，并把 `PulseSettings.pri` 另存为 `resources.pri`。
-- 编译 `windows/Pulse` 时会一并编译，放在输出目录的 `Settings` 文件夹里。`dotnet publish` 还不会带上它，制作安装包时再处理。
+- 编译 `windows/Pulse` 时会一并编译，放在输出目录的 `Settings` 文件夹里；`dotnet publish` 同样带上它。
 
 **侧边圆环和卡片。** 用户 2026-12-23 决定首版就要有。圆环贴在屏幕左侧或右侧（`Rail.cs`），指针停留约 0.1 秒后在旁边弹出卡片（`Card.cs`）；尺寸和样式参照 Mac。圆环可以上下拖动、拖到另一侧或另一块屏幕，位置由核心保存；点击圆环只刷新这个账号，右键打开托盘菜单。大小、间距、两端形状、颜色、进度条样式、百分比、第二圈、时间圈、自动收起等都随设置变化。实现时要遵守这几条：
 
@@ -74,7 +74,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 `--demo` 使用示例数据，不读取、不联网、不保存；每次读取故意用 0.6 秒，以便看到刷新时的动画。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
-**尚未包含。** 额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 额外账号和自动更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
@@ -93,10 +93,10 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 - **浏览器 cookie。** Windows 上 Chromium 的 cookie 密钥存在 `Local State` 的 `os_crypt.encrypted_key` 里，用 DPAPI 解开后按 AES-GCM 解密 `v10` 记录。但 Chrome 从 127 版起在 Windows 上改用绑定到浏览器本身的加密（`v20`），第三方程序无法正常解开；Edge、Brave 等是否跟进，要逐个实测。浏览器运行时还可能独占锁住 cookie 数据库。Firefox 的 cookie 是明文 SQLite，可以读取。因此首版只支持粘贴和 Firefox；Chromium 自动导入在实测可行之后再做，做不到就在界面上如实说明。`localStorage`（LevelDB）不加密，只需改路径。
 - **各服务商的路径。** C 类的 11 个服务商和 A 类的 10 条备用路线，逐个确认 Windows 上的凭据文件、数据库和 CLI 位置，写进各自的 `Docs/providers/*.md`。
 - **通知。** 目前使用托盘图标的气泡通知，见上文「原型」；它不需要任何额外的包。如果显示效果不够好，再改用 WinRT toast：Pulse 运行期间只需在 `HKCU\Software\Classes\AppUserModelId` 注册名称和图标，不需要开始菜单快捷方式（[Papercut 的做法](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/98fbbdec866c22af3056a5a1c4abd0a3b9698357/src/Papercut.Desktop/Platform/Windows/WindowsToastNotifier.cs)，Apache-2.0）。
-- **开机启动。** 设置里的开关已经完成，见上文「原型」。安装时是否提供这个选项，制作安装包时再决定。
+- **开机启动。** 设置里的开关已经完成，见上文「原型」；安装包里有同样的选项，默认不勾选。
 - **自动更新。** 使用 WinSparkle，它读取 Sparkle 格式的 appcast。更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
 - **签名。** 未签名的安装包会被 SmartScreen 拦截，需要 Authenticode 签名，并在 CI 里签名。[SignPath Foundation](https://signpath.org/terms) 为开源项目免费签名，但要申请并等待审核；Azure 的签名服务只对美国和加拿大的个人开放。签名后最初一段时间仍会有警告，EV 证书也不例外。
-- **CI 与发版。** Rust 核心在 `windows-latest` 上的编译已经由 Rust 规划的 CI 负责；外壳另需构建、签名和打包安装包。与 macOS 共用版本号和 CHANGELOG。
+- **CI 与发版。** 外壳的构建和打包见 [windows-packaging.md](windows-packaging.md)；签名和发布还没有做。与 macOS 共用版本号和 CHANGELOG。
 - **`pulse://` 链接与 `--json`。** 注册 URL 协议；`pulse-core --json` 在 Windows 上保持同一格式，现有的状态栏集成（[integrations.md](integrations.md)）可以照用。
 
 ## 待决定的问题
