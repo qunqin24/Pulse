@@ -42,7 +42,15 @@ pub fn program() -> String {
 }
 
 impl Pages<'_> {
-    fn copy(&self, icon: &str, name: &str, note: &str, button: &str, text: String) -> OptionView {
+    fn copy(
+        &self,
+        id: &str,
+        icon: &str,
+        name: &str,
+        note: &str,
+        button: &str,
+        text: String,
+    ) -> OptionView {
         OptionView {
             value: text,
             choices: ["copy", "copied"]
@@ -53,7 +61,7 @@ impl Pages<'_> {
                     name: self.say(name),
                 })
                 .collect(),
-            ..self.row(Kind::Copy, "", icon, name, note)
+            ..self.row(Kind::Copy, id, icon, name, note)
         }
     }
 
@@ -79,6 +87,7 @@ impl Pages<'_> {
             "Read cached usage",
             vec![
                 self.copy(
+                    "copyCommand",
                     "code",
                     "pulse-json --json",
                     "Prints Pulse's saved readings without fetching or opening credentials.",
@@ -119,13 +128,21 @@ impl Pages<'_> {
                 vec![
                     picker,
                     self.copy(
+                        "copyLink",
                         "link",
                         "Account link",
                         "Opens this account's settings in the installed Pulse app.",
                         "Copy link",
                         link,
                     ),
-                    self.copy("code", "Open from terminal", "", "Copy command", start),
+                    self.copy(
+                        "copyStart",
+                        "code",
+                        "Open from terminal",
+                        "",
+                        "Copy command",
+                        start,
+                    ),
                 ],
             ));
         }

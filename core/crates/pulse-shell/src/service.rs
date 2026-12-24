@@ -1756,6 +1756,35 @@ mod tests {
                 .all(|account| account["message"] != "Loading…")
     }
 
+    /// The settings window keeps one control for each (OptionRow.Key), and
+    /// WinUI ends the program when one is put in two places.
+    #[test]
+    fn no_two_rows_of_a_page_are_taken_for_the_same() {
+        let (_service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let picture = until(&pictures, |p| {
+            settled(p) && p.to_string().contains("releaseNotes")
+        });
+        let lists = |of: &str, rows: &str| {
+            let owners = picture[of].as_array().unwrap().iter();
+            owners
+                .map(|owner| (owner["id"].clone(), owner[rows].as_array().unwrap().clone()))
+                .collect::<Vec<_>>()
+        };
+        let mut checked = 0;
+        for (page, sections) in lists("pages", "sections")
+            .into_iter()
+            .chain(lists("services", "groups"))
+        {
+            let mut seen = std::collections::HashSet::new();
+            for row in sections.iter().flat_map(|s| s["rows"].as_array().unwrap()) {
+                let key = ["kind", "id", "account", "icon"].map(|part| row[part].to_string());
+                assert!(seen.insert(key.clone()), "{page}: {key:?}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 50);
+    }
+
     #[test]
     fn the_window_starter_is_switched_on_only_by_the_confirmation() {
         let (service, pictures) = open(|| Some(Arc::new(Demo::new())));

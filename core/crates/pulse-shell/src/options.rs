@@ -1233,7 +1233,10 @@ impl Pages<'_> {
             });
         }
         if self.update.installs {
-            rows.push(self.link("code", "Release page", "", &newer.page));
+            rows.push(OptionView {
+                id: "releasePage".into(),
+                ..self.link("code", "Release page", "", &newer.page)
+            });
         }
         rows
     }

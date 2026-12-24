@@ -22,7 +22,7 @@
     <NoWarn>$(NoWarn);WFO0003;WFAC010</NoWarn>
     <CoreFolder>$(MSBuildThisFileDirectory)..\..\core</CoreFolder>
     <CoreLibrary>$(CoreFolder)\target\release\pulse_shell.dll</CoreLibrary>
-    <!-- `pulse-json --json`, the console program of the same build. -->
+    <!-- The console program that prints the JSON report, from the same build. -->
     <JsonProgram>$(CoreFolder)\target\release\pulse-json.exe</JsonProgram>
   </PropertyGroup>
 
