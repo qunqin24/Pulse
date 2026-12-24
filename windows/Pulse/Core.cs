@@ -59,6 +59,9 @@ internal sealed class Core : IDisposable
         return open;
     }
 
+    /// <summary>Asks for the recap of a month, which the settings window then opens.</summary>
+    public void Recap(string period) => Send(new { @do = "recap", id = "open", value = period });
+
     public void Looked() => Send(new { @do = "looked" });
 
     /// <summary>Reads one account again.</summary>
@@ -132,7 +135,7 @@ internal sealed class Core : IDisposable
                 Robot?.Invoke(bytes);
                 return;
             }
-            if (bytes.AsSpan().StartsWith("{\"spend\":"u8))
+            if (bytes.AsSpan().StartsWith("{\"spend\":"u8) || bytes.AsSpan().StartsWith("{\"recap\":"u8))
             {
                 Spend?.Invoke(bytes);
                 return;

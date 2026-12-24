@@ -6,6 +6,7 @@ mod browsers;
 mod insight;
 mod integrations;
 mod rates;
+mod recap;
 mod robot;
 mod spend;
 mod starter;
@@ -160,6 +161,13 @@ pub enum Command {
     /// Something on the Token spend page, which is told only between "open" and
     /// "close".
     Spend {
+        id: String,
+        #[serde(default)]
+        value: String,
+    },
+    /// Something in the recap window, which is told only between "open" and
+    /// "close". "open" may name the period, as `2026-11`.
+    Recap {
         id: String,
         #[serde(default)]
         value: String,
@@ -392,6 +400,7 @@ struct Core {
     rates: rates::Rates,
     spend: spend::Spend,
     starter: starter::Starting,
+    recap: recap::Desk,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
@@ -466,6 +475,7 @@ impl Core {
             rates: rates::Rates::load(storage.as_ref()),
             spend: spend::Spend::new(started, &settings),
             starter: starter::Starting::new(storage.as_ref()),
+            recap: recap::Desk::default(),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
@@ -643,6 +653,7 @@ impl Core {
         }
         self.elsewhere.settle(storage.as_ref(), now);
         self.insight.history.flush(storage.as_ref());
+        self.announce_recap(&settings);
         let due = self
             .alerts
             .consider_reminders(storage.as_ref(), &wanted(&settings, None), now);
@@ -899,6 +910,9 @@ impl Core {
         let Some(command) = self.obey_about_spend(command) else {
             return;
         };
+        let Some(command) = self.obey_about_recap(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_accounts(command) else {
             return;
         };
@@ -1017,6 +1031,7 @@ impl Core {
             | Command::SignOut { .. }
             | Command::RemoveAccount { .. }
             | Command::Spend { .. }
+            | Command::Recap { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. }
             | Command::Link { .. } => return,
@@ -1586,6 +1601,10 @@ async fn run(
         if let Some(text) = core.turn_spend() {
             tell(&text);
         }
+        // After Token spend, whose read it is built from.
+        if let Some(text) = core.turn_recap() {
+            tell(&text);
+        }
         tokio::select! {
             command = commands.recv() => match command {
                 Some(command) => core.obey(command),
@@ -1847,6 +1866,7 @@ mod tests {
         assert_eq!(
             picture["notices"][0],
             json!({
+                "recap": "",
                 "title": "Codex · Couldn't start the window",
                 "text": "The message didn't go through; check that the tool is signed in. No retry until the next reset."
             })

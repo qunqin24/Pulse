@@ -86,6 +86,9 @@ internal sealed class SettingsWindow
     private readonly Dictionary<string, (Grid Element, TextBlock Title, SectionList List)> plain = new();
     private readonly Dictionary<string, ProviderPage> providers = new();
 
+    private RecapWindow? recap;
+    /// <summary>The wish for the recap window that has been answered, see <see cref="Tell(RecapView)"/>.</summary>
+    private int raised;
     private SpendPage? spend;
     private bool spending;
 
@@ -159,6 +162,7 @@ internal sealed class SettingsWindow
         {
             gone();
             SignInWindow.Shut();
+            recap?.Close();
         };
         window.Content = root;
         window.ExtendsContentIntoTitleBar = true;
@@ -258,6 +262,12 @@ internal sealed class SettingsWindow
 
     private void Send(object command, Action<object> core)
     {
+        // The recap is a window of this program, which the core is asked to fill.
+        if (command.GetType().GetProperty("id")?.GetValue(command) is "openRecap")
+        {
+            core(new { @do = "recap", id = "open", value = "" });
+            return;
+        }
         if (command.GetType().GetProperty("id")?.GetValue(command) is "openAtLogin")
         {
             Login.Set(command.GetType().GetProperty("value")?.GetValue(command) is "on");
@@ -491,6 +501,33 @@ internal sealed class SettingsWindow
         return page;
     }
 
+    /// <summary>What the recap window shows. It is opened the first time, and brought forward when it is
+    /// asked for again; a line that was on its way when it was closed opens nothing.</summary>
+    public void Tell(RecapView now)
+    {
+        var wanted = now.Raised > raised;
+        if (wanted)
+        {
+            raised = now.Raised;
+            recap ??= new RecapWindow(send, ShowSpend, () =>
+            {
+                recap = null;
+                send(new { @do = "recap", id = "close", value = "" });
+            });
+        }
+        recap?.Tell(now);
+        if (wanted)
+        {
+            recap?.Show();
+        }
+    }
+
+    private void ShowSpend()
+    {
+        Select("spend");
+        ComeForward();
+    }
+
     /// <summary>What is on the Token spend page, which comes beside the picture.</summary>
     public void Tell(Spend? page)
     {
@@ -559,7 +596,7 @@ internal sealed class SettingsWindow
     /// <summary>In the middle of the screen, and never larger than it.</summary>
     private void Place()
     {
-        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(window)) / 96.0;
+        var scale = Scale(window);
         var area = DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
         var wide = Math.Min((int)(980 * scale), area.Width);
         var tall = Math.Min((int)(700 * scale), area.Height);
@@ -571,6 +608,9 @@ internal sealed class SettingsWindow
             presenter.PreferredMinimumHeight = Math.Min((int)(420 * scale), area.Height);
         }
     }
+
+    internal static double Scale(Window window) =>
+        GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(window)) / 96.0;
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr window);
@@ -618,6 +658,7 @@ internal sealed class SettingsWindow
             await ShootInsight(folder, now);
             await ShootStarter(folder, now);
             await ShootSignIn(folder, now);
+            await ShootRecap(folder);
             find.Text = "code";
             await Task.Delay(600);
             await Save(Path.Combine(folder, "settings-search-dark.png"));
@@ -675,6 +716,32 @@ internal sealed class SettingsWindow
         }
     }
 
+    /// <summary>The recap window, and every card of a month and of a year.</summary>
+    private async Task ShootRecap(string folder)
+    {
+        send(new { @do = "recap", id = "open", value = "" });
+        foreach (var kind in new[] { "month", "year" })
+        {
+            send(new { @do = "recap", id = "kind", value = kind });
+            for (var wait = 0; wait < 100; wait++)
+            {
+                await Task.Delay(200);
+                if (recap?.Told is { State: "ready", Cards.Count: > 0 } seen && seen.Kind == kind)
+                {
+                    break;
+                }
+            }
+            if (recap is not { Told.State: "ready" } drawn)
+            {
+                throw new InvalidOperationException($"No recap of a {kind} came.");
+            }
+            await Task.Delay(600);
+            await drawn.ShootWindow(Path.Combine(folder, $"recap-window-{kind}.png"));
+            await drawn.Shoot(folder);
+        }
+        recap?.Close();
+    }
+
     /// <summary>Every agent, one of them and one model, each from its top to its end.</summary>
     private async Task ShootSpend(SpendPage page, string folder, string look)
     {
@@ -725,7 +792,7 @@ internal sealed class SettingsWindow
 
     private Task Save(string file) => Save(file, root);
 
-    private static async Task Save(string file, UIElement drawn)
+    internal static async Task Save(string file, UIElement drawn)
     {
         var bitmap = new RenderTargetBitmap();
         await bitmap.RenderAsync(drawn);

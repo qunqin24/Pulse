@@ -255,6 +255,7 @@ impl Core {
                 });
             }
             Command::Spend { .. }
+            | Command::Recap { .. }
             | Command::Looked
             | Command::Refresh
             | Command::Watch { id: None, .. }

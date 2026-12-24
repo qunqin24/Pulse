@@ -79,3 +79,9 @@
 "Release page" = "Release page";
 "pulse-json --json" = "pulse-json --json";
 "A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "A PowerShell script that shows usage in a prompt or a Windows Terminal tab title.";
+"Records on this PC begin on %@; days before it are not counted." = "Records on this PC begin on %@; days before it are not counted.";
+"The plan price is counted from %@, when records on this PC begin." = "The plan price is counted from %@, when records on this PC begin.";
+"Counted from this PC's local records · money estimated at API prices" = "Counted from this PC's local records · money estimated at API prices";
+"Counted from this PC's local records" = "Counted from this PC's local records";
+"Nothing in this PC's usage records falls in this period." = "Nothing in this PC's usage records falls in this period.";
+"Shareable cards for a month or a year, from this PC's records." = "Shareable cards for a month or a year, from this PC's records.";

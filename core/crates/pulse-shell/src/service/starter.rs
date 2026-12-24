@@ -142,6 +142,7 @@ impl Core {
         Some(NoticeView {
             title: format!("{name} · {}", self.words.say("Couldn't start the window")),
             text: self.words.say(text),
+            recap: String::new(),
         })
     }
 

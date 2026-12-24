@@ -79,3 +79,9 @@
 "Release page" = "发布页面";
 "pulse-json --json" = "pulse-json --json";
 "A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "在提示符或 Windows 终端的标签页标题中显示用量的 PowerShell 脚本。";
+"Records on this PC begin on %@; days before it are not counted." = "本机记录从%@开始，之前的日子不计入。";
+"The plan price is counted from %@, when records on this PC begin." = "订阅价格从本机开始有记录的%@起计算。";
+"Counted from this PC's local records · money estimated at API prices" = "数据来自本机记录 · 金额按 API 价格估算";
+"Counted from this PC's local records" = "数据来自本机记录";
+"Nothing in this PC's usage records falls in this period." = "本机的用量记录里，没有这段时间的内容。";
+"Shareable cards for a month or a year, from this PC's records." = "用本机记录生成月度或年度回顾卡片，可以分享。";

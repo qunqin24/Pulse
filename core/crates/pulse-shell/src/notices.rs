@@ -15,6 +15,9 @@ use serde::Serialize;
 pub struct NoticeView {
     pub title: String,
     pub text: String,
+    /// What pressing it opens: a recap's month as `2026-11`, or "" for
+    /// Settings.
+    pub recap: String,
 }
 
 fn notice(name: &str, about: &str, text: String) -> NoticeView {
@@ -25,6 +28,7 @@ fn notice(name: &str, about: &str, text: String) -> NoticeView {
             format!("{name} · {about}")
         },
         text,
+        recap: String::new(),
     }
 }
 
@@ -60,6 +64,17 @@ fn listed(words: &Words, items: &[String]) -> String {
 pub fn test(words: &Words) -> NoticeView {
     let text = "This is a test notification. Pulse's notifications look like this.";
     notice("Pulse", "", words.say(text))
+}
+
+pub fn recap(words: &Words, month: &str, key: String) -> NoticeView {
+    NoticeView {
+        recap: key,
+        ..notice(
+            &words.say("Monthly Recap"),
+            "",
+            words.fill("Your %@ recap is ready", &[month]),
+        )
+    }
 }
 
 pub fn update(words: &Words, version: &str) -> NoticeView {

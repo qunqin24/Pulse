@@ -36,7 +36,7 @@ public sealed record DeveloperMessage(
 public sealed record MessagePart(string Text, bool Bold, bool Italic, bool Code, string? Link);
 
 /// <summary>A notification to post now. Each comes once.</summary>
-public sealed record Notice(string Title, string Text);
+public sealed record Notice(string Title, string Text, string Recap);
 
 /// <summary>A key combination that works in any program: a virtual key, and RegisterHotKey's modifiers.</summary>
 public sealed record Shortcut(string Id, int Key, int Modifiers);

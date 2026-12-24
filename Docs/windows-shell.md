@@ -80,6 +80,8 @@
 
 Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；历史记录只用虚构的数据在 Mac 上测试过，没有读过真实记录。
 
+**用量回顾。** 月度和年度回顾，内容和措辞照 Mac（[recap.md](recap.md#windows)）。数字、句子、卡片顺序和名次都在 `pulse-shell` 的 `recap` 模块里算好，沿用「Token 消耗」读到的记录，不另外读取；窗口打开期间另发一行以 `{"recap":` 开头的 JSON，C# 只负责画。需要先开启「读取本机用量记录」。回顾窗口属于设置程序（`RecapWindow.cs`），从「Token 消耗」页的按钮或月度通知打开；卡片按 1080 × 1920 绘制（`RecapPoster.cs`、`RecapStory.cs`、`RecapCalendar.cs`、`RecapNumbers.cs`），可以保存单张、保存全部或拷贝为图片（`RecapPictures.cs`）。`--shots` 会把样例的月度和年度卡片存为 `recap-*.png`。
+
 **位置。** 与 Mac 相同，有左、上、下、右四条边和「自由（横向）」「自由（竖向）」六种，在「位置与行为」页选择，或直接拖动；「自动吸附到屏幕边缘」默认开启。尺寸、间距、数字的位置、拖动时落在哪里、卡片往哪边打开，都由 `pulse-shell/src/placement.rs` 计算并有测试；窗口在拖动的每一步同步询问（`Placement.cs`、`pulse_place`），只负责绘制。保存的是圆环在可移动范围内的横向和竖向比例，换屏幕或改变缩放后仍在相应的位置。早期测试版保存的左右位置不再读取，会回到右侧。与 Mac 不同的地方：
 
 - 停靠在任务栏所在的边时，圆环贴着任务栏，不与它重叠：Windows 任务栏占满整条边，不像程序坞两旁有空位。因此没有 Mac 上「程序坞上方变为横向自由放置」这一段，指针靠近底边就停靠。
@@ -137,7 +139,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 
 **Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
 
-**通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。窗口启动器发送失败时会通知一次，与该开关一起开启。没有回顾的通知，因为 Windows 上还没有这项功能。
+**通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。「回顾已生成」的通知在每月初发一次，需要先开启读取 Token 消耗。窗口启动器发送失败时会通知一次，与该开关一起开启。
 
 - 是否提醒由 `pulse-engine` 判断，`pulse-shell/src/service.rs` 每次收到读数后判断一次，并且至少每 30 秒检查一次到期提醒。记录写在数据文件夹的 `alerts.json`、`reset-reminders.json` 和 `status-alerts.json`，格式与 Mac 相同。
 - 文字在 `pulse-shell/src/notices.rs` 里生成，随 JSON 的 `notices` 发给主程序。每条只出现在一份 JSON 里，主程序收到就显示，不需要去重。
@@ -176,7 +178,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 **链接与开发者集成。** 见 [integrations.md](integrations.md#windows) 与 [json-output.md](json-output.md#windows)。安装包只为当前用户注册 `pulse://`；链接启动的是 `Pulse.exe --link …`，之后的参数一律不再读取，已运行的 Pulse 通过只有当前用户能打开的命名管道接收它。链接只决定打开哪个设置页。`pulse-json.exe --json` 只读设置和缓存。设置里的「开发者集成」页导出一个 PowerShell 脚本。
 
-**尚未包含。** 安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。回顾卡片还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
