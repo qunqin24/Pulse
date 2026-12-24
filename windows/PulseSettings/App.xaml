@@ -37,6 +37,25 @@
                 <Setter Property="StrokeEndLineCap" Value="Round" />
                 <Setter Property="StrokeLineJoin" Value="Round" />
             </Style>
+            <!-- The charts of the Token spend page. A mark that is meant gets an outline. -->
+            <Style x:Key="Mark" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                <Setter Property="Stroke" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="StrokeThickness" Value="0" />
+            </Style>
+            <Style x:Key="PlainMark" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="Stroke" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="StrokeThickness" Value="0" />
+            </Style>
+            <Style x:Key="QuietMark" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="Stroke" TargetType="Path">
+                <Setter Property="Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                <Setter Property="StrokeThickness" Value="2" />
+                <Setter Property="StrokeLineJoin" Value="Round" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

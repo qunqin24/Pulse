@@ -71,6 +71,7 @@ impl Demo {
         for provider in SHOWN {
             settings.entry(&AccountKey::primary(provider)).enabled = true;
         }
+        settings.token_spend.on = true;
         let storage = Arc::<MemoryStorage>::default();
         updates::keep_sample(storage.as_ref(), chrono::Utc::now());
         let second = settings.entry(&added());

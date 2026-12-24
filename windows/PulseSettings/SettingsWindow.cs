@@ -86,6 +86,9 @@ internal sealed class SettingsWindow
     private readonly Dictionary<string, (Grid Element, TextBlock Title, SectionList List)> plain = new();
     private readonly Dictionary<string, ProviderPage> providers = new();
 
+    private SpendPage? spend;
+    private bool spending;
+
     private Picture? told;
     private string current = "";
     private bool arranging;
@@ -425,11 +428,42 @@ internal sealed class SettingsWindow
             {
                 var title = Parts.Text(page.Title, "TitleTextBlockStyle");
                 var list = new SectionList(send);
-                plain[page.Id] = drawn = (Parts.Page(title, list.Element), title, list);
+                plain[page.Id] = drawn = (
+                    page.Id == "spend" ? Spending(title, list) : Parts.Page(title, list.Element), title, list);
             }
             drawn.Title.Text = page.Title;
             drawn.List.Tell(page.Sections);
             Open(drawn.Element);
+        }
+        if (spend is not null && spending != (current == "spend"))
+        {
+            // The core works the page out only while it is looked at.
+            spending = !spending;
+            if (spending)
+            {
+                spend.Open();
+            }
+            else
+            {
+                spend.Close();
+            }
+        }
+    }
+
+    private Grid Spending(TextBlock title, SectionList list)
+    {
+        spend = new SpendPage(send, list.Element);
+        var page = Parts.Page(title, list.Element, spend.Element);
+        spend.Scroll = page.Children.OfType<ScrollViewer>().First();
+        return page;
+    }
+
+    /// <summary>What is on the Token spend page, which comes beside the picture.</summary>
+    public void Tell(Spend? page)
+    {
+        if (spending)
+        {
+            spend?.Tell(page);
         }
     }
 
@@ -509,7 +543,13 @@ internal sealed class SettingsWindow
                 {
                     Select(key);
                     await Task.Delay(600);
-                    await Save(Path.Combine(folder, $"settings-{name}-{theme.ToString().ToLowerInvariant()}.png"));
+                    var look = theme.ToString().ToLowerInvariant();
+                    if (key == "spend" && spend is not null)
+                    {
+                        await ShootSpend(spend, folder, look);
+                        continue;
+                    }
+                    await Save(Path.Combine(folder, $"settings-{name}-{look}.png"));
                 }
             }
             find.Text = "code";
@@ -521,6 +561,36 @@ internal sealed class SettingsWindow
             Trouble.End("taking pictures", problem);
         }
         Application.Current.Exit();
+    }
+
+    /// <summary>Every agent, one of them and one model, each from its top to its end.</summary>
+    private async Task ShootSpend(SpendPage page, string folder, string look)
+    {
+        await page.Ready();
+        await Down("spend");
+        if (await page.Deeper("agents"))
+        {
+            await Down("spend-agent");
+            if (await page.Deeper("models"))
+            {
+                await Down("spend-model");
+            }
+        }
+        await page.Return();
+
+        async Task Down(string name)
+        {
+            for (var part = 1; part <= 8; part++)
+            {
+                await Task.Delay(400);
+                await Save(Path.Combine(folder, $"settings-{name}-{part}-{look}.png"));
+                if (page.Scroll is not { } scroll || scroll.VerticalOffset >= scroll.ScrollableHeight - 1)
+                {
+                    break;
+                }
+                scroll.ChangeView(null, scroll.VerticalOffset + scroll.ViewportHeight * 0.9, null, true);
+            }
+        }
     }
 
     private async Task Save(string file)

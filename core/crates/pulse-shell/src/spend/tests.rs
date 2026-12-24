@@ -413,3 +413,126 @@ fn the_window_has_every_icon() {
         assert!(drawn(mark(model), ICONS), "{model}");
     }
 }
+
+const RECORDS: &str = include_str!("../../../../../windows/PulseSettings/Spend.cs");
+const PAGE: &str = include_str!("../../../../../windows/PulseSettings/SpendPage.cs");
+const SERVICE: &str = include_str!("../service/spend.rs");
+
+/// Every object in a value.
+fn objects<'a>(value: &'a serde_json::Value, found: &mut Vec<&'a serde_json::Value>) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            found.push(value);
+            fields.values().for_each(|field| objects(field, found));
+        }
+        serde_json::Value::Array(all) => all.iter().for_each(|one| objects(one, found)),
+        _ => {}
+    }
+}
+
+#[test]
+fn the_window_reads_every_field() {
+    let look = Look {
+        model: Some("Claude Opus 5.5".into()),
+        typing: Some(Default::default()),
+        ..Look::default()
+    };
+    let own = TokenSpend {
+        activity: Some("cumulative".into()),
+        first_day: Some("2026-12-01".into()),
+        ..over("custom")
+    };
+    let sent = [
+        page(&over("quarter"), &Look::default()),
+        page(&own, &Look::default()),
+        page(&own, &look),
+    ]
+    .map(|view| serde_json::to_value(view).unwrap());
+    let mut found = Vec::new();
+    sent.iter().for_each(|view| objects(view, &mut found));
+
+    // Each kind of object has a record, and each record is sent.
+    let mut records = std::collections::BTreeMap::from([(
+        vec!["id".to_owned(), "name".to_owned()],
+        "Choice".to_owned(),
+    )]);
+    for record in RECORDS.split("internal sealed record ").skip(1) {
+        let (name, rest) = record.split_once('(').unwrap();
+        let mut fields: Vec<String> = rest
+            .split(')')
+            .next()
+            .unwrap()
+            .split(',')
+            .map(|field| {
+                let name = field.split_whitespace().last().unwrap();
+                name[..1].to_lowercase() + &name[1..]
+            })
+            .collect();
+        fields.sort();
+        assert!(records.insert(fields, name.to_owned()).is_none(), "{name}");
+    }
+    records.retain(|_, name| name != "SpendMessage");
+    let mut seen = std::collections::BTreeSet::new();
+    for object in found {
+        let mut fields: Vec<String> = object.as_object().unwrap().keys().cloned().collect();
+        fields.sort();
+        let name = records.get(&fields).unwrap_or_else(|| panic!("{fields:?}"));
+        seen.insert(name.clone());
+    }
+    let missing: Vec<&String> = records
+        .values()
+        .filter(|name| !seen.contains(*name))
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn the_window_sends_only_what_is_understood() {
+    let sent = PAGE
+        .split("Do(\"")
+        .skip(1)
+        .chain(
+            PAGE.split("Pick(")
+                .skip(1)
+                .filter_map(|rest| rest.split_once("\"").map(|r| r.1)),
+        )
+        .filter_map(|rest| rest.split('"').next());
+    let mut count = 0;
+    for id in sent.filter(|id| !id.is_empty()) {
+        count += 1;
+        assert!(SERVICE.contains(&format!("\"{id}\"")), "{id}");
+    }
+    assert!(count >= 8, "{count}");
+    for press in [
+        "agent",
+        "model",
+        "allModels",
+        "restorePrice",
+        "restoreAllPrices",
+        "typePrice",
+        "restoreModel",
+        "cancelPrice",
+        "savePrice",
+        "dayPage",
+        "daySize",
+        "sessionPage",
+        "sessionSize",
+    ] {
+        assert!(SERVICE.contains(&format!("\"{press}\"")), "{press}");
+    }
+}
+
+#[test]
+fn the_window_has_every_style_and_tint() {
+    const STYLES: &str = include_str!("../../../../../windows/PulseSettings/App.xaml");
+    const PLOT: &str = include_str!("../../../../../windows/PulseSettings/Plot.cs");
+    for style in ["Mark", "PlainMark", "QuietMark", "Stroke"] {
+        assert!(STYLES.contains(&format!("x:Key=\"{style}\"")), "{style}");
+        assert!(PLOT.contains(&format!("\"{style}\"")), "{style}");
+    }
+    for tint in ["orange", "purple", "teal"] {
+        assert!(PAGE.contains(&format!("\"{tint}\" =>")), "{tint}");
+    }
+    // The page has nothing of its own to say.
+    assert!(!PAGE.contains("tokens"));
+}
