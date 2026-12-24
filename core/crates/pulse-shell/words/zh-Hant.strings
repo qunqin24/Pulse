@@ -32,7 +32,6 @@
 "Pulse couldn't open its settings window. Install Pulse again." = "Pulse 無法開啟設定視窗。請重新安裝 Pulse。";
 "Light suits a bright screen." = "淺色適合明亮的螢幕。";
 "How the limit bars on the card are drawn." = "詳細卡片中額度進度條的樣式。";
-"The mark that goes round a ring while it is refreshed. When off, the ring stays still." = "正在取得新資料時，圓環上出現的旋轉標記。關閉後圓環保持靜止。";
 "The rings can also be dragged to the other side." = "也可以直接把圓環拖到另一側。";
 "Starts Pulse when you sign in to Windows." = "登入 Windows 後自動啟動 Pulse。";
 "Pulse connects directly and ignores the proxy in Windows settings." = "Pulse 直接連線，不使用 Windows 設定中的代理。";

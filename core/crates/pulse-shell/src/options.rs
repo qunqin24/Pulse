@@ -510,7 +510,7 @@ impl Pages<'_> {
                     "ringMotion",
                     "loader",
                     "Ring activity animation",
-                    "The mark that goes round a ring while it is refreshed. When off, the ring stays still.",
+                    "The turning mark for a working CLI or a reading being fetched. Off leaves the ring still.",
                 ),
             ]),
         )]

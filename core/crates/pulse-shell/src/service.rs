@@ -462,11 +462,11 @@ impl Core {
     }
 
     fn watch_activity(&mut self) {
-        let fixed = self.backend.settings().fixed_interval().is_some();
-        let now = self.clock.now();
-        let backend = self.backend.as_ref();
+        let settings = self.backend.settings();
+        let fixed = settings.fixed_interval().is_some();
+        let marks = !settings.rail.hidden && !settings.look.still_rings;
         self.activity
-            .turn(backend, &mut self.store, fixed, now, &self.done);
+            .turn(&self.backend, &mut self.store, fixed, marks, &self.done);
     }
 
     /// Judges what has been seen since the last time. Asked at every turn of
@@ -907,6 +907,7 @@ impl Core {
                 let mut account =
                     teller.account(usage, name, meta.icon_resource, pin.as_deref(), history);
                 account.refreshing = self.store.is_refreshing_account(&usage.account);
+                account.working = self.activity.is_working(usage.provider());
                 Some(account)
             })
             .collect();

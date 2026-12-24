@@ -231,9 +231,14 @@ internal sealed class Rail : Window
         {
             arriving.Stop();
             leaving.Stop();
-            Motion.Ease(slide, TranslateTransform.XProperty, Outside, 160);
+            Motion.Ease(slide, TranslateTransform.XProperty, Outside, 160, () =>
+            {
+                // So that nothing goes on turning where nobody sees it.
+                surface.Visibility = tucked ? Visibility.Hidden : Visibility.Visible;
+            });
             return;
         }
+        surface.Visibility = Visibility.Visible;
         Motion.Spring(slide, TranslateTransform.XProperty, 0, 0.32, 0.86);
         outsideSince = 0;
         leaving.Start();
@@ -704,6 +709,7 @@ internal sealed class Dial : Grid
     private readonly Theme theme;
     private readonly Arc arc;
     private readonly Sweep sweep;
+    private readonly WorkingMark working;
     private readonly Mark mark;
     private readonly TextBlock figure;
     private readonly DispatcherTimer settling = new();
@@ -722,6 +728,7 @@ internal sealed class Dial : Grid
         IsHitTestVisible = false;
         arc = new Arc(theme);
         sweep = new Sweep { Opacity = 0 };
+        working = new WorkingMark(theme.Primary);
         mark = new Mark(account.Icon, 20, theme.Primary)
         {
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -729,6 +736,7 @@ internal sealed class Dial : Grid
         };
         Children.Add(arc);
         Children.Add(sweep);
+        Children.Add(working);
         Children.Add(mark);
         figure = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = theme.Primary };
         // Money can be longer than a percentage.
@@ -747,7 +755,7 @@ internal sealed class Dial : Grid
         };
     }
 
-    /// <param name="moves">Whether it may show that the account is being read.</param>
+    /// <param name="moves">Whether it may show that the account is being read, or its tool working.</param>
     public void Tell(Account account, bool moves)
     {
         // Which accounts have no reading can be seen without opening a card.
@@ -764,6 +772,8 @@ internal sealed class Dial : Grid
         // The icon gives up two points a side to a ring inside this one.
         mark.Width = mark.Height = account.Second is null ? 20 : 16;
         arc.Tell(account.Second is { } second ? (second.Fraction, Theme.ToneColor(second.Tone, theme.Dark)) : null, account.Clock);
+
+        working.Tell(account.Working && moves, account.Second is not null);
 
         var changed = figure.Text != account.Figure;
         figure.Text = account.Figure;

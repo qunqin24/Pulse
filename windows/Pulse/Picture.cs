@@ -66,6 +66,7 @@ public sealed record Account(
     Ring? Second,
     double? Clock,
     bool Refreshing,
+    bool Working,
     History? History);
 
 public sealed record Ring(double Fraction, string Tone);

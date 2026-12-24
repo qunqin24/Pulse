@@ -64,6 +64,23 @@ Grok Bot. The parameters are in
 No real sign-in has been completed with this code, and `win_open.rs` has been
 type-checked for Windows but not run there.
 
+## Who is working
+
+`pulse-shell/src/activity.rs` follows Claude Code and Codex for two things: when
+one last wrote something, which paces the automatic refresh, and whether it is
+answering, which its ring shows.
+
+- The verdict is the Mac's (`agent_turn.rs` is a port of `AgentActivity.swift`),
+  from the last 128 KB of the sessions written in the last five minutes. Only
+  the verdict is kept, in memory.
+- `win_folder.rs` waits on `ReadDirectoryChangesW`, in the place of FSEvents.
+  Windows may report writes to a file that is kept open late, so a session that
+  may be in flight is also asked about every two seconds.
+- With ring activity off or the rail hidden no session is opened. With a fixed
+  interval as well, nothing is looked at.
+
+It has been type-checked for Windows but not run there.
+
 ## Not there yet
 
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a

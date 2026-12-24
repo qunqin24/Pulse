@@ -112,7 +112,7 @@ pub struct RailView {
     pub spacing: f64,
     pub round: bool,
     pub light: bool,
-    /// Something goes round a ring while it is refreshed.
+    /// Something goes round a ring while it is refreshed or its tool works.
     pub moves: bool,
     pub segmented: bool,
     pub figures: bool,
@@ -157,6 +157,8 @@ pub struct AccountView {
     pub clock: Option<f64>,
     /// This account alone is being read, because its ring was clicked.
     pub refreshing: bool,
+    /// The provider's own tool is answering on this computer.
+    pub working: bool,
     /// None where this computer keeps no records, or they are switched off.
     pub history: Option<HistoryView>,
 }
@@ -596,6 +598,7 @@ impl Teller<'_> {
                 .or_else(|| money.clone())
                 .unwrap_or_else(|| "–".into()),
             refreshing: false,
+            working: false,
             ring: window.map(|window| self.ring(window)),
             second: window
                 .filter(|_| self.choices.second_ring)

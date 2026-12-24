@@ -15,12 +15,18 @@ use pulse_host::Host;
 use pulse_model::{AccountKey, ProviderId};
 use pulse_native::{
     browser,
+    folders::{self, Tell, Watch},
     logins::{Failure, Front, Granted, Pages},
     settings::{Account, Settings},
 };
 use pulse_platform::{Clock, Files, Paths, Storage};
 use pulse_providers::{Site, hugging_face_token_file, registry};
-use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
+use std::{
+    future::Future,
+    path::{Path, PathBuf},
+    pin::Pin,
+    sync::Arc,
+};
 
 pub type Read<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 pub type SignIn = Read<Result<Granted, Failure>>;
@@ -38,6 +44,11 @@ pub trait Backend: Send + Sync {
     /// Where the tools on this computer keep their sessions. None for sample
     /// data.
     fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
+        None
+    }
+    /// Tells what is written under one of those folders. None when it cannot
+    /// be watched.
+    fn watch(&self, _: &Path, _: Tell) -> Option<Watch> {
         None
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site>;
@@ -136,6 +147,9 @@ impl Backend for Host {
     fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
         let env = self.env();
         Some((env.files.clone(), env.paths.clone()))
+    }
+    fn watch(&self, folder: &Path, tell: Tell) -> Option<Watch> {
+        folders::watch(folder, tell)
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         Host::site(self, account)

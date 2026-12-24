@@ -21,11 +21,16 @@ use pulse_native::{
     logins::{Front, Pages, Prompt, signs_in_here},
     settings::{Account, Settings},
 };
-use pulse_platform::{Clock, Storage, replay::MemoryStorage, system::SystemClock};
+use pulse_platform::{
+    Clock, Files, Paths, Storage,
+    replay::{FixedPaths, MemoryStorage},
+    system::SystemClock,
+};
 use pulse_providers::{Site, registry};
 use pulse_spend::{AgentUsageRecord, TokenTally};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
@@ -219,7 +224,39 @@ pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
     )
 }
 
+/// A session of Claude Code that has just been written to, whenever it is
+/// looked at, so that its ring shows it at work.
+struct AtWork;
+
+impl Files for AtWork {
+    fn read(&self, path: &Path) -> Option<Vec<u8>> {
+        path.ends_with("sample.jsonl")
+            .then(|| br#"{"type": "user", "message": {"content": "sample"}}"#.to_vec())
+    }
+    fn list(&self, path: &Path) -> Vec<PathBuf> {
+        if path.ends_with(".claude/projects") {
+            vec![path.join("sample.jsonl")]
+        } else {
+            Vec::new()
+        }
+    }
+    fn exists(&self, _: &Path) -> bool {
+        true
+    }
+    fn modified(&self, path: &Path) -> Option<Instant> {
+        path.ends_with("sample.jsonl").then(chrono::Utc::now)
+    }
+}
+
 impl Backend for Demo {
+    fn agent_files(&self) -> Option<(Arc<dyn Files>, Arc<dyn Paths>)> {
+        let home = FixedPaths {
+            home: "/sample".into(),
+            data: "/sample".into(),
+            configs: BTreeMap::new(),
+        };
+        Some((Arc::new(AtWork), Arc::new(home)))
+    }
     fn settings(&self) -> Settings {
         locked(&self.settings).clone()
     }

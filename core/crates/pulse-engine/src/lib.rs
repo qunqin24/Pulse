@@ -12,6 +12,7 @@
 pub use pulse_model::*;
 pub mod adaptive_refresh;
 pub mod agent_activity;
+pub mod agent_turn;
 pub mod balance_ring;
 pub mod budget_estimate;
 pub mod burn_rate;
