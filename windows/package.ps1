@@ -67,7 +67,7 @@ if ($Step -eq 'Stage') {
         Remove-Item -Recurse -Force
     Get-ChildItem $app -Recurse -File -Filter *.pdb | Remove-Item -Force
 
-    foreach ($needed in 'Pulse.exe', 'pulse_shell.dll', 'Settings\PulseSettings.exe', 'Settings\resources.pri') {
+    foreach ($needed in 'Pulse.exe', 'pulse_shell.dll', 'pulse-json.exe', 'Settings\PulseSettings.exe', 'Settings\resources.pri') {
         if (-not (Test-Path (Join-Path $app $needed))) { throw "$needed is missing" }
     }
     $core = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes((Join-Path $app 'pulse_shell.dll')))

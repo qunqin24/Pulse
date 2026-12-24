@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage.Pickers;
 using Windows.System;
 
 namespace Pulse.Settings;
@@ -160,6 +161,22 @@ internal sealed class OptionRow
                 beside.Children.Add(first);
                 beside.Children.Add(second);
                 control = beside;
+                break;
+            case "copy":
+                var copy = new Button { MinWidth = 80 };
+                copy.Click += (_, _) =>
+                {
+                    if (Copy(now.Value))
+                    {
+                        copy.Content = now.Choices[1].Name;
+                    }
+                };
+                control = first = copy;
+                break;
+            case "folder":
+                first = new Button { MinWidth = 80 };
+                first.Click += (_, _) => _ = Choose();
+                control = first;
                 break;
             case "shortcut":
                 shortcut = new ShortcutField(option, Set, on => send(new { @do = "recording", on }));
@@ -347,6 +364,27 @@ internal sealed class OptionRow
         menu.SelectedItem = menu.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == hour);
         AutomationProperties.SetName(menu, told.Name);
         menu.IsEnabled = told.Enabled;
+    }
+
+    /// <summary>The settings window, which a folder picker has to be told.</summary>
+    internal static IntPtr Owner { get; set; }
+
+    private async Task Choose()
+    {
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+        picker.FileTypeFilter.Add("*");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, Owner);
+        try
+        {
+            if (await picker.PickSingleFolderAsync() is { } folder)
+            {
+                Set(folder.Path);
+            }
+        }
+        catch (COMException)
+        {
+            // The picker could not be shown; nothing is exported.
+        }
     }
 
     private void Write(string text)

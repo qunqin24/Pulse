@@ -4,6 +4,7 @@ mod accounts;
 mod antigravity;
 mod browsers;
 mod insight;
+mod integrations;
 mod rates;
 mod robot;
 mod spend;
@@ -77,6 +78,10 @@ pub struct Options {
 #[derive(Deserialize)]
 #[serde(tag = "do", rename_all = "camelCase")]
 pub enum Command {
+    /// A `pulse://` link that was opened.
+    Link {
+        url: String,
+    },
     /// The robots the rail is showing: none while it is hidden, in the edge
     /// or covered. `still` when Windows has animations switched off.
     Robots {
@@ -349,6 +354,9 @@ struct Core {
     answered: Answered,
     detected: BTreeSet<&'static str>,
     save_failed: bool,
+    /// The page a link asked for, until it has been told.
+    open: Option<String>,
+    integrations: crate::options::integrations::Integrations,
     histories: Histories,
     done: Arc<Notify>,
     seen: Arc<Mutex<Vec<Seen>>>,
@@ -416,6 +424,8 @@ impl Core {
             answered,
             detected: BTreeSet::new(),
             save_failed: false,
+            open: None,
+            integrations: Default::default(),
             histories: Histories::default(),
             done,
             seen,
@@ -734,6 +744,9 @@ impl Core {
 
     /// One of Pulse's own settings.
     fn set(&mut self, id: &str, value: &str) {
+        if self.set_integration(id, value) {
+            return;
+        }
         if id == "resetOrder" {
             self.save_failed = !self.backend.choose(&|settings| {
                 settings
@@ -891,6 +904,7 @@ impl Core {
             },
             Command::Set { id, value, .. } => return self.set(&id, &value),
             Command::Robots { ids, still } => return self.robots.view(ids, still),
+            Command::Link { url } => return self.follow(&url),
             other => other,
         };
         let (id, saved) = match &command {
@@ -972,7 +986,8 @@ impl Core {
             | Command::RemoveAccount { .. }
             | Command::Spend { .. }
             | Command::WebSignIn { .. }
-            | Command::Robots { .. } => return,
+            | Command::Robots { .. }
+            | Command::Link { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -1112,6 +1127,7 @@ impl Core {
             labels: labels(&self.words),
             notice: notice.map(|text| self.words.say(text)),
             notices: Vec::new(),
+            open: None,
             refreshing: self.store.is_refreshing(),
             rail: RailView {
                 alert: ring_colour::alert(&accounts)
@@ -1156,6 +1172,7 @@ impl Core {
             fonts: &self.fonts,
             refused: &self.refused,
             day_rates: self.rates.of_the_day(teller),
+            integrations: &self.integrations,
         }
     }
 
@@ -1460,6 +1477,7 @@ fn closed(words: &Words) -> Picture {
         labels: labels(words),
         notice: Some(words.say("Pulse can't open its data folder.")),
         notices: Vec::new(),
+        open: None,
         refreshing: false,
         rail: RailView {
             shown: false,
@@ -1504,12 +1522,21 @@ async fn run(
         let mut picture = core.picture();
         core.turn_robots(&picture.accounts);
         picture.notices = std::mem::take(&mut core.notices);
+        picture.open = core.open.take();
         if let Ok(text) = serde_json::to_string(&picture) {
             // The same notice twice is two notices.
             let again = std::mem::take(&mut core.tell_again);
-            if text != told || again || !picture.notices.is_empty() {
+            if text != told || again || !picture.notices.is_empty() || picture.open.is_some() {
                 tell(&text);
                 told = text;
+                // Said once: the kept picture must not send a later window there.
+                if picture.open.take().is_some() {
+                    picture.notices.clear();
+                    if let Ok(text) = serde_json::to_string(&picture) {
+                        tell(&text);
+                        told = text;
+                    }
+                }
             }
         }
         core.look_at_status();
@@ -1768,6 +1795,24 @@ mod tests {
         });
         assert!(picture["notices"].as_array().is_none_or(Vec::is_empty));
         drop(service);
+    }
+
+    #[test]
+    fn a_link_only_chooses_a_page_and_only_once() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let link = |url: &str| send(&service, json!({"do": "link", "url": url}));
+        let before = until(&pictures, settled);
+        link("pulse://refresh/codex");
+        link("pulse://account/minimax%23nobody");
+        link("pulse://account/codex%23sample");
+        let picture = until(&pictures, |p| !p["open"].is_null());
+        assert_eq!(picture["open"], "provider codex#sample");
+        let after = until(&pictures, |p| p["open"].is_null());
+        assert_eq!(after["services"], before["services"]);
+        link("pulse://integrations");
+        until(&pictures, |p| p["open"] == "integrations");
+        link("pulse://settings");
+        until(&pictures, |p| p["open"] == "appearance");
     }
 
     #[test]

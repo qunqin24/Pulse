@@ -10,13 +10,22 @@ namespace Pulse;
 /// <c>Pulse.exe</c> starts in the tray. <c>--demo</c> shows sample accounts and reads nothing.
 /// <c>--shots folder</c> saves a picture of every page and quits. <c>--language zh-CN</c> overrides
 /// the Windows display language. <c>--capture-trial folder</c> tries which windows can be kept out of
-/// screenshots, writes what happened and quits.
+/// screenshots, writes what happened and quits. <c>--link pulse://…</c> is how Windows opens a link.
 /// </summary>
 internal static class Program
 {
     [STAThread]
     private static int Main(string[] arguments)
     {
+        // A link comes from any web page. With it, nothing else on the command line is read, and it
+        // counts only when it is the whole of the rest.
+        var linked = arguments.Length > 0 && arguments[0] == "--link";
+        string? link = null;
+        if (linked)
+        {
+            link = arguments.Length == 2 && arguments[1].Length <= Links.Limit ? arguments[1] : null;
+            arguments = Array.Empty<string>();
+        }
         if (After(arguments, "--capture-trial") is { } trial)
         {
             return CaptureTrial.Run(Path.GetFullPath(trial));
@@ -41,7 +50,15 @@ internal static class Program
         }
         if (!first)
         {
-            ask.Set();
+            if (!linked)
+            {
+                ask.Set();
+            }
+            else if (link is not null)
+            {
+                Native.LetForward(-1);
+                Links.HandOver(link);
+            }
             return 0;
         }
 
@@ -55,6 +72,11 @@ internal static class Program
             if (!shell.Start(culture, clock24, demo))
             {
                 return 1;
+            }
+            using var links = Links.Listen(url => app.Dispatcher.BeginInvoke(new Action(() => shell.Follow(url))));
+            if (link is not null)
+            {
+                shell.Follow(link);
             }
             var waiting = ThreadPool.RegisterWaitForSingleObject(
                 ask, (_, _) => app.Dispatcher.BeginInvoke(new Action(shell.Open)), null, Timeout.Infinite, false);

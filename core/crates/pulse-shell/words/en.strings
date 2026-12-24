@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "Sign in on the page below, then press Save sign-in.";
 "Save sign-in" = "Save sign-in";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead.";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "A PowerShell script that shows usage in a prompt or a Windows Terminal tab title.";

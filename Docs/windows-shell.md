@@ -35,7 +35,7 @@
 - 有哪些页面、每页有哪些设置、文字和可选的值，都由核心的 `pulse-shell/src/options.rs` 决定，设置窗口只负责绘制（`OptionRow.cs`、`SectionList.cs`）。增加一项设置时修改 `options.rs`，并在使用它的地方处理；测试会检查每个选项能否保存和读回、六种语言是否齐全、图标是否存在。
 - 额外账号各有一页，紧跟在服务商之后或按圆环的顺序排在「已启用」里。新增账号后自动打开它的页面，移除后回到第一页。
 - 只有「开机自启」不经过核心：它就是当前用户的 `Run` 注册表项，由 `Login.cs` 读写。在任务管理器里禁用后，这里显示为关闭。
-- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人的毛绒材质（需要单独的 GPU 渲染器）、实验性功能、扩展和开发者集成。
+- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人的毛绒材质（需要单独的 GPU 渲染器）、实验性功能、扩展。
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
@@ -171,6 +171,8 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 **窗口启动器。** 与 Mac 相同（[window-starter.md](window-starter.md#windows)）：默认关闭，只用于 Claude Code 和 Codex 的第一个账号，在该账号的页面确认风险后开启。这是 Pulse 唯一代替用户发送内容的功能；示例数据不发送任何内容。
 
+**链接与开发者集成。** 见 [integrations.md](integrations.md#windows) 与 [json-output.md](json-output.md#windows)。安装包只为当前用户注册 `pulse://`；链接启动的是 `Pulse.exe --link …`，之后的参数一律不再读取，已运行的 Pulse 通过只有当前用户能打开的命名管道接收它。链接只决定打开哪个设置页。`pulse-json.exe --json` 只读设置和缓存。设置里的「开发者集成」页导出一个 PowerShell 脚本。
+
 **尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。回顾卡片还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
@@ -194,7 +196,7 @@ Token 消耗读的是各个 agent 在本机的记录，已经可以使用（见�
 - **自动更新。** 目前只检查新版本并打开发布页，见上文「检查更新」。要自动下载安装，必须先用 Pulse 自己的密钥校验更新包，可以考虑 WinSparkle：它读取 Sparkle 格式的 appcast，更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
 - **签名。** Windows 版不做代码签名（2026-12-24 决定）。[SignPath Foundation](https://signpath.org/terms) 免费，但发布者显示为该基金会，还要申请和逐次批准；其他证书要公开个人姓名或付费，新证书最初同样会有警告。安装时 SmartScreen 会提示发布者未知，下载页要写明如何继续安装。
 - **CI 与发版。** 外壳的构建和打包见 [windows-packaging.md](windows-packaging.md)；签名和发布还没有做。与 macOS 共用版本号和 CHANGELOG。
-- **`pulse://` 链接与 `--json`。** 注册 URL 协议；`pulse-core --json` 在 Windows 上保持同一格式，现有的状态栏集成（[integrations.md](integrations.md)）可以照用。
+- **`pulse://` 链接与 `--json`。** 已实现，见下文「链接与开发者集成」。
 
 ## 待决定的问题
 

@@ -22,6 +22,8 @@
     <NoWarn>$(NoWarn);WFO0003;WFAC010</NoWarn>
     <CoreFolder>$(MSBuildThisFileDirectory)..\..\core</CoreFolder>
     <CoreLibrary>$(CoreFolder)\target\release\pulse_shell.dll</CoreLibrary>
+    <!-- `pulse-json --json`, the console program of the same build. -->
+    <JsonProgram>$(CoreFolder)\target\release\pulse-json.exe</JsonProgram>
   </PropertyGroup>
 
   <!-- Set by windows/package.ps1. The published program then looks for .NET only in the `dotnet` folder
@@ -33,6 +35,7 @@
   <ItemGroup>
     <EmbeddedResource Include="icons.txt" LogicalName="icons.txt" />
     <None Include="$(CoreLibrary)" Link="pulse_shell.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(JsonProgram)" Link="pulse-json.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="BuildCore" BeforeTargets="BeforeBuild">

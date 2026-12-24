@@ -266,6 +266,7 @@ impl Core {
             | Command::Recording { .. }
             | Command::Capture { .. }
             | Command::Robots { .. }
+            | Command::Link { .. }
             | Command::Set { account: None, .. } => return Some(command),
         }
         None

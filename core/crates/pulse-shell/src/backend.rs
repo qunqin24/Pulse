@@ -122,6 +122,10 @@ pub trait Backend: Send + Sync {
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
     /// The window starter's one message. None when nothing was run, which is
     /// all that sample data ever does.
+    /// Whether an export may write to the computer. Sample data never does.
+    fn writes_files(&self) -> bool {
+        false
+    }
     fn start_window(self: Arc<Self>, _: ProviderId, _: MayStart) -> Read<Option<PrimerOutcome>> {
         Box::pin(async { None })
     }
@@ -281,6 +285,9 @@ impl Backend for Host {
     }
     fn reset_credits(self: Arc<Self>) -> BoxCredit {
         Box::pin(async move { Host::reset_credits(&self).await })
+    }
+    fn writes_files(&self) -> bool {
+        true
     }
     fn start_window(
         self: Arc<Self>,

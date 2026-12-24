@@ -88,6 +88,8 @@ internal sealed class Shell : IDisposable
 
     public void Open() => panel.Open();
 
+    public void Follow(string link) => core.Follow(link);
+
     private void Show(Picture told)
     {
         if (taken)
@@ -116,6 +118,10 @@ internal sealed class Shell : IDisposable
         rail.Tell(told);
         shortcuts.Tell(told.Shortcuts);
         notices.Add(told.Notices);
+        if (told.Open is not null)
+        {
+            settings.Open();
+        }
         if (first && told.Accounts.Count == 0)
         {
             // Nothing is switched on yet, so there is something to do.

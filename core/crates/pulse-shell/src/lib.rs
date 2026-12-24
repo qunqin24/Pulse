@@ -12,6 +12,7 @@ mod detail;
 mod elsewhere;
 mod ffi;
 mod history;
+mod links;
 mod money;
 mod notices;
 mod options;
@@ -19,6 +20,7 @@ mod owner;
 #[cfg(test)]
 mod pacing_tests;
 mod placement;
+mod report;
 mod ring_colour;
 mod service;
 mod shortcuts;
@@ -29,4 +31,5 @@ mod updates;
 mod view;
 mod words;
 
+pub use report::json_report;
 pub use service::{Command, Options, Service};

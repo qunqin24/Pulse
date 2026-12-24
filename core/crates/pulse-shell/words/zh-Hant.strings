@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "在下方頁面中登入，然後按「儲存登入」。";
 "Save sign-in" = "儲存登入";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "這台電腦沒有安裝 Microsoft Edge WebView2 Runtime。請改為貼上 Cookie。";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "在提示字元或 Windows 終端機的分頁標題中顯示用量的 PowerShell 指令碼。";

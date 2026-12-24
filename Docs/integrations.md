@@ -103,3 +103,11 @@ The `pulse` URL scheme is registered by the **app bundle**, so install/open the 
 ## Development checks
 
 From `Integrations/raycast`, run `npm ci`, then `npm run build`, `npm run typecheck`, and `npm test`. Tests cover parsing, gaps, balance-only accounts, inferred figures, age, encoded links, window names (extension labels, daily and credit windows, and arbitrary hour/day durations), and the actual shell formatter (requires `jq`). `ray build` compiles without opening Raycast; host UI interaction is a separate manual check.
+
+## Windows
+
+**Links.** `pulse://settings`, `pulse://integrations` and `pulse://account/<id>` work as above. The installer registers the protocol for the current user and removes it on uninstall if it still opens that copy; the portable zip registers nothing. Windows starts `Pulse.exe --link <link>`, after which no other argument is read; a running Pulse is handed the link over a pipe of the current user. The core (`core/crates/pulse-shell/src/links.rs`) accepts only the forms above, at most 200 characters, and a link only chooses a settings page.
+
+**Settings → Developer integrations** copies the `pulse-json` command and account links, and exports a folder `Pulse Integrations` with `pulse-status.ps1` (`Integrations/windows/`), a line of usage for a prompt or a Windows Terminal tab title. An existing folder of that name is not touched. Windows may refuse to run scripts until the execution policy allows it (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`).
+
+The tmux and sketchybar scripts are for tools Windows does not have, and the Raycast extension has not been tried with Raycast for Windows, so none of them is exported. The PowerShell script has not been run on Windows yet.

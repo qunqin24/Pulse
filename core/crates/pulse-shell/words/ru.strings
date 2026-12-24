@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "Войдите на странице ниже, затем нажмите «Сохранить вход».";
 "Save sign-in" = "Сохранить вход";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "На этом компьютере не установлена среда выполнения Microsoft Edge WebView2. Вставьте cookie вручную.";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "Скрипт PowerShell, который показывает расход в приглашении или в заголовке вкладки Windows Terminal.";

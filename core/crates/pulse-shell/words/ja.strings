@@ -67,3 +67,5 @@
 "Sign in on the page below, then press Save sign-in." = "下のページでサインインしてから、「サインインを保存」を押してください。";
 "Save sign-in" = "サインインを保存";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "この PC には Microsoft Edge WebView2 ランタイムがインストールされていません。代わりに Cookie を貼り付けてください。";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "プロンプトや Windows ターミナルのタブ名に使用量を表示する PowerShell スクリプトです。";
