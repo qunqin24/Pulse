@@ -35,4 +35,5 @@ serde_json.workspace = true
 tokio = { workspace = true, features = ["time"] }
 
 [dev-dependencies]
+async-trait.workspace = true
 tempfile = "3"

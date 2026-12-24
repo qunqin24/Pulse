@@ -164,6 +164,8 @@ pub struct Settings {
     /// Leaves out of the card what the tools on this computer recorded, which
     /// is then not read either.
     pub hides_local_usage: bool,
+    /// Pulse asks about newer releases only when the user presses the button.
+    pub skips_update_checks: bool,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }

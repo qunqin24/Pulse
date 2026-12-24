@@ -1,5 +1,8 @@
 //! What the window's state is worked out from: this computer, or sample data.
-use crate::history;
+use crate::{
+    history,
+    updates::{self, Release, Unanswered},
+};
 use pulse_engine::{
     ModelPrices,
     outage_memory::Component,
@@ -42,6 +45,11 @@ pub trait Backend: Send + Sync {
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
+    /// A release newer than `current` for Windows, None when up to date.
+    fn latest_release(
+        self: Arc<Self>,
+        current: &'static str,
+    ) -> Read<Result<Option<Release>, Unanswered>>;
 }
 
 /// Where Windows apps keep what Mac apps keep in Application Support. None for
@@ -132,6 +140,12 @@ impl Backend for Host {
                 .await
                 .unwrap_or_default()
         })
+    }
+    fn latest_release(
+        self: Arc<Self>,
+        current: &'static str,
+    ) -> Read<Result<Option<Release>, Unanswered>> {
+        Box::pin(async move { updates::ask(self.env(), current).await })
     }
 }
 

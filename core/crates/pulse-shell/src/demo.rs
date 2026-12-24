@@ -1,6 +1,9 @@
 //! Sample accounts, so the window can be seen without any login. Nothing is
 //! read, sent or saved.
-use crate::backend::{Backend, Read};
+use crate::{
+    backend::{Backend, Read},
+    updates::{self, Release, Unanswered},
+};
 use chrono::TimeDelta;
 use pulse_engine::{
     ModelPrices,
@@ -47,13 +50,15 @@ impl Demo {
         for provider in SHOWN {
             settings.entry(&AccountKey::primary(provider)).enabled = true;
         }
+        let storage = Arc::<MemoryStorage>::default();
+        updates::keep_sample(storage.as_ref(), chrono::Utc::now());
         Self {
             settings: Mutex::new(settings),
             keys: Mutex::new(BTreeSet::from([
                 AccountKey::primary(ProviderId::KimiCode).id(),
                 AccountKey::primary(ProviderId::DeepSeek).id(),
             ])),
-            storage: Arc::default(),
+            storage,
         }
     }
 }
@@ -241,5 +246,12 @@ impl Backend for Demo {
                 last_lapsed: None,
             }
         })
+    }
+    /// Made up, so nothing is asked of the network.
+    fn latest_release(
+        self: Arc<Self>,
+        _: &'static str,
+    ) -> Read<Result<Option<Release>, Unanswered>> {
+        Box::pin(async { Ok(Some(updates::sample())) })
     }
 }

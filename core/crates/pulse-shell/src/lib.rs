@@ -9,6 +9,7 @@ mod history;
 mod notices;
 mod options;
 mod service;
+mod updates;
 mod view;
 mod words;
 
