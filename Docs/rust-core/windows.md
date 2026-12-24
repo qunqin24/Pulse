@@ -132,8 +132,6 @@ one, the picture carries none, so that pressing one in use records it.
   among them the Grok Build app's login for Grok Bot.
 - The reason shown when System Proxy Only holds a request back
   (`systemProxyOff`); it reads as unreachable for now.
-- Hiding the rail from screenshots. `Pulse.exe --capture-trial <folder>` tries
-  which windows allow it; CI runs it and keeps `capture-results.txt`.
 - Placement, the shortcuts and the working mark have not been tried on a Windows
   machine. What the core decides about them is tested; the C# has not been
   compiled where it was written.

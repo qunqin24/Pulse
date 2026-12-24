@@ -81,6 +81,9 @@ internal sealed class Core : IDisposable
     /// <param name="refused">The shortcuts that another program has.</param>
     public void Shortcuts(IEnumerable<string> refused) => Send(new { @do = "shortcuts", refused });
 
+    /// <summary>Whether Windows refused to keep the rings out of screenshots.</summary>
+    public void Capture(bool refused) => Send(new { @do = "capture", refused });
+
     /// <summary>The settings window is gone, whatever it was doing.</summary>
     public void NothingIsRecorded() => Send(new { @do = "recording", on = false });
 

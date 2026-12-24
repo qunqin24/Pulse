@@ -53,6 +53,7 @@ public sealed record RailPlace(
     bool LabelAbove,
     bool Clock,
     bool HidesInFullScreen,
+    bool HidesFromCapture,
     bool Collapses,
     bool FollowsPointer,
     string? Alert);

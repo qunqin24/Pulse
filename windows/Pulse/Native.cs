@@ -74,6 +74,11 @@ internal static class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
+    // Windows 10 2004 and later know 0x11.
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out Point point);
@@ -228,6 +233,10 @@ internal static class Native
         var monitor = MonitorFromPoint(new Point { X = x, Y = y }, 2);
         return GetDpiForMonitor(monitor, 0, out var dpi, out _) == 0 && dpi > 0 ? dpi / 96.0 : 1;
     }
+
+    /// <summary>Leaves a window that is on the screen out of screenshots, or no longer. False when Windows refuses.</summary>
+    public static bool KeepFromCapture(Window window, bool hidden) =>
+        SetWindowDisplayAffinity(new WindowInteropHelper(window).Handle, hidden ? 0x11u : 0u);
 
     /// <summary>A game, a film or a presentation has the screen that holds these bounds.</summary>
     public static bool IsFullScreen(System.Drawing.Rectangle screen)

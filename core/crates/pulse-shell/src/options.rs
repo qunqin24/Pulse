@@ -136,6 +136,10 @@ const KINDS: [(ProxyKind, &str, &str); 2] = [
     (ProxyKind::Http, "http", "HTTP"),
     (ProxyKind::Socks5, "socks5", "SOCKS5"),
 ];
+/// Keeps the rail out of screenshots. The switch's name, under which it is
+/// also noted that Windows refused.
+pub const HIDE_FROM_CAPTURE: &str = "hideFromScreenshots";
+
 /// Each in its own language, so that it can be found again.
 const LANGUAGES: [(&str, &str); 6] = [
     ("en", "English"),
@@ -154,6 +158,7 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
     Some(match id {
         "showRail" => (&mut rail.hidden, true),
         "hideInFullScreen" => (&mut rail.stays_in_full_screen, true),
+        HIDE_FROM_CAPTURE => (&mut rail.hides_from_capture, false),
         "collapse" => (&mut rail.collapses, false),
         "followPointer" => (&mut rail.follows_pointer, false),
         "roundEnds" => (&mut look.round_ends, false),
@@ -435,7 +440,7 @@ pub struct Pages<'a> {
     pub update: UpdateView,
     /// The fonts on this computer.
     pub fonts: &'a [ChoiceView],
-    /// The shortcuts that Windows did not give to Pulse.
+    /// The shortcuts and the switch that Windows did not allow.
     pub refused: &'a BTreeSet<String>,
     /// The day's exchange rates and the day they are from, once known.
     pub day_rates: Option<(&'a Rates, String)>,
@@ -722,6 +727,16 @@ impl Pages<'_> {
                 "expand",
                 "Hide in full screen",
                 "Keep the floating panel out of full-screen apps.",
+            ),
+            self.switch(
+                HIDE_FROM_CAPTURE,
+                "camera",
+                "Hide from screenshots",
+                if self.refused.contains(HIDE_FROM_CAPTURE) {
+                    "Windows didn't allow this here, so screenshots still show the rail and its card."
+                } else {
+                    "Leaves the rail and its card out of screenshots, recordings and screen sharing."
+                },
             ),
             self.switch(
                 "collapse",
@@ -1325,6 +1340,26 @@ mod tests {
                 assert!(!put(&mut manual(), &row.id, "nonsense"), "{}", row.id);
             }
         }
+    }
+
+    #[test]
+    fn hiding_from_screenshots_says_when_windows_refused_it() {
+        let mut settings = Settings::default();
+        let row = |settings: &Settings, refused: &BTreeSet<String>| {
+            pages_when(settings, refused)
+                .into_iter()
+                .flat_map(|page| page.sections)
+                .flat_map(|section| section.rows)
+                .find(|row| row.id == HIDE_FROM_CAPTURE)
+                .unwrap()
+        };
+        let usual = row(&settings, &BTreeSet::new());
+        assert_eq!(usual.value, "off");
+        assert!(put(&mut settings, HIDE_FROM_CAPTURE, "on"));
+        assert!(settings.rail.hides_from_capture);
+        let refused = row(&settings, &BTreeSet::from([HIDE_FROM_CAPTURE.to_owned()]));
+        assert_eq!(refused.value, "on");
+        assert_ne!(refused.note, usual.note);
     }
 
     #[test]

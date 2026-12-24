@@ -161,6 +161,10 @@ pub enum Command {
     Recording {
         on: bool,
     },
+    /// Whether Windows refused to keep the rail out of screenshots.
+    Capture {
+        refused: bool,
+    },
 }
 
 /// What was said about each provider's service, as on the Mac.
@@ -878,7 +882,16 @@ impl Core {
                 return;
             }
             Command::Shortcuts { refused } => {
-                self.refused.clone_from(refused);
+                self.refused.retain(|id| id == options::HIDE_FROM_CAPTURE);
+                self.refused.extend(refused.iter().cloned());
+                return;
+            }
+            Command::Capture { refused } => {
+                if *refused {
+                    self.refused.insert(options::HIDE_FROM_CAPTURE.into());
+                } else {
+                    self.refused.remove(options::HIDE_FROM_CAPTURE);
+                }
                 return;
             }
             Command::Recording { on } => {
@@ -1341,6 +1354,7 @@ pub fn rail(settings: &Settings) -> RailView {
         label_above: look.label_above,
         clock: look.window_clock,
         hides_in_full_screen: !rail.stays_in_full_screen,
+        hides_from_capture: rail.hides_from_capture,
         collapses: rail.collapses,
         follows_pointer: rail.follows_pointer,
         alert: None,
@@ -1616,8 +1630,15 @@ mod tests {
         command(serde_json::json!({"do": "shortcuts", "refused": ["togglePanel"]}));
         let taken = "Another app is already using this combination.";
         until(&pictures, |p| note(p) == taken);
+        // What Windows said of screenshots stands on its own.
+        let capture = |p: &Value| setting(p, "hideFromScreenshots")["note"].clone();
+        let allowed = capture(&picture);
+        command(serde_json::json!({"do": "capture", "refused": true}));
+        until(&pictures, |p| capture(p) != allowed);
         command(serde_json::json!({"do": "shortcuts", "refused": []}));
-        until(&pictures, |p| note(p) == usual);
+        until(&pictures, |p| note(p) == usual && capture(p) != allowed);
+        command(serde_json::json!({"do": "capture", "refused": false}));
+        until(&pictures, |p| capture(p) == allowed);
     }
 
     #[test]
@@ -1906,7 +1927,7 @@ mod tests {
                 "size": 1., "spacing": 1., "round": false, "light": false, "moves": true,
                 "segmented": true, "figures": true, "figuresAcross": false,
                 "figuresBeside": false, "labelAbove": false, "clock": false,
-                "hidesInFullScreen": true, "collapses": false,
+                "hidesInFullScreen": true, "hidesFromCapture": false, "collapses": false,
                 "followsPointer": false, "alert": null
             })
         );

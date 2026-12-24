@@ -263,6 +263,7 @@ impl Core {
             | Command::Rail { .. }
             | Command::Shortcuts { .. }
             | Command::Recording { .. }
+            | Command::Capture { .. }
             | Command::Set { account: None, .. } => return Some(command),
         }
         None

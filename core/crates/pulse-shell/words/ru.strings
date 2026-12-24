@@ -59,3 +59,5 @@
 "Token spend of every agent" = "Расход токенов всех агентов";
 "Adds up all agents on this PC below, reading their records and exports in the background." = "Ниже суммируется расход всех агентов на этом ПК. Их записи и файлы экспорта читаются в фоновом режиме.";
 "Enter the input and output prices as numbers." = "Укажите цены ввода и вывода числами.";
+"Windows didn't allow this here, so screenshots still show the rail and its card." = "Windows не разрешила это на данном компьютере, поэтому кольца и карточка остаются на снимках экрана.";
+"Leaves the rail and its card out of screenshots, recordings and screen sharing." = "Кольца и карточка не попадают на снимки экрана, в записи и в демонстрацию экрана.";

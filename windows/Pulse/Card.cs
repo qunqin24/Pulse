@@ -25,6 +25,8 @@ internal sealed class Card : Window
     public const double Pointer = 18;
     private const double PointerHeight = 40;
     private const double Gap = 6;
+    /// <summary>How far the rows fade under the header, when there are more than fit.</summary>
+    private const double Fade = 12;
 
     private readonly Bubble bubble = new();
     private readonly TranslateTransform place = new();
@@ -34,12 +36,17 @@ internal sealed class Card : Window
     private readonly Grid root = new();
     private readonly Grid frame = new();
     private readonly ScaleTransform whole = new();
+    /// <summary>The header stays where it is while the rows below it move.</summary>
+    private readonly ContentControl heading = new() { Focusable = false };
     private readonly ContentControl holder = new() { Focusable = false };
     private readonly ScrollViewer scroll;
+    private readonly StackPanel page;
     private string drawn = "";
     private string account = "";
     private Int32Rect at;
     private bool going;
+    /// <summary>It is kept out of screenshots, like the rings.</summary>
+    private bool unseen;
 
     /// <summary>The card and the gap to the rings, in pixels: the pointer may be anywhere in it.</summary>
     public Area? Reach { get; private set; }
@@ -63,11 +70,17 @@ internal sealed class Card : Window
         {
             Content = holder,
             VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
-            VerticalAlignment = VerticalAlignment.Top,
             Focusable = false,
+        };
+        scroll.ScrollChanged += (_, _) => FadeOut();
+        page = new StackPanel
+        {
+            Width = Wide,
+            VerticalAlignment = VerticalAlignment.Top,
             HorizontalAlignment = HorizontalAlignment.Left,
             RenderTransform = place,
             Clip = inside,
+            Children = { heading, scroll },
         };
         // The text goes with the outline, and nothing of it is seen outside while the outline grows.
         bubble.Moved = () =>
@@ -77,7 +90,7 @@ internal sealed class Card : Window
         };
         root.RenderTransform = new TransformGroup { Children = { size, slide } };
         root.Children.Add(bubble);
-        root.Children.Add(scroll);
+        root.Children.Add(page);
         // Everything inside is measured at the usual size.
         frame.LayoutTransform = whole;
         frame.Children.Add(root);
@@ -115,7 +128,9 @@ internal sealed class Card : Window
         {
             drawn = content;
             Parts.Write(this, told, scale / enlarged, enlarged);
-            holder.Content = new Leaf(theme, scale, told.Rail.Segmented).Build(wanted);
+            var leaf = new Leaf(theme, scale, told.Rail.Segmented);
+            heading.Content = leaf.Head(wanted);
+            holder.Content = leaf.Rows(wanted);
         }
         var other = account != wanted.Id;
         if (other)
@@ -124,15 +139,16 @@ internal sealed class Card : Window
             scroll.ScrollToTop();
         }
 
+        heading.Measure(new Size(Wide, double.PositiveInfinity));
         holder.Measure(new Size(Wide, double.PositiveInfinity));
-        if (Placement.Card(rail, ring, Wide, Math.Ceiling(holder.DesiredSize.Height), Pointer, Gap) is not { } found)
+        var head = heading.DesiredSize.Height;
+        if (Placement.Card(rail, ring, Wide, Math.Ceiling(head + holder.DesiredSize.Height), Pointer, Gap) is not { } found)
         {
             return;
         }
         var height = found.Height;
         Reach = found.Reach;
-        scroll.Width = Wide;
-        scroll.Height = height;
+        scroll.Height = Math.Max(height - head, 0);
         var sideways = rail.Edge is "left" or "right";
         var (from, tip) = (sideways ? found.Y : found.X, found.Tip);
         Shown = new Rect(
@@ -156,13 +172,13 @@ internal sealed class Card : Window
             bubble.Go(from, height, tip);
             if (other)
             {
-                Motion.Put(holder, OpacityProperty, 0.25);
-                Motion.Ease(holder, OpacityProperty, 1, 120);
+                Motion.Put(page, OpacityProperty, 0.25);
+                Motion.Ease(page, OpacityProperty, 1, 120);
             }
             return;
         }
         bubble.Put(from, height, tip);
-        Motion.Put(holder, OpacityProperty, 1);
+        Motion.Put(page, OpacityProperty, 1);
         size.CenterX = rail.Edge switch
         {
             "left" => 0,
@@ -181,11 +197,42 @@ internal sealed class Card : Window
             Show();
             Native.Place(this, window);
         }
+        if (told.Rail.HidesFromCapture != unseen && Native.KeepFromCapture(this, told.Rail.HidesFromCapture))
+        {
+            unseen = told.Rail.HidesFromCapture;
+        }
         Motion.Ease(root, OpacityProperty, 1, 120);
         Motion.Spring(size, ScaleTransform.ScaleXProperty, 1, 0.28, 0.84);
         Motion.Spring(size, ScaleTransform.ScaleYProperty, 1, 0.28, 0.84);
         Motion.Spring(slide, TranslateTransform.XProperty, 0, 0.28, 0.84);
         Motion.Spring(slide, TranslateTransform.YProperty, 0, 0.28, 0.84);
+    }
+
+    /// <summary>Rows that go on below or above are not cut off but fade, which says that there are more.</summary>
+    private void FadeOut()
+    {
+        var tall = scroll.ViewportHeight;
+        var above = scroll.VerticalOffset > 0.5;
+        var below = scroll.VerticalOffset < scroll.ScrollableHeight - 0.5;
+        if (tall <= Fade + Inside || (!above && !below))
+        {
+            scroll.OpacityMask = null;
+            return;
+        }
+        static Color Seen(bool fades) => fades ? Colors.Transparent : Colors.Black;
+        scroll.OpacityMask = Frozen(new LinearGradientBrush
+        {
+            MappingMode = BrushMappingMode.Absolute,
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, tall),
+            GradientStops =
+            {
+                new GradientStop(Seen(above), 0),
+                new GradientStop(Colors.Black, Fade / tall),
+                new GradientStop(Colors.Black, 1 - Inside / tall),
+                new GradientStop(Seen(below), 1),
+            },
+        });
     }
 
     /// <summary>Smaller and nearer to its ring, where it comes from.</summary>
@@ -272,10 +319,12 @@ internal sealed class Card : Window
             this.segmented = segmented;
         }
 
-        public UIElement Build(Account account)
+        public UIElement Head(Account account) =>
+            new Border { Width = Wide - 2 * Inside, Margin = new Thickness(Inside, Inside, Inside, 0), Child = Header(account) };
+
+        public UIElement Rows(Account account)
         {
-            var parts = new StackPanel { Width = Wide - 2 * Inside, Margin = new Thickness(Inside) };
-            parts.Children.Add(Header(account));
+            var parts = new StackPanel { Width = Wide - 2 * Inside, Margin = new Thickness(Inside, 0, Inside, Inside) };
             if (account.Message is { } message)
             {
                 parts.Children.Add(Below(Wrapped(message), 12));

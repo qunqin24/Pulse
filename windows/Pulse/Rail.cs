@@ -66,6 +66,9 @@ internal sealed class Rail : Window
     private long outsideSince;
     private bool wanted;
     private IntPtr focused;
+    /// <summary>It is kept out of screenshots.</summary>
+    private bool unseen;
+    private bool refused;
 
     /// <param name="menu">The tray icon's menu.</param>
     public Rail(Core core, Func<Forms.ContextMenuStrip?> menu)
@@ -166,6 +169,23 @@ internal sealed class Rail : Window
             Show();
             Arrange();
             back = true;
+        }
+        if (IsVisible && told.Rail.HidesFromCapture != unseen)
+        {
+            // Asked again whenever it is drawn, for as long as Windows refuses.
+            var done = Native.KeepFromCapture(this, told.Rail.HidesFromCapture);
+            unseen = done ? told.Rail.HidesFromCapture : unseen;
+            if (refused == done)
+            {
+                refused = !done;
+                core.Capture(refused);
+            }
+        }
+        else if (refused && told.Rail.HidesFromCapture == unseen)
+        {
+            // Switched off again before Windows allowed it.
+            refused = false;
+            core.Capture(false);
         }
         if (back)
         {
