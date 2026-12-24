@@ -1,8 +1,10 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 use crate::{
+    activity::Watcher,
     backend::Backend,
     demo::Demo,
+    elsewhere::Elsewhere,
     history::{self, History},
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
@@ -272,6 +274,8 @@ struct Core {
     looking: bool,
     looked_at: Option<Instant>,
     found: Arc<Mutex<Option<Found>>>,
+    activity: Watcher,
+    elsewhere: Elsewhere,
     /// To be posted with the next picture.
     notices: Vec<NoticeView>,
 }
@@ -283,6 +287,7 @@ impl Core {
         let settings = backend.settings();
         let seen = Arc::<Mutex<Vec<Seen>>>::default();
         let storage = backend.storage();
+        let elsewhere = Elsewhere::load(storage.as_ref(), clock.now());
         let mut store = UsageStore::new(
             store_settings(&settings),
             Arc::new(Reads {
@@ -320,6 +325,8 @@ impl Core {
             looking: false,
             looked_at: None,
             found: Arc::default(),
+            activity: Watcher::default(),
+            elsewhere,
             notices: Vec::new(),
         };
         core.detect();
@@ -426,6 +433,14 @@ impl Core {
         }
     }
 
+    fn watch_activity(&mut self) {
+        let fixed = self.backend.settings().fixed_interval().is_some();
+        let now = self.clock.now();
+        let backend = self.backend.as_ref();
+        self.activity
+            .turn(backend, &mut self.store, fixed, now, &self.done);
+    }
+
     /// Judges what has been seen since the last time. Asked at every turn of
     /// the loop, so a mark before a deadline waits for no refresh.
     fn judge(&mut self) {
@@ -436,7 +451,10 @@ impl Core {
         let seen = std::mem::take(&mut *lock(&self.seen));
         for seen in seen {
             match seen {
-                Seen::Forgotten(account) => self.alerts.forget(&account, storage.as_ref()),
+                Seen::Forgotten(account) => {
+                    self.alerts.forget(&account, storage.as_ref());
+                    self.elsewhere.forget(&account, storage.as_ref());
+                }
                 Seen::Credits(account, credits, at) => self.alerts.observe_reset_credits(
                     credits.as_deref(),
                     &account,
@@ -445,6 +463,9 @@ impl Core {
                 ),
                 Seen::Reading(both) => {
                     let (reading, raw) = *both;
+                    let may_read = !settings.hides_local_usage;
+                    self.elsewhere
+                        .observe(&self.backend, &reading, may_read, now, &self.done);
                     let account = &reading.account;
                     let route = settings
                         .account(account)
@@ -461,6 +482,7 @@ impl Core {
                 }
             }
         }
+        self.elsewhere.settle(storage.as_ref(), now);
         let due = self
             .alerts
             .consider_reminders(storage.as_ref(), &wanted(&settings, None), now);
@@ -800,7 +822,12 @@ impl Core {
                 )
             })
             .collect();
-        let histories = lock(&self.histories).clone();
+        let mut histories = lock(&self.histories).clone();
+        for (usage, _) in readings.iter().filter(|(u, _)| u.account.is_primary()) {
+            if let Some(history) = histories.get_mut(&usage.provider()) {
+                history.elsewhere = self.elsewhere.marked(usage);
+            }
+        }
         let unread = History::default();
         let accounts: Vec<_> = readings
             .iter()
@@ -1153,6 +1180,7 @@ async fn run(
     core.store.refresh(false);
     let mut told = String::new();
     loop {
+        core.watch_activity();
         core.store.drive();
         core.judge();
         let mut picture = core.picture();
@@ -1200,7 +1228,7 @@ impl Service {
         )
     }
 
-    fn over(
+    pub(crate) fn over(
         backend: impl FnOnce() -> Option<Arc<dyn Backend>> + Send + 'static,
         options: Options,
         tell: impl Fn(&str) + Send + 'static,

@@ -48,7 +48,9 @@
 - 「截图时隐藏」使用 `SetWindowDisplayAffinity`，需要 Windows 10 2004 或更高版本。
 - 圆环所在的屏幕有全屏程序时隐藏，可以在设置里关闭。只看那一块屏幕，自动隐藏任务栏时的最大化窗口不算全屏。
 
-**本机用量。** 卡片下半部分显示今天、7 天和 31 天的 Token 与估算金额、每日用量、主力模型、缓存命中率，以及 Claude Code 的提示缓存；限额下方显示按公开价格估算的价值。由 `pulse-shell/src/history.rs` 读取，规则与 Mac 的 `CardLedgers.swift` 相同。只在打开卡片时读取，只读已启用的服务商，结果保留 5 分钟；价格每天从 models.dev 下载一次。**与 Mac 不同，Windows 上默认开启**，可以在设置里关闭。Mac 的 `ElsewhereWatch`（限额在另一台电脑上也有使用时不显示估算）还没有移植，因此这种情况下估算的价值会偏低。
+**本机用量。** 卡片下半部分显示今天、7 天和 31 天的 Token 与估算金额、每日用量、主力模型、缓存命中率，以及 Claude Code 的提示缓存；限额下方显示按公开价格估算的价值。由 `pulse-shell/src/history.rs` 读取，规则与 Mac 的 `CardLedgers.swift` 相同。只在打开卡片时读取，只读已启用的服务商，结果保留 5 分钟；价格每天从 models.dev 下载一次。**与 Mac 不同，Windows 上默认开启**，可以在设置里关闭。与 Mac 的 `ElsewhereWatch` 相同：百分比上升而本机记录几乎没有消费时，说明限额在别处也有使用，本周期不再显示估算价值（只针对 Claude Code 和 Codex，记录写在数据文件夹的 `used-elsewhere.json`，格式与 Mac 相同）。比对需要读取本机记录，即使卡片没有打开也会读取；关闭「读取本机用量记录」后不比对。
+
+**按 agent 活动调整刷新。** 自动刷新与 Mac 一样，在 agent 工作时更快（2 到 30 分钟，单次定时器；选了固定间隔时不受影响）。`pulse-engine/src/agent_activity.rs` 只查看会话文件的修改时间，从不读取内容，只看已启用的服务商：Claude Code 的 `%USERPROFILE%\.claude\projects` 和 Codex 的 `%USERPROFILE%\.codex\sessions`。每 30 秒在后台线程查看一次最近一小时写过的文件和最新的一个文件，每 5 分钟遍历一次文件夹，因此新开的会话或重新打开的旧会话最多晚 5 分钟才被发现。与 Mac 一样，结果在安排下一次刷新时使用，不会打断已经排好的定时器。Kiro、ZCode、Command Code 和 Antigravity 在 Windows 上的文件夹尚未确认（[rust-core/windows-paths.md](rust-core/windows-paths.md)），没有包括在内；用 `CLAUDE_CONFIG_DIR` 或 `CODEX_HOME` 改过位置时也发现不了。圆环上的工作标记还没有做。尚未在 Windows 上编译和实测。
 
 **通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。
 
@@ -72,7 +74,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 `--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
-**尚未包含。** 额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
