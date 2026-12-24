@@ -1,12 +1,13 @@
 //! The settings window's pages, as on the Mac: which rows each one has, what
 //! they say, and what a change does to the saved settings. Only what works on
 //! Windows is listed.
-use crate::{placement::Dock, updates::UpdateView, words::Words};
+use crate::{placement::Dock, shortcuts, updates::UpdateView, words::Words};
 use pulse_native::{
     proxy::{ProxyKind, ProxyMode, ProxySettings},
     settings::Settings,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
 
@@ -27,6 +28,9 @@ pub enum Kind {
     /// The value is a code to type elsewhere. The choices are what the buttons
     /// say: the first copies it, the second is sent.
     Code,
+    /// The value is a key combination, or nothing. The choices are what the
+    /// control says: see `Pages::shortcut`.
+    Shortcut,
     /// The value is a colour, "#RRGGBB". The choices are colours to suggest.
     Colour,
 }
@@ -259,6 +263,9 @@ fn value(settings: &Settings, id: &str) -> String {
             .iter()
             .find(|(kind, _, _)| *kind == proxy.kind)
             .map_or(String::new(), |(_, id, _)| (*id).into()),
+        "openSettings" | "togglePanel" => {
+            shortcuts::of(settings, id).map_or_else(String::new, shortcuts::Keys::display)
+        }
         "proxyHost" => proxy.host.clone(),
         "proxyPort" => proxy.port.map_or_else(String::new, |port| port.to_string()),
         _ => if is_on(settings, id) { "on" } else { "off" }.into(),
@@ -299,6 +306,9 @@ pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
         };
         *field = on != inverted;
         return true;
+    }
+    if shortcuts::IDS.contains(&id) {
+        return shortcuts::put(settings, id, value);
     }
     let listed = |choices: &[(&str, &str)]| choices.iter().any(|(id, _)| *id == value);
     let look = &mut settings.look;
@@ -380,6 +390,8 @@ pub struct Pages<'a> {
     pub update: UpdateView,
     /// The fonts on this computer.
     pub fonts: &'a [ChoiceView],
+    /// The shortcuts that Windows did not give to Pulse.
+    pub refused: &'a BTreeSet<String>,
 }
 
 impl Pages<'_> {
@@ -433,6 +445,30 @@ impl Pages<'_> {
                 name: self.say("Open"),
             }],
             ..self.row(Kind::Link, "", icon, name, note)
+        }
+    }
+
+    /// The settings window sends the keys as `shortcuts::Keys` reads them.
+    fn shortcut(&self, id: &str, name: &str, note: &str) -> OptionView {
+        let note = if self.refused.contains(id) {
+            "Another app is already using this combination."
+        } else {
+            note
+        };
+        OptionView {
+            choices: [
+                ("record", "Record a shortcut"),
+                ("clear", "Clear this shortcut"),
+                ("none", "Not set"),
+                ("press", "Press keys…"),
+                ("modifier", "Add Ctrl, Alt or Win"),
+            ]
+            .map(|(id, text)| ChoiceView {
+                id: id.into(),
+                name: self.say(text),
+            })
+            .into(),
+            ..self.row(Kind::Shortcut, id, "keyboard", name, note)
         }
     }
 
@@ -739,6 +775,21 @@ impl Pages<'_> {
                     "Open at login",
                     "Starts Pulse when you sign in to Windows.",
                 )],
+            ),
+            self.section(
+                "Shortcuts",
+                vec![
+                    self.shortcut(
+                        "openSettings",
+                        "Open settings",
+                        "Opens this window from any program.",
+                    ),
+                    self.shortcut(
+                        "togglePanel",
+                        "Show or hide the panel",
+                        "Draws the usage rail, or takes it away.",
+                    ),
+                ],
             ),
             self.section("Language", vec![language]),
         ]
@@ -1056,6 +1107,10 @@ mod tests {
     use pulse_model::{AccountKey, ProviderId};
 
     fn pages(settings: &Settings) -> Vec<PageView> {
+        pages_when(settings, &BTreeSet::new())
+    }
+
+    fn pages_when(settings: &Settings, refused: &BTreeSet<String>) -> Vec<PageView> {
         let listed = |id: &str| Listed {
             id: id.into(),
             name: id.into(),
@@ -1070,6 +1125,7 @@ mod tests {
             version: "1",
             update: UpdateView::default(),
             fonts: &[],
+            refused,
         }
         .all()
     }
@@ -1119,6 +1175,35 @@ mod tests {
             }
             if row.kind != Kind::Text {
                 assert!(!put(&mut manual(), &row.id, "nonsense"), "{}", row.id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_shortcut_that_was_refused_says_so() {
+        let mut settings = Settings::default();
+        assert!(put(&mut settings, "togglePanel", "80:3"));
+        let refused = BTreeSet::from(["togglePanel".to_owned()]);
+        let general = pages_when(&settings, &refused).remove(4);
+        assert_eq!(general.id, "general");
+        let [open, toggle] = general.sections[1].rows.as_slice() else {
+            panic!("two shortcuts");
+        };
+        assert_eq!(
+            (open.value.as_str(), toggle.value.as_str()),
+            ("", "Ctrl+Alt+P")
+        );
+        assert_eq!(
+            open.note.as_deref(),
+            Some("Opens this window from any program.")
+        );
+        let taken = "Another app is already using this combination.";
+        assert_eq!(toggle.note.as_deref(), Some(taken));
+        for language in crate::words::LANGUAGES {
+            let words = Words::new(language);
+            assert!(words.has(taken));
+            for choice in &toggle.choices {
+                assert!(words.has(&choice.name), "{language}: {}", choice.name);
             }
         }
     }
@@ -1175,6 +1260,7 @@ mod tests {
             "line-globe",
             "line-palette",
             "line-pipette",
+            "line-circle-x",
         ] {
             assert!(drawn(icon), "{icon}");
         }

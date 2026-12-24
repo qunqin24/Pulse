@@ -29,6 +29,7 @@ internal sealed class OptionRow
     private readonly Button? first;
     private readonly Button? second;
     private readonly ColourWell? well;
+    private readonly ShortcutField? shortcut;
     private Option now;
 
     public Grid Element { get; }
@@ -114,6 +115,10 @@ internal sealed class OptionRow
                 beside.Children.Add(second);
                 control = beside;
                 break;
+            case "shortcut":
+                shortcut = new ShortcutField(option, Set, on => send(new { @do = "recording", on }));
+                control = shortcut.Element;
+                break;
             case "colour":
                 well = new ColourWell(option.Choices, Set);
                 control = well.Button;
@@ -163,6 +168,7 @@ internal sealed class OptionRow
             field.IsEnabled = told.Enabled;
         }
         well?.Tell(told);
+        shortcut?.Tell(told);
         if (link is not null)
         {
             link.Content = told.Choices[0].Name;
@@ -208,7 +214,7 @@ internal sealed class OptionRow
     }
 
     private Control[] Controls() =>
-        new Control?[] { toggle?.Toggle, list, field, link, first, second, well?.Button }.OfType<Control>().ToArray();
+        new Control?[] { toggle?.Toggle, list, field, link, first, second, well?.Button, shortcut?.Keys, shortcut?.Remove }.OfType<Control>().ToArray();
 
     private static bool On(Option option) => option.Value == "on";
 

@@ -14,6 +14,7 @@ public sealed record Picture(
     List<Notice> Notices,
     bool Refreshing,
     RailPlace Rail,
+    List<Shortcut>? Shortcuts,
     List<SettingsPage> Pages,
     string Tooltip,
     TrayReading? Tray,
@@ -28,7 +29,10 @@ public sealed record Picture(
 /// <summary>A notification to post now. Each comes once.</summary>
 public sealed record Notice(string Title, string Text);
 
-/// <summary>Where the rings are at the edge of the screen: <c>Along</c> is how far down, 0 to 1.</summary>
+/// <summary>A key combination that works in any program: a virtual key, and RegisterHotKey's modifiers.</summary>
+public sealed record Shortcut(string Id, int Key, int Modifiers);
+
+/// <summary>Where the rings are: <c>Across</c> and <c>Down</c> are shares of the room they can move in.</summary>
 public sealed record RailPlace(
     bool Shown,
     string Dock,

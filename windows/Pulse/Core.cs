@@ -66,6 +66,14 @@ internal sealed class Core : IDisposable
     public void MoveRail(string dock, double across, double down, string? screen) =>
         Send(new { @do = "rail", dock, across, down, screen });
 
+    public void ShowRail(bool on) => Send(new { @do = "set", id = "showRail", value = on ? "on" : "off" });
+
+    /// <param name="refused">The shortcuts that another program has.</param>
+    public void Shortcuts(IEnumerable<string> refused) => Send(new { @do = "shortcuts", refused });
+
+    /// <summary>The settings window is gone, whatever it was doing.</summary>
+    public void NothingIsRecorded() => Send(new { @do = "recording", on = false });
+
     /// <summary>A command from the settings window, passed on as it is.</summary>
     public void Send(string command) => Send(Encoding.UTF8.GetBytes(command));
 

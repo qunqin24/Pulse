@@ -47,3 +47,5 @@
 "Couldn't save the login on this PC." = "이 PC에 로그인 정보를 저장하지 못했습니다.";
 "Signed in. Pulse holds a read-only token on this PC." = "로그인되었습니다. Pulse가 이 PC에 읽기 전용 토큰을 보관합니다.";
 "Signed in. Pulse holds the token on this PC." = "로그인되었습니다. Pulse가 이 PC에 토큰을 보관합니다.";
+"Opens this window from any program." = "어떤 앱을 사용 중이든 이 창을 열 수 있습니다.";
+"Add Ctrl, Alt or Win" = "Ctrl, Alt, Win 중 하나가 필요";

@@ -47,3 +47,5 @@
 "Couldn't save the login on this PC." = "Couldn't save the login on this PC.";
 "Signed in. Pulse holds a read-only token on this PC." = "Signed in. Pulse holds a read-only token on this PC.";
 "Signed in. Pulse holds the token on this PC." = "Signed in. Pulse holds the token on this PC.";
+"Opens this window from any program." = "Opens this window from any program.";
+"Add Ctrl, Alt or Win" = "Add Ctrl, Alt or Win";

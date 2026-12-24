@@ -29,7 +29,7 @@ LINES_TARGET = ROOT / "windows/PulseSettings/lines.txt"
 # The same symbols as on the Mac (PulseSymbol).
 LINES = """
 arrow-left-right arrow-up-down bell binary camera chart-bar chart-donut chevron-down chevron-up circle-check
-circle-dashed circle-plus clock code columns expand eye gauge globe hash history hourglass info keyboard layout-dashboard loader log-in
+circle-dashed circle-plus circle-x clock code columns expand eye gauge globe hash history hourglass info keyboard layout-dashboard loader log-in
 monitor mouse-pointer-click move network paintbrush palette pen-tool pill pipette power rotate-ccw rotate-cw
 server-crash server-rack sidebar sliders split-view star tag text-size trash triangle-alert type
 user-round wifi-off

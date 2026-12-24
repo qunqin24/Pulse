@@ -47,3 +47,5 @@
 "Couldn't save the login on this PC." = "無法在本機儲存登入資訊。";
 "Signed in. Pulse holds a read-only token on this PC." = "已登入。Pulse 在本機儲存了一個唯讀權杖。";
 "Signed in. Pulse holds the token on this PC." = "已登入。Pulse 在本機儲存了權杖。";
+"Opens this window from any program." = "在任何程式中都可以開啟這個視窗。";
+"Add Ctrl, Alt or Win" = "需要 Ctrl、Alt 或 Win";

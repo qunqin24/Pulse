@@ -4,6 +4,7 @@ use crate::{
     notices::NoticeView,
     options::{OptionView, PageView, SectionView},
     placement::Dock,
+    shortcuts::ShortcutView,
     words::Words,
 };
 use chrono::{Datelike, Timelike};
@@ -228,6 +229,9 @@ pub struct Picture {
     pub notices: Vec<NoticeView>,
     pub refreshing: bool,
     pub rail: RailView,
+    /// To be registered with Windows. None while the settings window records
+    /// one, when none of them may act.
+    pub shortcuts: Option<Vec<ShortcutView>>,
     pub pages: Vec<PageView>,
     pub tooltip: String,
     /// None when no account has a percentage a provider reported.
@@ -965,6 +969,11 @@ mod tests {
             notices: vec![crate::notices::test(&words)],
             refreshing: false,
             rail: crate::service::rail(&settings),
+            shortcuts: Some(vec![ShortcutView {
+                id: "",
+                key: 0,
+                modifiers: 0,
+            }]),
             pages: Pages {
                 words: &words,
                 settings: &settings,
@@ -974,6 +983,7 @@ mod tests {
                 version: "1",
                 update: Default::default(),
                 fonts: &[],
+                refused: &Default::default(),
             }
             .all(),
             tooltip: String::new(),
@@ -1025,6 +1035,7 @@ mod tests {
             ("Figure", &json["accounts"][0]["history"]["figures"][0]),
             ("Row", &json["accounts"][0]["history"]["rows"][0]),
             ("RailPlace", &json["rail"]),
+            ("Shortcut", &json["shortcuts"][0]),
             ("Laid", &laid),
             ("Area", &laid["place"]),
             ("Spot", &laid["click"]),

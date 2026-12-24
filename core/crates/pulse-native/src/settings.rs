@@ -163,6 +163,17 @@ pub struct Notifications {
     pub unknown: Map<String, Value>,
 }
 
+/// Key combinations that work in any program, as `shortcuts` in `pulse-shell`
+/// writes them. None until the user sets one.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Shortcuts {
+    pub open_settings: Option<String>,
+    pub toggle_panel: Option<String>,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -173,6 +184,7 @@ pub struct Settings {
     pub rail: Rail,
     pub look: Look,
     pub notifications: Notifications,
+    pub shortcuts: Shortcuts,
     /// One of the six languages. None to follow Windows.
     pub language: Option<String>,
     /// Leaves out of the card what the tools on this computer recorded, which

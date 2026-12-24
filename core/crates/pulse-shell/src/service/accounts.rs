@@ -247,6 +247,8 @@ impl Core {
             | Command::Refresh
             | Command::Fonts { .. }
             | Command::Rail { .. }
+            | Command::Shortcuts { .. }
+            | Command::Recording { .. }
             | Command::Set { account: None, .. } => return Some(command),
         }
         None

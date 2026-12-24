@@ -21,6 +21,7 @@ internal sealed class Shell : IDisposable
     private readonly SettingsLink settings;
     private readonly Forms.NotifyIcon tray;
     private readonly Notices notices;
+    private readonly Shortcuts shortcuts;
     private readonly string? shots;
     private Picture? picture;
     private string menuLanguage = "";
@@ -48,6 +49,17 @@ internal sealed class Shell : IDisposable
         };
         notices = new Notices(tray, settings.Open);
         rail = new Rail(core, () => tray.ContextMenuStrip);
+        shortcuts = new Shortcuts(core, id =>
+        {
+            if (id == "openSettings")
+            {
+                settings.Open();
+            }
+            else if (picture is { } told)
+            {
+                core.ShowRail(!told.Rail.Shown);
+            }
+        });
         SystemEvents.UserPreferenceChanged += PreferenceChanged;
         SystemEvents.DisplaySettingsChanged += ScreensChanged;
     }
@@ -101,6 +113,7 @@ internal sealed class Shell : IDisposable
         }
         panel.Tell(told);
         rail.Tell(told);
+        shortcuts.Tell(told.Shortcuts);
         notices.Add(told.Notices);
         if (first && told.Accounts.Count == 0)
         {
@@ -278,6 +291,7 @@ internal sealed class Shell : IDisposable
         SystemEvents.UserPreferenceChanged -= PreferenceChanged;
         SystemEvents.DisplaySettingsChanged -= ScreensChanged;
         rail.Stop();
+        shortcuts.Dispose();
         core.Dispose();
         tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();

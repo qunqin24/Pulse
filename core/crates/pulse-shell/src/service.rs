@@ -11,7 +11,7 @@ use crate::{
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
     placement::Dock,
-    ring_colour,
+    ring_colour, shortcuts,
     updates::{self, Updates},
     view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
     words::Words,
@@ -131,6 +131,14 @@ pub enum Command {
         across: f64,
         down: f64,
         screen: Option<String>,
+    },
+    /// Which of the shortcuts Windows did not give to Pulse.
+    Shortcuts {
+        refused: BTreeSet<String>,
+    },
+    /// The settings window waits for a key combination, or no longer does.
+    Recording {
+        on: bool,
     },
 }
 
@@ -307,6 +315,8 @@ struct Core {
     /// To be posted with the next picture.
     notices: Vec<NoticeView>,
     fonts: Vec<ChoiceView>,
+    refused: BTreeSet<String>,
+    recording: bool,
     desk: accounts::Desk,
 }
 
@@ -361,6 +371,8 @@ impl Core {
             elsewhere,
             notices: Vec::new(),
             fonts: Vec::new(),
+            refused: BTreeSet::new(),
+            recording: false,
             desk: accounts::Desk::default(),
         };
         core.detect();
@@ -805,6 +817,14 @@ impl Core {
                 });
                 return;
             }
+            Command::Shortcuts { refused } => {
+                self.refused.clone_from(refused);
+                return;
+            }
+            Command::Recording { on } => {
+                self.recording = *on;
+                return;
+            }
             Command::Set { .. }
             | Command::AddAccount { .. }
             | Command::SignIn { .. }
@@ -949,6 +969,7 @@ impl Core {
                     .filter(|_| settings.rail.collapses && !settings.look.plain_sliver),
                 ..rail(&settings)
             },
+            shortcuts: (!self.recording).then(|| shortcuts::wanted(&settings)),
             pages: self.pages(&settings, &accounts).all(),
             tooltip,
             tray,
@@ -979,6 +1000,7 @@ impl Core {
             version: updates::VERSION,
             update: self.updates.view(),
             fonts: &self.fonts,
+            refused: &self.refused,
         }
     }
 
@@ -1262,6 +1284,7 @@ fn closed(words: &Words) -> Picture {
             shown: false,
             ..rail(&Settings::default())
         },
+        shortcuts: None,
         pages: Vec::new(),
         tooltip: "Pulse".into(),
         tray: None,
@@ -1465,6 +1488,31 @@ mod tests {
                 .unwrap()
                 .iter()
                 .all(|account| account["message"] != "Loading…")
+    }
+
+    #[test]
+    fn a_shortcut_is_set_refused_and_out_of_the_way_while_one_is_recorded() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let command = |command: Value| send(&service, command);
+        let keys = |picture: &Value| picture["shortcuts"].as_array().map(Vec::len);
+        command(serde_json::json!({"do": "set", "id": "openSettings", "value": ""}));
+        until(&pictures, |p| keys(p) == Some(0));
+        command(serde_json::json!({"do": "recording", "on": true}));
+        until(&pictures, |p| p["shortcuts"].is_null());
+        command(serde_json::json!({"do": "set", "id": "togglePanel", "value": "80:3"}));
+        command(serde_json::json!({"do": "recording", "on": false}));
+        let picture = until(&pictures, |p| keys(p) == Some(1));
+        assert_eq!(
+            picture["shortcuts"][0],
+            serde_json::json!({"id": "togglePanel", "key": 80, "modifiers": 3})
+        );
+        let note = |picture: &Value| setting(picture, "togglePanel")["note"].clone();
+        let usual = note(&picture);
+        command(serde_json::json!({"do": "shortcuts", "refused": ["togglePanel"]}));
+        let taken = "Another app is already using this combination.";
+        until(&pictures, |p| note(p) == taken);
+        command(serde_json::json!({"do": "shortcuts", "refused": []}));
+        until(&pictures, |p| note(p) == usual);
     }
 
     #[test]

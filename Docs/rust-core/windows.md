@@ -95,6 +95,14 @@ drag, and draws what it is told.
   covered. With snapping off, a free rail may go anywhere on the screen.
 - Two pixels are left free at an edge where a taskbar hides itself.
 
+## Shortcuts
+
+`pulse-shell/src/shortcuts.rs` says which key combinations are allowed, how they
+are saved and how they are written. The picture carries those to register; the
+main window registers them with `RegisterHotKey` and sends back the ids that
+Windows refused, which the settings then say. While the settings window records
+one, the picture carries none, so that pressing one in use records it.
+
 ## Not there yet
 
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a

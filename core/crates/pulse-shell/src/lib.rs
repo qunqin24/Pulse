@@ -15,6 +15,7 @@ mod pacing_tests;
 mod placement;
 mod ring_colour;
 mod service;
+mod shortcuts;
 mod updates;
 mod view;
 mod words;
