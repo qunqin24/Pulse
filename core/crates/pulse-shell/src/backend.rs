@@ -110,6 +110,10 @@ pub trait Backend: Send + Sync {
     fn read_browser(self: Arc<Self>, _: AccountKey) -> Read<Outcome<Option<String>>> {
         Box::pin(async { Outcome::NoBrowser })
     }
+    /// Where the sign-in window may make its profiles. Empty with none.
+    fn sign_in_folder(&self) -> String {
+        String::new()
+    }
     fn storage(&self) -> Arc<dyn Storage>;
     fn clock(&self) -> Arc<dyn Clock>;
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
@@ -247,6 +251,10 @@ impl Backend for Host {
     }
     fn read_browser(self: Arc<Self>, account: AccountKey) -> Read<Outcome<Option<String>>> {
         Box::pin(async move { Host::read_browser(&self, &account).await })
+    }
+    fn sign_in_folder(&self) -> String {
+        let folder = self.env().paths.pulse_data().join("WebSignIn");
+        folder.to_string_lossy().into_owned()
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.env().storage.clone()

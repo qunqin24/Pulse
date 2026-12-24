@@ -61,3 +61,9 @@
 "Enter the input and output prices as numbers." = "입력 및 출력 가격을 숫자로 입력하십시오.";
 "Windows didn't allow this here, so screenshots still show the rail and its card." = "이 Windows에서는 허용되지 않아 스크린샷에 링과 카드가 계속 나타납니다.";
 "Leaves the rail and its card out of screenshots, recordings and screen sharing." = "스크린샷, 화면 녹화, 화면 공유에 링과 카드를 표시하지 않습니다.";
+"This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "이 버전의 agy CLI는 사용량을 알려 주지 않습니다. 1.5.28 이상으로 업데이트하세요.";
+"Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there." = "Pulse의 창에서 서비스의 자체 페이지를 열고, 이 서비스의 로그인 정보만 저장합니다. 그 창에서는 Google로 로그인할 수 없습니다.";
+"Sign in to %@" = "%@에 로그인";
+"Sign in on the page below, then press Save sign-in." = "아래 페이지에서 로그인한 다음 ‘로그인 저장’을 누르세요.";
+"Save sign-in" = "로그인 저장";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "이 PC에는 Microsoft Edge WebView2 런타임이 설치되어 있지 않습니다. 대신 쿠키를 붙여 넣으세요.";

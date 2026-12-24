@@ -135,6 +135,8 @@ pub enum Unavailability {
     VolcengineCLIMissing,
     AntigravityCLIMissing,
     AntigravityCLIOutdated,
+    /// As above, where a newer one is needed.
+    AntigravityCLIOutdatedOnWindows,
     VolcengineSignInRequired,
     ZaiNoCodingPlan,
     DevinAppMissing,

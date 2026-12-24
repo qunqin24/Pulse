@@ -61,3 +61,9 @@
 "Enter the input and output prices as numbers." = "请填写输入和输出价格，且只能使用数字。";
 "Windows didn't allow this here, so screenshots still show the rail and its card." = "当前的 Windows 不允许这样做，截图里仍会显示圆环和卡片。";
 "Leaves the rail and its card out of screenshots, recordings and screen sharing." = "截图、录屏和共享屏幕时不显示圆环和卡片。";
+"This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "当前版本的 agy CLI 无法报告用量，请更新到 1.5.28 或更高版本。";
+"Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there." = "在 Pulse 的窗口里打开服务商自己的登录页，只保存这个服务商的登录信息。那里无法使用 Google 登录。";
+"Sign in to %@" = "登录 %@";
+"Sign in on the page below, then press Save sign-in." = "在下面的页面中登录，然后点「保存登录」。";
+"Save sign-in" = "保存登录";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "这台电脑没有安装 Microsoft Edge WebView2 Runtime。请改为粘贴 Cookie。";

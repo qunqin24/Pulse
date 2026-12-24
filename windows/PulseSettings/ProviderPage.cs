@@ -53,7 +53,7 @@ internal sealed class ProviderPage
         title.Text = now.Name;
         settings.Tell(new[] { new Section(null, now.Rows) });
         accounts.Tell(now.Groups);
-        var wanted = string.Join('\n', told.Language, now.Enabled, now.Needs, now.Note, now.Saved, now.Address);
+        var wanted = string.Join('\n', told.Language, now.Enabled, now.Needs, now.Note, now.Saved, now.Address, now.Web?.Url);
         if (wanted == built)
         {
             return;
@@ -80,6 +80,20 @@ internal sealed class ProviderPage
         if (service.Saved is not null)
         {
             parts.Children.Add(Parts.Text(service.Saved, "BodyTextBlockStyle"));
+        }
+
+        if (service.Web is { } offer)
+        {
+            var signIn = new Button { Content = offer.Button };
+            signIn.Click += (_, _) =>
+            {
+                if (service.Web is { } now)
+                {
+                    SignInWindow.Show(now, service.Id, send);
+                }
+            };
+            parts.Children.Add(signIn);
+            parts.Children.Add(Parts.Text(offer.Note, "Note"));
         }
 
         TextBox? address = null;

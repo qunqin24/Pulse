@@ -436,6 +436,7 @@ impl AlertMemory {
             | Unavailability::VolcengineCLIMissing
             | Unavailability::AntigravityCLIMissing
             | Unavailability::AntigravityCLIOutdated
+            | Unavailability::AntigravityCLIOutdatedOnWindows
             | Unavailability::VolcengineSignInRequired
             | Unavailability::ExtensionMissing
             | Unavailability::SystemProxyOff

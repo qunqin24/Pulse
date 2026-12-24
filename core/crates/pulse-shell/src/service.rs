@@ -1,10 +1,13 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 mod accounts;
+mod antigravity;
 mod browsers;
 mod insight;
 mod rates;
 mod spend;
+mod web_sign_in;
+pub use web_sign_in::WebSignInView;
 
 use crate::{
     activity::Watcher,
@@ -152,6 +155,15 @@ pub enum Command {
         across: f64,
         down: f64,
         screen: Option<String>,
+    },
+    /// What the sign-in window was left holding, to be saved as if pasted.
+    WebSignIn {
+        id: String,
+        turn: u64,
+        #[serde(default)]
+        cookies: Vec<web_sign_in::Cookie>,
+        #[serde(default)]
+        values: BTreeMap<String, String>,
     },
     /// Which of the shortcuts Windows did not give to Pulse.
     Shortcuts {
@@ -344,6 +356,8 @@ struct Core {
     recording: bool,
     desk: accounts::Desk,
     shelf: browsers::Shelf,
+    /// What came of the last sign-in window.
+    signed: Option<web_sign_in::Answer>,
     insight: insight::Insight,
     rates: rates::Rates,
     spend: spend::Spend,
@@ -406,6 +420,7 @@ impl Core {
             recording: false,
             desk: accounts::Desk::default(),
             shelf: browsers::Shelf::default(),
+            signed: None,
             insight: insight::Insight::load(storage.as_ref()),
             rates: rates::Rates::load(storage.as_ref()),
             spend: spend::Spend::new(started, &settings),
@@ -793,6 +808,7 @@ impl Core {
                 options::move_account(settings, &account.id(), value == "up");
             }),
             "browser" => self.choose_browser(account, value),
+            antigravity::ROW => self.choose_source(account, value),
             "readBrowser" => return self.read_browser(account),
             _ => return,
         };
@@ -805,6 +821,9 @@ impl Core {
             return;
         };
         let Some(command) = self.obey_about_accounts(command) else {
+            return;
+        };
+        let Some(command) = self.obey_about_web(command) else {
             return;
         };
         let command = match command {
@@ -905,7 +924,8 @@ impl Core {
             | Command::CancelSignIn
             | Command::SignOut { .. }
             | Command::RemoveAccount { .. }
-            | Command::Spend { .. } => return,
+            | Command::Spend { .. }
+            | Command::WebSignIn { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -1205,6 +1225,7 @@ impl Core {
                 )
             });
         }
+        rows.extend(self.antigravity_source(account, settings));
         if meta.sites.len() > 1 {
             rows.push(OptionView {
                 choices: meta
@@ -1296,6 +1317,7 @@ impl Core {
             rows: self.account_rows(meta, account, settings, teller, readings),
             groups: self.sign_in_groups(meta, account, settings),
             needs,
+            web: self.web_sign_in(account, meta.display_name),
             key_name: self.words.say(key_name),
             note,
             saved,

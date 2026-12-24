@@ -52,6 +52,13 @@ const CLI_ARGUMENTS: [&str; 6] = [
     "json",
 ];
 const CLI_MINIMUM_VERSION: [i64; 3] = [1, 1, 11];
+/// Windows has no `open` to stand in for, so a sign-in is kept away another
+/// way: `agy login --status` (1.5.28) says first whether it is signed in, and
+/// only then is the `usage` subcommand asked, which starts no turn and, signed
+/// out, ends with "Please sign in" (google-antigravity/antigravity-cli#1336).
+const CLI_STATUS_ARGUMENTS: [&str; 2] = ["login", "--status"];
+const CLI_WINDOWS_ARGUMENTS: [&str; 5] = ["--log-file", "NUL", "usage", "--output-format", "json"];
+const CLI_WINDOWS_VERSION: [i64; 3] = [1, 5, 28];
 const CLI_VERSION_DEADLINE: Duration = Duration::from_secs(10);
 const CLI_DEADLINE: Duration = Duration::from_secs(30);
 const CLI_VERSION_CEILING: usize = 4 * 1024;
@@ -454,7 +461,7 @@ fn plan_from(data: &[u8]) -> Option<String> {
     })
 }
 
-fn answers_usage_itself(printed: &str) -> bool {
+fn at_least(printed: &str, version: [i64; 3]) -> bool {
     let text = printed.trim_matches(is_swift_whitespace_or_newline);
     let parts: Vec<Option<i64>> = text
         .split('.')
@@ -471,7 +478,7 @@ fn answers_usage_itself(printed: &str) -> bool {
         return false;
     }
     let numbers: Vec<i64> = parts.into_iter().flatten().collect();
-    for (index, minimum) in CLI_MINIMUM_VERSION.iter().enumerate() {
+    for (index, minimum) in version.iter().enumerate() {
         let value = numbers.get(index).copied().unwrap_or(0);
         if value != *minimum {
             return value > *minimum;
@@ -590,6 +597,11 @@ async fn run_process(
     }
 }
 
+/// The Windows host: see `CLI_STATUS_ARGUMENTS`.
+fn windows(ctx: &FetchContext<'_>) -> bool {
+    ctx.env.os_name == "Windows"
+}
+
 fn locate_cli(ctx: &FetchContext<'_>) -> Option<String> {
     let path = ctx.env.processes.find("agy")?;
     Some(
@@ -622,6 +634,19 @@ async fn ask_cli(ctx: &FetchContext<'_>, binary: &str, offline: bool) -> CliAnsw
     if offline {
         return CliAnswer::Failed(Unavailability::Unreachable);
     }
+    let (minimum, outdated, arguments): (_, _, &[&str]) = if windows(ctx) {
+        (
+            CLI_WINDOWS_VERSION,
+            Unavailability::AntigravityCLIOutdatedOnWindows,
+            &CLI_WINDOWS_ARGUMENTS,
+        )
+    } else {
+        (
+            CLI_MINIMUM_VERSION,
+            Unavailability::AntigravityCLIOutdated,
+            &CLI_ARGUMENTS,
+        )
+    };
     match run_process(
         ctx,
         binary.to_owned(),
@@ -631,13 +656,34 @@ async fn ask_cli(ctx: &FetchContext<'_>, binary: &str, offline: bool) -> CliAnsw
     )
     .await
     {
-        Ok(printed) if answers_usage_itself(&String::from_utf8_lossy(&printed)) => {}
+        Ok(printed) if at_least(&String::from_utf8_lossy(&printed), minimum) => {}
         Err(RunFailure::CouldNotStart) => {
             return CliAnswer::NotAsked(Unavailability::AntigravityCLIMissing);
         }
-        _ => return CliAnswer::NotAsked(Unavailability::AntigravityCLIOutdated),
+        _ => return CliAnswer::NotAsked(outdated),
     }
-    let arguments: Vec<String> = CLI_ARGUMENTS.iter().map(|arg| (*arg).to_owned()).collect();
+    if windows(ctx) {
+        let status = CLI_STATUS_ARGUMENTS.map(str::to_owned).to_vec();
+        match run_process(
+            ctx,
+            binary.to_owned(),
+            status,
+            CLI_DEADLINE,
+            Some(CLI_VERSION_CEILING),
+        )
+        .await
+        {
+            Ok(_) => {}
+            Err(RunFailure::CouldNotStart) => {
+                return CliAnswer::NotAsked(Unavailability::AntigravityCLIMissing);
+            }
+            Err(RunFailure::TimedOut) => return CliAnswer::Failed(Unavailability::Unreachable),
+            Err(RunFailure::Exited) => {
+                return CliAnswer::NotAsked(Unavailability::NotSignedIn);
+            }
+        }
+    }
+    let arguments: Vec<String> = arguments.iter().map(|arg| (*arg).to_owned()).collect();
     match run_process(
         ctx,
         binary.to_owned(),
@@ -826,7 +872,9 @@ async fn locate_servers(ctx: &FetchContext<'_>) -> (Vec<Server>, bool) {
         .local_servers(antigravity_servers::PROGRAM)
         .await;
     if let Some(listed) = listed {
-        let found = antigravity_servers::among(&listed);
+        let found = antigravity_servers::among(&listed, |program| {
+            antigravity_servers::published(ctx.env.files.as_ref(), ctx.env.paths.home(), program)
+        });
         servers.extend(found.servers.into_iter().map(|(ports, token)| Server {
             ports: ports.into_iter().map(i64::from).collect(),
             token,
@@ -907,7 +955,9 @@ impl UsageProvider for Antigravity {
             _ => {
                 let server =
                     recording(language_server(&ctx).await, UsageRoute::LanguageServer, &[]);
-                if !server.reports_something() {
+                // On Windows the CLI is asked only when it is the source
+                // chosen: its guard has not been tried on a real PC.
+                if !server.reports_something() && !windows(&ctx) {
                     if let Some(binary) = locate_cli(&ctx) {
                         let cli = ask_cli(&ctx, &binary, ctx.env.processes.network_offline()).await;
                         return weigh(server, cli, now);
@@ -1203,7 +1253,7 @@ mod tests {
             "1.2.0-beta",
             "10.0.0",
         ] {
-            assert!(answers_usage_itself(version), "{version}");
+            assert!(at_least(version, CLI_MINIMUM_VERSION), "{version}");
         }
         for version in [
             "1.1.10",
@@ -1215,7 +1265,7 @@ mod tests {
             "1",
             "unknown",
         ] {
-            assert!(!answers_usage_itself(version), "{version}");
+            assert!(!at_least(version, CLI_MINIMUM_VERSION), "{version}");
         }
         assert_eq!(
             CLI_ARGUMENTS,

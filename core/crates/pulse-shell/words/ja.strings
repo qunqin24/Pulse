@@ -61,3 +61,9 @@
 "Enter the input and output prices as numbers." = "入力と出力の価格を数値で入力してください。";
 "Windows didn't allow this here, so screenshots still show the rail and its card." = "このWindowsでは許可されないため、スクリーンショットにはリングとカードが写ります。";
 "Leaves the rail and its card out of screenshots, recordings and screen sharing." = "スクリーンショット、画面録画、画面共有にリングとカードを表示しません。";
+"This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "このバージョンの agy CLI は使用量を報告できません。1.5.28 以降に更新してください。";
+"Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there." = "Pulse のウインドウでサービス自身のページを開き、このサービスのサインイン情報だけを保存します。このウインドウでは Google でのサインインは使えません。";
+"Sign in to %@" = "%@ にサインイン";
+"Sign in on the page below, then press Save sign-in." = "下のページでサインインしてから、「サインインを保存」を押してください。";
+"Save sign-in" = "サインインを保存";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "この PC には Microsoft Edge WebView2 ランタイムがインストールされていません。代わりに Cookie を貼り付けてください。";

@@ -435,3 +435,42 @@ async fn a_session_goes_with_the_browser_it_came_from() {
         ["Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0"]
     );
 }
+
+fn window_cookie(host: &str, name: &str, value: &str) -> WindowCookie {
+    WindowCookie {
+        name: name.into(),
+        value: value.into(),
+        host: host.into(),
+        path: "/".into(),
+        secure: true,
+    }
+}
+
+#[test]
+fn a_sign_in_window_s_cookies_are_kept_as_a_browser_s_are() {
+    let none = BTreeMap::new();
+    let cookies = vec![
+        window_cookie(
+            "www.perplexity.ai",
+            "__Secure-next-auth.session-token",
+            "made-up",
+        ),
+        window_cookie("www.perplexity.ai", "other", "x"),
+        window_cookie("evil.example", "__Secure-next-auth.session-token", "theirs"),
+    ];
+    assert_eq!(
+        signed_in(ProviderId::Perplexity, None, cookies, &none).as_deref(),
+        Some("__Secure-next-auth.session-token=made-up")
+    );
+    // A whole session keeps where each cookie may be sent, and the engine.
+    let cookies = vec![
+        window_cookie(".workbuddy.cn", "a", "made-up"),
+        window_cookie("example.com", "b", "theirs"),
+    ];
+    let kept = signed_in(ProviderId::WorkBuddy, None, cookies, &none).unwrap();
+    let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
+    assert_eq!(kept["browser"], "edge");
+    assert_eq!(kept["cookies"].as_array().unwrap().len(), 1);
+    assert_eq!(kept["cookies"][0]["hostOnly"], false);
+    assert_eq!(signed_in(ProviderId::Devin, None, vec![], &none), None);
+}

@@ -122,14 +122,44 @@ main window registers them with `RegisterHotKey` and sends back the ids that
 Windows refused, which the settings then say. While the settings window records
 one, the picture carries none, so that pressing one in use records it.
 
+## Sign-ins read from a browser or a window of Pulse's
+
+Three ways a web session reaches the core; all keep only what
+`pulse_providers::browser_sessions` names for that provider, and none of it is
+sent back to a window.
+
+- **Pasted** into the key field.
+- **Read from an installed browser** (`pulse-host/src/browsers`): Firefox's
+  cookies, the `v10`/`v11` cookies of Chromium browsers, and Chromium's
+  `localStorage`. Cookies bound to the browser itself (`v20`) are not opened.
+- **Sign in…**, a window of the settings program with WebView2
+  (`windows/PulseSettings/SignInWindow.cs`, `pulse-shell/src/service/web_sign_in.rs`).
+  - It opens only when pressed, on the page `sign_in_page` gives, and shows the
+    address without its query. It follows `https` addresses only, and saves no
+    passwords, downloads nothing and opens no other app.
+  - Its profile is made under `%LOCALAPPDATA%\Pulse\WebSignIn` for that one
+    window, cleared and deleted when it closes; one left behind is deleted the
+    next time the settings window or a sign-in opens.
+  - On **Save sign-in** the cookies of the provider's host, or the named
+    `localStorage` values of its origin, go to the core with the `webSignIn`
+    command and are saved as a pasted cookie is.
+  - Offered for every provider whose session is saved from a browser, except T3
+    Chat, whose sign-in has not been shown to offer anything but Google. Devin is
+    read at every refresh and is not saved, so it has no window. Google
+    [refuses sign-ins in embedded browsers](https://developers.googleblog.com/upcoming-security-changes-to-googles-oauth-20-authorization-endpoint-in-embedded-webviews/),
+    so an account reached only that way has to be read from a browser or pasted.
+    Pulse does not disguise the window as another browser.
+  - No NuGet package was added: the Windows App SDK brings WebView2. The WebView2
+    Runtime has to be on the PC; without it the window says so.
+  - **Not tried on Windows, and the C# has not been compiled.** No provider has
+    been signed in to through it, so which sign-ins work inside it is unknown.
+
 ## Not there yet
 
-- Antigravity's `agy` is withheld: nothing verified stops it from opening a
-  browser sign-in on Windows. Its desktop route needs `ps` and `lsof`.
 - Local files whose Windows place no source confirms, and none of the places
   has been checked on a Windows machine: see [windows-paths.md](windows-paths.md).
-- Browser cookies, JetBrains' sign-in and the desktop readings Swift supplies,
-  among them the Grok Build app's login for Grok Bot.
+- The desktop readings Swift supplies, among them the Grok Build app's login for
+  Grok Bot.
 - The reason shown when System Proxy Only holds a request back
   (`systemProxyOff`); it reads as unreachable for now.
 - Placement, the shortcuts and the working mark have not been tried on a Windows

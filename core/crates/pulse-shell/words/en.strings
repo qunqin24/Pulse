@@ -61,3 +61,9 @@
 "Enter the input and output prices as numbers." = "Enter the input and output prices as numbers.";
 "Windows didn't allow this here, so screenshots still show the rail and its card." = "Windows didn't allow this here, so screenshots still show the rail and its card.";
 "Leaves the rail and its card out of screenshots, recordings and screen sharing." = "Leaves the rail and its card out of screenshots, recordings and screen sharing.";
+"This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "This version of the agy CLI can't report usage. Update it to 1.5.28 or later.";
+"Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there." = "Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there.";
+"Sign in to %@" = "Sign in to %@";
+"Sign in on the page below, then press Save sign-in." = "Sign in on the page below, then press Save sign-in.";
+"Save sign-in" = "Save sign-in";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead.";

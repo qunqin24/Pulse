@@ -236,6 +236,8 @@ pub struct ServiceView {
     /// Signing in, and the provider's other accounts, below the connection.
     pub groups: Vec<SectionView>,
     pub needs: Needs,
+    /// Signing in on the provider's own page, where that can be offered.
+    pub web: Option<crate::service::WebSignInView>,
     /// What the field for pasting asks for.
     pub key_name: String,
     /// What to enter, or whose login is used.
@@ -764,6 +766,9 @@ fn message(reason: Unavailability) -> &'static str {
         AntigravityCLIOutdated => {
             "This version of the agy CLI can't report usage. Update it to 1.1.11 or later."
         }
+        AntigravityCLIOutdatedOnWindows => {
+            "This version of the agy CLI can't report usage. Update it to 1.5.28 or later."
+        }
         VolcengineSignInRequired => "arkcli isn't signed in. Run `arkcli auth login`.",
         ZaiNoCodingPlan => "That key works. The account has no Coding Plan running on it.",
         DevinAppMissing => "Devin isn't installed.",
@@ -1108,6 +1113,23 @@ pub mod tests {
                 )
             }],
             services: vec![ServiceView {
+                web: Some(crate::service::WebSignInView {
+                    url: "https://example.com",
+                    host: Some("example.com"),
+                    origin: None,
+                    keys: &[],
+                    folder: String::new(),
+                    button: String::new(),
+                    note: String::new(),
+                    title: String::new(),
+                    instruction: String::new(),
+                    save: String::new(),
+                    cancel: String::new(),
+                    missing: String::new(),
+                    turn: 0,
+                    saved: false,
+                    said: None,
+                }),
                 id: String::new(),
                 name: String::new(),
                 icon: "",
@@ -1147,6 +1169,7 @@ pub mod tests {
             ("Box", &laid["figures"][0]),
             ("CardPlace", &card),
             ("Service", &json["services"][0]),
+            ("WebSignIn", &json["services"][0]["web"]),
             ("SettingsPage", &json["pages"][0]),
             ("Section", &json["pages"][0]["sections"][0]),
             ("Option", &json["pages"][0]["sections"][0]["rows"][0]),

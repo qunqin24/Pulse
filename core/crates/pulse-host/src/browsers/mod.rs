@@ -224,7 +224,7 @@ impl Browsers<'_> {
             // Of a whole session nobody can say which cookie signs in, so a
             // part of one is not taken for it.
             let kept = (!whole || !closed)
-                .then(|| keep(browser, provider, site, whole, &rows))
+                .then(|| keep(browser.id(), provider, site, whole, &rows))
                 .flatten();
             if let Some(kept) = kept {
                 return Outcome::Found(browser, kept);
@@ -335,7 +335,7 @@ fn folders(parent: &Path, fits: impl Fn(&str) -> bool) -> Vec<PathBuf> {
 /// What the provider keeps of these cookies, as it is saved: a header, or for a
 /// whole session every cookie with where it may be sent (`ImportedSession`).
 fn keep(
-    browser: Browser,
+    browser: &str,
     provider: ProviderId,
     site: Option<&Site>,
     whole: bool,
@@ -378,7 +378,52 @@ fn keep(
             })
         })
         .collect();
-    Some(json!({"pulseSession": 1, "browser": browser.id(), "cookies": cookies}).to_string())
+    Some(json!({"pulseSession": 1, "browser": browser, "cookies": cookies}).to_string())
+}
+
+/// A cookie of the sign-in window's own profile.
+// No Debug: this is the secret itself.
+pub struct WindowCookie {
+    pub name: String,
+    pub value: String,
+    /// With a leading dot when subdomains share it.
+    pub host: String,
+    pub path: String,
+    pub secure: bool,
+}
+
+/// What Pulse's sign-in window was left holding, as it is saved: the same part
+/// of it that a read from a browser keeps, by the same rules. None when nobody
+/// signed in.
+pub fn signed_in(
+    provider: ProviderId,
+    site: Option<&Site>,
+    cookies: Vec<WindowCookie>,
+    values: &BTreeMap<String, String>,
+) -> Option<String> {
+    match browser_sessions::session(provider, site)? {
+        Session::Cookies { host } => {
+            let under = format!(".{host}");
+            let rows: Vec<Cookie> = cookies
+                .into_iter()
+                .filter(|cookie| cookie.host == host || cookie.host.ends_with(&under))
+                .filter(|cookie| !cookie.value.is_empty())
+                .map(|cookie| Cookie {
+                    name: cookie.name,
+                    value: Some(cookie.value),
+                    host: cookie.host,
+                    path: cookie.path,
+                    secure: cookie.secure,
+                })
+                .collect();
+            let whole = browser_sessions::keeps_scope(provider, site);
+            // The window is Edge's engine, which is what a site is told when it
+            // asks for the browser the session came from.
+            keep(Browser::Edge.id(), provider, site, whole, &rows)
+        }
+        Session::Stored { .. } => browser_sessions::stored(provider, values),
+        Session::Live { .. } => None,
+    }
 }
 
 impl Host {

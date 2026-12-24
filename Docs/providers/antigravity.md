@@ -1,12 +1,27 @@
 # Antigravity
 
-**Windows port (需实测).** Check `agy.exe` on `PATH` and `%USERPROFILE%\.gemini\bin`. Verify the version gate and suppression of interactive sign-in before enabling the CLI route. Editor discovery needs a Windows implementation.
+**Windows port.** The routes differ; see [On Windows](#on-windows). Neither has been tried against a real Antigravity on a Windows PC.
 
 Service: [`AntigravityUsageService.swift`](../../Sources/Pulse/Providers/AntigravityUsageService.swift), with the CLI route in [`AntigravityCLIUsage.swift`](../../Sources/Pulse/Providers/AntigravityCLIUsage.swift).
 
 Two routes, chosen in Settings → *Read usage from*: **Automatic** (the default) tries the editor's **language server** while Antigravity is open, then the **`agy` CLI** when the server produced no figures; **CLI** asks only `agy`; **Desktop app** asks only the language server. The route that answered is recorded as `languageServer` or `antigravityCLI`.
 
 The odd one out. Extra accounts are not supported, and cannot be without breaking Antigravity's terms (see [below](#the-oauth-route-is-off-limits)). `keepsLocalTranscripts` is false: it leaves no session files the history card can read, so history and the money estimate are left out rather than shown as zeroes. The activity mark is drawn from its conversation databases ([below](#activity-mark)).
+
+## On Windows
+
+`pulse-native/src/win_servers.rs` lists the `language_server` processes of this user with their ports and command lines; `antigravity_servers.rs` keeps the ones under an `antigravity` or `Antigravity IDE` folder.
+
+**The token** is taken from `--csrf_token` where the command line has it (the IDE, older apps). The desktop app's hub server has none there (2.34 on): it gets it in the environment, which Pulse does not read on Windows. The server also writes it to `%USERPROFILE%\.gemini\antigravity\daemon\hub_<httpPort>.json` (`pid`, `httpsPort`, `httpPort`, `lsVersion`, `csrfToken`). A file counts only when its `pid` is the running server's and at least one of its ports is one that process is listening on, and the token is sent to those ports only, on `127.0.0.1`. Files of earlier runs stay in the folder. Sources: [Win-CodexBar issue 1134](https://github.com/Finesssee/Win-CodexBar/issues/1134) (2.38 on Windows 11: the file's keys, and HTTP 200 for both methods with its token) and its `hub_daemon.rs`, [codex-tools](https://github.com/170-carry/codex-tools) `native_status.rs` and [Token Monitor](https://github.com/Javis603/token-monitor/blob/main/docs/providers/antigravity.md) (all MIT). The Mac does not read this file; it has the environment.
+
+**`agy` is asked only when *CLI* is chosen** (the Windows settings offer *Desktop app* and *CLI* on this provider's page). The Mac's guard against a sign-in page, an `open` that does nothing, has no Windows counterpart, so the guard is different:
+
+1. `agy --version` must be 1.5.28 or later.
+2. `agy login --status` must exit 0 ("exiting `0` when signed in or `1` otherwise", [changelog 1.5.28](https://github.com/google-antigravity/antigravity-cli/blob/main/CHANGELOG.md)). Otherwise nothing else is run.
+3. Usage is asked with the `agy usage --output-format json` subcommand (1.5.22), not `-p "/usage"`. It prints the same envelope, and signed out it has been reported to end with "Please sign in to view account usage" ([agy issue 1336](https://github.com/google-antigravity/antigravity-cli/issues/1336), on Linux).
+4. Not while offline. `BROWSER=false` and `AGY_CLI_DISABLE_AUTO_UPDATE=true` are set, the run has a job object that ends everything it started (MCP servers among them), and no window.
+
+This rests on the changelog and on other people's reports: **no step has been run on Windows**. One report says `agy usage` can flash a console window even so ([agy issue 2676](https://github.com/google-antigravity/antigravity-cli/issues/2676)). Setting `SSH_CONNECTION` would make `agy` print the address instead of opening it, but it would also make it ignore the saved sign-in in the system store, so it is not set.
 
 ## The language server
 

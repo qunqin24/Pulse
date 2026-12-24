@@ -57,6 +57,7 @@ impl Shelf {
             | Command::Key { id, .. }
             | Command::Site { id, .. }
             | Command::SignOut { id }
+            | Command::WebSignIn { id, .. }
             | Command::RemoveAccount { id } => id,
             Command::Set {
                 id: row,
@@ -174,7 +175,7 @@ impl Core {
         })
     }
 
-    fn not_signed_in(&self, account: &AccountKey) -> String {
+    pub(super) fn not_signed_in(&self, account: &AccountKey) -> String {
         let site = self.backend.site(account);
         let host = match self.session(account) {
             Some(Session::Cookies { host }) => host,

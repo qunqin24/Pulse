@@ -45,6 +45,51 @@ pub fn session(provider: ProviderId, site: Option<&Site>) -> Option<Session> {
     }
 }
 
+/// The provider's own page that Pulse's sign-in window opens (the Windows
+/// app), where a person signs in to it. What is kept afterwards is what
+/// `session` says, so a provider with none has no page.
+///
+/// Left out although they are read from a browser:
+/// - Devin, whose session is read again at every refresh: a copy saved from a
+///   window would go stale.
+/// - T3 Chat, whose sign-in has not been shown to offer anything but Google,
+///   which refuses windows like this one.
+pub fn sign_in_page(provider: ProviderId, site: Option<&Site>) -> Option<&'static str> {
+    Some(match provider {
+        ProviderId::Abacus => "https://apps.abacus.ai",
+        ProviderId::Augment => "https://app.augmentcode.com",
+        ProviderId::Helmcode => match site.map(|site| site.id) {
+            Some("nanBuilders") => "https://cloud.nan.builders/dashboard",
+            _ => "https://cloud.helmcode.com/dashboard",
+        },
+        ProviderId::LongCat => "https://longcat.chat/platform/usage",
+        ProviderId::Manus => "https://manus.im",
+        ProviderId::Mistral => "https://admin.mistral.ai/organization/usage",
+        ProviderId::NotionAI => "https://www.notion.com/login",
+        ProviderId::OllamaCloud => "https://ollama.com/settings",
+        ProviderId::OpenDesign => "https://open-design.ai",
+        ProviderId::Perplexity => "https://www.perplexity.ai/account/usage",
+        ProviderId::Qoder => match site.map(|site| site.id) {
+            Some("china") => "https://qoder.com.cn",
+            _ => "https://qoder.com",
+        },
+        ProviderId::QwenCloud => {
+            "https://home.qwencloud.com/billing/subscription/token-plan-individual"
+        }
+        ProviderId::RaycastAI => "https://www.raycast.com",
+        ProviderId::Replicate => "https://replicate.com/account/billing",
+        ProviderId::Sakana => "https://console.sakana.ai/billing",
+        ProviderId::SiliconFlowChina => "https://cloud.siliconflow.cn/me/expensebill",
+        ProviderId::StepFun => site.map_or("https://platform.stepfun.com", |site| site.sign_in),
+        ProviderId::Windsurf => "https://windsurf.com",
+        ProviderId::WorkBuddy => "https://www.workbuddy.cn/profile/plans-usage",
+        ProviderId::XiaomiMiMo => "https://platform.xiaomimimo.com/#/console/balance",
+        ProviderId::Zed => "https://zed.dev",
+        ProviderId::ZoomMate => "https://zoommate.zoom.us",
+        _ => return None,
+    })
+}
+
 fn names(provider: ProviderId, site: Option<&Site>) -> Option<&'static [&'static str]> {
     match &registry::lookup(provider)?.meta().credential {
         Credential::SessionCookie { cookies, .. } => {
@@ -199,6 +244,37 @@ mod tests {
         assert!(keeps_scope(ProviderId::WorkBuddy, None));
         assert!(!keeps_scope(ProviderId::Qoder, None));
         assert!(!keeps_scope(ProviderId::Perplexity, None));
+    }
+
+    #[test]
+    fn a_sign_in_page_is_on_the_site_whose_session_is_kept() {
+        /// The last two labels, which is as much of the owner as these share.
+        fn owner(host: &str) -> Vec<&str> {
+            host.rsplit('.').take(2).collect()
+        }
+        for provider in registry::ALL {
+            let meta = provider.meta();
+            let sites: Vec<Option<&Site>> = if meta.sites.is_empty() {
+                vec![None]
+            } else {
+                meta.sites.iter().map(Some).collect()
+            };
+            for site in sites {
+                let kept = match session(meta.id, site) {
+                    Some(Session::Cookies { host }) => Some(host),
+                    Some(Session::Stored { origin }) => origin.strip_prefix("https://"),
+                    _ => None,
+                };
+                let page = sign_in_page(meta.id, site);
+                let left_out = matches!(meta.id, ProviderId::T3Chat);
+                assert_eq!(page.is_some(), kept.is_some() && !left_out, "{:?}", meta.id);
+                if let (Some(page), Some(kept)) = (page, kept) {
+                    let host = page.strip_prefix("https://").unwrap();
+                    let host = host.split(['/', '?', '#']).next().unwrap();
+                    assert_eq!(owner(host), owner(kept), "{:?}", meta.id);
+                }
+            }
+        }
     }
 
     #[test]

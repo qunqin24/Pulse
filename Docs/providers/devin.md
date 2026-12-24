@@ -1,6 +1,6 @@
 # Devin
 
-**Windows port (需实测).** Verify the saved-plan database under `%APPDATA%\Devin\User\globalStorage` and the legacy `%APPDATA%\Windsurf\User\globalStorage` directory.
+**Windows port (需实测).** The core looks for the saved-plan database under `%APPDATA%\Devin\User\globalStorage` and the legacy `%APPDATA%\Windsurf\User\globalStorage`; neither path has been confirmed. The browser route reads Chromium's `localStorage` at each refresh, so there is no **Sign in…** window for it.
 
 | `Provider` | Ring name | Routes | Icon |
 |---|---|---|---|
