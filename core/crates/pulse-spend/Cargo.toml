@@ -13,6 +13,7 @@ pulse-model.workspace = true
 pulse-platform.workspace = true
 pulse-engine.workspace = true
 chrono.workspace = true
+chrono-tz.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

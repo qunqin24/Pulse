@@ -30,6 +30,7 @@ pulse-model.workspace = true
 pulse-native.workspace = true
 pulse-platform.workspace = true
 pulse-providers.workspace = true
+pulse-robot = { path = "../pulse-robot" }
 pulse-spend.workspace = true
 serde.workspace = true
 serde_json.workspace = true

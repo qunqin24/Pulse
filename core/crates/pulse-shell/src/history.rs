@@ -6,20 +6,16 @@ use pulse_engine::{
     PriceTable,
     budget_estimate::BudgetEstimator,
     prompt_cache::{self, PromptCache},
-    usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger},
+    usage_ledger::{LedgerCalendar, UsageLedger},
 };
 use pulse_model::{Instant, ProviderId, ProviderUsage, UsageWindow};
 use pulse_platform::Env;
 use pulse_spend::{
+    SpendAgent,
     scan::{self, Readers},
-    stores::{self, Pricing},
 };
 use serde::Serialize;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
-    sync::PoisonError,
-};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Days the card looks back.
 const SPAN: i64 = 31;
@@ -28,12 +24,8 @@ const SPAN: i64 = 31;
 enum Records {
     /// Claude Code's and Codex's own transcripts.
     Transcripts,
-    OpenCode,
-    Grok,
-    Kimi,
-    /// Other tools that use this provider, added up: the client, and whether
-    /// its records are an export rather than this computer's own.
-    Agents(&'static [(&'static str, bool)]),
+    /// The agents that use this provider, added up.
+    Agents(&'static [SpendAgent]),
 }
 
 /// Swift's `Provider.cardHistory`, without the sources that need a sign-in to
@@ -41,17 +33,17 @@ enum Records {
 fn records(provider: ProviderId) -> Option<Records> {
     Some(match provider {
         ProviderId::ClaudeCode | ProviderId::Codex => Records::Transcripts,
-        ProviderId::OpenCodeGo => Records::OpenCode,
-        ProviderId::Grok => Records::Grok,
-        ProviderId::KimiCode => Records::Kimi,
-        ProviderId::Cursor => Records::Agents(&[("cursor", true)]),
+        ProviderId::OpenCodeGo => Records::Agents(&[SpendAgent::OpenCode]),
+        ProviderId::Grok => Records::Agents(&[SpendAgent::Grok]),
+        ProviderId::KimiCode => Records::Agents(&[SpendAgent::KimiCli]),
+        ProviderId::Cursor => Records::Agents(&[SpendAgent::Cursor]),
         ProviderId::Antigravity => Records::Agents(&[
-            ("antigravity-cli", false),
-            ("antigravity-ide", false),
-            ("antigravity", true),
+            SpendAgent::AntigravityCli,
+            SpendAgent::AntigravityIde,
+            SpendAgent::Antigravity,
         ]),
-        ProviderId::CommandCode => Records::Agents(&[("commandcode", false)]),
-        ProviderId::Minimax => Records::Agents(&[("mcode", true)]),
+        ProviderId::CommandCode => Records::Agents(&[SpendAgent::CommandCode]),
+        ProviderId::Minimax => Records::Agents(&[SpendAgent::MCode]),
         _ => return None,
     })
 }
@@ -71,59 +63,16 @@ pub fn ledger(env: &Env, provider: ProviderId, prices: &PriceTable) -> UsageLedg
     let Some(records) = records(provider) else {
         return UsageLedger::empty();
     };
-    let calendar = LedgerCalendar::from_clock(env.clock.as_ref());
-    let pricing = Pricing { prices, calendar };
-    let files = env.files.as_ref();
-    let home = env.paths.home();
-    let vars = variables();
     let readers = env.runtime.shared::<Readers>();
     match records {
         Records::Transcripts => scan::transcripts(env, &readers, provider, prices).0,
-        Records::OpenCode => stores::open_code(
-            files,
-            &home.join(".local/share/opencode/opencode.db"),
-            &pricing,
-            Some("opencode-go"),
-            &mut readers
-                .open_code
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner),
-        ),
-        Records::Grok => {
-            let moved = env.paths.config("grok").map(PathBuf::from);
-            let folder = moved.unwrap_or_else(|| home.join(".grok"));
-            stores::grok(files, &folder.join("sessions"), &pricing)
-        }
-        Records::Kimi => {
-            let moved = vars
-                .get("KIMI_CODE_HOME")
-                .filter(|folder| !folder.trim().is_empty())
-                .map_or_else(|| home.join(".kimi-code"), PathBuf::from);
-            let roots = [home.join(".kimi/sessions"), moved.join("sessions")];
-            stores::kimi(files, &roots, &pricing)
-        }
-        Records::Agents(clients) => {
-            let ledgers: Vec<UsageLedger> = clients
+        Records::Agents(agents) => {
+            let vars = variables();
+            let ledgers: Vec<UsageLedger> = agents
                 .iter()
-                .map(|(client, exported)| {
-                    let roots = pulse_spend::inputs(env, client, &vars);
-                    let read = pulse_spend::read_for_ledger(env, client, &roots);
-                    let vendor = (*client == "commandcode").then_some("commandcode");
-                    let origin = if *exported && !read.reads_own_log {
-                        LedgerOrigin::ImportedRecords
-                    } else {
-                        LedgerOrigin::LocalTranscripts
-                    };
-                    pulse_spend::ledger::build(
-                        &read.records,
-                        prices,
-                        client,
-                        vendor,
-                        calendar,
-                        origin,
-                    )
-                })
+                .map(|&agent| scan::agent(env, &vars, &readers, agent, prices))
                 .collect();
+            let calendar = LedgerCalendar::from_clock(env.clock.as_ref());
             UsageLedger::adding(&ledgers, calendar)
         }
     }

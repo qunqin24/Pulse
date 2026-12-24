@@ -1,6 +1,7 @@
 using System;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -37,6 +38,7 @@ internal sealed class Shell : IDisposable
             settings?.Tell(text);
             Show(told);
         })), detail => app.Dispatcher.BeginInvoke(new Action(() => settings?.Pass(detail))));
+        core.Robot = frame => Robots.Hear(frame, app.Dispatcher);
         settings = new SettingsLink(core, app.Dispatcher, SettingsFailed);
         panel = new Panel(core, settings.Open) { StaysOpen = shots is not null };
         tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(null) };
@@ -220,7 +222,9 @@ internal sealed class Shell : IDisposable
             // Only the card opened last has its curve.
             core.Card(told.Accounts[1].Id);
         }
-        var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        // One still picture of every robot, for the pictures of the rail.
+        core.RobotsOnView(told.Accounts.Where(account => account.Robot).Select(account => account.Id), still: true);
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         wait.Tick += (_, _) =>
         {
             wait.Stop();

@@ -83,6 +83,46 @@ type-checked for Windows but not run there.
 Tested on a Mac with made-up data and the Mac's fixtures. No real reply has been
 through it on Windows.
 
+## Token spend and currency
+
+Two switches. `localUsage` (saved as `hidesLocalUsage`, on by default) lets the
+card and the panel read local records; `tokenSpend` (off by default, and only
+with the first) reads every agent's records for the settings page.
+
+- `pulse-spend` reads and adds up: `scan.rs` one agent after the other,
+  `summary.rs`, `span.rs`, `activity.rs` and `model_summary.rs` what the page
+  shows. A ledger is kept in `spend-<agent>.json` while its store, the prices
+  and the time zone are unchanged.
+- `pulse-shell/src/service/spend.rs` runs the reads (20 s after the start, then
+  every 10 minutes, after 2 while the page is open) and sends the page, built by
+  `spend.rs`, as a message of its own that begins `{"spend":`, only while it is
+  open. Switching `tokenSpend` off ends the read under way, which then writes
+  nothing, and forgets what was in memory. No file is removed.
+- Prices are models.dev's, with the user's own over them (`custom prices`, as
+  on the Mac). `pulse-engine/src/money.rs` converts estimates to the chosen
+  currency; `service/rates.rs` asks for the day's rates only when it is not the
+  US dollar.
+
+### Records the tools have deleted
+
+The rules are the Mac's ([token-spend.md](../token-spend.md#history-the-tools-have-deleted)):
+Claude Code and Codex file by file in the reader, every other agent but Devin
+Desktop as high-water marks in `archive-agent-<agent>.json`
+(`pulse-spend/src/archive.rs`), in the Mac's file format. `READINGS` there is
+the Mac's `AgentCache.version`; a test holds them together.
+
+- Only a stable read raises the marks. A file that does not parse, is of a later
+  format, or is there and cannot be opened is neither used nor written over.
+- The card reads through the same function as the page (`scan::agent`), under
+  `localUsage`, so it shows and keeps the same history.
+- Unlike the Mac, the history is written before the last read's ledger is
+  replaced, and that ledger stays when the history cannot be read or written, so
+  it can raise the marks later. Its days are ignored when it was cut in another
+  time zone. Grok follows `GROK_HOME`.
+
+Tested with made-up stores. The page's C# has not been compiled where it was
+written, and none of this has read real records on Windows.
+
 ## Who is working
 
 `pulse-shell/src/activity.rs` follows Claude Code and Codex for two things: when
@@ -99,6 +139,41 @@ answering, which its ring shows.
   interval as well, nothing is looked at.
 
 It has been type-checked for Windows but not run there.
+
+## The robot on a ring
+
+`pulse-robot` is a crate of its own: it is the only part that carries a
+JavaScript engine (C code, compiled once), and it needs nothing else of Pulse,
+so its rules and its frames are tested without a service.
+
+- `script.rs` runs `Sources/Pulse/Resources/open-bot-avatar.js` and the
+  gallery's JSON, both built into the library, in QuickJS (rquickjs 0.8.1,
+  no optional features, prebuilt bindings, so no bindgen). The script is
+  unchanged; the glue around it is the Mac's without the fur. The runtime has a
+  96 MB limit and a ten-second interrupt for one call.
+- `rules.rs` is `RobotMood`, `RobotCue`, `RobotFigures`, `RobotAutomatic` and
+  `RobotColour`: mood, gesture, phase, figure, colour, size.
+- `drawing.rs` and `geometry.rs` turn a frame into shapes (a path, a matrix, a
+  fill, stroke or gradient) with path data WPF's `Geometry.Parse` takes. A path
+  is sent once and named by number afterwards.
+- `stage.rs` asks for frames on its own thread at 30 a second while working,
+  thinking or done and 15 otherwise, only for the accounts the window says it
+  is showing (`{"do":"robots","ids":[…],"still":…}`), and sends each as
+  `{"robot":{…}}` through the callback of `pulse_open`, on that thread. After
+  one error it sends `{"robot":{"gone":true}}` and stops.
+
+`pulse-shell/src/service/robot.rs` supplies the facts: the reading, the ring's
+tone, `activity.rs` (working, and a turn that ended in the last six seconds),
+the store's refresh of one account, and `ResetWatch`. It also makes the rows of
+an account's page. The choices are kept per account in `settings.json`
+(`robot`, `robotColour`, `robotFigure`). On the C# side `Robot.cs` paints and
+`Rail.cs` puts it in place of the icon.
+
+`cargo test --release -p pulse-robot -- --ignored --nocapture` prints what a
+frame costs. On an Apple M5: loading 75 ms, a figure's first frame 69 to 167 ms,
+later frames 0.3 ms in the middle and 3.4 ms for 99 of 100. Nothing was
+measured on Windows, and neither the C# nor the engine's MSVC build has been
+compiled where this was written.
 
 ## Where the rail goes
 
@@ -154,12 +229,26 @@ sent back to a window.
   - **Not tried on Windows, and the C# has not been compiled.** No provider has
     been signed in to through it, so which sign-ins work inside it is unknown.
 
+## Logins borrowed from desktop apps
+
+`pulse-host/src/app_logins.rs` reads two apps' own logins, at every refresh, for
+the first account only, and saves neither:
+
+- **The Cursor editor (Grok Build)**, for Cursor, and for Grok Bot when it has no
+  login of its own.
+- **The Claude desktop app**, for Claude Code's "Desktop App" source, and in
+  Automatic when the command line's login is missing or has run out.
+
+Both apps seal values as Chromium browsers do, so the same code opens them, with
+the same limit: nothing marked `v20`. The places and the forms are those
+[Win-CodexBar](https://github.com/nesszer/Win-CodexBar) reads; no code was taken.
+Tested with made-up data only, never on a Windows PC with either app.
+
 ## Not there yet
 
+- The robot's fluffy material, which the Mac draws with a Metal renderer.
 - Local files whose Windows place no source confirms, and none of the places
   has been checked on a Windows machine: see [windows-paths.md](windows-paths.md).
-- The desktop readings Swift supplies, among them the Grok Build app's login for
-  Grok Bot.
 - The reason shown when System Proxy Only holds a request back
   (`systemProxyOff`); it reads as unreachable for now.
 - Placement, the shortcuts and the working mark have not been tried on a Windows

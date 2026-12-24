@@ -21,10 +21,12 @@ are empty everywhere but on Windows, so the Mac looks where it did.
 |---|---|---|---|---|---|
 | Claude Code | sign-in | `~/.claude/.credentials.json` (after the Mac Keychain, through `security`) | `%USERPROFILE%\.claude\.credentials.json`, or under `CLAUDE_CONFIG_DIR` | yes, `CLAUDE_CONFIG_DIR` included | [docs](https://code.claude.com/docs/en/authentication) |
 | Claude Code | settings, captured status line | `~/.claude/settings.json`, `~/.claude/pulse-usage.json` | same folder (the second file is Pulse's own) | yes, same | same |
+| Claude Code | desktop app's session | `~/Library/Application Support/Claude` | `%APPDATA%\Claude`, Store edition `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`; `Network\Cookies`, else `Cookies` | yes, in the host | [Win-CodexBar](https://github.com/nesszer/Win-CodexBar) |
+| Cursor, Grok Bot | editor's login | `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` | `%APPDATA%\Cursor\User\globalStorage\state.vscdb`, key in `%APPDATA%\Cursor\Local State` | yes, in the host | [Win-CodexBar](https://github.com/nesszer/Win-CodexBar) |
 | Codex | sign-in | `~/.codex/auth.json` | `%USERPROFILE%\.codex\auth.json`, or under `CODEX_HOME` | yes, `CODEX_HOME` included | [docs](https://learn.chatgpt.com/docs/config-file/environment-variables?surface=cli), [Windows app](https://developers.openai.com/codex/app/windows.md) |
 | Gemini | settings, sign-in | `~/.gemini/settings.json`, `oauth_creds.json` | `%USERPROFILE%\.gemini`, or `.gemini` under `GEMINI_CLI_HOME` | yes, `GEMINI_CLI_HOME` included | [docs](https://geminicli.com/docs/reference/configuration.md) |
-| Grok | sign-in | `~/.grok/auth.json` | unknown | ? | [docs](https://raw.githubusercontent.com/xai-org/grok-build/master/crates/codegen/xai-grok-pager/docs/user-guide/02-authentication.md) give `~/.grok` only |
-| Devin (app cache) | plan, launch logs | `~/Library/Application Support/{Devin,Windsurf}/User/globalStorage/state.vscdb`, `.../logs` | unknown; the code looks under `%APPDATA%\{Devin,Windsurf}`, by analogy with other editors | ? | none |
+| Grok | sign-in | `~/.grok/auth.json` | `%USERPROFILE%\.grok\auth.json` | yes | [Win-CodexBar](https://github.com/nesszer/Win-CodexBar); [docs](https://raw.githubusercontent.com/xai-org/grok-build/master/crates/codegen/xai-grok-pager/docs/user-guide/02-authentication.md) give `~/.grok` only |
+| Devin (app cache) | plan, launch logs | `~/Library/Application Support/{Devin,Windsurf}/User/globalStorage/state.vscdb`, `.../logs` | `%APPDATA%\Windsurf\...`; `%APPDATA%\Devin` by analogy | Windsurf yes, Devin ? | [Win-CodexBar](https://github.com/nesszer/Win-CodexBar) for Windsurf |
 | JetBrains AI | quota file | `~/Library/Application Support/{JetBrains,Google}/<IDE>/options/AIAssistantQuotaManager2.xml` | `%APPDATA%\JetBrains\<IDE>\options\...`, `%APPDATA%\Google\AndroidStudio<version>\options\...` | yes | [JetBrains](https://www.jetbrains.com/help/idea/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html), [Android Studio](https://developer.android.com/studio/troubleshoot) |
 | WorkBuddy | enterprise sign-in marker | `~/Library/Application Support/CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info` | unknown | no | none |
 | Nous Portal | Hermes sign-in | `~/.hermes/auth.json`, `~/.hermes/shared/nous_auth.json` | `%LOCALAPPDATA%\hermes` for a native install, `~/.hermes` for older ones | yes, both | [third-party pull request](https://github.com/stablyai/orca/pull/33413) quoting `hermes_constants.py`; not read upstream |
@@ -51,8 +53,7 @@ variables, at `%LOCALAPPDATA%\hermes` and `%LOCALAPPDATA%\Zed\threads`, and at
 
 Not files: Antigravity's desktop route on Windows reads the hub file under
 `~/.gemini/antigravity/daemon` instead of the environment of a process (see
-[antigravity.md](../providers/antigravity.md)), and the desktop readings Swift
-supplies are not in the core.
+[antigravity.md](../providers/antigravity.md)).
 
 ## Token spend
 
@@ -98,12 +99,9 @@ when the host passes them in it.
 | Tokscale captures (Cursor, Antigravity, Trae, Warp, Hindsight, MCode) | `~/.config/tokscale`, `~/.hindsight` | unknown | ? | none |
 | Imports into Pulse's folder, `antigravity-folders.json` | `~/Library/Application Support/Pulse/...` | Pulse's own: `%LOCALAPPDATA%\Pulse\...` | yes | this repository |
 
-## Not in the core
+## Read by the host
 
-The Swift host also reads Cursor's sign-in from
-`~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`
-(`%APPDATA%\Cursor\User\globalStorage` on Windows, from
-[user reports](https://forum.cursor.com/t/cursor-state-vscdb-growing-at-1-gb-in-a-day/151747)),
-Claude desktop's data (Windows path unknown). A Windows host has to supply these
-itself. Browser cookies and `localStorage` are read by the Windows host
-(`pulse-host/src/browsers`).
+Two apps' own logins (Cursor and Claude desktop, in the table above), browser
+cookies and `localStorage` are read by the Windows host
+(`pulse-host/src/app_logins.rs`, `pulse-host/src/browsers`), not by the readers
+in the core.

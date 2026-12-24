@@ -40,6 +40,9 @@ internal sealed class Core : IDisposable
     /// Called on the core's thread.</summary>
     public Action<byte[]>? Spend { get; set; }
 
+    /// <summary>Given a frame of a robot, as JSON. Called on a thread of the core's own.</summary>
+    public Action<byte[]>? Robot { get; set; }
+
     /// <param name="show">Given the picture, and the JSON it came as. Called on the core's thread. It must not wait for the window.</param>
     /// <param name="detail">Given what only the settings window's open page shows, the same way.</param>
     public Core(Action<Picture, byte[]> show, Action<byte[]> detail)
@@ -65,6 +68,9 @@ internal sealed class Core : IDisposable
 
     /// <summary>An account's card has been opened, so what this computer recorded is wanted.</summary>
     public void Card(string id) => Send(new { @do = "card", id });
+
+    /// <summary>The robots the rail is showing, and whether they hold still.</summary>
+    public void RobotsOnView(IEnumerable<string> ids, bool still) => Send(new { @do = "robots", ids, still });
 
     /// <summary>The fonts to choose from: the name each is known by, and the one to show.</summary>
     public void Fonts(IEnumerable<KeyValuePair<string, string>> fonts) =>
@@ -109,6 +115,11 @@ internal sealed class Core : IDisposable
             if (bytes.AsSpan().StartsWith(Encoding.UTF8.GetBytes(Lines.Detail)))
             {
                 detail(bytes);
+                return;
+            }
+            if (Robots.Is(bytes))
+            {
+                Robot?.Invoke(bytes);
                 return;
             }
             if (bytes.AsSpan().StartsWith("{\"spend\":"u8))

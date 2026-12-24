@@ -163,7 +163,8 @@ impl SpendAgent {
             }
             Self::OpenCode => vec![home.join(".local/share/opencode/opencode.db")],
             Self::KiloCli => vec![home.join(".local/share/kilo/kilo.db")],
-            Self::Grok => vec![home.join(".grok/sessions")],
+            // Moved with `GROK_HOME`, as the card follows it.
+            Self::Grok => vec![env.paths.tool_folder("grok", ".grok").join("sessions")],
             // Kimi Code took over from the Kimi CLI and keeps its own store.
             Self::KimiCli => {
                 let moved = vars

@@ -47,6 +47,12 @@ pub struct Account {
     pub curve_span: Option<String>,
     /// "#RRGGBB". None to colour the rings by how full they are.
     pub ring_colour: Option<String>,
+    /// A robot in the ring in place of the provider's icon.
+    pub robot: bool,
+    /// The robot's own colour, "#RRGGBB". None for Automatic.
+    pub robot_colour: Option<String>,
+    /// The id of its figure. None for Automatic.
+    pub robot_figure: Option<String>,
     /// The browser its sign-in is read from. None for the default one.
     pub browser: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.

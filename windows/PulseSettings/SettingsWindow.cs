@@ -580,6 +580,11 @@ internal sealed class SettingsWindow
                     chosen.Add(($"provider {service.Id}", $"provider-{needs}"));
                 }
             }
+            // An account whose robot has a colour of its own, which shows every row it has.
+            if (now.Services.FirstOrDefault(one => one.Enabled && one.Rows.Any(row => row.Id == "robotInk")) is { } wearing)
+            {
+                chosen.Add(($"provider {wearing.Id}", "provider-robot"));
+            }
             foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
             {
                 root.RequestedTheme = theme;

@@ -16,7 +16,7 @@
 
 `windows/Pulse` 是 C# 主程序，`core/crates/pulse-shell` 是它调用的 Rust 库，`windows/PulseSettings` 是设置窗口。
 
-**分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、打开了某个账号的卡片、刷新全部或某个账号、修改某一项设置、保存 key 和服务器地址、登录和增减账号、圆环拖动后的位置、正在查看哪个账号的页面）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close`，以及计算位置用的 `pulse_place`（见下文「位置」），手写绑定即可，没有使用绑定生成工具。
+**分工。** 显示什么由 Rust 决定，C# 只负责绘制和点击。`pulse-shell` 把读数、提示、重置时间和六种语言的文字整理成一份 JSON，内容有变化时整份发给窗口；窗口发回的只有命令（打开了面板、打开了某个账号的卡片、刷新全部或某个账号、修改某一项设置、保存 key 和服务器地址、登录和增减账号、圆环拖动后的位置、正在查看哪个账号的页面）。这样，文字和规则可以在 Mac 上测试，绘制方式以后也可以单独更换。C 接口只有 `pulse_open`、`pulse_send`、`pulse_close`，以及计算位置用的 `pulse_place`（见下文「位置」）；机器人的画面也由 `pulse_open` 给出的回调送回。手写绑定即可，没有使用绑定生成工具。
 
 **面板、圆环和卡片用 WPF 绘制，与上文已定的 Composition 和 Direct2D 不同；设置窗口按已定的方案使用 WinUI 3。** 原因是 WPF 随 .NET SDK 安装，不需要任何 NuGet 包，代码量也小得多，适合先确认布局和操作。正式版是否改用已定的方案，等原型在 Windows 上运行之后再决定。
 
@@ -35,7 +35,7 @@
 - 有哪些页面、每页有哪些设置、文字和可选的值，都由核心的 `pulse-shell/src/options.rs` 决定，设置窗口只负责绘制（`OptionRow.cs`、`SectionList.cs`）。增加一项设置时修改 `options.rs`，并在使用它的地方处理；测试会检查每个选项能否保存和读回、六种语言是否齐全、图标是否存在。
 - 额外账号各有一页，紧跟在服务商之后或按圆环的顺序排在「已启用」里。新增账号后自动打开它的页面，移除后回到第一页。
 - 只有「开机自启」不经过核心：它就是当前用户的 `Run` 注册表项，由 `Login.cs` 读写。在任务管理器里禁用后，这里显示为关闭。
-- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人（Mac 用 JavaScriptCore 运行它的脚本，这里没有 JavaScript 引擎）、实验性功能、扩展、开发者集成和货币。
+- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人的毛绒材质（需要单独的 GPU 渲染器）、实验性功能、扩展和开发者集成。
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
@@ -57,7 +57,27 @@
 - 圆环颜色可以按账号自选（服务商页的「圆环颜色」，`pulse-shell/src/ring_colour.rs`），规则与 Mac 相同：外圈、内圈和刷新标记用所选颜色，已用完的限额仍显示用完的颜色，卡片里的进度条不受影响。
 - 圆环所在的屏幕有全屏程序时隐藏，可以在设置里关闭。只看那一块屏幕，自动隐藏任务栏时的最大化窗口不算全屏。
 
-**本机用量。** 卡片下半部分显示今天、7 天和 31 天的 Token 与估算金额、每日用量、主力模型、缓存命中率，以及 Claude Code 的提示缓存；限额下方显示按公开价格估算的价值。由 `pulse-shell/src/history.rs` 读取，规则与 Mac 的 `CardLedgers.swift` 相同。只在打开卡片时读取，只读已启用的服务商，结果保留 5 分钟；价格每天从 models.dev 下载一次。**与 Mac 不同，Windows 上默认开启**，可以在设置里关闭。与 Mac 的 `ElsewhereWatch` 相同：百分比上升而本机记录几乎没有消费时，说明限额在别处也有使用，本周期不再显示估算价值（只针对 Claude Code 和 Codex，记录写在数据文件夹的 `used-elsewhere.json`，格式与 Mac 相同）。比对需要读取本机记录，即使卡片没有打开也会读取；关闭「读取本机用量记录」后不比对。
+**圆环里的机器人。** 按账号开启（服务商页的「在圆环里显示机器人」，默认关闭），用一个会动的形象代替服务商图标。形象、动作和眼睛来自 Dominik Scholz 的 [Open Bot Avatar](https://github.com/DominikScholz/open-bot-avatar)（MIT）。设置项、心情和手势、尺寸、颜色和帧率与 Mac 相同，规则见 [ui/rings-and-surface.md](ui/rings-and-surface.md#robot)。
+
+- 运行的是 Mac 打包的同一份原版脚本，引擎换成 QuickJS（`core/crates/pulse-robot`）。脚本在自己的线程上运行，内存限制 96 MB，单次调用超过 10 秒中止；出错一次后不再尝试，圆环换回图标。没有开启机器人时不启动线程，也不加载脚本。
+- 收到第一帧之前显示图标。圆环隐藏、收进屏幕边缘或被全屏程序挡住时不请求画面。关闭 Pulse 的圆环活动动画或 Windows 的「动画效果」后，每个机器人只画一张静态图，手势结束时再画一张。
+- 机器人画出来以后，不再叠加表示 agent 正在工作的标记（与 Mac 相同）；刷新时的绕圈照旧。
+- 与 Mac 不同的地方：没有毛绒材质；关闭圆环活动动画时机器人也静止（Mac 只是不显示工作和刷新这两种心情，仍然呼吸和眨眼）；系统处于高对比度时不画机器人，图标沿用系统颜色。
+- **性能**（2026-12-24，Apple M5，release 构建，`cargo test --release -p pulse-robot -- --ignored --nocapture`）：加载脚本约 80 毫秒；一个形象的第一帧 70–170 毫秒；之后每帧中位数 0.3 毫秒，99% 在 3.4 毫秒以内，最长约 11 毫秒；每帧交给窗口约 3 KB；全部 23 个形象加载后引擎约占 25 MB。几个圆环按每秒 30 帧绘制没有困难，因此帧率与 Mac 相同，也不预先生成。**Windows 上的耗时、C# 的绘制开销和实际观感还没有测过。**
+
+**本机用量。** 卡片下半部分显示今天、7 天和 31 天的 Token 与估算金额、每日用量、主力模型、缓存命中率，以及 Claude Code 的提示缓存；限额下方显示按公开价格估算的价值。由 `pulse-shell/src/history.rs` 读取，规则与 Mac 的 `CardLedgers.swift` 相同。只在打开卡片时读取，只读已启用的服务商，结果保留 5 分钟；除 Claude Code 和 Codex 外，卡片与「Token 消耗」页走同一套读取、缓存和历史记录，两处对同一份记录算出的数字一致；价格每天从 models.dev 下载一次。**与 Mac 不同，Windows 上默认开启**，可以在设置里关闭。与 Mac 的 `ElsewhereWatch` 相同：百分比上升而本机记录几乎没有消费时，说明限额在别处也有使用，本周期不再显示估算价值（只针对 Claude Code 和 Codex，记录写在数据文件夹的 `used-elsewhere.json`，格式与 Mac 相同）。比对需要读取本机记录，即使卡片没有打开也会读取；关闭「读取本机用量记录」后不比对。
+
+**Token 消耗。** 设置窗口的「Token 消耗」页与 Mac 相同。两个开关：「读取本机用量记录」（`localUsage`，决定卡片和面板是否读本机记录，Windows 上默认开启）和「所有 agent 的 Token 消耗」（`tokenSpend`，默认关闭，前者关闭时不可用）。开启后在后台读取这台电脑上所有 agent 的记录（`pulse-spend`，54 个 agent）：启动 20 秒后读一次，之后每 10 分钟一次，页面打开时超过 2 分钟就重读；「重新扫描」忽略缓存。关闭开关立即停止读取并丢掉内存里的结果，已经写下的历史记录保留。
+
+- 页面内容由 `pulse-shell/src/spend.rs` 生成，只在页面打开时以 `{"spend":` 开头单独发给设置窗口（`SpendPage.cs` 绘制）：时间范围（含自定义日期）、合计、近一年的活动图、Token 构成、使用规律、按小时和按天、按月、各 agent、模型、项目、会话，可以点进某个 agent 或模型。
+- 价格来自 models.dev；在模型页可以自己填价格（与 Mac 相同的设置项），可以逐个或全部恢复。
+- **被工具删除的记录仍然计入**，规则与 Mac 相同（[token-spend.md](token-spend.md#history-the-tools-have-deleted)）。Claude Code 和 Codex 按文件保留（`archive-ledger-*.json`）；其他 agent 按高水位保留（`archive-agent-<agent>.json`，格式与 Mac 相同，在数据文件夹里，`pulse-spend/src/archive.rs`）。只有稳定的读取（读取完整、读取期间记录没有变化）才会提高记录；读不出来的文件（损坏、来自更新的版本、被其他程序占用）既不使用也不覆盖；Devin Desktop 不保留。
+- 与 Mac 不同：历史记录先写，上一次读取结果的缓存（`spend-<agent>.json`）后换；历史记录写不进去或读不出来时，缓存保持原样，下次还能据此补记。上一次缓存如果是在别的时区里写的，只取它的十五分钟记录和会话，不取按天的数字，避免重复计算。Grok 跟随 `GROK_HOME`。
+- 历史记录无法从别处重建，删除数据文件夹就没有了。
+
+**货币。** 「通用」页的「估算金额显示为」可以选美元以外的货币，只换算 Pulse 按 API 价格估算的金额，服务商报告的余额保持原币种。非美元时显示「汇率」一项：默认用当天汇率（与 Mac 同一来源，只在选了其他货币时请求，记录在本机），也可以自己填；没有汇率时仍以美元显示。规则在 `pulse-engine/src/money.rs`、`pulse-shell/src/money.rs` 和 `service/rates.rs`。
+
+Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；历史记录只用虚构的数据在 Mac 上测试过，没有读过真实记录。
 
 **位置。** 与 Mac 相同，有左、上、下、右四条边和「自由（横向）」「自由（竖向）」六种，在「位置与行为」页选择，或直接拖动；「自动吸附到屏幕边缘」默认开启。尺寸、间距、数字的位置、拖动时落在哪里、卡片往哪边打开，都由 `pulse-shell/src/placement.rs` 计算并有测试；窗口在拖动的每一步同步询问（`Placement.cs`、`pulse_place`），只负责绘制。保存的是圆环在可移动范围内的横向和竖向比例，换屏幕或改变缩放后仍在相应的位置。早期测试版保存的左右位置不再读取，会回到右侧。与 Mac 不同的地方：
 
@@ -91,7 +111,7 @@
 - 验证码出现时由设置窗口复制到剪贴板。令牌不会发给任何窗口。
 - 移除账号时先删除它的登录信息或 key，删除失败就保留账号并提示；成功后再清除设置、缓存的读数、通知记录和余额基准。之后才到的登录、续期或改名都不会让它重新出现。
 - 与 Mac 不同：移除唯一启用的账号后，不会自动启用它的服务商，因为 Windows 允许一个都不启用。
-- Grok Bot 没有登录时不会读取 Grok Build 应用的登录，因为 Windows 上还没有这条路线。Cursor 的登录不提供续期接口，过期后需要重新登录。
+- Cursor 读取编辑器（现名 Grok Build）自己的登录；Grok Bot 没有登录时也使用它，规则与 Mac 相同。Claude Code 可以使用 Claude 桌面应用的登录。这两处每次刷新时读取，不保存，见 [rust-core/windows.md](rust-core/windows.md#logins-borrowed-from-desktop-apps)。Grok Bot 自己的登录没有续期接口，过期后需要重新登录。
 
 以上流程只用虚构的数据在 Mac 上测试过，没有完成过真实登录；打开浏览器、复制验证码和设置窗口里的新页面还没有在 Windows 上编译和运行过。
 
@@ -148,7 +168,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - `--demo` 显示一个虚构的新版本，不联网。
 - 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。
 
-**尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。回顾卡片和窗口启动器还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
@@ -158,7 +178,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - **B 类，24 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。也可以从浏览器读取或在 Pulse 的窗口里登录，见上文「网页登录」和下文「浏览器 cookie」。
 - **C 类，11 个：本机其他工具的登录或进程。** 要逐个核实 Windows 上的文件位置、CLI 名称和启动方式。Claude Code、Codex、Grok 的额外账号走 Pulse 自己的 OAuth，属于 A 类。
 
-Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写成，全部要按 Windows 重新核实，放在最后。
+Token 消耗读的是各个 agent 在本机的记录，已经可以使用（见上文「原型」）；各 agent 在 Windows 上的默认位置见 [rust-core/windows-paths.md](rust-core/windows-paths.md)，都还没有在实机上核实。
 
 ## 只属于 Windows 的工作
 

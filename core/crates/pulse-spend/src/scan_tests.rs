@@ -1,7 +1,10 @@
 //! The parts of Swift's `AgentCacheTests` and `KeptSpendScanTests` that apply.
 use super::*;
 use crate::test_support::{now, price};
-use pulse_platform::replay::{FixedPaths, MemoryFiles, offline};
+use pulse_platform::{
+    Storage,
+    replay::{FixedPaths, MemoryFiles, offline},
+};
 use std::{cell::RefCell, collections::BTreeMap};
 
 const HOME: &str = "/home/me";
@@ -148,4 +151,238 @@ fn devin_desktop_needs_evidence_of_its_own() {
     let database = "/home/me/.local/share/devin/cli/sessions.db";
     let present = SpendAgent::present(&holding(&[(database, "db")]), &Environment::new());
     assert_eq!(present, [SpendAgent::DevinCli]);
+}
+
+const BUDDY: &str = "/home/me/.workbuddy/projects";
+const KEPT: &str = "archive-agent-workBuddy.json";
+const LAST: &str = "spend-workBuddy.json";
+
+fn buddy(id: &str, session: &str, day: i64, input: i64) -> String {
+    let at = 1_780_000_000_000 + 86_400_000 * day;
+    format!(
+        r#"{{"id":"{id}","type":"message","role":"assistant","timestamp":{at},"sessionId":"{session}","message":{{"model":"gpt-5","usage":{{"input_tokens":{input},"output_tokens":200}}}}}}"#
+    )
+}
+
+/// `s1` written twice, a copy of its file in another folder of the store, and
+/// `s2` three days later.
+fn store(parts: &[&str]) -> Vec<(String, String)> {
+    let all = [
+        ("a/s1.jsonl", buddy("m1", "s1", 0, 1000)),
+        ("b/s1.jsonl", buddy("m1", "s1", 0, 1000)),
+        ("a/s2.jsonl", buddy("m2", "s2", 3, 400)),
+    ];
+    all.into_iter()
+        .filter(|(name, _)| parts.contains(name))
+        .map(|(name, text)| (format!("{BUDDY}/{name}"), text))
+        .collect()
+}
+
+const WHOLE: [&str; 3] = ["a/s1.jsonl", "b/s1.jsonl", "a/s2.jsonl"];
+
+fn holding_store(parts: &[&str]) -> Env {
+    let mut env = holding(&[]);
+    put_store(&mut env, parts);
+    env
+}
+
+fn put_store(env: &mut Env, parts: &[&str]) {
+    let files = store(parts);
+    let files: Vec<(&str, &str)> = files.iter().map(|(a, b)| (&a[..], &b[..])).collect();
+    put(env, &files);
+}
+
+fn priced_table() -> PriceTable {
+    PriceTable::from([("gpt-5".into(), price("GPT-5", [1.25, 10.], None))])
+}
+
+fn work(env: &Env, kept: &mut Kept) -> Arc<UsageLedger> {
+    run(env, kept, &priced_table(), false).ledgers[&SpendAgent::WorkBuddy].clone()
+}
+
+#[test]
+fn a_store_that_deletes_a_session_keeps_its_day_money_hours_and_row() {
+    let mut env = holding_store(&WHOLE);
+    let mut kept = Kept::default();
+    let before = work(&env, &mut kept);
+    assert_eq!(before.all_time().0, 1200 + 600);
+    assert!(before.all_time().1 > 0.);
+
+    // One copy gone: nothing was lost, so nothing is added.
+    put_store(&mut env, &["b/s1.jsonl", "a/s2.jsonl"]);
+    assert_eq!(work(&env, &mut kept).days, before.days);
+
+    // Both gone: the day is kept, priced, in its quarter-hour, with its row.
+    put_store(&mut env, &["a/s2.jsonl"]);
+    let deleted = work(&env, &mut kept);
+    assert_eq!(deleted.days, before.days);
+    assert_eq!(deleted.slots, before.slots);
+    assert_eq!(deleted.sessions, before.sessions);
+    assert_eq!(deleted.earliest, before.earliest);
+
+    // Read again by another start of Pulse, from the two files alone, and by
+    // the card, which counts the store the same way.
+    assert_eq!(work(&env, &mut Kept::default()).days, before.days);
+    let card = agent(
+        &env,
+        &Environment::new(),
+        &Readers::default(),
+        SpendAgent::WorkBuddy,
+        &priced_table(),
+    );
+    assert_eq!(card.days, before.days);
+    // Rescan reads the store again and shows the same.
+    let again = run(&env, &mut kept, &priced_table(), true);
+    assert_eq!(again.ledgers[&SpendAgent::WorkBuddy].days, before.days);
+    // What is saved of the last read is the store's alone.
+    let saved: Saved = serde_json::from_slice(&env.storage.load(LAST).unwrap()).unwrap();
+    assert_eq!(saved.ledger.all_time().0, 600);
+}
+
+#[test]
+fn what_was_deleted_while_pulse_was_not_running_is_taken_from_the_last_read() {
+    let mut env = holding_store(&WHOLE);
+    let before = work(&env, &mut Kept::default());
+    // As left by a build that kept no history.
+    env.storage.save(KEPT, None);
+    let mut saved: serde_json::Value =
+        serde_json::from_slice(&env.storage.load(LAST).unwrap()).unwrap();
+    saved["stamp"]["version"] = UNNUMBERED.into();
+    env.storage
+        .save(LAST, Some(serde_json::to_vec(&saved).unwrap()));
+    put_store(&mut env, &["a/s2.jsonl"]);
+    let after = work(&env, &mut Kept::default());
+    assert_eq!(after.days, before.days);
+    assert_eq!(after.sessions, before.sessions);
+}
+
+#[test]
+fn a_last_read_cut_in_another_time_zone_adds_nothing() {
+    let mut env = holding_store(&WHOLE);
+    let before = work(&env, &mut Kept::default());
+    let mut saved: serde_json::Value =
+        serde_json::from_slice(&env.storage.load(LAST).unwrap()).unwrap();
+    saved["stamp"]["zone"] = "Pacific/Kiritimati".into();
+    // Its days would fall on other ones here.
+    for day in saved["ledger"]["days"].as_array_mut().unwrap() {
+        day["date"] = (day["date"].as_f64().unwrap() - 50_000.0).into();
+    }
+    env.storage
+        .save(LAST, Some(serde_json::to_vec(&saved).unwrap()));
+    env.storage.save(KEPT, None);
+    put_store(&mut env, &["a/s1.jsonl", "a/s2.jsonl"]);
+    assert_eq!(work(&env, &mut Kept::default()).days, before.days);
+}
+
+#[test]
+fn an_archive_that_cannot_be_read_is_left_as_it_is_with_the_last_read() {
+    for broken in ["not json", r#"{"format":2,"slots":{}}"#] {
+        let mut env = holding_store(&WHOLE);
+        let before = work(&env, &mut Kept::default());
+        env.storage.save(KEPT, Some(broken.into()));
+        let last = env.storage.load(LAST);
+        put_store(&mut env, &["a/s2.jsonl"]);
+        let mut kept = Kept::default();
+        assert_eq!(work(&env, &mut kept).all_time().0, 600, "{broken}");
+        assert_eq!(env.storage.load(KEPT), Some(broken.into()));
+        assert_eq!(env.storage.load(LAST), last);
+        assert!(kept.0.is_empty());
+        // Once it reads again, the last read still raises the marks.
+        env.storage.save(KEPT, None);
+        assert_eq!(work(&env, &mut kept).days, before.days);
+    }
+}
+
+/// Refuses to write the kept history.
+struct Full(Arc<dyn Storage>);
+impl Storage for Full {
+    fn load(&self, name: &str) -> Option<Vec<u8>> {
+        self.0.load(name)
+    }
+    fn save(&self, name: &str, bytes: Option<Vec<u8>>) -> bool {
+        !name.starts_with("archive-") && self.0.save(name, bytes)
+    }
+}
+
+#[test]
+fn the_last_read_is_replaced_only_after_the_history_is_written() {
+    let mut env = holding_store(&WHOLE);
+    let before = work(&env, &mut Kept::default());
+    let disk = env.storage.clone();
+    let history = disk.load(KEPT);
+    let last = disk.load(LAST);
+    env.storage = Arc::new(Full(disk.clone()));
+    // A new session must be marked, and cannot be.
+    let mut files = store(&["a/s2.jsonl"]);
+    files.push((format!("{BUDDY}/a/s3.jsonl"), buddy("m3", "s3", 5, 100)));
+    let files: Vec<(&str, &str)> = files.iter().map(|(a, b)| (&a[..], &b[..])).collect();
+    put(&mut env, &files);
+    let shown = work(&env, &mut Kept::default());
+    assert_eq!(shown.all_time().0, before.all_time().0 + 300);
+    assert_eq!(disk.load(KEPT), history);
+    assert_eq!(disk.load(LAST), last);
+
+    env.storage = disk;
+    assert_eq!(work(&env, &mut Kept::default()).sessions.len(), 3);
+    assert_ne!(env.storage.load(LAST), last);
+}
+
+#[test]
+fn a_read_that_is_not_stable_shows_the_history_and_changes_none_of_it() {
+    let mut env = holding_store(&WHOLE);
+    let before = work(&env, &mut Kept::default());
+    let history = env.storage.load(KEPT);
+    let readers = Readers::default();
+    let prices = priced_table();
+    let (merged, safe) = keep(
+        &env,
+        &readers,
+        SpendAgent::WorkBuddy,
+        UsageLedger::empty(),
+        Some(&before),
+        false,
+        &prices,
+        &|| true,
+    )
+    .unwrap();
+    assert!(safe);
+    assert_eq!(merged.days, before.days);
+    assert_eq!(env.storage.load(KEPT), history);
+    // Devin Desktop has no history to show or to write.
+    put_store(&mut env, &[]);
+    let (merged, _) = keep(
+        &env,
+        &readers,
+        SpendAgent::DevinDesktop,
+        (*before).clone(),
+        None,
+        true,
+        &prices,
+        &|| true,
+    )
+    .unwrap();
+    assert!(merged == *before);
+    assert!(
+        env.storage
+            .load("archive-agent-devinDesktop.json")
+            .is_none()
+    );
+}
+
+#[test]
+fn a_scan_stopped_after_reading_writes_neither_the_history_nor_the_last_read() {
+    let env = holding_store(&WHOLE);
+    let mut kept = Kept::default();
+    // Token spend switched off while the store was being read.
+    let scanned = scan(
+        &env,
+        &Environment::new(),
+        &Readers::default(),
+        &mut kept,
+        &priced_table(),
+        false,
+        &|step| step.is_some(),
+    );
+    assert!(scanned.is_none() && kept.0.is_empty());
+    assert!(env.storage.load(KEPT).is_none() && env.storage.load(LAST).is_none());
 }
