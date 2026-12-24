@@ -565,7 +565,11 @@ fn walk<'a>(
         let name = name[..1].to_lowercase() + &name[1..];
         let kind = kind.trim_end_matches('?');
         // `List<List<RecapSegment>>` and the like: the record inside.
-        let inner = kind.rsplit('<').next().unwrap().trim_end_matches(['>', '?']);
+        let inner = kind
+            .rsplit('<')
+            .next()
+            .unwrap()
+            .trim_end_matches(['>', '?']);
         if !inner.starts_with("Recap") {
             continue;
         }

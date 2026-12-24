@@ -133,7 +133,7 @@ fn without_token_spend_it_asks_for_it() {
 
 /// The notification of a finished month, in the first days of the next.
 #[test]
-fn a_recap_is_announced_once_and_only_while_switched_on() {
+fn the_notification_of_a_recap_names_its_month() {
     use crate::{notices, words::Words};
     let notice = notices::recap(&Words::new("en"), "September", "2026-09".into());
     assert_eq!(notice.title, "Monthly Recap");
