@@ -1,0 +1,39 @@
+<!--
+  The picture beside the first and last page of the setup program, 164:314. The colours are the app icon's,
+  and the arcs are drawn as Pulse draws a ring: a faint track, and what is used on top of it.
+  Scripts/windows-installer-art.sh turns it into side-*.png.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="3140" viewBox="0 0 164 314">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#27272C" />
+      <stop offset="1" stop-color="#131315" />
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F5F6F1" />
+      <stop offset="1" stop-color="#C9CAC6" />
+    </linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D2F060" />
+      <stop offset="1" stop-color="#BBDB52" />
+    </linearGradient>
+  </defs>
+  <rect width="164" height="316" fill="url(#ground)" />
+
+  <g fill="none" stroke-width="13" stroke-linecap="round">
+    <g stroke="#FFFFFF" stroke-opacity="0.07">
+      <circle cx="164" cy="262" r="112" />
+      <circle cx="164" cy="262" r="86" />
+      <circle cx="164" cy="262" r="60" />
+    </g>
+    <path d="M164 150 A112 112 0 0 0 57.5 296.6" stroke="#CBEB5C" />
+    <path d="M164 176 A86 86 0 0 0 83.2 232.6" stroke="#F4F5F0" />
+    <path d="M164 202 A60 60 0 0 0 121.6 219.6" stroke="#CBEB5C" stroke-opacity="0.55" />
+  </g>
+
+  <!-- The mark of the app icon, as in AppIcon/AppIcon.icon/Assets/mark.svg. -->
+  <g transform="translate(22 24) scale(0.09) translate(-302 -194)">
+    <path fill="url(#stem)" d="M302 244 A50 50 0 0 1 352 194 H402 V780 A50 50 0 0 1 302 780 Z" />
+    <path fill="url(#bowl)" d="M402 194 H562 A200 200 0 0 1 562 594 H530 A50 50 0 0 1 530 494 H562 A100 100 0 0 0 562 294 H442 A40 40 0 0 0 402 334 Z" />
+  </g>
+</svg>

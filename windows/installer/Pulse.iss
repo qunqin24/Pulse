@@ -33,7 +33,14 @@ UninstallDisplayIcon={app}\Pulse.exe
 UninstallDisplayName=Pulse
 Compression=lzma2/max
 SolidCompression=yes
-WizardStyle=modern
+; Light or dark, as Windows is.
+WizardStyle=modern dynamic
+; Made by Scripts/windows-installer-art.sh, one for each scale of the screen.
+WizardImageFile=art\side-*.png
+WizardSmallImageFile=art\icon-*.png
+; Pulse is introduced first. The page that only repeats the choices is left out for it.
+DisableWelcomePage=no
+DisableReadyPage=yes
 ShowLanguageDialog=auto
 ; Otherwise an update would tick "start at sign-in" again after it was switched off in Pulse.
 UsePreviousTasks=no

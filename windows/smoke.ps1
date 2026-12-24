@@ -31,7 +31,29 @@ function Get-Pulse {
         Where-Object { $_.Path -and $_.Path.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase) }
 }
 
+# What the setup program looks like, for a person to see. Nothing is judged by it.
+function Save-Wizard([string] $Language) {
+    Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+    $process = Start-Process $Setup -ArgumentList "/LANG=$Language", '/SP-' -PassThru
+    Start-Sleep -Seconds 6
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $picture = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
+    $canvas = [System.Drawing.Graphics]::FromImage($picture)
+    try {
+        $canvas.CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+        $picture.Save((Join-Path $Pictures "setup-$Language.png"))
+    }
+    catch { Write-Warning "No picture of the setup program: $_" }
+    finally {
+        $canvas.Dispose()
+        $picture.Dispose()
+        $process.Kill($true)
+        $process.WaitForExit()
+    }
+}
+
 try {
+    Save-Wizard 'chinesesimplified'
     Invoke-Timed $Setup ($quiet + '/TASKS=startup' + "/LOG=`"$Pictures\install.log`"") 180
     $written = (Get-ItemProperty $run).Pulse
     if ($written -ne "`"$app\Pulse.exe`"") { throw "The Run value is $written" }
