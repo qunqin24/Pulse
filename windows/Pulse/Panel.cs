@@ -398,7 +398,7 @@ internal sealed class Panel : Window
         }
         if (account.Message is { } message)
         {
-            parts.Children.Add(Spaced(Paragraph(message, 12, theme.Secondary)));
+            parts.Children.Add(Spaced(Paragraph(message, 13, theme.Secondary)));
         }
         foreach (var limit in account.Limits)
         {
@@ -466,7 +466,7 @@ internal sealed class Panel : Window
         var parts = new StackPanel { Margin = new Thickness(Side - 8, 5, Side - 8, 6) };
         if (shown.Notice is { } notice)
         {
-            var words = Paragraph(notice, 12, theme.Secondary);
+            var words = Paragraph(notice, 13, theme.Secondary);
             words.Margin = new Thickness(8, 2, 8, 4);
             parts.Children.Add(words);
         }
