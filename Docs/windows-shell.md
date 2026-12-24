@@ -2,7 +2,7 @@
 
 状态：**计划，尚未开始**（2026-12-20）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)，不描述现有行为。
 
-读取用量的部分（85 个服务商的读取、刷新、缓存、账本、提醒）由两个平台共用的 Rust 核心负责，见 [rust-core/README.md](rust-core/README.md)。本文只记录 Rust 核心之外、只属于 Windows 的工作，供以后规划 Windows 外壳时使用。外壳的正式规划要等原型验证之后再写。
+读取用量的部分（86 个服务商的读取、刷新、缓存、账本、提醒）由两个平台共用的 Rust 核心负责，见 [rust-core/README.md](rust-core/README.md)。本文只记录 Rust 核心之外、只属于 Windows 的工作，供以后规划 Windows 外壳时使用。外壳的正式规划要等原型验证之后再写。
 
 ## 已定的方向
 
@@ -14,7 +14,7 @@
 
 ## 首版能覆盖哪些服务商
 
-按「在 Windows 上要做多少事」，85 个服务商分三类（分类依据和名单见 [rust-core/packages.md](rust-core/packages.md)）：
+按「在 Windows 上要做多少事」，86 个服务商分三类（分类依据和名单见 [rust-core/packages.md](rust-core/packages.md)）：
 
 - **A 类，50 个：HTTP 加用户在 Pulse 里填写的凭据。** 只需要网络、凭据存储和 Pulse 自己的登录流程，首版可以直接使用。其中 10 个另有读取本机文件、CLI 或浏览器的备用路线，首版可以只提供填写凭据的路线。
 - **B 类，24 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。从浏览器自动导入要按 Windows 重写，见下文「浏览器 cookie」。

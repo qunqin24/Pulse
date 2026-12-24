@@ -45,6 +45,14 @@ struct MuseTests {
         #expect(usage.creditBalance == nil)
     }
 
+    @Test("A top-up label that is not tokens-left wording is not shown as a balance")
+    func rawLabelIsNotABalance() {
+        let body = #"1:{"success":true,"subscription":{"usage":{"percentUsed":28,"resetsAt":1790596800},"topupBalance":250000000,"topupTotal":1000000000,"topupRowValueLabel":"75% used"}}"#
+        let usage = MuseUsageService.reading(from: Data(body.utf8), context: context, now: now)
+        #expect(usage.creditBalance != "75% used")
+        #expect(usage.creditBalance?.contains("250") == true)
+    }
+
     @Test("A share past the whole allowance is spent, and clamped")
     func spent() {
         let body = #"1:{"success":true,"subscription":{"usage":{"percentUsed":140}}}"#

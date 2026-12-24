@@ -361,8 +361,9 @@ enum MuseUsageService {
                 reportsLength: false,
                 isExhausted: left <= 0
             ))
+            // Only muse.ai's own "tokens left" wording, never the raw
+            // label: a label like "75% used" is not a balance.
             balance = tokensLeft(subscription["topupRowValueLabel"] as? String)
-                ?? text(subscription["topupRowValueLabel"])
                 ?? (left / 1_000_000).formatted(Money.reportedStyle("USD"))
         }
 
