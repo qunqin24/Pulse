@@ -18,6 +18,7 @@ use crate::{
     history::{self, History},
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
+    owner::{self, Owner},
     placement::Dock,
     ring_colour, shortcuts,
     updates::{self, Updates},
@@ -356,6 +357,7 @@ struct Core {
     found: Arc<Mutex<Option<Found>>>,
     activity: Watcher,
     elsewhere: Elsewhere,
+    owner: Owner,
     /// To be posted with the next picture.
     notices: Vec<NoticeView>,
     fonts: Vec<ChoiceView>,
@@ -382,6 +384,7 @@ impl Core {
         let storage = backend.storage();
         let started = clock.now();
         let elsewhere = Elsewhere::load(storage.as_ref(), started);
+        let owner = Owner::load(&mut UsageCache::new(storage.clone()), started);
         let mut store = UsageStore::new(
             store_settings(&settings),
             Arc::new(Reads {
@@ -422,6 +425,7 @@ impl Core {
             found: Arc::default(),
             activity: Watcher::default(),
             elsewhere,
+            owner,
             notices: Vec::new(),
             fonts: Vec::new(),
             refused: BTreeSet::new(),
@@ -549,6 +553,15 @@ impl Core {
             .turn(&self.backend, &mut self.store, fixed, marks, &self.done);
     }
 
+    /// An account's readings are of somebody else from here on, or are gone.
+    fn forget_what_was_seen(&mut self, account: &AccountKey) {
+        let storage = self.backend.storage();
+        self.alerts.forget(account, storage.as_ref());
+        self.elsewhere.forget(account, storage.as_ref());
+        self.insight.forget(account);
+        self.robots.forget(account);
+    }
+
     /// Judges what has been seen since the last time. Asked at every turn of
     /// the loop, so a mark before a deadline waits for no refresh.
     fn judge(&mut self) {
@@ -559,12 +572,7 @@ impl Core {
         let seen = std::mem::take(&mut *lock(&self.seen));
         for seen in seen {
             match seen {
-                Seen::Forgotten(account) => {
-                    self.alerts.forget(&account, storage.as_ref());
-                    self.elsewhere.forget(&account, storage.as_ref());
-                    self.insight.forget(&account);
-                    self.robots.forget(&account);
-                }
+                Seen::Forgotten(account) => self.forget_what_was_seen(&account),
                 Seen::Credits(account, credits, at) => self.alerts.observe_reset_credits(
                     credits.as_deref(),
                     &account,
@@ -574,8 +582,13 @@ impl Core {
                 Seen::Reading(both) => {
                     let (reading, raw) = *both;
                     let may_read = !settings.hides_local_usage;
-                    self.elsewhere
-                        .observe(&self.backend, &reading, may_read, now, &self.done);
+                    if self.owner.changed(&reading) {
+                        self.forget_what_was_seen(&reading.account);
+                    }
+                    if !owner::is_another(&reading) {
+                        self.elsewhere
+                            .observe(&self.backend, &reading, may_read, now, &self.done);
+                    }
                     let account = &reading.account;
                     self.insight.history.observe(&reading, account, now);
                     self.robots.observe(&reading, now);

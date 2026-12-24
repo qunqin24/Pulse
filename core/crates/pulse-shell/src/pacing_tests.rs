@@ -14,7 +14,10 @@ use pulse_engine::{
     usage_ledger::UsageLedger,
     usage_store::{BoxCredit, BoxFetch},
 };
-use pulse_model::{AccountKey, Instant, Kind, ProviderId, ProviderUsage, State, UsageWindow};
+use pulse_model::{
+    AccountKey, Instant, Kind, ProviderId, ProviderUsage, State, UsageRoute, UsageScope,
+    UsageWindow,
+};
 use pulse_native::settings::{Account, Settings};
 use pulse_platform::{
     Clock, Files, Paths, Storage,
@@ -26,7 +29,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         mpsc::{Receiver, channel},
     },
     time::Duration,
@@ -64,6 +67,8 @@ struct Made {
     reads: AtomicUsize,
     /// The share used rises between the first answer and the next.
     rises: bool,
+    /// The next answers are of the desktop app's account.
+    another: AtomicBool,
 }
 
 impl Made {
@@ -90,6 +95,7 @@ impl Made {
             start,
             reads: AtomicUsize::new(0),
             rises,
+            another: AtomicBool::new(false),
         })
     }
 }
@@ -152,6 +158,13 @@ impl Backend for Made {
             5 * 3600,
             Some(self.start + TimeDelta::hours(3)),
         )];
+        if self.another.load(Ordering::SeqCst) {
+            usage.source_scope = Some(UsageScope {
+                route: UsageRoute::DesktopSession,
+                organization: None,
+                identity: Some("made-up".into()),
+            });
+        }
         Box::pin(async move { usage })
     }
     fn reset_credits(self: Arc<Self>) -> BoxCredit {
@@ -316,4 +329,19 @@ fn a_limit_spent_on_another_computer_loses_its_estimate() {
         p["accounts"][0]["history"]["days"].is_array() && value(p).is_null()
     });
     assert!(made.storage().load(elsewhere_watch::FILE).is_some());
+}
+
+#[test]
+fn another_person_s_limit_is_not_valued_by_the_records_here() {
+    let made = Made::new(None, false);
+    let (service, pictures) = open(made.clone());
+    let card = json!({"do": "card", "id": "claudeCode"});
+    let value = |p: &Value| p["accounts"][0]["limits"][0]["value"].clone();
+    until(&service, &pictures, &card, |p| value(p).is_string());
+    made.another.store(true, Ordering::SeqCst);
+    until(&service, &pictures, &refresh(), |p| {
+        p["accounts"][0]["limits"][0].is_object() && value(p).is_null()
+    });
+    made.another.store(false, Ordering::SeqCst);
+    until(&service, &pictures, &refresh(), |p| value(p).is_string());
 }

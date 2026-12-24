@@ -208,7 +208,8 @@ impl Teller<'_> {
     }
 
     /// "Estimated value $220 · $101 used", where this computer's records can
-    /// say so. Not for a provider that states its limits in money itself.
+    /// say so. Not for a provider that states its limits in money itself, nor
+    /// for limits of somebody else than the records are of.
     pub fn value(
         &self,
         usage: &ProviderUsage,
@@ -219,6 +220,7 @@ impl Teller<'_> {
             usage.provider(),
             ProviderId::OpenCodeGo | ProviderId::DeepSeek
         ) || history.elsewhere.contains(&window.id)
+            || crate::owner::is_another(usage)
         {
             return None;
         }

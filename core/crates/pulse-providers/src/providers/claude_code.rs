@@ -3,7 +3,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
 use pulse_model::{
     AccountKey, Attempt, Instant, Kind, ProductRow, ProductShare, ProviderId, ProviderUsage, State,
-    Unavailability, UsageRoute, UsageSource, UsageWindow,
+    Unavailability, UsageRoute, UsageScope, UsageSource, UsageWindow,
 };
 use pulse_platform::{Command, Headers, ProcessError, Request, Storage};
 use serde::{Deserialize, Serialize};
@@ -878,14 +878,11 @@ async fn automatic(ctx: &FetchContext<'_>) -> ProviderUsage {
     }
     // Before the status line, which only moves while a session runs in a
     // terminal: whoever works in the desktop app would be shown old figures.
-    if let Some((usage, compatible)) = desktop_stand_in(ctx).await {
-        if compatible && matches!(usage.state, State::Live) {
+    if let Some(usage) = desktop_stand_in(ctx).await {
+        if matches!(usage.state, State::Live) {
             return recording(usage, UsageRoute::DesktopSession, attempts);
         }
-        attempts.push(Attempt {
-            discarded_for_account_mismatch: !compatible,
-            ..attempt(UsageRoute::DesktopSession, usage.state)
-        });
+        attempts.push(attempt(UsageRoute::DesktopSession, usage.state));
     }
     if let Some(capture) = read_captured_usage(ctx) {
         return recording(capture, UsageRoute::StatusLine, attempts);
@@ -1189,21 +1186,26 @@ async fn desktop_usage(
 
 /// The desktop app's own session, where the host may read it without asking
 /// anybody (`DESKTOP_STANDS_IN`). The two apps can be signed in as different
-/// people and this ring is the CLI's, so the other answer says whether they
-/// can be the same one.
-async fn desktop_stand_in(ctx: &FetchContext<'_>) -> Option<(ProviderUsage, bool)> {
+/// people. It is shown all the same, and marked, so that nothing compares it
+/// with the readings of the CLI's account or with this computer's records.
+async fn desktop_stand_in(ctx: &FetchContext<'_>) -> Option<ProviderUsage> {
     let cookie = ctx.credential.as_deref().filter(|c| !c.is_empty())?;
     if ctx.settings.get(DESKTOP_STANDS_IN) != Some(&Value::Bool(true)) {
         return None;
     }
-    let usage = desktop_usage(ctx, &ctx.account, cookie).await;
-    if !matches!(usage.state, State::Live) {
-        return Some((usage, true));
+    let mut usage = desktop_usage(ctx, &ctx.account, cookie).await;
+    if matches!(usage.state, State::Live) {
+        usage.source_scope = lock(&ctx.env.runtime.shared::<DesktopScope>().0)
+            .as_ref()
+            .filter(|(_, seen)| !may_substitute(seen, ctx.env.storage.as_ref()))
+            .and_then(|(_, seen)| serde_json::to_string(seen).ok())
+            .map(|seen| UsageScope {
+                route: UsageRoute::DesktopSession,
+                organization: None,
+                identity: Some(crate::profile_http::fingerprint(&seen)),
+            });
     }
-    let compatible = lock(&ctx.env.runtime.shared::<DesktopScope>().0)
-        .as_ref()
-        .is_some_and(|(_, seen)| may_substitute(seen, ctx.env.storage.as_ref()));
-    Some((usage, compatible))
+    Some(usage)
 }
 
 async fn desktop_source(ctx: &FetchContext<'_>) -> ProviderUsage {
@@ -1294,7 +1296,7 @@ mod tests {
 
     /// Without a login of the command line's, or when it has run out.
     #[tokio::test]
-    async fn the_desktop_app_stands_in_when_it_may_and_is_the_same_account() {
+    async fn the_desktop_app_stands_in_and_says_when_it_is_somebody_else_s() {
         let now = fixed_now();
         let ask = |url: &str| {
             let mut request = Request::get(url);
@@ -1337,23 +1339,17 @@ mod tests {
             ctx.credential = Some("made-up".into());
             automatic(&ctx).await
         };
-        for known in [None, Some("me")] {
+        for (known, another) in [(None, false), (Some("me"), false), (Some("else"), true)] {
             let usage = read(true, known).await;
             assert_eq!(usage.origin, Some(UsageRoute::DesktopSession));
             assert_eq!(usage.windows[0].used_fraction, 0.4);
+            assert_eq!(usage.source_scope.is_some(), another);
         }
-        let other = read(true, Some("somebody else")).await;
-        assert!(other.windows.is_empty());
-        let tried = |usage: &ProviderUsage| {
-            usage
-                .attempts
-                .iter()
-                .find(|attempt| attempt.route == UsageRoute::DesktopSession)
-                .map(|attempt| attempt.discarded_for_account_mismatch)
-        };
-        assert_eq!(tried(&other), Some(true));
         // Not a word of it where the user has to be asked first.
-        assert_eq!(tried(&read(false, None).await), None);
+        let unasked = read(false, None).await;
+        assert!(unasked.windows.is_empty());
+        let mut tried = unasked.attempts.iter();
+        assert!(tried.all(|attempt| attempt.route != UsageRoute::DesktopSession));
     }
 
     // ClaudeCodeSeverityTests.warningIsNotSpent

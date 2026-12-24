@@ -15,6 +15,7 @@ mod history;
 mod money;
 mod notices;
 mod options;
+mod owner;
 #[cfg(test)]
 mod pacing_tests;
 mod placement;

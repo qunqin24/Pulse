@@ -237,7 +237,8 @@ the first account only, and saves neither:
 - **The Cursor editor (Grok Build)**, for Cursor, and for Grok Bot when it has no
   login of its own.
 - **The Claude desktop app**, for Claude Code's "Desktop App" source, and in
-  Automatic when the command line's login is missing or has run out.
+  Automatic when the command line's login is missing or has run out, whoever it
+  belongs to.
 
 Both apps seal values as Chromium browsers do, so the same code opens them, with
 the same limit: nothing marked `v20`. The places and the forms are those
