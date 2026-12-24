@@ -39,6 +39,8 @@ pub struct Account {
     /// Tells when the balance falls under this figure.
     pub low_balance: Option<f64>,
     pub pinned_window: Option<String>,
+    /// The browser its sign-in is read from. None for the default one.
+    pub browser: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.
     pub options: Map<String, Value>,
     #[serde(flatten)]

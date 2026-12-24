@@ -2,10 +2,12 @@
 //! runs on. Apart from that crate because the providers build SQLite's C code,
 //! which a Mac cannot check for Windows; `pulse-native` alone it can.
 mod accounts;
+pub mod browsers;
 
 use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, Unavailability, UsageSource};
 use pulse_native::{
+    browser_keys::{BrowserKeys, SystemKeys},
     http::NativeHttp,
     paths::NativePaths,
     processes::NativeProcesses,
@@ -118,6 +120,8 @@ pub struct Host {
     http: Arc<NativeHttp>,
     tools: Arc<Tools>,
     env: Env,
+    /// What Windows holds for the browsers' own files.
+    keys: Arc<dyn BrowserKeys>,
 }
 
 impl Host {
@@ -171,6 +175,7 @@ impl Host {
             http,
             tools,
             env,
+            keys: Arc::new(SystemKeys),
         }
     }
 
@@ -262,11 +267,16 @@ impl Host {
             Ok(credential) => credential,
             Err(reason) => return ProviderUsage::unavailable(account, reason),
         };
+        let source = source.unwrap_or_else(|| saved.source());
+        let credential = match credential {
+            None => self.live_sign_in(&account, source, &mut saved).await,
+            pasted => pasted,
+        };
         let context = FetchContext {
             credential,
             server_address: saved.server_address.clone(),
             site,
-            source: source.unwrap_or_else(|| saved.source()),
+            source,
             settings: &saved.options,
             env: &self.env,
             account: account.clone(),
