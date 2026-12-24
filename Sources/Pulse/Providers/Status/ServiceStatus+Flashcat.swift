@@ -1,7 +1,7 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-// Flashcat: status.deepseek.com. Read out of the page, because Flashcat
+// Flashcat: status.deepseek.com and status.minimax.io. Read out of the page, because Flashcat
 // offers no feed without an account key.
 
 extension ServiceStatus {
@@ -60,7 +60,7 @@ extension ServiceStatus {
                     .max { $0.severity < $1.severity }
                 let stated = component.status.flatMap { $0.isEmpty ? nil : State(feedValue: $0) }
                 return Component(
-                    id: component.componentID, name: component.name, state: stated ?? open ?? .operational,
+                    id: component.componentID, name: component.name(in: feed.page.onlyLocale), state: stated ?? open ?? .operational,
                     group: component.sectionID.flatMap { $0.isEmpty ? nil : $0 }
                 )
             }
@@ -131,13 +131,21 @@ extension ServiceStatus {
         struct Page: Decodable {
             let components: [Component]
             let sections: [Section]?
+            /// The language the page is in, when it is in one only. MiniMax's
+            /// is in English, over components named in Chinese.
+            let onlyLocale: String?
 
-            enum CodingKeys: String, CodingKey { case components, sections }
+            enum CodingKeys: String, CodingKey {
+                case components, sections
+                case locales = "enabled_locales"
+            }
 
             init(from decoder: any Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
                 components = try container.lenient(.components)
                 sections = try container.lenient(.sections)
+                let locales: [String] = (try? container.lenient(.locales)) ?? []
+                onlyLocale = locales.count == 1 ? locales[0] : nil
             }
         }
 
@@ -149,10 +157,22 @@ extension ServiceStatus {
             let status: String?
             let orderID: Int?
             let hideAll: Bool?
+            let translations: Lenient<[String: Translation]>?
+
+            struct Translation: Decodable { let name: String? }
+
+            /// As the page writes it in that language.
+            func name(in locale: String?) -> String {
+                guard
+                    let locale, let name = translations?.value?[locale]?.name, !name.isEmpty
+                else { return self.name }
+                return name
+            }
 
             enum CodingKeys: String, CodingKey {
                 case componentID = "component_id"
                 case name, status
+                case translations = "i18n"
                 case sectionID = "section_id"
                 case orderID = "order_id"
                 case hideAll = "hide_all"

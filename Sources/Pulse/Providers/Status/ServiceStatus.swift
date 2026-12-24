@@ -143,6 +143,8 @@ struct ServiceStatus: Equatable, Sendable {
             return await fetch(url).flatMap { betterStack(from: $0) }
         case .instatus(let url):
             return await fetch(url).flatMap(instatus)
+        case .datadog(let url):
+            return await fetch(url).flatMap(datadog)
         case .upptime(let url):
             return await fetch(url).flatMap(upptime)
         case .gatus(let url):
@@ -177,7 +179,7 @@ struct ServiceStatus: Equatable, Sendable {
             return await fetch(url)
                 .flatMap { googleCloud(from: $0, product: product, name: name, now: now, days: days) }?
                 .filter(rule.matches)
-        case .betterStack, .instatus, .upptime, .gatus, .uptimeRobot, .openCode, .deepInfra, .ibmBob:
+        case .betterStack, .instatus, .datadog, .upptime, .gatus, .uptimeRobot, .openCode, .deepInfra, .ibmBob:
             return await current(feed, now: now)?.filter(rule.matches)
         }
     }

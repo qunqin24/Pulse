@@ -20,6 +20,9 @@ enum StatusFeed: Hashable, Sendable {
     /// Instatus: `/v2/components.json`. The state only; the bars are drawn
     /// in the page and never published.
     case instatus(URL)
+    /// Datadog Status Pages: `/config.json`. The state only; how a day is
+    /// drawn from its incidents has not been seen.
+    case datadog(URL)
     /// Upptime: the repository's `history/summary.json`. The state only: it
     /// lists the days with downtime, and no start before which a day is
     /// unknown rather than clear.
@@ -48,7 +51,7 @@ indirect enum ComponentRule: Hashable, Sendable {
     case all
     case ids(Set<String>)
     /// The group a component is drawn under: Statuspage's group id,
-    /// incident.io's, Better Stack's or Instatus's group name, Flashcat's
+    /// incident.io's, Better Stack's, Instatus's or Datadog's group name, Flashcat's
     /// section id.
     case groups(Set<String>)
     /// Any of these in the name.
@@ -133,8 +136,12 @@ extension StatusPage {
             statuspage(provider, "https://status.windsurf.com", "Windsurf",
                        shows: .ids(["r5wf1ykd7y1m", "8q19cygxvshj"]))
         case .augment:
-            statuspage(provider, "https://status.augmentcode.com", "Augment Code",
-                       notifies: .ids(["1k3gvg4j889s"]))
+            // Harness bought it, and status.augmentcode.com leads to Harness's
+            // page, where the Cosmos group is Augment's: the API, Cosmos and
+            // Auggie, not its suppliers' models or the dashboard.
+            statuspage(provider, "https://status.harness.io", "Harness",
+                       shows: .groups(["ggls38hvvftj"]),
+                       notifies: .ids(["dbqzygsqp7pk", "0tc36flbwnq0", "76ldw6gg3hfn"]))
         case .factory:
             // Not the Models group: other companies' models, mirrored.
             statuspage(provider, "https://status.factory.ai", "Factory",
@@ -148,7 +155,9 @@ extension StatusPage {
         case .minimax:
             switch minimaxSite {
             case .international:
-                statuspage(provider, "https://status.minimax.io", "MiniMax", notifies: .ids(["pr0d8qr59svt"]))
+                page(provider, "https://status.minimax.io", "MiniMax",
+                     feed: .flashcat(URL(string: "https://status.minimax.io/")!),
+                     notifies: .ids(["01M88QVHPTV6AG92S22V16WPHZ"]))
             case .china:
                 statuspage(provider, "https://status.minimaxi.com", "MiniMax", notifies: .ids(["vwp8mgy34fck"]))
             }
@@ -189,8 +198,9 @@ extension StatusPage {
             incidentIO(provider, "https://ampcodestatus.com", "Amp",
                        shows: .ids(["01KBQ3ZK9NMBWKR7DY9H7NQ17D", "01M0WN9KPF89TDEHSPQ918XHTH"]))
         case .aixy:
-            incidentIO(provider, "https://status.aixy-gateway.com", "AIXY",
-                       notifies: .ids(["01M08789J59XQG5AR373SVQZ6Z"]))
+            page(provider, "https://status.aixy-gateway.com", "AIXY",
+                 feed: .datadog(URL(string: "https://status.aixy-gateway.com/config.json")!),
+                 notifies: .ids(["0ef6e20b-16d2-49cd-aebc-9b0c7502d56e"]))
         case .elevenLabs:
             incidentIO(provider, "https://status.elevenlabs.io", "ElevenLabs", shows: .groups(["ElevenAPI"]))
         case .notionAI:

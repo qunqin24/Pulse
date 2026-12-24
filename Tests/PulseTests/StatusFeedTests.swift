@@ -31,6 +31,65 @@ struct StatusFeedTests {
         #expect(StatusPage.of(.minimax, minimaxSite: .china)?.host == "status.minimaxi.com")
     }
 
+    @Test("MiniMax's international page: named in the page's one language, and only its text models are notified about")
+    func miniMaxInternational() throws {
+        let flight = #"""
+        1:["$","$L2",null,{"initialData":{"page":{"enabled_locales":["en"],"components":[{"component_id":"01M88QVHPTM42TW63SMZHFCHR4","section_id":"v","name":"H3 系列","i18n":{"en":{"name":"H3 Series"},"zh":{"name":"H3 系列"}},"order_id":1},{"component_id":"01M88QVHPT5SBVY53VFXAM1DT3","name":"图片生成","i18n":{"en":{"name":"Image Generation"}},"order_id":3},{"component_id":"01M88QVHPTV6AG92S22V16WPHZ","name":"文本模型","i18n":{"en":{"name":"Text Models"}},"order_id":1},{"component_id":"x","name":"新服务","i18n":{"zh":{"name":"新服务"}},"order_id":4}],"sections":[{"section_id":"v","name":"视频生成","order_id":2,"hide_all":false}]},"active_changes":[]}}]
+        2:["$","$L3",null,{"initialData":{"component_impacts":[{"component_id":"01M88QVHPTV6AG92S22V16WPHZ","section_id":"","start_at_seconds":100,"status":"partial_outage"}],"component_uptimes":[]}}]
+
+        """#
+        let literal = String(decoding: try JSONEncoder().encode(flight), as: UTF8.self)
+        let html = data("<script>self.__next_f.push([1,\(literal)])</script>")
+        let components = try #require(ServiceStatus.flashcat(from: html, now: Date(timeIntervalSince1970: 200), days: nil))
+        #expect(components.map(\.name) == ["Text Models", "H3 Series", "Image Generation", "新服务"])
+        #expect(components[0].state == .partialOutage)
+        let page = try #require(StatusPage.of(.minimax, minimaxSite: .international))
+        #expect(components.filter(page.notifiesAbout).map(\.name) == ["Text Models"])
+
+        // A page in several languages keeps the names it was given.
+        let both = data(String(decoding: html, as: UTF8.self).replacing(#"[\"en\"]"#, with: #"[\"en\",\"zh\"]"#))
+        #expect(both != html)
+        #expect(ServiceStatus.flashcat(from: both, now: .now, days: nil)?.first?.name == "文本模型")
+    }
+
+    @Test("Augment's rows on Harness's page are the Cosmos group's, and no other product's")
+    func augmentOnHarness() throws {
+        let summary = data("""
+        {"components":[
+          {"id":"27qq03xf2msg","name":"Prod 1","status":"major_outage","position":1,"group":true,"group_id":null},
+          {"id":"p1","name":"Continuous Delivery","status":"major_outage","position":1,"group":false,"group_id":"27qq03xf2msg"},
+          {"id":"ggls38hvvftj","name":"Cosmos","status":"operational","position":2,"group":true,"group_id":null},
+          {"id":"0tc36flbwnq0","name":"Cosmos UI","status":"operational","position":1,"group":false,"group_id":"ggls38hvvftj"},
+          {"id":"0k1ny95lllxk","name":"AI Model Providers","status":"partial_outage","position":3,"group":false,"group_id":"ggls38hvvftj"},
+          {"id":"dbqzygsqp7pk","name":"API","status":"partial_outage","position":4,"group":false,"group_id":"ggls38hvvftj"}
+        ]}
+        """)
+        let page = try #require(StatusPage.of(.augment))
+        let components = try #require(ServiceStatus.statuspageComponents(from: summary))
+        #expect(components.filter(page.shows.matches).map(\.name) == ["Cosmos UI", "AI Model Providers", "API"])
+        #expect(components.filter(page.notifiesAbout).map(\.state) == [.operational, .partialOutage])
+    }
+
+    @Test("Datadog: a group's members are rows under its name, and the page has no bars")
+    func datadog() throws {
+        let feed = data("""
+        {"name":"Aixy","incidents":[],"components":[
+          {"id":"0ef6e20b-16d2-49cd-aebc-9b0c7502d56e","name":"Inference API","position":0,"status":"major_outage","type":"Component"},
+          {"id":"b","name":"MCPs gateway","position":1,"status":"degraded","type":"Component"},
+          {"id":"odd","name":null,"status":"operational"},
+          {"id":"g","name":"Platform management","position":2,"type":"ComponentGroup","components":[
+            {"id":"c","name":"Billing","position":0,"status":"maintenance","type":"Component"}]}
+        ]}
+        """)
+        let components = try #require(ServiceStatus.datadog(from: feed))
+        #expect(components.map(\.name) == ["Inference API", "MCPs gateway", "Billing"])
+        #expect(components.map(\.state) == [.fullOutage, .degraded, .maintenance])
+        #expect(components.map(\.group) == [nil, nil, "Platform management"])
+        #expect(components.allSatisfy { $0.days.isEmpty })
+        #expect(components.filter(StatusPage.of(.aixy)!.notifiesAbout).map(\.name) == ["Inference API"])
+        #expect(ServiceStatus.datadog(from: data("{}")) == nil)
+    }
+
     @Test("A provider with no page Pulse can read has none, not a stand-in")
     func noStandIns() {
         for provider in [Provider.antigravity, .xaiAPI, .grok, .mistral, .zai, .ollamaCloud] {

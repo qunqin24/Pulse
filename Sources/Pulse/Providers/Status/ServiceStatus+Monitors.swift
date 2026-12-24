@@ -2,8 +2,8 @@
 import Foundation
 
 // Status pages built on a hosted product or an uptime monitor rather than
-// written by hand: Instatus (Zed, GitKraken, Atlas Cloud), Upptime (Command
-// Code), Gatus (Cline) and UptimeRobot (Charm's, for Hyper). Each feed is the
+// written by hand: Instatus (Zed, GitKraken, Atlas Cloud), Datadog (AIXY),
+// Upptime (Command Code), Gatus (Cline) and UptimeRobot (Charm's, for Hyper). Each feed is the
 // one the page itself is drawn from. Only UptimeRobot publishes its days; the
 // others are the state now and no bars — never a row of green standing in for
 // days nobody published.
@@ -48,6 +48,49 @@ extension ServiceStatus {
         struct Group: Decodable {
             let id: String
             let name: String
+        }
+    }
+
+    /// A group lists its members inside itself, and has no state of its own.
+    static func datadog(from data: Data) -> [Component]? {
+        guard let feed = try? JSONDecoder().decode(DatadogFeed.self, from: data) else { return nil }
+        let components = feed.components.flatMap { entry -> [Component] in
+            guard let members = entry.components else { return [entry.component(in: nil)].compactMap { $0 } }
+            return members.compactMap { $0.component(in: entry.name) }
+        }
+        return components.isEmpty ? nil : components
+    }
+
+    private struct DatadogFeed: Decodable {
+        let components: [Entry]
+
+        enum CodingKeys: String, CodingKey { case components }
+
+        init(from decoder: any Decoder) throws {
+            components = try decoder.container(keyedBy: CodingKeys.self).lenient(.components)
+        }
+
+        struct Entry: Decodable {
+            let id: String
+            let name: String
+            let status: String?
+            /// Nil for a component, which is not a group.
+            let components: [Entry]?
+
+            enum CodingKeys: String, CodingKey { case id, name, status, components }
+
+            init(from decoder: any Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                id = try container.decode(String.self, forKey: .id)
+                name = try container.decode(String.self, forKey: .name)
+                status = try container.decodeIfPresent(String.self, forKey: .status)
+                components = (try? container.decodeNil(forKey: .components)) == false
+                    ? try container.lenient(.components) : nil
+            }
+
+            func component(in group: String?) -> Component? {
+                status.map { Component(id: id, name: name, state: State(feedValue: $0), group: group) }
+            }
         }
     }
 
