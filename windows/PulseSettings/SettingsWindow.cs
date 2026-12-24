@@ -203,6 +203,11 @@ internal sealed class SettingsWindow
         notice.IsOpen = now.Notice is not null;
         Arrange(now);
         Filter();
+        // Not only the page on show: the person may have moved on while they were signing in.
+        foreach (var service in now.Services)
+        {
+            SignInWindow.Hear(service.Id, service.Web);
+        }
         if (shown)
         {
             Turn();

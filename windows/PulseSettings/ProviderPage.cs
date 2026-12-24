@@ -52,9 +52,8 @@ internal sealed class ProviderPage
         service = now;
         title.Text = now.Name;
         settings.Tell(new[] { new Section(null, now.Rows) });
-        SignInWindow.Hear(now.Id, now.Web);
         accounts.Tell(now.Groups);
-        var wanted = string.Join('\n', told.Language, now.Enabled, now.Needs, now.Note, now.Saved, now.Address);
+        var wanted = string.Join('\n', told.Language, now.Enabled, now.Needs, now.Note, now.Saved, now.Address, now.Web?.Url);
         if (wanted == built)
         {
             return;
