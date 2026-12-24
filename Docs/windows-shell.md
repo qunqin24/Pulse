@@ -105,6 +105,17 @@
 
 这些内容不在整份 JSON 里（卡片上的部分除外，曲线只随最近打开的那张卡片发送）。设置窗口打开某个账号的页面时发送 `watch` 命令，核心才计算并另外发送一份以 `{"detail":` 开头的 JSON（`pulse-shell/src/detail.rs`，C# 对应 `Detail.cs`）；切换页面、最小化或关闭窗口后停止。界面在 `ContentsSection.cs`、`CurveSection.cs`、`DiagnosticsSection.cs`、`StatusSection.cs` 和卡片的 `CardCharts.cs`，图表都是直接画的，没有引入其他包。规则和发送内容用虚构的数据在 Mac 上测试过，**C# 部分还没有编译，也没有在 Windows 上看过**；真实服务器的回复也没有试过。
 
+**网页登录。** 靠浏览器会话读取的服务商，除了粘贴和从浏览器读取，还可以在连接卡片上按「登录…」。设置程序用 WebView2 打开一个 Pulse 自己的窗口（`windows/PulseSettings/SignInWindow.cs`，核心部分在 `pulse-shell/src/service/web_sign_in.rs`），细节见 [rust-core/windows.md](rust-core/windows.md#sign-ins-read-from-a-browser-or-a-window-of-pulses)。
+
+- 只在用户点击时打开，只打开该服务商自己的页面，窗口上方显示当前地址（不含问号之后的部分）。
+- 浏览器资料单独建在 `%LOCALAPPDATA%\Pulse\WebSignIn`，窗口关闭时清除并删除。
+- 用户登录后按「保存登录」，只把该服务商的 cookie 或指定的 `localStorage` 值交给核心，按粘贴的 cookie 保存；内容不写日志，也不发回任何窗口。
+- Google 不允许在内嵌浏览器里登录，界面上直接说明。T3 Chat 目前只确认到 Google 登录，Devin 每次刷新都要重新读取，这两个没有这个按钮。
+- `--shots` 另外保存一张这个窗口的上下两栏（`settings-sign-in-window-dark.png`，打开的是空白页；网页内容拍不进图片）。
+- 不需要新的 NuGet 包；电脑上要有 WebView2 Runtime。**这部分 C# 还没有编译，也没有在 Windows 上试过任何一个服务商的登录。**
+
+**Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
+
 **通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。
 
 - 是否提醒由 `pulse-engine` 判断，`pulse-shell/src/service.rs` 每次收到读数后判断一次，并且至少每 30 秒检查一次到期提醒。记录写在数据文件夹的 `alerts.json`、`reset-reminders.json` 和 `status-alerts.json`，格式与 Mac 相同。
@@ -137,14 +148,14 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - `--demo` 显示一个虚构的新版本，不联网。
 - 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。
 
-**尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要的登录流程或浏览器存储读取，Windows 上还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
 按「在 Windows 上要做多少事」，85 个服务商分三类（分类依据和名单见 [rust-core/packages.md](rust-core/packages.md)）：
 
 - **A 类，50 个：HTTP 加用户在 Pulse 里填写的凭据。** 只需要网络、凭据存储和 Pulse 自己的登录流程，首版可以直接使用。其中 10 个另有读取本机文件、CLI 或浏览器的备用路线，首版可以只提供填写凭据的路线。
-- **B 类，24 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。从浏览器自动导入要按 Windows 重写，见下文「浏览器 cookie」。
+- **B 类，24 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。也可以从浏览器读取或在 Pulse 的窗口里登录，见上文「网页登录」和下文「浏览器 cookie」。
 - **C 类，11 个：本机其他工具的登录或进程。** 要逐个核实 Windows 上的文件位置、CLI 名称和启动方式。Claude Code、Codex、Grok 的额外账号走 Pulse 自己的 OAuth，属于 A 类。
 
 Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写成，全部要按 Windows 重新核实，放在最后。
@@ -153,7 +164,7 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 
 - **托盘与面板。** 托盘图标显示读数，点击弹出面板。侧边圆环和悬停卡片见上文「原型」。macOS 的刘海和液态玻璃（[ui/panel-geometry.md](ui/panel-geometry.md)）不照搬。
 - **凭据存储。** Rust 核心的 `SecretStore` 在 Windows 上用 DPAPI（`CryptProtectData`，按当前用户）加密，保留现有的文件格式和「读、改一条、写回」的锁。凭据管理器（`CredWrite` / `CredRead`）单条长度有上限，整段会话 cookie 可能放不下，所以不用。
-- **浏览器 cookie。** Windows 上 Chromium 的 cookie 密钥存在 `Local State` 的 `os_crypt.encrypted_key` 里，用 DPAPI 解开后按 AES-GCM 解密 `v10` 记录。但 Chrome 从 127 版起在 Windows 上改用绑定到浏览器本身的加密（`v20`），第三方程序无法正常解开；Edge、Brave 等是否跟进，要逐个实测。浏览器运行时还可能独占锁住 cookie 数据库。Firefox 的 cookie 是明文 SQLite，可以读取。因此首版只支持粘贴和 Firefox；Chromium 自动导入在实测可行之后再做，做不到就在界面上如实说明。`localStorage`（LevelDB）不加密，只需改路径。
+- **浏览器 cookie。** Windows 上 Chromium 的 cookie 密钥存在 `Local State` 的 `os_crypt.encrypted_key` 里，用 DPAPI 解开后按 AES-GCM 解密 `v10` 记录。但 Chrome 从 127 版起在 Windows 上改用绑定到浏览器本身的加密（`v20`），第三方程序无法正常解开；Edge、Brave 等是否跟进，要逐个实测。浏览器运行时还可能独占锁住 cookie 数据库。Firefox 的 cookie 是明文 SQLite，可以读取。现在 Firefox 和 Chromium 浏览器的 `v10` cookie、`localStorage` 可以读取；`v20` 不去解开，改用粘贴或上文的「网页登录」。哪些浏览器实际读得到，还没有在 Windows 上实测。
 - **各服务商的路径。** C 类的 11 个服务商和 A 类的 10 条备用路线，逐个确认 Windows 上的凭据文件、数据库和 CLI 位置，写进各自的 `Docs/providers/*.md`。
 - **通知。** 目前使用托盘图标的气泡通知，见上文「原型」；它不需要任何额外的包。如果显示效果不够好，再改用 WinRT toast：Pulse 运行期间只需在 `HKCU\Software\Classes\AppUserModelId` 注册名称和图标，不需要开始菜单快捷方式（[Papercut 的做法](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/98fbbdec866c22af3056a5a1c4abd0a3b9698357/src/Papercut.Desktop/Platform/Windows/WindowsToastNotifier.cs)，Apache-2.0）。
 - **开机启动。** 设置里的开关已经完成，见上文「原型」；安装包里有同样的选项，默认不勾选。

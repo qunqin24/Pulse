@@ -12,7 +12,7 @@ Profiled provider: [`Sources/Pulse/Providers/Profiled/JetBrainsAIUsageService.sw
 
 ## File route
 
-**Windows port (需实测).** Check `%APPDATA%\JetBrains\<IDE><version>\options\AIAssistantQuotaManager2.xml` and the corresponding `%APPDATA%\Google\AndroidStudio<version>\options` directory for Android Studio.
+**Windows port (需实测).** The core reads `%APPDATA%\JetBrains\<IDE><version>\options\AIAssistantQuotaManager2.xml` and, for Android Studio, `%APPDATA%\Google\AndroidStudio<version>\options`, and the JetBrains account sign-in is ported (`pulse-native/src/logins`). Neither has been tried on Windows.
 
 - **Where:** `~/Library/Application Support/JetBrains/<IDE><version>/options/AIAssistantQuotaManager2.xml`, and `~/Library/Application Support/Google/AndroidStudio<version>/…`. Only folders whose name starts with a known IDE prefix are looked in; of those, the file modified last is read. Read-only.
 - **Shape:** XML; `component[@name='AIAssistantQuotaManager2']` has `option` elements whose `value` attribute is JSON (escaped with `&quot;` / `&#10;`, undone by the XML parser):

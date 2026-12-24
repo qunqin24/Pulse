@@ -1,5 +1,7 @@
 # Windsurf
 
+**Windows port (需实测).** The session can be pasted, read from a Chromium browser's `localStorage`, or taken from **Sign in…**, Pulse's own window on `windsurf.com` (see [../rust-core/windows.md](../rust-core/windows.md#sign-ins-read-from-a-browser-or-a-window-of-pulses)). None of these has been tried on Windows.
+
 Profiled provider: [`Sources/Pulse/Providers/Profiled/WindsurfUsageService.swift`](../../Sources/Pulse/Providers/Profiled/WindsurfUsageService.swift). User setup: [../setup/windsurf.md](../setup/windsurf.md).
 
 **Not Devin's route.** Windsurf is Cognition's now, and [Devin](devin.md) already reads both other ways to this plan: the Devin/Windsurf app's saved plan in `state.vscdb` (which it looks for under both `Application Support/Devin` and `…/Windsurf`), and `app.devin.ai`'s quota endpoint with a session out of the browser. Reading either here would count one account twice under two names. This provider reads windsurf.com's own endpoint, and nothing else.
