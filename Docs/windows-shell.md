@@ -103,6 +103,8 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - Windows 关闭「动画效果」后不显示这个标记。没有 agent 工作、圆环收进边缘或因全屏程序隐藏时，不留动画在运行。
 - 文件夹监视和绘制尚未在 Windows 上实测。
 
+**Antigravity ACP 文件夹。** 与 Mac 的 `AntigravityFolderRows` 相同：Antigravity 的服务商页面列出手动添加的文件夹，可以添加和移除；移除不会删除任何文件。规则和文件（数据文件夹的 `antigravity-folders.json`）与 Mac 一致（`pulse-spend/src/readers/antigravity_folders.rs`）。与 Mac 不同，添加时输入完整路径后按 Enter，没有文件夹选择窗口。
+
 **文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字在 150% 缩放以下对齐像素（`Display`），否则笔画多的小号汉字会发虚；2026-12-24 试过不对齐像素（`Ideal` 加 `TextHintingMode.Animated`），截图对比后改回。汉字在 11、12 号时像素太少，看上去有颗粒感，所以卡片和面板的小字比 Mac 大一号，卡片也相应加宽到 288。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。
 
 **登录和额外账号。** Claude Code、Codex、Grok 和 Grok Bot 可以再登录其他账号，sub2api 和 New API 可以按地址和 key 添加其他网关；Copilot（GitHub 设备登录）和 Grok Bot 的首个账号也在设置窗口里登录。各服务商的登录参数见 [providers/authentication.md](providers/authentication.md)，规则与 Mac 相同；核心部分见 [rust-core/windows.md](rust-core/windows.md#signing-in)。

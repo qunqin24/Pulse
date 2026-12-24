@@ -2,6 +2,7 @@
 //! whenever what it shows has changed.
 mod accounts;
 mod antigravity;
+mod antigravity_folders;
 mod browsers;
 pub(crate) mod consoles;
 mod credits;
@@ -356,6 +357,8 @@ struct Core {
     words: Words,
     clock24: bool,
     credits: credits::Credits,
+    /// What the last change to Antigravity's folders came to.
+    folder_said: Option<&'static str>,
     answered: Answered,
     detected: BTreeSet<&'static str>,
     save_failed: bool,
@@ -417,6 +420,7 @@ impl Core {
             }
         }
         let mut core = Self {
+            folder_said: None,
             credits: Default::default(),
             backend,
             store,
@@ -868,6 +872,9 @@ impl Core {
             "readBrowser" => return self.read_browser(account),
             credits::REFRESH => return self.credits.forget(),
             consoles::REMOVE => self.keep_console(account, None),
+            id if id == antigravity_folders::ADD || id.starts_with(antigravity_folders::REMOVE) => {
+                return self.change_folders(id, value);
+            }
             _ => return,
         };
         self.save_failed = !done;
@@ -1262,6 +1269,7 @@ impl Core {
             rows.push(self.low_balance_row(account, entry));
         }
         rows.extend(self.antigravity_source(account, settings));
+        rows.extend(self.antigravity_folder_rows(account));
         if meta.sites.len() > 1 {
             rows.push(OptionView {
                 choices: meta

@@ -30,6 +30,7 @@ use pulse_native::{
 use pulse_platform::{Clock, Files, Paths, Storage};
 use pulse_providers::QoderCreditDays;
 use pulse_providers::{Site, hugging_face_token_file, registry};
+use pulse_spend::readers::antigravity_folders as acp;
 use pulse_spend::scan;
 use std::{
     future::Future,
@@ -167,6 +168,10 @@ pub trait Backend: Send + Sync {
     fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
         Box::pin(async { None })
     }
+    /// Antigravity's added folders, after `change`.
+    fn antigravity_folders(&self, _: Option<acp::Change>) -> Result<Vec<PathBuf>, acp::Failure> {
+        Ok(Vec::new())
+    }
     /// Whether a console's sign-in is kept for this account.
     fn has_console(&self, _: &AccountKey) -> bool {
         false
@@ -302,6 +307,12 @@ impl Backend for Host {
     }
     fn has_console(&self, account: &AccountKey) -> bool {
         self.console(account).is_some()
+    }
+    fn antigravity_folders(
+        &self,
+        change: Option<acp::Change>,
+    ) -> Result<Vec<PathBuf>, acp::Failure> {
+        acp::added(self.env(), change)
     }
     fn set_console(&self, account: &AccountKey, kept: Option<&str>) -> bool {
         if account.provider == ProviderId::OpenCodeGo {

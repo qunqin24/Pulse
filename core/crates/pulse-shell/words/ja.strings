@@ -74,3 +74,4 @@
 "OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this PC." = "OpenCode コンソールは 30 日分のリクエストを保持しています。アカウントのすべての端末とアプリの分が、それぞれの料金とともに記録されます。キーが未設定の場合や拒否された場合は、プランの上限もここから取得します。Pulse が保存するのはコンソールのサインイン用 Cookie のみで、この PC 上で暗号化されます。";
 "%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there." = "%@ は他のアプリによる Cookie の読み取りを許可していません。「サインイン…」を使うか、Firefox でサインインしてそこから読み取ってください。";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC." = "この PC には Microsoft Edge WebView2 ランタイムがインストールされていません。";
+"Type the full path of a conversations folder, its parent, or a folder containing separate chats, then press Enter. For Paperclip, enter acpx." = "会話フォルダ、その親フォルダ、または複数のチャットを別々に保存しているフォルダのフルパスを入力して Enter キーを押してください。Paperclip の場合は acpx を入力します。";

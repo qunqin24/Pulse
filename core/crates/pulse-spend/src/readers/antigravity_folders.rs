@@ -77,6 +77,69 @@ fn stored_folders(env: &Env) -> Vec<PathBuf> {
         .collect()
 }
 
+/// A change to the list of added folders, made in Settings.
+pub enum Change {
+    Add(String),
+    Remove(PathBuf),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Failure {
+    NoProfiles,
+    Duplicate,
+    /// The list could not be read or saved; it is left as it was.
+    Unusable,
+}
+
+/// The added folders, after `change`. Removing one touches nothing in it
+/// (`AntigravityFolderStore`).
+pub fn added(env: &Env, change: Option<Change>) -> Result<Vec<PathBuf>, Failure> {
+    let file = crate::paths::pulse_folder(env.paths.as_ref()).join("antigravity-folders.json");
+    let mut folders: Vec<PathBuf> = if env.files.exists(&file) {
+        env.files
+            .read(&file)
+            .and_then(|bytes| serde_json::from_slice::<Vec<String>>(&bytes).ok())
+            .ok_or(Failure::Unusable)?
+            .into_iter()
+            .filter(|path| is_full(path))
+            .map(PathBuf::from)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    match change {
+        None => return Ok(folders),
+        Some(Change::Add(typed)) => {
+            // Explorer's "Copy as path" puts quotes around it.
+            let typed = typed.trim().trim_matches('"');
+            if !is_full(typed) {
+                return Err(Failure::NoProfiles);
+            }
+            let mut folder: PathBuf = Path::new(typed).components().collect();
+            if folder.file_name().and_then(|name| name.to_str()) == Some("conversations") {
+                folder.pop();
+            }
+            if folders.contains(&folder) {
+                return Err(Failure::Duplicate);
+            }
+            if profiles(env.files.as_ref(), &folder).is_empty() {
+                return Err(Failure::NoProfiles);
+            }
+            folders.push(folder);
+        }
+        Some(Change::Remove(folder)) => folders.retain(|kept| *kept != folder),
+    }
+    let text: Vec<_> = folders.iter().map(|path| path.to_string_lossy()).collect();
+    let bytes = serde_json::to_vec(&text).map_err(|_| Failure::Unusable)?;
+    let written = file.with_extension("json.new");
+    file.parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| std::fs::write(&written, bytes))
+        .and_then(|()| std::fs::rename(&written, &file))
+        .map_err(|_| Failure::Unusable)?;
+    Ok(folders)
+}
+
 fn support_path(env: &Env, tail: &str) -> PathBuf {
     crate::paths::application_support(env.paths.home()).join(tail)
 }
@@ -233,6 +296,31 @@ mod tests {
         });
         env.files = Arc::new(memory);
         env
+    }
+
+    #[test]
+    fn a_folder_is_added_once_and_only_with_conversations() {
+        let root = std::env::temp_dir().join(format!("pulse-folders-{}", std::process::id()));
+        let chats = root.join("chats");
+        std::fs::create_dir_all(chats.join("one/conversations")).unwrap();
+        let mut env = env_with(&[]);
+        env.files = Arc::new(pulse_platform::system::SystemFiles);
+        env.paths = Arc::new(pulse_platform::replay::FixedPaths {
+            home: root.clone(),
+            data: root.join("data"),
+            configs: Default::default(),
+        });
+        let add = |text: &str| added(&env, Some(Change::Add(text.into())));
+        assert_eq!(add("relative"), Err(Failure::NoProfiles));
+        let empty = root.join("empty").display().to_string();
+        assert_eq!(add(&empty), Err(Failure::NoProfiles));
+        let typed = format!("\"{}\"", chats.join("one").join("conversations").display());
+        assert_eq!(add(&typed), Ok(vec![chats.join("one")]));
+        assert_eq!(add(&typed), Err(Failure::Duplicate));
+        let removed = Change::Remove(chats.join("one"));
+        assert_eq!(added(&env, Some(removed)), Ok(Vec::new()));
+        assert!(chats.join("one/conversations").exists());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     // AntigravityRootsTests.cli, ide, disjoint, overriddenHome

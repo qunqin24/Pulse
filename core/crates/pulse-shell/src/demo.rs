@@ -41,6 +41,7 @@ use pulse_providers::{
     browser_sessions::{self, session},
     registry,
 };
+use pulse_spend::readers::antigravity_folders as acp;
 use pulse_spend::{
     AgentUsageRecord, Ledgers, SpendAgent, TokenTally,
     scan::{Progress, Scanned},
@@ -510,6 +511,9 @@ impl Backend for Demo {
     }
     fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
         Box::pin(async { Some(credit_days(chrono::Utc::now())) })
+    }
+    fn antigravity_folders(&self, _: Option<acp::Change>) -> Result<Vec<PathBuf>, acp::Failure> {
+        Ok(vec![PathBuf::from(r"C:\Users\sample\acpx")])
     }
     fn has_console(&self, account: &AccountKey) -> bool {
         locked(&self.keys).contains(&format!("console:{}", account.id()))
