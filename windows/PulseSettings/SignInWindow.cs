@@ -161,7 +161,7 @@ internal sealed class SignInWindow
         window.Content = root;
         window.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Pulse.ico"));
         Place();
-        window.AppWindow.Closing += (_, closing) =>
+        window.AppWindow.Closing += (sender, closing) =>
         {
             if (!finished)
             {
