@@ -689,9 +689,13 @@ async fn nothing_about_accounts_is_left_in_english() {
                 const LINES: &str = include_str!("../../../../../windows/PulseSettings/lines.txt");
                 assert!(LINES.contains(&format!("{}|", said(row, "icon"))), "{row}");
                 asked.push(said(row, "name").to_owned());
-                let note = row["note"].as_str().unwrap_or_default();
+                // When the window starter last ran is a time.
+                let ran = row["id"] == "starterLast" && row["note"] != "Not started yet";
+                let note = row["note"].as_str().filter(|_| !ran).unwrap_or_default();
                 asked.extend(note.lines().map(str::to_owned));
-                for choice in row["choices"].as_array().unwrap() {
+                // Hours of the day are numbers, not words.
+                let spans = row["kind"] == "span";
+                for choice in row["choices"].as_array().unwrap().iter().filter(|_| !spans) {
                     asked.push(said(choice, "name").to_owned());
                 }
             }

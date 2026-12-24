@@ -607,6 +607,7 @@ internal sealed class SettingsWindow
                 }
             }
             await ShootInsight(folder, now);
+            await ShootStarter(folder, now);
             await ShootSignIn(folder, now);
             find.Text = "code";
             await Task.Delay(600);
@@ -639,6 +640,29 @@ internal sealed class SettingsWindow
                 await Task.Delay(500);
                 await Save(Path.Combine(folder, $"settings-insight-{id}-{screen}-dark.png"));
             }
+        }
+    }
+
+    /// <summary>What the window starter's switch asks, on a provider where it is still off.</summary>
+    private async Task ShootStarter(string folder, Picture now)
+    {
+        foreach (var service in now.Services.Where(one => one.Enabled))
+        {
+            var row = service.Groups.SelectMany(group => group.Rows)
+                .FirstOrDefault(one => one.Kind == "confirm" && one.Value == "off");
+            if (row is null)
+            {
+                continue;
+            }
+            Select($"provider {service.Id}");
+            await Task.Delay(600);
+            var dialog = OptionRow.Confirmation(row, root);
+            var answered = dialog.ShowAsync();
+            await Task.Delay(800);
+            await Save(Path.Combine(folder, "settings-starter-confirm-dark.png"), dialog);
+            dialog.Hide();
+            await answered;
+            return;
         }
     }
 

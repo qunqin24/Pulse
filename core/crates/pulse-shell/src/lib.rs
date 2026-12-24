@@ -23,6 +23,8 @@ mod ring_colour;
 mod service;
 mod shortcuts;
 mod spend;
+mod starter;
+mod starter_tool;
 mod updates;
 mod view;
 mod words;

@@ -36,6 +36,8 @@ fn failed(_: io::Error) -> ProcessError {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tool {
+    /// Started by `start_window` only: no provider can name or run it.
+    Claude,
     Codex,
     Kiro,
     Agy,
@@ -67,6 +69,7 @@ impl Tool {
 
     fn name(self) -> &'static str {
         match self {
+            Self::Claude => "claude",
             Self::Codex => "codex",
             Self::Kiro => "kiro-cli",
             Self::Agy => "agy",
@@ -109,7 +112,7 @@ impl Tool {
                 ]
             ),
             Self::Ark => matches!(args, ["usage", "plan", "--format", "json"]),
-            Self::Codex | Self::Kiro => false,
+            Self::Claude | Self::Codex | Self::Kiro => false,
         }
     }
 
@@ -238,6 +241,8 @@ fn search(
         }
     };
     match tool {
+        // Claude Code's local installation.
+        Tool::Claude => under("USERPROFILE", r".claude\local"),
         // Where OpenAI's `install.ps1` puts it.
         Tool::Codex => {
             under("CODEX_INSTALL_DIR", "");
@@ -475,6 +480,13 @@ impl NativeProcesses {
 
     /// The process for an allowed command, and the empty folder it starts in.
     fn prepare(&self, tool: Tool, arguments: &[String]) -> Result<(Exec, tempfile::TempDir)> {
+        // Tools look for project files around the folder they start in.
+        let folder = tempfile::tempdir().map_err(failed)?;
+        let cmd = self.prepare_in(tool, arguments, folder.path())?;
+        Ok((cmd, folder))
+    }
+
+    fn prepare_in(&self, tool: Tool, arguments: &[String], folder: &Path) -> Result<Exec> {
         let mut vars = self.vars();
         let binary = self.locate(tool, &vars).ok_or(ProcessError::Missing)?;
         if tool.trims_environment() {
@@ -501,15 +513,115 @@ impl NativeProcesses {
         }
         // Keeps `cmd.exe` in a batch file from looking in the current folder.
         vars.set("NoDefaultCurrentDirectoryInExePath", "1");
-        // Tools look for project files around the folder they start in.
-        let folder = tempfile::tempdir().map_err(failed)?;
         let mut cmd = Exec::new(program);
         cmd.args(leading)
             .args(arguments)
             .env_clear()
             .envs(vars.0)
-            .current_dir(folder.path());
-        Ok((cmd, folder))
+            .current_dir(folder);
+        Ok(cmd)
+    }
+}
+
+/// The window starter's two tools. This is the one thing Pulse runs that sends
+/// something: its arguments are fixed here, and `Processes`, which the providers
+/// use, cannot run it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Starter {
+    Claude,
+    Codex,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Started {
+    Sent,
+    ToolMissing,
+    Failed,
+    TimedOut,
+}
+
+/// A tool stuck on an unanswered prompt must not hold anything up longer.
+const START_DEADLINE: Duration = Duration::from_secs(120);
+const START_OUTPUT: usize = 64 * 1024;
+const PROMPT: &str = "hi";
+
+/// A model id goes into the arguments, so only a plain one does.
+fn plain_model(model: &str) -> bool {
+    !model.is_empty()
+        && model.len() <= 64
+        && model.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && model
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+}
+
+/// As the Mac's `claudeArguments` and `codexArguments`.
+fn start_arguments(tool: Starter, model: Option<&str>, folder: &Path) -> Vec<String> {
+    let own = |args: &[&str]| args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
+    match tool {
+        Starter::Claude => own(&[
+            "-p",
+            PROMPT,
+            "--model",
+            "haiku",
+            "--no-session-persistence",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--setting-sources",
+            "project",
+        ]),
+        Starter::Codex => {
+            let mut args = own(&[
+                "exec",
+                "--ephemeral",
+                "--skip-git-repo-check",
+                "-s",
+                "read-only",
+                "-C",
+            ]);
+            args.push(folder.to_string_lossy().into_owned());
+            args.extend(own(&["-c", "model_reasoning_effort=\"low\""]));
+            if let Some(model) = model.filter(|model| plain_model(model)) {
+                args.extend(own(&["-m", model]));
+            }
+            args.push(PROMPT.to_owned());
+            args
+        }
+    }
+}
+
+impl NativeProcesses {
+    /// Sends one message through the tool, in `folder`, which the caller keeps
+    /// empty. None when `may_start` said no, so that nothing was run.
+    pub async fn start_window(
+        &self,
+        tool: Starter,
+        model: Option<&str>,
+        folder: &Path,
+        may_start: &(dyn Fn() -> bool + Send + Sync),
+    ) -> Option<Started> {
+        let found = match tool {
+            Starter::Claude => Tool::Claude,
+            Starter::Codex => Tool::Codex,
+        };
+        let arguments = start_arguments(tool, model, folder);
+        let cmd = self.prepare_in(found, &arguments, folder);
+        if !may_start() {
+            return None;
+        }
+        let Ok(cmd) = cmd else {
+            return Some(Started::ToolMissing);
+        };
+        Some(
+            match collect(cmd, START_DEADLINE, START_OUTPUT, false).await {
+                Ok(output) if output.exit_code == 0 => Started::Sent,
+                Ok(_) => Started::Failed,
+                Err(ProcessError::TimedOut) => Started::TimedOut,
+                // It could not be started at all.
+                Err(ProcessError::Missing | ProcessError::Failed) => Started::ToolMissing,
+            },
+        )
     }
 }
 
@@ -663,6 +775,45 @@ mod tests {
         "--output",
         "json",
     ];
+
+    #[test]
+    fn the_first_message_has_fixed_arguments() {
+        let folder = Path::new("starter");
+        let claude = start_arguments(Starter::Claude, Some("ignored"), folder);
+        assert_eq!(
+            claude.join("|"),
+            "-p|hi|--model|haiku|--no-session-persistence|--tools||--strict-mcp-config|--setting-sources|project"
+        );
+        let codex = start_arguments(Starter::Codex, Some("gpt-5.6-luna"), folder);
+        assert_eq!(
+            codex.join("|"),
+            "exec|--ephemeral|--skip-git-repo-check|-s|read-only|-C|starter|-c|model_reasoning_effort=\"low\"|-m|gpt-5.6-luna|hi"
+        );
+        for odd in ["", "-x", "a b", "a&calc", "a\"b", "%PATH%"] {
+            let args = start_arguments(Starter::Codex, Some(odd), folder);
+            assert!(!args.iter().any(|arg| arg == "-m"), "{odd}");
+        }
+        assert!(Tool::named("claude").is_none());
+        assert!(!Tool::Claude.runs(&["-p", "hi"]) && !Tool::Claude.serves(&["-p", "hi"]));
+    }
+
+    #[tokio::test]
+    async fn nothing_is_run_unless_it_may_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("claude");
+        std::fs::write(&file, "not a program").unwrap();
+        let processes = with("claude", &file);
+        let start = |may: bool| {
+            let (processes, folder) = (&processes, dir.path());
+            async move {
+                processes
+                    .start_window(Starter::Claude, None, folder, &move || may)
+                    .await
+            }
+        };
+        assert_eq!(start(false).await, None);
+        assert_eq!(start(true).await, Some(Started::ToolMissing));
+    }
 
     #[test]
     fn only_the_fixed_commands_are_allowed() {

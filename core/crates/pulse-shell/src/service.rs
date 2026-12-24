@@ -7,6 +7,7 @@ mod insight;
 mod rates;
 mod robot;
 mod spend;
+mod starter;
 mod web_sign_in;
 pub use web_sign_in::WebSignInView;
 
@@ -192,6 +193,8 @@ const OUTAGES_FILE: &str = "status-alerts.json";
 
 /// What the store saw, kept until the loop judges it.
 enum Seen {
+    /// A fetch as it came back, for the window starter.
+    Raw(Box<ProviderUsage>),
     /// As shown, and as it came back.
     Reading(Box<(ProviderUsage, ProviderUsage)>),
     Credits(AccountKey, Option<Vec<CodexResetCredit>>, Instant),
@@ -214,6 +217,7 @@ struct Reads {
 
 impl UsageServices for Reads {
     fn observe(&self, reading: &ProviderUsage, raw: &ProviderUsage) {
+        lock(&self.seen).push(Seen::Raw(Box::new(raw.clone())));
         let both = Box::new((reading.clone(), raw.clone()));
         lock(&self.seen).push(Seen::Reading(both));
     }
@@ -370,6 +374,7 @@ struct Core {
     insight: insight::Insight,
     rates: rates::Rates,
     spend: spend::Spend,
+    starter: starter::Starting,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
@@ -436,6 +441,7 @@ impl Core {
             insight: insight::Insight::load(storage.as_ref()),
             rates: rates::Rates::load(storage.as_ref()),
             spend: spend::Spend::new(started, &settings),
+            starter: starter::Starting::new(storage.as_ref()),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
@@ -572,7 +578,11 @@ impl Core {
         let seen = std::mem::take(&mut *lock(&self.seen));
         for seen in seen {
             match seen {
-                Seen::Forgotten(account) => self.forget_what_was_seen(&account),
+                Seen::Forgotten(account) => {
+                    self.starter.primer.forget(&account);
+                    self.forget_what_was_seen(&account);
+                }
+                Seen::Raw(raw) => self.starter.primer.heard(&raw, now),
                 Seen::Credits(account, credits, at) => self.alerts.observe_reset_credits(
                     credits.as_deref(),
                     &account,
@@ -795,6 +805,9 @@ impl Core {
 
     /// One of an account's settings that the reading does not depend on.
     fn set_account(&mut self, account: &AccountKey, id: &str, value: &str) {
+        if self.set_starter(account, id, value) {
+            return;
+        }
         if let Some(done) = self.set_insight(account, id, value) {
             self.save_failed = !done;
             return;
@@ -1350,7 +1363,11 @@ impl Core {
             enabled: entry.is_some_and(|entry| entry.enabled),
             api: matches!(meta.billing, Billing::Api),
             rows: self.account_rows(meta, account, settings, teller, readings),
-            groups: self.sign_in_groups(meta, account, settings),
+            groups: self
+                .starter_group(account, settings, teller)
+                .into_iter()
+                .chain(self.sign_in_groups(meta, account, settings))
+                .collect(),
             needs,
             web: self.web_sign_in(account, meta.display_name),
             key_name: self.words.say(key_name),
@@ -1368,9 +1385,15 @@ impl Core {
     }
 
     fn wait(&self) -> Duration {
-        self.store
-            .timer()
-            .and_then(|timer| (timer.deadline - self.clock.now()).to_std().ok())
+        let timers = [
+            self.store.timer().map(|timer| timer.deadline),
+            self.starter.primer.wake(),
+        ];
+        timers
+            .into_iter()
+            .flatten()
+            .filter_map(|at| (at - self.clock.now()).to_std().ok())
+            .min()
             .map_or(LONGEST_WAIT, |wait| wait.min(LONGEST_WAIT))
             // A timer that is already due is taken by `tick` straight away.
             .max(Duration::from_millis(20))
@@ -1476,6 +1499,7 @@ async fn run(
         core.hear_browsers();
         core.store.drive();
         core.judge();
+        core.start_windows();
         core.watch_rates();
         let mut picture = core.picture();
         core.turn_robots(&picture.accounts);
@@ -1593,6 +1617,7 @@ mod tests {
     use pulse_platform::Storage;
     use pulse_providers::Site;
     use serde_json::Value;
+    use serde_json::json;
     use std::sync::mpsc::{Receiver, channel};
     use tokio::sync::Semaphore;
 
@@ -1668,6 +1693,81 @@ mod tests {
                 .unwrap()
                 .iter()
                 .all(|account| account["message"] != "Loading…")
+    }
+
+    #[test]
+    fn the_window_starter_is_switched_on_only_by_the_confirmation() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let row = |picture: &Value, account: &str, id: &str| {
+            self::service(picture, account)["groups"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|group| group["rows"].as_array().unwrap())
+                .find(|row| row["id"] == id)
+                .cloned()
+        };
+        let set = |value: &str| {
+            send(
+                &service,
+                json!({"do": "set", "id": "windowStarter", "account": "codex", "value": value}),
+            )
+        };
+        let picture = until(&pictures, settled);
+        let switch = row(&picture, "codex", "windowStarter").unwrap();
+        assert_eq!(switch["kind"], "confirm");
+        assert_eq!(switch["value"], "off");
+        assert_eq!(switch["choices"].as_array().unwrap().len(), 4);
+        assert!(row(&picture, "codex", "starterLast").is_none());
+        // Only the first account of Claude Code and Codex.
+        assert!(row(&picture, "codex#sample", "windowStarter").is_none());
+        assert!(row(&picture, "kimiCode", "windowStarter").is_none());
+        assert!(row(&picture, "claudeCode", "starterLast").is_some());
+
+        set("on");
+        set("confirmed");
+        let picture = until(&pictures, |p| {
+            row(p, "codex", "windowStarter").is_some_and(|row| row["value"] == "on")
+        });
+        assert_eq!(
+            row(&picture, "codex", "starterLast").unwrap()["note"],
+            "Not started yet"
+        );
+        set("off");
+        until(&pictures, |p| {
+            row(p, "codex", "windowStarter").is_some_and(|row| row["value"] == "off")
+        });
+    }
+
+    #[test]
+    fn a_failed_start_is_notified_and_noted() {
+        let (service, pictures) = open(|| {
+            let mut demo = Demo::new();
+            demo.runner = Some(|_| pulse_engine::window_primer::PrimerOutcome::Failed);
+            demo.choose(&|settings| {
+                settings.window_starter.first_hour = Some(0);
+                settings.window_starter.end_hour = Some(0);
+            });
+            demo.choose(&|settings| settings.window_starter.codex = true);
+            Some(Arc::new(demo))
+        });
+        let picture = until(&pictures, |p| {
+            p["notices"].as_array().is_some_and(|all| !all.is_empty())
+        });
+        assert_eq!(
+            picture["notices"][0],
+            json!({
+                "title": "Codex · Couldn't start the window",
+                "text": "The message didn't go through; check that the tool is signed in. No retry until the next reset."
+            })
+        );
+        let picture = until(&pictures, |p| {
+            self::service(p, "codex")["groups"]
+                .to_string()
+                .contains("did not go through")
+        });
+        assert!(picture["notices"].as_array().is_none_or(Vec::is_empty));
+        drop(service);
     }
 
     #[test]

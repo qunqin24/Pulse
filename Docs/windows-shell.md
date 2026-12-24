@@ -137,7 +137,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 
 **Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
 
-**通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。
+**通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。窗口启动器发送失败时会通知一次，与该开关一起开启。没有回顾的通知，因为 Windows 上还没有这项功能。
 
 - 是否提醒由 `pulse-engine` 判断，`pulse-shell/src/service.rs` 每次收到读数后判断一次，并且至少每 30 秒检查一次到期提醒。记录写在数据文件夹的 `alerts.json`、`reset-reminders.json` 和 `status-alerts.json`，格式与 Mac 相同。
 - 文字在 `pulse-shell/src/notices.rs` 里生成，随 JSON 的 `notices` 发给主程序。每条只出现在一份 JSON 里，主程序收到就显示，不需要去重。
@@ -169,7 +169,9 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - `--demo` 显示一个虚构的新版本，不联网。
 - 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。
 
-**尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。回顾卡片和窗口启动器还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**窗口启动器。** 与 Mac 相同（[window-starter.md](window-starter.md#windows)）：默认关闭，只用于 Claude Code 和 Codex 的第一个账号，在该账号的页面确认风险后开启。这是 Pulse 唯一代替用户发送内容的功能；示例数据不发送任何内容。
+
+**尚未包含。** 自动下载安装更新。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。回顾卡片还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 

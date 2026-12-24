@@ -45,6 +45,11 @@ pub enum Kind {
     Shortcut,
     /// The value is a colour, "#RRGGBB". The choices are colours to suggest.
     Colour,
+    /// A switch that asks first. The choices are the question's title, its
+    /// text and its two buttons; turning it on sends "confirmed".
+    Confirm,
+    /// Two hours of the day, "7-23". The choices are the hours.
+    Span,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

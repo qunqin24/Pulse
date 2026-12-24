@@ -187,6 +187,11 @@ impl Host {
         self.http.set_proxy(proxy);
     }
 
+    /// The runner of the tools, through the proxy now chosen.
+    pub fn tools(&self) -> Arc<NativeProcesses> {
+        self.tools.now()
+    }
+
     pub fn env(&self) -> &Env {
         &self.env
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -32,6 +33,9 @@ internal sealed class OptionRow
     private readonly Button? second;
     private readonly ColourWell? well;
     private readonly ShortcutField? shortcut;
+    private readonly ComboBox? fromHour;
+    private readonly ComboBox? toHour;
+    private bool filling;
     private Option now;
 
     public Grid Element { get; }
@@ -50,6 +54,33 @@ internal sealed class OptionRow
             case "switch":
                 toggle = new Switch(On(option), on => Set(on ? "on" : "off"));
                 control = toggle.Toggle;
+                break;
+            case "confirm":
+                toggle = new Switch(On(option), on =>
+                {
+                    if (on)
+                    {
+                        // Off again until the question has been answered.
+                        toggle!.Tell(false);
+                        _ = Ask();
+                    }
+                    else
+                    {
+                        Set("off");
+                    }
+                });
+                control = toggle.Toggle;
+                break;
+            case "span":
+                fromHour = Hour();
+                toHour = Hour();
+                var dash = Parts.Text("–", "BodyTextBlockStyle");
+                dash.VerticalAlignment = VerticalAlignment.Center;
+                var span = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                span.Children.Add(fromHour);
+                span.Children.Add(dash);
+                span.Children.Add(toHour);
+                control = span;
                 break;
             case "choice":
                 var menu = new ComboBox { MinWidth = ControlWidth, MaxWidth = 280 };
@@ -188,6 +219,14 @@ internal sealed class OptionRow
                 field.PlaceholderText = told.Choices[2].Name;
             }
         }
+        if (fromHour is not null && toHour is not null)
+        {
+            var hours = told.Value.Split('-');
+            filling = true;
+            Fill(fromHour, told, earlier, hours[0]);
+            Fill(toHour, told, earlier, hours[^1]);
+            filling = false;
+        }
         well?.Tell(told);
         shortcut?.Tell(told);
         if (link is not null)
@@ -235,7 +274,7 @@ internal sealed class OptionRow
     }
 
     private Control[] Controls() =>
-        new Control?[] { toggle?.Toggle, list, field, link, first, second, well?.Button, shortcut?.Keys, shortcut?.Remove }.OfType<Control>().ToArray();
+        new Control?[] { toggle?.Toggle, fromHour, toHour, list, field, link, first, second, well?.Button, shortcut?.Keys, shortcut?.Remove }.OfType<Control>().ToArray();
 
     private static bool On(Option option) => option.Value == "on";
 
@@ -244,6 +283,70 @@ internal sealed class OptionRow
         button.IsEnabled = enabled;
         AutomationProperties.SetName(button, says);
         ToolTipService.SetToolTip(button, says);
+    }
+
+    /// <summary>The question a switch asks before it is turned on: its title, its text and two buttons.</summary>
+    internal static ContentDialog Confirmation(Option option, FrameworkElement beside)
+    {
+        var words = Parts.Text(option.Choices[1].Name, "BodyTextBlockStyle");
+        words.TextWrapping = TextWrapping.Wrap;
+        return new ContentDialog
+        {
+            XamlRoot = beside.XamlRoot,
+            RequestedTheme = beside.ActualTheme,
+            Title = option.Choices[0].Name,
+            Content = words,
+            PrimaryButtonText = option.Choices[2].Name,
+            CloseButtonText = option.Choices[3].Name,
+            // Enter must not agree to a risk.
+            DefaultButton = ContentDialogButton.Close,
+        };
+    }
+
+    private async Task Ask()
+    {
+        try
+        {
+            if (await Confirmation(now, Element).ShowAsync() == ContentDialogResult.Primary)
+            {
+                Set("confirmed");
+            }
+        }
+        catch (COMException)
+        {
+            // Another question is already open, so this one is not agreed to.
+        }
+    }
+
+    private ComboBox Hour()
+    {
+        var menu = new ComboBox { MinWidth = 90 };
+        menu.SelectionChanged += (_, _) =>
+        {
+            if (!filling
+                && fromHour?.SelectedItem is ComboBoxItem { Tag: string first }
+                && toHour?.SelectedItem is ComboBoxItem { Tag: string end }
+                && $"{first}-{end}" != now.Value)
+            {
+                Set($"{first}-{end}");
+            }
+        };
+        return menu;
+    }
+
+    private static void Fill(ComboBox menu, Option told, Option earlier, string hour)
+    {
+        if (menu.Items.Count == 0 || !told.Choices.SequenceEqual(earlier.Choices))
+        {
+            menu.Items.Clear();
+            foreach (var choice in told.Choices)
+            {
+                menu.Items.Add(new ComboBoxItem { Content = choice.Name, Tag = choice.Id });
+            }
+        }
+        menu.SelectedItem = menu.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == hour);
+        AutomationProperties.SetName(menu, told.Name);
+        menu.IsEnabled = told.Enabled;
     }
 
     private void Write(string text)
