@@ -1,6 +1,6 @@
 # Claude Code
 
-**Windows port (需实测).** Check `%USERPROFILE%\.claude` for the CLI's configuration and status-line support. The macOS `security` command and Claude Desktop session route are platform-specific.
+**Windows port (需实测).** Check `%USERPROFILE%\.claude` for the CLI's configuration and status-line support. The macOS `security` command is Mac-only. The Claude desktop app's session is read from `%APPDATA%\Claude`, or from the Store edition's `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`; of two, the one written last. Only `sessionKey` and `sessionKeyV3` are sent, to claude.ai. In Automatic it comes between the usage endpoint and the status line, as on the Mac, and is dropped when it belongs to another account; Windows asks nobody before the read, so there is no permission to remember. Cookies sealed for the app alone (`v20`) are left closed.
 
 Primary service: [`ClaudeCodeUsageService.swift`](../../Sources/Pulse/Providers/ClaudeCodeUsageService.swift). Desktop route: [`ClaudeDesktopSession.swift`](../../Sources/Pulse/Providers/ClaudeDesktopSession.swift). Status line: [`StatusLineHook.swift`](../../Sources/Pulse/App/StatusLineHook.swift). Identity compare: [`ClaudeAccountIdentity.swift`](../../Sources/Pulse/Providers/ClaudeAccountIdentity.swift). Extra accounts: [authentication.md](authentication.md).
 

@@ -2,6 +2,8 @@
 
 Service: [`GrokBotUsageService.swift`](../../Sources/Pulse/Providers/GrokBotUsageService.swift). Cookie: [`CursorAppLogin.swift`](../../Sources/Pulse/Auth/CursorAppLogin.swift). Extra accounts: [`CursorWebLogin.swift`](../../Sources/Pulse/Auth/CursorWebLogin.swift), [authentication.md](authentication.md).
 
+**Windows port (需实测).** Without a login of its own, the first account borrows the editor's, read as [cursor.md](cursor.md#credential) says. The rules are the Mac's: a login of Pulse's own comes first and never falls back, also when it is refused.
+
 **Current behaviour lives here.** The pre-implementation investigation is historical: [`../history/grok-bot-usage.md`](../history/grok-bot-usage.md). Where that file and this one disagree, this file and the service win.
 
 Grok Bot is xAI’s, sold through Cursor and billed against the **Cursor** account. It is not a share of Cursor’s monthly model pools, and it is not the SuperGrok weekly pool [grok.md](grok.md) reads. Two companies’ bills, one brand: they share no credential, no endpoint, and **no mark** (`grok.svg` vs `xai.svg`).

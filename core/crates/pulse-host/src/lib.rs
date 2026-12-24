@@ -2,10 +2,11 @@
 //! runs on. Apart from that crate because the providers build SQLite's C code,
 //! which a Mac cannot check for Windows; `pulse-native` alone it can.
 mod accounts;
+mod app_logins;
 pub mod browsers;
 
 use async_trait::async_trait;
-use pulse_model::{AccountKey, ProviderId, ProviderUsage, Unavailability, UsageSource};
+use pulse_model::{AccountKey, ProviderId, ProviderUsage, State, Unavailability, UsageSource};
 use pulse_native::{
     browser_keys::{BrowserKeys, SystemKeys},
     http::NativeHttp,
@@ -278,8 +279,12 @@ impl Host {
             Ok(credential) => credential,
             Err(reason) => return ProviderUsage::unavailable(account, reason),
         };
+        let borrowed = saved.options.remove(app_logins::BORROWED).is_some();
         let source = source.unwrap_or_else(|| saved.source());
         let credential = match credential {
+            None if account == AccountKey::primary(ProviderId::ClaudeCode) => {
+                self.claude_desktop(source, &mut saved).await
+            }
             None => self.live_sign_in(&account, source, &mut saved).await,
             pasted => pasted,
         };
@@ -304,7 +309,15 @@ impl Host {
         if account.provider == ProviderId::Codex && account.is_primary() {
             codex_account::shutdown(&self.env).await;
         }
-        reading.unwrap_or_else(|_| ProviderUsage::unavailable(account, Unavailability::Unreachable))
+        let refused = Unavailability::SignedOut;
+        match reading {
+            // The login refused was the editor's, which renews it itself.
+            Ok(usage) if borrowed && usage.state == (State::Unavailable { reason: refused }) => {
+                ProviderUsage::unavailable(account, Unavailability::CursorLoginExpired)
+            }
+            Ok(usage) => usage,
+            Err(_) => ProviderUsage::unavailable(account, Unavailability::Unreachable),
+        }
     }
 }
 

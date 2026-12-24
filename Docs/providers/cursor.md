@@ -10,7 +10,7 @@ Extra accounts are **not** supported, and that is not an oversight. The same Cur
 
 ## Credential
 
-**Windows port (需实测).** Verify the editor profile under `%APPDATA%\Cursor\User\globalStorage` after the rename to Grok Build. The platform adapter supplies the editor login to the core.
+**Windows port (需实测).** The login is read from `%APPDATA%\Cursor\User\globalStorage\state.vscdb`, in place and read-only, at every refresh (`pulse-host/src/app_logins.rs`). A value the editor sealed (`cursor-safe-storage:v1:`) is opened with the key in `%APPDATA%\Cursor\Local State`, through Windows' own data protection, for the signed-in Windows user only. One that does not open reads as an expired login. The places are those of [Win-CodexBar](https://github.com/nesszer/Win-CodexBar); whether they survive the rename to Grok Build has not been checked on a Windows PC.
 
 `GET https://cursor.com/api/usage-summary`, then `POST https://cursor.com/api/dashboard/get-plan-info` and, on a weekly plan, `POST https://cursor.com/api/dashboard/get-current-period-usage` (body `{}`, `Origin: https://cursor.com`, as for [Grok Bot](grok-bot.md#current-route)) — all undocumented, like the CLI routes, and can change without notice.
 

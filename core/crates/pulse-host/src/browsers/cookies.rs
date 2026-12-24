@@ -12,10 +12,10 @@ use sha2::{Digest, Sha256};
 use std::{fs::File, path::Path, time::Duration};
 
 /// The browser holds the file and lets nobody else open it.
-pub(super) struct Locked;
+pub(crate) struct Locked;
 
 // No Debug: this is the secret itself.
-pub(super) struct Cookie {
+pub(crate) struct Cookie {
     pub name: String,
     /// None when the browser keeps it closed to other programs.
     pub value: Option<String>,
@@ -39,7 +39,7 @@ pub(super) fn firefox(store: &Path, host: &str) -> Result<Vec<Cookie>, Locked> {
     })
 }
 
-pub(super) fn chromium(
+pub(crate) fn chromium(
     store: &Path,
     host: &str,
     key: Option<&[u8]>,
@@ -102,7 +102,7 @@ fn query(
 
 /// The key of a Chromium profile folder, from its `Local State`. None when the
 /// file has none, or it was sealed for somebody else.
-pub(super) fn key(user_data: &Path, keys: &dyn BrowserKeys) -> Option<Vec<u8>> {
+pub(crate) fn key(user_data: &Path, keys: &dyn BrowserKeys) -> Option<Vec<u8>> {
     let state = std::fs::read(user_data.join("Local State")).ok()?;
     let state: serde_json::Value = serde_json::from_slice(&state).ok()?;
     let sealed = state.get("os_crypt")?.get("encrypted_key")?.as_str()?;
@@ -111,14 +111,19 @@ pub(super) fn key(user_data: &Path, keys: &dyn BrowserKeys) -> Option<Vec<u8>> {
         .filter(|key| key.len() == 32)
 }
 
-fn open(sealed: &[u8], host: &str, key: Option<&[u8]>, keys: &dyn BrowserKeys) -> Option<String> {
+/// What Chromium, or an app built on it, sealed under the key of its folder.
+pub(crate) fn unseal(sealed: &[u8], key: &[u8], keys: &dyn BrowserKeys) -> Option<Vec<u8>> {
     let body = match sealed.split_first_chunk::<3>()? {
         (b"v10" | b"v11", body) => body,
         // `v20` and whatever comes after it is not Pulse's to open.
         _ => return None,
     };
     let (nonce, body) = body.split_at_checked(12)?;
-    let mut plain = keys.open(key?, nonce, body)?;
+    keys.open(key, nonce, body)
+}
+
+fn open(sealed: &[u8], host: &str, key: Option<&[u8]>, keys: &dyn BrowserKeys) -> Option<String> {
+    let mut plain = unseal(sealed, key?, keys)?;
     // Newer stores put a hash of the host before the value.
     if plain.starts_with(&Sha256::digest(host)) {
         plain.drain(..32);

@@ -2,6 +2,8 @@
 
 **Windows port (需实测).** Check whether a native `kiro-cli.exe` on `PATH` supports `acp --agent-engine v3`. An installation inside WSL needs separate verification.
 
+On Windows, Pulse first sends an empty `HEAD` request to Kiro's service (`codewhisperer.us-east-1.amazonaws.com`) and starts the CLI only when something answers. Without a connection the CLI takes itself for signed out and opens a sign-in page at every refresh ([CodexBar#4589](https://github.com/steipete/CodexBar/pull/4589)). The Mac app does not ask first.
+
 Pulse reads Kiro's subscription credits through Kiro CLI's native Agent Client
 Protocol (ACP). It starts a short-lived `kiro-cli acp --agent-engine v3`
 process, completes the ACP handshake, calls `_kiro/account/getUsage`, and then

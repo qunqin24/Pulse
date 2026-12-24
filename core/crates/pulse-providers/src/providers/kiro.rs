@@ -5,7 +5,7 @@ use pulse_model::{
     AccountKey, Attempt, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageRoute, UsageSource, UsageWindow,
 };
-use pulse_platform::{Command, ProcessError, ProcessSession};
+use pulse_platform::{Command, ProcessError, ProcessSession, Request};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -39,6 +39,7 @@ static META: ProviderMeta = ProviderMeta {
     formats_unit_balance: false,
 };
 
+const SERVICE: &str = "https://codewhisperer.us-east-1.amazonaws.com/";
 const ACP_ARGUMENTS: [&str; 5] = ["acp", "--agent-engine", "v3", "--auth-method", "cli"];
 const ACP_TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -74,6 +75,7 @@ struct Breakdown {
 
 enum AcpFailure {
     ExecutableNotFound,
+    Offline,
     StartFailed,
     TimedOut,
     Closed,
@@ -206,9 +208,10 @@ fn reason_for_failure(failure: &AcpFailure) -> Unavailability {
     match failure {
         AcpFailure::ExecutableNotFound => Unavailability::KiroNotInstalled,
         AcpFailure::Server(message) => reason_for_message(Some(message)),
-        AcpFailure::StartFailed | AcpFailure::TimedOut | AcpFailure::Closed => {
-            Unavailability::Unreachable
-        }
+        AcpFailure::Offline
+        | AcpFailure::StartFailed
+        | AcpFailure::TimedOut
+        | AcpFailure::Closed => Unavailability::Unreachable,
     }
 }
 
@@ -280,9 +283,23 @@ async fn send_request(
     }
 }
 
+/// Kiro CLI with no way to its service takes itself for signed out and opens a
+/// sign-in page, at every refresh (steipete/CodexBar#4589). So it is started
+/// only when the service answers, whatever it answers. Nothing is sent but the
+/// address. The Mac app does not ask first.
+async fn service_answers(ctx: &FetchContext<'_>) -> bool {
+    let mut request = Request::get(SERVICE);
+    request.method = "HEAD".into();
+    request.timeout = Duration::from_secs(4);
+    ctx.env.http.send(request).await.is_ok()
+}
+
 async fn acp_usage(ctx: &FetchContext<'_>) -> Result<Vec<u8>, AcpFailure> {
     if ctx.env.processes.find("kiro-cli").is_none() {
         return Err(AcpFailure::ExecutableNotFound);
+    }
+    if ctx.env.os_name == "Windows" && !service_answers(ctx).await {
+        return Err(AcpFailure::Offline);
     }
     let command = Command {
         command: "kiro-cli".into(),
@@ -367,6 +384,73 @@ impl UsageProvider for Kiro {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pulse_model::UsageSource;
+    use pulse_platform::{Output, Processes, Response, replay::ReplayHttp};
+    use std::{
+        path::PathBuf,
+        sync::{
+            Arc,
+            atomic::{AtomicUsize, Ordering},
+        },
+    };
+
+    /// Kiro CLI, which counts how often it is started and never answers.
+    #[derive(Default)]
+    struct Cli(AtomicUsize);
+
+    #[async_trait]
+    impl Processes for Cli {
+        fn find(&self, command: &str) -> Option<PathBuf> {
+            Some(command.into())
+        }
+        async fn run(&self, _: Command, _: Duration) -> Result<Output, ProcessError> {
+            Err(ProcessError::Failed)
+        }
+        async fn start(&self, _: Command) -> Result<Box<dyn ProcessSession>, ProcessError> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Err(ProcessError::Failed)
+        }
+    }
+
+    #[tokio::test]
+    async fn the_cli_is_not_started_on_windows_without_a_connection() {
+        let refused = || {
+            Ok(Response {
+                status: 403,
+                headers: Default::default(),
+                body: Vec::new(),
+            })
+        };
+        for (os_name, answer, started) in [
+            ("Windows", Err(Unavailability::Unreachable), 0),
+            ("Windows", refused(), 1),
+            ("macOS", Err(Unavailability::Unreachable), 1),
+        ] {
+            let mut asked = Request::get(SERVICE);
+            asked.method = "HEAD".into();
+            asked.timeout = Duration::from_secs(4);
+            let cli = Arc::new(Cli::default());
+            let mut env = pulse_platform::replay::offline("/home/user".into(), Utc::now());
+            env.os_name = os_name;
+            env.processes = cli.clone();
+            env.http = Arc::new(ReplayHttp::new(vec![(asked, answer)]));
+            let settings = Default::default();
+            let usage = Kiro
+                .fetch(FetchContext {
+                    account: primary(),
+                    credential: None,
+                    server_address: None,
+                    site: None,
+                    source: UsageSource::Automatic,
+                    settings: &settings,
+                    env: &env,
+                })
+                .await;
+            let reason = Unavailability::Unreachable;
+            assert!(usage.state == State::Unavailable { reason });
+            assert_eq!(cli.0.load(Ordering::Relaxed), started);
+        }
+    }
 
     // KiroUsageTests.parsesUsage, parsesUsage's reset date, hasBundledIcon
     #[test]

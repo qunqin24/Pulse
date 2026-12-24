@@ -4,7 +4,7 @@
 //! Only the provider's own site is looked at, and of that only what
 //! `pulse_providers::browser_sessions` keeps for it; the rest is dropped here.
 //! Nothing is copied, nothing is forced open, and nothing is written.
-mod cookies;
+pub(crate) mod cookies;
 mod level_db;
 mod user_agent;
 
@@ -383,7 +383,7 @@ fn keep(
 
 impl Host {
     /// Runs away from the readings: this opens another program's databases.
-    async fn with_browsers<T: Send + 'static>(
+    pub(crate) async fn with_browsers<T: Send + 'static>(
         &self,
         ask: impl FnOnce(Browsers) -> T + Send + 'static,
     ) -> Option<T> {

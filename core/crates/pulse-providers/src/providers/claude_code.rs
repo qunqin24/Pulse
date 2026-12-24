@@ -411,12 +411,10 @@ fn remember_identity(store: &dyn Storage, account: &AccountKey, fingerprint: &Fi
     store.save("claudeCode.accountFingerprint", None);
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
 fn remembered_identity(store: &dyn Storage) -> Option<Fingerprint> {
     serde_json::from_slice(&store.load("claudeCode.primaryAccountFingerprint")?).ok()
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
 fn may_substitute(desktop: &Fingerprint, store: &dyn Storage) -> bool {
     match remembered_identity(store) {
         Some(known) => compare_identity(&known, desktop) != Verdict::Different,
@@ -878,6 +876,17 @@ async fn automatic(ctx: &FetchContext<'_>) -> ProviderUsage {
         };
         attempts.push(attempt(UsageRoute::Endpoint, State::Unavailable { reason }));
     }
+    // Before the status line, which only moves while a session runs in a
+    // terminal: whoever works in the desktop app would be shown old figures.
+    if let Some((usage, compatible)) = desktop_stand_in(ctx).await {
+        if compatible && matches!(usage.state, State::Live) {
+            return recording(usage, UsageRoute::DesktopSession, attempts);
+        }
+        attempts.push(Attempt {
+            discarded_for_account_mismatch: !compatible,
+            ..attempt(UsageRoute::DesktopSession, usage.state)
+        });
+    }
     if let Some(capture) = read_captured_usage(ctx) {
         return recording(capture, UsageRoute::StatusLine, attempts);
     }
@@ -948,19 +957,27 @@ async fn added_account(ctx: &FetchContext<'_>) -> ProviderUsage {
 
 const DESKTOP_ORG_KEY: &str = "claudeCode.desktop.organization";
 const DESKTOP_PLAN_KEY: &str = "claudeCode.desktop.plan";
+/// The host's word that the credential is the desktop app's session, read
+/// without a prompt, and may stand in for the CLI's login.
+pub const DESKTOP_STANDS_IN: &str = "desktopStandsIn";
 const DESKTOP_AT_KEY: &str = "claudeCode.desktop.at";
 
 struct DesktopIdentity {
     organization: String,
     plan: Option<String>,
+    fingerprint: Fingerprint,
 }
 
+/// What the remembered organization was found with, and whose it is.
 #[derive(Default)]
-struct DesktopScope(Mutex<Option<(String, Option<String>)>>);
+struct DesktopScope(Mutex<Option<(Scope, Fingerprint)>>);
+
+/// The session, as a fingerprint of it, and the organization in front.
+type Scope = (String, Option<String>);
 
 // Mac discovery supplies the session and active organization separately:
 // lastActiveOrg is a local selection and never part of the Cookie header.
-fn desktop_scope(ctx: &FetchContext<'_>) -> (String, Option<String>) {
+fn desktop_scope(ctx: &FetchContext<'_>) -> Scope {
     (
         crate::profile_http::fingerprint(ctx.credential.as_deref().unwrap_or_default()),
         ctx.settings
@@ -976,16 +993,22 @@ enum DesktopRead {
     Failure(Unavailability),
 }
 
-fn desktop_headers(cookie: &str) -> Headers {
+fn desktop_headers(cookie: &str, os_name: &str) -> Headers {
     let mut headers = Headers::new();
     headers.insert("Cookie".into(), cookie.to_owned());
     headers.insert("Accept".into(), "application/json".into());
     headers.insert("anthropic-client-platform".into(), "web_claude_ai".into());
     headers.insert(
         "User-Agent".into(),
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 \
-         (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36"
-            .into(),
+        format!(
+            "Mozilla/5.0 ({}) AppleWebKit/537.36 \
+             (KHTML, like Gecko) Claude/1.0 Chrome/130.0.0.0 Electron/33.0.0 Safari/537.36",
+            if os_name == "Windows" {
+                "Windows NT 10.0; Win64; x64"
+            } else {
+                "Macintosh; Intel Mac OS X 10_15_7"
+            }
+        ),
     );
     headers
 }
@@ -993,7 +1016,7 @@ fn desktop_headers(cookie: &str) -> Headers {
 async fn desktop_get(ctx: &FetchContext<'_>, url: &str, cookie: &str) -> DesktopRead {
     for attempt in 0..=2u64 {
         let mut request = Request::get(url);
-        request.headers = desktop_headers(cookie);
+        request.headers = desktop_headers(cookie, ctx.env.os_name);
         request.timeout = Duration::from_secs(20);
         match ctx.env.http.send(request).await {
             Ok(reply) => match reply.status {
@@ -1025,7 +1048,8 @@ async fn desktop_get(ctx: &FetchContext<'_>, url: &str, cookie: &str) -> Desktop
 fn desktop_cached(ctx: &FetchContext<'_>) -> Option<DesktopIdentity> {
     let scope = ctx.env.runtime.shared::<DesktopScope>();
     let stored = lock(&scope.0);
-    if stored.as_ref() != Some(&desktop_scope(ctx)) {
+    let (scope, fingerprint) = stored.as_ref()?;
+    if *scope != desktop_scope(ctx) {
         return None;
     }
     let organization = ctx.env.memo.get(DESKTOP_ORG_KEY)?;
@@ -1035,6 +1059,7 @@ fn desktop_cached(ctx: &FetchContext<'_>) -> Option<DesktopIdentity> {
         Some(DesktopIdentity {
             organization,
             plan: ctx.env.memo.get(DESKTOP_PLAN_KEY),
+            fingerprint: fingerprint.clone(),
         })
     } else {
         None
@@ -1053,7 +1078,7 @@ fn desktop_forget(ctx: &FetchContext<'_>) {
 fn desktop_remember(ctx: &FetchContext<'_>, identity: &DesktopIdentity) {
     let scope = ctx.env.runtime.shared::<DesktopScope>();
     let mut stored = lock(&scope.0);
-    *stored = Some(desktop_scope(ctx));
+    *stored = Some((desktop_scope(ctx), identity.fingerprint.clone()));
     ctx.env
         .memo
         .set(DESKTOP_ORG_KEY, Some(identity.organization.clone()));
@@ -1105,10 +1130,10 @@ fn desktop_membership(
     let mut plan_root = Map::new();
     plan_root.insert("organization".into(), Value::Object(organization.clone()));
     let plan = plan_name(&plan_root);
-    let _fingerprint = fingerprint_from_bootstrap(root);
     Ok(DesktopIdentity {
         organization: id.to_owned(),
         plan,
+        fingerprint: fingerprint_from_bootstrap(root),
     })
 }
 
@@ -1160,6 +1185,25 @@ async fn desktop_usage(
         }
     }
     ProviderUsage::unavailable(account.clone(), Unavailability::Unreachable)
+}
+
+/// The desktop app's own session, where the host may read it without asking
+/// anybody (`DESKTOP_STANDS_IN`). The two apps can be signed in as different
+/// people and this ring is the CLI's, so the other answer says whether they
+/// can be the same one.
+async fn desktop_stand_in(ctx: &FetchContext<'_>) -> Option<(ProviderUsage, bool)> {
+    let cookie = ctx.credential.as_deref().filter(|c| !c.is_empty())?;
+    if ctx.settings.get(DESKTOP_STANDS_IN) != Some(&Value::Bool(true)) {
+        return None;
+    }
+    let usage = desktop_usage(ctx, &ctx.account, cookie).await;
+    if !matches!(usage.state, State::Live) {
+        return Some((usage, true));
+    }
+    let compatible = lock(&ctx.env.runtime.shared::<DesktopScope>().0)
+        .as_ref()
+        .is_some_and(|(_, seen)| may_substitute(seen, ctx.env.storage.as_ref()));
+    Some((usage, compatible))
 }
 
 async fn desktop_source(ctx: &FetchContext<'_>) -> ProviderUsage {
@@ -1246,6 +1290,70 @@ mod tests {
         let mut ctx = context(&env, &settings, &primary());
         ctx.credential = Some("fixture-A".into());
         assert!(desktop_cached(&ctx).is_none());
+    }
+
+    /// Without a login of the command line's, or when it has run out.
+    #[tokio::test]
+    async fn the_desktop_app_stands_in_when_it_may_and_is_the_same_account() {
+        let now = fixed_now();
+        let ask = |url: &str| {
+            let mut request = Request::get(url);
+            request.headers = desktop_headers("made-up", "");
+            request.timeout = Duration::from_secs(20);
+            request
+        };
+        let reply = |body: Value| {
+            Ok(Response {
+                status: 200,
+                headers: Default::default(),
+                body: body.to_string().into_bytes(),
+            })
+        };
+        let replies = || {
+            Arc::new(pulse_platform::replay::ReplayHttp::new(vec![
+                (
+                    ask("https://claude.ai/api/bootstrap"),
+                    reply(json!({"account": {"uuid": "me", "memberships": [
+                        {"organization": {"uuid": "org"}}
+                    ]}})),
+                ),
+                (
+                    ask("https://claude.ai/api/organizations/org/usage"),
+                    reply(json!({"limits": [{"kind": "session", "percent": 40}]})),
+                ),
+            ]))
+        };
+        let read = async |permitted: bool, known: Option<&str>| {
+            let (mut env, _) = test_env(now);
+            env.http = replies();
+            if let Some(id) = known {
+                let known = json!({"account": {"uuid": id}});
+                let known = fingerprint_from_profile(known.as_object().unwrap());
+                remember_identity(env.storage.as_ref(), &primary(), &known);
+            }
+            let mut settings = Map::new();
+            settings.insert(DESKTOP_STANDS_IN.into(), json!(permitted));
+            let mut ctx = context(&env, &settings, &primary());
+            ctx.credential = Some("made-up".into());
+            automatic(&ctx).await
+        };
+        for known in [None, Some("me")] {
+            let usage = read(true, known).await;
+            assert_eq!(usage.origin, Some(UsageRoute::DesktopSession));
+            assert_eq!(usage.windows[0].used_fraction, 0.4);
+        }
+        let other = read(true, Some("somebody else")).await;
+        assert!(other.windows.is_empty());
+        let tried = |usage: &ProviderUsage| {
+            usage
+                .attempts
+                .iter()
+                .find(|attempt| attempt.route == UsageRoute::DesktopSession)
+                .map(|attempt| attempt.discarded_for_account_mismatch)
+        };
+        assert_eq!(tried(&other), Some(true));
+        // Not a word of it where the user has to be asked first.
+        assert_eq!(tried(&read(false, None).await), None);
     }
 
     // ClaudeCodeSeverityTests.warningIsNotSpent

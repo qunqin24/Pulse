@@ -12,6 +12,7 @@
 mod gateway;
 mod profile_http;
 mod providers;
+pub use providers::claude_code::DESKTOP_STANDS_IN;
 pub use providers::codex::account as codex_account;
 pub use providers::deep_seek::{BalanceBasis, DeepSeekBaseline, Mark as DeepSeekMark};
 pub use providers::hugging_face::token_file as hugging_face_token_file;

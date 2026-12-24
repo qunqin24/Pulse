@@ -1,5 +1,5 @@
 //! The accounts Pulse is signed in to itself, and what is held for each.
-use crate::{Host, key_slot};
+use crate::{Host, app_logins, key_slot};
 use pulse_model::{AccountKey, ProviderId, Unavailability};
 use pulse_native::{
     logins::{self, Failure, Front, Granted, Pages},
@@ -18,14 +18,23 @@ impl Host {
         site: Option<&'static Site>,
         saved: &mut Account,
     ) -> Result<Option<String>, Unavailability> {
+        if *account == AccountKey::primary(ProviderId::Cursor) {
+            return self.cursor_login().await;
+        }
         if !logins::keeps_login(account) {
             return Ok(self
                 .secrets
                 .as_ref()
                 .and_then(|secrets| secrets.key(account.provider, key_slot(account, site))));
         }
+        // A login of Pulse's own comes first. One that is refused, or cannot be
+        // read, never gives way to the editor's: that may be somebody else's.
         if account.is_primary() && matches!(self.env.secrets.login(account), StoredLogin::Absent) {
-            return Err(Unavailability::NotSignedIn);
+            let login = self.cursor_login().await?;
+            saved
+                .options
+                .insert(app_logins::BORROWED.into(), true.into());
+            return login.map(Some).ok_or(Unavailability::NotSignedIn);
         }
         let login = logins::current(&self.env, account).await?;
         if account.provider == ProviderId::Codex {
