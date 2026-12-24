@@ -140,6 +140,41 @@ answering, which its ring shows.
 
 It has been type-checked for Windows but not run there.
 
+## The robot on a ring
+
+`pulse-robot` is a crate of its own: it is the only part that carries a
+JavaScript engine (C code, compiled once), and it needs nothing else of Pulse,
+so its rules and its frames are tested without a service.
+
+- `script.rs` runs `Sources/Pulse/Resources/open-bot-avatar.js` and the
+  gallery's JSON, both built into the library, in QuickJS (rquickjs 0.8.1,
+  no optional features, prebuilt bindings, so no bindgen). The script is
+  unchanged; the glue around it is the Mac's without the fur. The runtime has a
+  96 MB limit and a ten-second interrupt for one call.
+- `rules.rs` is `RobotMood`, `RobotCue`, `RobotFigures`, `RobotAutomatic` and
+  `RobotColour`: mood, gesture, phase, figure, colour, size.
+- `drawing.rs` and `geometry.rs` turn a frame into shapes (a path, a matrix, a
+  fill, stroke or gradient) with path data WPF's `Geometry.Parse` takes. A path
+  is sent once and named by number afterwards.
+- `stage.rs` asks for frames on its own thread at 30 a second while working,
+  thinking or done and 15 otherwise, only for the accounts the window says it
+  is showing (`{"do":"robots","ids":[…],"still":…}`), and sends each as
+  `{"robot":{…}}` through the callback of `pulse_open`, on that thread. After
+  one error it sends `{"robot":{"gone":true}}` and stops.
+
+`pulse-shell/src/service/robot.rs` supplies the facts: the reading, the ring's
+tone, `activity.rs` (working, and a turn that ended in the last six seconds),
+the store's refresh of one account, and `ResetWatch`. It also makes the rows of
+an account's page. The choices are kept per account in `settings.json`
+(`robot`, `robotColour`, `robotFigure`). On the C# side `Robot.cs` paints and
+`Rail.cs` puts it in place of the icon.
+
+`cargo test --release -p pulse-robot -- --ignored --nocapture` prints what a
+frame costs. On an Apple M5: loading 75 ms, a figure's first frame 69 to 167 ms,
+later frames 0.3 ms in the middle and 3.4 ms for 99 of 100. Nothing was
+measured on Windows, and neither the C# nor the engine's MSVC build has been
+compiled where this was written.
+
 ## Where the rail goes
 
 `pulse-shell/src/placement.rs` is the Mac's `DockLayout` and `PanelPlacement`:
@@ -164,6 +199,7 @@ one, the picture carries none, so that pressing one in use records it.
 
 ## Not there yet
 
+- The robot's fluffy material, which the Mac draws with a Metal renderer.
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a
   browser sign-in on Windows. Its desktop route needs `ps` and `lsof`.
 - Local files whose Windows place no source confirms, and none of the places

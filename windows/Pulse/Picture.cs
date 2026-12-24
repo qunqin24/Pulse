@@ -78,6 +78,7 @@ public sealed record Account(
     double? Clock,
     bool Refreshing,
     bool Working,
+    bool Robot,
     History? History,
     CardCurve? Curve,
     List<List<double[]>> Trace,

@@ -28,12 +28,12 @@ TARGET = ROOT / "windows/Pulse/icons.txt"
 LINES_TARGET = ROOT / "windows/PulseSettings/lines.txt"
 # The same symbols as on the Mac (PulseSymbol).
 LINES = """
-arrow-left-right arrow-up-down banknote bell binary calendar calendar-clock camera chart-area chart-bar
+arrow-left-right arrow-up-down banknote bell binary bot calendar calendar-clock camera chart-area chart-bar
 chart-donut chart-line chevron-down chevron-left chevron-right chevron-up circle-check circle-dashed
 circle-plus circle-x clock code columns cpu credit-card currency-dollar expand eye gauge globe hash history
 hourglass info keyboard layout-dashboard link loader log-in monitor mouse-pointer-click move network
 paintbrush palette pen-tool pill pipette power rotate-ccw rotate-cw server-crash server-rack sidebar sliders
-split-view star sync tag text-size timer trash triangle-alert type
+smile split-view star sync tag text-size timer trash triangle-alert type
 user-round wifi-off
 """.split()
 LINE_WIDTH = "1.8"

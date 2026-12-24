@@ -75,6 +75,8 @@ pub struct Demo {
     began: Instant,
     /// How long a reading takes.
     pause: Duration,
+    /// One limit used up, so that a spent robot can be seen.
+    spent: bool,
 }
 
 fn locked<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -127,6 +129,7 @@ impl Demo {
             storage,
             began,
             pause: Duration::ZERO,
+            spent: false,
         }
     }
 
@@ -137,8 +140,25 @@ impl Demo {
         let browser = AccountKey::primary(ProviderId::OllamaCloud);
         demo.change(&browser, &|entry| entry.enabled = true);
         demo.set_key(&browser, Some("sample"));
+        // Robots in the moods that hold still enough to be told apart: idle
+        // (Codex), working (Claude Code), spent (Kimi Code) and asleep (Z.ai,
+        // without a key). The second Codex has a colour and figure of its own.
+        for provider in [
+            ProviderId::Codex,
+            ProviderId::ClaudeCode,
+            ProviderId::KimiCode,
+            ProviderId::Zai,
+        ] {
+            demo.change(&AccountKey::primary(provider), &|entry| entry.robot = true);
+        }
+        demo.change(&added(), &|entry| {
+            entry.robot = true;
+            entry.robot_colour = Some("#33D1D1".into());
+            entry.robot_figure = Some("cat".into());
+        });
         Self {
             pause: Duration::from_millis(600),
+            spent: true,
             ..demo
         }
     }
@@ -516,6 +536,11 @@ impl Backend for Demo {
             let has_key = self.has_key(&account);
             let now = chrono::Utc::now();
             let mut usage = sample(account, has_key, self.began, now);
+            if self.spent && usage.provider() == ProviderId::KimiCode {
+                for window in &mut usage.windows {
+                    window.used_fraction = 1.0;
+                }
+            }
             demo_insight::check(&mut usage, now);
             usage
         })

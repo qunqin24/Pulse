@@ -9,7 +9,7 @@ use pulse_engine::{
 use pulse_model::{Instant, ProviderId};
 use pulse_native::folders::Watch;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
@@ -38,6 +38,8 @@ struct Shared {
     look: Mutex<Look>,
     written: Mutex<Written>,
     wake: Notify,
+    /// When each provider's turn was last seen to end.
+    finished: Mutex<HashMap<ProviderId, Instant>>,
 }
 
 fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -70,6 +72,14 @@ impl Watcher {
 
     pub fn is_working(&self, provider: ProviderId) -> bool {
         lock(&self.shared.look).working.contains(&provider)
+    }
+
+    /// Whether a turn ended in the last six seconds, which the robot in a
+    /// ring nods at. Only one seen here: stopping to watch is no finish.
+    pub fn just_finished(&self, provider: ProviderId, now: Instant) -> bool {
+        lock(&self.shared.finished)
+            .get(&provider)
+            .is_some_and(|at| (0..=6_000).contains(&(now - *at).num_milliseconds()))
     }
 
     /// Called at every turn of the service's loop. `fixed` is an interval the
@@ -198,6 +208,7 @@ async fn follow(backend: Arc<dyn Backend>, ask: Ask, shared: Arc<Shared>, done: 
         .collect();
     let mut kept = (AgentActivity::default(), Folders::default());
     let mut first = true;
+    let backend_now = backend.clock();
     loop {
         let (backend, files, paths) = (backend.clone(), files.clone(), paths.clone());
         let (ask, roots, found) = (ask.clone(), roots.clone(), shared.clone());
@@ -227,6 +238,11 @@ async fn follow(backend: Arc<dyn Backend>, ask: Ask, shared: Arc<Shared>, done: 
         let changed = {
             let mut held = lock(&shared.look);
             let changed = held.working != look.working;
+            let now = backend_now.now();
+            let mut finished = lock(&shared.finished);
+            for provider in held.working.difference(&look.working) {
+                finished.insert(*provider, now);
+            }
             *held = look;
             changed
         };

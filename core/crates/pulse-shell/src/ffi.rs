@@ -16,7 +16,9 @@ use std::{
 static OPEN: Mutex<Option<Service>> = Mutex::new(None);
 
 /// Receives the picture as JSON. The text is only valid during the call, which
-/// comes on Pulse's own thread. It must not call back into this interface.
+/// comes on Pulse's own thread, or for a frame of a robot (`{"robot":`) on the
+/// robots' thread, so two calls may come at once. It must not call back into
+/// this interface.
 pub type Tell = unsafe extern "C" fn(text: *const u8, length: usize);
 
 /// # Safety

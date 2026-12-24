@@ -4,6 +4,7 @@ mod accounts;
 mod browsers;
 mod insight;
 mod rates;
+mod robot;
 mod spend;
 
 use crate::{
@@ -71,6 +72,12 @@ pub struct Options {
 #[derive(Deserialize)]
 #[serde(tag = "do", rename_all = "camelCase")]
 pub enum Command {
+    /// The robots the rail is showing: none while it is hidden, in the edge
+    /// or covered. `still` when Windows has animations switched off.
+    Robots {
+        ids: Vec<String>,
+        still: bool,
+    },
     /// The window has been opened.
     Looked,
     Refresh,
@@ -343,6 +350,7 @@ struct Core {
     insight: insight::Insight,
     rates: rates::Rates,
     spend: spend::Spend,
+    robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
 }
@@ -405,6 +413,7 @@ impl Core {
             insight: insight::Insight::load(storage.as_ref()),
             rates: rates::Rates::load(storage.as_ref()),
             spend: spend::Spend::new(started, &settings),
+            robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
         insight::share_parts(&mut core.store, &settings);
@@ -535,6 +544,7 @@ impl Core {
                     self.alerts.forget(&account, storage.as_ref());
                     self.elsewhere.forget(&account, storage.as_ref());
                     self.insight.forget(&account);
+                    self.robots.forget(&account);
                 }
                 Seen::Credits(account, credits, at) => self.alerts.observe_reset_credits(
                     credits.as_deref(),
@@ -549,6 +559,7 @@ impl Core {
                         .observe(&self.backend, &reading, may_read, now, &self.done);
                     let account = &reading.account;
                     self.insight.history.observe(&reading, account, now);
+                    self.robots.observe(&reading, now);
                     let route = settings
                         .account(account)
                         .map_or(UsageSource::Automatic, |saved| saved.source());
@@ -777,6 +788,14 @@ impl Core {
                     ring_colour::put(entry, id, value);
                 })
             }
+            "robot" | "robotColour" | "robotInk" | "robotFigure" => {
+                if !robot::put(&mut Account::default(), account.provider, id, value) {
+                    return;
+                }
+                backend.change(account, &|entry| {
+                    robot::put(entry, account.provider, id, value);
+                })
+            }
             "lowBalance" => {
                 let figure = options::money(value);
                 let done = backend.change(account, &|entry| entry.low_balance = figure);
@@ -822,6 +841,7 @@ impl Core {
                 }
             },
             Command::Set { id, value, .. } => return self.set(&id, &value),
+            Command::Robots { ids, still } => return self.robots.view(ids, still),
             other => other,
         };
         let (id, saved) = match &command {
@@ -892,7 +912,8 @@ impl Core {
             | Command::CancelSignIn
             | Command::SignOut { .. }
             | Command::RemoveAccount { .. }
-            | Command::Spend { .. } => return,
+            | Command::Spend { .. }
+            | Command::Robots { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -1003,6 +1024,9 @@ impl Core {
                 self.dress(&mut account, usage, &settings, &teller);
                 ring_colour::dress(&mut account, settings.account(&usage.account));
                 account.working = self.activity.is_working(usage.provider());
+                account.robot = settings
+                    .account(&usage.account)
+                    .is_some_and(|entry| entry.robot);
                 Some(account)
             })
             .collect();
@@ -1170,6 +1194,7 @@ impl Core {
             });
         }
         rows.extend(ring_colour::rows(&self.words, &account.id(), entry));
+        rows.extend(robot::rows(&self.words, account, entry));
         // Xiaomi's is money only for an account without a plan.
         let holds_money = meta.reports_spendable_balance
             || (meta.id == ProviderId::XiaomiMiMo
@@ -1385,7 +1410,7 @@ async fn run(
     backend: Option<Arc<dyn Backend>>,
     options: Options,
     mut commands: mpsc::UnboundedReceiver<Command>,
-    tell: impl Fn(&str),
+    tell: pulse_robot::Sink,
 ) {
     let Some(backend) = backend else {
         if let Ok(text) = serde_json::to_string(&closed(&Words::new(&options.culture))) {
@@ -1396,6 +1421,7 @@ async fn run(
     };
     let done = Arc::new(Notify::new());
     let mut core = Core::new(backend, &options, done.clone());
+    core.robots = robot::Robots::new(tell.clone());
     core.store.refresh(false);
     let mut told = String::new();
     let mut detailed = String::new();
@@ -1407,6 +1433,7 @@ async fn run(
         core.judge();
         core.watch_rates();
         let mut picture = core.picture();
+        core.turn_robots(&picture.accounts);
         picture.notices = std::mem::take(&mut core.notices);
         if let Ok(text) = serde_json::to_string(&picture) {
             // The same notice twice is two notices.
@@ -1449,8 +1476,9 @@ pub struct Service {
 }
 
 impl Service {
-    /// `tell` is given the whole picture as JSON, on the service's own thread.
-    pub fn start(options: Options, tell: impl Fn(&str) + Send + 'static) -> Option<Self> {
+    /// `tell` is given the whole picture as JSON, on the service's own thread,
+    /// and the robots' frames on theirs.
+    pub fn start(options: Options, tell: impl Fn(&str) + Send + Sync + 'static) -> Option<Self> {
         let demo = options.demo;
         Self::over(
             move || {
@@ -1468,8 +1496,10 @@ impl Service {
     pub(crate) fn over(
         backend: impl FnOnce() -> Option<Arc<dyn Backend>> + Send + 'static,
         options: Options,
-        tell: impl Fn(&str) + Send + 'static,
+        tell: impl Fn(&str) + Send + Sync + 'static,
     ) -> Option<Self> {
+        // The robots' frames come on a thread of their own.
+        let tell: pulse_robot::Sink = Arc::new(tell);
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()

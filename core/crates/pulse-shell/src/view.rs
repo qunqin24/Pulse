@@ -189,6 +189,8 @@ pub struct AccountView {
     pub refreshing: bool,
     /// The provider's own tool is answering on this computer.
     pub working: bool,
+    /// A robot is drawn in its ring, once its first frame has come.
+    pub robot: bool,
     /// None where this computer keeps no records, or they are switched off.
     pub history: Option<HistoryView>,
     /// Only for the account whose card was opened last.
@@ -645,6 +647,7 @@ impl Teller<'_> {
                 .unwrap_or_else(|| "–".into()),
             refreshing: false,
             working: false,
+            robot: false,
             ring: window.map(|window| self.ring(window)),
             second: window
                 .filter(|_| self.choices.second_ring)

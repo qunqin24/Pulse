@@ -96,6 +96,7 @@ internal sealed class Rail : Window
         // Windows moves and resizes a window that changes to a screen of another scale.
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => Arrange()));
         SystemEvents.DisplaySettingsChanged += ScreensChanged;
+        IsVisibleChanged += (_, _) => TellRobots();
     }
 
     public void Tell(Picture told)
@@ -234,10 +235,32 @@ internal sealed class Rail : Window
 
     private bool MayTuck => Tucks && open == "" && !pressed && !dragging && menu() is not { Visible: true };
 
+    /// <summary>What the core was last told about the robots here.</summary>
+    private string robots = " False";
+
+    /// <summary>
+    /// Frames are asked for only while the rings can be seen: not while the rail is hidden, in the
+    /// edge or behind a full-screen program. With animations switched off each robot is one still picture.
+    /// In high contrast none is drawn, so that the icons keep the system's colours.
+    /// </summary>
+    private void TellRobots()
+    {
+        var seen = IsVisible && !tucked && !covered && !SystemParameters.HighContrast;
+        var ids = seen ? shown.Where(account => account.Robot).Select(account => account.Id).ToList() : new();
+        var still = Motion.Still || picture is not { Rail.Moves: true } || !SystemParameters.ClientAreaAnimation;
+        var say = $"{string.Join(' ', ids)} {still}";
+        if (say != robots)
+        {
+            robots = say;
+            core.RobotsOnView(ids, still);
+        }
+    }
+
     /// <summary>Into the edge of the screen but for a sliver, or out again.</summary>
     private void Tuck(bool away)
     {
         tucked = away;
+        TellRobots();
         sliver.Visibility = away ? Visibility.Visible : Visibility.Hidden;
         if (away)
         {
@@ -295,6 +318,8 @@ internal sealed class Rail : Window
         {
             return;
         }
+        // Windows does not say when its animations are switched off.
+        TellRobots();
         if (told.Rail.FollowsPointer && open == "" && !pressed && !dragging && menu() is not { Visible: true })
         {
             var pointer = Native.Cursor();
@@ -430,6 +455,7 @@ internal sealed class Rail : Window
         {
             dials[account.Id].Tell(account, told.Rail.Moves);
         }
+        TellRobots();
         AutomationProperties.SetName(this, string.Join(", ", shown.Select(account => $"{account.Name} {account.Figure}")));
     }
 
@@ -759,6 +785,10 @@ internal sealed class Dial : Grid
     private readonly Sweep sweep;
     private readonly WorkingMark working;
     private readonly Mark mark;
+    private readonly RobotView robot;
+    private bool wearsRobot;
+    private bool busy;
+    private bool twoRings;
     private readonly TextBlock figure;
     private readonly DispatcherTimer settling = new();
     private bool told;
@@ -786,6 +816,8 @@ internal sealed class Dial : Grid
         Children.Add(sweep);
         Children.Add(working);
         Children.Add(mark);
+        robot = new RobotView(account.Id, Dress);
+        Children.Add(robot);
         figure = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = theme.Primary };
         // Money can be longer than a percentage.
         Label = new Viewbox
@@ -819,7 +851,19 @@ internal sealed class Dial : Grid
         mark.Width = mark.Height = account.Second is null ? 20 : 16;
         arc.Tell(account.Second is { } second ? (second.Fraction, Theme.RingColor(second, theme.Dark)) : null, account.Clock);
 
-        working.Tell(account.Working && moves, account.Second is not null);
+        (wearsRobot, busy, twoRings) = (account.Robot, account.Working && moves, account.Second is not null);
+        if (account.Robot)
+        {
+            Robots.Show(account.Id, robot);
+        }
+        else
+        {
+            Robots.Forget(account.Id);
+        }
+        // Dimmed with no reading, like the icon; inside a second ring there is less room.
+        robot.Opacity = mark.Opacity;
+        robot.Room = twoRings ? 18 : 28;
+        Dress();
 
         var changed = figure.Text != account.Figure;
         figure.Text = account.Figure;
@@ -853,6 +897,19 @@ internal sealed class Dial : Grid
             Motion.Ease(figure, OpacityProperty, 1, 250);
         }
         told = true;
+    }
+
+    /// <summary>
+    /// The robot in place of the icon once there is a frame of it: until then, and when it can't be
+    /// drawn at all, the icon. A robot shows the tool working itself, so the mark for that is not
+    /// drawn over it.
+    /// </summary>
+    private void Dress()
+    {
+        var drawn = wearsRobot && robot.Ready && !SystemParameters.HighContrast;
+        robot.Visibility = drawn ? Visibility.Visible : Visibility.Hidden;
+        mark.Visibility = drawn ? Visibility.Hidden : Visibility.Visible;
+        working.Tell(busy && !drawn, twoRings);
     }
 
     private void Busy(bool on)

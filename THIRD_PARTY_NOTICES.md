@@ -142,7 +142,8 @@ by Dominik Scholz. `Sources/Pulse/Resources/open-bot-avatar.js` is the
 JavaScriptCore, and `Sources/Pulse/Resources/open-bot-avatars.json` holds the
 figure definitions from the repository's `gallery/` (commit `323ce6a`); both are
 made by `Scripts/vendor-open-bot-avatar.sh`. Pulse runs the original's renderer
-and paints the frames it returns (`Sources/Pulse/Panel/Robot`).
+and paints the frames it returns (`Sources/Pulse/Panel/Robot`; on Windows the
+same two files are built into `core/crates/pulse-robot`).
 
 The fluffy material's renderer is derived from Open Bot Avatar's: the WebGL2
 shaders (`dist/dom/fluffy/shaders.js`) are ported to Metal Shading Language in
@@ -160,6 +161,70 @@ Pulse's, and Pulse does not present them as its own character or brand.
 MIT License
 
 Copyright (c) 2026 Dominik Scholz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## QuickJS and rquickjs
+
+The Windows app runs Open Bot Avatar's renderer (above) in
+[QuickJS](https://bellard.org/quickjs/) through
+[rquickjs](https://github.com/DelSkayn/rquickjs) 0.8.1: the Rust crates
+`rquickjs`, `rquickjs-core` and `rquickjs-sys`, the last of which carries
+QuickJS's C sources and compiles them into `pulse_shell.dll`. All are under the
+MIT License.
+
+QuickJS:
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2017-2021 Fabrice Bellard
+Copyright (c) 2017-2021 Charlie Gordon
+Copyright (c) 2023 Ben Noordhuis
+Copyright (c) 2023 Saúl Ibarra Corretgé
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+rquickjs:
+
+```text
+MIT License
+
+Copyright (c) 2020 Mees Delzenne
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
