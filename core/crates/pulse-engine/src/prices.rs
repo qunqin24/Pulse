@@ -164,6 +164,16 @@ impl CustomModelPrices {
             }
         }
     }
+    /// The model ids with a price the user set, in order.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, CustomModelPrice)> {
+        self.0.iter().map(|(id, price)| (id.as_str(), *price))
+    }
+    pub fn get(&self, id: &str) -> Option<CustomModelPrice> {
+        self.0.get(id).copied()
+    }
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
     pub fn save(&self, storage: &dyn Storage) -> bool {
         if self.0.is_empty() {
             return storage.save(Self::KEY, None);

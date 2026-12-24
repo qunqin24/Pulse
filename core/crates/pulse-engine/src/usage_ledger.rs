@@ -5,7 +5,7 @@ use crate::{
     swift_date,
 };
 use base64::Engine;
-use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike, Utc};
 use chrono_tz::Tz;
 use pulse_model::ProviderId;
 use pulse_platform::{Clock, Env, Files, Storage, has_drive, path_text, slashed};
@@ -157,6 +157,24 @@ impl LedgerCalendar {
     }
     pub fn add_one_day(&self, at: Instant) -> Option<Instant> {
         self.add_days(at, 1)
+    }
+    /// The clock on the wall at this moment.
+    pub fn local(&self, at: Instant) -> NaiveDateTime {
+        self.shifted(at)
+    }
+    /// The hour of the day, 0 to 23.
+    pub fn hour(&self, at: Instant) -> u32 {
+        self.shifted(at).hour()
+    }
+    /// The first moment of the hour this moment is in.
+    pub fn start_of_hour(&self, at: Instant) -> Instant {
+        let local = self.shifted(at);
+        at - TimeDelta::seconds(i64::from(local.minute() * 60 + local.second()))
+            - TimeDelta::nanoseconds(i64::from(local.nanosecond()))
+    }
+    /// The first moment of a calendar day.
+    pub fn day(&self, date: NaiveDate) -> Option<Instant> {
+        self.start_of_day_date(date)
     }
     pub fn slot_key(&self, at: Instant) -> String {
         let step = 900.0;

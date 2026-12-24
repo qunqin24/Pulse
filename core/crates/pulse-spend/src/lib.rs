@@ -12,12 +12,25 @@
 pub use pulse_engine::{AgentUsageRecord, TokenTally};
 use pulse_platform::Env;
 use std::{collections::BTreeMap, path::PathBuf};
+pub mod activity;
+pub mod agents;
 pub mod ledger;
+pub mod model_summary;
 pub mod paths;
 pub mod pi;
 pub mod readers;
+pub mod scan;
+pub mod span;
 pub mod stores;
+pub mod summary;
 pub mod support;
+#[cfg(test)]
+mod test_support;
+pub use activity::TokenActivity;
+pub use agents::SpendAgent;
+pub use model_summary::ModelSpendSummary;
+pub use span::SpendSpan;
+pub use summary::{Bounds, DayColumn, DayFigures, Ledgers, SpendSummary};
 pub type Environment = BTreeMap<String, String>;
 pub type Inputs = fn(&Env, &str, &Environment) -> Vec<PathBuf>;
 pub type Records = fn(&Env, &str, &[PathBuf]) -> Read;
