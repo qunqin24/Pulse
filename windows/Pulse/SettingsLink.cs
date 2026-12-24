@@ -32,6 +32,8 @@ internal sealed class SettingsLink
         this.core = core;
         this.dispatcher = dispatcher;
         this.failed = failed;
+        // Not kept, as the picture is: a window that opens later asks for it.
+        core.Spend = page => dispatcher.BeginInvoke(new Action(() => outgoing?.Writer.TryWrite(page)));
     }
 
     public void Tell(byte[] picture)
@@ -135,6 +137,7 @@ internal sealed class SettingsLink
         outgoing = null;
         core.Unwatch();
         core.NothingIsRecorded();
+        core.Send("""{"do":"spend","id":"close"}""");
         var broke = started.ExitCode != 0;
         started.Dispose();
         if (ended is null && !broke && asked != 0 && Environment.TickCount64 - asked < 1500)

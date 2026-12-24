@@ -4,7 +4,8 @@ use crate::{
     updates::{self, Release, Unanswered},
 };
 use pulse_engine::{
-    ModelPrices,
+    CustomModelPrices, ModelPrices, PriceTable,
+    money::{DisplayCurrency, ExchangeRateKeeper, ExchangeRates},
     outage_memory::Component,
     prompt_cache::PromptCache,
     recorded_http::RecordedHttp,
@@ -27,15 +28,33 @@ use pulse_native::{
 };
 use pulse_platform::{Clock, Files, Paths, Storage};
 use pulse_providers::{Site, hugging_face_token_file, registry};
+use pulse_spend::scan;
 use std::{
     future::Future,
     path::{Path, PathBuf},
     pin::Pin,
-    sync::Arc,
+    sync::{Arc, Mutex, PoisonError},
 };
 
 pub type Read<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 pub type SignIn = Read<Result<Granted, Failure>>;
+
+/// Told each agent before it is read, and None in between. False ends the read.
+pub type GoesOn = Arc<dyn Fn(Option<scan::Progress>) -> bool + Send + Sync>;
+
+/// One look at everything the agents on this computer recorded.
+pub struct SpendJob {
+    pub kept: Arc<Mutex<scan::Kept>>,
+    /// Reads every store again, whatever is kept.
+    pub afresh: bool,
+    pub goes_on: GoesOn,
+}
+
+pub struct SpendRead {
+    pub scanned: scan::Scanned,
+    /// Without the user's own prices.
+    pub published: PriceTable,
+}
 
 pub trait Backend: Send + Sync {
     fn settings(&self) -> Settings;
@@ -106,6 +125,14 @@ pub trait Backend: Send + Sync {
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
+    /// The day's exchange rates, from what is kept while that is new enough.
+    fn rates(self: Arc<Self>, _: DisplayCurrency) -> Read<Option<ExchangeRates>> {
+        Box::pin(async { None })
+    }
+    /// None when it was ended, or broke.
+    fn spend(self: Arc<Self>, _: SpendJob) -> Read<Option<SpendRead>> {
+        Box::pin(async { None })
+    }
     /// A release newer than `current` for Windows, None when up to date.
     fn latest_release(
         self: Arc<Self>,
@@ -263,6 +290,44 @@ impl Backend for Host {
             tokio::task::spawn_blocking(move || history::prompt_cache(self.env(), provider))
                 .await
                 .unwrap_or_default()
+        })
+    }
+    fn spend(self: Arc<Self>, job: SpendJob) -> Read<Option<SpendRead>> {
+        Box::pin(async move {
+            let env = self.env();
+            let published = env
+                .runtime
+                .shared::<ModelPrices>()
+                .published_prices(env)
+                .await;
+            tokio::task::spawn_blocking(move || {
+                let env = self.env();
+                let own = CustomModelPrices::load(env.storage.as_ref());
+                let scanned = scan::scan(
+                    env,
+                    &history::variables(),
+                    &env.runtime.shared::<scan::Readers>(),
+                    &mut job.kept.lock().unwrap_or_else(PoisonError::into_inner),
+                    &own.applying(&published),
+                    job.afresh,
+                    &*job.goes_on,
+                )?;
+                Some(SpendRead { scanned, published })
+            })
+            .await
+            .ok()
+            .flatten()
+        })
+    }
+    fn rates(self: Arc<Self>, currency: DisplayCurrency) -> Read<Option<ExchangeRates>> {
+        Box::pin(async move {
+            let keeper = self
+                .env()
+                .runtime
+                .shared::<tokio::sync::Mutex<ExchangeRateKeeper>>();
+            let mut keeper = keeper.lock().await;
+            keeper.refresh(self.env(), currency).await;
+            keeper.kept.clone()
         })
     }
     fn latest_release(

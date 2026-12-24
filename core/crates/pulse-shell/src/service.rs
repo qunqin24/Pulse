@@ -3,6 +3,8 @@
 mod accounts;
 mod browsers;
 mod insight;
+mod rates;
+mod spend;
 
 use crate::{
     activity::Watcher,
@@ -136,6 +138,13 @@ pub enum Command {
     /// The fonts on this computer, which the window looks up as it starts.
     Fonts {
         fonts: Vec<ChoiceView>,
+    },
+    /// Something on the Token spend page, which is told only between "open" and
+    /// "close".
+    Spend {
+        id: String,
+        #[serde(default)]
+        value: String,
     },
     /// The rings were dragged to another place.
     Rail {
@@ -332,6 +341,10 @@ struct Core {
     desk: accounts::Desk,
     shelf: browsers::Shelf,
     insight: insight::Insight,
+    rates: rates::Rates,
+    spend: spend::Spend,
+    /// The window shows something that was refused, so it is told again.
+    tell_again: bool,
 }
 
 impl Core {
@@ -390,6 +403,9 @@ impl Core {
             desk: accounts::Desk::default(),
             shelf: browsers::Shelf::default(),
             insight: insight::Insight::load(storage.as_ref()),
+            rates: rates::Rates::load(storage.as_ref()),
+            spend: spend::Spend::new(started, &settings),
+            tell_again: false,
         };
         insight::share_parts(&mut core.store, &settings);
         core.detect();
@@ -493,6 +509,7 @@ impl Core {
                         WindowClockDirection::Elapsed
                     }),
             },
+            money: self.rates.money(settings),
         }
     }
 
@@ -695,6 +712,7 @@ impl Core {
         }
         // Tried first, so that nonsense is not written to the file.
         if !options::put(&mut self.backend.settings(), id, value) {
+            self.tell_again = true;
             return;
         }
         self.save_failed = !self.backend.choose(&|settings| {
@@ -779,6 +797,9 @@ impl Core {
 
     fn obey(&mut self, command: Command) {
         self.shelf.overtaken_by(&command);
+        let Some(command) = self.obey_about_spend(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_accounts(command) else {
             return;
         };
@@ -870,7 +891,8 @@ impl Core {
             | Command::OpenSignInPage
             | Command::CancelSignIn
             | Command::SignOut { .. }
-            | Command::RemoveAccount { .. } => return,
+            | Command::RemoveAccount { .. }
+            | Command::Spend { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -1016,7 +1038,7 @@ impl Core {
                 ..rail(&settings)
             },
             shortcuts: (!self.recording).then(|| shortcuts::wanted(&settings)),
-            pages: self.pages(&settings, &accounts).all(),
+            pages: self.pages(&settings, &accounts, &teller).all(),
             tooltip,
             tray,
             today,
@@ -1025,7 +1047,12 @@ impl Core {
         }
     }
 
-    fn pages<'a>(&'a self, settings: &'a Settings, accounts: &[view::AccountView]) -> Pages<'a> {
+    fn pages<'a>(
+        &'a self,
+        settings: &'a Settings,
+        accounts: &[view::AccountView],
+        teller: &Teller,
+    ) -> Pages<'a> {
         let order: Vec<_> = settings
             .enabled_accounts()
             .into_iter()
@@ -1048,6 +1075,7 @@ impl Core {
             update: self.updates.view(),
             fonts: &self.fonts,
             refused: &self.refused,
+            day_rates: self.rates.of_the_day(teller),
         }
     }
 
@@ -1377,11 +1405,13 @@ async fn run(
         core.hear_browsers();
         core.store.drive();
         core.judge();
+        core.watch_rates();
         let mut picture = core.picture();
         picture.notices = std::mem::take(&mut core.notices);
         if let Ok(text) = serde_json::to_string(&picture) {
             // The same notice twice is two notices.
-            if text != told || !picture.notices.is_empty() {
+            let again = std::mem::take(&mut core.tell_again);
+            if text != told || again || !picture.notices.is_empty() {
                 tell(&text);
                 told = text;
             }
@@ -1394,6 +1424,10 @@ async fn run(
             }
             Some(_) => {}
             None => detailed.clear(),
+        }
+        // After the picture, whose choices it depends on.
+        if let Some(text) = core.turn_spend() {
+            tell(&text);
         }
         tokio::select! {
             command = commands.recv() => match command {

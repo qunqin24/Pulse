@@ -76,6 +76,13 @@ public partial class App : Application
                 queue.TryEnqueue(() => Trouble.Watch("drawing", () => window?.Tell(detail)));
             }
         }
+        else if (line.StartsWith(SpendMessage.Start, StringComparison.Ordinal))
+        {
+            if (JsonSerializer.Deserialize<SpendMessage>(line, Json) is { } page)
+            {
+                queue.TryEnqueue(() => Trouble.Watch("drawing the Token spend page", () => window?.Tell(page.Spend)));
+            }
+        }
         else if (JsonSerializer.Deserialize<Picture>(line, Json) is { } told)
         {
             queue.TryEnqueue(() => Trouble.Watch("drawing", () => window?.Tell(told)));

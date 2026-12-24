@@ -465,6 +465,7 @@ fn checked(provider: ProviderId, reason: Unavailability, takes_key: bool) -> Val
         now: Instant::UNIX_EPOCH,
         zone: chrono_tz::UTC,
         clock24: true,
+        money: Default::default(),
         choices: crate::view::Choices {
             remaining: false,
             warning: 0.75,

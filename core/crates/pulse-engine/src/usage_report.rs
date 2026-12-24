@@ -324,12 +324,17 @@ fn format_unit_balance(provider: ProviderId, amount: f64, reserved: Option<f64>)
 /// The reported balance as `Money.reported` writes it in the English locale
 /// used by `--json`: never converted, cents where the currency has them.
 pub fn format_reported(amount: f64, code: &str) -> String {
-    let code = code.to_uppercase();
-    let decimals = if matches!(code.as_str(), "JPY" | "KRW") {
-        0
-    } else {
+    let decimals = if crate::money::Money::has_cents(&code.to_uppercase()) {
         2
+    } else {
+        0
     };
+    format_amount(amount, code, decimals)
+}
+
+/// The currency's sign and the figure, with thousands grouped.
+pub fn format_amount(amount: f64, code: &str, decimals: usize) -> String {
+    let code = code.to_uppercase();
     let figure = number_fixed(amount, decimals);
     let sign = if amount.is_sign_negative() { "-" } else { "" };
     match currency_symbol(&code) {
@@ -338,7 +343,7 @@ pub fn format_reported(amount: f64, code: &str) -> String {
     }
 }
 
-fn currency_symbol(code: &str) -> Option<&'static str> {
+pub fn currency_symbol(code: &str) -> Option<&'static str> {
     Some(match code {
         "USD" => "$",
         "CNY" => "¥",

@@ -36,6 +36,10 @@ internal sealed class Core : IDisposable
     private readonly Action<byte[]> detail;
     private bool open;
 
+    /// <summary>Given the Token spend page as JSON, which comes beside the picture while that page is open.
+    /// Called on the core's thread.</summary>
+    public Action<byte[]>? Spend { get; set; }
+
     /// <param name="show">Given the picture, and the JSON it came as. Called on the core's thread. It must not wait for the window.</param>
     /// <param name="detail">Given what only the settings window's open page shows, the same way.</param>
     public Core(Action<Picture, byte[]> show, Action<byte[]> detail)
@@ -102,6 +106,11 @@ internal sealed class Core : IDisposable
             if (bytes.AsSpan().StartsWith(Encoding.UTF8.GetBytes(Lines.Detail)))
             {
                 detail(bytes);
+                return;
+            }
+            if (bytes.AsSpan().StartsWith("{\"spend\":"u8))
+            {
+                Spend?.Invoke(bytes);
                 return;
             }
             var picture = JsonSerializer.Deserialize<Picture>(bytes, Json);

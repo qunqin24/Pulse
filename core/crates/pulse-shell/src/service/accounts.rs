@@ -253,7 +253,8 @@ impl Core {
                     }
                 });
             }
-            Command::Looked
+            Command::Spend { .. }
+            | Command::Looked
             | Command::Refresh
             | Command::Watch { id: None, .. }
             | Command::CheckStatus

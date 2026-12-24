@@ -24,6 +24,8 @@ internal sealed class OptionRow
     private readonly Switch? toggle;
     private readonly ComboBox? list;
     private readonly TextBox? field;
+    private readonly TextBlock? before;
+    private readonly TextBlock? after;
     private readonly HyperlinkButton? link;
     private readonly TextBlock? code;
     private readonly Button? first;
@@ -80,6 +82,19 @@ internal sealed class OptionRow
                     }
                 };
                 control = field = box;
+                if (option.Choices.Count > 0)
+                {
+                    // "1 USD = [7.12] CNY"
+                    box.Width = 100;
+                    before = Parts.Text("", "BodyTextBlockStyle");
+                    after = Parts.Text("", "BodyTextBlockStyle");
+                    before.VerticalAlignment = after.VerticalAlignment = VerticalAlignment.Center;
+                    var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                    line.Children.Add(before);
+                    line.Children.Add(box);
+                    line.Children.Add(after);
+                    control = line;
+                }
                 break;
             case "button":
                 first = new Button { MinWidth = 80 };
@@ -132,7 +147,7 @@ internal sealed class OptionRow
 
     public void Tell(Option told)
     {
-        var before = now;
+        var earlier = now;
         now = told;
         name.Text = told.Name;
         note.Text = told.Note ?? "";
@@ -145,7 +160,7 @@ internal sealed class OptionRow
         }
         if (list is not null)
         {
-            if (list.Items.Count == 0 || !told.Choices.SequenceEqual(before.Choices))
+            if (list.Items.Count == 0 || !told.Choices.SequenceEqual(earlier.Choices))
             {
                 list.Items.Clear();
                 foreach (var choice in told.Choices)
@@ -166,6 +181,12 @@ internal sealed class OptionRow
             }
             AutomationProperties.SetName(field, told.Name);
             field.IsEnabled = told.Enabled;
+            if (before is not null && after is not null)
+            {
+                before.Text = told.Choices[0].Name;
+                after.Text = told.Choices[1].Name;
+                field.PlaceholderText = told.Choices[2].Name;
+            }
         }
         well?.Tell(told);
         shortcut?.Tell(told);

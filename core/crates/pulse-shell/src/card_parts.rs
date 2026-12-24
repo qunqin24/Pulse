@@ -375,19 +375,6 @@ impl Teller<'_> {
         text
     }
 
-    /// The day with its year.
-    pub fn date(&self, at: pulse_model::Instant) -> String {
-        use chrono::Datelike;
-        let year = at.with_timezone(&self.zone).year();
-        let day = self.day(at);
-        match self.words.language {
-            "zh-Hans" | "zh-Hant" | "ja" => format!("{year}年{day}"),
-            "ko" => format!("{year}년 {day}"),
-            "ru" => format!("{day} {year} г."),
-            _ => format!("{day}, {year}"),
-        }
-    }
-
     pub fn stamp(&self, at: pulse_model::Instant, seconds: bool) -> String {
         let between = if matches!(self.words.language, "en" | "ru") {
             ", "
@@ -413,6 +400,7 @@ mod tests {
             now: "2026-10-18T06:00:00Z".parse().unwrap(),
             zone: chrono_tz::Asia::Shanghai,
             clock24: true,
+            money: Default::default(),
             choices: Choices {
                 remaining: false,
                 warning: 0.75,

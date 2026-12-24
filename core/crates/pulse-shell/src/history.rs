@@ -1,21 +1,24 @@
 //! What the tools on this computer recorded, for the card beside the rings:
 //! which records belong to which provider, reading them, and saying them.
 //! Swift's `CardLedgers.swift` and the lower half of `UsageDetailCard.swift`.
-use crate::{card_parts::Part, view::Teller, words::Words};
+use crate::{card_parts::Part, money, view::Teller, words::Words};
 use pulse_engine::{
     PriceTable,
     budget_estimate::BudgetEstimator,
     prompt_cache::{self, PromptCache},
-    usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger, UsageLedgerReader},
+    usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger},
 };
 use pulse_model::{Instant, ProviderId, ProviderUsage, UsageWindow};
 use pulse_platform::Env;
-use pulse_spend::stores::{self, OpenCodeIndex, Pricing};
+use pulse_spend::{
+    scan::{self, Readers},
+    stores::{self, Pricing},
+};
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
-    sync::{Mutex, PoisonError},
+    sync::PoisonError,
 };
 
 /// Days the card looks back.
@@ -57,11 +60,10 @@ pub fn is_kept(provider: ProviderId) -> bool {
     records(provider).is_some()
 }
 
-/// The transcript reader remembers what it has parsed, so there is one.
-#[derive(Default)]
-struct Readers {
-    transcripts: Mutex<Option<UsageLedgerReader>>,
-    open_code: Mutex<OpenCodeIndex>,
+pub fn variables() -> BTreeMap<String, String> {
+    std::env::vars_os()
+        .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+        .collect()
 }
 
 /// Takes as long as the records are large; not for the service's own thread.
@@ -73,20 +75,10 @@ pub fn ledger(env: &Env, provider: ProviderId, prices: &PriceTable) -> UsageLedg
     let pricing = Pricing { prices, calendar };
     let files = env.files.as_ref();
     let home = env.paths.home();
-    let vars: BTreeMap<String, String> = std::env::vars_os()
-        .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
-        .collect();
+    let vars = variables();
     let readers = env.runtime.shared::<Readers>();
     match records {
-        Records::Transcripts => {
-            let mut held = readers
-                .transcripts
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
-            let reader = held.get_or_insert_with(|| UsageLedgerReader::from_env(env));
-            reader.calendar = calendar;
-            reader.ledger_in_env(env, provider, true, prices)
-        }
+        Records::Transcripts => scan::transcripts(env, &readers, provider, prices).0,
         Records::OpenCode => stores::open_code(
             files,
             &home.join(".local/share/opencode/opencode.db"),
@@ -247,25 +239,6 @@ pub fn tokens(count: i64, language: &str) -> String {
     count.to_string()
 }
 
-/// An estimate in dollars: cents below `whole_from`, whole dollars from there.
-fn dollars(amount: f64, whole_from: f64) -> String {
-    if amount > 0. && amount < 0.01 {
-        return "< $0.01".into();
-    }
-    if amount < whole_from {
-        return format!("${amount:.2}");
-    }
-    let digits = format!("{amount:.0}");
-    let mut text = String::from("$");
-    for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index) % 3 == 0 {
-            text.push(',');
-        }
-        text.push(digit);
-    }
-    text
-}
-
 /// "38 min", "1 hr 5 min": whole minutes, rounded up.
 fn length(words: &Words, seconds: i64) -> String {
     let minutes = ((seconds + 59) / 60).max(1);
@@ -311,8 +284,8 @@ impl Teller<'_> {
         Some(self.words.fill(
             "Estimated value %@ · %@ used",
             &[
-                &dollars(estimate.full, 100.),
-                &dollars(estimate.spent, 100.),
+                &money::estimate(&self.money, estimate.full, 100.),
+                &money::estimate(&self.money, estimate.spent, 100.),
             ],
         ))
     }
@@ -351,7 +324,8 @@ impl Teller<'_> {
             title,
             tokens: tokens(count, self.words.language),
             note: if cost > 0. {
-                let cost = dollars(cost, 1_000.) + if unpriced > 0 { "*" } else { "" };
+                let cost = money::estimate(&self.money, cost, 1_000.)
+                    + if unpriced > 0 { "*" } else { "" };
                 self.words.fill("Tokens · estimated %@", &[&cost])
             } else {
                 self.say("Tokens")
@@ -402,7 +376,8 @@ impl Teller<'_> {
                 cost: priced.then(|| {
                     if cost > 0. {
                         // The star: part of it has no published price.
-                        dollars(cost, 1_000.) + if unpriced > 0 { "*" } else { "" }
+                        money::estimate(&self.money, cost, 1_000.)
+                            + if unpriced > 0 { "*" } else { "" }
                     } else {
                         String::new()
                     }
@@ -492,7 +467,7 @@ mod tests {
     use pulse_platform::{Clock, system::SystemClock};
 
     #[test]
-    fn counts_and_money_are_as_short_as_on_the_mac() {
+    fn counts_are_as_short_as_on_the_mac() {
         assert_eq!(tokens(88_190_000, "zh-Hans"), "8819万");
         assert_eq!(tokens(319_000_000, "zh-Hans"), "3.19亿");
         assert_eq!(tokens(2_480_000_000, "ja"), "24.8億");
@@ -500,11 +475,6 @@ mod tests {
         assert_eq!(tokens(5_900_000_000, "en"), "5.9B");
         assert_eq!(tokens(119_000_000, "ru"), "119M");
         assert_eq!(tokens(950, "en"), "950");
-        assert_eq!(dollars(58.171, 100.), "$58.17");
-        assert_eq!(dollars(218.6, 100.), "$219");
-        assert_eq!(dollars(1_234.5, 1_000.), "$1,234");
-        assert_eq!(dollars(0.004, 100.), "< $0.01");
-        assert_eq!(dollars(0., 100.), "$0.00");
     }
 
     #[test]
@@ -556,6 +526,7 @@ mod tests {
             zone: chrono_tz::UTC,
             clock24: true,
             choices: crate::view::Choices::USUAL,
+            money: Default::default(),
         };
         let session = |name: &str, minutes| Session {
             name: Some(name.into()),
@@ -597,6 +568,7 @@ mod tests {
             now,
             zone: SystemClock.zone(),
             clock24: true,
+            money: Default::default(),
             choices: crate::view::Choices::USUAL,
         };
         let read = |provider| History {
@@ -634,6 +606,7 @@ mod tests {
             zone: chrono_tz::UTC,
             clock24: true,
             choices: crate::view::Choices::USUAL,
+            money: Default::default(),
         };
         let mut history = History::default();
         let said = |history: &History| teller.history(history).message.unwrap();

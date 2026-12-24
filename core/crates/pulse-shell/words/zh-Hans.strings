@@ -56,3 +56,6 @@
 "%@ keeps its files locked while it is open. Close it, then read again." = "%@ 运行时会锁定自己的文件。请关闭浏览器后重新读取。";
 "%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@ 不允许其他应用读取它的 Cookie。请改为粘贴 Cookie，或在 Firefox 中登录后从 Firefox 读取。";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "填写从 app.devin.ai 获取的 Bearer token，空一格后再填组织名称。可不填，Pulse 会读取 Devin 应用保存的套餐。加密保存在本机，只有你的 Windows 账户可以解开。";
+"Token spend of every agent" = "全部 Agent 的 Token 消耗";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "在下方汇总本机全部 Agent 的用量，并在后台读取其记录与导出文件。";
+"Enter the input and output prices as numbers." = "请填写输入和输出价格，且只能使用数字。";

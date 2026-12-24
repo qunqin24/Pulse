@@ -56,3 +56,6 @@
 "%@ keeps its files locked while it is open. Close it, then read again." = "%@ keeps its files locked while it is open. Close it, then read again.";
 "%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there.";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only.";
+"Token spend of every agent" = "Token spend of every agent";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "Adds up all agents on this PC below, reading their records and exports in the background.";
+"Enter the input and output prices as numbers." = "Enter the input and output prices as numbers.";

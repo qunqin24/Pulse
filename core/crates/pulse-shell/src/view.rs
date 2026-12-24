@@ -1,6 +1,7 @@
 //! One picture of everything the window shows, already in the user's language.
 use crate::{
     card_parts::{ForecastView, ShareView},
+    dates,
     detail::CardCurve,
     history::{History, HistoryView, Today},
     notices::NoticeView,
@@ -9,9 +10,12 @@ use crate::{
     shortcuts::ShortcutView,
     words::Words,
 };
-use chrono::{Datelike, Timelike};
+use chrono::Timelike;
 use chrono_tz::Tz;
-use pulse_engine::usage_report::{BalanceFormatting, balance_text, format_reported};
+use pulse_engine::{
+    money::Money,
+    usage_report::{BalanceFormatting, balance_text, format_reported},
+};
 use pulse_model::{
     AccountKey, Estimate, Expiry, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UnitBalance, UsageWindow, WindowClockDirection,
@@ -273,6 +277,8 @@ pub struct Teller<'a> {
     /// The Windows clock shows 15:00 rather than 3:00 PM.
     pub clock24: bool,
     pub choices: Choices,
+    /// What estimates are shown in. Nothing a provider reports is converted.
+    pub money: Money,
 }
 
 struct Units<'a>(&'a Words);
@@ -428,32 +434,18 @@ impl Teller<'_> {
     }
 
     pub fn day(&self, at: Instant) -> String {
-        const ENGLISH: [&str; 12] = [
-            "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-        ];
-        const RUSSIAN: [&str; 12] = [
-            "янв.",
-            "февр.",
-            "мар.",
-            "апр.",
-            "мая",
-            "июн.",
-            "июл.",
-            "авг.",
-            "сент.",
-            "окт.",
-            "нояб.",
-            "дек.",
-        ];
-        let local = at.with_timezone(&self.zone);
-        let (month, day) = (local.month(), local.day());
-        let named = |names: [&'static str; 12]| names.get(local.month0() as usize).copied();
-        match self.words.language {
-            "zh-Hans" | "zh-Hant" | "ja" => format!("{month}月{day}日"),
-            "ko" => format!("{month}월 {day}일"),
-            "ru" => format!("{day} {}", named(RUSSIAN).unwrap_or_default()),
-            _ => format!("{} {day}", named(ENGLISH).unwrap_or_default()),
-        }
+        dates::day(
+            self.words.language,
+            at.with_timezone(&self.zone).date_naive(),
+        )
+    }
+
+    /// "Dec 24, 2026".
+    pub fn date(&self, at: Instant) -> String {
+        dates::full(
+            self.words.language,
+            at.with_timezone(&self.zone).date_naive(),
+        )
     }
 
     /// The time alone today; the day as well on any other day.
@@ -891,6 +883,7 @@ pub mod tests {
             zone: chrono_tz::Asia::Shanghai,
             clock24,
             choices: Choices::USUAL,
+            money: Money::default(),
         }
     }
 
@@ -1052,6 +1045,7 @@ pub mod tests {
                 update: Default::default(),
                 fonts: &[],
                 refused: &Default::default(),
+                day_rates: None,
             }
             .all(),
             tooltip: String::new(),

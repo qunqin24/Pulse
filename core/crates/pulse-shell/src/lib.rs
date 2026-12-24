@@ -5,12 +5,14 @@
 mod activity;
 mod backend;
 mod card_parts;
+mod dates;
 mod demo;
 mod demo_insight;
 mod detail;
 mod elsewhere;
 mod ffi;
 mod history;
+mod money;
 mod notices;
 mod options;
 #[cfg(test)]
@@ -19,6 +21,7 @@ mod placement;
 mod ring_colour;
 mod service;
 mod shortcuts;
+mod spend;
 mod updates;
 mod view;
 mod words;

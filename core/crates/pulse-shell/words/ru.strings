@@ -56,3 +56,6 @@
 "%@ keeps its files locked while it is open. Close it, then read again." = "Пока %@ открыт, его файлы заблокированы. Закройте браузер и повторите чтение.";
 "%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@ не разрешает другим приложениям читать свои файлы cookie. Вставьте cookie вручную или войдите в Firefox и прочитайте данные оттуда.";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "Bearer-токен с app.devin.ai, пробел и организация. Необязательно: Pulse может прочитать данные приложения Devin. Хранится на этом компьютере в зашифрованном виде и доступен только вашей учётной записи Windows.";
+"Token spend of every agent" = "Расход токенов всех агентов";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "Ниже суммируется расход всех агентов на этом ПК. Их записи и файлы экспорта читаются в фоновом режиме.";
+"Enter the input and output prices as numbers." = "Укажите цены ввода и вывода числами.";

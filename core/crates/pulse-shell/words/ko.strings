@@ -56,3 +56,6 @@
 "%@ keeps its files locked while it is open. Close it, then read again." = "%@ 실행 중에는 브라우저가 파일을 잠급니다. 브라우저를 종료한 뒤 다시 읽으세요.";
 "%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@은(는) 다른 앱이 쿠키를 읽는 것을 허용하지 않습니다. 쿠키를 직접 붙여 넣거나, Firefox에서 로그인한 뒤 Firefox에서 읽으세요.";
 "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "app.devin.ai의 Bearer 토큰, 공백, 조직 이름 순입니다. 비워 두면 Devin 앱이 저장한 내용을 읽습니다. 이 PC에 암호화하여 저장되며, 사용 중인 Windows 계정으로만 풀 수 있습니다.";
+"Token spend of every agent" = "모든 에이전트의 토큰 사용량";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "이 PC에 있는 모든 에이전트의 사용량을 아래에 합산합니다. 기록과 내보낸 파일은 백그라운드에서 읽습니다.";
+"Enter the input and output prices as numbers." = "입력 및 출력 가격을 숫자로 입력하십시오.";

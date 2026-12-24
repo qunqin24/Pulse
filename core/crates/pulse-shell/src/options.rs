@@ -1,7 +1,17 @@
 //! The settings window's pages, as on the Mac: which rows each one has, what
 //! they say, and what a change does to the saved settings. Only what works on
 //! Windows is listed.
-use crate::{placement::Dock, shortcuts, updates::UpdateView, words::Words};
+use crate::{
+    money::{self, RateEntry},
+    placement::Dock,
+    shortcuts,
+    updates::UpdateView,
+    words::Words,
+};
+use pulse_engine::{
+    money::{DisplayCurrency, Rates},
+    usage_report::currency_symbol,
+};
 use pulse_native::{
     proxy::{ProxyKind, ProxyMode, ProxySettings},
     settings::Settings,
@@ -16,6 +26,8 @@ const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
 pub enum Kind {
     Switch,
     Choice,
+    /// The choices, where there are any, are what stands before the field,
+    /// after it, and in it while it is empty.
     Text,
     /// Runs something. The choice is what the button says.
     Button,
@@ -35,7 +47,7 @@ pub enum Kind {
     Colour,
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChoiceView {
     pub id: String,
@@ -156,6 +168,7 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "windowClock" => (&mut look.window_clock, false),
         "dockAlert" => (&mut look.plain_sliver, true),
         "localUsage" => (&mut settings.hides_local_usage, true),
+        "tokenSpend" => (&mut settings.token_spend.on, false),
         "updateCheck" => (&mut settings.skips_update_checks, true),
         "tellReset" => (&mut tell.on_reset, false),
         "tellFailure" => (&mut tell.on_failure, false),
@@ -222,6 +235,15 @@ pub fn threshold(settings: &Settings) -> u8 {
     }
 }
 
+/// What estimates are shown in.
+pub fn currency(settings: &Settings) -> DisplayCurrency {
+    settings
+        .currency
+        .as_deref()
+        .and_then(DisplayCurrency::with_code)
+        .unwrap_or_default()
+}
+
 /// None to follow Windows.
 pub fn language(settings: &Settings) -> Option<&'static str> {
     LANGUAGES
@@ -254,6 +276,11 @@ fn value(settings: &Settings, id: &str) -> String {
         "position" => dock(settings).id().into(),
         "interval" => settings.fixed_interval().unwrap_or(0).to_string(),
         "language" => language(settings).unwrap_or("system").into(),
+        "currency" => currency(settings).code().into(),
+        "exchangeRate" => settings
+            .own_rates
+            .get(currency(settings).code())
+            .map_or_else(String::new, |rate| money::plain(*rate)),
         "font" => look.font.as_deref().unwrap_or("system").into(),
         "proxyMode" => MODES
             .iter()
@@ -334,6 +361,24 @@ pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
         },
         "language" if value == "system" => settings.language = None,
         "language" if listed(&LANGUAGES) => settings.language = Some(value.into()),
+        "currency" => match DisplayCurrency::with_code(value) {
+            Some(DisplayCurrency::Usd) => settings.currency = None,
+            Some(currency) => settings.currency = Some(currency.code().into()),
+            None => return false,
+        },
+        "exchangeRate" => {
+            let code = currency(settings).code();
+            match money::rate_entry(value) {
+                _ if code == "USD" => return false,
+                RateEntry::Refused => return false,
+                RateEntry::Blank => {
+                    settings.own_rates.remove(code);
+                }
+                RateEntry::Rate(rate) => {
+                    settings.own_rates.insert(code.into(), rate);
+                }
+            }
+        }
         "proxyMode" => match MODES.iter().find(|(_, id, _)| *id == value) {
             Some((mode, _, _)) => proxy.mode = *mode,
             None => return false,
@@ -392,6 +437,8 @@ pub struct Pages<'a> {
     pub fonts: &'a [ChoiceView],
     /// The shortcuts that Windows did not give to Pulse.
     pub refused: &'a BTreeSet<String>,
+    /// The day's exchange rates and the day they are from, once known.
+    pub day_rates: Option<(&'a Rates, String)>,
 }
 
 impl Pages<'_> {
@@ -792,7 +839,73 @@ impl Pages<'_> {
                 ],
             ),
             self.section("Language", vec![language]),
+            self.section("Currency", self.currency()),
         ]
+    }
+
+    /// Swift's `CurrencySettingsGroup`.
+    fn currency(&self) -> Vec<OptionView> {
+        let chosen = currency(self.settings);
+        let mut shown = self.choice(
+            "currency",
+            "currency-dollar",
+            "Show estimates in",
+            "For amounts estimated from API prices. Balances a provider reports keep its currency.",
+            &[],
+        );
+        shown.choices = DisplayCurrency::ALL
+            .iter()
+            .map(|currency| ChoiceView {
+                id: currency.code().into(),
+                name: format!(
+                    "{} ({})",
+                    self.say(currency.name()),
+                    currency_symbol(currency.code()).unwrap_or(currency.code())
+                ),
+            })
+            .collect();
+        if chosen == DisplayCurrency::Usd {
+            return vec![shown];
+        }
+        let code = chosen.code();
+        let fetched = self
+            .day_rates
+            .as_ref()
+            .and_then(|(rates, day)| Some((*rates.get(code)?, day)));
+        let beside = |id: &str, name: String| ChoiceView {
+            id: id.into(),
+            name,
+        };
+        let rate = OptionView {
+            note: Some(if self.settings.own_rates.contains_key(code) {
+                self.say("Your rate is used. Clear the field to use the day's rate.")
+            } else if let Some((_, day)) = fetched {
+                self.words.fill(
+                    "The day's rate, updated %@. Type a rate to use your own.",
+                    &[day],
+                )
+            } else {
+                self.say("No rate yet, so estimates stay in US dollars. Type a rate, or wait for the day's.")
+            }),
+            choices: vec![
+                beside("before", "1 USD =".into()),
+                beside("after", code.into()),
+                beside(
+                    "empty",
+                    fetched.map_or_else(String::new, |(rate, _)| money::plain(rate)),
+                ),
+            ],
+            ..self.row(Kind::Text, "exchangeRate", "banknote", "Exchange rate", "")
+        };
+        let mut source = self.link(
+            "link",
+            "Rate source",
+            "",
+            "https://www.exchangerate-api.com",
+        );
+        // The words the source asks for, in every language.
+        source.choices = vec![beside("open", "Rates By Exchange Rate API".into())];
+        vec![shown, rate, source]
     }
 
     fn notifications(&self) -> Vec<SectionView> {
@@ -870,6 +983,29 @@ impl Pages<'_> {
                 }],
             ),
         ]
+    }
+
+    /// The page itself is told separately (`spend.rs`), below these.
+    fn spend(&self) -> Vec<SectionView> {
+        let mut every_agent = self.switch(
+            "tokenSpend",
+            "layout-dashboard",
+            "Token spend of every agent",
+            "Adds up all agents on this PC below, reading their records and exports in the background.",
+        );
+        every_agent.enabled = !self.settings.hides_local_usage;
+        vec![self.section(
+            "",
+            vec![
+                self.switch(
+                    "localUsage",
+                    "chart-bar",
+                    "Read local usage records",
+                    "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
+                ),
+                every_agent,
+            ],
+        )]
     }
 
     fn network(&self) -> Vec<SectionView> {
@@ -1057,8 +1193,20 @@ impl Pages<'_> {
 
     pub fn all(&self) -> Vec<PageView> {
         vec![
-            self.page("appearance", "panel", "line-palette", "Appearance", self.appearance()),
-            self.page("rings", "panel", "line-circle-dashed", "Rings and figures", self.rings()),
+            self.page(
+                "appearance",
+                "panel",
+                "line-palette",
+                "Appearance",
+                self.appearance(),
+            ),
+            self.page(
+                "rings",
+                "panel",
+                "line-circle-dashed",
+                "Rings and figures",
+                self.rings(),
+            ),
             self.page(
                 "placement",
                 "panel",
@@ -1071,17 +1219,15 @@ impl Pages<'_> {
                 "panel",
                 "line-chart-bar",
                 "Token spend",
-                vec![self.section(
-                    "",
-                    vec![self.switch(
-                        "localUsage",
-                        "chart-bar",
-                        "Read local usage records",
-                        "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
-                    )],
-                )],
+                self.spend(),
             ),
-            self.page("general", "application", "line-sliders", "General", self.general()),
+            self.page(
+                "general",
+                "application",
+                "line-sliders",
+                "General",
+                self.general(),
+            ),
             self.page(
                 "notifications",
                 "application",
@@ -1126,6 +1272,7 @@ mod tests {
             update: UpdateView::default(),
             fonts: &[],
             refused,
+            day_rates: None,
         }
         .all()
     }
@@ -1141,6 +1288,7 @@ mod tests {
     fn manual() -> Settings {
         let mut settings = Settings::default();
         assert!(put(&mut settings, "proxyMode", "manual"));
+        assert!(put(&mut settings, "currency", "CNY"));
         settings
     }
 
@@ -1213,6 +1361,7 @@ mod tests {
         for mode in ["direct", "system", "systemRequired", "manual"] {
             let mut settings = Settings::default();
             assert!(put(&mut settings, "proxyMode", mode));
+            assert!(put(&mut settings, "currency", "JPY"));
             let asked = serde_json::to_value(pages(&settings)).unwrap();
             for language in crate::words::LANGUAGES {
                 let words = Words::new(language);
@@ -1286,6 +1435,58 @@ mod tests {
             assert_eq!(money(typed), figure, "{typed}");
         }
         assert_eq!(money(&"9".repeat(400)), None);
+    }
+
+    #[test]
+    fn a_rate_is_kept_for_its_own_currency() {
+        let mut settings = Settings::default();
+        assert!(!put(&mut settings, "exchangeRate", "7"));
+        assert!(put(&mut settings, "currency", "CNY"));
+        assert!(put(&mut settings, "exchangeRate", " 7,2 "));
+        assert_eq!(value(&settings, "exchangeRate"), "7.2");
+        assert!(!put(&mut settings, "exchangeRate", "-7"));
+        assert_eq!(value(&settings, "exchangeRate"), "7.2");
+        assert!(put(&mut settings, "currency", "JPY"));
+        assert_eq!(value(&settings, "exchangeRate"), "");
+        assert!(put(&mut settings, "currency", "CNY"));
+        assert!(put(&mut settings, "exchangeRate", ""));
+        assert!(settings.own_rates.is_empty());
+        assert!(put(&mut settings, "currency", "USD"));
+        assert!(settings.currency.is_none());
+    }
+
+    #[test]
+    fn the_rate_row_says_which_rate_is_used() {
+        let words = Words::new("en");
+        let rates = Rates::from([("CNY".to_owned(), 6.706494)]);
+        let note = |settings: &Settings, day_rates| {
+            let pages = Pages {
+                words: &words,
+                settings,
+                minutes: 2,
+                accounts: Vec::new(),
+                reordered: false,
+                version: "1",
+                update: UpdateView::default(),
+                fonts: &[],
+                refused: &Default::default(),
+                day_rates,
+            };
+            let rows = pages.currency();
+            let rate = rows.into_iter().find(|row| row.id == "exchangeRate")?;
+            Some((rate.note?, rate.choices.last()?.name.clone()))
+        };
+        let day = || Some((&rates, "Dec 24, 2026".to_owned()));
+        let mut settings = Settings::default();
+        assert!(note(&settings, day()).is_none());
+        assert!(put(&mut settings, "currency", "CNY"));
+        let (said, empty) = note(&settings, None).unwrap();
+        assert!(said.starts_with("No rate yet") && empty.is_empty());
+        let (said, empty) = note(&settings, day()).unwrap();
+        assert!(said.contains("updated Dec 24, 2026"), "{said}");
+        assert_eq!(empty, "6.7065");
+        assert!(put(&mut settings, "exchangeRate", "7"));
+        assert!(note(&settings, day()).unwrap().0.starts_with("Your rate"));
     }
 
     #[test]
