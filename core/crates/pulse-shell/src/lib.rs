@@ -5,6 +5,7 @@
 mod activity;
 mod backend;
 mod card_parts;
+mod credits;
 mod dates;
 mod demo;
 mod demo_insight;

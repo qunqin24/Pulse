@@ -28,6 +28,7 @@ use pulse_native::{
     settings::{Account, Settings},
 };
 use pulse_platform::{Clock, Files, Paths, Storage};
+use pulse_providers::QoderCreditDays;
 use pulse_providers::{Site, hugging_face_token_file, registry};
 use pulse_spend::scan;
 use std::{
@@ -163,6 +164,9 @@ pub trait Backend: Send + Sync {
     }
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
+    fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
+        Box::pin(async { None })
+    }
     /// Whether a console's sign-in is kept for this account.
     fn has_console(&self, _: &AccountKey) -> bool {
         false
@@ -364,6 +368,9 @@ impl Backend for Host {
     }
     fn status_page(self: Arc<Self>, source: Source) -> Read<Result<Vec<Service>, Failed>> {
         Box::pin(async move { service_history::read(self.env(), &source).await })
+    }
+    fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
+        Box::pin(async move { Host::qoder_credits(&self).await })
     }
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
         Box::pin(async move {

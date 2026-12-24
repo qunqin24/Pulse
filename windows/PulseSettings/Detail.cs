@@ -13,7 +13,26 @@ public sealed record PageDetail(
     ServiceStatus? Status,
     Diagnostics? Diagnostics,
     MetricsSeries? Metrics,
+    CreditHistory? Credits,
     CopiedText? Copy);
+
+/// <summary>Qoder's usage history in credits (core/crates/pulse-shell/src/credits.rs).</summary>
+public sealed record CreditHistory(
+    string Title,
+    string? Message,
+    List<CreditFigure> Figures,
+    string Chart,
+    List<CreditDay> Days,
+    string From,
+    string Until,
+    string About,
+    string Note,
+    string? Button);
+
+public sealed record CreditFigure(string Label, string Used, string Charged, string Spoken);
+
+/// <summary>The height is of the busiest day, 0 to 1.</summary>
+public sealed record CreditDay(double Height, string At, string Value);
 
 /// <summary>An extension's figures that are not limits (core/crates/pulse-shell/src/metrics.rs).</summary>
 public sealed record MetricsSeries(string Title, List<MetricSeries> Rows);

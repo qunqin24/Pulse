@@ -35,6 +35,7 @@ use pulse_platform::{
     replay::{FixedPaths, MemoryStorage},
     system::SystemClock,
 };
+use pulse_providers::{QoderCreditDay, QoderCreditDays};
 use pulse_providers::{
     Site,
     browser_sessions::{self, session},
@@ -150,6 +151,10 @@ impl Demo {
         demo.change(&extensions::account(extensions::SAMPLE), &|entry| {
             entry.enabled = true;
         });
+        // Qoder's settings page has its credit history.
+        let qoder = AccountKey::primary(ProviderId::Qoder);
+        demo.change(&qoder, &|entry| entry.enabled = true);
+        demo.set_key(&qoder, Some("sample"));
         // Robots in the moods that hold still enough to be told apart: idle
         // (Codex), working (Claude Code), spent (Kimi Code) and asleep (Z.ai,
         // without a key). The second Codex has a colour and figure of its own.
@@ -255,6 +260,15 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
                 window("week", Kind::Weekly, 0.35, 604_800, TimeDelta::days(6)),
             ];
         }
+        ProviderId::Qoder if has_key => {
+            usage.windows = vec![window(
+                "month",
+                Kind::Monthly,
+                0.44,
+                2_592_000,
+                TimeDelta::days(12),
+            )];
+        }
         ProviderId::DeepSeek if has_key => {
             usage.credit_remaining = Some(CreditAmount {
                 amount: 42.5,
@@ -265,6 +279,22 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
         _ => return ProviderUsage::unavailable(account, Unavailability::ApiKeyMissing),
     }
     usage
+}
+
+/// A made-up month of credits.
+fn credit_days(now: Instant) -> QoderCreditDays {
+    QoderCreditDays {
+        days: (0..31)
+            .map(|day| {
+                let used = f64::from((day * 7) % 11) * 12.5;
+                QoderCreditDay {
+                    date: now - TimeDelta::days(i64::from(30 - day)),
+                    used,
+                    charged: used * 0.4,
+                }
+            })
+            .collect(),
+    }
 }
 
 /// A month of work, a few busy days among quiet ones.
@@ -477,6 +507,9 @@ impl Backend for Demo {
             .iter()
             .find(|site| Some(site.id) == chosen.as_deref())
             .or(sites.first())
+    }
+    fn qoder_credits(self: Arc<Self>) -> Read<Option<QoderCreditDays>> {
+        Box::pin(async { Some(credit_days(chrono::Utc::now())) })
     }
     fn has_console(&self, account: &AccountKey) -> bool {
         locked(&self.keys).contains(&format!("console:{}", account.id()))

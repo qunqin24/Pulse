@@ -608,6 +608,10 @@ internal sealed class SettingsWindow
             {
                 chosen.Add(($"provider {wearing.Id}", "provider-robot"));
             }
+            if (now.Services.FirstOrDefault(one => one.Enabled && one.Id == "qoder") is { } qoder)
+            {
+                chosen.Add(($"provider {qoder.Id}", "provider-credits"));
+            }
             if (now.Services.FirstOrDefault(one => one.Enabled && one.Id == "deepSeek") is { } console)
             {
                 chosen.Add(($"provider {console.Id}", "provider-console"));

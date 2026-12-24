@@ -80,6 +80,10 @@ impl Insight {
         self.watched = account;
     }
 
+    pub fn watched(&self) -> Option<&AccountKey> {
+        self.watched.as_ref()
+    }
+
     pub fn check_again(&mut self) {
         self.look.asked_at = None;
     }
@@ -261,6 +265,7 @@ impl Core {
             status: None,
             diagnostics: None,
             metrics: None,
+            credits: None,
             copy: None,
         };
         if !settings.is_enabled(&account) {
@@ -271,6 +276,7 @@ impl Core {
         let diagnostic = self.store.diagnostic(&account);
         detail.card = Some(self.parts(&account, &settings));
         detail.metrics = teller.metrics(&usage.metrics);
+        detail.credits = self.credits_view(&account, &teller);
         if let Some(window) = followed(&settings, &usage) {
             let chosen = span_of(&settings, &account);
             let series = self.series(&usage, window, chosen.0, 1);

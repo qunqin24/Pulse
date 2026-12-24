@@ -3,6 +3,7 @@
 //! picture, so it is a message of its own, sent only while a page is open.
 use crate::{
     card_parts::Part,
+    credits::CreditsView,
     metrics::MetricsView,
     options::{ChoiceView, OptionView},
     view::{Teller, Tone, tone},
@@ -34,6 +35,8 @@ pub struct Detail {
     pub diagnostics: Option<DiagnosticsView>,
     /// An extension's figures that are not limits.
     pub metrics: Option<MetricsView>,
+    /// Qoder's credit history.
+    pub credits: Option<CreditsView>,
     /// Text the user has just asked to copy. Sent once.
     pub copy: Option<CopyView>,
 }

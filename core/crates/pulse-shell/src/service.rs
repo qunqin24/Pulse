@@ -4,6 +4,7 @@ mod accounts;
 mod antigravity;
 mod browsers;
 pub(crate) mod consoles;
+mod credits;
 mod extensions;
 mod insight;
 mod rates;
@@ -354,6 +355,7 @@ struct Core {
     culture: String,
     words: Words,
     clock24: bool,
+    credits: credits::Credits,
     answered: Answered,
     detected: BTreeSet<&'static str>,
     save_failed: bool,
@@ -415,6 +417,7 @@ impl Core {
             }
         }
         let mut core = Self {
+            credits: Default::default(),
             backend,
             store,
             clock,
@@ -467,6 +470,9 @@ impl Core {
     }
 
     fn forget_answer(&self, account: &AccountKey) {
+        if account.provider == ProviderId::Qoder {
+            self.credits.forget();
+        }
         self.answered
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -860,6 +866,7 @@ impl Core {
             "browser" => self.choose_browser(account, value),
             antigravity::ROW => self.choose_source(account, value),
             "readBrowser" => return self.read_browser(account),
+            credits::REFRESH => return self.credits.forget(),
             consoles::REMOVE => self.keep_console(account, None),
             _ => return,
         };
@@ -1537,6 +1544,7 @@ async fn run(
             }
         }
         core.look_at_status();
+        core.look_at_credits();
         match core.detail().map(|detail| serde_json::to_string(&detail)) {
             Some(Ok(text)) if text != detailed => {
                 tell(&text);

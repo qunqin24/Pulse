@@ -26,9 +26,9 @@ use pulse_platform::{
     system::{SystemClock, SystemFiles},
 };
 use pulse_providers::{
-    FetchContext, Site, browser_sessions,
+    FetchContext, QoderCreditDays, Site, browser_sessions,
     codex_account::{self, CodexResetCreditsReading},
-    registry,
+    fetch_qoder_credit_days, registry,
 };
 use std::{
     path::PathBuf,
@@ -360,6 +360,18 @@ impl Host {
 }
 
 impl Host {
+    /// Qoder's credit history for the month, asked for its settings page.
+    pub async fn qoder_credits(&self) -> Option<QoderCreditDays> {
+        let account = AccountKey::primary(ProviderId::Qoder);
+        let site = self.site(&account);
+        let cookie = self
+            .secrets
+            .as_ref()?
+            .key(account.provider, key_slot(&account, site))?;
+        let read = fetch_qoder_credit_days(&self.env, &cookie, site);
+        tokio::time::timeout(LONGEST_READ, read).await.ok()?
+    }
+
     /// Codex's limit reset credits, from the same helper its limits may use.
     pub async fn reset_credits(&self) -> CodexResetCreditsReading {
         let reading =
