@@ -1,6 +1,7 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 mod accounts;
+mod browsers;
 
 use crate::{
     activity::Watcher,
@@ -302,6 +303,7 @@ struct Core {
     notices: Vec<NoticeView>,
     fonts: Vec<ChoiceView>,
     desk: accounts::Desk,
+    shelf: browsers::Shelf,
 }
 
 impl Core {
@@ -356,6 +358,7 @@ impl Core {
             notices: Vec::new(),
             fonts: Vec::new(),
             desk: accounts::Desk::default(),
+            shelf: browsers::Shelf::default(),
         };
         core.detect();
         core
@@ -720,12 +723,15 @@ impl Core {
             "move" => backend.choose(&|settings| {
                 options::move_account(settings, &account.id(), value == "up");
             }),
+            "browser" => self.choose_browser(account, value),
+            "readBrowser" => return self.read_browser(account),
             _ => return,
         };
         self.save_failed = !done;
     }
 
     fn obey(&mut self, command: Command) {
+        self.shelf.overtaken_by(&command);
         let Some(command) = self.obey_about_accounts(command) else {
             return;
         };
@@ -1115,7 +1121,13 @@ impl Core {
         let site = self.backend.site(account);
         let (needs, note) = match &meta.credential {
             _ if logins::signs_in_here(account) => (Needs::SignIn, String::new()),
-            Credential::BrowserStorage { .. } => return None,
+            Credential::BrowserStorage { .. } if meta.id == ProviderId::Devin => (
+                Needs::Key,
+                self.words.say(
+                    "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only.",
+                ),
+            ),
+            Credential::BrowserStorage { .. } => (Needs::Key, self.stored_note()),
             Credential::LocalLogin => (
                 Needs::Login,
                 self.words
@@ -1135,11 +1147,19 @@ impl Core {
             }
         };
         let types_key = !matches!(needs, Needs::Login | Needs::SignIn);
+        let key_name = match &meta.credential {
+            _ if needs == Needs::Cookie => "Cookie",
+            Credential::BrowserStorage { .. } if meta.id == ProviderId::Devin => {
+                "Token and organization"
+            }
+            Credential::BrowserStorage { .. } => "Browser session",
+            _ => "API key",
+        };
         let saved = (types_key && self.backend.has_key(account)).then(|| {
-            self.words.say(if needs == Needs::Cookie {
-                "Cookie saved"
-            } else {
-                "API key saved"
+            self.words.say(match key_name {
+                "Cookie" => "Cookie saved",
+                "API key" => "API key saved",
+                _ => "Saved",
             })
         });
         let entry = settings.account(account);
@@ -1156,6 +1176,7 @@ impl Core {
             rows: self.account_rows(meta, account, settings, teller, readings),
             groups: self.sign_in_groups(meta, account, settings),
             needs,
+            key_name: self.words.say(key_name),
             note,
             saved,
             address: entry
@@ -1266,6 +1287,7 @@ async fn run(
     loop {
         core.watch_activity();
         core.hear_sign_in();
+        core.hear_browsers();
         core.store.drive();
         core.judge();
         let mut picture = core.picture();
@@ -1475,7 +1497,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .iter()
-                .all(|service| service["id"] != "jetBrainsAI" && service["id"] != "windsurf")
+                .all(|service| service["id"] != "jetBrainsAI")
         );
     }
 

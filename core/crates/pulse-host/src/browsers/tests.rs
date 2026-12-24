@@ -398,3 +398,40 @@ async fn devin_s_session_is_read_each_time_and_never_kept() {
     let other = host.live_sign_in(&other, UsageSource::Automatic, &mut saved);
     assert_eq!(other.await, None);
 }
+
+#[tokio::test]
+async fn a_session_goes_with_the_browser_it_came_from() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut host = host(folder.path(), "{}");
+    host.keys = Arc::new(Fake("ChromeHTML"));
+    host.env.paths = Arc::new(pulse_platform::replay::WindowsPaths::new(
+        folder.path(),
+        folder.path().join("data"),
+    ));
+    let write = |path: &str, text: &str| {
+        let path = folder.path().join("AppData").join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    let account = AccountKey::primary(ProviderId::WorkBuddy);
+    let edge = r#"{"pulseSession":1,"browser":"edge","cookies":[]}"#;
+    assert!(host.user_agents(&account, edge).await.is_empty());
+
+    write(&format!("{CHROME}/Last Version"), "141.0.7390.55\n");
+    write(&format!("{EDGE}/Last Version"), "140.0.3485.54");
+    write(
+        &format!("{FIREFOX}/a.default/compatibility.ini"),
+        "[Compatibility]\r\nLastVersion=143.0.1_20260918/20260918\r\nLastOSABI=WINNT\r\n",
+    );
+    let agents = host.user_agents(&account, edge).await;
+    assert!(agents[0].ends_with("Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0"));
+    assert!(agents[1].ends_with("Chrome/139.0.0.0 Safari/537.36 Edg/139.0.0.0"));
+    // Pasted: the default browser, then the one chosen.
+    let agents = host.user_agents(&account, "sid=made-up").await;
+    assert!(agents[0].ends_with("Chrome/141.0.0.0 Safari/537.36"));
+    host.change_account(&account, |account| account.browser = Some("firefox".into()));
+    assert_eq!(
+        host.user_agents(&account, "sid=made-up").await,
+        ["Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0"]
+    );
+}

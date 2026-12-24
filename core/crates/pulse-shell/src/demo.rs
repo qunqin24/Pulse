@@ -13,6 +13,7 @@ use pulse_engine::{
     usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger},
     usage_store::{BoxCredit, BoxFetch, CodexResetCredit, CodexResetCreditsReading},
 };
+use pulse_host::browsers::{Browser, Installed, Outcome};
 use pulse_model::{
     AccountKey, CreditAmount, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageWindow,
@@ -22,7 +23,11 @@ use pulse_native::{
     settings::{Account, Settings},
 };
 use pulse_platform::{Clock, Storage, replay::MemoryStorage, system::SystemClock};
-use pulse_providers::{Site, registry};
+use pulse_providers::{
+    Site,
+    browser_sessions::{self, session},
+    registry,
+};
 use pulse_spend::{AgentUsageRecord, TokenTally};
 use std::{
     collections::BTreeSet,
@@ -86,10 +91,15 @@ impl Demo {
     }
 
     /// For a person to look at: a reading takes long enough to be seen.
+    /// One more account has its session from a browser.
     pub fn at_a_natural_pace() -> Self {
+        let demo = Self::new();
+        let browser = AccountKey::primary(ProviderId::OllamaCloud);
+        demo.change(&browser, &|entry| entry.enabled = true);
+        demo.set_key(&browser, Some("sample"));
         Self {
             pause: Duration::from_millis(600),
-            ..Self::new()
+            ..demo
         }
     }
 }
@@ -159,6 +169,19 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
                 604_800,
                 TimeDelta::days(2),
             )];
+        }
+        ProviderId::OllamaCloud if has_key => {
+            usage.plan = Some("Pro".into());
+            usage.windows = vec![
+                window(
+                    "five",
+                    Kind::FiveHour,
+                    0.18,
+                    18_000,
+                    TimeDelta::minutes(170),
+                ),
+                window("week", Kind::Weekly, 0.35, 604_800, TimeDelta::days(6)),
+            ];
         }
         ProviderId::DeepSeek if has_key => {
             usage.credit_remaining = Some(CreditAmount {
@@ -276,6 +299,36 @@ impl Backend for Demo {
     }
     fn forget(&self, account: &AccountKey) -> bool {
         self.set_key(account, None)
+    }
+    fn browsers(self: Arc<Self>, account: AccountKey) -> Read<Option<Installed>> {
+        let found = session(account.provider, self.site(&account)).map(|session| {
+            let cookies = matches!(session, browser_sessions::Session::Cookies { .. });
+            let firefox = cookies.then_some(Browser::Firefox);
+            Installed {
+                browsers: firefox
+                    .into_iter()
+                    .chain([Browser::Chrome, Browser::Edge])
+                    .collect(),
+                default: Some(Browser::Edge),
+            }
+        });
+        Box::pin(async move { found })
+    }
+    /// Signed in in Edge and Firefox. Chrome keeps its cookies to itself.
+    fn read_browser(self: Arc<Self>, account: AccountKey) -> Read<Outcome<Option<String>>> {
+        let chosen = self
+            .settings()
+            .account(&account)
+            .and_then(|saved| Browser::from_id(saved.browser.as_deref()?));
+        Box::pin(async move {
+            if !self.pause.is_zero() {
+                tokio::time::sleep(self.pause).await;
+            }
+            match chosen.unwrap_or(Browser::Edge) {
+                Browser::Chrome => Outcome::Closed(Browser::Chrome),
+                browser => Outcome::Found(browser, Some("sample".into())),
+            }
+        })
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.storage.clone()

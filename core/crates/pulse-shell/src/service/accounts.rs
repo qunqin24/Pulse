@@ -450,7 +450,7 @@ impl Core {
         account: &AccountKey,
         settings: &Settings,
     ) -> Vec<SectionView> {
-        let mut groups = Vec::new();
+        let mut groups = Vec::from_iter(self.browser_group(account, settings));
         let mut group = |title: &str, rows: Vec<OptionView>| {
             if !rows.is_empty() {
                 groups.push(SectionView {
@@ -466,7 +466,7 @@ impl Core {
         groups
     }
 
-    fn row(
+    pub(super) fn row(
         &self,
         account: &AccountKey,
         kind: Kind,
@@ -488,7 +488,7 @@ impl Core {
     }
 
     /// A row with one button.
-    fn button(
+    pub(super) fn button(
         &self,
         account: &AccountKey,
         id: &str,

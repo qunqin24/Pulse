@@ -49,3 +49,7 @@
 "Couldn't save the login on this PC." = "无法在本机保存登录信息。";
 "Signed in. Pulse holds a read-only token on this PC." = "已登录。Pulse 在本机保存了一个只读令牌。";
 "Signed in. Pulse holds the token on this PC." = "已登录。Pulse 在本机保存了令牌。";
+"Browser" = "浏览器";
+"%@ keeps its files locked while it is open. Close it, then read again." = "%@ 运行时会锁定自己的文件。请关闭浏览器后重新读取。";
+"%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@ 不允许其他应用读取它的 Cookie。请改为粘贴 Cookie，或在 Firefox 中登录后从 Firefox 读取。";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "填写从 app.devin.ai 获取的 Bearer token，空一格后再填组织名称。可不填，Pulse 会读取 Devin 应用保存的套餐。加密保存在本机，只有你的 Windows 账户可以解开。";

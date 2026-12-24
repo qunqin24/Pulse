@@ -495,7 +495,7 @@ internal sealed class SettingsWindow
         {
             Directory.CreateDirectory(folder);
             var chosen = now.Pages.Select(page => (Key: page.Id, Name: page.Id)).ToList();
-            foreach (var needs in new[] { "login", "key", "signIn" })
+            foreach (var needs in new[] { "login", "key", "cookie", "signIn" })
             {
                 if (now.Services.FirstOrDefault(one => one.Enabled && one.Needs == needs) is { } service)
                 {

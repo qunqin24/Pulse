@@ -49,3 +49,7 @@
 "Couldn't save the login on this PC." = "이 PC에 로그인 정보를 저장하지 못했습니다.";
 "Signed in. Pulse holds a read-only token on this PC." = "로그인되었습니다. Pulse가 이 PC에 읽기 전용 토큰을 보관합니다.";
 "Signed in. Pulse holds the token on this PC." = "로그인되었습니다. Pulse가 이 PC에 토큰을 보관합니다.";
+"Browser" = "브라우저";
+"%@ keeps its files locked while it is open. Close it, then read again." = "%@ 실행 중에는 브라우저가 파일을 잠급니다. 브라우저를 종료한 뒤 다시 읽으세요.";
+"%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@은(는) 다른 앱이 쿠키를 읽는 것을 허용하지 않습니다. 쿠키를 직접 붙여 넣거나, Firefox에서 로그인한 뒤 Firefox에서 읽으세요.";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "app.devin.ai의 Bearer 토큰, 공백, 조직 이름 순입니다. 비워 두면 Devin 앱이 저장한 내용을 읽습니다. 이 PC에 암호화하여 저장되며, 사용 중인 Windows 계정으로만 풀 수 있습니다.";

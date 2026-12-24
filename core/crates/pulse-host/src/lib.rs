@@ -272,6 +272,10 @@ impl Host {
             None => self.live_sign_in(&account, source, &mut saved).await,
             pasted => pasted,
         };
+        if let (true, Some(session)) = (provider.meta().sends_browser_user_agent, &credential) {
+            let agents = self.user_agents(&account, session).await;
+            saved.options.insert("userAgents".into(), agents.into());
+        }
         let context = FetchContext {
             credential,
             server_address: saved.server_address.clone(),

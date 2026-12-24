@@ -11,7 +11,10 @@ use pulse_engine::{
     usage_ledger::UsageLedger,
     usage_store::{BoxCredit, BoxFetch},
 };
-use pulse_host::Host;
+use pulse_host::{
+    Host,
+    browsers::{Installed, Outcome},
+};
 use pulse_model::{AccountKey, ProviderId};
 use pulse_native::{
     browser,
@@ -64,6 +67,15 @@ pub trait Backend: Send + Sync {
     /// Forgets an account's key or login. False when it is still there.
     fn forget(&self, _: &AccountKey) -> bool {
         false
+    }
+    /// The browsers an account's sign-in can be read from. None for one that
+    /// is not read from a browser.
+    fn browsers(self: Arc<Self>, _: AccountKey) -> Read<Option<Installed>> {
+        Box::pin(async { None })
+    }
+    /// Looks for an account's sign-in in the browser chosen for it.
+    fn read_browser(self: Arc<Self>, _: AccountKey) -> Read<Outcome<Option<String>>> {
+        Box::pin(async { Outcome::NoBrowser })
     }
     fn storage(&self) -> Arc<dyn Storage>;
     fn clock(&self) -> Arc<dyn Clock>;
@@ -179,6 +191,12 @@ impl Backend for Host {
     }
     fn forget(&self, account: &AccountKey) -> bool {
         Host::forget(self, account)
+    }
+    fn browsers(self: Arc<Self>, account: AccountKey) -> Read<Option<Installed>> {
+        Box::pin(async move { Host::browsers(&self, &account).await })
+    }
+    fn read_browser(self: Arc<Self>, account: AccountKey) -> Read<Outcome<Option<String>>> {
+        Box::pin(async move { Host::read_browser(&self, &account).await })
     }
     fn storage(&self) -> Arc<dyn Storage> {
         self.env().storage.clone()

@@ -6,6 +6,7 @@
 //! Nothing is copied, nothing is forced open, and nothing is written.
 mod cookies;
 mod level_db;
+mod user_agent;
 
 use crate::Host;
 use cookies::{Cookie, Locked};
@@ -424,6 +425,24 @@ impl Host {
         })
         .await
         .unwrap_or(Outcome::Nothing)
+    }
+
+    /// The User-Agents of the browser a session was read from. A pasted one
+    /// names none, and gets the browser a read would use now.
+    pub(crate) async fn user_agents(&self, account: &AccountKey, session: &str) -> Vec<String> {
+        let named = serde_json::from_str::<serde_json::Value>(session)
+            .ok()
+            .and_then(|saved| Browser::from_id(saved.get("browser")?.as_str()?));
+        let browser = named.or_else(|| self.chosen_browser(account));
+        self.with_browsers(move |browsers| {
+            let default = || Browser::from_prog_id(&browsers.keys.opens_links()?);
+            browser
+                .or_else(default)
+                .map(|browser| browsers.user_agents(browser))
+        })
+        .await
+        .flatten()
+        .unwrap_or_default()
     }
 
     /// Devin's session, as its site has it now.

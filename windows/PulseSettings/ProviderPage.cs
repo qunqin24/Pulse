@@ -81,7 +81,7 @@ internal sealed class ProviderPage
         }
         var key = new PasswordBox
         {
-            Header = told.Label(service.Needs == "cookie" ? "Cookie" : "API key"),
+            Header = service.KeyName,
             Password = keyDraft,
         };
         parts.Children.Add(key);

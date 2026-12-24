@@ -49,3 +49,7 @@
 "Couldn't save the login on this PC." = "この PC にログイン情報を保存できませんでした。";
 "Signed in. Pulse holds a read-only token on this PC." = "サインイン済みです。Pulse はこの PC に読み取り専用のトークンを保存しています。";
 "Signed in. Pulse holds the token on this PC." = "サインイン済みです。Pulse はこの PC にトークンを保存しています。";
+"Browser" = "ブラウザ";
+"%@ keeps its files locked while it is open. Close it, then read again." = "%@ は起動中、自身のファイルをロックしています。ブラウザを終了してから、もう一度読み取ってください。";
+"%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@ はほかのアプリによる Cookie の読み取りを許可していません。Cookie を貼り付けるか、Firefox でサインインして Firefox から読み取ってください。";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "app.devin.ai の Bearer トークン、スペース、組織名の順です。省略すると Devin の App が保存した内容を読みます。この PC に暗号化して保存され、お使いの Windows アカウントでのみ復号できます。";
