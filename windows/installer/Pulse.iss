@@ -11,6 +11,7 @@
 #define Mutex "Local\Pulse.Windows"
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 #define ApprovedKey "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+#define LinkKey "Software\Classes\pulse"
 
 [Setup]
 AppId={{6F1B3C1E-9D4A-4B8E-A7C2-51D0E2F8B964}
@@ -101,6 +102,11 @@ Name: "{autoprograms}\Pulse"; Filename: "{app}\Pulse.exe"
 ; The same value as windows/PulseSettings/Login.cs writes, and it too forgets Task Manager's "off".
 Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "Pulse"; ValueData: """{app}\Pulse.exe"""; Tasks: startup
 Root: HKCU; Subkey: "{#ApprovedKey}"; ValueType: none; ValueName: "Pulse"; Flags: deletevalue; Tasks: startup
+; pulse:// links, for this user. `--link` makes Pulse read the rest as a link and nothing else.
+Root: HKCU; Subkey: "{#LinkKey}"; ValueType: string; ValueData: "URL:Pulse"
+Root: HKCU; Subkey: "{#LinkKey}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "{#LinkKey}\DefaultIcon"; ValueType: string; ValueData: """{app}\Pulse.exe"",0"
+Root: HKCU; Subkey: "{#LinkKey}\shell\open\command"; ValueType: string; ValueData: """{app}\Pulse.exe"" --link ""%1"""
 
 [Run]
 Filename: "{app}\Pulse.exe"; Description: "{cm:LaunchProgram,Pulse}"; Flags: nowait postinstall skipifsilent
@@ -217,6 +223,9 @@ begin
     RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', 'Pulse');
     RegDeleteValue(HKEY_CURRENT_USER, '{#ApprovedKey}', 'Pulse');
   end;
+  if RegQueryStringValue(HKEY_CURRENT_USER, '{#LinkKey}\shell\open\command', '', Value) and
+    (CompareText(Value, '"' + ExpandConstant('{app}\Pulse.exe') + '" --link "%1"') = 0) then
+    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, '{#LinkKey}');
   if DropData then
     DelTree(ExpandConstant('{localappdata}\Pulse'), True, True, True);
 end;

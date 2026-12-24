@@ -4,9 +4,11 @@ mod accounts;
 mod antigravity;
 mod browsers;
 mod insight;
+mod integrations;
 mod rates;
 mod robot;
 mod spend;
+mod starter;
 mod web_sign_in;
 pub use web_sign_in::WebSignInView;
 
@@ -77,6 +79,10 @@ pub struct Options {
 #[derive(Deserialize)]
 #[serde(tag = "do", rename_all = "camelCase")]
 pub enum Command {
+    /// A `pulse://` link that was opened.
+    Link {
+        url: String,
+    },
     /// The robots the rail is showing: none while it is hidden, in the edge
     /// or covered. `still` when Windows has animations switched off.
     Robots {
@@ -200,6 +206,8 @@ const OUTAGES_FILE: &str = "status-alerts.json";
 
 /// What the store saw, kept until the loop judges it.
 enum Seen {
+    /// A fetch as it came back, for the window starter.
+    Raw(Box<ProviderUsage>),
     /// As shown, and as it came back.
     Reading(Box<(ProviderUsage, ProviderUsage)>),
     Credits(AccountKey, Option<Vec<CodexResetCredit>>, Instant),
@@ -222,6 +230,7 @@ struct Reads {
 
 impl UsageServices for Reads {
     fn observe(&self, reading: &ProviderUsage, raw: &ProviderUsage) {
+        lock(&self.seen).push(Seen::Raw(Box::new(raw.clone())));
         let both = Box::new((reading.clone(), raw.clone()));
         lock(&self.seen).push(Seen::Reading(both));
     }
@@ -353,6 +362,9 @@ struct Core {
     answered: Answered,
     detected: BTreeSet<&'static str>,
     save_failed: bool,
+    /// The page a link asked for, until it has been told.
+    open: Option<String>,
+    integrations: crate::options::integrations::Integrations,
     histories: Histories,
     done: Arc<Notify>,
     seen: Arc<Mutex<Vec<Seen>>>,
@@ -379,6 +391,7 @@ struct Core {
     insight: insight::Insight,
     rates: rates::Rates,
     spend: spend::Spend,
+    starter: starter::Starting,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
@@ -424,6 +437,8 @@ impl Core {
             answered,
             detected: BTreeSet::new(),
             save_failed: false,
+            open: None,
+            integrations: Default::default(),
             histories: Histories::default(),
             done,
             seen,
@@ -450,6 +465,7 @@ impl Core {
             insight: insight::Insight::load(storage.as_ref()),
             rates: rates::Rates::load(storage.as_ref()),
             spend: spend::Spend::new(started, &settings),
+            starter: starter::Starting::new(storage.as_ref()),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
@@ -586,7 +602,11 @@ impl Core {
         let seen = std::mem::take(&mut *lock(&self.seen));
         for seen in seen {
             match seen {
-                Seen::Forgotten(account) => self.forget_what_was_seen(&account),
+                Seen::Forgotten(account) => {
+                    self.starter.primer.forget(&account);
+                    self.forget_what_was_seen(&account);
+                }
+                Seen::Raw(raw) => self.starter.primer.heard(&raw, now),
                 Seen::Credits(account, credits, at) => self.alerts.observe_reset_credits(
                     credits.as_deref(),
                     &account,
@@ -741,6 +761,9 @@ impl Core {
 
     /// One of Pulse's own settings.
     fn set(&mut self, id: &str, value: &str) {
+        if self.set_integration(id, value) {
+            return;
+        }
         if id == "resetOrder" {
             self.save_failed = !self.backend.choose(&|settings| {
                 settings
@@ -816,6 +839,9 @@ impl Core {
 
     /// One of an account's settings that the reading does not depend on.
     fn set_account(&mut self, account: &AccountKey, id: &str, value: &str) {
+        if self.set_starter(account, id, value) {
+            return;
+        }
         if let Some(done) = self.set_insight(account, id, value) {
             self.save_failed = !done;
             return;
@@ -899,6 +925,7 @@ impl Core {
             },
             Command::Set { id, value, .. } => return self.set(&id, &value),
             Command::Robots { ids, still } => return self.robots.view(ids, still),
+            Command::Link { url } => return self.follow(&url),
             other => other,
         };
         let (id, saved) = match &command {
@@ -991,7 +1018,8 @@ impl Core {
             | Command::RemoveAccount { .. }
             | Command::Spend { .. }
             | Command::WebSignIn { .. }
-            | Command::Robots { .. } => return,
+            | Command::Robots { .. }
+            | Command::Link { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -1131,6 +1159,7 @@ impl Core {
             labels: labels(&self.words),
             notice: notice.map(|text| self.words.say(text)),
             notices: Vec::new(),
+            open: None,
             refreshing: self.store.is_refreshing(),
             rail: RailView {
                 alert: ring_colour::alert(&accounts)
@@ -1176,6 +1205,7 @@ impl Core {
             fonts: &self.fonts,
             refused: &self.refused,
             day_rates: self.rates.of_the_day(teller),
+            integrations: &self.integrations,
         }
     }
 
@@ -1383,7 +1413,11 @@ impl Core {
             enabled: entry.is_some_and(|entry| entry.enabled),
             api: matches!(meta.billing, Billing::Api),
             rows: self.account_rows(meta, account, settings, teller, readings),
-            groups: self.sign_in_groups(meta, account, settings),
+            groups: self
+                .starter_group(account, settings, teller)
+                .into_iter()
+                .chain(self.sign_in_groups(meta, account, settings))
+                .collect(),
             needs,
             web: self.web_sign_in(account, meta.display_name),
             key_name: self.words.say(key_name),
@@ -1401,9 +1435,15 @@ impl Core {
     }
 
     fn wait(&self) -> Duration {
-        self.store
-            .timer()
-            .and_then(|timer| (timer.deadline - self.clock.now()).to_std().ok())
+        let timers = [
+            self.store.timer().map(|timer| timer.deadline),
+            self.starter.primer.wake(),
+        ];
+        timers
+            .into_iter()
+            .flatten()
+            .filter_map(|at| (at - self.clock.now()).to_std().ok())
+            .min()
             .map_or(LONGEST_WAIT, |wait| wait.min(LONGEST_WAIT))
             // A timer that is already due is taken by `tick` straight away.
             .max(Duration::from_millis(20))
@@ -1470,6 +1510,7 @@ fn closed(words: &Words) -> Picture {
         labels: labels(words),
         notice: Some(words.say("Pulse can't open its data folder.")),
         notices: Vec::new(),
+        open: None,
         refreshing: false,
         rail: RailView {
             shown: false,
@@ -1510,16 +1551,26 @@ async fn run(
         core.hear_browsers();
         core.store.drive();
         core.judge();
+        core.start_windows();
         core.watch_rates();
         let mut picture = core.picture();
         core.turn_robots(&picture.accounts);
         picture.notices = std::mem::take(&mut core.notices);
+        picture.open = core.open.take();
         if let Ok(text) = serde_json::to_string(&picture) {
             // The same notice twice is two notices.
             let again = std::mem::take(&mut core.tell_again);
-            if text != told || again || !picture.notices.is_empty() {
+            if text != told || again || !picture.notices.is_empty() || picture.open.is_some() {
                 tell(&text);
                 told = text;
+                // Said once: the kept picture must not send a later window there.
+                if picture.open.take().is_some() {
+                    picture.notices.clear();
+                    if let Ok(text) = serde_json::to_string(&picture) {
+                        tell(&text);
+                        told = text;
+                    }
+                }
             }
         }
         core.look_at_status();
@@ -1627,6 +1678,7 @@ mod tests {
     use pulse_platform::Storage;
     use pulse_providers::Site;
     use serde_json::Value;
+    use serde_json::json;
     use std::sync::mpsc::{Receiver, channel};
     use tokio::sync::Semaphore;
 
@@ -1702,6 +1754,99 @@ mod tests {
                 .unwrap()
                 .iter()
                 .all(|account| account["message"] != "Loading…")
+    }
+
+    #[test]
+    fn the_window_starter_is_switched_on_only_by_the_confirmation() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let row = |picture: &Value, account: &str, id: &str| {
+            self::service(picture, account)["groups"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|group| group["rows"].as_array().unwrap())
+                .find(|row| row["id"] == id)
+                .cloned()
+        };
+        let set = |value: &str| {
+            send(
+                &service,
+                json!({"do": "set", "id": "windowStarter", "account": "codex", "value": value}),
+            )
+        };
+        let picture = until(&pictures, settled);
+        let switch = row(&picture, "codex", "windowStarter").unwrap();
+        assert_eq!(switch["kind"], "confirm");
+        assert_eq!(switch["value"], "off");
+        assert_eq!(switch["choices"].as_array().unwrap().len(), 4);
+        assert!(row(&picture, "codex", "starterLast").is_none());
+        // Only the first account of Claude Code and Codex.
+        assert!(row(&picture, "codex#sample", "windowStarter").is_none());
+        assert!(row(&picture, "kimiCode", "windowStarter").is_none());
+        assert!(row(&picture, "claudeCode", "starterLast").is_some());
+
+        set("on");
+        set("confirmed");
+        let picture = until(&pictures, |p| {
+            row(p, "codex", "windowStarter").is_some_and(|row| row["value"] == "on")
+        });
+        assert_eq!(
+            row(&picture, "codex", "starterLast").unwrap()["note"],
+            "Not started yet"
+        );
+        set("off");
+        until(&pictures, |p| {
+            row(p, "codex", "windowStarter").is_some_and(|row| row["value"] == "off")
+        });
+    }
+
+    #[test]
+    fn a_failed_start_is_notified_and_noted() {
+        let (service, pictures) = open(|| {
+            let mut demo = Demo::new();
+            demo.runner = Some(|_| pulse_engine::window_primer::PrimerOutcome::Failed);
+            demo.choose(&|settings| {
+                settings.window_starter.first_hour = Some(0);
+                settings.window_starter.end_hour = Some(0);
+            });
+            demo.choose(&|settings| settings.window_starter.codex = true);
+            Some(Arc::new(demo))
+        });
+        let picture = until(&pictures, |p| {
+            p["notices"].as_array().is_some_and(|all| !all.is_empty())
+        });
+        assert_eq!(
+            picture["notices"][0],
+            json!({
+                "title": "Codex · Couldn't start the window",
+                "text": "The message didn't go through; check that the tool is signed in. No retry until the next reset."
+            })
+        );
+        let picture = until(&pictures, |p| {
+            self::service(p, "codex")["groups"]
+                .to_string()
+                .contains("did not go through")
+        });
+        assert!(picture["notices"].as_array().is_none_or(Vec::is_empty));
+        drop(service);
+    }
+
+    #[test]
+    fn a_link_only_chooses_a_page_and_only_once() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let link = |url: &str| send(&service, json!({"do": "link", "url": url}));
+        let before = until(&pictures, settled);
+        link("pulse://refresh/codex");
+        link("pulse://account/minimax%23nobody");
+        link("pulse://account/codex%23sample");
+        let picture = until(&pictures, |p| !p["open"].is_null());
+        assert_eq!(picture["open"], "provider codex#sample");
+        let after = until(&pictures, |p| p["open"].is_null());
+        assert_eq!(after["services"], before["services"]);
+        link("pulse://integrations");
+        until(&pictures, |p| p["open"] == "integrations");
+        link("pulse://settings");
+        until(&pictures, |p| p["open"] == "appearance");
     }
 
     #[test]

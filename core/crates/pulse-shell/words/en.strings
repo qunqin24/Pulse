@@ -77,3 +77,5 @@
 "Couldn't start the installer." = "Couldn't start the installer.";
 "What's new in %@" = "What's new in %@";
 "Release page" = "Release page";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "A PowerShell script that shows usage in a prompt or a Windows Terminal tab title.";

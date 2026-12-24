@@ -591,7 +591,6 @@ impl CodexAppServer {
         self.request(env, "account/rateLimits/read").await
     }
 
-    #[allow(dead_code)]
     async fn models(&mut self, env: &Env) -> Result<Map<String, Value>, AppFailure> {
         self.request(env, "model/list").await
     }
@@ -834,6 +833,16 @@ impl UsageProvider for Codex {
 /// Account-level Codex reads and the shared app-server lifecycle.
 pub mod account {
     use super::*;
+
+    /// The reply to `model/list`, for the window starter, which picks the
+    /// cheapest. The server is shut down afterwards. None when it couldn't say.
+    pub async fn models_reply(env: &Env) -> Option<Map<String, Value>> {
+        let shared = shared_server(env);
+        let mut server = shared.server.lock().await;
+        let reply = server.models(env).await.ok();
+        server.shut_down();
+        reply
+    }
 
     // CodexAccountUsage.swift: the account history and reset-credit reading.
     #[derive(Clone, Debug, PartialEq)]

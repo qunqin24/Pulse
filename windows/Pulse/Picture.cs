@@ -12,6 +12,7 @@ public sealed record Picture(
     Dictionary<string, string> Labels,
     string? Notice,
     List<Notice> Notices,
+    string? Open,
     bool Refreshing,
     RailPlace Rail,
     List<Shortcut>? Shortcuts,

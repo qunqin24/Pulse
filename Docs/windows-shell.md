@@ -35,7 +35,7 @@
 - 有哪些页面、每页有哪些设置、文字和可选的值，都由核心的 `pulse-shell/src/options.rs` 决定，设置窗口只负责绘制（`OptionRow.cs`、`SectionList.cs`）。增加一项设置时修改 `options.rs`，并在使用它的地方处理；测试会检查每个选项能否保存和读回、六种语言是否齐全、图标是否存在。
 - 额外账号各有一页，紧跟在服务商之后或按圆环的顺序排在「已启用」里。新增账号后自动打开它的页面，移除后回到第一页。
 - 只有「开机自启」不经过核心：它就是当前用户的 `Run` 注册表项，由 `Login.cs` 读写。在任务管理器里禁用后，这里显示为关闭。
-- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人的毛绒材质（需要单独的 GPU 渲染器）、实验性功能、扩展和开发者集成。
+- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人的毛绒材质（需要单独的 GPU 渲染器）、实验性功能、扩展。
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
@@ -137,7 +137,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 
 **Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
 
-**通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。
+**通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。窗口启动器发送失败时会通知一次，与该开关一起开启。没有回顾的通知，因为 Windows 上还没有这项功能。
 
 - 是否提醒由 `pulse-engine` 判断，`pulse-shell/src/service.rs` 每次收到读数后判断一次，并且至少每 30 秒检查一次到期提醒。记录写在数据文件夹的 `alerts.json`、`reset-reminders.json` 和 `status-alerts.json`，格式与 Mac 相同。
 - 文字在 `pulse-shell/src/notices.rs` 里生成，随 JSON 的 `notices` 发给主程序。每条只出现在一份 JSON 里，主程序收到就显示，不需要去重。
@@ -172,7 +172,11 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 **更新后的开发者留言。** 规则与 Mac 相同（[update-message.md](update-message.md)）：更新后的每次启动都显示，直到点「不再显示」；首次安装不显示；没有留言或取不到时什么都不显示。代码在 `pulse-shell/src/message.rs`，窗口在 `windows/Pulse/MessageWindow.cs`（440 × 360 的普通窗口）。记录在数据文件夹的 `update-message.json`；「是否运行过旧版本」看 `settings.json`、`updates.json`、`last-readings.json` 是否存在，在本次启动写入任何文件之前判断。留言是远程文字，只识别粗体、斜体、代码和 `https` 链接，其余原样显示，不解释 HTML；链接由核心打开，并且只能打开当前留言里的链接。`--demo` 显示一段示例留言，`--shots` 保存为 `message.png`。
 
-**尚未包含。** 安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。回顾卡片和窗口启动器还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**窗口启动器。** 与 Mac 相同（[window-starter.md](window-starter.md#windows)）：默认关闭，只用于 Claude Code 和 Codex 的第一个账号，在该账号的页面确认风险后开启。这是 Pulse 唯一代替用户发送内容的功能；示例数据不发送任何内容。
+
+**链接与开发者集成。** 见 [integrations.md](integrations.md#windows) 与 [json-output.md](json-output.md#windows)。安装包只为当前用户注册 `pulse://`；链接启动的是 `Pulse.exe --link …`，之后的参数一律不再读取，已运行的 Pulse 通过只有当前用户能打开的命名管道接收它。链接只决定打开哪个设置页。`pulse-json.exe --json` 只读设置和缓存。设置里的「开发者集成」页导出一个 PowerShell 脚本。
+
+**尚未包含。** 安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。回顾卡片还没有。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
@@ -195,7 +199,7 @@ Token 消耗读的是各个 agent 在本机的记录，已经可以使用（见�
 - **自动更新。** 已经完成，见上文「检查和安装更新」。没有使用 WinSparkle，也不读 appcast：发布列表来自 GitHub，更新源镜像（[update-mirror.md](update-mirror.md)）目前只服务于 macOS。
 - **签名。** Windows 版不做代码签名（2026-12-24 决定）。[SignPath Foundation](https://signpath.org/terms) 免费，但发布者显示为该基金会，还要申请和逐次批准；其他证书要公开个人姓名或付费，新证书最初同样会有警告。安装时 SmartScreen 会提示发布者未知，下载页要写明如何继续安装。
 - **CI 与发版。** 外壳的构建和打包见 [windows-packaging.md](windows-packaging.md)；签名和发布还没有做。与 macOS 共用版本号和 CHANGELOG。
-- **`pulse://` 链接与 `--json`。** 注册 URL 协议；`pulse-core --json` 在 Windows 上保持同一格式，现有的状态栏集成（[integrations.md](integrations.md)）可以照用。
+- **`pulse://` 链接与 `--json`。** 已实现，见下文「链接与开发者集成」。
 
 ## 待决定的问题
 

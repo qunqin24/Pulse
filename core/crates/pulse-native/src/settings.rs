@@ -190,6 +190,23 @@ pub struct Shortcuts {
     pub unknown: Map<String, Value>,
 }
 
+/// Sending one message to start a usage window. Off until the user has
+/// confirmed the risk, for each provider's first account.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct WindowStarter {
+    pub claude_code: bool,
+    pub codex: bool,
+    /// The hours of the day it may act in, 0 to 23. None for 7 to 23.
+    pub first_hour: Option<u8>,
+    pub end_hour: Option<u8>,
+    /// When each switch was last turned on, in Unix milliseconds: an attempt
+    /// from before that no longer decides.
+    pub armed_at: BTreeMap<String, i64>,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
 /// The Token spend page: whether it reads, and how it was last looked at.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -217,6 +234,7 @@ pub struct Settings {
     pub rail: Rail,
     pub look: Look,
     pub notifications: Notifications,
+    pub window_starter: WindowStarter,
     pub shortcuts: Shortcuts,
     /// One of the six languages. None to follow Windows.
     pub language: Option<String>,

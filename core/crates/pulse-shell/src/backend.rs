@@ -1,6 +1,6 @@
 //! What the window's state is worked out from: this computer, or sample data.
 use crate::{
-    history, message,
+    history, message, starter_tool,
     update_install::{PageOnly, Setup, Updater, installed},
     updates::{self, Release, Unanswered},
 };
@@ -15,6 +15,7 @@ use pulse_engine::{
     service_status::{self, Feed, Source},
     usage_ledger::UsageLedger,
     usage_store::{BoxCredit, BoxFetch},
+    window_primer::PrimerOutcome,
 };
 use pulse_host::{
     Host,
@@ -38,6 +39,8 @@ use std::{
 };
 
 pub type Read<T> = Pin<Box<dyn Future<Output = T> + Send>>;
+/// Asked just before the window starter runs its tool.
+pub type MayStart = Arc<dyn Fn() -> bool + Send + Sync>;
 pub type SignIn = Read<Result<Granted, Failure>>;
 
 /// Told each agent before it is read, and None in between. False ends the read.
@@ -118,6 +121,15 @@ pub trait Backend: Send + Sync {
     fn storage(&self) -> Arc<dyn Storage>;
     fn clock(&self) -> Arc<dyn Clock>;
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
+    /// The window starter's one message. None when nothing was run, which is
+    /// all that sample data ever does.
+    /// Whether an export may write to the computer. Sample data never does.
+    fn writes_files(&self) -> bool {
+        false
+    }
+    fn start_window(self: Arc<Self>, _: ProviderId, _: MayStart) -> Read<Option<PrimerOutcome>> {
+        Box::pin(async { None })
+    }
     /// Codex's limit reset credits, for the reminder before one expires.
     fn reset_credits(self: Arc<Self>) -> BoxCredit;
     /// Every component on a status page. None when it can't be read.
@@ -290,6 +302,16 @@ impl Backend for Host {
     }
     fn reset_credits(self: Arc<Self>) -> BoxCredit {
         Box::pin(async move { Host::reset_credits(&self).await })
+    }
+    fn writes_files(&self) -> bool {
+        true
+    }
+    fn start_window(
+        self: Arc<Self>,
+        provider: ProviderId,
+        may_start: MayStart,
+    ) -> Read<Option<PrimerOutcome>> {
+        Box::pin(async move { starter_tool::send(&self, provider, may_start).await })
     }
     fn service(self: Arc<Self>, feed: Feed) -> Read<Option<Vec<Component>>> {
         Box::pin(async move { service_status::current(self.env(), feed).await })

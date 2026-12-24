@@ -77,3 +77,5 @@
 "Couldn't start the installer." = "インストーラを起動できませんでした。";
 "What's new in %@" = "%@ の新機能";
 "Release page" = "リリースページ";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "プロンプトや Windows ターミナルのタブ名に使用量を表示する PowerShell スクリプトです。";

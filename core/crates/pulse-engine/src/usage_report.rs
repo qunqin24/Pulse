@@ -626,7 +626,8 @@ fn age_seconds(generated_at: Instant, observed_at: Instant) -> Option<i64> {
     }
 }
 
-fn encode_path(text: &str) -> String {
+/// A part of a `pulse://` link, percent-encoded as Swift encodes a path.
+pub fn encode_path(text: &str) -> String {
     let mut out = String::new();
     for byte in text.bytes() {
         let ch = byte as char;

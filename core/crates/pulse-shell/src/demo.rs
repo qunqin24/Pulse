@@ -78,6 +78,9 @@ pub struct Demo {
     pause: Duration,
     /// One limit used up, so that a spent robot can be seen.
     spent: bool,
+    /// A test's runner for the window starter; sample data sends nothing.
+    #[cfg(test)]
+    pub runner: Option<fn(ProviderId) -> pulse_engine::window_primer::PrimerOutcome>,
 }
 
 fn locked<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -98,6 +101,8 @@ impl Demo {
         second.label = "Work".into();
         second.ring_colour = Some("#B380FF".into());
         settings.shortcuts.open_settings = Some("80:3".into());
+        // Claude Code's window starter has run once; Codex's is still off.
+        settings.window_starter.claude_code = true;
         // Those that start switched off are shown too.
         for provider in [ProviderId::Codex, ProviderId::ClaudeCode] {
             let account = AccountKey::primary(provider);
@@ -116,6 +121,14 @@ impl Demo {
             .chain([added()])
             .map(|account| sample(account, true, began, began))
             .collect();
+        let ran = (began - TimeDelta::hours(3)).timestamp_millis();
+        storage.save(
+            crate::starter::FILE,
+            Some(
+                format!(r#"{{"runs":{{"claudeCode":{{"at":{ran},"outcome":"sent"}}}}}}"#)
+                    .into_bytes(),
+            ),
+        );
         storage.save(
             "quota-history.json",
             demo_insight::history(&readings, began),
@@ -131,6 +144,8 @@ impl Demo {
             began,
             pause: Duration::ZERO,
             spent: false,
+            #[cfg(test)]
+            runner: None,
         }
     }
 
@@ -436,6 +451,14 @@ impl Backend for Demo {
         };
         Some((Arc::new(AtWork), Arc::new(home)))
     }
+    #[cfg(test)]
+    fn start_window(
+        self: Arc<Self>,
+        provider: ProviderId,
+        may_start: crate::backend::MayStart,
+    ) -> Read<Option<pulse_engine::window_primer::PrimerOutcome>> {
+        Box::pin(async move { self.runner.filter(|_| may_start()).map(|run| run(provider)) })
+    }
     fn settings(&self) -> Settings {
         locked(&self.settings).clone()
     }
@@ -537,6 +560,13 @@ impl Backend for Demo {
             let has_key = self.has_key(&account);
             let now = chrono::Utc::now();
             let mut usage = sample(account, has_key, self.began, now);
+            // With a runner, every window has run out and nothing counts down.
+            #[cfg(test)]
+            if self.runner.is_some() {
+                for window in &mut usage.windows {
+                    window.resets_at = Some(self.began - TimeDelta::minutes(10));
+                }
+            }
             if self.spent && usage.provider() == ProviderId::KimiCode {
                 for window in &mut usage.windows {
                     window.used_fraction = 1.0;

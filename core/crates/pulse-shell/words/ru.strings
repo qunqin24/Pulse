@@ -77,3 +77,5 @@
 "Couldn't start the installer." = "Не удалось запустить программу установки.";
 "What's new in %@" = "Что нового в %@";
 "Release page" = "Страница выпуска";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "Скрипт PowerShell, который показывает расход в приглашении или в заголовке вкладки Windows Terminal.";

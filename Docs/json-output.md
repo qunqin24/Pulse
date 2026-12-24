@@ -100,3 +100,13 @@ Pulse --json | jq -r '.accounts[] | select((.ageSeconds // 1e9) > 1800) | .label
 ## Adding a field
 
 Additive changes are safe; renaming or removing one breaks somebody's status line. `UsageReportTests` pins the shape — add to it in the same patch.
+
+## Windows
+
+The installed app has a console program beside it, `pulse-json.exe`, because `Pulse.exe` has no console to print to:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Pulse\pulse-json.exe" --json
+```
+
+The format is the one above. It reads `settings.json` and the cache in `%LOCALAPPDATA%\Pulse` and nothing else: no provider, saved key or network. It takes no other argument. Extensions are not on Windows. The portable zip has the same program in its folder.

@@ -47,3 +47,15 @@ Measured 2026-09-27: Codex answered in about eight seconds on `gpt-5.6-luna` at 
 ## What the pane shows
 
 **Last started**: the time of the last attempt and, when it did not go through, why — the tool not found, not signed in or failing, or not answering within two minutes (`WindowStarter.deadline`). Stored in `AppSettings.primerRunTimes` / `primerRunOutcomes`. The pane keeps this record even if macOS denies notification permission. [Window starter notifications](notifications.md#window-starter-failures)
+
+## Windows
+
+The rules above are the same. The schedule is `core/crates/pulse-shell/src/starter.rs` (the window arithmetic is `pulse_engine::window_primer`), the run is `starter_tool.rs` with `NativeProcesses::start_window`, and the rows are in the first account's page.
+
+- **Fixed arguments.** The same as the table above, built in `pulse-native`; only the Codex model comes from outside, and only a plain id is passed. The providers' interface (`Processes`) still cannot run `claude`, or `codex exec`.
+- **Finding the tool.** `PATH` and `PATHEXT`, then the installer folders, including `%USERPROFILE%\.claude\local` and `.local\bin`. An npm `.cmd` shim is replaced by the program or the `node` script behind it; a batch file of another shape is run as it is, with the same fixed arguments.
+- **How it runs.** No window, in a job object that ends the tool and its children after two minutes, through the proxy chosen in Pulse, in `%LOCALAPPDATA%\Pulse\Window starter`.
+- **What is kept.** The switches, hours and when each was turned on are in `settings.json` (`windowStarter`); the last attempt and the countdowns seen are in `window-starter.json`. If that file cannot be written, nothing is sent, so that one reset is never started twice.
+- **Sample data** (`--demo`) sends nothing.
+
+Not yet tried with a real `claude` or `codex` on Windows.

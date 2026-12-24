@@ -46,6 +46,15 @@ pub enum Kind {
     Shortcut,
     /// The value is a colour, "#RRGGBB". The choices are colours to suggest.
     Colour,
+    /// A switch that asks first. The choices are the question's title, its
+    /// text and its two buttons; turning it on sends "confirmed".
+    Confirm,
+    /// Two hours of the day, "7-23". The choices are the hours.
+    Span,
+    /// Copies the value. The choices are what the button says, before and after.
+    Copy,
+    /// Asks for a folder and sends its path. The choice is what the button says.
+    Folder,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -448,6 +457,7 @@ pub struct Pages<'a> {
     pub refused: &'a BTreeSet<String>,
     /// The day's exchange rates and the day they are from, once known.
     pub day_rates: Option<(&'a Rates, String)>,
+    pub integrations: &'a integrations::Integrations,
 }
 
 impl Pages<'_> {
@@ -1342,10 +1352,13 @@ impl Pages<'_> {
                 "Network and refresh",
                 self.network(),
             ),
+            self.integrations(),
             self.page("about", "end", "line-info", "About", self.about()),
         ]
     }
 }
+
+pub mod integrations;
 
 #[cfg(test)]
 mod tests {
@@ -1373,6 +1386,7 @@ mod tests {
             fonts: &[],
             refused,
             day_rates: None,
+            integrations: &Default::default(),
         }
         .all()
     }
@@ -1396,7 +1410,7 @@ mod tests {
     #[test]
     fn every_row_does_what_it_says() {
         // Windows keeps the first, and the core does the others by itself.
-        const ELSEWHERE: [&str; 3] = ["openAtLogin", "resetOrder", "font"];
+        const ELSEWHERE: [&str; 4] = ["openAtLogin", "resetOrder", "font", "integrationAccount"];
         for row in rows(&manual()) {
             let values: Vec<String> = match row.kind {
                 Kind::Switch => vec!["on".into(), "off".into()],
@@ -1591,6 +1605,7 @@ mod tests {
                 fonts: &[],
                 refused: &Default::default(),
                 day_rates,
+                integrations: &Default::default(),
             };
             let rows = pages.currency();
             let rate = rows.into_iter().find(|row| row.id == "exchangeRate")?;

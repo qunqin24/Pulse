@@ -77,3 +77,5 @@
 "Couldn't start the installer." = "無法啟動安裝程式。";
 "What's new in %@" = "%@ 的更新內容";
 "Release page" = "發佈頁面";
+"pulse-json --json" = "pulse-json --json";
+"A PowerShell script that shows usage in a prompt or a Windows Terminal tab title." = "在提示字元或 Windows 終端機的分頁標題中顯示用量的 PowerShell 指令碼。";

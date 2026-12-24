@@ -252,6 +252,8 @@ pub struct Picture {
     pub notice: Option<String>,
     /// Notifications to post now. Each is in one picture only.
     pub notices: Vec<NoticeView>,
+    /// The settings page a link asks for. In one picture only.
+    pub open: Option<String>,
     pub refreshing: bool,
     pub rail: RailView,
     /// To be registered with Windows. None while the settings window records
@@ -1017,6 +1019,7 @@ pub mod tests {
         let words = Words::new("en");
         let settings = Settings::default();
         let picture = Picture {
+            open: Some("appearance".into()),
             language: "en",
             font: None,
             labels: BTreeMap::new(),
@@ -1040,6 +1043,7 @@ pub mod tests {
                 fonts: &[],
                 refused: &Default::default(),
                 day_rates: None,
+                integrations: &Default::default(),
             }
             .all(),
             tooltip: String::new(),

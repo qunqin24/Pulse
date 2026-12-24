@@ -11,6 +11,7 @@ $env:DOTNET_DISABLE_GUI_ERRORS = '1'
 $app = Join-Path $env:LOCALAPPDATA 'Programs\Pulse'
 $data = Join-Path $env:LOCALAPPDATA 'Pulse'
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$link = 'HKCU:\Software\Classes\pulse'
 $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-'
 New-Item $Pictures -ItemType Directory -Force | Out-Null
 $Pictures = (Resolve-Path $Pictures).Path
@@ -57,6 +58,15 @@ try {
     Invoke-Timed $Setup ($quiet + '/TASKS=startup' + "/LOG=`"$Pictures\install.log`"") 180
     $written = (Get-ItemProperty $run).Pulse
     if ($written -ne "`"$app\Pulse.exe`"") { throw "The Run value is $written" }
+    if ($null -eq (Get-Item $link).GetValue('URL Protocol')) { throw 'pulse:// is not registered' }
+    $opens = (Get-Item "$link\shell\open\command").GetValue('')
+    if ($opens -ne "`"$app\Pulse.exe`" --link `"%1`"") { throw "A pulse:// link opens $opens" }
+
+    $report = (& (Join-Path $app 'pulse-json.exe') --json) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "pulse-json ended with $LASTEXITCODE" }
+    if (($report | ConvertFrom-Json).PSObject.Properties.Name -notcontains 'accounts') {
+        throw 'pulse-json did not print a report'
+    }
 
     Invoke-Timed (Join-Path $app 'Pulse.exe') @('--demo', '--language', 'zh-CN', '--shots', "`"$Pictures`"") 180
     foreach ($kind in 'overview-*.png', 'rail-*.png', 'settings-*.png') {
@@ -74,6 +84,10 @@ try {
     $null = $old.Handle
     Start-Sleep -Seconds 5
     if ($old.HasExited) { throw 'Pulse did not stay running' }
+    # A second Pulse hands the link to the running one, which opens its settings.
+    Invoke-Timed (Join-Path $app 'Pulse.exe') @('--link', 'pulse://integrations') 30
+    for ($i = 0; $i -lt 30 -and -not (Get-Pulse | Where-Object Name -eq 'PulseSettings'); $i++) { Start-Sleep -Seconds 1 }
+    if (-not (Get-Pulse | Where-Object Name -eq 'PulseSettings')) { throw 'A pulse:// link did not open the settings' }
     $stale = Join-Path $app 'Settings\left-over.dll'
     Set-Content $stale 'old'
     Invoke-Timed $Setup ($quiet + "/LOG=`"$Pictures\update.log`"") 180
@@ -91,6 +105,7 @@ try {
     if (Test-Path $app) { throw "Uninstalling left $(Get-ChildItem $app -Recurse -Name)" }
     # The key itself may be gone along with its last value.
     if ((Get-ItemProperty $run -ErrorAction SilentlyContinue).Pulse) { throw 'Uninstalling left the Run value' }
+    if (Test-Path $link) { throw 'Uninstalling left pulse:// registered' }
     if (-not (Test-Path (Join-Path $data 'smoke-marker.txt'))) { throw "Uninstalling removed the user's data" }
 }
 finally {

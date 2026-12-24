@@ -66,6 +66,9 @@ internal sealed class Core : IDisposable
 
     public void Refresh() => Send(new { @do = "refresh" });
 
+    /// <summary>A pulse:// link that was opened.</summary>
+    public void Follow(string url) => Send(new { @do = "link", url });
+
     /// <summary>An account's card has been opened, so what this computer recorded is wanted.</summary>
     public void Card(string id) => Send(new { @do = "card", id });
 
