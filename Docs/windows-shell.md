@@ -157,8 +157,8 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 - **各服务商的路径。** C 类的 11 个服务商和 A 类的 10 条备用路线，逐个确认 Windows 上的凭据文件、数据库和 CLI 位置，写进各自的 `Docs/providers/*.md`。
 - **通知。** 目前使用托盘图标的气泡通知，见上文「原型」；它不需要任何额外的包。如果显示效果不够好，再改用 WinRT toast：Pulse 运行期间只需在 `HKCU\Software\Classes\AppUserModelId` 注册名称和图标，不需要开始菜单快捷方式（[Papercut 的做法](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/98fbbdec866c22af3056a5a1c4abd0a3b9698357/src/Papercut.Desktop/Platform/Windows/WindowsToastNotifier.cs)，Apache-2.0）。
 - **开机启动。** 设置里的开关已经完成，见上文「原型」；安装包里有同样的选项，默认不勾选。
-- **自动更新。** 目前只检查新版本并打开发布页，见上文「检查更新」。安装包签名之后再考虑用 WinSparkle 自动下载安装：它读取 Sparkle 格式的 appcast，更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
-- **签名。** 未签名的安装包会被 SmartScreen 拦截，需要 Authenticode 签名，并在 CI 里签名。[SignPath Foundation](https://signpath.org/terms) 为开源项目免费签名，但要申请并等待审核；Azure 的签名服务只对美国和加拿大的个人开放。签名后最初一段时间仍会有警告，EV 证书也不例外。
+- **自动更新。** 目前只检查新版本并打开发布页，见上文「检查更新」。要自动下载安装，必须先用 Pulse 自己的密钥校验更新包，可以考虑 WinSparkle：它读取 Sparkle 格式的 appcast，更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
+- **签名。** Windows 版不做代码签名（2026-12-24 决定）。[SignPath Foundation](https://signpath.org/terms) 免费，但发布者显示为该基金会，还要申请和逐次批准；其他证书要公开个人姓名或付费，新证书最初同样会有警告。安装时 SmartScreen 会提示发布者未知，下载页要写明如何继续安装。
 - **CI 与发版。** 外壳的构建和打包见 [windows-packaging.md](windows-packaging.md)；签名和发布还没有做。与 macOS 共用版本号和 CHANGELOG。
 - **`pulse://` 链接与 `--json`。** 注册 URL 协议；`pulse-core --json` 在 Windows 上保持同一格式，现有的状态栏集成（[integrations.md](integrations.md)）可以照用。
 
@@ -166,6 +166,6 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 
 1. **正式版用什么绘制面板？** 继续使用 WPF，还是改用 Composition 与 Direct2D，等原型运行之后决定。设置窗口已定为 WinUI 3。
 2. **首版先做哪些服务商？** 建议先做 A 类里用户最多的若干个，加上 Codex 和 Claude Code（它们在 Windows 上的凭据都是文件，改动可能不大）。需要给出名单，或者从 issue 里统计。
-3. **通过什么渠道发布？** GitHub Releases 上的安装包和便携版是最低要求；winget、Scoop、Microsoft Store 各有额外的审核或打包工作。签名证书是否付费，也取决于这里。
+3. **通过什么渠道发布？** GitHub Releases 上的安装包和便携版是最低要求；winget、Scoop、Microsoft Store 各有额外的审核或打包工作。
 4. **如何对待已有的社区工作？** issue #98 评论里有一个 Go 移植和准备提交的 PR：是邀请它们改为基于 Rust 核心，还是保持各自独立。
 5. **支持级别。** Windows 版是否标为预览、是否与 macOS 同时发版、issue 模板是否加平台字段。

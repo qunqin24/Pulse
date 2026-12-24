@@ -67,5 +67,5 @@ windows\package.ps1 -Step Pack -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"
 
 ## 尚未做
 
-- **代码签名。** 工作流里留了两处关闭的步骤：打包前签程序本身，打包后、计算 SHA-256 前签安装包。卸载程序要在 `Pulse.iss` 里用 `SignTool` 设置。未签名的安装包会被 SmartScreen 拦截。
+- **代码签名。** 已决定不做，原因见 [windows-shell.md](windows-shell.md) 的「签名」。以后要改时，工作流里留了两处关闭的步骤：打包前签程序本身，打包后、计算 SHA-256 前签安装包。卸载程序要在 `Pulse.iss` 里用 `SignTool` 设置。未签名的安装包会被 SmartScreen 拦截。
 - 发布到 GitHub Releases、自动更新、ARM64 原生版本（ARM64 的 Windows 11 可以模拟运行 x64 版）。
