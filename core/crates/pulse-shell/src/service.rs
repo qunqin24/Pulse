@@ -2,6 +2,7 @@
 //! whenever what it shows has changed.
 mod accounts;
 mod rates;
+mod spend;
 
 use crate::{
     activity::Watcher,
@@ -120,6 +121,13 @@ pub enum Command {
     /// The fonts on this computer, which the window looks up as it starts.
     Fonts {
         fonts: Vec<ChoiceView>,
+    },
+    /// Something on the Token spend page, which is told only between "open" and
+    /// "close".
+    Spend {
+        id: String,
+        #[serde(default)]
+        value: String,
     },
     /// The rings were dragged to another place.
     Rail {
@@ -304,6 +312,7 @@ struct Core {
     fonts: Vec<ChoiceView>,
     desk: accounts::Desk,
     rates: rates::Rates,
+    spend: spend::Spend,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
 }
@@ -361,6 +370,7 @@ impl Core {
             fonts: Vec::new(),
             desk: accounts::Desk::default(),
             rates: rates::Rates::load(storage.as_ref()),
+            spend: spend::Spend::new(started, &settings),
             tell_again: false,
         };
         core.detect();
@@ -734,6 +744,9 @@ impl Core {
     }
 
     fn obey(&mut self, command: Command) {
+        let Some(command) = self.obey_about_spend(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_accounts(command) else {
             return;
         };
@@ -807,7 +820,8 @@ impl Core {
             | Command::OpenSignInPage
             | Command::CancelSignIn
             | Command::SignOut { .. }
-            | Command::RemoveAccount { .. } => return,
+            | Command::RemoveAccount { .. }
+            | Command::Spend { .. } => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -1292,6 +1306,10 @@ async fn run(
                 tell(&text);
                 told = text;
             }
+        }
+        // After the picture, whose choices it depends on.
+        if let Some(text) = core.turn_spend() {
+            tell(&text);
         }
         tokio::select! {
             command = commands.recv() => match command {

@@ -49,3 +49,6 @@
 "Couldn't save the login on this PC." = "Couldn't save the login on this PC.";
 "Signed in. Pulse holds a read-only token on this PC." = "Signed in. Pulse holds a read-only token on this PC.";
 "Signed in. Pulse holds the token on this PC." = "Signed in. Pulse holds the token on this PC.";
+"Token spend of every agent" = "Token spend of every agent";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "Adds up all agents on this PC below, reading their records and exports in the background.";
+"Enter the input and output prices as numbers." = "Enter the input and output prices as numbers.";

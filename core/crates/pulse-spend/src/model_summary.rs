@@ -47,6 +47,9 @@ impl DayFigures for ModelDay {
     fn money(&self) -> Option<f64> {
         self.cost.map(TokenCost::total)
     }
+    fn unpriced(&self) -> i64 {
+        self.unpriced_tokens
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

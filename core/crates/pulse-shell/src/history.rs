@@ -60,6 +60,12 @@ pub fn is_kept(provider: ProviderId) -> bool {
     records(provider).is_some()
 }
 
+pub fn variables() -> BTreeMap<String, String> {
+    std::env::vars_os()
+        .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+        .collect()
+}
+
 /// Takes as long as the records are large; not for the service's own thread.
 pub fn ledger(env: &Env, provider: ProviderId, prices: &PriceTable) -> UsageLedger {
     let Some(records) = records(provider) else {
@@ -69,9 +75,7 @@ pub fn ledger(env: &Env, provider: ProviderId, prices: &PriceTable) -> UsageLedg
     let pricing = Pricing { prices, calendar };
     let files = env.files.as_ref();
     let home = env.paths.home();
-    let vars: BTreeMap<String, String> = std::env::vars_os()
-        .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
-        .collect();
+    let vars = variables();
     let readers = env.runtime.shared::<Readers>();
     match records {
         Records::Transcripts => scan::transcripts(env, &readers, provider, prices).0,

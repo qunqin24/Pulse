@@ -49,3 +49,6 @@
 "Couldn't save the login on this PC." = "Не удалось сохранить данные входа на этом компьютере.";
 "Signed in. Pulse holds a read-only token on this PC." = "Вход выполнен. Pulse хранит на этом компьютере токен только для чтения.";
 "Signed in. Pulse holds the token on this PC." = "Вход выполнен. Pulse хранит токен на этом компьютере.";
+"Token spend of every agent" = "Расход токенов всех агентов";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "Ниже суммируется расход всех агентов на этом ПК. Их записи и файлы экспорта читаются в фоновом режиме.";
+"Enter the input and output prices as numbers." = "Укажите цены ввода и вывода числами.";

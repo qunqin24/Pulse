@@ -49,3 +49,6 @@
 "Couldn't save the login on this PC." = "この PC にログイン情報を保存できませんでした。";
 "Signed in. Pulse holds a read-only token on this PC." = "サインイン済みです。Pulse はこの PC に読み取り専用のトークンを保存しています。";
 "Signed in. Pulse holds the token on this PC." = "サインイン済みです。Pulse はこの PC にトークンを保存しています。";
+"Token spend of every agent" = "すべてのエージェントのトークン使用量";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "この PC のすべてのエージェントの使用量を下に集計します。記録と書き出しはバックグラウンドで読み取ります。";
+"Enter the input and output prices as numbers." = "入力と出力の価格を数値で入力してください。";

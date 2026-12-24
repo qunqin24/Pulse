@@ -229,6 +229,8 @@ pub trait DayFigures {
     fn date(&self) -> Instant;
     fn count(&self, column: DayColumn) -> Option<i64>;
     fn money(&self) -> Option<f64>;
+    /// Tokens that `money` leaves out, having no price.
+    fn unpriced(&self) -> i64;
 }
 
 impl DayFigures for SpendDay {
@@ -249,6 +251,9 @@ impl DayFigures for SpendDay {
     }
     fn money(&self) -> Option<f64> {
         self.estimated_cost()
+    }
+    fn unpriced(&self) -> i64 {
+        self.unpriced_tokens
     }
 }
 

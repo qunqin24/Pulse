@@ -243,7 +243,8 @@ impl Core {
                 }
                 return Some(command);
             }
-            Command::Looked
+            Command::Spend { .. }
+            | Command::Looked
             | Command::Refresh
             | Command::Fonts { .. }
             | Command::Rail { .. }

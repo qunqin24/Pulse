@@ -49,3 +49,6 @@
 "Couldn't save the login on this PC." = "无法在本机保存登录信息。";
 "Signed in. Pulse holds a read-only token on this PC." = "已登录。Pulse 在本机保存了一个只读令牌。";
 "Signed in. Pulse holds the token on this PC." = "已登录。Pulse 在本机保存了令牌。";
+"Token spend of every agent" = "全部 Agent 的 Token 消耗";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "在下方汇总本机全部 Agent 的用量，并在后台读取其记录与导出文件。";
+"Enter the input and output prices as numbers." = "请填写输入和输出价格，且只能使用数字。";

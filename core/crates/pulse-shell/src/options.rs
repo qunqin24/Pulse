@@ -39,7 +39,7 @@ pub enum Kind {
     Code,
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChoiceView {
     pub id: String,
@@ -148,6 +148,7 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "secondRing" => (&mut look.second_ring, false),
         "windowClock" => (&mut look.window_clock, false),
         "localUsage" => (&mut settings.hides_local_usage, true),
+        "tokenSpend" => (&mut settings.token_spend.on, false),
         "updateCheck" => (&mut settings.skips_update_checks, true),
         "tellReset" => (&mut tell.on_reset, false),
         "tellFailure" => (&mut tell.on_failure, false),
@@ -886,6 +887,29 @@ impl Pages<'_> {
         ]
     }
 
+    /// The page itself is told separately (`spend.rs`), below these.
+    fn spend(&self) -> Vec<SectionView> {
+        let mut every_agent = self.switch(
+            "tokenSpend",
+            "layout-dashboard",
+            "Token spend of every agent",
+            "Adds up all agents on this PC below, reading their records and exports in the background.",
+        );
+        every_agent.enabled = !self.settings.hides_local_usage;
+        vec![self.section(
+            "",
+            vec![
+                self.switch(
+                    "localUsage",
+                    "chart-bar",
+                    "Read local usage records",
+                    "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
+                ),
+                every_agent,
+            ],
+        )]
+    }
+
     fn network(&self) -> Vec<SectionView> {
         let proxy = &self.settings.proxy.choice;
         let mut interval = self.choice(
@@ -1071,8 +1095,20 @@ impl Pages<'_> {
 
     pub fn all(&self) -> Vec<PageView> {
         vec![
-            self.page("appearance", "panel", "line-palette", "Appearance", self.appearance()),
-            self.page("rings", "panel", "line-circle-dashed", "Rings and figures", self.rings()),
+            self.page(
+                "appearance",
+                "panel",
+                "line-palette",
+                "Appearance",
+                self.appearance(),
+            ),
+            self.page(
+                "rings",
+                "panel",
+                "line-circle-dashed",
+                "Rings and figures",
+                self.rings(),
+            ),
             self.page(
                 "placement",
                 "panel",
@@ -1085,17 +1121,15 @@ impl Pages<'_> {
                 "panel",
                 "line-chart-bar",
                 "Token spend",
-                vec![self.section(
-                    "",
-                    vec![self.switch(
-                        "localUsage",
-                        "chart-bar",
-                        "Read local usage records",
-                        "Reads the records your tools keep on this PC and looks up public prices. Costs are estimates.",
-                    )],
-                )],
+                self.spend(),
             ),
-            self.page("general", "application", "line-sliders", "General", self.general()),
+            self.page(
+                "general",
+                "application",
+                "line-sliders",
+                "General",
+                self.general(),
+            ),
             self.page(
                 "notifications",
                 "application",

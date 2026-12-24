@@ -1,17 +1,17 @@
 //! Sample accounts, so the window can be seen without any login. Nothing is
 //! read, sent or saved.
 use crate::{
-    backend::{Backend, Read, SignIn},
+    backend::{Backend, Read, SignIn, SpendJob, SpendRead},
     updates::{self, Release, Unanswered},
 };
 use chrono::TimeDelta;
 use pulse_engine::{
-    ModelPrices,
+    CustomModelPrices, ModelPrices, PriceTable,
     money::{DisplayCurrency, ExchangeRates, Rates},
     outage_memory::{Component, ServiceState},
     prompt_cache::{HOUR, Lapse, PromptCache, Session},
     service_status::Feed,
-    usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger},
+    usage_ledger::{LedgerCalendar, LedgerOrigin, ReplyTiming, UsageLedger},
     usage_store::{BoxCredit, BoxFetch, CodexResetCredit, CodexResetCreditsReading},
 };
 use pulse_model::{
@@ -24,7 +24,10 @@ use pulse_native::{
 };
 use pulse_platform::{Clock, Storage, replay::MemoryStorage, system::SystemClock};
 use pulse_providers::{Site, registry};
-use pulse_spend::{AgentUsageRecord, TokenTally};
+use pulse_spend::{
+    AgentUsageRecord, Ledgers, SpendAgent, TokenTally,
+    scan::{Progress, Scanned},
+};
 use std::{
     collections::BTreeSet,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -220,6 +223,105 @@ pub fn ledger(provider: ProviderId, now: Instant) -> UsageLedger {
     )
 }
 
+fn sample_prices() -> PriceTable {
+    ModelPrices::table(&serde_json::json!({
+        "anthropic": {"models": {
+            "claude-opus-5-5": {"name": "Claude Opus 5.5",
+                "cost": {"input": 5, "output": 25, "cache_read": 0.5, "cache_write": 6.25}},
+            "claude-haiku-5-5": {"name": "Claude Haiku 5.5",
+                "cost": {"input": 1, "output": 5, "cache_read": 0.1, "cache_write": 1.25}}}},
+        "openai": {"models": {"gpt-5.6": {"name": "GPT-5.6",
+            "cost": {"input": 2, "output": 12, "cache_read": 0.2}}}},
+    }))
+    .unwrap_or_default()
+}
+
+/// Every agent's records for the Token spend page: half a year of work with
+/// projects and conversations, and one model without a price.
+pub fn ledgers(now: Instant, calendar: LedgerCalendar, own: &CustomModelPrices) -> Ledgers {
+    const WORK: [(SpendAgent, &[&str], i64); 4] = [
+        (
+            SpendAgent::ClaudeCode,
+            &["claude-opus-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
+            5,
+        ),
+        (SpendAgent::Codex, &["gpt-5.6"], 3),
+        (
+            SpendAgent::OpenCode,
+            &["claude-haiku-5-5", "sample-coder"],
+            2,
+        ),
+        (SpendAgent::Cursor, &["gpt-5.6"], 1),
+    ];
+    const TASKS: [(&str, &str); 4] = [
+        ("Tidy up the settings window", "/home/sample/app"),
+        ("Why does the nightly build fail?", "/home/sample/app"),
+        ("Draft the release notes", "/home/sample/website"),
+        ("Import the old invoices", "/home/sample/ledger"),
+    ];
+    let prices = own.applying(&sample_prices());
+    let mut ledgers = Ledgers::new();
+    for (agent, models, weight) in WORK {
+        let mut records = Vec::new();
+        for ago in 0..180_i64 {
+            // The same uneven days every time: some busy, some empty.
+            let busy = (ago * 7 + weight * 3) % 11 - 3;
+            if busy <= 0 {
+                continue;
+            }
+            for (part, model) in (0_i64..).zip(models) {
+                let (title, project) = TASKS[((ago + part) % 4) as usize];
+                let count = busy * weight * 9_000;
+                records.push(AgentUsageRecord {
+                    timestamp: now
+                        - TimeDelta::days(ago)
+                        - TimeDelta::minutes(part * 170 + busy * 40),
+                    model: (*model).into(),
+                    tally: TokenTally {
+                        input: count,
+                        cache_write: count * 4,
+                        cache_read: count * (30 + busy * 4),
+                        output: count * 2,
+                        ..TokenTally::default()
+                    },
+                    session_id: Some(format!("{ago}-{part}")),
+                    title: Some(title.into()),
+                    project: Some(project.into()),
+                    ..AgentUsageRecord::default()
+                });
+            }
+        }
+        let mut ledger = pulse_spend::ledger::build(
+            &records,
+            &prices,
+            agent.id(),
+            None,
+            calendar,
+            LedgerOrigin::LocalTranscripts,
+        );
+        // How long replies took, which only some tools record.
+        for (index, slot) in (0_i64..).zip(&mut ledger.slots) {
+            if agent.provider().is_none() {
+                break;
+            }
+            for (model, tally) in &slot.models {
+                let speed = (70 + index * 13 % 40) as f64;
+                let timing = ReplyTiming {
+                    replies: 12,
+                    output_tokens: tally.output,
+                    seconds: tally.output as f64 / speed,
+                    first_token_turns: 12,
+                    first_token_seconds: 12. * (1.2 + (index * 5 % 9) as f64 / 10.),
+                };
+                slot.timings.insert(model.clone(), timing);
+            }
+        }
+        ledgers.insert(agent, Arc::new(ledger));
+    }
+    ledgers.insert(SpendAgent::Kiro, Arc::new(UsageLedger::empty()));
+    ledgers
+}
+
 impl Backend for Demo {
     fn settings(&self) -> Settings {
         locked(&self.settings).clone()
@@ -327,6 +429,36 @@ impl Backend for Demo {
                 live: live.into_iter().collect(),
                 last_lapsed: None,
             }
+        })
+    }
+    /// One agent after the other, slowly enough to be seen.
+    fn spend(self: Arc<Self>, job: SpendJob) -> Read<Option<SpendRead>> {
+        Box::pin(async move {
+            let own = CustomModelPrices::load(self.storage.as_ref());
+            let ledgers = ledgers(
+                chrono::Utc::now(),
+                LedgerCalendar::from_clock(&SystemClock),
+                &own,
+            );
+            let total = ledgers.len();
+            for (index, agent) in ledgers.keys().enumerate() {
+                let step = Progress {
+                    agent: *agent,
+                    index,
+                    total,
+                };
+                if !(job.goes_on)(Some(step)) {
+                    return None;
+                }
+                tokio::time::sleep(self.pause / 4).await;
+            }
+            Some(SpendRead {
+                scanned: Scanned {
+                    ledgers,
+                    ..Scanned::default()
+                },
+                published: sample_prices(),
+            })
         })
     }
     /// Round figures, so that they are not taken for the day's.

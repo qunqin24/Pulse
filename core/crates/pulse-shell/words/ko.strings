@@ -49,3 +49,6 @@
 "Couldn't save the login on this PC." = "이 PC에 로그인 정보를 저장하지 못했습니다.";
 "Signed in. Pulse holds a read-only token on this PC." = "로그인되었습니다. Pulse가 이 PC에 읽기 전용 토큰을 보관합니다.";
 "Signed in. Pulse holds the token on this PC." = "로그인되었습니다. Pulse가 이 PC에 토큰을 보관합니다.";
+"Token spend of every agent" = "모든 에이전트의 토큰 사용량";
+"Adds up all agents on this PC below, reading their records and exports in the background." = "이 PC에 있는 모든 에이전트의 사용량을 아래에 합산합니다. 기록과 내보낸 파일은 백그라운드에서 읽습니다.";
+"Enter the input and output prices as numbers." = "입력 및 출력 가격을 숫자로 입력하십시오.";
