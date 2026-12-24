@@ -100,6 +100,31 @@ impl Sealer for Dpapi {
     }
 }
 
+/// Opens what another program of this Windows user sealed without a purpose, as
+/// Chromium does with its cookie key. No question is ever put to the user.
+pub(crate) fn unprotect(sealed: &[u8]) -> Option<Vec<u8>> {
+    let input = blob(sealed)?;
+    let mut out = EMPTY;
+    // SAFETY: the input blob borrows a slice that outlives the call, which only
+    // reads it; `out` is writable; the other pointers may be null.
+    let done = unsafe {
+        CryptUnprotectData(
+            &input,
+            null_mut(),
+            null(),
+            null(),
+            null(),
+            CRYPTPROTECT_UI_FORBIDDEN,
+            &mut out,
+        )
+    };
+    if done == 0 {
+        return None;
+    }
+    // SAFETY: `out` comes straight from the successful call above.
+    unsafe { take(out, true) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

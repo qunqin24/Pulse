@@ -16,8 +16,8 @@ use pulse_native::{
     system,
 };
 use pulse_platform::{
-    AccountCredentials, Command, Env, Output, Paths, ProcessError, ProcessSession, Processes,
-    SecretStore, StoredLogin,
+    AccountCredentials, Command, Env, LocalServer, Output, Paths, ProcessError, ProcessSession,
+    Processes, SecretStore, StoredLogin,
     replay::offline,
     system::{SystemClock, SystemFiles},
 };
@@ -61,6 +61,9 @@ impl Tools {
 
 #[async_trait]
 impl Processes for Tools {
+    async fn local_servers(&self, name: &str) -> Option<Vec<LocalServer>> {
+        self.now().local_servers(name).await
+    }
     fn network_offline(&self) -> bool {
         self.now().network_offline()
     }

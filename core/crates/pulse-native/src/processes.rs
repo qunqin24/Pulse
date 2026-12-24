@@ -3,6 +3,8 @@
 //! Only a fixed list of read-only commands can be launched. No output, argument
 //! or environment value is ever logged.
 use async_trait::async_trait;
+#[cfg(windows)]
+use pulse_platform::LocalServer;
 use pulse_platform::{Command, Output, ProcessError, ProcessSession, Processes};
 use std::{
     collections::HashMap,
@@ -518,6 +520,12 @@ fn borrowed(arguments: &[String]) -> Vec<&str> {
 
 #[async_trait]
 impl Processes for NativeProcesses {
+    #[cfg(windows)]
+    async fn local_servers(&self, name: &str) -> Option<Vec<LocalServer>> {
+        let name = name.to_ascii_lowercase();
+        let found = tokio::task::spawn_blocking(move || crate::win_servers::find(&name)).await;
+        Some(found.unwrap_or_default())
+    }
     fn network_offline(&self) -> bool {
         self.offline
     }
