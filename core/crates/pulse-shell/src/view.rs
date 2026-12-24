@@ -96,6 +96,8 @@ pub struct Limit {
 pub struct Ring {
     pub fraction: f64,
     pub tone: Tone,
+    /// The user's own, in place of the tone's.
+    pub colour: Option<String>,
 }
 
 /// The rings at the edge of the screen.
@@ -122,6 +124,8 @@ pub struct RailView {
     pub hides_in_full_screen: bool,
     pub collapses: bool,
     pub follows_pointer: bool,
+    /// What the sliver is coloured with while the rings are in the edge.
+    pub alert: Option<Tone>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -358,6 +362,7 @@ impl Teller<'_> {
                 used
             },
             tone: tone(window, self.choices.warning),
+            colour: None,
         }
     }
 

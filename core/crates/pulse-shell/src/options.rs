@@ -27,6 +27,8 @@ pub enum Kind {
     /// The value is a code to type elsewhere. The choices are what the buttons
     /// say: the first copies it, the second is sent.
     Code,
+    /// The value is a colour, "#RRGGBB". The choices are colours to suggest.
+    Colour,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -137,6 +139,7 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "remaining" => (&mut look.shows_remaining, false),
         "secondRing" => (&mut look.second_ring, false),
         "windowClock" => (&mut look.window_clock, false),
+        "dockAlert" => (&mut look.plain_sliver, true),
         "localUsage" => (&mut settings.hides_local_usage, true),
         "updateCheck" => (&mut settings.skips_update_checks, true),
         "tellReset" => (&mut tell.on_reset, false),
@@ -582,6 +585,12 @@ impl Pages<'_> {
                     ),
                     direction,
                     warning,
+                    self.switch(
+                        "dockAlert",
+                        "palette",
+                        "Alert colour when docked",
+                        "When off, the collapsed rail shows no alert colour.",
+                    ),
                 ]),
             ),
         ]
@@ -1123,7 +1132,14 @@ mod tests {
                 assert!(row.kind == Kind::Order || drawn(&row.icon), "{}", row.icon);
             }
         }
-        for icon in ["line-eye", "line-tag", "line-loader", "line-globe"] {
+        for icon in [
+            "line-eye",
+            "line-tag",
+            "line-loader",
+            "line-globe",
+            "line-palette",
+            "line-pipette",
+        ] {
             assert!(drawn(icon), "{icon}");
         }
     }

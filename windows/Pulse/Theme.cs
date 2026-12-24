@@ -85,6 +85,17 @@ internal sealed class Theme
         (_, false) => Color.FromRgb(173, 15, 26),
     };
 
+    /// <summary>The user's colour for the ring, or that of how full it is.</summary>
+    public static Color RingColor(Ring? ring, bool dark)
+    {
+        if (ring?.Colour is { } own)
+        {
+            // The core has checked that it is "#RRGGBB".
+            return (Color)ColorConverter.ConvertFromString(own);
+        }
+        return ToneColor(ring?.Tone ?? "good", dark);
+    }
+
     public Brush Tone(string tone) => Solid(ToneColor(tone, Dark));
 
     private static Color Faded(Color color, double opacity) =>

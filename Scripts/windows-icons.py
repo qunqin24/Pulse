@@ -30,7 +30,7 @@ LINES_TARGET = ROOT / "windows/PulseSettings/lines.txt"
 LINES = """
 arrow-left-right arrow-up-down bell camera chart-bar chart-donut chevron-down chevron-up circle-check
 circle-dashed circle-plus clock code expand eye gauge globe hash history hourglass info layout-dashboard loader
-monitor mouse-pointer-click move network paintbrush palette pen-tool pill power rotate-ccw rotate-cw
+monitor mouse-pointer-click move network paintbrush palette pen-tool pill pipette power rotate-ccw rotate-cw
 server-crash server-rack sidebar sliders split-view star tag text-size trash triangle-alert type
 user-round wifi-off
 """.split()

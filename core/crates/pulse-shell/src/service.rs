@@ -10,6 +10,7 @@ use crate::{
     history::{self, History},
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
+    ring_colour,
     updates::{self, Updates},
     view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
     words::Words,
@@ -29,7 +30,10 @@ use pulse_model::{
     AccountKey, Instant, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
     WindowClockDirection,
 };
-use pulse_native::{logins, settings::Settings};
+use pulse_native::{
+    logins,
+    settings::{Account, Settings},
+};
 use pulse_platform::Clock;
 use pulse_providers::{BalanceBasis, Billing, Credential, registry};
 use serde::Deserialize;
@@ -709,6 +713,14 @@ impl Core {
                 }
                 done
             }
+            "ringColour" | "colour" => {
+                if !ring_colour::put(&mut Account::default(), id, value) {
+                    return;
+                }
+                backend.change(account, &|entry| {
+                    ring_colour::put(entry, id, value);
+                })
+            }
             "lowBalance" => {
                 let figure = options::money(value);
                 let done = backend.change(account, &|entry| entry.low_balance = figure);
@@ -907,6 +919,7 @@ impl Core {
                 let mut account =
                     teller.account(usage, name, meta.icon_resource, pin.as_deref(), history);
                 account.refreshing = self.store.is_refreshing_account(&usage.account);
+                ring_colour::dress(&mut account, settings.account(&usage.account));
                 account.working = self.activity.is_working(usage.provider());
                 Some(account)
             })
@@ -931,7 +944,11 @@ impl Core {
             notice: notice.map(|text| self.words.say(text)),
             notices: Vec::new(),
             refreshing: self.store.is_refreshing(),
-            rail: rail(&settings),
+            rail: RailView {
+                alert: ring_colour::alert(&accounts)
+                    .filter(|_| settings.rail.collapses && !settings.look.plain_sliver),
+                ..rail(&settings)
+            },
             pages: self.pages(&settings, &accounts).all(),
             tooltip,
             tray,
@@ -1055,6 +1072,7 @@ impl Core {
                 )
             });
         }
+        rows.extend(ring_colour::rows(&self.words, &account.id(), entry));
         // Xiaomi's is money only for an account without a plan.
         let holds_money = meta.reports_spendable_balance
             || (meta.id == ProviderId::XiaomiMiMo
@@ -1212,6 +1230,7 @@ pub fn rail(settings: &Settings) -> RailView {
         hides_in_full_screen: !rail.stays_in_full_screen,
         collapses: rail.collapses,
         follows_pointer: rail.follows_pointer,
+        alert: None,
     }
 }
 
@@ -1731,7 +1750,7 @@ mod tests {
                 "size": 1., "spacing": 1., "round": false, "light": false, "moves": true,
                 "segmented": true, "figures": true, "labelAbove": false, "clock": false,
                 "hidesInFullScreen": true, "collapses": false,
-                "followsPointer": false
+                "followsPointer": false, "alert": null
             })
         );
         send(
@@ -1836,6 +1855,40 @@ mod tests {
 
         send(&service_, reset);
         until(&pictures, |p| setting(p, "resetOrder")["enabled"] == false);
+    }
+
+    #[test]
+    fn a_colour_of_ones_own_gives_way_to_a_spent_limit() {
+        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        until(&pictures, settled);
+        let set = |id: &str, account: Option<&str>, value: &str| {
+            send(
+                &service_,
+                serde_json::json!({"do": "set", "id": id, "account": account, "value": value}),
+            );
+        };
+        for account in ["codex", "claudeCode"] {
+            set("ringColour", Some(account), "custom");
+            // Nonsense changes nothing.
+            set("colour", Some(account), "a colour");
+        }
+        set("secondRing", None, "on");
+        set("collapse", None, "on");
+        let picture = until(&pictures, |p| p["rail"]["alert"] == "spent");
+        let codex = account(&picture, "codex").unwrap();
+        assert_eq!(codex["ring"]["tone"], "warning");
+        assert_eq!(codex["ring"]["colour"], ring_colour::SUGGESTIONS[0]);
+        assert_eq!(codex["second"]["colour"], ring_colour::SUGGESTIONS[0]);
+        let claude = account(&picture, "claudeCode").unwrap();
+        assert_eq!(claude["ring"]["tone"], "spent");
+        assert!(claude["ring"]["colour"].is_null());
+        assert_eq!(claude["second"]["colour"], ring_colour::SUGGESTIONS[0]);
+        assert_eq!(option(&picture, "codex", "colour")["value"], "#4099FF");
+
+        set("ringColour", Some("codex"), "automatic");
+        set("dockAlert", None, "off");
+        let picture = until(&pictures, |p| p["rail"]["alert"].is_null());
+        assert!(account(&picture, "codex").unwrap()["ring"]["colour"].is_null());
     }
 
     #[test]

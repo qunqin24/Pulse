@@ -369,7 +369,6 @@ internal sealed class Rail : Window
             {
                 Width = SliverThick,
                 HorizontalAlignment = sliver.HorizontalAlignment,
-                Background = Card.Fill(theme),
                 BorderBrush = rim?.Brush,
                 BorderThickness = rim is null ? new Thickness(0) : new Thickness(left ? 0 : 1, 1, left ? 1 : 0, 1),
                 CornerRadius = left ? new CornerRadius(0, 3, 3, 0) : new CornerRadius(3, 0, 0, 3),
@@ -395,6 +394,10 @@ internal sealed class Rail : Window
                     surface.Children.Add(dial.Label);
                 }
             }
+        }
+        if (sliver.Child is Border line)
+        {
+            line.Background = told.Rail.Alert is { } tone ? theme.Tone(tone) : Card.Fill(theme);
         }
         foreach (var account in shown)
         {
@@ -760,7 +763,7 @@ internal sealed class Dial : Grid
     {
         // Which accounts have no reading can be seen without opening a card.
         mark.Opacity = account.Message is null ? 1 : 0.35;
-        var tone = Theme.ToneColor(account.Ring?.Tone ?? "good", theme.Dark);
+        var tone = Theme.RingColor(account.Ring, theme.Dark);
         arc.Colour(tone);
         sweep.Colour(tone);
         var now = Math.Clamp(account.Ring?.Fraction ?? 0, 0, 1);
@@ -771,7 +774,7 @@ internal sealed class Dial : Grid
         }
         // The icon gives up two points a side to a ring inside this one.
         mark.Width = mark.Height = account.Second is null ? 20 : 16;
-        arc.Tell(account.Second is { } second ? (second.Fraction, Theme.ToneColor(second.Tone, theme.Dark)) : null, account.Clock);
+        arc.Tell(account.Second is { } second ? (second.Fraction, Theme.RingColor(second, theme.Dark)) : null, account.Clock);
 
         working.Tell(account.Working && moves, account.Second is not null);
 

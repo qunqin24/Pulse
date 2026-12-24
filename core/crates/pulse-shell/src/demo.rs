@@ -77,6 +77,7 @@ impl Demo {
         let second = settings.entry(&added());
         second.enabled = true;
         second.label = "Work".into();
+        second.ring_colour = Some("#B380FF".into());
         Self {
             settings: Mutex::new(settings),
             keys: Mutex::new(BTreeSet::from([

@@ -45,7 +45,8 @@ public sealed record RailPlace(
     bool Clock,
     bool HidesInFullScreen,
     bool Collapses,
-    bool FollowsPointer);
+    bool FollowsPointer,
+    string? Alert);
 
 public sealed record TrayReading(string Account, int Percent, string Tone);
 
@@ -69,7 +70,8 @@ public sealed record Account(
     bool Working,
     History? History);
 
-public sealed record Ring(double Fraction, string Tone);
+/// <param name="Colour">The user's own, in place of the tone's.</param>
+public sealed record Ring(double Fraction, string Tone, string? Colour);
 
 /// <summary>What the tools on this computer recorded.</summary>
 public sealed record History(

@@ -28,6 +28,7 @@ internal sealed class OptionRow
     private readonly TextBlock? code;
     private readonly Button? first;
     private readonly Button? second;
+    private readonly ColourWell? well;
     private Option now;
 
     public Grid Element { get; }
@@ -113,6 +114,10 @@ internal sealed class OptionRow
                 beside.Children.Add(second);
                 control = beside;
                 break;
+            case "colour":
+                well = new ColourWell(option.Choices, Set);
+                control = well.Button;
+                break;
         }
         Element = Parts.Line(Marks.Draw(option.Icon, 20), name, note, control);
         Element.Padding = new Thickness(16, 10, 16, 10);
@@ -157,6 +162,7 @@ internal sealed class OptionRow
             AutomationProperties.SetName(field, told.Name);
             field.IsEnabled = told.Enabled;
         }
+        well?.Tell(told);
         if (link is not null)
         {
             link.Content = told.Choices[0].Name;
@@ -202,7 +208,7 @@ internal sealed class OptionRow
     }
 
     private Control[] Controls() =>
-        new Control?[] { toggle?.Toggle, list, field, link, first, second }.OfType<Control>().ToArray();
+        new Control?[] { toggle?.Toggle, list, field, link, first, second, well?.Button }.OfType<Control>().ToArray();
 
     private static bool On(Option option) => option.Value == "on";
 

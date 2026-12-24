@@ -39,6 +39,8 @@ pub struct Account {
     /// Tells when the balance falls under this figure.
     pub low_balance: Option<f64>,
     pub pinned_window: Option<String>,
+    /// "#RRGGBB". None to colour the rings by how full they are.
+    pub ring_colour: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.
     pub options: Map<String, Value>,
     #[serde(flatten)]
@@ -127,6 +129,8 @@ pub struct Look {
     pub second_ring: bool,
     pub window_clock: bool,
     pub clock_remaining: bool,
+    /// The sliver of a collapsed rail never takes the colour of a warning.
+    pub plain_sliver: bool,
     /// The percentage at which a ring turns red.
     pub warning: Option<u8>,
     /// The family that everything is written in. None for Windows' own.
