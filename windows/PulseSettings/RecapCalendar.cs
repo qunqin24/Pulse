@@ -80,11 +80,13 @@ internal static partial class RecapCards
         if (card)
         {
             var quiet = day.Kind != "used";
-            var color = day.Busiest ? Kit.Lime : quiet ? Kit.Faint : Kit.Ink;
+            // The busiest day is on ink, and so is any other day with as many tokens.
+            var dark = day.Busiest || (!quiet && day.Heat >= 4);
+            var color = dark ? Kit.Lime : quiet ? Kit.Faint : Kit.Ink;
             var number = Kit.Text(day.Day.ToString(CultureInfo.InvariantCulture), 20, color, Kit.Semibold);
             var inside = Kit.Column(
                 (number, 0), (null, 0),
-                (Kit.Fit(Kit.Text(day.Text, 13, color, mono: true, opacity: day.Busiest ? 1 : 0.75)), 0));
+                (Kit.Fit(Kit.Text(day.Text, 13, color, mono: true, opacity: dark ? 1 : 0.75)), 0));
             inside.Margin = new Thickness(12, 8, 8, 8);
             holder.Children.Add(inside);
         }
@@ -103,7 +105,7 @@ internal static partial class RecapCards
         var side = Kit.Down(10);
         if (hero.Change.Length > 0)
         {
-            var pill = Kit.Pill(Kit.Text(hero.Change, 18, Kit.Lime, Kit.Semibold), Kit.Ink, 14, 7);
+            var pill = Kit.Pill(Kit.Text(hero.Change, 18, Kit.Lime, Kit.Semibold), Kit.Ink, 18, 14, 7);
             pill.HorizontalAlignment = HorizontalAlignment.Right;
             side.Children.Add(pill);
         }
@@ -113,7 +115,7 @@ internal static partial class RecapCards
         side.VerticalAlignment = VerticalAlignment.Bottom;
         side.Margin = new Thickness(0, 0, 0, 14);
 
-        var line = Kit.Down(30, Kit.Wrapped(Kit.Text(hero.Line, 32, Quiet), 2),
+        var line = Kit.Down(30, Kit.Wrapped(Kit.Text(hero.Line, 32, Quiet)),
             Kit.Across(24, (-1, Kit.Fit(total)), (0, side)));
         line.Margin = new Thickness(0, top, 0, 0);
         var grid = new Grid();
@@ -256,7 +258,7 @@ internal static partial class RecapCards
         Border? persona = null;
         if (timetable.Persona.Length > 0)
         {
-            persona = Kit.Pill(glyphTitle, Kit.Ink, 18, 10);
+            persona = Kit.Pill(glyphTitle, Kit.Ink, 20, 18, 10);
             persona.Margin = new Thickness(0, 0, 0, 14);
         }
         var head = Kit.Across(20, (-1, Kit.Fit(peak)), (0, persona));
@@ -264,7 +266,7 @@ internal static partial class RecapCards
         var items = new List<(UIElement?, double)>
         {
             (Below(44, head), 0),
-            (Below(26, Kit.Wrapped(Kit.Text(timetable.Line, 42, Kit.Ink, Kit.Heavy), 2)), 0),
+            (Below(26, Kit.Wrapped(Kit.Text(timetable.Line, 42, Kit.Ink, Kit.Heavy))), 0),
             (null, 20),
         };
 
@@ -273,7 +275,7 @@ internal static partial class RecapCards
         {
             var block = Kit.Down(2, Kit.Fit(Kit.Text(stat.Label, 18, Kit.Secondary)),
                 Kit.Fit(Kit.Text(stat.Value, 52, Kit.Ink, Kit.Bold, tracking: -30)),
-                Kit.Wrapped(Kit.Text(stat.Note, 16, Kit.Tertiary), 2));
+                Kit.Wrapped(Kit.Text(stat.Note, 16, Kit.Tertiary)));
             block.Margin = new Thickness(0, 18, 0, 18);
             stats.Children.Add(Kit.Line());
             stats.Children.Add(block);

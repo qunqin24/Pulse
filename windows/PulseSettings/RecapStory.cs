@@ -89,14 +89,14 @@ internal static partial class RecapCards
             var feet = Kit.Down(2);
             foreach (var note in card.Footnotes)
             {
-                feet.Children.Add(Kit.Wrapped(Kit.Text(note, 15, Kit.Tertiary), 2));
+                feet.Children.Add(Kit.Wrapped(Kit.Text(note, 15, Kit.Tertiary)));
             }
             feet.Margin = new Thickness(0, 16, 0, 0);
             items.Add((feet, 0));
         }
-        var column = Kit.Column(items.ToArray());
-        column.Margin = new Thickness(80, 80, 80, 72);
-        return column;
+        var page = new Grid();
+        page.Children.Add(new Shrink(Kit.Column(items.ToArray())) { Margin = new Thickness(80, 80, 80, 72) });
+        return page;
     }
 
     private static FrameworkElement Below(double top, FrameworkElement element)
@@ -108,7 +108,8 @@ internal static partial class RecapCards
     private static Grid SectionHead(string title, string note)
     {
         var name = Kit.Fit(Kit.Text(title, 22, Kit.Ink, Kit.Bold));
-        var beside = Kit.Text(note, 18, Kit.Tertiary);
+        var beside = Kit.Fit(Kit.Text(note, 18, Kit.Tertiary));
+        beside.MaxWidth = 640;
         beside.VerticalAlignment = VerticalAlignment.Bottom;
         return Kit.Ends(name, beside, 16);
     }
@@ -141,9 +142,15 @@ internal static partial class RecapCards
         first.Children.Add(big);
         first.Children.Add(beside);
 
-        var headline = Kit.Wrapped(Kit.Text(
-            opener.Line.Length > 0 ? opener.Line + "\n" + opener.Headline : opener.Headline, 66, Kit.Ink, Kit.Black,
-            tracking: -10), 3);
+        var headline = Kit.Down(0);
+        foreach (var sentence in new[] { opener.Line, opener.Headline })
+        {
+            if (sentence.Length > 0)
+            {
+                headline.Children.Add(Kit.Sentence(
+                    Kit.Text(sentence, 66, Kit.Ink, Kit.Black, tracking: -10), StoryWidth));
+            }
+        }
 
         var items = new List<(UIElement?, double)>
         {
@@ -156,7 +163,7 @@ internal static partial class RecapCards
             (null, 24),
         };
 
-        var turn = Kit.Wrapped(Kit.Text(opener.Turn, 22, Quiet), 2);
+        var turn = Kit.Wrapped(Kit.Text(opener.Turn, 22, Quiet));
         var arrow = Kit.Glyph("line-arrow-right", "→", 32, Kit.Ink);
         arrow.VerticalAlignment = VerticalAlignment.Center;
         var foot = Kit.Down(0, Kit.Line(true), Below(22, Kit.Across(16, (-1, turn), (0, arrow))));
@@ -241,7 +248,7 @@ internal static partial class RecapCards
         }
         if (opener.More is { } more)
         {
-            var names = Kit.Wrapped(Kit.Text(more.Name, 20, Quiet), 2);
+            var names = Kit.Wrapped(Kit.Text(more.Name, 20, Quiet));
             var share = Kit.Text(more.Text, 20, Kit.Tertiary, mono: true);
             share.HorizontalAlignment = HorizontalAlignment.Right;
             stack.Children.Add(Kit.Line());
@@ -285,9 +292,9 @@ internal static partial class RecapCards
             (Below(52, Kit.Text(months.Title, 34, Quiet)), 0),
             (Kit.Fit(Kit.Text(months.Name, 230, Kit.Ink, Kit.Bold, tracking: -50)), 0),
             (Below(34, Kit.Line(true)), 0),
-            (null, 12),
         };
-        var rows = Kit.Down(0);
+        // The rows share what height the rest leaves.
+        var rows = new Grid { MaxHeight = 96 * months.Rows.Count, Margin = new Thickness(0, 12, 0, 12) };
         foreach (var month in months.Rows)
         {
             var name = Kit.Text(month.Name, 22, month.Tone == "best" ? Kit.Ink : Kit.Secondary,
@@ -311,11 +318,11 @@ internal static partial class RecapCards
             line.Children.Add(bar);
             line.Children.Add(tokens);
             var row = Kit.Across(16, (104, name), (-1, line));
-            row.Height = 96;
+            rows.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            Grid.SetRow(row, rows.RowDefinitions.Count - 1);
             rows.Children.Add(row);
         }
-        items.Add((rows, 0));
-        items.Add((null, 12));
+        items.Add((rows, 45 * months.Rows.Count));
         if (months.Split is { } split)
         {
             items.Add((Split(split), 0));
@@ -345,7 +352,12 @@ internal static partial class RecapCards
             Grid.SetColumn(slice, bar.ColumnDefinitions.Count - 1);
             bar.Children.Add(slice);
         }
-        var under = Kit.Ends(Kit.Text(split.Left, 16, Kit.Tertiary), Kit.Text(split.Right, 16, Kit.Tertiary));
+        var right = Kit.Wrapped(Kit.Text(split.Right, 16, Kit.Tertiary));
+        right.TextAlignment = TextAlignment.Right;
+        var under = Kit.Even(24, new FrameworkElement[]
+        {
+            Kit.Wrapped(Kit.Text(split.Left, 16, Kit.Tertiary)), right,
+        });
         var head = SectionHead(split.Title, split.Note);
         head.Margin = new Thickness(0, 10, 0, 0);
         return Kit.Down(12, Kit.Line(true), head, bar, under);

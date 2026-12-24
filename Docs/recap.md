@@ -233,5 +233,8 @@ Differences from the Mac:
 - No "Share image".
 - Fonts are Segoe UI and Consolas, so line breaks and widths differ slightly.
 - Cards have square corners and no shadow in the window.
+- A heading that is a little too wide is made smaller, and a card whose lines
+  need more height than it has is drawn smaller as a whole, so that nothing is
+  cut off.
 - The recap window belongs to the settings program: opening it from the
   notification also opens Settings, and closing Settings closes it.

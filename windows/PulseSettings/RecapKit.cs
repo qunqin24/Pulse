@@ -84,11 +84,10 @@ internal static class Kit
         IsTextScaleFactorEnabled = false,
     };
 
-    public static TextBlock Wrapped(TextBlock text, int lines)
+    /// <summary>As many lines as the words take: nothing on a card is cut short.</summary>
+    public static TextBlock Wrapped(TextBlock text)
     {
         text.TextWrapping = TextWrapping.Wrap;
-        text.MaxLines = lines;
-        text.TextTrimming = TextTrimming.CharacterEllipsis;
         return text;
     }
 
@@ -99,6 +98,22 @@ internal static class Kit
         StretchDirection = StretchDirection.DownOnly,
         HorizontalAlignment = side,
     };
+
+    /// <summary>A sentence of a heading. One that is a little too wide is made smaller, so that no line
+    /// holds a letter or two alone; a longer one takes lines of about the same length.</summary>
+    public static FrameworkElement Sentence(TextBlock text, double width)
+    {
+        text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var wide = text.DesiredSize.Width;
+        if (wide <= width / 0.75)
+        {
+            return Fit(text);
+        }
+        text.TextWrapping = TextWrapping.Wrap;
+        text.MaxWidth = Math.Min(width, wide / Math.Ceiling(wide / width) * 1.08);
+        text.HorizontalAlignment = HorizontalAlignment.Left;
+        return text;
+    }
 
     /// <summary>A sentence with some of its words bold, on a lime bar where asked.</summary>
     public static TextBlock Rich(
@@ -135,8 +150,8 @@ internal static class Kit
         Background = Brush(fill, opacity),
         CornerRadius = new CornerRadius(radius),
         Padding = padding,
-        BorderBrush = stroke is { } edge ? Brush(edge) : null,
-        BorderThickness = new Thickness(stroke is null ? 0 : line),
+        BorderBrush = stroke is { } edge && edge != fill ? Brush(edge) : null,
+        BorderThickness = new Thickness(stroke is null || stroke == fill ? 0 : line),
     };
 
     /// <summary>A block of a size, filled.</summary>
@@ -144,14 +159,19 @@ internal static class Kit
     {
         Width = width,
         Height = height,
-        RadiusX = radius,
-        RadiusY = radius,
+        RadiusX = Math.Min(radius, Math.Min(width, height) / 2),
+        RadiusY = Math.Min(radius, Math.Min(width, height) / 2),
         Fill = Brush(fill, opacity),
     };
 
     /// <summary>One that stretches to the width it is given.</summary>
     public static Border Strip(double height, uint fill, double radius = 0, double opacity = 1) =>
-        new() { Height = height, Background = Brush(fill, opacity), CornerRadius = new CornerRadius(radius) };
+        new()
+        {
+            Height = height,
+            Background = Brush(fill, opacity),
+            CornerRadius = new CornerRadius(Math.Min(radius, height / 2)),
+        };
 
     /// <summary>A dashed outline: something there is no figure for.</summary>
     public static Rectangle Dashed(double height, double radius, uint color = Rule, double width = double.NaN) => new()
@@ -173,7 +193,7 @@ internal static class Kit
     {
         var share = Math.Clamp(fraction, 0, 1);
         var grid = new Grid { Height = height };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(share, GridUnitType.Star), MinWidth = share > 0 ? least : 0 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(share, GridUnitType.Star), MinWidth = share > 0 ? Math.Max(least, Math.Min(2 * radius, height)) : 0 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - share, GridUnitType.Star) });
         if (track is { } ground)
         {
@@ -243,6 +263,7 @@ internal static class Kit
     /// <summary>Two ends of a line, the left one given the room.</summary>
     public static Grid Ends(FrameworkElement left, FrameworkElement? right, double spacing = 12)
     {
+        left.HorizontalAlignment = HorizontalAlignment.Left;
         if (right is not null)
         {
             right.HorizontalAlignment = HorizontalAlignment.Right;
@@ -338,13 +359,14 @@ internal static class Kit
         Put(canvas, circle, x - radius, y - radius);
     }
 
-    /// <summary>Items stacked over the height of the card. A null item with a height is room that grows.</summary>
+    /// <summary>Items stacked over the height of the card. A gap above 0 is room that grows and is at least
+    /// that high: empty for a null item, and otherwise filled by it.</summary>
     public static Grid Column(params (UIElement? Element, double Gap)[] items)
     {
         var grid = new Grid();
         foreach (var (element, gap) in items)
         {
-            grid.RowDefinitions.Add(element is null
+            grid.RowDefinitions.Add(element is null || gap > 0
                 ? new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = gap }
                 : new RowDefinition { Height = GridLength.Auto });
             if (element is FrameworkElement drawn)
@@ -390,6 +412,7 @@ internal static class Kit
             beside = Text(figure.Unit, unit, color, unitWeight ?? Black);
             beside.TextLineBounds = TextLineBounds.Tight;
             beside.VerticalAlignment = VerticalAlignment.Bottom;
+            beside.Margin = new Thickness(0, -unit * 0.8, 0, 0);
         }
         var line = Across(beside is null ? 0 : gap, (0, number), (0, beside));
         line.HorizontalAlignment = HorizontalAlignment.Left;
@@ -397,9 +420,14 @@ internal static class Kit
         return line;
     }
 
-    public static Border Pill(FrameworkElement child, uint fill, double across, double down)
+    /// <summary>A capsule round one line of text. Its height is set, so that the ends are half of it.</summary>
+    /// <param name="size">The size of the text.</param>
+    public static Border Pill(FrameworkElement child, uint fill, double size, double across, double down)
     {
-        var pill = Box(child, fill, 100, new Thickness(across, down, across, down));
+        var height = Math.Ceiling(size * 1.4) + 2 * down;
+        child.VerticalAlignment = VerticalAlignment.Center;
+        var pill = Box(child, fill, height / 2, new Thickness(across, 0, across, 0));
+        pill.Height = height;
         pill.HorizontalAlignment = HorizontalAlignment.Left;
         pill.VerticalAlignment = VerticalAlignment.Bottom;
         return pill;
@@ -492,5 +520,36 @@ internal static class Kit
         var square = new Grid { Width = side, Height = side };
         square.Children.Add(text);
         return square;
+    }
+}
+
+/// <summary>Gives its one child the room there is. A child that needs more height is drawn smaller as a
+/// whole, so that nothing is cut off in any language or font.</summary>
+internal sealed partial class Shrink : Panel
+{
+    private double scale = 1;
+
+    public Shrink(FrameworkElement child) => Children.Add(child);
+
+    protected override Size MeasureOverride(Size available)
+    {
+        var child = Children[0];
+        child.Measure(new Size(available.Width, double.PositiveInfinity));
+        var needed = child.DesiredSize.Height;
+        if (double.IsInfinity(available.Height) || double.IsInfinity(available.Width))
+        {
+            return child.DesiredSize;
+        }
+        scale = needed > available.Height ? available.Height / needed : 1;
+        child.Measure(new Size(available.Width / scale, available.Height / scale));
+        return available;
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        var child = Children[0];
+        child.RenderTransform = new ScaleTransform { ScaleX = scale, ScaleY = scale };
+        child.Arrange(new Rect(0, 0, final.Width / scale, final.Height / scale));
+        return final;
     }
 }

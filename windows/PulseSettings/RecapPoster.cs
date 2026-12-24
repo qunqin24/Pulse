@@ -37,15 +37,15 @@ internal static partial class RecapCards
         var feet = Kit.Down(2);
         foreach (var note in card.Footnotes)
         {
-            feet.Children.Add(Kit.Wrapped(Kit.Text(note, 14, Kit.Tertiary), 2));
+            feet.Children.Add(Kit.Wrapped(Kit.Text(note, 14, Kit.Tertiary)));
         }
         var sign = Kit.Text("PULSE · RECAP", 14, Kit.Tertiary, mono: true, tracking: 86);
         sign.VerticalAlignment = VerticalAlignment.Bottom;
         items.Add((Kit.Across(16, (-1, feet), (0, sign)), 0));
 
-        var column = Kit.Column(items.ToArray());
-        column.Margin = new Thickness(64, 64, 64, 56);
-        return column;
+        var page = new Grid();
+        page.Children.Add(new Shrink(Kit.Column(items.ToArray())) { Margin = new Thickness(64, 64, 64, 56) });
+        return page;
     }
 
     private static Grid PosterHeader(RecapPoster poster)
@@ -67,7 +67,7 @@ internal static partial class RecapCards
             glyph.VerticalAlignment = VerticalAlignment.Center;
             var title = Kit.Text(poster.Persona, 17, Kit.Paper, Kit.Medium);
             title.VerticalAlignment = VerticalAlignment.Center;
-            persona = Kit.Pill(Kit.Across(8, (0, glyph), (0, title)), Kit.Ink, 18, 10);
+            persona = Kit.Pill(Kit.Across(8, (0, glyph), (0, title)), Kit.Ink, 17, 18, 10);
             persona.VerticalAlignment = VerticalAlignment.Center;
         }
         return Kit.Ends(left, persona);
@@ -75,7 +75,7 @@ internal static partial class RecapCards
 
     private static StackPanel PosterHero(RecapPoster poster)
     {
-        var kicker = Kit.Wrapped(Kit.Text(poster.Kicker, 22, Kit.Secondary), 2);
+        var kicker = Kit.Wrapped(Kit.Text(poster.Kicker, 22, Kit.Secondary));
 
         var figure = Kit.Figure(poster.Total, 230, 110, gap: 14);
         var bar = Kit.Strip(86, Kit.Lime, 6);
@@ -90,19 +90,23 @@ internal static partial class RecapCards
         {
             var value = Kit.Text(change.Value, 17, Kit.Lime, Kit.Semibold);
             var versus = Kit.Text(change.Versus, 17, Kit.Paper);
-            beside.Children.Add(Kit.Pill(Kit.Across(5, (0, value), (0, versus)), Kit.Ink, 12, 6));
+            beside.Children.Add(Kit.Pill(Kit.Across(5, (0, value), (0, versus)), Kit.Ink, 17, 12, 6));
         }
         beside.VerticalAlignment = VerticalAlignment.Bottom;
         beside.Margin = new Thickness(0, 0, 0, 14);
 
-        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 30 };
-        line.Children.Add(total);
-        line.Children.Add(beside);
+        // A long unit or comparison shrinks itself, and not the whole line.
+        var figures = Kit.Fit(total);
+        figures.MaxWidth = 660;
+        figures.VerticalAlignment = VerticalAlignment.Bottom;
+        var comparison = Kit.Fit(beside);
+        comparison.VerticalAlignment = VerticalAlignment.Bottom;
+        var line = Kit.Across(30, (0, figures), (-1, comparison));
 
-        var summary = Kit.Wrapped(Kit.Text(poster.Summary, 20, Kit.BodyInk), 2);
+        var summary = Kit.Wrapped(Kit.Text(poster.Summary, 20, Kit.BodyInk));
         summary.Margin = new Thickness(0, 30, 0, 0);
 
-        var hero = Kit.Down(30, kicker, Kit.Fit(line), summary);
+        var hero = Kit.Down(30, kicker, line, summary);
         hero.Margin = new Thickness(0, 34, 0, 0);
         return hero;
     }
@@ -119,9 +123,12 @@ internal static partial class RecapCards
             return null;
         }
         var label = Kit.Text(money.Label, 17, Kit.Secondary);
-        var value = Kit.Fit(Kit.Text(money.Value, 72, Kit.Ink, Kit.Semibold, tracking: -30));
+        var amount = Kit.Text(money.Value, 72, Kit.Ink, Kit.Semibold, tracking: -30);
+        amount.TextLineBounds = TextLineBounds.Tight;
+        amount.Margin = new Thickness(0, 4, 0, 4);
+        var value = Kit.Fit(amount);
         var line = Spark(money.Line, poster.Payback is null ? PosterWidth - 56 : (PosterWidth - 20) * 1.25 / 2.25 - 56, 46);
-        var inside = Kit.Column((label, 0), (null, 0), (value, 0), (null, 0), (line, 0));
+        var inside = Kit.Column((label, 0), (null, 4), (value, 0), (null, 4), (line, 0));
         var box = PosterBox(inside, padding: 26, sides: 28);
 
         Grid row;
@@ -134,7 +141,7 @@ internal static partial class RecapCards
             ((FrameworkElement)bars.Children[1]).Opacity = 0.28;
             bars.Children.Add(Kit.Fit(Kit.Text(payback.Note, 14, Kit.LimeInk)));
             var lime = PosterBox(
-                Kit.Column((title, 0), (null, 0), (multiple, 0), (null, 0), (bars, 0)), Kit.Lime, 26, 28);
+                Kit.Column((title, 0), (null, 6), (multiple, 0), (null, 12), (bars, 0)), Kit.Lime, 22, 28);
             row = Kit.Across(20, (-1.25, box), (-1, lime));
         }
         else
@@ -195,10 +202,12 @@ internal static partial class RecapCards
 
     private static Grid PosterTitle(string title, string note, uint color = Kit.Ink, double size = 20)
     {
-        var name = Kit.Text(title, size, color, Kit.Semibold);
+        var name = Kit.Fit(Kit.Text(title, size, color, Kit.Semibold));
         var beside = Kit.Text(note, 14, color == Kit.Ink ? Kit.Tertiary : color, opacity: color == Kit.Ink ? 1 : 0.6);
-        beside.VerticalAlignment = VerticalAlignment.Bottom;
-        return Kit.Ends(name, beside);
+        var side = Kit.Fit(beside);
+        side.MaxWidth = 240;
+        side.VerticalAlignment = VerticalAlignment.Bottom;
+        return Kit.Ends(name, side);
     }
 
     private static Grid? PosterShape(RecapPoster poster)
@@ -222,8 +231,8 @@ internal static partial class RecapCards
     private static Border PosterCalendar(RecapGrid calendar, bool wide)
     {
         var rows = (calendar.Cells.Count + 6) / 7;
-        var height = wide ? 54 : rows > 5 ? 32 : 36;
-        var gap = wide ? 12 : rows > 5 ? 7 : 8;
+        var height = wide ? 54 : rows > 5 ? 30 : 36;
+        var gap = wide ? 12 : rows > 5 ? 6 : 8;
         var days = CalendarCells(calendar, height, gap, 9, false);
         var inside = Kit.Column((PosterTitle(calendar.Title, calendar.Note), 0), (null, 8), (days, 0));
         return PosterBox(inside);
@@ -256,7 +265,7 @@ internal static partial class RecapCards
 
     private static Border PosterRhythm(RecapRhythm rhythm)
     {
-        var clock = new Canvas { Width = 236, Height = 236, HorizontalAlignment = HorizontalAlignment.Center };
+        var clock = new Canvas { Width = 236, Height = 236 };
         Kit.Circle(clock, 118, 118, 28, null, Kit.Paper, 1, 0.12);
         for (var hour = 0; hour < rhythm.Hours.Count; hour++)
         {
@@ -274,11 +283,16 @@ internal static partial class RecapCards
                 118 + 40 * Math.Cos(angle), 118 + 40 * Math.Sin(angle));
         }
         Kit.Put(clock, Kit.Persona(rhythm.Persona, 30), 103, 103);
-        var line = Kit.Wrapped(Kit.Text(rhythm.Line, 16, Kit.Paper, opacity: 0.72), 2);
-        line.HorizontalAlignment = HorizontalAlignment.Center;
-        line.TextAlignment = TextAlignment.Center;
-        var inside = Kit.Column(
-            (PosterTitle(rhythm.Title, rhythm.Peak, Kit.Paper), 0), (null, 4), (clock, 0), (null, 4), (line, 0));
+        var line = Kit.Fit(Kit.Text(rhythm.Line, 16, Kit.Paper, opacity: 0.72), HorizontalAlignment.Center);
+        line.VerticalAlignment = VerticalAlignment.Bottom;
+        var title = PosterTitle(rhythm.Title, rhythm.Peak, Kit.Paper);
+        title.VerticalAlignment = VerticalAlignment.Top;
+        // The circle reaches into the title's line, between the title and the hour.
+        var dial = new Viewbox { Child = clock, Margin = new Thickness(0, 8, 0, 26) };
+        var inside = new Grid();
+        inside.Children.Add(dial);
+        inside.Children.Add(title);
+        inside.Children.Add(line);
         return PosterBox(inside, Kit.Ink);
     }
 
@@ -313,11 +327,10 @@ internal static partial class RecapCards
         if (poster.Cache is { } cache)
         {
             var saved = Kit.Rich(cache.Saved, 15, Kit.Paper, Kit.Regular, Kit.Bold, false, 0.72);
-            saved.MaxLines = 3;
             var value = Kit.Fit(Kit.Text(cache.Value, 76, Kit.Lime, Kit.Semibold, tracking: -30));
             tiles.Add(PosterBox(Kit.Column(
-                (Kit.Text(cache.Title, 18, Kit.Paper, Kit.Semibold), 0), (null, 0), (value, 0), (null, 0),
-                (saved, 0)), Kit.Ink, 22, 24));
+                (Kit.Fit(Kit.Text(cache.Title, 18, Kit.Paper, Kit.Semibold)), 0), (value, 0),
+                (new Shrink(saved), 20)), Kit.Ink, 22, 24));
         }
         if (poster.Streak is { } streak)
         {
@@ -326,9 +339,9 @@ internal static partial class RecapCards
             var flame = Kit.Flame(36);
             flame.VerticalAlignment = VerticalAlignment.Bottom;
             tiles.Add(PosterBox(Kit.Column(
-                (Kit.Text(streak.Label, 18, Kit.Ink, Kit.Semibold), 0), (null, 0),
+                (Kit.Fit(Kit.Text(streak.Label, 18, Kit.Ink, Kit.Semibold)), 0), (null, 0),
                 (Kit.Ends(figure, flame), 0), (null, 0),
-                (Kit.Wrapped(Kit.Text(streak.Note, 15, Kit.Secondary), 2), 0)), Kit.White, 22, 24));
+                (Kit.Wrapped(Kit.Text(streak.Note, 15, Kit.Secondary)), 0)), Kit.White, 22, 24));
         }
         if (tiles.Count == 0)
         {
@@ -367,7 +380,7 @@ internal static partial class RecapCards
             legend.Children.Add(Kit.Across(7, (0, dot), (-1, name), (0, Kit.Text(row.Text, 14, Kit.Secondary, mono: true))));
         }
         return PosterBox(Kit.Column(
-            (Kit.Text(agents.Title, 18, Kit.Ink, Kit.Semibold), 0), (null, 8),
+            (Kit.Fit(Kit.Text(agents.Title, 18, Kit.Ink, Kit.Semibold)), 0), (null, 8),
             (Kit.Across(14, (0, ring), (-1, legend)), 0), (null, 0)), Kit.White, 22, 24);
     }
 

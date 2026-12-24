@@ -29,6 +29,14 @@ internal sealed class RecapWindow
     private readonly Window window = new();
     private readonly Grid root = new();
     private readonly Grid stage = new();
+    /// <summary>Where a card is laid out at its own size to be made a picture: in the window, and far
+    /// outside what of it is seen.</summary>
+    private readonly Canvas easel = new()
+    {
+        HorizontalAlignment = HorizontalAlignment.Left,
+        VerticalAlignment = VerticalAlignment.Top,
+        IsHitTestVisible = false,
+    };
     private readonly Viewbox shown = new() { Margin = new Thickness(8, 0, 8, 0) };
     private readonly StackPanel dots = new()
     {
@@ -238,6 +246,7 @@ internal sealed class RecapWindow
         var divider = new Border { Style = Parts.Look("Divider"), Width = 1, Height = double.NaN };
         Grid.SetColumn(divider, 1);
         Grid.SetColumn(side, 2);
+        root.Children.Add(easel);
         root.Children.Add(stage);
         root.Children.Add(divider);
         root.Children.Add(side);
@@ -497,7 +506,6 @@ internal sealed class RecapWindow
         {
             return;
         }
-        drawn = "";
         Turn();
         note.Text = said;
         var mine = ++saying;
@@ -534,15 +542,24 @@ internal sealed class RecapWindow
         return now.Labels.Copied;
     }
 
-    /// <summary>A card as pixels. Only what is in a window can be drawn, so it is put on the stage.</summary>
+    /// <summary>A card as pixels. It is drawn at its own size and not at that of the stage, which would
+    /// enlarge a small picture. Only what is in a window can be drawn.</summary>
     private async Task<RecapPicture> Picture(RecapCard card)
     {
         var page = RecapCards.Draw(card);
-        shown.Child = page;
-        // Laid out, and drawn once.
-        await Task.Delay(150);
-        page.UpdateLayout();
-        return await RecapPictures.Draw(page);
+        Canvas.SetLeft(page, -20000);
+        easel.Children.Add(page);
+        try
+        {
+            // Laid out, and drawn once.
+            await Task.Delay(150);
+            page.UpdateLayout();
+            return await RecapPictures.Draw(page);
+        }
+        finally
+        {
+            easel.Children.Remove(page);
+        }
     }
 
     /// <summary>Every card of what is shown now, into a folder, for checking the design.</summary>
@@ -560,7 +577,6 @@ internal sealed class RecapWindow
             await RecapPictures.Write(Path.Combine(folder, name), picture);
         }
         busy = false;
-        drawn = "";
         Turn();
     }
 

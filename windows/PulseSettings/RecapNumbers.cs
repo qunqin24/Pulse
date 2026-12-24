@@ -32,9 +32,9 @@ internal static partial class RecapCards
 
         var items = new List<(UIElement?, double)>
         {
-            (Below(44, Kit.Wrapped(Kit.Text(payback.Line, 32, Quiet), 2)), 0),
+            (Below(44, Kit.Wrapped(Kit.Text(payback.Line, 32, Quiet))), 0),
             (Kit.Across(20, (-1, cost), (0, box)), 0),
-            (Below(34, Kit.Wrapped(Kit.Text(payback.Ratio, 20, Kit.Tertiary), 2)), 0),
+            (Below(34, Kit.Wrapped(Kit.Text(payback.Ratio, 20, Kit.Tertiary))), 0),
             (null, 20),
             (RulerOf(payback), 0),
             (null, 20),
@@ -105,7 +105,7 @@ internal static partial class RecapCards
             var notes = Kit.Down(4);
             foreach (var note in payback.Notes)
             {
-                notes.Children.Add(Kit.Wrapped(Kit.Text(note, 15, Kit.Tertiary), 3));
+                notes.Children.Add(Kit.Wrapped(Kit.Text(note, 15, Kit.Tertiary)));
             }
             items.Add((Below(16, notes), 0));
         }
@@ -199,13 +199,15 @@ internal static partial class RecapCards
         foreach (var line in score.Headline)
         {
             var text = Kit.Rich(line, 84, Kit.Ink, Kit.Black, Kit.Black, true);
-            text.LineHeight = 96;
-            headline.Children.Add(text);
+            text.TextWrapping = TextWrapping.NoWrap;
+            text.LineHeight = 100;
+            text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+            headline.Children.Add(Kit.Fit(text));
         }
         var items = new List<(UIElement?, double)> { (Below(52, headline), 0), (null, 12) };
         void Section(FrameworkElement content)
         {
-            content.Margin = new Thickness(0, 22, 0, 22);
+            content.Margin = new Thickness(0, 16, 0, 16);
             items.Add((Kit.Down(0, Kit.Line(), content), 0));
             items.Add((null, 0));
         }
@@ -218,7 +220,7 @@ internal static partial class RecapCards
         var side = Kit.Down(10);
         if (score.Change.Length > 0)
         {
-            var pill = Kit.Pill(Kit.Text(score.Change, 18, Kit.Lime, Kit.Semibold), Kit.Ink, 14, 7);
+            var pill = Kit.Pill(Kit.Text(score.Change, 18, Kit.Lime, Kit.Semibold), Kit.Ink, 18, 14, 7);
             pill.HorizontalAlignment = HorizontalAlignment.Right;
             side.Children.Add(pill);
         }
@@ -230,8 +232,12 @@ internal static partial class RecapCards
 
         if (score.Money is { } money)
         {
-            var value = Kit.Fit(Kit.Text(money.Value, money.Value.Length > 6 ? 116 : 150, Kit.Ink, Kit.Bold,
-                tracking: -40));
+            var amount = Kit.Text(money.Value, money.Value.Length > 6 ? 116 : 150, Kit.Ink, Kit.Bold,
+                tracking: -40);
+            amount.TextLineBounds = TextLineBounds.Tight;
+            amount.Margin = new Thickness(0, 14, 0, 14);
+            var value = Kit.Fit(amount);
+            value.VerticalAlignment = VerticalAlignment.Bottom;
             var beside = Kit.Down(8, ScoreLine(money.Line), Kit.Text(money.Label, 20, Kit.Secondary));
             beside.VerticalAlignment = VerticalAlignment.Bottom;
             Section(Kit.Across(24, (-1, value), (0, beside)));
@@ -272,6 +278,7 @@ internal static partial class RecapCards
                     Width = new GridLength(Math.Max(row.Fraction, 0.012), GridUnitType.Star),
                 });
                 var slice = Kit.Strip(16, Kit.Tone(row.Tone), 8);
+                slice.MinWidth = 16;
                 Grid.SetColumn(slice, share.ColumnDefinitions.Count - 1);
                 share.Children.Add(slice);
                 var dot = Kit.Block(12, 12, Kit.Tone(row.Tone), 2);
@@ -292,7 +299,7 @@ internal static partial class RecapCards
         }
         if (score.Persona is { } persona)
         {
-            var pill = Kit.Pill(Kit.Text(persona.Name, 22, Kit.Lime, Kit.Medium), Kit.Ink, 18, 10);
+            var pill = Kit.Pill(Kit.Text(persona.Name, 22, Kit.Lime, Kit.Medium), Kit.Ink, 22, 18, 10);
             bottom.Add(Kit.Down(6, Kit.Text(persona.Text, 20, Kit.Secondary), pill));
         }
         if (bottom.Count > 0)
@@ -303,14 +310,14 @@ internal static partial class RecapCards
         var notes = Kit.Down(4);
         foreach (var note in score.Notes)
         {
-            notes.Children.Add(Kit.Wrapped(Kit.Text(note, 15, Kit.Tertiary), 3));
+            notes.Children.Add(Kit.Wrapped(Kit.Text(note, 15, Kit.Tertiary)));
         }
         items.Add((notes, 0));
 
         var pulse = Kit.Down(4, Kit.Text("Pulse", 32, Kit.Ink, Kit.Semibold),
             Kit.Text("github.com/qunqin24/Pulse", 17, Quiet, mono: true));
         pulse.VerticalAlignment = VerticalAlignment.Center;
-        var closing = Kit.Wrapped(Kit.Text(score.Closing, 20, Kit.Tertiary), 3);
+        var closing = Kit.Wrapped(Kit.Text(score.Closing, 20, Kit.Tertiary));
         closing.MaxWidth = 260;
         closing.TextAlignment = TextAlignment.Right;
         closing.HorizontalAlignment = HorizontalAlignment.Right;
@@ -363,7 +370,7 @@ internal static partial class RecapCards
         var picture = cell.Picture switch
         {
             "pips" => Pips(cell.Bars),
-            "note" => Kit.Wrapped(Kit.Text(cell.Note, 18, Kit.Tertiary), 2),
+            "note" => Kit.Wrapped(Kit.Text(cell.Note, 18, Kit.Tertiary)),
             "hours" => MiniHours(cell.Bars),
             "meter" => Meter(cell.Meter),
             _ => (FrameworkElement?)null,
@@ -375,7 +382,7 @@ internal static partial class RecapCards
             picture.HorizontalAlignment = HorizontalAlignment.Left;
             holder.Children.Add(picture);
         }
-        return Kit.Down(8, figure, holder, Kit.Wrapped(Kit.Text(cell.Label, 20, Kit.Secondary), 2));
+        return Kit.Down(8, figure, holder, Kit.Wrapped(Kit.Text(cell.Label, 20, Kit.Secondary)));
     }
 
     /// <summary>A dot a day, or a month.</summary>
@@ -426,8 +433,8 @@ internal static partial class RecapCards
         Kit.Put(canvas, Kit.Block(width, 12, Kit.HeatZero, 6), 0, 0);
         if (filled > 0)
         {
-            Kit.Put(canvas, Kit.Block(Math.Max(filled, 6), 12, Kit.Lime, 6), 0, 0);
-            Kit.Put(canvas, Kit.Block(2, 12, Kit.Ink), Math.Max(filled, 6) - 2, 0);
+            Kit.Put(canvas, Kit.Block(Math.Max(filled, 12), 12, Kit.Lime, 6), 0, 0);
+            Kit.Put(canvas, Kit.Block(2, 12, Kit.Ink), Math.Max(filled, 12) - 2, 0);
         }
         return canvas;
     }

@@ -21,12 +21,10 @@ internal static class RecapPictures
 {
     public static async Task<RecapPicture> Draw(FrameworkElement card)
     {
-        // The size asked for is in view pixels; what comes out depends on the screen's scale, so the
-        // encoder brings it to the card's own size.
-        var scale = card.XamlRoot?.RasterizationScale ?? 1;
+        // Drawn at the screen's scale, so as large as the card or larger; the encoder brings it to the
+        // card's own size.
         var bitmap = new RenderTargetBitmap();
-        await bitmap.RenderAsync(
-            card, (int)Math.Round(RecapCards.Width / scale), (int)Math.Round(RecapCards.Height / scale));
+        await bitmap.RenderAsync(card);
         var pixels = (await bitmap.GetPixelsAsync()).ToArray();
         return new RecapPicture(pixels, bitmap.PixelWidth, bitmap.PixelHeight);
     }
