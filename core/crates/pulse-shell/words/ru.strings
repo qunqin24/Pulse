@@ -49,3 +49,5 @@
 "Couldn't save the login on this PC." = "Не удалось сохранить данные входа на этом компьютере.";
 "Signed in. Pulse holds a read-only token on this PC." = "Вход выполнен. Pulse хранит на этом компьютере токен только для чтения.";
 "Signed in. Pulse holds the token on this PC." = "Вход выполнен. Pulse хранит токен на этом компьютере.";
+"Tokens · estimated %@" = "Токены · оценка %@";
+"Each day's tokens, today on the right" = "Токены по дням, справа — сегодня";

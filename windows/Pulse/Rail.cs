@@ -815,7 +815,7 @@ internal sealed class Dial : Grid
         name, typeof(double), typeof(Arc), new FrameworkPropertyMetadata(value, FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>Part of a circle, clockwise from twelve o'clock.</summary>
-    private static Geometry Part(Point centre, double radius, double fraction)
+    internal static Geometry Part(Point centre, double radius, double fraction)
     {
         if (fraction >= 0.999)
         {
@@ -834,7 +834,7 @@ internal sealed class Dial : Grid
         return shape;
     }
 
-    private static Pen Round(Brush brush, double thick) =>
+    internal static Pen Round(Brush brush, double thick) =>
         new(brush, thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
 
     /// <summary>

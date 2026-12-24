@@ -17,6 +17,7 @@ public sealed record Picture(
     List<SettingsPage> Pages,
     string Tooltip,
     TrayReading? Tray,
+    Today? Today,
     List<Account> Accounts,
     List<Service> Services)
 {
@@ -60,6 +61,7 @@ public sealed record Account(
     string? Updated,
     string? Message,
     List<Limit> Limits,
+    int? Lead,
     Balance? Balance,
     string Title,
     Ring? Ring,
@@ -79,11 +81,15 @@ public sealed record History(
     int Slots,
     List<Row> Rows);
 
-public sealed record Figure(string Label, string Tokens, string? Cost);
+/// <summary><c>Span</c> is how many of the last days it adds up.</summary>
+public sealed record Figure(string Label, int Span, string Tokens, string? Cost);
+
+/// <summary>What every tool on this computer used today.</summary>
+public sealed record Today(string Title, string Tokens, string Note);
 
 public sealed record Row(string Label, string Value, bool Quiet, string? Note);
 
-public sealed record Limit(string Name, string Reset, double Fraction, string Tone, string Used, string? Value);
+public sealed record Limit(string Name, string Reset, double Fraction, string Tone, string Used, string Percent, string Word, string? Value);
 
 public sealed record Balance(string Title, string Text);
 

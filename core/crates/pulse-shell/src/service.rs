@@ -754,6 +754,10 @@ impl Core {
             Command::Looked => {
                 self.detect();
                 self.store.note_looked();
+                // The overview adds them up.
+                for account in self.backend.settings().enabled_accounts() {
+                    self.read_history(&account);
+                }
                 return;
             }
             Command::Refresh => {
@@ -910,6 +914,12 @@ impl Core {
                 Some(account)
             })
             .collect();
+        let kept: Vec<&History> = readings
+            .iter()
+            .filter(|(usage, _)| self.keeps_history(&usage.account, &settings))
+            .map(|(usage, _)| histories.get(&usage.provider()).unwrap_or(&unread))
+            .collect();
+        let today = teller.today(&kept);
         let tray = view::tray(&readings, teller.choices);
         let tooltip = tray
             .as_ref()
@@ -934,6 +944,7 @@ impl Core {
             pages: self.pages(&settings, &accounts).all(),
             tooltip,
             tray,
+            today,
             accounts,
             services: self.services(&settings, &teller, &readings),
         }
@@ -1241,6 +1252,7 @@ fn closed(words: &Words) -> Picture {
         pages: Vec::new(),
         tooltip: "Pulse".into(),
         tray: None,
+        today: None,
         accounts: Vec::new(),
         services: Vec::new(),
     }

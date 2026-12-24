@@ -1,6 +1,6 @@
 //! One picture of everything the window shows, already in the user's language.
 use crate::{
-    history::{History, HistoryView},
+    history::{History, HistoryView, Today},
     notices::NoticeView,
     options::{OptionView, PageView, SectionView},
     words::Words,
@@ -41,13 +41,15 @@ impl Choices {
 }
 
 /// The fixed texts the window itself needs, by their English form.
-pub const LABELS: [&str; 23] = [
+pub const LABELS: [&str; 26] = [
+    "API estimate",
     "API and pay-as-you-go",
     "API key",
     "Application",
     "Choose providers",
     "Connection",
     "Cookie",
+    "Each day's tokens, today on the right",
     "Enabled",
     "No matches",
     "Open Pulse",
@@ -65,6 +67,7 @@ pub const LABELS: [&str; 23] = [
     "Settings",
     "Subscriptions",
     "Switch on a provider to see its usage here.",
+    "Tokens",
 ];
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -85,6 +88,9 @@ pub struct Limit {
     pub fraction: f64,
     pub tone: Tone,
     pub used: String,
+    /// The two halves of `used`, for a figure larger than its word.
+    pub percent: String,
+    pub word: String,
     /// What the limit is worth at published prices, in words that say it is
     /// an estimate. Only once this computer's records have been read.
     pub value: Option<String>,
@@ -147,6 +153,8 @@ pub struct AccountView {
     /// Why there is no reading.
     pub message: Option<String>,
     pub limits: Vec<Limit>,
+    /// Which of `limits` the figure and the ring are about.
+    pub lead: Option<usize>,
     pub balance: Option<Balance>,
     /// "Codex usage", over the card.
     pub title: String,
@@ -218,6 +226,8 @@ pub struct Picture {
     pub tooltip: String,
     /// None when no account has a percentage a provider reported.
     pub tray: Option<Tray>,
+    /// What every tool on this computer used today, over the overview.
+    pub today: Option<Today>,
     pub accounts: Vec<AccountView>,
     pub services: Vec<ServiceView>,
 }
@@ -331,7 +341,7 @@ pub fn tray(readings: &[(ProviderUsage, Option<String>)], choices: Choices) -> O
 }
 
 impl Teller<'_> {
-    fn say(&self, key: &str) -> String {
+    pub fn say(&self, key: &str) -> String {
         self.words.say(key)
     }
 
@@ -585,6 +595,11 @@ impl Teller<'_> {
             None if money.is_none() => Some(self.say("No reading")),
             None => None,
         };
+        let counted = if self.choices.remaining {
+            "%@ Left"
+        } else {
+            "%@ Used"
+        };
         AccountView {
             id: usage.id(),
             title: self.words.fill("%@ usage", &[&name]),
@@ -623,17 +638,18 @@ impl Teller<'_> {
                     reset: self.reset(window),
                     fraction: bar.fraction,
                     tone: bar.tone,
-                    used: self.words.fill(
-                        if self.choices.remaining {
-                            "%@ Left"
-                        } else {
-                            "%@ Used"
-                        },
-                        &[&self.percent(window)],
-                    ),
+                    used: self.words.fill(counted, &[&self.percent(window)]),
+                    percent: self.percent(window),
+                    word: self.words.fill(counted, &[""]).trim().to_owned(),
                     value: history.and_then(|history| self.value(usage, window, history)),
                 })
                 .collect(),
+            lead: window.and_then(|lead| {
+                usage
+                    .windows
+                    .iter()
+                    .position(|window| std::ptr::eq(window, lead))
+            }),
             balance: money.map(|money| Balance {
                 title: self.say(if usage.credit_remaining.is_some() {
                     "Balance"
@@ -959,6 +975,11 @@ mod tests {
             .all(),
             tooltip: String::new(),
             tray: usual_tray(&[live(vec![window(1., "2026-10-21T07:05:00Z")])]),
+            today: Some(Today {
+                title: String::new(),
+                tokens: String::new(),
+                note: String::new(),
+            }),
             accounts: vec![AccountView {
                 balance: Some(Balance {
                     title: String::new(),

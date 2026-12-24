@@ -158,8 +158,19 @@ pub struct History {
 #[serde(rename_all = "camelCase")]
 pub struct Figure {
     pub label: String,
+    /// How many of the last days it adds up.
+    pub span: i64,
     pub tokens: String,
     pub cost: Option<String>,
+}
+
+/// The day so far, over every provider with records here.
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Today {
+    pub title: String,
+    pub tokens: String,
+    pub note: String,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -299,6 +310,48 @@ impl Teller<'_> {
         ))
     }
 
+    /// None where there is nothing to add up, or where a part of it could not
+    /// be read: a total that leaves something out would not say so.
+    pub fn today(&self, histories: &[&History]) -> Option<Today> {
+        let title = format!("{} · {}", self.say("Today"), self.say("On this PC"));
+        if histories
+            .iter()
+            .any(|history| history.ledger.is_none() && !history.failed)
+        {
+            return Some(Today {
+                title,
+                tokens: "–".into(),
+                note: self.say("Reading local records…"),
+            });
+        }
+        let ledgers = histories
+            .iter()
+            .map(|history| history.ledger.as_deref())
+            .collect::<Option<Vec<_>>>()?;
+        if ledgers.iter().all(|ledger| ledger.days.is_empty()) {
+            return None;
+        }
+        let (mut count, mut cost, mut unpriced) = (0, 0., 0);
+        for day in ledgers
+            .iter()
+            .filter_map(|ledger| ledger.today(self.now, self.calendar()))
+        {
+            count += day.tokens;
+            cost += day.cost;
+            unpriced += day.unpriced_tokens;
+        }
+        Some(Today {
+            title,
+            tokens: tokens(count, self.words.language),
+            note: if cost > 0. {
+                let cost = dollars(cost, 1_000.) + if unpriced > 0 { "*" } else { "" };
+                self.words.fill("Tokens · estimated %@", &[&cost])
+            } else {
+                self.say("Tokens")
+            },
+        })
+    }
+
     pub fn history(&self, history: &History) -> HistoryView {
         let mut view = HistoryView {
             title: self.words.say("On this PC"),
@@ -330,13 +383,14 @@ impl Teller<'_> {
         // No line of money where there is none anywhere; with some, all three
         // keep the line so that they stay level.
         let priced = month.1 > 0.;
-        for (label, (count, cost, unpriced)) in [
-            ("Today", today),
-            ("7 days", ledger.total_over_last(7, self.now, calendar)),
-            ("31 days", month),
+        for (label, span, (count, cost, unpriced)) in [
+            ("Today", 1, today),
+            ("7 days", 7, ledger.total_over_last(7, self.now, calendar)),
+            ("31 days", SPAN, month),
         ] {
             view.figures.push(Figure {
                 label: self.words.say(label),
+                span,
                 tokens: tokens(count, self.words.language),
                 cost: priced.then(|| {
                     if cost > 0. {
@@ -412,6 +466,7 @@ mod tests {
     use crate::words::LANGUAGES;
     use chrono::TimeDelta;
     use pulse_engine::prompt_cache::{HOUR, Lapse, Session};
+    use pulse_platform::{Clock, system::SystemClock};
 
     #[test]
     fn counts_and_money_are_as_short_as_on_the_mac() {
@@ -459,6 +514,7 @@ mod tests {
                 "Expired",
                 "Untitled conversation",
                 "Estimated value %@ · %@ used",
+                "Tokens · estimated %@",
                 "%@ hr",
                 "%@ min",
             ] {
@@ -507,6 +563,43 @@ mod tests {
         history.cache.live.clear();
         let rows = teller.history(&history).rows;
         assert!(rows.iter().all(|row| !row.label.contains("提示缓存")));
+    }
+
+    #[test]
+    fn the_day_is_added_up_only_when_all_of_it_is_known() {
+        let words = Words::new("zh-CN");
+        let now = chrono::Utc::now();
+        let teller = Teller {
+            words: &words,
+            now,
+            zone: SystemClock.zone(),
+            clock24: true,
+            choices: crate::view::Choices::USUAL,
+        };
+        let read = |provider| History {
+            ledger: Some(std::sync::Arc::new(crate::demo::ledger(provider, now))),
+            ..History::default()
+        };
+        let (codex, claude) = (read(ProviderId::Codex), read(ProviderId::ClaudeCode));
+        let one = teller.today(&[&codex]).unwrap();
+        assert_eq!(one.title, "今天 · 本机用量");
+        assert!(one.note.starts_with("Token · 估算 $"), "{}", one.note);
+        let both = teller.today(&[&codex, &claude]).unwrap();
+        assert!(both.tokens != one.tokens && both.note != one.note);
+
+        let waiting = History::default();
+        let said = teller.today(&[&codex, &waiting]).unwrap();
+        assert_eq!(
+            (said.tokens.as_str(), said.note),
+            ("–", words.say("Reading local records…"))
+        );
+        let failed = History {
+            failed: true,
+            ..History::default()
+        };
+        assert!(teller.today(&[&codex, &failed]).is_none());
+        assert!(teller.today(&[]).is_none());
+        assert!(teller.today(&[&read(ProviderId::KimiCode)]).is_none());
     }
 
     #[test]

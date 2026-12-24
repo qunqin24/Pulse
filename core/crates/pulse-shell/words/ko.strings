@@ -49,3 +49,5 @@
 "Couldn't save the login on this PC." = "이 PC에 로그인 정보를 저장하지 못했습니다.";
 "Signed in. Pulse holds a read-only token on this PC." = "로그인되었습니다. Pulse가 이 PC에 읽기 전용 토큰을 보관합니다.";
 "Signed in. Pulse holds the token on this PC." = "로그인되었습니다. Pulse가 이 PC에 토큰을 보관합니다.";
+"Tokens · estimated %@" = "토큰 · 추산 %@";
+"Each day's tokens, today on the right" = "일별 토큰 사용량, 오른쪽 끝이 오늘";
