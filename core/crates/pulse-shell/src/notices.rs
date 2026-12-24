@@ -242,6 +242,7 @@ mod tests {
             zone: chrono_tz::UTC,
             clock24: true,
             choices: Choices::USUAL,
+            money: Default::default(),
         }
     }
 

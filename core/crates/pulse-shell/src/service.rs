@@ -1,6 +1,7 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 mod accounts;
+mod rates;
 
 use crate::{
     activity::Watcher,
@@ -302,6 +303,9 @@ struct Core {
     notices: Vec<NoticeView>,
     fonts: Vec<ChoiceView>,
     desk: accounts::Desk,
+    rates: rates::Rates,
+    /// The window shows something that was refused, so it is told again.
+    tell_again: bool,
 }
 
 impl Core {
@@ -356,6 +360,8 @@ impl Core {
             notices: Vec::new(),
             fonts: Vec::new(),
             desk: accounts::Desk::default(),
+            rates: rates::Rates::load(storage.as_ref()),
+            tell_again: false,
         };
         core.detect();
         core
@@ -458,6 +464,7 @@ impl Core {
                         WindowClockDirection::Elapsed
                     }),
             },
+            money: self.rates.money(settings),
         }
     }
 
@@ -657,6 +664,7 @@ impl Core {
         }
         // Tried first, so that nonsense is not written to the file.
         if !options::put(&mut self.backend.settings(), id, value) {
+            self.tell_again = true;
             return;
         }
         self.save_failed = !self.backend.choose(&|settings| {
@@ -931,7 +939,7 @@ impl Core {
             notices: Vec::new(),
             refreshing: self.store.is_refreshing(),
             rail: rail(&settings),
-            pages: self.pages(&settings, &accounts).all(),
+            pages: self.pages(&settings, &accounts, &teller).all(),
             tooltip,
             tray,
             accounts,
@@ -939,7 +947,12 @@ impl Core {
         }
     }
 
-    fn pages<'a>(&'a self, settings: &'a Settings, accounts: &[view::AccountView]) -> Pages<'a> {
+    fn pages<'a>(
+        &'a self,
+        settings: &'a Settings,
+        accounts: &[view::AccountView],
+        teller: &Teller,
+    ) -> Pages<'a> {
         let order: Vec<_> = settings
             .enabled_accounts()
             .into_iter()
@@ -961,6 +974,7 @@ impl Core {
             version: updates::VERSION,
             update: self.updates.view(),
             fonts: &self.fonts,
+            day_rates: self.rates.of_the_day(teller),
         }
     }
 
@@ -1268,11 +1282,13 @@ async fn run(
         core.hear_sign_in();
         core.store.drive();
         core.judge();
+        core.watch_rates();
         let mut picture = core.picture();
         picture.notices = std::mem::take(&mut core.notices);
         if let Ok(text) = serde_json::to_string(&picture) {
             // The same notice twice is two notices.
-            if text != told || !picture.notices.is_empty() {
+            let again = std::mem::take(&mut core.tell_again);
+            if text != told || again || !picture.notices.is_empty() {
                 tell(&text);
                 told = text;
             }

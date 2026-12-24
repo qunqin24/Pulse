@@ -7,6 +7,7 @@ use crate::{
 use chrono::TimeDelta;
 use pulse_engine::{
     ModelPrices,
+    money::{DisplayCurrency, ExchangeRates, Rates},
     outage_memory::{Component, ServiceState},
     prompt_cache::{HOUR, Lapse, PromptCache, Session},
     service_status::Feed,
@@ -327,6 +328,25 @@ impl Backend for Demo {
                 last_lapsed: None,
             }
         })
+    }
+    /// Round figures, so that they are not taken for the day's.
+    fn rates(self: Arc<Self>, _: DisplayCurrency) -> Read<Option<ExchangeRates>> {
+        let rates = [
+            ("CNY", 7.),
+            ("HKD", 8.),
+            ("TWD", 30.),
+            ("JPY", 150.),
+            ("KRW", 1_400.),
+            ("RUB", 80.),
+        ];
+        let day = TimeDelta::days(1);
+        let sample = ExchangeRates {
+            updated_at: self.began,
+            next_update_at: self.began + day,
+            fetched_at: self.began,
+            rates: Rates::from(rates.map(|(code, rate)| (code.to_owned(), rate))),
+        };
+        Box::pin(async move { Some(sample) })
     }
     /// Made up, so nothing is asked of the network.
     fn latest_release(

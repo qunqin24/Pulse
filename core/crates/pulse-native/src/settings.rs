@@ -7,7 +7,7 @@ use serde::{
     de::{Error as _, IntoDeserializer},
 };
 use serde_json::{Map, Value};
-use std::{io, path::Path};
+use std::{collections::BTreeMap, io, path::Path};
 
 pub const FILE: &str = "settings.json";
 const ASIDE: &str = "settings.unreadable";
@@ -150,6 +150,23 @@ pub struct Notifications {
     pub unknown: Map<String, Value>,
 }
 
+/// The Token spend page: whether it reads, and how it was last looked at.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TokenSpend {
+    /// Every agent's records are read, not only those behind a card.
+    pub on: bool,
+    /// Swift's `SpendSpan` raw value. None for the usual week.
+    pub span: Option<String>,
+    /// The first and last day of a span of the user's own, as `2026-12-24`.
+    pub first_day: Option<String>,
+    pub last_day: Option<String>,
+    /// Swift's `ActivityView` raw value.
+    pub activity: Option<String>,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -167,6 +184,11 @@ pub struct Settings {
     pub hides_local_usage: bool,
     /// Pulse asks about newer releases only when the user presses the button.
     pub skips_update_checks: bool,
+    pub token_spend: TokenSpend,
+    /// The ISO code estimates are shown in. None for US dollars.
+    pub currency: Option<String>,
+    /// Rates the user typed, by currency: units to one US dollar.
+    pub own_rates: BTreeMap<String, f64>,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }

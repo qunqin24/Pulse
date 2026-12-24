@@ -18,6 +18,30 @@ pub enum DisplayCurrency {
     Rub,
 }
 impl DisplayCurrency {
+    pub const ALL: [Self; 7] = [
+        Self::Usd,
+        Self::Cny,
+        Self::Hkd,
+        Self::Twd,
+        Self::Jpy,
+        Self::Krw,
+        Self::Rub,
+    ];
+    pub fn with_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|known| known.code() == code)
+    }
+    /// The English name, which is translated like any other text.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Usd => "US dollar",
+            Self::Cny => "Chinese yuan",
+            Self::Hkd => "Hong Kong dollar",
+            Self::Twd => "New Taiwan dollar",
+            Self::Jpy => "Japanese yen",
+            Self::Krw => "South Korean won",
+            Self::Rub => "Russian rouble",
+        }
+    }
     pub fn code(self) -> &'static str {
         match self {
             Self::Usd => "USD",

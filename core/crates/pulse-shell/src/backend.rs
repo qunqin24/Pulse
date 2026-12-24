@@ -5,6 +5,7 @@ use crate::{
 };
 use pulse_engine::{
     ModelPrices,
+    money::{DisplayCurrency, ExchangeRateKeeper, ExchangeRates},
     outage_memory::Component,
     prompt_cache::PromptCache,
     service_status::{self, Feed},
@@ -75,6 +76,10 @@ pub trait Backend: Send + Sync {
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
+    /// The day's exchange rates, from what is kept while that is new enough.
+    fn rates(self: Arc<Self>, _: DisplayCurrency) -> Read<Option<ExchangeRates>> {
+        Box::pin(async { None })
+    }
     /// A release newer than `current` for Windows, None when up to date.
     fn latest_release(
         self: Arc<Self>,
@@ -213,6 +218,17 @@ impl Backend for Host {
             tokio::task::spawn_blocking(move || history::prompt_cache(self.env(), provider))
                 .await
                 .unwrap_or_default()
+        })
+    }
+    fn rates(self: Arc<Self>, currency: DisplayCurrency) -> Read<Option<ExchangeRates>> {
+        Box::pin(async move {
+            let keeper = self
+                .env()
+                .runtime
+                .shared::<tokio::sync::Mutex<ExchangeRateKeeper>>();
+            let mut keeper = keeper.lock().await;
+            keeper.refresh(self.env(), currency).await;
+            keeper.kept.clone()
         })
     }
     fn latest_release(
