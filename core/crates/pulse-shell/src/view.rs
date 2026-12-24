@@ -5,6 +5,8 @@ use crate::{
     history::{History, HistoryView, Today},
     notices::NoticeView,
     options::{OptionView, PageView, SectionView},
+    placement::Dock,
+    shortcuts::ShortcutView,
     words::Words,
 };
 use chrono::{Datelike, Timelike};
@@ -15,7 +17,7 @@ use pulse_model::{
     UnitBalance, UsageWindow, WindowClockDirection,
 };
 use pulse_native::logins::signs_in_here;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 const CAUTION: f64 = 0.5;
@@ -72,7 +74,7 @@ pub const LABELS: [&str; 26] = [
     "Tokens",
 ];
 
-#[derive(Clone, Copy, PartialEq, Serialize)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Tone {
     Good,
@@ -108,32 +110,43 @@ pub struct Limit {
 pub struct Ring {
     pub fraction: f64,
     pub tone: Tone,
+    /// The user's own, in place of the tone's.
+    pub colour: Option<String>,
 }
 
 /// The rings at the edge of the screen.
-#[derive(Clone, PartialEq, Serialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RailView {
     pub shown: bool,
-    pub left: bool,
-    /// How far down the screen its middle is, 0 to 1.
-    pub along: f64,
+    pub dock: Dock,
+    /// How far across and down the room it can move in it is, 0 to 1.
+    pub across: f64,
+    pub down: f64,
+    /// Goes to an edge that it is brought near to.
+    pub snaps: bool,
     pub screen: Option<String>,
     /// How much larger than usual it is, and how far apart the rings are.
     pub size: f64,
     pub spacing: f64,
     pub round: bool,
     pub light: bool,
-    /// Something goes round a ring while it is refreshed.
+    /// Something goes round a ring while it is refreshed or its tool works.
     pub moves: bool,
     pub segmented: bool,
+    /// The figures of a rail that is upright, of one that lies across, and
+    /// whether those are beside the rings when it is free.
     pub figures: bool,
+    pub figures_across: bool,
+    pub figures_beside: bool,
     pub label_above: bool,
     /// Room is kept for the arc outside each ring.
     pub clock: bool,
     pub hides_in_full_screen: bool,
     pub collapses: bool,
     pub follows_pointer: bool,
+    /// What the sliver is coloured with while the rings are in the edge.
+    pub alert: Option<Tone>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -171,6 +184,8 @@ pub struct AccountView {
     pub clock: Option<f64>,
     /// This account alone is being read, because its ring was clicked.
     pub refreshing: bool,
+    /// The provider's own tool is answering on this computer.
+    pub working: bool,
     /// None where this computer keeps no records, or they are switched off.
     pub history: Option<HistoryView>,
     /// Only for the account whose card was opened last.
@@ -236,6 +251,9 @@ pub struct Picture {
     pub notices: Vec<NoticeView>,
     pub refreshing: bool,
     pub rail: RailView,
+    /// To be registered with Windows. None while the settings window records
+    /// one, when none of them may act.
+    pub shortcuts: Option<Vec<ShortcutView>>,
     pub pages: Vec<PageView>,
     pub tooltip: String,
     /// None when no account has a percentage a provider reported.
@@ -380,6 +398,7 @@ impl Teller<'_> {
                 used
             },
             tone: tone(window, self.choices.warning),
+            colour: None,
         }
     }
 
@@ -625,6 +644,7 @@ impl Teller<'_> {
                 .or_else(|| money.clone())
                 .unwrap_or_else(|| "–".into()),
             refreshing: false,
+            working: false,
             ring: window.map(|window| self.ring(window)),
             second: window
                 .filter(|_| self.choices.second_ring)
@@ -950,7 +970,10 @@ pub mod tests {
     const RAIL: &str = include_str!("../../../../windows/Pulse/Rail.cs");
     const SETTINGS: &str = include_str!("../../../../windows/PulseSettings/SettingsWindow.cs");
     const SERVICE: &str = include_str!("../../../../windows/PulseSettings/ProviderPage.cs");
-    pub const RECORDS: &str = include_str!("../../../../windows/Pulse/Picture.cs");
+    pub const RECORDS: &str = concat!(
+        include_str!("../../../../windows/Pulse/Picture.cs"),
+        include_str!("../../../../windows/Pulse/Placement.cs")
+    );
 
     /// A C# record names the same fields as the JSON it is read from.
     pub fn same_fields(records: &str, record: &str, sent: &serde_json::Value) {
@@ -1006,6 +1029,11 @@ pub mod tests {
             notices: vec![crate::notices::test(&words)],
             refreshing: false,
             rail: crate::service::rail(&settings),
+            shortcuts: Some(vec![ShortcutView {
+                id: "",
+                key: 0,
+                modifiers: 0,
+            }]),
             pages: Pages {
                 words: &words,
                 settings: &settings,
@@ -1015,6 +1043,7 @@ pub mod tests {
                 version: "1",
                 update: Default::default(),
                 fonts: &[],
+                refused: &Default::default(),
             }
             .all(),
             tooltip: String::new(),
@@ -1090,6 +1119,7 @@ pub mod tests {
             }],
         };
         let json = serde_json::to_value(&picture).unwrap();
+        let (laid, card) = crate::placement::samples();
         for (record, sent) in [
             ("Picture", &json),
             ("Notice", &json["notices"][0]),
@@ -1106,6 +1136,12 @@ pub mod tests {
             ("Figure", &json["accounts"][0]["history"]["figures"][0]),
             ("Row", &json["accounts"][0]["history"]["rows"][0]),
             ("RailPlace", &json["rail"]),
+            ("Shortcut", &json["shortcuts"][0]),
+            ("Laid", &laid),
+            ("Area", &laid["place"]),
+            ("Spot", &laid["click"]),
+            ("Box", &laid["figures"][0]),
+            ("CardPlace", &card),
             ("Service", &json["services"][0]),
             ("SettingsPage", &json["pages"][0]),
             ("Section", &json["pages"][0]["sections"][0]),

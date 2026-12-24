@@ -1,10 +1,13 @@
-//! The C interface: open, send, close. All text is UTF-8 with its length.
+//! The C interface: open, send, close, and one question that needs no service. All text is UTF-8 with its length.
 //!
 //! There is one service per process, held here rather than handed out as a
 //! pointer, so a call after closing does nothing.
 #![allow(unsafe_code)]
 
-use crate::service::{Options, Service};
+use crate::{
+    placement,
+    service::{Options, Service},
+};
 use std::{
     panic::catch_unwind,
     sync::{Mutex, PoisonError},
@@ -74,6 +77,32 @@ pub unsafe extern "C" fn pulse_send(command: *const u8, length: usize) -> bool {
             .unwrap_or_else(PoisonError::into_inner)
             .as_ref()
             .is_some_and(|service| service.send(command))
+    })
+    .unwrap_or(false)
+}
+
+/// Works out where the rail or its card goes (`placement`). The answer comes
+/// through `tell` before this returns, and only when it is true. It can be asked
+/// at any time, also when Pulse is not open.
+///
+/// # Safety
+/// `ask` must point to `length` bytes of JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pulse_place(ask: *const u8, length: usize, tell: Option<Tell>) -> bool {
+    // SAFETY: passed on from this function's own requirements.
+    let Some(ask) = (unsafe { borrowed(ask, length) }) else {
+        return false;
+    };
+    let Some(tell) = tell else { return false };
+    catch_unwind(|| {
+        let answer = serde_json::from_slice(ask)
+            .ok()
+            .and_then(|ask| placement::answer(&ask))
+            .and_then(|answer| serde_json::to_vec(&answer).ok());
+        let Some(answer) = answer else { return false };
+        // SAFETY: the text outlives the call, which the caller lets us make.
+        unsafe { tell(answer.as_ptr(), answer.len()) };
+        true
     })
     .unwrap_or(false)
 }

@@ -83,6 +83,45 @@ type-checked for Windows but not run there.
 Tested on a Mac with made-up data and the Mac's fixtures. No real reply has been
 through it on Windows.
 
+## Who is working
+
+`pulse-shell/src/activity.rs` follows Claude Code and Codex for two things: when
+one last wrote something, which paces the automatic refresh, and whether it is
+answering, which its ring shows.
+
+- The verdict is the Mac's (`agent_turn.rs` is a port of `AgentActivity.swift`),
+  from the last 128 KB of the sessions written in the last five minutes. Only
+  the verdict is kept, in memory.
+- `win_folder.rs` waits on `ReadDirectoryChangesW`, in the place of FSEvents.
+  Windows may report writes to a file that is kept open late, so a session that
+  may be in flight is also asked about every two seconds.
+- With ring activity off or the rail hidden no session is opened. With a fixed
+  interval as well, nothing is looked at.
+
+It has been type-checked for Windows but not run there.
+
+## Where the rail goes
+
+`pulse-shell/src/placement.rs` is the Mac's `DockLayout` and `PanelPlacement`:
+the measures of the rail, the six places it can have, what a drag lands on, and
+where the card opens. It keeps nothing and reads nothing. The window asks it
+through `pulse_place`, a call that answers before it returns, at every step of a
+drag, and draws what it is told.
+
+- Screens and windows are in pixels, with y downwards. What is on the rail is in
+  units, so a rail carried to a screen of another scale stays under the pointer.
+- The rail stands in the working area, so a taskbar on the same edge is never
+  covered. With snapping off, a free rail may go anywhere on the screen.
+- Two pixels are left free at an edge where a taskbar hides itself.
+
+## Shortcuts
+
+`pulse-shell/src/shortcuts.rs` says which key combinations are allowed, how they
+are saved and how they are written. The picture carries those to register; the
+main window registers them with `RegisterHotKey` and sends back the ids that
+Windows refused, which the settings then say. While the settings window records
+one, the picture carries none, so that pressing one in use records it.
+
 ## Not there yet
 
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a
@@ -93,3 +132,8 @@ through it on Windows.
   among them the Grok Build app's login for Grok Bot.
 - The reason shown when System Proxy Only holds a request back
   (`systemProxyOff`); it reads as unreachable for now.
+- Hiding the rail from screenshots. `Pulse.exe --capture-trial <folder>` tries
+  which windows allow it; CI runs it and keeps `capture-results.txt`.
+- Placement, the shortcuts and the working mark have not been tried on a Windows
+  machine. What the core decides about them is tested; the C# has not been
+  compiled where it was written.

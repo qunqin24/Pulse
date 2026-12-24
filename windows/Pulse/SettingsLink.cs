@@ -134,6 +134,7 @@ internal sealed class SettingsLink
         process = null;
         outgoing = null;
         core.Unwatch();
+        core.NothingIsRecorded();
         var broke = started.ExitCode != 0;
         started.Dispose();
         if (ended is null && !broke && asked != 0 && Environment.TickCount64 - asked < 1500)

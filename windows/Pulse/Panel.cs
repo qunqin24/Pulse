@@ -396,7 +396,8 @@ internal sealed class Panel : Window
         var both = new Grid { Width = size, Height = size };
         if (account.Ring is { } ring)
         {
-            both.Children.Add(new Gauge(ring.Fraction, theme.Tone(ring.Tone), theme.Track, size));
+            both.Children.Add(new Gauge(
+                ring.Fraction, new SolidColorBrush(Theme.RingColor(ring, theme.Dark)), theme.Track, size));
         }
         both.Children.Add(new Mark(account.Icon, 16, theme.Primary)
         {

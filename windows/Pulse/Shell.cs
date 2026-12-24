@@ -21,6 +21,7 @@ internal sealed class Shell : IDisposable
     private readonly SettingsLink settings;
     private readonly Forms.NotifyIcon tray;
     private readonly Notices notices;
+    private readonly Shortcuts shortcuts;
     private readonly string? shots;
     private Picture? picture;
     private string menuLanguage = "";
@@ -48,6 +49,17 @@ internal sealed class Shell : IDisposable
         };
         notices = new Notices(tray, settings.Open);
         rail = new Rail(core, () => tray.ContextMenuStrip);
+        shortcuts = new Shortcuts(core, id =>
+        {
+            if (id == "openSettings")
+            {
+                settings.Open();
+            }
+            else if (picture is { } told)
+            {
+                core.ShowRail(!told.Rail.Shown);
+            }
+        });
         SystemEvents.UserPreferenceChanged += PreferenceChanged;
         SystemEvents.DisplaySettingsChanged += ScreensChanged;
     }
@@ -101,6 +113,7 @@ internal sealed class Shell : IDisposable
         }
         panel.Tell(told);
         rail.Tell(told);
+        shortcuts.Tell(told.Shortcuts);
         notices.Add(told.Notices);
         if (first && told.Accounts.Count == 0)
         {
@@ -235,14 +248,27 @@ internal sealed class Shell : IDisposable
         }
         foreach (var account in told.Accounts)
         {
-            rail.Pose(told, account.Id, false, folder);
+            rail.Pose(told, account.Id, folder, "right");
         }
         if (told.Accounts.Count > 1)
         {
-            rail.Pose(told, told.Accounts[1].Id, true, folder);
-        }
-        if (told.Accounts.Count > 1)
-        {
+            var second = told.Accounts[1].Id;
+            Picture At(string dock, double across, bool beside = false) => told with
+            {
+                Rail = told.Rail with { Dock = dock, Across = across, Down = 0.2, FiguresAcross = true, FiguresBeside = beside },
+            };
+            rail.Pose(At("left", 0), second, folder, "left");
+            rail.Pose(At("top", 0.5), second, folder, "top");
+            rail.Pose(At("bottom", 0), second, folder, "bottom");
+            rail.Pose(At("upright", 0.7), second, folder, "upright");
+            rail.Pose(At("across", 0.5), second, folder, "across");
+            rail.Pose(At("across", 0.5, true), second, folder, "beside");
+            foreach (var dock in new[] { "right", "top" })
+            {
+                var collapsed = At(dock, 0.5);
+                rail.Pose(
+                    collapsed with { Rail = collapsed.Rail with { Collapses = true, Alert = "warning" } }, null, folder, $"collapsed-{dock}");
+            }
             // Everything that can look otherwise, at once.
             var changed = told with
             {
@@ -251,9 +277,9 @@ internal sealed class Shell : IDisposable
                     Size = 1.22, Spacing = 0.6, Round = true, Light = true, Segmented = false, LabelAbove = true, Clock = true,
                 },
                 Accounts = told.Accounts.ConvertAll(
-                    account => account.Ring is null ? account : account with { Second = new Ring(0.3, "good"), Clock = 0.4 }),
+                    account => account.Ring is null ? account : account with { Second = new Ring(0.3, "good", null), Clock = 0.4 }),
             };
-            rail.Pose(changed, told.Accounts[1].Id, false, folder, "changed");
+            rail.Pose(changed, second, folder, "changed");
         }
         foreach (var (percent, tone) in new[] { (12, "good"), (63, "caution"), (86, "warning"), (100, "spent") })
         {
@@ -270,6 +296,7 @@ internal sealed class Shell : IDisposable
         SystemEvents.UserPreferenceChanged -= PreferenceChanged;
         SystemEvents.DisplaySettingsChanged -= ScreensChanged;
         rail.Stop();
+        shortcuts.Dispose();
         core.Dispose();
         tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();

@@ -78,7 +78,9 @@ impl Made {
         let mut files = Counted::default();
         if let Some(after) = session {
             let path = PathBuf::from("/home/.claude/projects/p/s.jsonl");
-            let held = (b"{}".to_vec(), start + after);
+            let at = start + after;
+            let line = json!({"type": "user", "timestamp": at, "message": {"content": "x"}});
+            let held = (line.to_string().into_bytes(), at);
             files.files.0.insert(path, held);
         }
         Arc::new(Self {
@@ -265,13 +267,41 @@ fn no_activity_keeps_the_schedule_as_it_was() {
 #[test]
 fn a_chosen_interval_is_kept_and_nothing_is_looked_at() {
     let made = Made::new(Some(TimeDelta::zero()), false);
-    made.demo
-        .choose(&|settings| assert!(crate::options::put(settings, "interval", "300")));
+    made.demo.choose(&|settings| {
+        assert!(crate::options::put(settings, "interval", "300"));
+        // Neither the pace nor a mark on a ring asks for it.
+        assert!(crate::options::put(settings, "ringMotion", "off"));
+    });
     let (service, pictures) = open(made.clone());
     until(&service, &pictures, &refresh(), |p| {
         row(p, "interval").is_some_and(|row| row["value"] == "300")
     });
     assert_eq!(made.files.looks.load(Ordering::SeqCst), 0);
+}
+
+/// False also while there is no picture yet to say so.
+fn works(picture: &Value, wanted: bool) -> bool {
+    picture["accounts"][0]["working"] == wanted
+}
+
+#[test]
+fn a_ring_shows_its_tool_at_work_until_the_turn_must_be_over() {
+    let made = Made::new(Some(TimeDelta::zero()), false);
+    made.demo
+        .choose(&|settings| assert!(crate::options::put(settings, "interval", "300")));
+    let (service, pictures) = open(made.clone());
+    let set = |value: &str| json!({"do": "set", "id": "ringMotion", "value": value});
+    until(&service, &pictures, &json!({"do": "looked"}), |p| {
+        works(p, true)
+    });
+    // Off, nothing is looked at, so nothing is known.
+    until(&service, &pictures, &set("off"), |p| works(p, false));
+    until(&service, &pictures, &set("on"), |p| works(p, true));
+    // Nothing more was written, and no answer takes that long.
+    assert!(made.clock.advance(TimeDelta::seconds(95)));
+    until(&service, &pictures, &json!({"do": "looked"}), |p| {
+        works(p, false)
+    });
 }
 
 #[test]

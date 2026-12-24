@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace Pulse;
 
 /// <summary>
-/// The Rust core, through its three C functions (core/crates/pulse-shell/src/ffi.rs).
+/// The Rust core, through its C functions (core/crates/pulse-shell/src/ffi.rs).
 /// </summary>
 internal sealed class Core : IDisposable
 {
@@ -69,7 +69,16 @@ internal sealed class Core : IDisposable
     /// <summary>The settings window is gone, so no page is open any more.</summary>
     public void Unwatch() => Send(new { @do = "watch", id = (string?)null, replies = false });
 
-    public void MoveRail(bool left, double along, string? screen) => Send(new { @do = "rail", left, along, screen });
+    public void MoveRail(string dock, double across, double down, string? screen) =>
+        Send(new { @do = "rail", dock, across, down, screen });
+
+    public void ShowRail(bool on) => Send(new { @do = "set", id = "showRail", value = on ? "on" : "off" });
+
+    /// <param name="refused">The shortcuts that another program has.</param>
+    public void Shortcuts(IEnumerable<string> refused) => Send(new { @do = "shortcuts", refused });
+
+    /// <summary>The settings window is gone, whatever it was doing.</summary>
+    public void NothingIsRecorded() => Send(new { @do = "recording", on = false });
 
     /// <summary>A command from the settings window, passed on as it is.</summary>
     public void Send(string command) => Send(Encoding.UTF8.GetBytes(command));

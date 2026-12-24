@@ -1,12 +1,13 @@
 //! The settings window's pages, as on the Mac: which rows each one has, what
 //! they say, and what a change does to the saved settings. Only what works on
 //! Windows is listed.
-use crate::{updates::UpdateView, words::Words};
+use crate::{placement::Dock, shortcuts, updates::UpdateView, words::Words};
 use pulse_native::{
     proxy::{ProxyKind, ProxyMode, ProxySettings},
     settings::Settings,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
 
@@ -27,6 +28,11 @@ pub enum Kind {
     /// The value is a code to type elsewhere. The choices are what the buttons
     /// say: the first copies it, the second is sent.
     Code,
+    /// The value is a key combination, or nothing. The choices are what the
+    /// control says: see `Pages::shortcut`.
+    Shortcut,
+    /// The value is a colour, "#RRGGBB". The choices are colours to suggest.
+    Colour,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -90,7 +96,15 @@ const SPACINGS: [(&str, &str); 3] = [
 const BARS: [(&str, &str); 2] = [("continuous", "Continuous"), ("segmented", "Segmented")];
 const COLOURS: [(&str, &str); 2] = [("black", "Black"), ("light", "Light")];
 const DIRECTIONS: [(&str, &str); 2] = [("elapsed", "Elapsed"), ("remaining", "Remaining")];
-const SIDES: [(&str, &str); 2] = [("left", "Left"), ("right", "Right")];
+/// `Dock`'s, in the Mac's order.
+const PLACES: [(&str, &str); 6] = [
+    ("left", "Left"),
+    ("top", "Top"),
+    ("bottom", "Bottom"),
+    ("across", "Free across"),
+    ("upright", "Free upright"),
+    ("right", "Right"),
+];
 const WARNINGS: [u8; 6] = [60, 70, 75, 80, 85, 90];
 const USUAL_WARNING: u8 = 75;
 /// Zero is off. `AlertThreshold`'s steps.
@@ -133,10 +147,14 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "roundEnds" => (&mut look.round_ends, false),
         "ringMotion" => (&mut look.still_rings, true),
         "figures" => (&mut look.hides_figures, true),
+        "figuresAcross" => (&mut look.figures_across, false),
+        "figuresBeside" => (&mut look.figures_beside, false),
+        "snap" => (&mut rail.loose, true),
         "labelAbove" => (&mut look.label_above, false),
         "remaining" => (&mut look.shows_remaining, false),
         "secondRing" => (&mut look.second_ring, false),
         "windowClock" => (&mut look.window_clock, false),
+        "dockAlert" => (&mut look.plain_sliver, true),
         "localUsage" => (&mut settings.hides_local_usage, true),
         "updateCheck" => (&mut settings.skips_update_checks, true),
         "tellReset" => (&mut tell.on_reset, false),
@@ -157,6 +175,11 @@ fn known<'a>(choices: &[(&'a str, &str)], value: Option<&str>, usual: &'a str) -
         .iter()
         .find(|(id, _)| Some(*id) == value)
         .map_or(usual, |(id, _)| id)
+}
+
+pub fn dock(settings: &Settings) -> Dock {
+    let saved = settings.rail.dock.as_deref();
+    saved.and_then(Dock::read).unwrap_or(Dock::Right)
 }
 
 /// How much larger than usual the rings and the card are.
@@ -228,7 +251,7 @@ fn value(settings: &Settings, id: &str) -> String {
         .into(),
         "warning" => warning_percent(settings).to_string(),
         "threshold" => threshold(settings).to_string(),
-        "position" => if settings.rail.left { "left" } else { "right" }.into(),
+        "position" => dock(settings).id().into(),
         "interval" => settings.fixed_interval().unwrap_or(0).to_string(),
         "language" => language(settings).unwrap_or("system").into(),
         "font" => look.font.as_deref().unwrap_or("system").into(),
@@ -240,6 +263,9 @@ fn value(settings: &Settings, id: &str) -> String {
             .iter()
             .find(|(kind, _, _)| *kind == proxy.kind)
             .map_or(String::new(), |(_, id, _)| (*id).into()),
+        "openSettings" | "togglePanel" => {
+            shortcuts::of(settings, id).map_or_else(String::new, shortcuts::Keys::display)
+        }
         "proxyHost" => proxy.host.clone(),
         "proxyPort" => proxy.port.map_or_else(String::new, |port| port.to_string()),
         _ => if is_on(settings, id) { "on" } else { "off" }.into(),
@@ -281,6 +307,9 @@ pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
         *field = on != inverted;
         return true;
     }
+    if shortcuts::IDS.contains(&id) {
+        return shortcuts::put(settings, id, value);
+    }
     let listed = |choices: &[(&str, &str)]| choices.iter().any(|(id, _)| *id == value);
     let look = &mut settings.look;
     let proxy = &mut settings.proxy.choice;
@@ -290,7 +319,7 @@ pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
         "bars" if listed(&BARS) => look.continuous_bars = value == "continuous",
         "colour" if listed(&COLOURS) => look.light = value == "light",
         "clockDirection" if listed(&DIRECTIONS) => look.clock_remaining = value == "remaining",
-        "position" if listed(&SIDES) => settings.rail.left = value == "left",
+        "position" if listed(&PLACES) => settings.rail.dock = Some(value.into()),
         "warning" => match value.parse().ok().filter(|p| WARNINGS.contains(p)) {
             Some(percent) => look.warning = Some(percent),
             None => return false,
@@ -361,6 +390,8 @@ pub struct Pages<'a> {
     pub update: UpdateView,
     /// The fonts on this computer.
     pub fonts: &'a [ChoiceView],
+    /// The shortcuts that Windows did not give to Pulse.
+    pub refused: &'a BTreeSet<String>,
 }
 
 impl Pages<'_> {
@@ -414,6 +445,30 @@ impl Pages<'_> {
                 name: self.say("Open"),
             }],
             ..self.row(Kind::Link, "", icon, name, note)
+        }
+    }
+
+    /// The settings window sends the keys as `shortcuts::Keys` reads them.
+    fn shortcut(&self, id: &str, name: &str, note: &str) -> OptionView {
+        let note = if self.refused.contains(id) {
+            "Another app is already using this combination."
+        } else {
+            note
+        };
+        OptionView {
+            choices: [
+                ("record", "Record a shortcut"),
+                ("clear", "Clear this shortcut"),
+                ("none", "Not set"),
+                ("press", "Press keys…"),
+                ("modifier", "Add Ctrl, Alt or Win"),
+            ]
+            .map(|(id, text)| ChoiceView {
+                id: id.into(),
+                name: self.say(text),
+            })
+            .into(),
+            ..self.row(Kind::Shortcut, id, "keyboard", name, note)
         }
     }
 
@@ -510,7 +565,7 @@ impl Pages<'_> {
                     "ringMotion",
                     "loader",
                     "Ring activity animation",
-                    "The mark that goes round a ring while it is refreshed. When off, the ring stays still.",
+                    "The turning mark for a working CLI or a reading being fetched. Off leaves the ring still.",
                 ),
             ]),
         )]
@@ -523,7 +578,14 @@ impl Pages<'_> {
             "Figure above the ring",
             "Swaps the two, wherever the panel is.",
         );
-        above.enabled = is_on(self.settings, "figures");
+        above.enabled = is_on(self.settings, "figures") || is_on(self.settings, "figuresAcross");
+        let mut beside = self.switch(
+            "figuresBeside",
+            "binary",
+            "Figures beside the rings",
+            "Only when the panel lies free across. A thinner, longer panel.",
+        );
+        beside.enabled = is_on(self.settings, "figuresAcross");
         let mut direction = self.choice(
             "clockDirection",
             "arrow-left-right",
@@ -556,6 +618,13 @@ impl Pages<'_> {
                         "Percentages at the side",
                         "The figure under each ring, docked left or right.",
                     ),
+                    self.switch(
+                        "figuresAcross",
+                        "columns",
+                        "Percentages across",
+                        "When the panel lies across: docked to the top or bottom, or free.",
+                    ),
+                    beside,
                     above,
                     self.switch(
                         "remaining",
@@ -582,6 +651,12 @@ impl Pages<'_> {
                     ),
                     direction,
                     warning,
+                    self.switch(
+                        "dockAlert",
+                        "palette",
+                        "Alert colour when docked",
+                        "When off, the collapsed rail shows no alert colour.",
+                    ),
                 ]),
             ),
         ]
@@ -611,8 +686,14 @@ impl Pages<'_> {
                 "position",
                 "move",
                 "Position",
-                "The rings can also be dragged to the other side.",
-                &SIDES,
+                "Drag it anywhere; near an edge it snaps on.",
+                &PLACES,
+            ),
+            self.switch(
+                "snap",
+                "log-in",
+                "Snap to screen edges",
+                "Near an edge, the rail docks and runs along it.",
             ),
             self.switch(
                 "followPointer",
@@ -694,6 +775,21 @@ impl Pages<'_> {
                     "Open at login",
                     "Starts Pulse when you sign in to Windows.",
                 )],
+            ),
+            self.section(
+                "Shortcuts",
+                vec![
+                    self.shortcut(
+                        "openSettings",
+                        "Open settings",
+                        "Opens this window from any program.",
+                    ),
+                    self.shortcut(
+                        "togglePanel",
+                        "Show or hide the panel",
+                        "Draws the usage rail, or takes it away.",
+                    ),
+                ],
             ),
             self.section("Language", vec![language]),
         ]
@@ -1011,6 +1107,10 @@ mod tests {
     use pulse_model::{AccountKey, ProviderId};
 
     fn pages(settings: &Settings) -> Vec<PageView> {
+        pages_when(settings, &BTreeSet::new())
+    }
+
+    fn pages_when(settings: &Settings, refused: &BTreeSet<String>) -> Vec<PageView> {
         let listed = |id: &str| Listed {
             id: id.into(),
             name: id.into(),
@@ -1025,6 +1125,7 @@ mod tests {
             version: "1",
             update: UpdateView::default(),
             fonts: &[],
+            refused,
         }
         .all()
     }
@@ -1079,6 +1180,35 @@ mod tests {
     }
 
     #[test]
+    fn a_shortcut_that_was_refused_says_so() {
+        let mut settings = Settings::default();
+        assert!(put(&mut settings, "togglePanel", "80:3"));
+        let refused = BTreeSet::from(["togglePanel".to_owned()]);
+        let general = pages_when(&settings, &refused).remove(4);
+        assert_eq!(general.id, "general");
+        let [open, toggle] = general.sections[1].rows.as_slice() else {
+            panic!("two shortcuts");
+        };
+        assert_eq!(
+            (open.value.as_str(), toggle.value.as_str()),
+            ("", "Ctrl+Alt+P")
+        );
+        assert_eq!(
+            open.note.as_deref(),
+            Some("Opens this window from any program.")
+        );
+        let taken = "Another app is already using this combination.";
+        assert_eq!(toggle.note.as_deref(), Some(taken));
+        for language in crate::words::LANGUAGES {
+            let words = Words::new(language);
+            assert!(words.has(taken));
+            for choice in &toggle.choices {
+                assert!(words.has(&choice.name), "{language}: {}", choice.name);
+            }
+        }
+    }
+
+    #[test]
     fn every_page_is_written_in_every_language() {
         for mode in ["direct", "system", "systemRequired", "manual"] {
             let mut settings = Settings::default();
@@ -1123,7 +1253,15 @@ mod tests {
                 assert!(row.kind == Kind::Order || drawn(&row.icon), "{}", row.icon);
             }
         }
-        for icon in ["line-eye", "line-tag", "line-loader", "line-globe"] {
+        for icon in [
+            "line-eye",
+            "line-tag",
+            "line-loader",
+            "line-globe",
+            "line-palette",
+            "line-pipette",
+            "line-circle-x",
+        ] {
             assert!(drawn(icon), "{icon}");
         }
     }

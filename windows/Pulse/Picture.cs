@@ -14,6 +14,7 @@ public sealed record Picture(
     List<Notice> Notices,
     bool Refreshing,
     RailPlace Rail,
+    List<Shortcut>? Shortcuts,
     List<SettingsPage> Pages,
     string Tooltip,
     TrayReading? Tray,
@@ -29,11 +30,16 @@ public sealed record Picture(
 /// <summary>A notification to post now. Each comes once.</summary>
 public sealed record Notice(string Title, string Text);
 
-/// <summary>Where the rings are at the edge of the screen: <c>Along</c> is how far down, 0 to 1.</summary>
+/// <summary>A key combination that works in any program: a virtual key, and RegisterHotKey's modifiers.</summary>
+public sealed record Shortcut(string Id, int Key, int Modifiers);
+
+/// <summary>Where the rings are: <c>Across</c> and <c>Down</c> are shares of the room they can move in.</summary>
 public sealed record RailPlace(
     bool Shown,
-    bool Left,
-    double Along,
+    string Dock,
+    double Across,
+    double Down,
+    bool Snaps,
     string? Screen,
     double Size,
     double Spacing,
@@ -42,11 +48,14 @@ public sealed record RailPlace(
     bool Moves,
     bool Segmented,
     bool Figures,
+    bool FiguresAcross,
+    bool FiguresBeside,
     bool LabelAbove,
     bool Clock,
     bool HidesInFullScreen,
     bool Collapses,
-    bool FollowsPointer);
+    bool FollowsPointer,
+    string? Alert);
 
 public sealed record TrayReading(string Account, int Percent, string Tone);
 
@@ -68,13 +77,15 @@ public sealed record Account(
     Ring? Second,
     double? Clock,
     bool Refreshing,
+    bool Working,
     History? History,
     CardCurve? Curve,
     List<List<double[]>> Trace,
     Share? Share,
     List<Balance> Credits);
 
-public sealed record Ring(double Fraction, string Tone);
+/// <param name="Colour">The user's own, in place of the tone's.</param>
+public sealed record Ring(double Fraction, string Tone, string? Colour);
 
 /// <summary>What the tools on this computer recorded.</summary>
 public sealed record History(

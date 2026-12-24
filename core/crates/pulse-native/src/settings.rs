@@ -45,6 +45,8 @@ pub struct Account {
     pub curve_window: Option<String>,
     /// Swift's `QuotaCurveSpan` raw value.
     pub curve_span: Option<String>,
+    /// "#RRGGBB". None to colour the rings by how full they are.
+    pub ring_colour: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.
     pub options: Map<String, Value>,
     #[serde(flatten)]
@@ -100,10 +102,15 @@ impl<'de> Deserialize<'de> for Proxy {
 #[serde(default, rename_all = "camelCase")]
 pub struct Rail {
     pub hidden: bool,
-    /// On the left edge rather than the right.
-    pub left: bool,
-    /// How far down the screen its middle is, 0 to 1. None for halfway.
-    pub along: Option<f64>,
+    /// The edge it is at or how it stands free, as `Dock` in `pulse-shell`
+    /// writes it. None for the right edge.
+    pub dock: Option<String>,
+    /// How far across and down the room it can move in it is, 0 to 1. None for
+    /// the right and for halfway.
+    pub across: Option<f64>,
+    pub down: Option<f64>,
+    /// Stands wherever it is put, without going to an edge.
+    pub loose: bool,
     /// Windows' name for the screen. None for the main one.
     pub screen: Option<String>,
     pub stays_in_full_screen: bool,
@@ -128,11 +135,17 @@ pub struct Look {
     /// No mark goes round a ring while it is refreshed.
     pub still_rings: bool,
     pub hides_figures: bool,
+    /// Figures on a rail that lies across, and those beside the rings when it
+    /// is free as well.
+    pub figures_across: bool,
+    pub figures_beside: bool,
     pub label_above: bool,
     pub shows_remaining: bool,
     pub second_ring: bool,
     pub window_clock: bool,
     pub clock_remaining: bool,
+    /// The sliver of a collapsed rail never takes the colour of a warning.
+    pub plain_sliver: bool,
     /// The percentage at which a ring turns red.
     pub warning: Option<u8>,
     /// The family that everything is written in. None for Windows' own.
@@ -156,6 +169,17 @@ pub struct Notifications {
     pub unknown: Map<String, Value>,
 }
 
+/// Key combinations that work in any program, as `shortcuts` in `pulse-shell`
+/// writes them. None until the user sets one.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Shortcuts {
+    pub open_settings: Option<String>,
+    pub toggle_panel: Option<String>,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -166,6 +190,7 @@ pub struct Settings {
     pub rail: Rail,
     pub look: Look,
     pub notifications: Notifications,
+    pub shortcuts: Shortcuts,
     /// One of the six languages. None to follow Windows.
     pub language: Option<String>,
     /// Leaves out of the card what the tools on this computer recorded, which

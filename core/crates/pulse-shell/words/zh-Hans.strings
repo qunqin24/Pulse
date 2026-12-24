@@ -32,8 +32,6 @@
 "Pulse couldn't open its settings window. Install Pulse again." = "Pulse 无法打开设置窗口。请重新安装 Pulse。";
 "Light suits a bright screen." = "浅色适合明亮的屏幕。";
 "How the limit bars on the card are drawn." = "详情卡片中额度进度条的样式。";
-"The mark that goes round a ring while it is refreshed. When off, the ring stays still." = "正在拉取新数据时，圆环上出现的旋转标记。关闭后圆环保持静止。";
-"The rings can also be dragged to the other side." = "也可以直接把圆环拖到另一侧。";
 "Starts Pulse when you sign in to Windows." = "登录 Windows 后自动启动 Pulse。";
 "Pulse connects directly and ignores the proxy in Windows settings." = "Pulse 直接连接，不使用 Windows 设置中的代理。";
 "Uses the proxy in Windows settings, or connects directly when there is none." = "使用 Windows 设置中的代理；未设置代理时直接连接。";
@@ -52,3 +50,5 @@
 "Tokens · estimated %@" = "Token · 估算 %@";
 "Each day's tokens, today on the right" = "每日 Token 用量，今天在最右边";
 "Desktop app session" = "桌面应用的登录信息";
+"Opens this window from any program." = "在任何程序中都可以打开这个窗口。";
+"Add Ctrl, Alt or Win" = "需要 Ctrl、Alt 或 Win";

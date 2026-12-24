@@ -32,8 +32,6 @@
 "Pulse couldn't open its settings window. Install Pulse again." = "設定ウインドウを開けませんでした。Pulse をインストールし直してください。";
 "Light suits a bright screen." = "ライトは明るい画面に向いています。";
 "How the limit bars on the card are drawn." = "カードに表示する上限バーの描き方です。";
-"The mark that goes round a ring while it is refreshed. When off, the ring stays still." = "更新中にリングの上を回る印です。オフにするとリングは動きません。";
-"The rings can also be dragged to the other side." = "リングを反対側へドラッグすることもできます。";
 "Starts Pulse when you sign in to Windows." = "Windows にサインインすると Pulse を自動的に起動します。";
 "Pulse connects directly and ignores the proxy in Windows settings." = "Pulse は直接接続し、Windows の設定にあるプロキシを使いません。";
 "Uses the proxy in Windows settings, or connects directly when there is none." = "Windows の設定にあるプロキシを使います。設定がなければ直接接続します。";
@@ -52,3 +50,5 @@
 "Tokens · estimated %@" = "トークン · 概算 %@";
 "Each day's tokens, today on the right" = "1 日ごとのトークン数（右端が今日）";
 "Desktop app session" = "デスクトップ App のセッション";
+"Opens this window from any program." = "どのアプリの使用中でも、このウィンドウを開けます。";
+"Add Ctrl, Alt or Win" = "Ctrl、Alt、Win のいずれかが必要";

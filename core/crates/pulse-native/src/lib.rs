@@ -4,6 +4,7 @@
 //! does not use this crate; there Swift supplies these through `pulse-ffi`.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 pub mod browser;
+pub mod folders;
 pub mod http;
 pub mod logins;
 pub mod paths;
@@ -13,6 +14,8 @@ pub mod secrets;
 pub mod settings;
 pub mod storage;
 pub mod system;
+#[cfg(windows)]
+mod win_folder;
 #[cfg(windows)]
 mod win_job;
 #[cfg(windows)]

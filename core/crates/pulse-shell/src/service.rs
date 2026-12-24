@@ -11,6 +11,8 @@ use crate::{
     history::{self, History},
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
+    placement::Dock,
+    ring_colour, shortcuts,
     updates::{self, Updates},
     view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
     words::Words,
@@ -30,7 +32,10 @@ use pulse_model::{
     AccountKey, Instant, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
     WindowClockDirection,
 };
-use pulse_native::{logins, settings::Settings};
+use pulse_native::{
+    logins,
+    settings::{Account, Settings},
+};
 use pulse_platform::Clock;
 use pulse_providers::{BalanceBasis, Billing, Credential, registry};
 use serde::Deserialize;
@@ -136,9 +141,18 @@ pub enum Command {
     },
     /// The rings were dragged to another place.
     Rail {
-        left: bool,
-        along: f64,
+        dock: Dock,
+        across: f64,
+        down: f64,
         screen: Option<String>,
+    },
+    /// Which of the shortcuts Windows did not give to Pulse.
+    Shortcuts {
+        refused: BTreeSet<String>,
+    },
+    /// The settings window waits for a key combination, or no longer does.
+    Recording {
+        on: bool,
     },
 }
 
@@ -315,6 +329,8 @@ struct Core {
     /// To be posted with the next picture.
     notices: Vec<NoticeView>,
     fonts: Vec<ChoiceView>,
+    refused: BTreeSet<String>,
+    recording: bool,
     desk: accounts::Desk,
     insight: insight::Insight,
 }
@@ -370,6 +386,8 @@ impl Core {
             elsewhere,
             notices: Vec::new(),
             fonts: Vec::new(),
+            refused: BTreeSet::new(),
+            recording: false,
             desk: accounts::Desk::default(),
             insight: insight::Insight::load(storage.as_ref()),
         };
@@ -479,11 +497,11 @@ impl Core {
     }
 
     fn watch_activity(&mut self) {
-        let fixed = self.backend.settings().fixed_interval().is_some();
-        let now = self.clock.now();
-        let backend = self.backend.as_ref();
+        let settings = self.backend.settings();
+        let fixed = settings.fixed_interval().is_some();
+        let marks = !settings.rail.hidden && !settings.look.still_rings;
         self.activity
-            .turn(backend, &mut self.store, fixed, now, &self.done);
+            .turn(&self.backend, &mut self.store, fixed, marks, &self.done);
     }
 
     /// Judges what has been seen since the last time. Asked at every turn of
@@ -733,6 +751,14 @@ impl Core {
                 }
                 done
             }
+            "ringColour" | "colour" => {
+                if !ring_colour::put(&mut Account::default(), id, value) {
+                    return;
+                }
+                backend.change(account, &|entry| {
+                    ring_colour::put(entry, id, value);
+                })
+            }
             "lowBalance" => {
                 let figure = options::money(value);
                 let done = backend.change(account, &|entry| entry.low_balance = figure);
@@ -813,20 +839,26 @@ impl Core {
                 return;
             }
             Command::Rail {
-                left,
-                along,
+                dock,
+                across,
+                down,
                 screen,
             } => {
-                let along = if along.is_finite() {
-                    along.clamp(0., 1.)
-                } else {
-                    0.5
-                };
+                let share = |ratio: f64| ratio.is_finite().then(|| ratio.clamp(0., 1.));
                 self.save_failed = !self.backend.choose(&|settings| {
-                    settings.rail.left = *left;
-                    settings.rail.along = Some(along);
+                    settings.rail.dock = Some(dock.id().into());
+                    settings.rail.across = share(*across);
+                    settings.rail.down = share(*down);
                     settings.rail.screen.clone_from(screen);
                 });
+                return;
+            }
+            Command::Shortcuts { refused } => {
+                self.refused.clone_from(refused);
+                return;
+            }
+            Command::Recording { on } => {
+                self.recording = *on;
                 return;
             }
             Command::Set { .. }
@@ -944,6 +976,8 @@ impl Core {
                     teller.account(usage, name, meta.icon_resource, pin.as_deref(), history);
                 account.refreshing = self.store.is_refreshing_account(&usage.account);
                 self.dress(&mut account, usage, &settings, &teller);
+                ring_colour::dress(&mut account, settings.account(&usage.account));
+                account.working = self.activity.is_working(usage.provider());
                 Some(account)
             })
             .collect();
@@ -973,7 +1007,12 @@ impl Core {
             notice: notice.map(|text| self.words.say(text)),
             notices: Vec::new(),
             refreshing: self.store.is_refreshing(),
-            rail: rail(&settings),
+            rail: RailView {
+                alert: ring_colour::alert(&accounts)
+                    .filter(|_| settings.rail.collapses && !settings.look.plain_sliver),
+                ..rail(&settings)
+            },
+            shortcuts: (!self.recording).then(|| shortcuts::wanted(&settings)),
             pages: self.pages(&settings, &accounts).all(),
             tooltip,
             tray,
@@ -1005,6 +1044,7 @@ impl Core {
             version: updates::VERSION,
             update: self.updates.view(),
             fonts: &self.fonts,
+            refused: &self.refused,
         }
     }
 
@@ -1098,6 +1138,7 @@ impl Core {
                 )
             });
         }
+        rows.extend(ring_colour::rows(&self.words, &account.id(), entry));
         // Xiaomi's is money only for an account without a plan.
         let holds_money = meta.reports_spendable_balance
             || (meta.id == ProviderId::XiaomiMiMo
@@ -1240,8 +1281,10 @@ pub fn rail(settings: &Settings) -> RailView {
     let (rail, look) = (&settings.rail, &settings.look);
     RailView {
         shown: !rail.hidden,
-        left: rail.left,
-        along: rail.along.unwrap_or(0.5),
+        dock: options::dock(settings),
+        across: rail.across.unwrap_or(1.),
+        down: rail.down.unwrap_or(0.5),
+        snaps: !rail.loose,
         screen: rail.screen.clone(),
         size: options::scale(settings),
         spacing: options::spacing(settings),
@@ -1250,11 +1293,14 @@ pub fn rail(settings: &Settings) -> RailView {
         moves: !look.still_rings,
         segmented: !look.continuous_bars,
         figures: !look.hides_figures,
+        figures_across: look.figures_across,
+        figures_beside: look.figures_beside,
         label_above: look.label_above,
         clock: look.window_clock,
         hides_in_full_screen: !rail.stays_in_full_screen,
         collapses: rail.collapses,
         follows_pointer: rail.follows_pointer,
+        alert: None,
     }
 }
 
@@ -1282,6 +1328,7 @@ fn closed(words: &Words) -> Picture {
             shown: false,
             ..rail(&Settings::default())
         },
+        shortcuts: None,
         pages: Vec::new(),
         tooltip: "Pulse".into(),
         tray: None,
@@ -1496,6 +1543,31 @@ mod tests {
                 .unwrap()
                 .iter()
                 .all(|account| account["message"] != "Loading…")
+    }
+
+    #[test]
+    fn a_shortcut_is_set_refused_and_out_of_the_way_while_one_is_recorded() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let command = |command: Value| send(&service, command);
+        let keys = |picture: &Value| picture["shortcuts"].as_array().map(Vec::len);
+        command(serde_json::json!({"do": "set", "id": "openSettings", "value": ""}));
+        until(&pictures, |p| keys(p) == Some(0));
+        command(serde_json::json!({"do": "recording", "on": true}));
+        until(&pictures, |p| p["shortcuts"].is_null());
+        command(serde_json::json!({"do": "set", "id": "togglePanel", "value": "80:3"}));
+        command(serde_json::json!({"do": "recording", "on": false}));
+        let picture = until(&pictures, |p| keys(p) == Some(1));
+        assert_eq!(
+            picture["shortcuts"][0],
+            serde_json::json!({"id": "togglePanel", "key": 80, "modifiers": 3})
+        );
+        let note = |picture: &Value| setting(picture, "togglePanel")["note"].clone();
+        let usual = note(&picture);
+        command(serde_json::json!({"do": "shortcuts", "refused": ["togglePanel"]}));
+        let taken = "Another app is already using this combination.";
+        until(&pictures, |p| note(p) == taken);
+        command(serde_json::json!({"do": "shortcuts", "refused": []}));
+        until(&pictures, |p| note(p) == usual);
     }
 
     #[test]
@@ -1781,19 +1853,23 @@ mod tests {
         assert_eq!(
             picture["rail"],
             serde_json::json!({
-                "shown": true, "left": false, "along": 0.5, "screen": null,
+                "shown": true, "dock": "right", "across": 1., "down": 0.5, "snaps": true,
+                "screen": null,
                 "size": 1., "spacing": 1., "round": false, "light": false, "moves": true,
-                "segmented": true, "figures": true, "labelAbove": false, "clock": false,
+                "segmented": true, "figures": true, "figuresAcross": false,
+                "figuresBeside": false, "labelAbove": false, "clock": false,
                 "hidesInFullScreen": true, "collapses": false,
-                "followsPointer": false
+                "followsPointer": false, "alert": null
             })
         );
         send(
             &service_,
-            serde_json::json!({"do": "rail", "left": true, "along": 7, "screen": "two"}),
+            serde_json::json!({"do": "rail", "dock": "across", "across": 7, "down": 0.2, "screen": "two"}),
         );
-        let picture = until(&pictures, |p| p["rail"]["left"] == true);
-        assert_eq!(picture["rail"]["along"], 1.);
+        let picture = until(&pictures, |p| p["rail"]["dock"] == "across");
+        assert_eq!(picture["rail"]["across"], 1.);
+        assert_eq!(picture["rail"]["down"], 0.2);
+        assert_eq!(setting(&picture, "position")["value"], "across");
         assert_eq!(picture["rail"]["screen"], "two");
         send(
             &service_,
@@ -1890,6 +1966,40 @@ mod tests {
 
         send(&service_, reset);
         until(&pictures, |p| setting(p, "resetOrder")["enabled"] == false);
+    }
+
+    #[test]
+    fn a_colour_of_ones_own_gives_way_to_a_spent_limit() {
+        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        until(&pictures, settled);
+        let set = |id: &str, account: Option<&str>, value: &str| {
+            send(
+                &service_,
+                serde_json::json!({"do": "set", "id": id, "account": account, "value": value}),
+            );
+        };
+        for account in ["codex", "claudeCode"] {
+            set("ringColour", Some(account), "custom");
+            // Nonsense changes nothing.
+            set("colour", Some(account), "a colour");
+        }
+        set("secondRing", None, "on");
+        set("collapse", None, "on");
+        let picture = until(&pictures, |p| p["rail"]["alert"] == "spent");
+        let codex = account(&picture, "codex").unwrap();
+        assert_eq!(codex["ring"]["tone"], "warning");
+        assert_eq!(codex["ring"]["colour"], ring_colour::SUGGESTIONS[0]);
+        assert_eq!(codex["second"]["colour"], ring_colour::SUGGESTIONS[0]);
+        let claude = account(&picture, "claudeCode").unwrap();
+        assert_eq!(claude["ring"]["tone"], "spent");
+        assert!(claude["ring"]["colour"].is_null());
+        assert_eq!(claude["second"]["colour"], ring_colour::SUGGESTIONS[0]);
+        assert_eq!(option(&picture, "codex", "colour")["value"], "#4099FF");
+
+        set("ringColour", Some("codex"), "automatic");
+        set("dockAlert", None, "off");
+        let picture = until(&pictures, |p| p["rail"]["alert"].is_null());
+        assert!(account(&picture, "codex").unwrap()["ring"]["colour"].is_null());
     }
 
     #[test]
