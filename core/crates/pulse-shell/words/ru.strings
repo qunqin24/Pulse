@@ -59,3 +59,4 @@
 "Token spend of every agent" = "Расход токенов всех агентов";
 "Adds up all agents on this PC below, reading their records and exports in the background." = "Ниже суммируется расход всех агентов на этом ПК. Их записи и файлы экспорта читаются в фоновом режиме.";
 "Enter the input and output prices as numbers." = "Укажите цены ввода и вывода числами.";
+"This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "Эта версия CLI agy не сообщает об использовании. Обновите её до 1.5.28 или новее.";

@@ -59,3 +59,4 @@
 "Token spend of every agent" = "全部 Agent 的 Token 消耗";
 "Adds up all agents on this PC below, reading their records and exports in the background." = "在下方汇总本机全部 Agent 的用量，并在后台读取其记录与导出文件。";
 "Enter the input and output prices as numbers." = "请填写输入和输出价格，且只能使用数字。";
+"This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "当前版本的 agy CLI 无法报告用量，请更新到 1.5.28 或更高版本。";

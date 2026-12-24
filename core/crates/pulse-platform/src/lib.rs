@@ -232,6 +232,8 @@ pub trait ProcessSession: Send {
 // No Debug: a command line may carry a token.
 #[derive(Clone)]
 pub struct LocalServer {
+    /// Its process id.
+    pub id: u32,
     /// The program's file.
     pub program: PathBuf,
     /// As it was started. None when the system would not say.

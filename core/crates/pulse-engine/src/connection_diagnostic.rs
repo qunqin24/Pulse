@@ -174,6 +174,7 @@ pub fn unavailability_raw(reason: Unavailability) -> &'static str {
         Unavailability::VolcengineCLIMissing => "volcengineCLIMissing",
         Unavailability::AntigravityCLIMissing => "antigravityCLIMissing",
         Unavailability::AntigravityCLIOutdated => "antigravityCLIOutdated",
+        Unavailability::AntigravityCLIOutdatedOnWindows => "antigravityCLIOutdated",
         Unavailability::VolcengineSignInRequired => "volcengineSignInRequired",
         Unavailability::ZaiNoCodingPlan => "zaiNoCodingPlan",
         Unavailability::DevinAppMissing => "devinAppMissing",
@@ -336,6 +337,7 @@ impl ConnectionRemedy {
             | Unavailability::VolcengineCLIMissing
             | Unavailability::AntigravityCLIMissing
             | Unavailability::AntigravityCLIOutdated
+            | Unavailability::AntigravityCLIOutdatedOnWindows
             | Unavailability::NoLimitsReported
             | Unavailability::GrokBotNotIncluded
             | Unavailability::ZaiNoCodingPlan

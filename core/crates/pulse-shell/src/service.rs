@@ -1,6 +1,7 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 mod accounts;
+mod antigravity;
 mod browsers;
 mod insight;
 mod rates;
@@ -789,6 +790,7 @@ impl Core {
                 options::move_account(settings, &account.id(), value == "up");
             }),
             "browser" => self.choose_browser(account, value),
+            antigravity::ROW => self.choose_source(account, value),
             "readBrowser" => return self.read_browser(account),
             _ => return,
         };
@@ -1192,6 +1194,7 @@ impl Core {
                 )
             });
         }
+        rows.extend(self.antigravity_source(account, settings));
         if meta.sites.len() > 1 {
             rows.push(OptionView {
                 choices: meta

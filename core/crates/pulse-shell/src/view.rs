@@ -763,6 +763,9 @@ fn message(reason: Unavailability) -> &'static str {
         AntigravityCLIOutdated => {
             "This version of the agy CLI can't report usage. Update it to 1.1.11 or later."
         }
+        AntigravityCLIOutdatedOnWindows => {
+            "This version of the agy CLI can't report usage. Update it to 1.5.28 or later."
+        }
         VolcengineSignInRequired => "arkcli isn't signed in. Run `arkcli auth login`.",
         ZaiNoCodingPlan => "That key works. The account has no Coding Plan running on it.",
         DevinAppMissing => "Devin isn't installed.",

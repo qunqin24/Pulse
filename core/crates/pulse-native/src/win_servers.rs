@@ -63,6 +63,7 @@ pub(crate) fn find(name: &str) -> Vec<LocalServer> {
     found
         .into_iter()
         .map(|(process, program)| LocalServer {
+            id: process,
             program,
             command_line: lines.remove(&process),
             ports: ports.get(&process).cloned().unwrap_or_default(),

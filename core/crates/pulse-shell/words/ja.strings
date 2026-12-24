@@ -59,3 +59,4 @@
 "Token spend of every agent" = "すべてのエージェントのトークン使用量";
 "Adds up all agents on this PC below, reading their records and exports in the background." = "この PC のすべてのエージェントの使用量を下に集計します。記録と書き出しはバックグラウンドで読み取ります。";
 "Enter the input and output prices as numbers." = "入力と出力の価格を数値で入力してください。";
+"This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "このバージョンの agy CLI は使用量を報告できません。1.5.28 以降に更新してください。";

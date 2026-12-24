@@ -23,11 +23,10 @@ use tokio::{
 const LIMIT: u64 = 8 * 1024 * 1024;
 /// A shim is a few hundred bytes; anything larger is not one.
 const SHIM_LIMIT: u64 = 16 * 1024;
-/// `agy` starts a browser sign-in when it thinks it is signed out. The Mac
-/// puts an `open` that does nothing on `PATH`; there is no checked way to stop
-/// it on Windows, so it is not offered until that is tried on a real machine.
-/// Enabling it also means passing `NUL` where the arguments say `/dev/null`.
-const AGY_WITHHELD: bool = true;
+/// `agy` starts a browser sign-in when it thinks it is signed out, so it is run
+/// only on Windows, where its provider first asks `agy login --status`. The
+/// Mac build of this host has none of the Mac app's guard.
+const AGY_WITHHELD: bool = !cfg!(windows);
 
 type Result<T> = std::result::Result<T, ProcessError>;
 
@@ -83,14 +82,8 @@ impl Tool {
             Self::Agy => matches!(
                 args,
                 ["--version"]
-                    | [
-                        "--log-file",
-                        "/dev/null",
-                        "-p",
-                        "/usage",
-                        "--output-format",
-                        "json"
-                    ]
+                    | ["login", "--status"]
+                    | ["--log-file", "NUL", "usage", "--output-format", "json"]
             ),
             Self::Dim => matches!(args, ["usage", "--json"]),
             Self::Bailian => matches!(
@@ -500,6 +493,12 @@ impl NativeProcesses {
             "PATH",
             std::env::join_paths(folders).map_err(|_| ProcessError::Failed)?,
         );
+        if tool == Tool::Agy {
+            // No update in the middle of a read, and no browser for tools that
+            // ask this first.
+            vars.set("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
+            vars.set("BROWSER", "false");
+        }
         // Keeps `cmd.exe` in a batch file from looking in the current folder.
         vars.set("NoDefaultCurrentDirectoryInExePath", "1");
         // Tools look for project files around the folder they start in.
@@ -671,6 +670,10 @@ mod tests {
         assert!(Tool::Ark.runs(&["usage", "plan", "--format", "json"]));
         assert!(Tool::Bailian.runs(&BL));
         assert!(Tool::Agy.runs(&["--version"]));
+        assert!(Tool::Agy.runs(&["login", "--status"]));
+        assert!(Tool::Agy.runs(&["--log-file", "NUL", "usage", "--output-format", "json"]));
+        assert!(!Tool::Agy.runs(&["login"]));
+        assert!(!Tool::Agy.runs(&["-p", "/usage"]));
         assert!(Tool::Codex.serves(&["app-server"]));
         assert!(Tool::Codex.serves(&["-c", "features.plugins=false", "app-server"]));
         assert!(Tool::Kiro.serves(&["acp", "--agent-engine", "v3", "--auth-method", "cli"]));
@@ -818,6 +821,7 @@ mod tests {
         assert!(matches!(refused, Err(ProcessError::Failed)));
     }
 
+    #[cfg(not(windows))]
     #[tokio::test]
     async fn agy_is_withheld() {
         let me = std::env::current_exe().unwrap();
