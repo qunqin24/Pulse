@@ -31,6 +31,7 @@ pub enum Feed {
     Flashcat(&'static str),
     BetterStack(&'static str),
     Instatus(&'static str),
+    Datadog(&'static str),
     // The rest are the whole address.
     Upptime(&'static str),
     Gatus(&'static str),
@@ -65,17 +66,14 @@ pub fn source(provider: ProviderId, site: Option<&str>) -> Option<Source> {
         P::Copilot => ("GitHub", F::Statuspage("https://www.githubstatus.com")),
         P::Devin => ("Cognition", F::Statuspage("https://www.devinstatus.com")),
         P::Windsurf => ("Windsurf", F::Statuspage("https://status.windsurf.com")),
-        P::Augment => (
-            "Augment Code",
-            F::Statuspage("https://status.augmentcode.com"),
-        ),
+        P::Augment => ("Harness", F::Statuspage("https://status.harness.io")),
         P::Factory => ("Factory", F::Statuspage("https://status.factory.ai")),
         P::KiloCode => ("Kilo", F::Statuspage("https://status.kilo.ai")),
         P::Minimax if site == Some("china") => {
             page.notifies = ComponentRule::Ids(["vwp8mgy34fck".to_owned()].into());
             ("MiniMax", F::Statuspage("https://status.minimaxi.com"))
         }
-        P::Minimax => ("MiniMax", F::Statuspage("https://status.minimax.io")),
+        P::Minimax => ("MiniMax", F::Flashcat("https://status.minimax.io/")),
         P::KimiCode | P::Moonshot => ("Moonshot AI", F::Statuspage("https://status.moonshot.cn")),
         P::Warp => ("Warp", F::Statuspage("https://status.warp.dev")),
         P::Manus => ("Manus", F::Statuspage("https://status.manus.im")),
@@ -88,7 +86,7 @@ pub fn source(provider: ProviderId, site: Option<&str>) -> Option<Source> {
         P::Codex | P::OpenAIPlatform => ("OpenAI", F::IncidentIo("status.openai.com")),
         P::JetBrainsAI => ("JetBrains", F::IncidentIo("status.jetbrains.cloud")),
         P::Amp => ("Amp", F::IncidentIo("ampcodestatus.com")),
-        P::Aixy => ("AIXY", F::IncidentIo("status.aixy-gateway.com")),
+        P::Aixy => ("AIXY", F::Datadog("https://status.aixy-gateway.com")),
         P::ElevenLabs => ("ElevenLabs", F::IncidentIo("status.elevenlabs.io")),
         P::NotionAI => ("Notion", F::IncidentIo("www.notion-status.com")),
         P::Perplexity => ("Perplexity", F::IncidentIo("status.perplexity.com")),
@@ -163,6 +161,7 @@ impl Feed {
             Self::IncidentIo(host) => format!("https://{host}/proxy/{host}"),
             Self::BetterStack(root) => format!("{root}/index.json"),
             Self::Instatus(root) => format!("{root}/v2/components.json"),
+            Self::Datadog(root) => format!("{root}/config.json"),
             Self::Flashcat(url)
             | Self::Upptime(url)
             | Self::Gatus(url)
@@ -187,6 +186,7 @@ impl Feed {
             Self::Flashcat(_) => return None,
             Self::BetterStack(_) => better_stack(&page)?,
             Self::Instatus(_) => instatus(&page)?,
+            Self::Datadog(_) => datadog(&page)?,
             Self::Upptime(_) => upptime(&page)?,
             Self::Gatus(_) => gatus(&page)?,
             Self::UptimeRobot(_) => uptime_robot(&page)?,
@@ -380,6 +380,30 @@ fn instatus(page: &Value) -> Option<Vec<Component>> {
                     ServiceState::from_feed_value(text(entry, "status")?),
                     group(entry, "name").as_deref(),
                 ))
+            })
+            .collect(),
+    )
+}
+
+/// A group lists its members inside itself, and has no state of its own.
+fn datadog(page: &Value) -> Option<Vec<Component>> {
+    let row = |entry: &Value, group: Option<&str>| {
+        Some(component(
+            text(entry, "id")?,
+            text(entry, "name")?,
+            ServiceState::from_feed_value(text(entry, "status")?),
+            group,
+        ))
+    };
+    Some(
+        list(page, "components")?
+            .iter()
+            .flat_map(|entry| match entry.get("components") {
+                Some(Value::Array(members)) => members
+                    .iter()
+                    .filter_map(|member| row(member, Some(text(entry, "name")?)))
+                    .collect(),
+                _ => Vec::from_iter(row(entry, None)),
             })
             .collect(),
     )
@@ -606,6 +630,16 @@ fn flashcat(html: &str, now: Instant) -> Option<Vec<Component>> {
             }
         }
     }
+    // The language the page is in, when it is in one only. MiniMax's is in
+    // English, over components named in Chinese.
+    let locale = match page
+        .get("enabled_locales")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+    {
+        Some([only]) => only.as_str(),
+        _ => None,
+    };
     let section = |entry: &Value| {
         text(entry, "section_id")
             .filter(|id| !id.is_empty())
@@ -631,9 +665,12 @@ fn flashcat(html: &str, now: Instant) -> Option<Vec<Component>> {
                     .map(ServiceState::from_feed_value)
                     .or_else(|| open.get(id).copied())
                     .unwrap_or(ServiceState::Operational);
+                let written = locale
+                    .and_then(|locale| text(entry.get("i18n")?.get(locale)?, "name"))
+                    .filter(|name| !name.is_empty());
                 Some(component(
                     id,
-                    text(entry, "name")?,
+                    written.or_else(|| text(entry, "name"))?,
                     state,
                     section.as_deref(),
                 ))
@@ -821,6 +858,75 @@ mod tests {
             [Operational, PartialOutage, FullOutage]
         );
         assert!(!of(ProviderId::Zed).page.shows.matches(&components[2]));
+    }
+
+    #[test]
+    fn datadog_groups_list_their_members() {
+        let source = of(ProviderId::Aixy);
+        let components = read(
+            source.feed,
+            json!({"name": "Aixy", "incidents": [], "components": [
+                {"id": "0ef6e20b-16d2-49cd-aebc-9b0c7502d56e", "name": "Inference API", "status": "major_outage"},
+                {"id": "b", "name": "MCPs gateway", "status": "degraded"},
+                {"id": "odd", "name": null, "status": "operational"},
+                {"id": "g", "name": "Platform management", "components": [
+                    {"id": "c", "name": "Billing", "status": "maintenance"}]}
+            ]}),
+        );
+        assert_eq!(
+            names(&components),
+            ["Inference API", "MCPs gateway", "Billing"]
+        );
+        assert_eq!(states(&components), [FullOutage, Degraded, Maintenance]);
+        assert_eq!(components[2].group.as_deref(), Some("Platform management"));
+        assert!(source.page.notifies_about(&components[0]));
+        assert!(!source.page.notifies_about(&components[1]));
+    }
+
+    #[test]
+    fn augment_is_one_group_of_harness_s_page() {
+        let source = of(ProviderId::Augment);
+        let components = read(
+            source.feed,
+            json!({"components": [
+                {"id": "p1", "name": "Continuous Delivery", "status": "major_outage", "group": false, "group_id": "27qq03xf2msg"},
+                {"id": "ggls38hvvftj", "name": "Cosmos", "status": "operational", "group": true},
+                {"id": "0k1ny95lllxk", "name": "AI Model Providers", "status": "partial_outage", "group": false, "group_id": "ggls38hvvftj"},
+                {"id": "dbqzygsqp7pk", "name": "API", "status": "partial_outage", "group": false, "group_id": "ggls38hvvftj"}
+            ]}),
+        );
+        let told: Vec<&str> = components
+            .iter()
+            .filter(|component| source.page.notifies_about(component))
+            .map(|component| component.name.as_str())
+            .collect();
+        assert_eq!(told, ["API"]);
+    }
+
+    #[test]
+    fn a_page_in_one_language_names_its_rows_in_it() {
+        let source = of(ProviderId::Minimax);
+        for (locales, name) in [
+            (json!(["en"]), "Text Models"),
+            (json!(["en", "zh"]), "文本模型"),
+        ] {
+            let layout = json!({"initialData": {"page": {
+            "enabled_locales": locales, "sections": [],
+            "components": [
+                {"component_id": "01M88QVHPTV6AG92S22V16WPHZ", "name": "文本模型",
+                 "i18n": {"en": {"name": "Text Models"}, "zh": {"name": "文本模型"}}},
+                {"component_id": "x", "name": "新服务", "i18n": {"zh": {"name": "新服务"}}}
+            ]}}});
+            let flight = serde_json::to_string(&format!("1:{layout}\n")).unwrap();
+            let html = format!("<script>self.__next_f.push([1,{flight}])</script>");
+            let components = source
+                .feed
+                .read(html.as_bytes(), at("2026-12-24T12:00:00Z"))
+                .unwrap();
+            assert_eq!(names(&components), [name, "新服务"]);
+            assert!(source.page.notifies_about(&components[0]));
+            assert!(!source.page.notifies_about(&components[1]));
+        }
     }
 
     #[test]

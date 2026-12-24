@@ -142,7 +142,10 @@ impl StatusPage {
                 R::ids(["q72cy1kjpk4r", "d87cp5jknh1c"]),
             ),
             ProviderId::Windsurf => page(R::ids(["r5wf1ykd7y1m", "8q19cygxvshj"]), R::All),
-            ProviderId::Augment => page(R::All, R::ids(["1k3gvg4j889s"])),
+            ProviderId::Augment => page(
+                R::groups(["ggls38hvvftj"]),
+                R::ids(["dbqzygsqp7pk", "0tc36flbwnq0", "76ldw6gg3hfn"]),
+            ),
             ProviderId::Factory => page(
                 R::except(R::groups(["c9sjq8nsz2kq"])),
                 R::ids(["kfqc4mfdkrqx", "jfcmwr3grbyc", "z1frly8fm1l5"]),
@@ -151,7 +154,7 @@ impl StatusPage {
                 R::except(R::groups(["frgc645htq00"])),
                 R::ids(["kdk5t7ljzmm1", "rkvq7kvz2zlh"]),
             ),
-            ProviderId::Minimax => page(R::All, R::ids(["pr0d8qr59svt"])),
+            ProviderId::Minimax => page(R::All, R::ids(["01M88QVHPTV6AG92S22V16WPHZ"])),
             ProviderId::KimiCode => page(R::groups(["cyrtlddz0q8c"]), R::All),
             ProviderId::Moonshot => page(
                 R::groups(["87jpctq5cp71"]),
@@ -175,7 +178,7 @@ impl StatusPage {
                 R::ids(["01KBQ3ZK9NMBWKR7DY9H7NQ17D", "01M0WN9KPF89TDEHSPQ918XHTH"]),
                 R::All,
             ),
-            ProviderId::Aixy => page(R::All, R::ids(["01M08789J59XQG5AR373SVQZ6Z"])),
+            ProviderId::Aixy => page(R::All, R::ids(["0ef6e20b-16d2-49cd-aebc-9b0c7502d56e"])),
             ProviderId::ElevenLabs => page(R::groups(["ElevenAPI"]), R::All),
             ProviderId::NotionAI => page(R::groups(["Notion AI"]), R::All),
             ProviderId::Perplexity => page(R::All, R::ids(["01M2R6E5FPASTEW3A3V8TSYHJ0"])),
