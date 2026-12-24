@@ -29,7 +29,7 @@ type SystemLookup = Arc<dyn Fn(&Url) -> Route + Send + Sync>;
 
 /// A client is made for one route: its proxy, and whether it accepts the
 /// certificate a server on this computer signed itself.
-type ClientKey = (Option<String>, bool);
+pub(crate) type ClientKey = (Option<String>, bool);
 
 pub struct NativeHttp {
     settings: Mutex<ProxySettings>,
@@ -79,7 +79,7 @@ impl NativeHttp {
 
     /// The proxy URL for this address, `None` to connect directly, or an error
     /// when nothing may be sent.
-    async fn route(
+    pub(crate) async fn route(
         &self,
         settings: &ProxySettings,
         url: &Url,
@@ -113,7 +113,15 @@ impl NativeHttp {
         }
     }
 
-    fn client(&self, key: ClientKey) -> Result<Client, Unavailability> {
+    /// The proxy choice as it is now, and what says that it has changed.
+    pub(crate) fn chosen(&self) -> (watch::Receiver<()>, ProxySettings) {
+        // Subscribed before the settings are read, so no change is missed.
+        let changed = self.changed.subscribe();
+        let settings = self.settings.lock().unwrap_or_else(|e| e.into_inner());
+        (changed, settings.clone())
+    }
+
+    pub(crate) fn client(&self, key: ClientKey) -> Result<Client, Unavailability> {
         let mut clients = self.clients.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(client) = clients.get(&key) {
             return Ok(client.clone());

@@ -4,6 +4,7 @@ use crate::{
     dates,
     detail::CardCurve,
     history::{History, HistoryView, Today},
+    message::MessageView,
     notices::NoticeView,
     options::{OptionView, PageView, SectionView},
     placement::Dock,
@@ -258,6 +259,8 @@ pub struct Picture {
     pub shortcuts: Option<Vec<ShortcutView>>,
     pub pages: Vec<PageView>,
     pub tooltip: String,
+    /// The developer's message, while its window is to be open.
+    pub message: Option<MessageView>,
     /// What every tool on this computer used today, over the overview.
     pub today: Option<Today>,
     pub accounts: Vec<AccountView>,
@@ -1040,6 +1043,13 @@ pub mod tests {
             }
             .all(),
             tooltip: String::new(),
+            message: Some(crate::message::MessageView {
+                title: String::new(),
+                heading: String::new(),
+                dismiss: String::new(),
+                close: String::new(),
+                paragraphs: vec![vec![crate::message::Span::default()]],
+            }),
             today: Some(Today {
                 title: String::new(),
                 tokens: String::new(),
@@ -1133,6 +1143,8 @@ pub mod tests {
         for (record, sent) in [
             ("Picture", &json),
             ("Notice", &json["notices"][0]),
+            ("DeveloperMessage", &json["message"]),
+            ("MessagePart", &json["message"]["paragraphs"][0][0]),
             ("Account", &json["accounts"][0]),
             ("Limit", &json["accounts"][0]["limits"][0]),
             ("Forecast", &json["accounts"][0]["limits"][0]["forecast"]),

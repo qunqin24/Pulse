@@ -4,6 +4,8 @@ After an update Pulse can show a short window, "A note from the developer", with
 
 Code: [`UpdateMessage.swift`](../Sources/Pulse/App/UpdateMessage.swift), [`UpdateMessageWindowController.swift`](../Sources/Pulse/Settings/UpdateMessageWindowController.swift).
 
+Windows follows the same rules and reads the same files: [`message.rs`](../core/crates/pulse-shell/src/message.rs), described in [windows-shell.md](windows-shell.md).
+
 ## When it shows
 
 - **Only after an update, on every launch, until "Don't show again".** `UpdateMessage.noteLaunch` records the version at each launch (`settings.lastLaunchedVersion`); a launch of a different version than the last one marks that version pending (`settings.updateMessagePending`). It is due while pending and not dismissed (`settings.updateMessageDismissed`, one version — the next update's message still shows). Closing the window without dismissing brings it back on the next launch: the maintainer's choice.

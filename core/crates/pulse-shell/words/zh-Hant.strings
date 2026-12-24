@@ -67,3 +67,13 @@
 "Sign in on the page below, then press Save sign-in." = "在下方頁面中登入，然後按「儲存登入」。";
 "Save sign-in" = "儲存登入";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "這台電腦沒有安裝 Microsoft Edge WebView2 Runtime。請改為貼上 Cookie。";
+"Downloading %@ · %@" = "正在下載 %@ · %@";
+"%@ is ready to install." = "%@ 已下載，可以安裝。";
+"Install and restart" = "安裝並重新啟動";
+"Installing %@…" = "正在安裝 %@…";
+"Couldn't download the update. Check the network connection and try again." = "無法下載更新。請檢查網路連線後重試。";
+"The downloaded update failed Pulse's check and was deleted." = "下載的更新未通過 Pulse 的驗證，已刪除。";
+"Couldn't save the update in Pulse's data folder." = "無法將更新儲存到 Pulse 的資料夾。";
+"Couldn't start the installer." = "無法啟動安裝程式。";
+"What's new in %@" = "%@ 的更新內容";
+"Release page" = "發佈頁面";

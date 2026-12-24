@@ -67,3 +67,13 @@
 "Sign in on the page below, then press Save sign-in." = "下のページでサインインしてから、「サインインを保存」を押してください。";
 "Save sign-in" = "サインインを保存";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "この PC には Microsoft Edge WebView2 ランタイムがインストールされていません。代わりに Cookie を貼り付けてください。";
+"Downloading %@ · %@" = "%@ をダウンロード中 · %@";
+"%@ is ready to install." = "%@ をインストールできます。";
+"Install and restart" = "インストールして再起動";
+"Installing %@…" = "%@ をインストール中…";
+"Couldn't download the update. Check the network connection and try again." = "アップデートをダウンロードできませんでした。ネットワーク接続を確認して、もう一度お試しください。";
+"The downloaded update failed Pulse's check and was deleted." = "ダウンロードしたアップデートは Pulse の検証に合格しなかったため、削除しました。";
+"Couldn't save the update in Pulse's data folder." = "アップデートを Pulse のデータフォルダに保存できませんでした。";
+"Couldn't start the installer." = "インストーラを起動できませんでした。";
+"What's new in %@" = "%@ の新機能";
+"Release page" = "リリースページ";

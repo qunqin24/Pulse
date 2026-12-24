@@ -65,7 +65,51 @@ windows\package.ps1 -Step Pack -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"
 
 结果在 `windows\dist`。CI 把我们自己代码里的警告当作错误（C# 用 `TreatWarningsAsErrors`，Rust 用 `-D warnings`）；NuGet 的安全公告提示除外。
 
+## 自动更新
+
+安装好的 Pulse 可以自己下载并运行新版本的安装包。检查可以自动进行，下载和安装都要点击。代码在 `core/crates/pulse-shell/src/updates.rs` 和 `update_install.rs`。
+
+### 信任什么
+
+安装包没有代码签名，所以唯一的依据是一个 Ed25519 签名，密钥与 Mac 的 Sparkle 更新相同：公钥 `Scripts/sparkle-public-key.txt` 编译进程序，私钥是 CI 的 `SPARKLE_PRIVATE_KEY`。发布里与安装包并列一个 `Pulse-Windows-<版本>-x64-Setup.exe.ed25519`（base64）。
+
+签名的对象不是文件本身，而是下面这段文字（每行以换行结束）：
+
+```
+Pulse for Windows update
+version <版本>
+file Pulse-Windows-<版本>-x64-Setup.exe
+size <字节数>
+sha256 <小写十六进制>
+```
+
+- **版本绑定在签名里。** Pulse 用它打算安装的版本号和实际收到的文件重建这段文字。旧版本的安装包和签名即使被改名、放进更新的发布里，也通不过校验；Pulse 也只接受比自己新的版本号。因此有签名的内容不能变成降级。能控制发布列表的人最多让 Pulse 停在某个比当前新、但不是最新的正式签名版本上，或者完全看不到更新。
+- **与 Mac 的签名互不通用。** Sparkle 签的是压缩包的原始字节。第一行把 Windows 的签名对象与任何压缩包区分开。
+
+### 下载和运行
+
+- 只走 HTTPS，使用设置里的代理。起点必须是 `github.com/qunqin24/Pulse/releases/download/`，重定向只跟随到 `objects.githubusercontent.com` 和 `release-assets.githubusercontent.com`，最多三次。修改代理设置会中止正在进行的下载。
+- 签名文件不超过 256 字节；安装包大小取自发布列表，不超过 300 MB，实际长度必须一致。
+- 写入数据文件夹的 `Updates`（`%LOCALAPPDATA%\Pulse\Updates`），先写临时文件，写完、落盘、校验通过后才改名。取消或失败时临时文件自动删除。
+- 运行前重新打开安装包（只允许其他程序读取，不能改写、改名或删除），重新校验，保持打开直到安装程序启动。
+- 运行参数是 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`。安装包按上文关闭正在运行的 Pulse，装完再启动它。
+- 启动时和发现另一个版本时清空 `Updates`。安装程序仍在运行时删不掉它自己，下一次启动再删。
+- **只有安装包装出来的那一份能自动更新**：程序位于 `%LOCALAPPDATA%\Programs\Pulse` 且旁边有 `unins000.exe`。便携版和其他位置只打开发布页。
+
+### 发版时要做的事
+
+发布工作流还没有 Windows 部分。加上时，在打包之后、上传之前签名（任何有 Python 3 的机器都可以，不下载任何东西）：
+
+```yaml
+- name: Sign the Windows installer
+  env:
+    SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+  run: python Scripts/windows-update-sign.py "$VERSION" "windows/dist/Pulse-Windows-$VERSION-x64-Setup.exe"
+```
+
+然后把安装包和 `.ed25519` **在同一步**上传到 `v$VERSION` 这个发布。脚本在文件名与版本不符、或私钥与公钥不配对时失败。以后如果给安装包加代码签名，必须先做代码签名，再做这一步。替换已发布的安装包时，签名文件要一起替换。
+
 ## 尚未做
 
 - **代码签名。** 已决定不做，原因见 [windows-shell.md](windows-shell.md) 的「签名」。以后要改时，工作流里留了两处关闭的步骤：打包前签程序本身，打包后、计算 SHA-256 前签安装包。卸载程序要在 `Pulse.iss` 里用 `SignTool` 设置。未签名的安装包会被 SmartScreen 拦截。
-- 发布到 GitHub Releases、自动更新、ARM64 原生版本（ARM64 的 Windows 11 可以模拟运行 x64 版）。
+- 发布到 GitHub Releases、ARM64 原生版本（ARM64 的 Windows 11 可以模拟运行 x64 版）。

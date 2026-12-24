@@ -17,6 +17,7 @@ public sealed record Picture(
     List<Shortcut>? Shortcuts,
     List<SettingsPage> Pages,
     string Tooltip,
+    DeveloperMessage? Message,
     Today? Today,
     List<Account> Accounts,
     List<Service> Services)
@@ -25,6 +26,13 @@ public sealed record Picture(
     public string Label(string english) =>
         Labels.TryGetValue(english, out var text) ? text : english;
 }
+
+/// <summary>The developer's note after an update (core/crates/pulse-shell/src/message.rs).</summary>
+public sealed record DeveloperMessage(
+    string Title, string Heading, string Dismiss, string Close, List<List<MessagePart>> Paragraphs);
+
+/// <summary>A run of text drawn one way. <c>Link</c> is opened by the core, not here.</summary>
+public sealed record MessagePart(string Text, bool Bold, bool Italic, bool Code, string? Link);
 
 /// <summary>A notification to post now. Each comes once.</summary>
 public sealed record Notice(string Title, string Text);

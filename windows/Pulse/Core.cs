@@ -93,6 +93,13 @@ internal sealed class Core : IDisposable
     /// <summary>The settings window is gone, whatever it was doing.</summary>
     public void NothingIsRecorded() => Send(new { @do = "recording", on = false });
 
+    /// <summary>The developer's message: its window was closed, "Don't show again", or one of its links.</summary>
+    public void MessageClosed() => Send(new { @do = "messageClosed" });
+
+    public void MessageDismissed() => Send(new { @do = "messageDismissed" });
+
+    public void MessageLink(string url) => Send(new { @do = "messageLink", url });
+
     /// <summary>A command from the settings window, passed on as it is.</summary>
     public void Send(string command) => Send(Encoding.UTF8.GetBytes(command));
 

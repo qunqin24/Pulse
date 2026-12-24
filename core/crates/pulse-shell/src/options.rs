@@ -5,7 +5,8 @@ use crate::{
     money::{self, RateEntry},
     placement::Dock,
     shortcuts,
-    updates::UpdateView,
+    update_install::Failure,
+    updates::{Release, Stage, UpdateView},
     words::Words,
 };
 use pulse_engine::{
@@ -1114,6 +1115,9 @@ impl Pages<'_> {
     fn version_row(&self) -> OptionView {
         let update = &self.update;
         if let Some(newer) = &update.newer {
+            if update.installs {
+                return self.update_row(newer);
+            }
             return OptionView {
                 note: Some(self.words.fill(
                     "%@ installed · %@ available",
@@ -1148,6 +1152,82 @@ impl Pages<'_> {
         }
     }
 
+    /// The newer version, and the one thing that can be done about it now.
+    fn update_row(&self, newer: &Release) -> OptionView {
+        let version = newer.version.as_str();
+        let download = || self.words.fill("Update to %@", &[version]);
+        let (note, action, button) = match self.update.stage {
+            Stage::Offered => (
+                self.words
+                    .fill("%@ installed · %@ available", &[self.version, version]),
+                "download",
+                download(),
+            ),
+            Stage::Downloading(percent) => (
+                self.words
+                    .fill("Downloading %@ · %@", &[version, &format!("{percent}%")]),
+                "cancel",
+                self.say("Cancel"),
+            ),
+            Stage::Ready => (
+                self.words.fill("%@ is ready to install.", &[version]),
+                "install",
+                self.say("Install and restart"),
+            ),
+            Stage::Installing => (
+                self.words.fill("Installing %@…", &[version]),
+                "install",
+                self.say("Install and restart"),
+            ),
+            Stage::Failed(failure) => (
+                self.say(match failure {
+                    Failure::Network => {
+                        "Couldn't download the update. Check the network connection and try again."
+                    }
+                    Failure::Check => "The downloaded update failed Pulse's check and was deleted.",
+                    Failure::Disk => "Couldn't save the update in Pulse's data folder.",
+                    Failure::Start => "Couldn't start the installer.",
+                }),
+                "download",
+                self.say("Retry"),
+            ),
+        };
+        OptionView {
+            note: Some(note),
+            choices: vec![ChoiceView {
+                id: action.into(),
+                name: button,
+            }],
+            enabled: self.update.stage != Stage::Installing,
+            ..self.row(Kind::Button, "version", "info", "Version", "")
+        }
+    }
+
+    /// What a newer version brought, and its page where the button above
+    /// does not already lead there.
+    fn news(&self) -> Vec<OptionView> {
+        let Some(newer) = &self.update.newer else {
+            return Vec::new();
+        };
+        let notes = if self.words.language.starts_with("zh") {
+            &newer.notes.chinese
+        } else {
+            &newer.notes.english
+        };
+        let mut rows = Vec::new();
+        if !notes.is_empty() {
+            rows.push(OptionView {
+                name: self.words.fill("What's new in %@", &[&newer.version]),
+                note: Some(notes.clone()),
+                ..self.row(Kind::Fact, "releaseNotes", "info", "", "")
+            });
+        }
+        if self.update.installs {
+            rows.push(self.link("code", "Release page", "", &newer.page));
+        }
+        rows
+    }
+
     fn about(&self) -> Vec<SectionView> {
         let credit = |icon, name: &str, note, address| OptionView {
             name: name.into(),
@@ -1156,8 +1236,9 @@ impl Pages<'_> {
         vec![
             self.section(
                 "",
-                vec![
-                    self.version_row(),
+                std::iter::once(self.version_row())
+                    .chain(self.news())
+                    .chain([
                     self.switch(
                         "updateCheck",
                         "rotate-cw",
@@ -1181,7 +1262,8 @@ impl Pages<'_> {
                         "Stars help other people find Pulse.",
                         REPOSITORY,
                     ),
-                ],
+                    ])
+                    .collect(),
             ),
             self.section(
                 "Credits",

@@ -1,7 +1,10 @@
-//! Says that a newer Pulse for Windows exists. The installer is not signed, so
-//! Pulse never downloads or runs anything: it only asks GitHub which releases
-//! there are, and offers to open the release's page in the browser.
-use crate::backend::Read;
+//! Says that a newer Pulse for Windows exists, and fetches it when asked. It
+//! only ever checks by itself: downloading and installing each wait for a
+//! click (`update_install`). A portable copy is offered the release's page.
+use crate::{
+    backend::Read,
+    update_install::{self, Failure, PageOnly, Updater},
+};
 use pulse_model::Instant;
 use pulse_platform::{Env, Request, Storage};
 use serde::{Deserialize, Serialize};
@@ -11,7 +14,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
-use tokio::sync::Notify;
+use tokio::{sync::Notify, task::AbortHandle};
 
 /// The version of this build. A preview's build sets the variable to the whole
 /// version its installer is named after.
@@ -23,16 +26,20 @@ pub const VERSION: &str = match option_env!("PULSE_WINDOWS_VERSION") {
 const RELEASES: &str = "https://api.github.com/repos/qunqin24/Pulse/releases?per_page=20";
 /// The only addresses ever opened start like this.
 const PAGES: &str = "https://github.com/qunqin24/Pulse/releases/tag/";
+/// What is kept of a release's notes, in characters.
+const NOTES_LONGEST: usize = 4000;
+/// An installer that has not ended Pulse by now did not get far.
+const INSTALLING: i64 = 2 * 60;
 /// Far above twenty releases with their notes.
 const BODY_CEILING: usize = 2 * 1024 * 1024;
-const FILE: &str = "updates.json";
+pub const FILE: &str = "updates.json";
 /// Seconds after the start before the first check, and between two checks.
 const FIRST: i64 = 60;
 const DAY: i64 = 24 * 60 * 60;
 
 /// A version such as `1.10.0` or `1.10.0-preview.2`.
 #[derive(PartialEq, Eq)]
-struct Version {
+pub(crate) struct Version {
     numbers: [u64; 4],
     /// Empty for a final release.
     preview: Vec<Part>,
@@ -46,8 +53,9 @@ enum Part {
 }
 
 impl Version {
-    fn parse(text: &str) -> Option<Self> {
-        if text.len() > 64 {
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        // It becomes part of a file name.
+        if !plain(text) {
             return None;
         }
         // Build metadata does not order versions.
@@ -103,12 +111,60 @@ impl PartialOrd for Version {
     }
 }
 
+/// Nothing that could step out of a folder or an address.
+fn plain(text: &str) -> bool {
+    text.len() <= 64
+        && !text.is_empty()
+        && !text.starts_with('.')
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'+'))
+}
+
+/// The installer's name in a release.
+pub fn setup_name(version: &str) -> String {
+    format!("Pulse-Windows-{version}-x64-Setup.exe")
+}
+
+/// What an update is made of. Absent from a release without a signature.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct Files {
+    pub setup: String,
+    pub signature: String,
+    pub size: u64,
+}
+
+impl Files {
+    fn sound(&self, version: &str) -> bool {
+        let tag = self
+            .setup
+            .strip_prefix(update_install::DOWNLOADS)
+            .and_then(|rest| rest.strip_suffix(&setup_name(version)))
+            .and_then(|rest| rest.strip_suffix('/'));
+        tag.is_some_and(plain)
+            && self.signature == format!("{}.ed25519", self.setup)
+            && (1..=update_install::LARGEST).contains(&self.size)
+    }
+}
+
+/// What the release says it brought, as plain text.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Notes {
+    pub chinese: String,
+    pub english: String,
+}
+
 /// A release with a Windows installer.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Release {
     pub version: String,
     /// Its page, always under `PAGES`.
     pub page: String,
+    #[serde(default)]
+    pub files: Option<Files>,
+    #[serde(default)]
+    pub notes: Notes,
 }
 
 impl Release {
@@ -121,16 +177,103 @@ impl Release {
         );
         newer && is_page(&self.page)
     }
+
+    /// Without files that are not where this repository's releases are.
+    fn tidied(mut self) -> Self {
+        self.files = self.files.filter(|files| files.sound(&self.version));
+        self
+    }
 }
 
 fn is_page(address: &str) -> bool {
-    address.strip_prefix(PAGES).is_some_and(|tag| {
-        !tag.is_empty()
-            && !tag.starts_with('.')
-            && tag
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'+'))
-    })
+    address.strip_prefix(PAGES).is_some_and(plain)
+}
+
+/// The changelog's language sections of a release page, or all of a page that
+/// is not written that way. The installation help and the line about upgrading
+/// are the Mac's, and are left out.
+fn notes(body: &str) -> Notes {
+    let section = |id: &str| {
+        let start = format!("<h2 id=\"{id}-pulse-");
+        let mut lines = body.lines().skip_while(|line| !line.starts_with(&start));
+        lines.next()?;
+        Some(said(lines.take_while(|line| {
+            let line = line.trim();
+            !(line == "---"
+                || line.starts_with("<h2 ")
+                || line == "## 安装"
+                || line == "## Install")
+        })))
+    };
+    let all = || said(body.lines());
+    Notes {
+        chinese: section("cn").unwrap_or_else(all),
+        english: section("en").unwrap_or_else(all),
+    }
+}
+
+/// Markdown as plain text: headings and bullets kept as lines, marks and link
+/// addresses dropped.
+fn said<'a>(lines: impl Iterator<Item = &'a str>) -> String {
+    let mut out = String::new();
+    let mut gap = false;
+    for line in lines {
+        let line = line.trim();
+        if line.starts_with('<')
+            || line.starts_with("**已经在运行")
+            || line.starts_with("**Already running")
+        {
+            continue;
+        }
+        if line.is_empty() {
+            gap = !out.is_empty();
+            continue;
+        }
+        let line = line.trim_start_matches('#').trim_start();
+        let (bullet, line) = match line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) {
+            Some(rest) => ("• ", rest),
+            None => ("", line),
+        };
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        if std::mem::take(&mut gap) {
+            out.push('\n');
+        }
+        out.push_str(bullet);
+        out.push_str(&unlinked(line).replace("**", "").replace('`', ""));
+    }
+    match out.char_indices().nth(NOTES_LONGEST) {
+        Some((at, _)) => format!("{}…", out.get(..at).unwrap_or_default()),
+        None => out,
+    }
+}
+
+/// `[words](address)` as its words.
+fn unlinked(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(at) = rest.find('[') {
+        let (before, from) = rest.split_at(at);
+        out.push_str(before);
+        let link = from.get(1..).and_then(|from| {
+            let (words, after) = from.split_once("](")?;
+            let (_, after) = after.split_once(')')?;
+            (!words.contains('[')).then_some((words, after))
+        });
+        match link {
+            Some((words, after)) => {
+                out.push_str(words);
+                rest = after;
+            }
+            None => {
+                out.push('[');
+                rest = from.get(1..).unwrap_or_default();
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// No answer: not reached, refused, or not what was asked for.
@@ -148,19 +291,30 @@ fn newest(body: &[u8], current: &str) -> Result<Option<Release>, Unanswered> {
         .filter(|release| release["draft"] == false)
         .filter_map(|release| {
             let page = release["html_url"].as_str()?;
-            release["assets"]
-                .as_array()?
+            let assets = release["assets"].as_array()?;
+            assets
                 .iter()
                 .filter_map(|asset| {
-                    let version = asset["name"]
-                        .as_str()?
+                    let name = asset["name"].as_str()?;
+                    let version = name
                         .strip_prefix("Pulse-Windows-")?
                         .strip_suffix("-x64-Setup.exe")?;
+                    let signed = format!("{name}.ed25519");
+                    let signature = assets.iter().find(|asset| asset["name"] == *signed);
+                    let files = signature.and_then(|signature| {
+                        Some(Files {
+                            setup: asset["browser_download_url"].as_str()?.to_owned(),
+                            signature: signature["browser_download_url"].as_str()?.to_owned(),
+                            size: asset["size"].as_u64()?,
+                        })
+                    });
                     let found = Release {
                         version: version.to_owned(),
                         page: page.to_owned(),
+                        files,
+                        notes: notes(release["body"].as_str().unwrap_or_default()),
                     };
-                    found.offered(current).then_some(found)
+                    found.offered(current).then(|| found.tidied())
                 })
                 .next()
         })
@@ -204,6 +358,33 @@ pub struct UpdateView {
     pub failed: bool,
     pub answered: bool,
     pub newer: Option<Release>,
+    /// Pulse can download and install `newer` itself.
+    pub installs: bool,
+    pub stage: Stage,
+}
+
+/// How far the newer version has come.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub enum Stage {
+    #[default]
+    Offered,
+    /// Percent.
+    Downloading(u8),
+    Ready,
+    Installing,
+    Failed(Failure),
+}
+
+/// What a download says while the loop is elsewhere.
+#[derive(Default)]
+struct Heard {
+    percent: u8,
+    done: Option<Result<(), Failure>>,
+}
+
+struct Job {
+    abort: AbortHandle,
+    heard: Arc<Mutex<Heard>>,
 }
 
 type Answer = Result<Option<Release>, Unanswered>;
@@ -219,6 +400,10 @@ pub struct Updates {
     asked: bool,
     failed: bool,
     answer: Arc<Mutex<Option<Answer>>>,
+    updater: Arc<dyn Updater>,
+    stage: Stage,
+    job: Option<Job>,
+    installing_since: Option<Instant>,
 }
 
 impl Updates {
@@ -228,7 +413,10 @@ impl Updates {
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
         // Since it was saved, this build may have caught up.
-        saved.found = saved.found.filter(|found| found.offered(current));
+        saved.found = saved
+            .found
+            .filter(|found| found.offered(current))
+            .map(Release::tidied);
         Self {
             saved,
             current,
@@ -237,7 +425,18 @@ impl Updates {
             asked: false,
             failed: false,
             answer: Arc::default(),
+            updater: Arc::new(PageOnly),
+            stage: Stage::Offered,
+            job: None,
+            installing_since: None,
         }
+    }
+
+    /// Gives the means to install, and clears what an earlier run left.
+    pub fn over(mut self, updater: Arc<dyn Updater>) -> Self {
+        updater.sweep();
+        self.updater = updater;
+        self
     }
 
     pub fn view(&self) -> UpdateView {
@@ -245,7 +444,92 @@ impl Updates {
             checking: self.checking,
             failed: self.failed,
             answered: self.saved.answered,
+            installs: self.updater.installs()
+                && self
+                    .saved
+                    .found
+                    .as_ref()
+                    .is_some_and(|found| found.files.is_some()),
             newer: self.saved.found.clone(),
+            stage: self.stage,
+        }
+    }
+
+    fn files(&self) -> Option<(String, Files)> {
+        let found = self.saved.found.as_ref()?;
+        Some((found.version.clone(), found.files.clone()?))
+    }
+
+    /// The button under the newer version. Nothing else starts a download or
+    /// an installer.
+    pub fn act(&mut self, action: &str, done: &Arc<Notify>, now: Instant) {
+        if !self.updater.installs() {
+            return;
+        }
+        let Some((version, files)) = self.files() else {
+            return;
+        };
+        match (action, self.stage) {
+            ("download", Stage::Offered | Stage::Failed(_)) => {
+                let heard = Arc::<Mutex<Heard>>::default();
+                let (told, wake) = (heard.clone(), done.clone());
+                let progress = Box::new(move |percent| {
+                    told.lock().unwrap_or_else(PoisonError::into_inner).percent = percent;
+                    wake.notify_one();
+                });
+                let task = tokio::spawn(self.updater.clone().download(version, files, progress));
+                let abort = task.abort_handle();
+                let (told, wake) = (heard.clone(), done.clone());
+                tokio::spawn(async move {
+                    let result = task.await.unwrap_or(Err(Failure::Network));
+                    told.lock().unwrap_or_else(PoisonError::into_inner).done = Some(result);
+                    wake.notify_one();
+                });
+                self.job = Some(Job { abort, heard });
+                self.stage = Stage::Downloading(0);
+            }
+            ("cancel", Stage::Downloading(_)) => self.drop_download(),
+            ("install", Stage::Ready) => match self.updater.run(&version, &files) {
+                Ok(()) => {
+                    self.stage = Stage::Installing;
+                    self.installing_since = Some(now);
+                }
+                Err(failure) => self.stage = Stage::Failed(failure),
+            },
+            _ => {}
+        }
+    }
+
+    fn drop_download(&mut self) {
+        if let Some(job) = self.job.take() {
+            job.abort.abort();
+        }
+        self.stage = Stage::Offered;
+    }
+
+    /// Takes in how the download went.
+    fn follow(&mut self, now: Instant) {
+        if self.stage == Stage::Installing
+            && self
+                .installing_since
+                .is_none_or(|at| (now - at).num_seconds() >= INSTALLING)
+        {
+            self.stage = Stage::Ready;
+        }
+        let Some(job) = &self.job else {
+            return;
+        };
+        let (percent, done) = {
+            let mut heard = job.heard.lock().unwrap_or_else(PoisonError::into_inner);
+            (heard.percent, heard.done.take())
+        };
+        self.stage = match done {
+            None => Stage::Downloading(percent),
+            Some(Ok(())) => Stage::Ready,
+            Some(Err(failure)) => Stage::Failed(failure),
+        };
+        if done.is_some() {
+            self.job = None;
         }
     }
 
@@ -310,6 +594,7 @@ impl Updates {
         now: Instant,
         automatic: bool,
     ) -> Option<String> {
+        self.follow(now);
         let answer = self
             .answer
             .lock()
@@ -322,7 +607,20 @@ impl Updates {
             match answer {
                 Ok(found) => {
                     self.saved.answered = true;
-                    self.saved.found = found.filter(|found| found.offered(self.current));
+                    let found = found
+                        .filter(|found| found.offered(self.current))
+                        .map(Release::tidied);
+                    let same = |release: &Option<Release>| {
+                        release
+                            .as_ref()
+                            .map(|release| (release.version.clone(), release.files.clone()))
+                    };
+                    // What was fetched belongs to the release it was fetched for.
+                    if same(&found) != same(&self.saved.found) {
+                        self.drop_download();
+                        self.updater.sweep();
+                    }
+                    self.saved.found = found;
                     self.save(storage);
                 }
                 // An automatic check that fails says nothing.
@@ -347,10 +645,42 @@ impl Updates {
 pub fn sample() -> Release {
     let major = Version::parse(VERSION).map_or(1, |version| version.numbers[0]);
     let version = format!("{}.0.0", major.saturating_add(1));
+    let name = setup_name(&version);
+    let setup = format!("{}v{version}/{name}", update_install::DOWNLOADS);
     Release {
         page: format!("{PAGES}v{version}"),
+        files: Some(Files {
+            signature: format!("{setup}.ed25519"),
+            setup,
+            size: 70 * 1024 * 1024,
+        }),
+        notes: Notes {
+            chinese: "改进与修复\n\n• 这是示例数据中的更新说明。".into(),
+            english: "Improvements and fixes\n\n• These are sample release notes.".into(),
+        },
         version,
     }
+}
+
+/// `--demo`'s: it downloads nothing and runs nothing.
+pub struct Pretend;
+
+impl Updater for Pretend {
+    fn installs(&self) -> bool {
+        true
+    }
+    fn download(
+        self: Arc<Self>,
+        _: String,
+        _: Files,
+        _: update_install::Progress,
+    ) -> Read<Result<(), Failure>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn run(&self, _: &str, _: &Files) -> Result<(), Failure> {
+        Ok(())
+    }
+    fn sweep(&self) {}
 }
 
 /// Saved as though already checked and told, so `--demo` posts no balloon.
@@ -708,5 +1038,201 @@ mod tests {
             desk.storage.save(FILE, Some(bytes.into_bytes()));
             assert!(desk.open(0).view().newer.is_none());
         }
+    }
+
+    fn signed(version: &str) -> Value {
+        let name = setup_name(version);
+        let base = format!("{}v{version}/", update_install::DOWNLOADS);
+        let mut found = release(&format!("v{version}"), false, &[]);
+        found["assets"] = serde_json::json!([
+            { "name": name, "size": 5, "browser_download_url": format!("{base}{name}") },
+            { "name": format!("{name}.ed25519"),
+              "browser_download_url": format!("{base}{name}.ed25519") },
+        ]);
+        found
+    }
+
+    fn one(found: Value) -> Release {
+        let body = serde_json::to_vec(&[found]).unwrap();
+        newest(&body, "1.0.0").ok().unwrap().unwrap()
+    }
+
+    #[test]
+    fn only_a_signed_installer_from_this_repository_can_be_downloaded() {
+        assert!(one(signed("2.0.0")).files.is_some());
+        assert!(one(windows("2.0.0")).files.is_none());
+        for (at, field, value) in [
+            (
+                0,
+                "browser_download_url",
+                serde_json::json!("https://example.com/x.exe"),
+            ),
+            (
+                0,
+                "browser_download_url",
+                serde_json::json!(format!(
+                    "{}v1.9.0/{}",
+                    update_install::DOWNLOADS,
+                    setup_name("1.9.0")
+                )),
+            ),
+            (
+                1,
+                "browser_download_url",
+                serde_json::json!("https://example.com/x"),
+            ),
+            (0, "size", serde_json::json!(0)),
+            (0, "size", serde_json::json!(update_install::LARGEST + 1)),
+        ] {
+            let mut found = signed("2.0.0");
+            found["assets"][at][field] = value;
+            assert!(one(found).files.is_none(), "{field}");
+        }
+        for version in ["2.0.0+/../x", "2.0.0+a b"] {
+            assert!(Version::parse(version).is_none(), "{version}");
+        }
+    }
+
+    #[test]
+    fn the_notes_are_the_readers_language_without_the_macs_install_help() {
+        let body = "[中文](#cn-pulse-2.0.0) | [English](#en-pulse-2.0.0)\n\n\
+            <h2 id=\"cn-pulse-2.0.0\">Pulse 2.0.0</h2>\n\n**已经在运行 1.0.0？** 会自动提示更新。\n\n\
+            ## 改进与修复\n\n- **修复。** 见 [#1](https://example.com/1)。\n\n## 安装\n\n下载 dmg\n\n---\n\n\
+            <h2 id=\"en-pulse-2.0.0\">Pulse 2.0.0</h2>\n\n**Already running 1.0.0?** Pulse offers it.\n\n\
+            ## Fixes\n\n- **Fixed** `x` <b>.\n\n## Install\n\nDownload the dmg";
+        let found = notes(body);
+        assert_eq!(found.chinese, "改进与修复\n\n• 修复。 见 #1。");
+        assert_eq!(found.english, "Fixes\n\n• Fixed x <b>.");
+        assert_eq!(notes("Just [text").english, "Just [text");
+        assert_eq!(notes("").chinese, "");
+        let long = notes(&"好".repeat(NOTES_LONGEST + 9));
+        assert_eq!(long.english.chars().count(), NOTES_LONGEST + 1);
+    }
+
+    /// Fetches when allowed to, and counts what it was asked for.
+    #[derive(Default)]
+    struct Hand {
+        gate: Option<Arc<Semaphore>>,
+        fails: Option<Failure>,
+        fetched: AtomicUsize,
+        run: AtomicUsize,
+        swept: AtomicUsize,
+    }
+
+    impl Updater for Hand {
+        fn installs(&self) -> bool {
+            true
+        }
+        fn download(
+            self: Arc<Self>,
+            _: String,
+            _: Files,
+            progress: update_install::Progress,
+        ) -> Read<Result<(), Failure>> {
+            self.fetched.fetch_add(1, Count::SeqCst);
+            Box::pin(async move {
+                progress(40);
+                if let Some(gate) = &self.gate {
+                    let _through = gate.acquire().await;
+                }
+                self.fails.map_or(Ok(()), Err)
+            })
+        }
+        fn run(&self, _: &str, _: &Files) -> Result<(), Failure> {
+            self.run.fetch_add(1, Count::SeqCst);
+            Ok(())
+        }
+        fn sweep(&self) {
+            self.swept.fetch_add(1, Count::SeqCst);
+        }
+    }
+
+    async fn until(desk: &Desk, updates: &mut Updates, now: i64, stage: Stage) {
+        while updates.view().stage != stage {
+            desk.done.notified().await;
+            desk.turn(updates, now, false);
+        }
+    }
+
+    async fn offered(desk: &Desk, hand: &Arc<Hand>) -> Updates {
+        let mut updates = desk.open(0).over(hand.clone());
+        let ask = |_| -> Read<Answer> {
+            Box::pin(async { newest(&serde_json::to_vec(&[signed("2.0.0")]).unwrap(), "1.0.0") })
+        };
+        updates.check_now(&desk.storage, &ask, &desk.done, at(1));
+        desk.done.notified().await;
+        desk.turn(&mut updates, 2, false);
+        assert!(updates.view().installs);
+        updates
+    }
+
+    #[tokio::test]
+    async fn downloading_and_installing_each_wait_for_a_click() {
+        let desk = Desk::new(None);
+        let hand = Arc::new(Hand::default());
+        let mut updates = offered(&desk, &hand).await;
+        desk.turn(&mut updates, DAY, true);
+        updates.act("install", &desk.done, at(3));
+        assert_eq!(
+            hand.fetched.load(Count::SeqCst) + hand.run.load(Count::SeqCst),
+            0
+        );
+        updates.act("download", &desk.done, at(3));
+        updates.act("download", &desk.done, at(3));
+        until(&desk, &mut updates, 4, Stage::Ready).await;
+        assert_eq!(hand.fetched.load(Count::SeqCst), 1);
+        assert_eq!(hand.run.load(Count::SeqCst), 0);
+        updates.act("install", &desk.done, at(5));
+        updates.act("install", &desk.done, at(5));
+        assert_eq!(updates.view().stage, Stage::Installing);
+        assert_eq!(hand.run.load(Count::SeqCst), 1);
+        // Still running much later: the installer did not get far.
+        desk.turn(&mut updates, 5 + INSTALLING, false);
+        assert_eq!(updates.view().stage, Stage::Ready);
+    }
+
+    #[tokio::test]
+    async fn a_download_can_be_cancelled_or_fail_and_be_tried_again() {
+        let desk = Desk::new(None);
+        let hand = Arc::new(Hand {
+            gate: Some(Arc::new(Semaphore::new(0))),
+            ..Hand::default()
+        });
+        let mut updates = offered(&desk, &hand).await;
+        updates.act("download", &desk.done, at(3));
+        until(&desk, &mut updates, 3, Stage::Downloading(40)).await;
+        updates.act("cancel", &desk.done, at(4));
+        assert_eq!(updates.view().stage, Stage::Offered);
+        hand.gate.as_ref().unwrap().add_permits(1);
+        desk.turn(&mut updates, 5, false);
+        assert_eq!(updates.view().stage, Stage::Offered);
+
+        let failing = Arc::new(Hand {
+            fails: Some(Failure::Check),
+            ..Hand::default()
+        });
+        let mut updates = offered(&desk, &failing).await;
+        updates.act("download", &desk.done, at(6));
+        until(&desk, &mut updates, 6, Stage::Failed(Failure::Check)).await;
+        updates.act("install", &desk.done, at(7));
+        assert_eq!(failing.run.load(Count::SeqCst), 0);
+        updates.act("download", &desk.done, at(7));
+        assert_eq!(updates.view().stage, Stage::Downloading(0));
+    }
+
+    #[tokio::test]
+    async fn another_release_discards_what_was_fetched() {
+        let desk = Desk::new(Some("3.0.0"));
+        let hand = Arc::new(Hand::default());
+        let mut updates = offered(&desk, &hand).await;
+        updates.act("download", &desk.done, at(3));
+        until(&desk, &mut updates, 3, Stage::Ready).await;
+        let swept = hand.swept.load(Count::SeqCst);
+        desk.press(&mut updates, 4);
+        while updates.view().checking {
+            desk.answered(&mut updates, 4, false).await;
+        }
+        assert_eq!(updates.view().stage, Stage::Offered);
+        assert!(hand.swept.load(Count::SeqCst) > swept);
     }
 }

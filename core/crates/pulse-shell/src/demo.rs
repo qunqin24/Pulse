@@ -4,6 +4,7 @@ use crate::{
     backend::{Backend, Read, SignIn, SpendJob, SpendRead},
     card_parts::Part,
     demo_insight,
+    update_install::Updater,
     updates::{self, Release, Unanswered},
 };
 use chrono::TimeDelta;
@@ -648,6 +649,21 @@ impl Backend for Demo {
         _: &'static str,
     ) -> Read<Result<Option<Release>, Unanswered>> {
         Box::pin(async { Ok(Some(updates::sample())) })
+    }
+    fn updater(self: Arc<Self>) -> Arc<dyn Updater> {
+        Arc::new(updates::Pretend)
+    }
+    fn message_due(&self) -> Option<String> {
+        Some(updates::VERSION.to_owned())
+    }
+    fn developer_message(self: Arc<Self>, _: String, _: &'static str) -> Read<Option<Vec<String>>> {
+        Box::pin(async {
+            let sample = [
+                "This is a **sample** message from `--demo`.",
+                "Nothing was read from the network. [Pulse on GitHub](https://github.com/qunqin24/Pulse)",
+            ];
+            Some(sample.map(str::to_owned).to_vec())
+        })
     }
 }
 
