@@ -23,13 +23,15 @@ internal static class Motion
             EasingFunction = new SpringEase(response * 1.3, response, damping),
         });
 
-    public static void Ease<T>(T target, DependencyProperty property, double to, int milliseconds, Action? done = null)
+    /// <param name="after">How long it stays as it is first.</param>
+    public static void Ease<T>(
+        T target, DependencyProperty property, double to, int milliseconds, Action? done = null, int after = 0)
         where T : DependencyObject, IAnimatable =>
         Go(target, property, to, new DoubleAnimation
         {
             To = to,
-            Duration = TimeSpan.FromMilliseconds(milliseconds),
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            Duration = TimeSpan.FromMilliseconds(after + milliseconds),
+            EasingFunction = new LateEase((double)after / (after + milliseconds)),
         }, done);
 
     /// <summary>At once, and ending whatever movement there was.</summary>
@@ -55,6 +57,23 @@ internal static class Motion
             animation.Completed += (_, _) => done();
         }
         target.BeginAnimation(property, animation);
+    }
+
+    /// <summary>
+    /// Slows down towards its end, and may begin late. Not BeginTime, before which WPF would show the
+    /// value the property had without a movement.
+    /// </summary>
+    private sealed class LateEase : IEasingFunction
+    {
+        private readonly double start;
+
+        public LateEase(double start) => this.start = start;
+
+        public double Ease(double progress)
+        {
+            var left = 1 - Math.Clamp((progress - start) / (1 - start), 0, 1);
+            return 1 - left * left;
+        }
     }
 
     /// <summary>SwiftUI's <c>spring(response:dampingFraction:)</c>.</summary>

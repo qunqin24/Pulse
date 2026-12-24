@@ -10,7 +10,6 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
@@ -24,8 +23,6 @@ namespace Pulse;
 internal sealed class Rail : Window
 {
     public const double RingSize = 36;
-    private const double SliverThick = 6;
-    private const double SliverLength = 96;
     /// <summary>Further than the sliver is seen, so that it is easy to point at.</summary>
     private const double SliverReach = 20;
 
@@ -33,6 +30,10 @@ internal sealed class Rail : Window
     private readonly Card card;
     private readonly Func<Forms.ContextMenuStrip?> menu;
     private readonly Canvas surface = new();
+    private readonly Berth berth = new();
+    /// <summary>What lies on the berth. It is not there while only the sliver is.</summary>
+    private readonly Canvas rings = new();
+    /// <summary>Feels the pointer about the sliver, which is thin.</summary>
     private readonly Border sliver = new() { Visibility = Visibility.Hidden };
     private readonly ScaleTransform whole = new();
     private readonly DispatcherTimer arriving = new() { Interval = TimeSpan.FromMilliseconds(90) };
@@ -87,6 +88,8 @@ internal sealed class Rail : Window
         Topmost = true;
         WindowStartupLocation = WindowStartupLocation.Manual;
         surface.RenderTransform = slide;
+        surface.Children.Add(berth);
+        surface.Children.Add(rings);
         // Next to nothing, but the mouse feels it.
         sliver.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
         // Everything inside is measured at the usual size.
@@ -244,10 +247,14 @@ internal sealed class Rail : Window
     private void Appear()
     {
         Vanish();
-        if (!tucked)
+        if (tucked)
         {
-            Arrive();
+            // The sliver is small enough to be there at once.
+            Motion.Put(slide, TranslateTransform.XProperty, 0);
+            Motion.Put(slide, TranslateTransform.YProperty, 0);
+            return;
         }
+        Arrive();
     }
 
     /// <summary>It goes into the edge while the pointer is elsewhere, which takes an edge.</summary>
@@ -276,25 +283,41 @@ internal sealed class Rail : Window
         }
     }
 
-    /// <summary>Into the edge of the screen but for a sliver, or out again.</summary>
+    /// <summary>
+    /// Down to a sliver at the edge of the screen, or out again. The berth itself grows and shrinks
+    /// (UsageDockView on the Mac): the rings come once it is open enough to hold them, and are gone
+    /// before it closes.
+    /// </summary>
     private void Tuck(bool away)
     {
         tucked = away;
         TellRobots();
         sliver.Visibility = away ? Visibility.Visible : Visibility.Hidden;
+        // So that nothing goes on turning where nobody sees it.
+        void Gone() => rings.Visibility = tucked ? Visibility.Hidden : Visibility.Visible;
+        if (!IsVisible)
+        {
+            Motion.Put(berth, Berth.OpennessProperty, away ? 0 : 1);
+            Motion.Put(rings, OpacityProperty, away ? 0 : 1);
+            Gone();
+        }
+        else if (away)
+        {
+            Motion.Spring(berth, Berth.OpennessProperty, 0, 0.32, 0.86);
+            Motion.Ease(rings, OpacityProperty, 0, 100, Gone);
+        }
+        else
+        {
+            Gone();
+            Motion.Spring(berth, Berth.OpennessProperty, 1, 0.32, 0.86);
+            Motion.Ease(rings, OpacityProperty, 1, 180, after: 120);
+        }
         if (away)
         {
             arriving.Stop();
             leaving.Stop();
-            Depart(() =>
-            {
-                // So that nothing goes on turning where nobody sees it.
-                surface.Visibility = tucked ? Visibility.Hidden : Visibility.Visible;
-            });
             return;
         }
-        surface.Visibility = Visibility.Visible;
-        Arrive();
         outsideSince = 0;
         leaving.Start();
     }
@@ -400,21 +423,10 @@ internal sealed class Rail : Window
             drawn = wanted;
             whole.ScaleX = whole.ScaleY = told.Rail.Size;
             Parts.Write(this, told, dpi, told.Rail.Size);
-            surface.Children.Clear();
-            var berth = now.Docked
-                ? Berth(now)
-                : new RectangleGeometry(new Rect(0, 0, now.Width, now.Height), now.Corner, now.Corner);
-            var rim = Card.Rim(theme);
-            surface.Children.Add(new Path
-            {
-                Data = berth,
-                Clip = berth,
-                Fill = Card.Fill(theme),
-                Stroke = rim?.Brush,
-                StrokeThickness = rim?.Thickness ?? 0,
-            });
-            sliver.Width = now.Lies ? SliverLength : SliverReach;
-            sliver.Height = now.Lies ? SliverReach : SliverLength;
+            rings.Children.Clear();
+            berth.Tell(now, theme);
+            sliver.Width = now.Lies ? Berth.SliverLength : SliverReach;
+            sliver.Height = now.Lies ? SliverReach : Berth.SliverLength;
             sliver.HorizontalAlignment = now.Edge switch
             {
                 "left" => HorizontalAlignment.Left,
@@ -426,20 +438,6 @@ internal sealed class Rail : Window
                 "top" => VerticalAlignment.Top,
                 "bottom" => VerticalAlignment.Bottom,
                 _ => VerticalAlignment.Center,
-            };
-            // No line and no round corner along the screen's own edge.
-            double Line(string edge) => rim is null || edge == now.Edge ? 0 : 1;
-            double Round(string one, string other) => one == now.Edge || other == now.Edge ? 0 : 3;
-            sliver.Child = new Border
-            {
-                Width = now.Lies ? SliverLength : SliverThick,
-                Height = now.Lies ? SliverThick : SliverLength,
-                HorizontalAlignment = sliver.HorizontalAlignment,
-                VerticalAlignment = sliver.VerticalAlignment,
-                BorderBrush = rim?.Brush,
-                BorderThickness = new Thickness(Line("left"), Line("top"), Line("right"), Line("bottom")),
-                CornerRadius = new CornerRadius(
-                    Round("left", "top"), Round("right", "top"), Round("right", "bottom"), Round("left", "bottom")),
             };
             foreach (var gone in dials.Keys.Except(shown.Select(account => account.Id)).ToList())
             {
@@ -454,7 +452,7 @@ internal sealed class Rail : Window
                 }
                 Canvas.SetLeft(dial, now.Rings[index].X - RingSize / 2);
                 Canvas.SetTop(dial, now.Rings[index].Y - RingSize / 2);
-                surface.Children.Add(dial);
+                rings.Children.Add(dial);
                 if (index < now.Figures.Count)
                 {
                     var figure = now.Figures[index];
@@ -463,14 +461,11 @@ internal sealed class Rail : Window
                     dial.Label.HorizontalAlignment = now.Beside ? HorizontalAlignment.Left : HorizontalAlignment.Center;
                     Canvas.SetLeft(dial.Label, figure.X);
                     Canvas.SetTop(dial.Label, figure.Y);
-                    surface.Children.Add(dial.Label);
+                    rings.Children.Add(dial.Label);
                 }
             }
         }
-        if (sliver.Child is Border line)
-        {
-            line.Background = told.Rail.Alert is { } tone ? theme.Tone(tone) : Card.Fill(theme);
-        }
+        berth.Warn(told.Rail.Alert is { } tone ? theme.Tone(tone) : null);
         foreach (var account in shown)
         {
             dials[account.Id].Tell(account, told.Rail.Moves);
@@ -485,61 +480,6 @@ internal sealed class Rail : Window
         var nowhere = new Area(0, 0, 0, 0);
         return JsonSerializer.Serialize(
             now with { Screen = "", Across = 0, Down = 0, Place = nowhere, Area = nowhere, Grip = null });
-    }
-
-    /// <summary>Black that grows out of the edge of the screen (DockBerthShape on the Mac).</summary>
-    private static Geometry Berth(Laid now)
-    {
-        var (flare, reach, corner) = (now.Flare, now.Reach, now.Corner);
-        var (length, thick) = now.Lies ? (now.Width, now.Height) : (now.Height, now.Width);
-        var turn = Turn();
-        // Drawn for the right edge: x is how far out of the inner side, y how far along.
-        Point At(double x, double y) => now.Edge switch
-        {
-            "left" => new Point(thick - x, y),
-            "top" => new Point(y, thick - x),
-            "bottom" => new Point(y, x),
-            _ => new Point(x, y),
-        };
-        // Two of the four are mirrored, which turns the corners the other way.
-        var sweep = now.Edge is "left" or "bottom" ? SweepDirection.Clockwise : SweepDirection.Counterclockwise;
-        var shape = new StreamGeometry();
-        using (var path = shape.Open())
-        {
-            // Not closed: there is no edge along the screen's own.
-            path.BeginFigure(At(thick, 0), true, false);
-            // Backwards along the top flare: from the edge of the screen to the body.
-            foreach (var point in Enumerable.Reverse(turn))
-            {
-                path.LineTo(At(thick - reach + point.X * reach, flare - point.Y * flare), true, true);
-            }
-            path.LineTo(At(corner, flare), true, true);
-            path.ArcTo(At(0, flare + corner), new Size(corner, corner), 0, false, sweep, true, true);
-            path.LineTo(At(0, length - flare - corner), true, true);
-            path.ArcTo(At(corner, length - flare), new Size(corner, corner), 0, false, sweep, true, true);
-            foreach (var point in turn)
-            {
-                path.LineTo(At(thick - reach + point.X * reach, length - flare + point.Y * flare), true, true);
-            }
-        }
-        shape.Freeze();
-        return shape;
-    }
-
-    /// <summary>A quarter turn that eases in and out, in a square of one (DropletTether.unitTurn).</summary>
-    private static Point[] Turn()
-    {
-        const int steps = 24;
-        var points = new Point[steps + 1];
-        double x = 0, y = 0;
-        for (var step = 0; step < steps; step++)
-        {
-            var heading = Math.PI / 2 * (1 - Math.Cos(Math.PI * (step + 0.5) / steps)) / 2;
-            x += Math.Cos(heading);
-            y += Math.Sin(heading);
-            points[step + 1] = new Point(x, y);
-        }
-        return points.Select(point => new Point(point.X / x, point.Y / y)).ToArray();
     }
 
     // ---- The pointer
@@ -765,14 +705,12 @@ internal sealed class Rail : Window
         (dock, across, down, screen, followed) = (told.Rail.Dock, told.Rail.Across, told.Rail.Down, null, null);
         covered = false;
         wanted = true;
-        tucked = false;
         Motion.Still = true;
         Arrange();
         Show();
         // Placed before it is shown it may have the scale of another screen.
         Arrange();
-        surface.Visibility = Visibility.Visible;
-        sliver.Visibility = Visibility.Hidden;
+        Tuck(false);
         Vanish();
         Arrive();
         if (account is null)
@@ -788,6 +726,14 @@ internal sealed class Rail : Window
         UpdateLayout();
         Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         Parts.Save(this, System.IO.Path.Combine(folder, $"rail-{name}.png"));
+        // On its way out, which must look like one thing growing.
+        foreach (var part in account is null ? new[] { 25, 50, 75 } : Array.Empty<int>())
+        {
+            Motion.Put(berth, Berth.OpennessProperty, part / 100.0);
+            UpdateLayout();
+            Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            Parts.Save(this, System.IO.Path.Combine(folder, $"rail-{name}-{part}.png"));
+        }
         if (account is not null)
         {
             Parts.Save(card, System.IO.Path.Combine(folder, $"card-{account.Replace('#', '-')}-{name}.png"), card.Shown);
