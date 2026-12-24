@@ -12,6 +12,7 @@ mod notices;
 mod options;
 #[cfg(test)]
 mod pacing_tests;
+mod placement;
 mod ring_colour;
 mod service;
 mod updates;

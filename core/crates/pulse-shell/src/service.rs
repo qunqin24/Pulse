@@ -10,6 +10,7 @@ use crate::{
     history::{self, History},
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
+    placement::Dock,
     ring_colour,
     updates::{self, Updates},
     view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
@@ -126,8 +127,9 @@ pub enum Command {
     },
     /// The rings were dragged to another place.
     Rail {
-        left: bool,
-        along: f64,
+        dock: Dock,
+        across: f64,
+        down: f64,
         screen: Option<String>,
     },
 }
@@ -789,18 +791,16 @@ impl Core {
                 return;
             }
             Command::Rail {
-                left,
-                along,
+                dock,
+                across,
+                down,
                 screen,
             } => {
-                let along = if along.is_finite() {
-                    along.clamp(0., 1.)
-                } else {
-                    0.5
-                };
+                let share = |ratio: f64| ratio.is_finite().then(|| ratio.clamp(0., 1.));
                 self.save_failed = !self.backend.choose(&|settings| {
-                    settings.rail.left = *left;
-                    settings.rail.along = Some(along);
+                    settings.rail.dock = Some(dock.id().into());
+                    settings.rail.across = share(*across);
+                    settings.rail.down = share(*down);
                     settings.rail.screen.clone_from(screen);
                 });
                 return;
@@ -1215,8 +1215,10 @@ pub fn rail(settings: &Settings) -> RailView {
     let (rail, look) = (&settings.rail, &settings.look);
     RailView {
         shown: !rail.hidden,
-        left: rail.left,
-        along: rail.along.unwrap_or(0.5),
+        dock: options::dock(settings),
+        across: rail.across.unwrap_or(1.),
+        down: rail.down.unwrap_or(0.5),
+        snaps: !rail.loose,
         screen: rail.screen.clone(),
         size: options::scale(settings),
         spacing: options::spacing(settings),
@@ -1225,6 +1227,8 @@ pub fn rail(settings: &Settings) -> RailView {
         moves: !look.still_rings,
         segmented: !look.continuous_bars,
         figures: !look.hides_figures,
+        figures_across: look.figures_across,
+        figures_beside: look.figures_beside,
         label_above: look.label_above,
         clock: look.window_clock,
         hides_in_full_screen: !rail.stays_in_full_screen,
@@ -1746,19 +1750,23 @@ mod tests {
         assert_eq!(
             picture["rail"],
             serde_json::json!({
-                "shown": true, "left": false, "along": 0.5, "screen": null,
+                "shown": true, "dock": "right", "across": 1., "down": 0.5, "snaps": true,
+                "screen": null,
                 "size": 1., "spacing": 1., "round": false, "light": false, "moves": true,
-                "segmented": true, "figures": true, "labelAbove": false, "clock": false,
+                "segmented": true, "figures": true, "figuresAcross": false,
+                "figuresBeside": false, "labelAbove": false, "clock": false,
                 "hidesInFullScreen": true, "collapses": false,
                 "followsPointer": false, "alert": null
             })
         );
         send(
             &service_,
-            serde_json::json!({"do": "rail", "left": true, "along": 7, "screen": "two"}),
+            serde_json::json!({"do": "rail", "dock": "across", "across": 7, "down": 0.2, "screen": "two"}),
         );
-        let picture = until(&pictures, |p| p["rail"]["left"] == true);
-        assert_eq!(picture["rail"]["along"], 1.);
+        let picture = until(&pictures, |p| p["rail"]["dock"] == "across");
+        assert_eq!(picture["rail"]["across"], 1.);
+        assert_eq!(picture["rail"]["down"], 0.2);
+        assert_eq!(setting(&picture, "position")["value"], "across");
         assert_eq!(picture["rail"]["screen"], "two");
         send(
             &service_,

@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace Pulse;
 
 /// <summary>
-/// The Rust core, through its three C functions (core/crates/pulse-shell/src/ffi.rs).
+/// The Rust core, through its C functions (core/crates/pulse-shell/src/ffi.rs).
 /// </summary>
 internal sealed class Core : IDisposable
 {
@@ -63,7 +63,8 @@ internal sealed class Core : IDisposable
     public void Fonts(IEnumerable<KeyValuePair<string, string>> fonts) =>
         Send(new { @do = "fonts", fonts = fonts.Select(font => new { id = font.Key, name = font.Value }) });
 
-    public void MoveRail(bool left, double along, string? screen) => Send(new { @do = "rail", left, along, screen });
+    public void MoveRail(string dock, double across, double down, string? screen) =>
+        Send(new { @do = "rail", dock, across, down, screen });
 
     /// <summary>A command from the settings window, passed on as it is.</summary>
     public void Send(string command) => Send(Encoding.UTF8.GetBytes(command));

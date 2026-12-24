@@ -96,10 +96,15 @@ impl<'de> Deserialize<'de> for Proxy {
 #[serde(default, rename_all = "camelCase")]
 pub struct Rail {
     pub hidden: bool,
-    /// On the left edge rather than the right.
-    pub left: bool,
-    /// How far down the screen its middle is, 0 to 1. None for halfway.
-    pub along: Option<f64>,
+    /// The edge it is at or how it stands free, as `Dock` in `pulse-shell`
+    /// writes it. None for the right edge.
+    pub dock: Option<String>,
+    /// How far across and down the room it can move in it is, 0 to 1. None for
+    /// the right and for halfway.
+    pub across: Option<f64>,
+    pub down: Option<f64>,
+    /// Stands wherever it is put, without going to an edge.
+    pub loose: bool,
     /// Windows' name for the screen. None for the main one.
     pub screen: Option<String>,
     pub stays_in_full_screen: bool,
@@ -124,6 +129,10 @@ pub struct Look {
     /// No mark goes round a ring while it is refreshed.
     pub still_rings: bool,
     pub hides_figures: bool,
+    /// Figures on a rail that lies across, and those beside the rings when it
+    /// is free as well.
+    pub figures_across: bool,
+    pub figures_beside: bool,
     pub label_above: bool,
     pub shows_remaining: bool,
     pub second_ring: bool,

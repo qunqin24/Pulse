@@ -37,6 +37,18 @@ internal static class Native
         public uint Flags;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BarQuestion
+    {
+        public int Size;
+        public IntPtr Window;
+        public uint Message;
+        public uint Edge;
+        public Edges Screen;
+        public IntPtr More;
+    }
+
+    private const uint WhichHidingBar = 0xB;
     private const int Style = -16;
     private const long Caption = 0xC00000;
     private const int ExtendedStyle = -20;
@@ -108,6 +120,47 @@ internal static class Native
 
     [DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out int state);
+
+    [DllImport("shell32.dll")]
+    private static extern IntPtr SHAppBarMessage(uint message, ref BarQuestion question);
+
+    private static readonly System.Collections.Generic.Dictionary<System.Drawing.Rectangle, (long At, string? Edge, bool Out)> Bars = new();
+
+    /// <summary>
+    /// The edge of a screen where a taskbar hides itself, and whether it is out just now. Asked at every step
+    /// of a drag, so an answer lasts half a second.
+    /// </summary>
+    public static (string? Edge, bool Out) HiddenBar(System.Drawing.Rectangle screen)
+    {
+        if (Bars.TryGetValue(screen, out var known) && Environment.TickCount64 - known.At < 500)
+        {
+            return (known.Edge, known.Out);
+        }
+        (string? Edge, bool Out) found = (null, false);
+        var edges = new[] { "left", "top", "right", "bottom" };
+        for (var edge = 0; edge < edges.Length && found.Edge is null; edge++)
+        {
+            var question = new BarQuestion
+            {
+                Size = Marshal.SizeOf<BarQuestion>(),
+                Edge = (uint)edge,
+                Screen = new Edges { Left = screen.Left, Top = screen.Top, Right = screen.Right, Bottom = screen.Bottom },
+            };
+            var bar = SHAppBarMessage(WhichHidingBar, ref question);
+            if (bar != IntPtr.Zero)
+            {
+                // Hidden, it leaves a strip of two pixels.
+                var seen = GetWindowRect(bar, out var place)
+                    ? Math.Min(
+                        Math.Min(place.Right, screen.Right) - Math.Max(place.Left, screen.Left),
+                        Math.Min(place.Bottom, screen.Bottom) - Math.Max(place.Top, screen.Top))
+                    : 0;
+                found = (edges[edge], seen > 8);
+            }
+        }
+        Bars[screen] = (Environment.TickCount64, found.Edge, found.Out);
+        return found;
+    }
 
     /// <summary>Clicks land in the window without taking the focus from the user's work, and it is not in Alt+Tab.</summary>
     public static void NeverActivate(Window window)

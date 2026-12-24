@@ -81,6 +81,20 @@ answering, which its ring shows.
 
 It has been type-checked for Windows but not run there.
 
+## Where the rail goes
+
+`pulse-shell/src/placement.rs` is the Mac's `DockLayout` and `PanelPlacement`:
+the measures of the rail, the six places it can have, what a drag lands on, and
+where the card opens. It keeps nothing and reads nothing. The window asks it
+through `pulse_place`, a call that answers before it returns, at every step of a
+drag, and draws what it is told.
+
+- Screens and windows are in pixels, with y downwards. What is on the rail is in
+  units, so a rail carried to a screen of another scale stays under the pointer.
+- The rail stands in the working area, so a taskbar on the same edge is never
+  covered. With snapping off, a free rail may go anywhere on the screen.
+- Two pixels are left free at an edge where a taskbar hides itself.
+
 ## Not there yet
 
 - Antigravity's `agy` is withheld: nothing verified stops it from opening a

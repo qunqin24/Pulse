@@ -31,8 +31,10 @@ public sealed record Notice(string Title, string Text);
 /// <summary>Where the rings are at the edge of the screen: <c>Along</c> is how far down, 0 to 1.</summary>
 public sealed record RailPlace(
     bool Shown,
-    bool Left,
-    double Along,
+    string Dock,
+    double Across,
+    double Down,
+    bool Snaps,
     string? Screen,
     double Size,
     double Spacing,
@@ -41,6 +43,8 @@ public sealed record RailPlace(
     bool Moves,
     bool Segmented,
     bool Figures,
+    bool FiguresAcross,
+    bool FiguresBeside,
     bool LabelAbove,
     bool Clock,
     bool HidesInFullScreen,

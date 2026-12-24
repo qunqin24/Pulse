@@ -3,6 +3,7 @@ use crate::{
     history::{History, HistoryView},
     notices::NoticeView,
     options::{OptionView, PageView, SectionView},
+    placement::Dock,
     words::Words,
 };
 use chrono::{Datelike, Timelike};
@@ -13,7 +14,7 @@ use pulse_model::{
     UnitBalance, UsageWindow, WindowClockDirection,
 };
 use pulse_native::logins::signs_in_here;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 const CAUTION: f64 = 0.5;
@@ -67,7 +68,7 @@ pub const LABELS: [&str; 23] = [
     "Switch on a provider to see its usage here.",
 ];
 
-#[derive(Clone, Copy, PartialEq, Serialize)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Tone {
     Good,
@@ -101,13 +102,16 @@ pub struct Ring {
 }
 
 /// The rings at the edge of the screen.
-#[derive(Clone, PartialEq, Serialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RailView {
     pub shown: bool,
-    pub left: bool,
-    /// How far down the screen its middle is, 0 to 1.
-    pub along: f64,
+    pub dock: Dock,
+    /// How far across and down the room it can move in it is, 0 to 1.
+    pub across: f64,
+    pub down: f64,
+    /// Goes to an edge that it is brought near to.
+    pub snaps: bool,
     pub screen: Option<String>,
     /// How much larger than usual it is, and how far apart the rings are.
     pub size: f64,
@@ -117,7 +121,11 @@ pub struct RailView {
     /// Something goes round a ring while it is refreshed or its tool works.
     pub moves: bool,
     pub segmented: bool,
+    /// The figures of a rail that is upright, of one that lies across, and
+    /// whether those are beside the rings when it is free.
     pub figures: bool,
+    pub figures_across: bool,
+    pub figures_beside: bool,
     pub label_above: bool,
     /// Room is kept for the arc outside each ring.
     pub clock: bool,
@@ -922,7 +930,10 @@ mod tests {
     const RAIL: &str = include_str!("../../../../windows/Pulse/Rail.cs");
     const SETTINGS: &str = include_str!("../../../../windows/PulseSettings/SettingsWindow.cs");
     const SERVICE: &str = include_str!("../../../../windows/PulseSettings/ProviderPage.cs");
-    const RECORDS: &str = include_str!("../../../../windows/Pulse/Picture.cs");
+    const RECORDS: &str = concat!(
+        include_str!("../../../../windows/Pulse/Picture.cs"),
+        include_str!("../../../../windows/Pulse/Placement.cs")
+    );
 
     /// The window asks for its fixed texts by name, and a name this side does
     /// not send would be shown in English.
@@ -1001,6 +1012,7 @@ mod tests {
             }],
         };
         let json = serde_json::to_value(&picture).unwrap();
+        let (laid, card) = crate::placement::samples();
         for (record, sent) in [
             ("Picture", &json),
             ("Notice", &json["notices"][0]),
@@ -1013,6 +1025,11 @@ mod tests {
             ("Figure", &json["accounts"][0]["history"]["figures"][0]),
             ("Row", &json["accounts"][0]["history"]["rows"][0]),
             ("RailPlace", &json["rail"]),
+            ("Laid", &laid),
+            ("Area", &laid["place"]),
+            ("Spot", &laid["click"]),
+            ("Box", &laid["figures"][0]),
+            ("CardPlace", &card),
             ("Service", &json["services"][0]),
             ("SettingsPage", &json["pages"][0]),
             ("Section", &json["pages"][0]["sections"][0]),

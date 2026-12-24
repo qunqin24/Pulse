@@ -32,7 +32,6 @@
 "Pulse couldn't open its settings window. Install Pulse again." = "Не удалось открыть окно настроек. Переустановите Pulse.";
 "Light suits a bright screen." = "Светлый цвет удобен на ярком экране.";
 "How the limit bars on the card are drawn." = "Как рисуются полосы лимитов на карточке.";
-"The rings can also be dragged to the other side." = "Кольца можно и просто перетащить на другую сторону.";
 "Starts Pulse when you sign in to Windows." = "Запускать Pulse при входе в Windows.";
 "Pulse connects directly and ignores the proxy in Windows settings." = "Pulse подключается напрямую и не использует прокси из параметров Windows.";
 "Uses the proxy in Windows settings, or connects directly when there is none." = "Использует прокси из параметров Windows, а если его нет — подключается напрямую.";
