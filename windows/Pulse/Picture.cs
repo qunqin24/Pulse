@@ -17,7 +17,6 @@ public sealed record Picture(
     List<Shortcut>? Shortcuts,
     List<SettingsPage> Pages,
     string Tooltip,
-    TrayReading? Tray,
     Today? Today,
     List<Account> Accounts,
     List<Service> Services)
@@ -57,8 +56,6 @@ public sealed record RailPlace(
     bool Collapses,
     bool FollowsPointer,
     string? Alert);
-
-public sealed record TrayReading(string Account, int Percent, string Tone);
 
 public sealed record Account(
     string Id,

@@ -1082,10 +1082,8 @@ impl Core {
             .map(|(usage, _)| histories.get(&usage.provider()).unwrap_or(&unread))
             .collect();
         let today = teller.today(&kept);
-        let tray = view::tray(&readings, teller.choices);
-        let tooltip = tray
-            .as_ref()
-            .and_then(|tray| accounts.iter().find(|account| account.id == tray.account))
+        let tooltip = view::fullest(&readings)
+            .and_then(|id| accounts.iter().find(|account| account.id == id))
             .map_or_else(
                 || "Pulse".to_owned(),
                 |account| format!("Pulse · {} {}", account.name, account.figure),
@@ -1110,7 +1108,6 @@ impl Core {
             shortcuts: (!self.recording).then(|| shortcuts::wanted(&settings)),
             pages: self.pages(&settings, &accounts, &teller).all(),
             tooltip,
-            tray,
             today,
             accounts,
             services: self.services(&settings, &teller, &readings),
@@ -1448,7 +1445,6 @@ fn closed(words: &Words) -> Picture {
         shortcuts: None,
         pages: Vec::new(),
         tooltip: "Pulse".into(),
-        tray: None,
         today: None,
         accounts: Vec::new(),
         services: Vec::new(),
@@ -1716,8 +1712,6 @@ mod tests {
         assert_eq!(picture["accounts"][0]["name"], "Codex");
         assert_eq!(picture["accounts"][0]["figure"], "86%");
         assert_eq!(picture["accounts"][3]["figure"], "¥42.50");
-        assert_eq!(picture["tray"]["account"], "claudeCode");
-        assert_eq!(picture["tray"]["tone"], "spent");
         assert_eq!(picture["tooltip"], "Pulse · Claude Code 100%");
         assert_eq!(picture["notice"], "Sample data");
         // Those in use lead the list, in the order of the rings.
@@ -1788,7 +1782,7 @@ mod tests {
             );
         }
         let picture = until(&pictures, |p| p["accounts"].as_array().unwrap().is_empty());
-        assert!(picture["tray"].is_null());
+        assert_eq!(picture["tooltip"], "Pulse");
         // The first one switched on from nothing is read as well.
         send(
             &service_,

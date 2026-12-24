@@ -27,6 +27,9 @@ internal static class Program
         // One Pulse at a time: a second start opens the first one's panel.
         using var single = new Mutex(false, @"Local\Pulse.Windows");
         using var ask = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Pulse.Windows.Open");
+        // Set by the installer (windows/installer/Pulse.iss). A Pulse that is ended by force leaves its
+        // icon beside the clock until the pointer goes over it.
+        using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Pulse.Windows.Quit");
         bool first;
         try
         {
@@ -55,8 +58,11 @@ internal static class Program
             }
             var waiting = ThreadPool.RegisterWaitForSingleObject(
                 ask, (_, _) => app.Dispatcher.BeginInvoke(new Action(shell.Open)), null, Timeout.Infinite, false);
+            var leaving = ThreadPool.RegisterWaitForSingleObject(
+                quit, (_, _) => app.Dispatcher.BeginInvoke(new Action(app.Shutdown)), null, Timeout.Infinite, true);
             var result = app.Run();
             waiting.Unregister(null);
+            leaving.Unregister(null);
             return result;
         }
         finally

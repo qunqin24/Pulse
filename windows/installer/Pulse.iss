@@ -135,12 +135,16 @@ begin
   Folder := ExpandConstant('{app}\');
   StringChangeEx(Folder, '''', '''''', True);
   { Windows is asked for the paths: the uninstaller is a 32-bit program, and those cannot see where a
-    64-bit one runs from. The exit code is how many are still there. }
+    64-bit one runs from. Pulse is asked to quit first, or its icon would stay beside the clock; what is
+    still there after that is ended. The exit code is how many are left. }
   Script := '$p = @(Get-CimInstance Win32_Process | Where-Object { ' +
     '(''Pulse.exe'', ''PulseSettings.exe'') -contains $_.Name -and $_.ExecutablePath -and ' +
     '$_.ExecutablePath.StartsWith(''' + Folder + ''', [StringComparison]::OrdinalIgnoreCase) } | ' +
     'ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }); ' +
-    '$p | Stop-Process -Force -ErrorAction SilentlyContinue; ' +
+    'if (@($p | Where-Object { $_.Name -eq ''Pulse'' }).Count) { ' +
+    'try { [void][Threading.EventWaitHandle]::OpenExisting(''{#Mutex}.Quit'').Set(); ' +
+    '$p | Wait-Process -Timeout 8 -ErrorAction SilentlyContinue } catch { } }; ' +
+    '$p | Where-Object { -not $_.HasExited } | Stop-Process -Force -ErrorAction SilentlyContinue; ' +
     '$p | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue; ' +
     'exit @($p | Where-Object { -not $_.HasExited }).Count';
   Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),

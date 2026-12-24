@@ -71,12 +71,15 @@ try {
 
     # An update over a running Pulse closes it, drops files that are gone and starts it again.
     $old = Start-Process (Join-Path $app 'Pulse.exe') -ArgumentList '--demo' -PassThru
+    $null = $old.Handle
     Start-Sleep -Seconds 5
     if ($old.HasExited) { throw 'Pulse did not stay running' }
     $stale = Join-Path $app 'Settings\left-over.dll'
     Set-Content $stale 'old'
     Invoke-Timed $Setup ($quiet + "/LOG=`"$Pictures\update.log`"") 180
     if (-not $old.HasExited) { throw 'The update left the old Pulse running' }
+    # Ended by force it is not 0, and its icon stays beside the clock.
+    if ($old.ExitCode -ne 0) { throw "The old Pulse did not quit by itself: $($old.ExitCode)" }
     if (Test-Path $stale) { throw 'The update kept a file that is no longer part of Pulse' }
     Start-Sleep -Seconds 5
     if (-not (Get-Pulse)) { throw 'The update did not start Pulse again' }

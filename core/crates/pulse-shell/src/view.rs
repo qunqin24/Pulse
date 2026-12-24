@@ -204,14 +204,6 @@ pub struct AccountView {
     pub credits: Vec<Balance>,
 }
 
-#[derive(Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Tray {
-    pub account: String,
-    pub percent: u8,
-    pub tone: Tone,
-}
-
 /// What a provider needs from the user.
 #[derive(Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -266,8 +258,6 @@ pub struct Picture {
     pub shortcuts: Option<Vec<ShortcutView>>,
     pub pages: Vec<PageView>,
     pub tooltip: String,
-    /// None when no account has a percentage a provider reported.
-    pub tray: Option<Tray>,
     /// What every tool on this computer used today, over the overview.
     pub today: Option<Today>,
     pub accounts: Vec<AccountView>,
@@ -351,7 +341,7 @@ pub fn tone(window: &UsageWindow, warning: f64) -> Tone {
     }
 }
 
-/// The limit the overview and the tray may show as a percentage. One Pulse
+/// The limit the overview and the tooltip may show as a percentage. One Pulse
 /// worked out itself is left out: there is no room to say it is an estimate.
 fn reported_window<'a>(usage: &'a ProviderUsage, pin: Option<&str>) -> Option<&'a UsageWindow> {
     if is_unavailable(usage).is_some() {
@@ -362,8 +352,9 @@ fn reported_window<'a>(usage: &'a ProviderUsage, pin: Option<&str>) -> Option<&'
         .filter(|window| window.estimate.is_none())
 }
 
-/// The fullest reported limit; a tie goes to the account listed first.
-pub fn tray(readings: &[(ProviderUsage, Option<String>)], choices: Choices) -> Option<Tray> {
+/// The account whose reported limit is the fullest, for the tray icon's
+/// tooltip; a tie goes to the one listed first.
+pub fn fullest(readings: &[(ProviderUsage, Option<String>)]) -> Option<String> {
     let mut best: Option<(&ProviderUsage, &UsageWindow)> = None;
     for (usage, pin) in readings {
         if let Some(window) = reported_window(usage, pin.as_deref()) {
@@ -372,16 +363,7 @@ pub fn tray(readings: &[(ProviderUsage, Option<String>)], choices: Choices) -> O
             }
         }
     }
-    best.map(|(usage, window)| Tray {
-        account: usage.id(),
-        // As full as the ring at the edge of the screen.
-        percent: if window.is_spent() {
-            100
-        } else {
-            window.percent_value(choices.remaining)
-        },
-        tone: tone(window, choices.warning),
-    })
+    best.map(|(usage, _)| usage.id())
 }
 
 impl Teller<'_> {
@@ -910,9 +892,9 @@ pub mod tests {
         usage
     }
 
-    fn usual_tray(readings: &[ProviderUsage]) -> Option<Tray> {
+    fn fullest_of(readings: &[ProviderUsage]) -> Option<String> {
         let readings: Vec<_> = readings.iter().map(|usage| (usage.clone(), None)).collect();
-        tray(&readings, Choices::USUAL)
+        fullest(&readings)
     }
 
     /// Every sentence the window can show, in every language.
@@ -1058,7 +1040,6 @@ pub mod tests {
             }
             .all(),
             tooltip: String::new(),
-            tray: usual_tray(&[live(vec![window(1., "2026-10-21T07:05:00Z")])]),
             today: Some(Today {
                 title: String::new(),
                 tokens: String::new(),
@@ -1152,7 +1133,6 @@ pub mod tests {
         for (record, sent) in [
             ("Picture", &json),
             ("Notice", &json["notices"][0]),
-            ("TrayReading", &json["tray"]),
             ("Account", &json["accounts"][0]),
             ("Limit", &json["accounts"][0]["limits"][0]),
             ("Forecast", &json["accounts"][0]["limits"][0]["forecast"]),
@@ -1283,7 +1263,7 @@ pub mod tests {
         assert_eq!(account.figure, "$1,234.50");
         assert!(!account.alert);
         assert!(account.limits[0].name.ends_with("since top-up"));
-        assert!(usual_tray(&[usage]).is_none());
+        assert!(fullest_of(&[usage]).is_none());
 
         let missing = ProviderUsage::unavailable(
             AccountKey::primary(ProviderId::Zai),
@@ -1299,14 +1279,11 @@ pub mod tests {
     }
 
     #[test]
-    fn the_tray_shows_the_fullest_and_says_when_it_is_spent() {
+    fn the_tooltip_is_about_the_fullest() {
         let half = live(vec![window(0.5, "2026-10-21T07:05:00Z")]);
         let mut spent = live(vec![window(1., "2026-10-21T07:05:00Z")]);
         spent.account = AccountKey::primary(ProviderId::ClaudeCode);
-        let shown = usual_tray(&[half.clone(), spent]).unwrap();
-        assert_eq!((shown.account.as_str(), shown.percent), ("claudeCode", 100));
-        assert!(shown.tone == Tone::Spent);
-        assert!(usual_tray(&[half]).unwrap().tone == Tone::Caution);
+        assert_eq!(fullest_of(&[half, spent]).as_deref(), Some("claudeCode"));
     }
 
     #[test]

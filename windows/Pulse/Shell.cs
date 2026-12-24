@@ -41,7 +41,7 @@ internal sealed class Shell : IDisposable
         core.Robot = frame => Robots.Hear(frame, app.Dispatcher);
         settings = new SettingsLink(core, app.Dispatcher, SettingsFailed);
         panel = new Panel(core, settings.Open) { StaysOpen = shots is not null };
-        tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(null) };
+        tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(Theme.TaskbarIsDark()) };
         tray.MouseClick += (_, click) =>
         {
             if (click.Button == Forms.MouseButtons.Left)
@@ -98,7 +98,6 @@ internal sealed class Shell : IDisposable
         picture = told;
         // The notification area allows 127 characters.
         tray.Text = told.Tooltip.Length <= 127 ? told.Tooltip : told.Tooltip[..127];
-        ShowIcon();
         if (menuLanguage != told.Language)
         {
             menuLanguage = told.Language;
@@ -169,30 +168,38 @@ internal sealed class Shell : IDisposable
     private void ShowIcon()
     {
         var old = tray.Icon;
-        tray.Icon = Draw(picture?.Tray);
+        tray.Icon = Draw(Theme.TaskbarIsDark());
         old?.Dispose();
     }
 
-    /// <summary>A ring as full as the fullest limit; an empty one when nothing is reported.</summary>
-    private static Drawing.Icon Draw(TrayReading? reading)
+    /// <summary>
+    /// Pulse's mark in one colour, like Windows' own icons beside it and the Mac's menu bar item: the
+    /// stroke of AppIcon/pulse-mark.svg, whose bounds are 302–762 × 194–830.
+    /// </summary>
+    private static Drawing.Icon Draw(bool dark)
     {
-        var dark = Theme.TaskbarIsDark();
         var size = Native.TrayIconSize();
         using var bitmap = new Drawing.Bitmap(size, size);
         using (var drawing = Drawing.Graphics.FromImage(bitmap))
         {
             drawing.SmoothingMode = SmoothingMode.AntiAlias;
-            var thick = size * 0.2f;
-            var ring = new Drawing.RectangleF(thick / 2 + 0.5f, thick / 2 + 0.5f, size - thick - 1, size - thick - 1);
-            var ink = dark ? Drawing.Color.White : Drawing.Color.Black;
-            using var track = new Drawing.Pen(Drawing.Color.FromArgb(reading is null ? 150 : 70, ink), thick);
-            drawing.DrawEllipse(track, ring);
-            if (reading is { Percent: > 0 })
+            drawing.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            drawing.TranslateTransform(size / 2f, size / 2f);
+            var scale = size * 0.9f / 636;
+            drawing.ScaleTransform(scale, scale);
+            drawing.TranslateTransform(-532, -512);
+            using var mark = new GraphicsPath();
+            mark.AddLine(352, 780, 352, 244);
+            mark.AddLine(352, 244, 562, 244);
+            mark.AddArc(412, 244, 300, 300, -90, 180);
+            mark.AddLine(562, 544, 530, 544);
+            using var pen = new Drawing.Pen(dark ? Drawing.Color.White : Drawing.Color.Black, 100)
             {
-                var tone = Theme.ToneColor(reading.Tone, dark);
-                using var fill = new Drawing.Pen(Drawing.Color.FromArgb(tone.R, tone.G, tone.B), thick);
-                drawing.DrawArc(fill, ring, -90, 360f * Math.Min(reading.Percent, 100) / 100);
-            }
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round,
+                LineJoin = LineJoin.Round,
+            };
+            drawing.DrawPath(pen, mark);
         }
         var handle = bitmap.GetHicon();
         try
@@ -247,7 +254,7 @@ internal sealed class Shell : IDisposable
                 panel.Pose(told, account.Id, dark);
                 Parts.Save(panel, Path.Combine(folder, $"account-{account.Id.Replace('#', '-')}-{suffix}.png"));
             }
-            panel.Pose(told with { Accounts = new(), Tray = null }, "", dark);
+            panel.Pose(told with { Accounts = new() }, "", dark);
             Parts.Save(panel, Path.Combine(folder, $"empty-{suffix}.png"));
         }
         foreach (var account in told.Accounts)
@@ -285,11 +292,11 @@ internal sealed class Shell : IDisposable
             };
             rail.Pose(changed, second, folder, "changed");
         }
-        foreach (var (percent, tone) in new[] { (12, "good"), (63, "caution"), (86, "warning"), (100, "spent") })
+        foreach (var dark in new[] { true, false })
         {
-            using var icon = Draw(new TrayReading("", percent, tone));
+            using var icon = Draw(dark);
             using var bitmap = icon.ToBitmap();
-            bitmap.Save(Path.Combine(folder, $"tray-{percent}.png"));
+            bitmap.Save(Path.Combine(folder, dark ? "tray-dark.png" : "tray-light.png"));
         }
         // The exit code says whether the settings pictures were taken, for the CI that runs this.
         settings.Shoot(folder, fine => app.Shutdown(fine ? 0 : 1));
