@@ -11,7 +11,7 @@ use pulse_engine::{
 use pulse_host::Host;
 use pulse_model::{AccountKey, ProviderId};
 use pulse_native::settings::{Account, Settings};
-use pulse_platform::{Clock, Storage};
+use pulse_platform::{Clock, Files, Storage};
 use pulse_providers::{Site, registry};
 use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
 
@@ -27,6 +27,11 @@ pub trait Backend: Send + Sync {
     fn choose(&self, change: &dyn Fn(&mut Settings)) -> bool;
     /// The proxy has been changed.
     fn reconnect(&self) {}
+    /// Where the tools on this computer keep their sessions: the files, and the
+    /// home folder. None for sample data.
+    fn agent_files(&self) -> Option<(Arc<dyn Files>, PathBuf)> {
+        None
+    }
     fn site(&self, account: &AccountKey) -> Option<&'static Site>;
     fn has_key(&self, account: &AccountKey) -> bool;
     fn set_key(&self, account: &AccountKey, key: Option<&str>) -> bool;
@@ -76,6 +81,10 @@ impl Backend for Host {
     }
     fn reconnect(&self) {
         Host::reconnect(self);
+    }
+    fn agent_files(&self) -> Option<(Arc<dyn Files>, PathBuf)> {
+        let env = self.env();
+        Some((env.files.clone(), env.paths.home().to_owned()))
     }
     fn site(&self, account: &AccountKey) -> Option<&'static Site> {
         Host::site(self, account)

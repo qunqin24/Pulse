@@ -758,8 +758,9 @@ impl UsageStore {
         }
     }
 
-    pub fn note_agent_activity(&mut self, at: Instant) {
-        self.last_agent_activity = Some(at);
+    /// None once nothing is watched. Read at the next scheduling, as on the Mac.
+    pub fn note_agent_activity(&mut self, at: Option<Instant>) {
+        self.last_agent_activity = at;
     }
 
     pub fn set_screens_asleep(&mut self, asleep: bool) {

@@ -13,7 +13,7 @@ use pulse_platform::Env;
 use pulse_spend::stores::{self, OpenCodeIndex, Pricing};
 use serde::Serialize;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::PathBuf,
     sync::{Mutex, PoisonError},
 };
@@ -147,6 +147,8 @@ pub struct History {
     pub ledger: Option<std::sync::Arc<UsageLedger>>,
     pub cache: PromptCache,
     pub read_at: Option<Instant>,
+    /// Windows seen spent on another computer, which take no value estimate.
+    pub elsewhere: BTreeSet<String>,
     pub reading: bool,
     pub failed: bool,
 }
@@ -275,7 +277,8 @@ impl Teller<'_> {
         if matches!(
             usage.provider(),
             ProviderId::OpenCodeGo | ProviderId::DeepSeek
-        ) {
+        ) || history.elsewhere.contains(&window.id)
+        {
             return None;
         }
         let models = BudgetEstimator::model_filters(usage);
