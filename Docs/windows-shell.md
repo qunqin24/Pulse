@@ -31,7 +31,7 @@
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
-- 只引用 Windows App SDK 的 WinUI 组件包，运行库随程序一起发布，用户不需要另外安装（见 [windows-packaging.md](windows-packaging.md)）。此前引用整个 `Microsoft.WindowsAppSDK` 时 `Settings` 文件夹有 158 MB、335 个文件（2026-12-23 实测）；改为组件包后的大小尚未在 Windows 上量过。
+- 只引用 Windows App SDK 的 WinUI 组件包，运行库随程序一起发布，用户不需要另外安装（见 [windows-packaging.md](windows-packaging.md)）。此前引用整个 `Microsoft.WindowsAppSDK` 时 `Settings` 文件夹有 158 MB、335 个文件（2026-12-23 实测）；改为组件包后是 92.3 MB、106 个文件（2026-12-24 CI 实测）。
 - WinUI 3 遇到未处理的异常时只留下 `0xC000027B`，所以 `Trouble.cs` 会先把原因写入临时文件夹的 `PulseSettings-error.txt`（使用 `--shots` 时写入图片文件夹），再退出；主程序随后提示无法打开设置。
 - **编译设置窗口时不能使用 `dotnet build -o`。** 使用 `-o` 时，入口 `App.xbf` 会按输出文件夹的名称改名（输出到 `Settings` 时成为 `SettingsApp.xbf`），`App.xaml` 因此找不到，其中的样式全部缺失，窗口启动即崩溃，只留下 `0xC000027B`（2026-12-23 查明，与 Windows 版本无关）。`Pulse.csproj` 先在 `PulseSettings` 自己的输出目录编译，再复制到 `Settings`，并把 `PulseSettings.pri` 另存为 `resources.pri`。
 - 编译 `windows/Pulse` 时会一并编译，放在输出目录的 `Settings` 文件夹里；`dotnet publish` 同样带上它。
@@ -51,6 +51,8 @@
 **本机用量。** 卡片下半部分显示今天、7 天和 31 天的 Token 与估算金额、每日用量、主力模型、缓存命中率，以及 Claude Code 的提示缓存；限额下方显示按公开价格估算的价值。由 `pulse-shell/src/history.rs` 读取，规则与 Mac 的 `CardLedgers.swift` 相同。只在打开卡片时读取，只读已启用的服务商，结果保留 5 分钟；价格每天从 models.dev 下载一次。**与 Mac 不同，Windows 上默认开启**，可以在设置里关闭。与 Mac 的 `ElsewhereWatch` 相同：百分比上升而本机记录几乎没有消费时，说明限额在别处也有使用，本周期不再显示估算价值（只针对 Claude Code 和 Codex，记录写在数据文件夹的 `used-elsewhere.json`，格式与 Mac 相同）。比对需要读取本机记录，即使卡片没有打开也会读取；关闭「读取本机用量记录」后不比对。
 
 **按 agent 活动调整刷新。** 自动刷新与 Mac 一样，在 agent 工作时更快（2 到 30 分钟，单次定时器；选了固定间隔时不受影响）。`pulse-engine/src/agent_activity.rs` 只查看会话文件的修改时间，从不读取内容，只看已启用的服务商：Claude Code 的 `%USERPROFILE%\.claude\projects` 和 Codex 的 `%USERPROFILE%\.codex\sessions`。每 30 秒在后台线程查看一次最近一小时写过的文件和最新的一个文件，每 5 分钟遍历一次文件夹，因此新开的会话或重新打开的旧会话最多晚 5 分钟才被发现。与 Mac 一样，结果在安排下一次刷新时使用，不会打断已经排好的定时器。Kiro、ZCode、Command Code 和 Antigravity 在 Windows 上的文件夹尚未确认（[rust-core/windows-paths.md](rust-core/windows-paths.md)），没有包括在内。用 `CLAUDE_CONFIG_DIR` 或 `CODEX_HOME` 改过位置时，会跟随新的位置。圆环上的工作标记还没有做。尚未在 Windows 上编译和实测。
+
+**文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字不对齐像素（`Ideal`、`TextHintingMode.Animated`、灰度）：100% 和 125% 缩放时，对齐像素会让笔画多的小号汉字糊成一团，看上去有颗粒感。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。
 
 **通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。
 
