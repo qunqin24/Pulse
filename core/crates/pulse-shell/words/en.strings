@@ -49,3 +49,4 @@
 "Couldn't save the login on this PC." = "Couldn't save the login on this PC.";
 "Signed in. Pulse holds a read-only token on this PC." = "Signed in. Pulse holds a read-only token on this PC.";
 "Signed in. Pulse holds the token on this PC." = "Signed in. Pulse holds the token on this PC.";
+"Desktop app session" = "Desktop app session";

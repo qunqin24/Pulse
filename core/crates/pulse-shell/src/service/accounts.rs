@@ -243,8 +243,23 @@ impl Core {
                 }
                 return Some(command);
             }
+            Command::Watch { id: Some(id), .. } => {
+                // A provider that was never switched on has nothing to watch.
+                let known = parsed(id).is_some_and(|account| self.knows(&account));
+                return Some(if known {
+                    command
+                } else {
+                    Command::Watch {
+                        id: None,
+                        replies: false,
+                    }
+                });
+            }
             Command::Looked
             | Command::Refresh
+            | Command::Watch { id: None, .. }
+            | Command::CheckStatus
+            | Command::Copy { .. }
             | Command::Fonts { .. }
             | Command::Rail { .. }
             | Command::Set { account: None, .. } => return Some(command),

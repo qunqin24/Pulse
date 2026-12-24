@@ -90,6 +90,9 @@ internal sealed class SettingsWindow
     private string current = "";
     private bool arranging;
     private bool shown;
+    private bool visible = true;
+    /// <summary>The account whose page Pulse was last told is open, and whether the replies on it are.</summary>
+    private (string? Id, bool Replies) watched;
 
     /// <param name="send">Takes a command for the core.</param>
     /// <param name="shots">A folder for pictures of the pages, instead of a window to use.</param>
@@ -142,6 +145,11 @@ internal sealed class SettingsWindow
         // keeps the focus where it is.
         root.AddHandler(
             UIElement.PointerPressedEvent, new PointerEventHandler((_, press) => LeaveField(rest, press)), true);
+        window.VisibilityChanged += (_, now) =>
+        {
+            visible = now.Visible;
+            Watch();
+        };
         window.Content = root;
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(bar);
@@ -414,7 +422,7 @@ internal sealed class SettingsWindow
         {
             if (!providers.TryGetValue(service.Id, out var provider))
             {
-                providers[service.Id] = provider = new ProviderPage(service, send);
+                providers[service.Id] = provider = new ProviderPage(service, send, Watch);
             }
             provider.Tell(told, service);
             Open(provider.Element);
@@ -430,6 +438,32 @@ internal sealed class SettingsWindow
             drawn.Title.Text = page.Title;
             drawn.List.Tell(page.Sections);
             Open(drawn.Element);
+        }
+        Watch();
+    }
+
+    /// <summary>Pulse works out what is only on a provider's page while that page can be seen.</summary>
+    private void Watch()
+    {
+        var id = current.StartsWith("provider ", StringComparison.Ordinal) ? current["provider ".Length..] : null;
+        if (watched.Id is { } before && before != id && providers.TryGetValue(before, out var left))
+        {
+            left.Insight.Leave();
+        }
+        var page = visible && id is not null && providers.TryGetValue(id, out var open) ? open : null;
+        var wanted = (Id: page is null ? null : id, Replies: page?.Insight.Replies ?? false);
+        if (wanted != watched)
+        {
+            watched = wanted;
+            send(new { @do = "watch", id = wanted.Id, replies = wanted.Replies });
+        }
+    }
+
+    public void Tell(PageDetail detail)
+    {
+        if (current == $"provider {detail.Detail}" && providers.TryGetValue(detail.Detail, out var page))
+        {
+            page.Insight.Tell(detail);
         }
     }
 
@@ -512,6 +546,7 @@ internal sealed class SettingsWindow
                     await Save(Path.Combine(folder, $"settings-{name}-{theme.ToString().ToLowerInvariant()}.png"));
                 }
             }
+            await ShootInsight(folder, now);
             find.Text = "code";
             await Task.Delay(600);
             await Save(Path.Combine(folder, "settings-search-dark.png"));
@@ -521,6 +556,29 @@ internal sealed class SettingsWindow
             Trouble.End("taking pictures", problem);
         }
         Application.Current.Exit();
+    }
+
+    /// <summary>The lower half of a provider's page with everything open, and of one whose status can't be read.</summary>
+    private async Task ShootInsight(string folder, Picture now)
+    {
+        foreach (var (id, screens) in new[] { ("claudeCode", 5), ("deepSeek", 2) })
+        {
+            if (now.Services.All(one => one.Id != id || !one.Enabled))
+            {
+                continue;
+            }
+            Select($"provider {id}");
+            await Task.Delay(1500);
+            providers[id].Insight.Pose();
+            await Task.Delay(1200);
+            var scroll = providers[id].Element.Children.OfType<ScrollViewer>().First();
+            for (var screen = 1; screen <= screens; screen++)
+            {
+                scroll.ChangeView(null, screen * scroll.ViewportHeight * 0.9, null, true);
+                await Task.Delay(500);
+                await Save(Path.Combine(folder, $"settings-insight-{id}-{screen}-dark.png"));
+            }
+        }
     }
 
     private async Task Save(string file)

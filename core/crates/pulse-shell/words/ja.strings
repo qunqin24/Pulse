@@ -49,3 +49,4 @@
 "Couldn't save the login on this PC." = "この PC にログイン情報を保存できませんでした。";
 "Signed in. Pulse holds a read-only token on this PC." = "サインイン済みです。Pulse はこの PC に読み取り専用のトークンを保存しています。";
 "Signed in. Pulse holds the token on this PC." = "サインイン済みです。Pulse はこの PC にトークンを保存しています。";
+"Desktop app session" = "デスクトップ App のセッション";

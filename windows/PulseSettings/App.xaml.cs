@@ -69,6 +69,13 @@ public partial class App : Application
         {
             queue.TryEnqueue(() => Trouble.Watch("coming forward", () => window?.ComeForward()));
         }
+        else if (line.StartsWith(Lines.Detail, StringComparison.Ordinal))
+        {
+            if (JsonSerializer.Deserialize<PageDetail>(line, Json) is { } detail)
+            {
+                queue.TryEnqueue(() => Trouble.Watch("drawing", () => window?.Tell(detail)));
+            }
+        }
         else if (JsonSerializer.Deserialize<Picture>(line, Json) is { } told)
         {
             queue.TryEnqueue(() => Trouble.Watch("drawing", () => window?.Tell(told)));

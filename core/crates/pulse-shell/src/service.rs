@@ -1,6 +1,7 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 mod accounts;
+mod insight;
 
 use crate::{
     activity::Watcher,
@@ -115,6 +116,19 @@ pub enum Command {
     /// An account's card has been opened.
     Card {
         id: String,
+    },
+    /// An account's page has been opened in the settings window, or with no
+    /// account, closed. `replies` once the servers' replies are open too.
+    Watch {
+        id: Option<String>,
+        #[serde(default)]
+        replies: bool,
+    },
+    /// The open page's service status is wanted afresh.
+    CheckStatus,
+    /// "report" or "replies" of the open page, for the clipboard.
+    Copy {
+        what: String,
     },
     /// The fonts on this computer, which the window looks up as it starts.
     Fonts {
@@ -302,6 +316,7 @@ struct Core {
     notices: Vec<NoticeView>,
     fonts: Vec<ChoiceView>,
     desk: accounts::Desk,
+    insight: insight::Insight,
 }
 
 impl Core {
@@ -356,7 +371,9 @@ impl Core {
             notices: Vec::new(),
             fonts: Vec::new(),
             desk: accounts::Desk::default(),
+            insight: insight::Insight::load(storage.as_ref()),
         };
+        insight::share_parts(&mut core.store, &settings);
         core.detect();
         core
     }
@@ -482,6 +499,7 @@ impl Core {
                 Seen::Forgotten(account) => {
                     self.alerts.forget(&account, storage.as_ref());
                     self.elsewhere.forget(&account, storage.as_ref());
+                    self.insight.forget(&account);
                 }
                 Seen::Credits(account, credits, at) => self.alerts.observe_reset_credits(
                     credits.as_deref(),
@@ -495,6 +513,7 @@ impl Core {
                     self.elsewhere
                         .observe(&self.backend, &reading, may_read, now, &self.done);
                     let account = &reading.account;
+                    self.insight.history.observe(&reading, account, now);
                     let route = settings
                         .account(account)
                         .map_or(UsageSource::Automatic, |saved| saved.source());
@@ -511,6 +530,7 @@ impl Core {
             }
         }
         self.elsewhere.settle(storage.as_ref(), now);
+        self.insight.history.flush(storage.as_ref());
         let due = self
             .alerts
             .consider_reminders(storage.as_ref(), &wanted(&settings, None), now);
@@ -696,6 +716,10 @@ impl Core {
 
     /// One of an account's settings that the reading does not depend on.
     fn set_account(&mut self, account: &AccountKey, id: &str, value: &str) {
+        if let Some(done) = self.set_insight(account, id, value) {
+            self.save_failed = !done;
+            return;
+        }
         let backend = self.backend.clone();
         let done = match id {
             "name" => backend.change(account, &|entry| entry.label = value.trim().to_owned()),
@@ -769,9 +793,17 @@ impl Core {
             Command::Card { id } => {
                 if let Ok(account) = id.parse::<AccountKey>() {
                     self.read_history(&account);
+                    self.insight.card = Some(account);
                 }
                 return;
             }
+            Command::Watch { id, replies } => {
+                let account = id.as_ref().and_then(|id| id.parse().ok());
+                self.insight.watch(account, *replies);
+                return;
+            }
+            Command::CheckStatus => return self.insight.check_again(),
+            Command::Copy { what } => return self.insight.copy(what.clone()),
             Command::Fonts { fonts } => {
                 self.fonts.clone_from(fonts);
                 return;
@@ -907,6 +939,7 @@ impl Core {
                 let mut account =
                     teller.account(usage, name, meta.icon_resource, pin.as_deref(), history);
                 account.refreshing = self.store.is_refreshing_account(&usage.account);
+                self.dress(&mut account, usage, &settings, &teller);
                 Some(account)
             })
             .collect();
@@ -1263,6 +1296,7 @@ async fn run(
     let mut core = Core::new(backend, &options, done.clone());
     core.store.refresh(false);
     let mut told = String::new();
+    let mut detailed = String::new();
     loop {
         core.watch_activity();
         core.hear_sign_in();
@@ -1276,6 +1310,15 @@ async fn run(
                 tell(&text);
                 told = text;
             }
+        }
+        core.look_at_status();
+        match core.detail().map(|detail| serde_json::to_string(&detail)) {
+            Some(Ok(text)) if text != detailed => {
+                tell(&text);
+                detailed = text;
+            }
+            Some(_) => {}
+            None => detailed.clear(),
         }
         tokio::select! {
             command = commands.recv() => match command {

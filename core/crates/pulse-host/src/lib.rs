@@ -16,7 +16,7 @@ use pulse_native::{
     system,
 };
 use pulse_platform::{
-    AccountCredentials, Command, Env, Output, Paths, ProcessError, ProcessSession, Processes,
+    AccountCredentials, Command, Env, Http, Output, Paths, ProcessError, ProcessSession, Processes,
     SecretStore, StoredLogin,
     replay::offline,
     system::{SystemClock, SystemFiles},
@@ -246,6 +246,17 @@ impl Host {
 
     /// Reads one account now. `source` overrides the saved choice for this read.
     pub async fn read(&self, account: AccountKey, source: Option<UsageSource>) -> ProviderUsage {
+        self.read_over(account, source, self.env.http.clone()).await
+    }
+
+    /// The same, with the provider's requests going through `http`. Renewing
+    /// Pulse's own login does not, so its replies are never seen there.
+    pub async fn read_over(
+        &self,
+        account: AccountKey,
+        source: Option<UsageSource>,
+        http: Arc<dyn Http>,
+    ) -> ProviderUsage {
         let Some(provider) = registry::lookup(account.provider) else {
             return ProviderUsage::unavailable(account, Unavailability::NotConnected);
         };
@@ -259,13 +270,17 @@ impl Host {
             Ok(credential) => credential,
             Err(reason) => return ProviderUsage::unavailable(account, reason),
         };
+        let env = Env {
+            http,
+            ..self.env.clone()
+        };
         let context = FetchContext {
             credential,
             server_address: saved.server_address.clone(),
             site,
             source: source.unwrap_or_else(|| saved.source()),
             settings: &saved.options,
-            env: &self.env,
+            env: &env,
             account: account.clone(),
         };
         let reading = tokio::time::timeout(LONGEST_READ, provider.fetch(context)).await;
@@ -396,5 +411,32 @@ pub(crate) mod tests {
             .read(AccountKey::primary(ProviderId::DeepSeek), None)
             .await;
         assert!(matches!(usage.state, State::Unavailable { .. }));
+    }
+
+    /// Answers without a network, and keeps what was asked.
+    #[derive(Default)]
+    struct Heard(std::sync::Mutex<Vec<String>>);
+
+    #[async_trait::async_trait]
+    impl Http for Heard {
+        async fn send(
+            &self,
+            request: pulse_platform::Request,
+        ) -> Result<pulse_platform::Response, Unavailability> {
+            self.0.lock().unwrap().push(request.url);
+            Err(Unavailability::Unreachable)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_read_can_be_listened_to() {
+        let folder = tempfile::tempdir().unwrap();
+        let host = host(folder.path(), "{}");
+        let account = AccountKey::primary(ProviderId::DeepSeek);
+        assert!(host.set_key(&account, Some("made-up")));
+        let heard = Arc::new(Heard::default());
+        let usage = host.read_over(account, None, heard.clone()).await;
+        assert!(matches!(usage.state, State::Unavailable { .. }));
+        assert!(!heard.0.lock().unwrap().is_empty());
     }
 }

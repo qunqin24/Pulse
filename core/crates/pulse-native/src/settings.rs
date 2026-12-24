@@ -39,6 +39,12 @@ pub struct Account {
     /// Tells when the balance falls under this figure.
     pub low_balance: Option<f64>,
     pub pinned_window: Option<String>,
+    /// The `CardPart` raw values its card shows. None until one is changed.
+    pub card_parts: Option<Vec<String>>,
+    /// The limit its usage curve follows. None for the ring's.
+    pub curve_window: Option<String>,
+    /// Swift's `QuotaCurveSpan` raw value.
+    pub curve_span: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.
     pub options: Map<String, Value>,
     #[serde(flatten)]

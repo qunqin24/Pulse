@@ -15,6 +15,11 @@ internal static class Lines
     /// <summary>Asks a settings window that is already open to come forward.</summary>
     public const string Front = "front";
 
+    /// <summary>
+    /// How a message about the open page begins, which is not the picture (core/crates/pulse-shell/src/detail.rs).
+    /// </summary>
+    public const string Detail = "{\"detail\":";
+
     /// <summary>Carries both directions until either side ends.</summary>
     /// <param name="incoming">Called on any thread.</param>
     public static async Task Carry(Stream stream, ChannelReader<byte[]> outgoing, Action<string> incoming)

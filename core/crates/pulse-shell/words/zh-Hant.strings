@@ -49,3 +49,4 @@
 "Couldn't save the login on this PC." = "無法在本機儲存登入資訊。";
 "Signed in. Pulse holds a read-only token on this PC." = "已登入。Pulse 在本機儲存了一個唯讀權杖。";
 "Signed in. Pulse holds the token on this PC." = "已登入。Pulse 在本機儲存了權杖。";
+"Desktop app session" = "桌面版 App 的登入資訊";

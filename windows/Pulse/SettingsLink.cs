@@ -40,6 +40,9 @@ internal sealed class SettingsLink
         outgoing?.Writer.TryWrite(picture);
     }
 
+    /// <summary>What only the open page shows. A window that opens later asks for its own.</summary>
+    public void Pass(byte[] detail) => outgoing?.Writer.TryWrite(detail);
+
     public void Open()
     {
         if (process is { } running)
@@ -130,6 +133,7 @@ internal sealed class SettingsLink
         await exit;
         process = null;
         outgoing = null;
+        core.Unwatch();
         var broke = started.ExitCode != 0;
         started.Dispose();
         if (ended is null && !broke && asked != 0 && Environment.TickCount64 - asked < 1500)
