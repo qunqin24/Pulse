@@ -91,6 +91,14 @@ impl Version {
     }
 }
 
+impl Version {
+    /// Newer than `current`, and not a preview for somebody who has a final
+    /// release, as in the Mac's feed.
+    pub(crate) fn follows(&self, current: &Self) -> bool {
+        self > current && (self.preview.is_empty() || !current.preview.is_empty())
+    }
+}
+
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> Ordering {
         self.numbers.cmp(&other.numbers).then_with(|| {
@@ -173,7 +181,7 @@ impl Release {
     fn offered(&self, current: &str) -> bool {
         let newer = matches!(
             (Version::parse(&self.version), Version::parse(current)),
-            (Some(found), Some(current)) if found > current
+            (Some(found), Some(current)) if found.follows(&current)
         );
         newer && is_page(&self.page)
     }
@@ -791,7 +799,9 @@ mod tests {
             windows("1.23.0"),
             windows("1.23.1-preview.1"),
         ];
-        assert_eq!(found(&all, "1.22.0").as_deref(), Some("1.23.1-preview.1"));
+        assert_eq!(found(&all, "1.22.0").as_deref(), Some("1.23.0"));
+        let from_preview = found(&all, "1.23.0-preview.1");
+        assert_eq!(from_preview.as_deref(), Some("1.23.1-preview.1"));
         assert_eq!(found(&all, "1.23.1-preview.1"), None);
         assert_eq!(found(&all, "1.23.1"), None);
         assert_eq!(found(&all, "2.0.0"), None);

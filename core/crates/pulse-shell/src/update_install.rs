@@ -213,7 +213,7 @@ impl<F: Fetch + 'static> Setup<F> {
     fn wanted(&self, version: &str) -> bool {
         matches!(
             (Version::parse(version), Version::parse(self.current)),
-            (Some(found), Some(current)) if found > current
+            (Some(found), Some(current)) if found.follows(&current)
         )
     }
 

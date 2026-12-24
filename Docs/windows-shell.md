@@ -168,7 +168,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - 便携版、从源码编译的版本，以及没有附带签名文件的发布，按钮仍是打开发布页。
 - 自动检查开启时，每个新版本只发一次通知。「自动检查」开关默认开启，关闭后不再自动请求。
 - `--demo` 显示一个虚构的新版本和说明，按钮只改变界面状态，不下载、不运行任何程序。
-- 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。
+- 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。正式版不会被提示更新到预览版，与 Mac 相同。
 
 **更新后的开发者留言。** 规则与 Mac 相同（[update-message.md](update-message.md)）：更新后的每次启动都显示，直到点「不再显示」；首次安装不显示；没有留言或取不到时什么都不显示。代码在 `pulse-shell/src/message.rs`，窗口在 `windows/Pulse/MessageWindow.cs`（440 × 360 的普通窗口）。记录在数据文件夹的 `update-message.json`；「是否运行过旧版本」看 `settings.json`、`updates.json`、`last-readings.json` 是否存在，在本次启动写入任何文件之前判断。留言是远程文字，只识别粗体、斜体、代码和 `https` 链接，其余原样显示，不解释 HTML；链接由核心打开，并且只能打开当前留言里的链接。`--demo` 显示一段示例留言，`--shots` 保存为 `message.png`。
 
