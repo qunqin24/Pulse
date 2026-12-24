@@ -2,10 +2,12 @@
 //! Swift's `AgentLedgers.swift` and `AgentCache.swift`. Takes as long as the
 //! records are large, so it belongs on a thread that may be kept waiting.
 //!
-//! Not here yet: Swift's `AgentArchive`, which keeps the counts of records an
-//! agent has deleted since. Claude Code's and Codex's are kept, by their reader.
+//! The counts of records an agent has deleted since are kept too: Claude
+//! Code's and Codex's by their reader, the others' in `archive.rs`.
 use crate::{
-    Environment, Ledgers, SpendAgent, ledger, read_for_ledger,
+    Environment, Ledgers, SpendAgent,
+    archive::{AgentArchive, READINGS},
+    ledger, read_for_ledger,
     stores::{self, OpenCodeIndex, Pricing},
     support,
 };
@@ -28,10 +30,15 @@ pub struct Readers {
     pub transcripts: Mutex<Option<UsageLedgerReader>>,
     pub open_code: Mutex<OpenCodeIndex>,
     pub kilo: Mutex<OpenCodeIndex>,
+    /// Held while an agent's kept history is raised and written.
+    archive: Mutex<()>,
 }
 
-/// Raise when a reader counts the same records differently.
-const VERSION: u32 = 1;
+/// What a saved ledger is stamped with: `READINGS`, which says how to raise it.
+const VERSION: u32 = READINGS as u32;
+/// Builds before the history was kept stamped their ledgers with this, over
+/// the same readers.
+const UNNUMBERED: u32 = 1;
 
 /// What a saved ledger was made from. The same stamp is the same ledger.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -56,7 +63,11 @@ struct Saved {
 
 /// The ledgers of the last scan, which the next one uses where nothing changed.
 #[derive(Default)]
-pub struct Kept(BTreeMap<SpendAgent, (Stamp, Arc<UsageLedger>)>);
+pub struct Kept(BTreeMap<SpendAgent, (Stamp, ArchiveStamp, Arc<UsageLedger>)>);
+
+/// The size and time of an agent's kept history, which another reader of the
+/// same store may have raised.
+type ArchiveStamp = Option<(u64, pulse_engine::Instant)>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Progress {
@@ -192,6 +203,194 @@ fn read(
     }
 }
 
+/// The live ledger with the agent's kept history added in, after a stable
+/// read has raised the marks. False beside it when the history could not be
+/// read or written: what was kept of the last read then stays as it is, to
+/// raise the marks another time. None once `goes_on` says no.
+#[allow(clippy::too_many_arguments)]
+fn keep(
+    env: &Env,
+    readers: &Readers,
+    agent: SpendAgent,
+    live: UsageLedger,
+    previous: Option<&UsageLedger>,
+    stable: bool,
+    prices: &PriceTable,
+    goes_on: &dyn Fn() -> bool,
+) -> Option<(UsageLedger, bool)> {
+    let calendar = LedgerCalendar::from_clock(env.clock.as_ref());
+    let _one_at_a_time = readers
+        .archive
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    if !goes_on() {
+        return None;
+    }
+    if !AgentArchive::keeps(agent) {
+        return Some((live, true));
+    }
+    let storage = env.storage.as_ref();
+    let Some(mut archive) = AgentArchive::load(storage, agent, calendar) else {
+        return Some((live, false));
+    };
+    let mut safe = true;
+    if stable && archive.absorb(&live, previous, calendar) {
+        safe = archive.save(storage, agent);
+    }
+    let merged = archive.merged(&live, prices, agent.price_vendor(), calendar);
+    Some((merged, safe))
+}
+
+/// What an agent's records come to, and whether some could not be read.
+struct One {
+    ledger: Arc<UsageLedger>,
+    incomplete: bool,
+}
+
+/// One agent other than the two with transcripts. None once `goes_on` says no,
+/// and then nothing has been written.
+#[allow(clippy::too_many_arguments)]
+fn one(
+    env: &Env,
+    vars: &Environment,
+    readers: &Readers,
+    kept: &mut Kept,
+    agent: SpendAgent,
+    prices: &PriceTable,
+    rates: &str,
+    afresh: bool,
+    goes_on: &dyn Fn() -> bool,
+) -> Option<One> {
+    let zone = LedgerCalendar::from_clock(env.clock.as_ref())
+        .tz()
+        .map_or_else(String::new, |zone| zone.name().to_owned());
+    let stores = agent.stores(env, vars);
+    let stamp = || Stamp {
+        version: VERSION,
+        source: source_fingerprint(env, agent, &stores),
+        prices: rates.to_owned(),
+        zone: zone.clone(),
+    };
+    let archived = || env.storage.metadata(&AgentArchive::file(agent));
+    let before = stamp();
+    if !afresh
+        && let Some((held, history, ledger)) = kept.0.get(&agent)
+        && *held == before
+        && *history == archived()
+    {
+        return Some(One {
+            ledger: ledger.clone(),
+            incomplete: false,
+        });
+    }
+    let mut saved: Option<Saved> = env
+        .storage
+        .load(&file(agent))
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .filter(|saved: &Saved| [VERSION, UNNUMBERED].contains(&saved.stamp.version));
+
+    let unchanged = !afresh && saved.as_ref().is_some_and(|saved| saved.stamp == before);
+    let (ledger, incomplete, persisted) = if unchanged && let Some(saved) = saved.take() {
+        let (ledger, safe) = keep(
+            env,
+            readers,
+            agent,
+            saved.ledger,
+            None,
+            true,
+            prices,
+            goes_on,
+        )?;
+        (ledger, false, safe)
+    } else {
+        if afresh {
+            let forgotten = match agent {
+                SpendAgent::OpenCode => Some(&readers.open_code),
+                SpendAgent::KiloCli => Some(&readers.kilo),
+                _ => None,
+            };
+            if let Some(index) = forgotten {
+                *index.lock().unwrap_or_else(PoisonError::into_inner) = OpenCodeIndex::default();
+            }
+        }
+        let (live, incomplete) = read(env, agent, &stores, readers, prices);
+        // Kept only when it is whole and the store held still meanwhile.
+        let stable = !incomplete && stamp() == before;
+        // A ledger cut in another time zone has its days elsewhere; its
+        // quarter-hours and sessions are still the same moments.
+        let previous = saved.map(|mut saved| {
+            if saved.stamp.zone != zone {
+                saved.ledger.days.clear();
+            }
+            saved
+        });
+        let changed = previous
+            .as_ref()
+            .is_none_or(|saved| saved.stamp != before || saved.ledger != live);
+        let bytes = (stable && changed)
+            .then(|| {
+                serde_json::to_vec(&Saving {
+                    stamp: &before,
+                    ledger: &live,
+                })
+                .ok()
+            })
+            .flatten();
+        // The history first: a crash in between leaves the last read, which
+        // raises the marks again.
+        let (ledger, safe) = keep(
+            env,
+            readers,
+            agent,
+            live,
+            previous.as_ref().map(|saved| &saved.ledger),
+            stable,
+            prices,
+            goes_on,
+        )?;
+        if safe && let Some(bytes) = bytes {
+            env.storage.save(&file(agent), Some(bytes));
+        }
+        (ledger, incomplete, stable && safe)
+    };
+
+    let ledger = Arc::new(ledger);
+    if persisted {
+        kept.0.insert(agent, (before, archived(), ledger.clone()));
+    } else {
+        kept.0.remove(&agent);
+    }
+    Some(One { ledger, incomplete })
+}
+
+/// One agent's ledger for the card of the provider whose mark it borrows: the
+/// same readers, cache and kept history as the Token spend page, so that the
+/// two cannot count one store two ways. Empty for Claude Code and Codex, which
+/// `transcripts` reads, and for an agent with no records here.
+pub fn agent(
+    env: &Env,
+    vars: &Environment,
+    readers: &Readers,
+    agent: SpendAgent,
+    prices: &PriceTable,
+) -> UsageLedger {
+    if agent.provider().is_some() || agent.stores(env, vars).is_empty() {
+        return UsageLedger::empty();
+    }
+    one(
+        env,
+        vars,
+        readers,
+        &mut Kept::default(),
+        agent,
+        prices,
+        &price_fingerprint(prices),
+        false,
+        &|| true,
+    )
+    .map_or_else(UsageLedger::empty, |read| Arc::unwrap_or_clone(read.ledger))
+}
+
 /// None once `goes_on` says no. It is told each agent before it is read.
 /// `afresh` reads every store again, whatever is kept.
 pub fn scan(
@@ -203,9 +402,6 @@ pub fn scan(
     afresh: bool,
     goes_on: &dyn Fn(Option<Progress>) -> bool,
 ) -> Option<Scanned> {
-    let zone = LedgerCalendar::from_clock(env.clock.as_ref())
-        .tz()
-        .map_or_else(String::new, |zone| zone.name().to_owned());
     let rates = price_fingerprint(prices);
     let present = SpendAgent::present(env, vars);
     let mut scanned = Scanned::default();
@@ -218,71 +414,27 @@ pub fn scan(
         if !goes_on(Some(step)) {
             return None;
         }
-        if let Some(provider) = agent.provider() {
+        let (ledger, incomplete) = if let Some(provider) = agent.provider() {
             let (ledger, incomplete) = transcripts(env, readers, provider, prices);
-            scanned.ledgers.insert(agent, Arc::new(ledger));
-            if incomplete {
-                scanned.incomplete.insert(agent);
-            }
-            continue;
-        }
-        let stores = agent.stores(env, vars);
-        let stamp = || Stamp {
-            version: VERSION,
-            source: source_fingerprint(env, agent, &stores),
-            prices: rates.clone(),
-            zone: zone.clone(),
+            (Arc::new(ledger), incomplete)
+        } else {
+            let read = one(
+                env,
+                vars,
+                readers,
+                kept,
+                agent,
+                prices,
+                &rates,
+                afresh,
+                &|| goes_on(None),
+            )?;
+            (read.ledger, read.incomplete)
         };
-        let before = stamp();
-        if !afresh {
-            let held = kept
-                .0
-                .get(&agent)
-                .filter(|(stamp, _)| *stamp == before)
-                .map(|(_, ledger)| ledger.clone())
-                .or_else(|| {
-                    let bytes = env.storage.load(&file(agent))?;
-                    let saved: Saved = serde_json::from_slice(&bytes).ok()?;
-                    (saved.stamp == before).then(|| Arc::new(saved.ledger))
-                });
-            if let Some(ledger) = held {
-                kept.0.insert(agent, (before, ledger.clone()));
-                scanned.ledgers.insert(agent, ledger);
-                continue;
-            }
-        }
-        if afresh {
-            let forgotten = match agent {
-                SpendAgent::OpenCode => Some(&readers.open_code),
-                SpendAgent::KiloCli => Some(&readers.kilo),
-                _ => None,
-            };
-            if let Some(index) = forgotten {
-                *index.lock().unwrap_or_else(PoisonError::into_inner) = OpenCodeIndex::default();
-            }
-        }
-        let (ledger, incomplete) = read(env, agent, &stores, readers, prices);
-        if !goes_on(None) {
-            return None;
-        }
-        let ledger = Arc::new(ledger);
+        scanned.ledgers.insert(agent, ledger);
         if incomplete {
             scanned.incomplete.insert(agent);
         }
-        // Kept only when it is whole and the store held still meanwhile.
-        if !incomplete && stamp() == before {
-            let saving = Saving {
-                stamp: &before,
-                ledger: &ledger,
-            };
-            if let Ok(bytes) = serde_json::to_vec(&saving) {
-                env.storage.save(&file(agent), Some(bytes));
-            }
-            kept.0.insert(agent, (before, ledger.clone()));
-        } else {
-            kept.0.remove(&agent);
-        }
-        scanned.ledgers.insert(agent, ledger);
     }
     kept.0
         .retain(|agent, _| scanned.ledgers.contains_key(agent));

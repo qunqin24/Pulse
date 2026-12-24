@@ -1268,6 +1268,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "chrono-tz",
  "pulse-engine",
  "pulse-model",
  "pulse-platform",

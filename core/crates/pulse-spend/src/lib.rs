@@ -14,6 +14,7 @@ use pulse_platform::Env;
 use std::{collections::BTreeMap, path::PathBuf};
 pub mod activity;
 pub mod agents;
+pub mod archive;
 pub mod ledger;
 pub mod model_summary;
 pub mod paths;

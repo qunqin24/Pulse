@@ -2104,7 +2104,8 @@ impl TranscriptArchive {
     pub fn load(provider: ProviderId, storage: &dyn Storage) -> Option<Self> {
         let name = FileCache::archive_file_name(provider);
         let Some(data) = storage.load(&name) else {
-            return Some(Self::default());
+            // A file that is there and cannot be read is not an empty archive.
+            return storage.metadata(&name).is_none().then(Self::default);
         };
         let archive: Self = serde_json::from_slice(&data).ok()?;
         if archive.format > Self::CURRENT_FORMAT {
@@ -7355,6 +7356,23 @@ mod tests {
 
     const ARCHIVE_CODEX_MODEL: &str =
         r#"{"timestamp":"2026-01-02T09:00:00Z","type":"turn_context","payload":{"model":"gpt-5"}}"#;
+
+    #[test]
+    fn an_archive_held_by_another_program_is_not_an_empty_one() {
+        struct Held;
+        impl Storage for Held {
+            fn load(&self, _: &str) -> Option<Vec<u8>> {
+                None
+            }
+            fn save(&self, _: &str, _: Option<Vec<u8>>) -> bool {
+                false
+            }
+            fn metadata(&self, _: &str) -> Option<(u64, Instant)> {
+                Some((9, Instant::default()))
+            }
+        }
+        assert!(TranscriptArchive::load(ProviderId::Codex, &Held).is_none());
+    }
 
     #[test]
     fn archive_keeps_deleted_claude_and_codex_work() {

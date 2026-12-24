@@ -83,6 +83,46 @@ type-checked for Windows but not run there.
 Tested on a Mac with made-up data and the Mac's fixtures. No real reply has been
 through it on Windows.
 
+## Token spend and currency
+
+Two switches. `localUsage` (saved as `hidesLocalUsage`, on by default) lets the
+card and the panel read local records; `tokenSpend` (off by default, and only
+with the first) reads every agent's records for the settings page.
+
+- `pulse-spend` reads and adds up: `scan.rs` one agent after the other,
+  `summary.rs`, `span.rs`, `activity.rs` and `model_summary.rs` what the page
+  shows. A ledger is kept in `spend-<agent>.json` while its store, the prices
+  and the time zone are unchanged.
+- `pulse-shell/src/service/spend.rs` runs the reads (20 s after the start, then
+  every 10 minutes, after 2 while the page is open) and sends the page, built by
+  `spend.rs`, as a message of its own that begins `{"spend":`, only while it is
+  open. Switching `tokenSpend` off ends the read under way, which then writes
+  nothing, and forgets what was in memory. No file is removed.
+- Prices are models.dev's, with the user's own over them (`custom prices`, as
+  on the Mac). `pulse-engine/src/money.rs` converts estimates to the chosen
+  currency; `service/rates.rs` asks for the day's rates only when it is not the
+  US dollar.
+
+### Records the tools have deleted
+
+The rules are the Mac's ([token-spend.md](../token-spend.md#history-the-tools-have-deleted)):
+Claude Code and Codex file by file in the reader, every other agent but Devin
+Desktop as high-water marks in `archive-agent-<agent>.json`
+(`pulse-spend/src/archive.rs`), in the Mac's file format. `READINGS` there is
+the Mac's `AgentCache.version`; a test holds them together.
+
+- Only a stable read raises the marks. A file that does not parse, is of a later
+  format, or is there and cannot be opened is neither used nor written over.
+- The card reads through the same function as the page (`scan::agent`), under
+  `localUsage`, so it shows and keeps the same history.
+- Unlike the Mac, the history is written before the last read's ledger is
+  replaced, and that ledger stays when the history cannot be read or written, so
+  it can raise the marks later. Its days are ignored when it was cut in another
+  time zone. Grok follows `GROK_HOME`.
+
+Tested with made-up stores. The page's C# has not been compiled where it was
+written, and none of this has read real records on Windows.
+
 ## Who is working
 
 `pulse-shell/src/activity.rs` follows Claude Code and Codex for two things: when
