@@ -119,7 +119,6 @@ pub struct RailView {
     /// Room is kept for the arc outside each ring.
     pub clock: bool,
     pub hides_in_full_screen: bool,
-    pub hides_from_capture: bool,
     pub collapses: bool,
     pub follows_pointer: bool,
 }

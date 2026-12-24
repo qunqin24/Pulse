@@ -10,6 +10,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
@@ -135,6 +136,12 @@ internal sealed class SettingsWindow
         Grid.SetRow(pages, 1);
         root.Children.Add(bar);
         root.Children.Add(pages);
+        var rest = new ContentControl { Width = 0, Height = 0, IsTabStop = true, UseSystemFocusVisuals = false };
+        root.Children.Add(rest);
+        // A click beside a text field leaves it, as elsewhere in Windows, and so saves what was typed. WinUI
+        // keeps the focus where it is.
+        root.AddHandler(
+            UIElement.PointerPressedEvent, new PointerEventHandler((_, press) => LeaveField(rest, press)), true);
         window.Content = root;
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(bar);
@@ -142,6 +149,22 @@ internal sealed class SettingsWindow
         window.AppWindow.SetIcon(icon);
         bar.IconSource = new ImageIconSource { ImageSource = new BitmapImage(new Uri(icon)) };
         Place();
+    }
+
+    private void LeaveField(Control rest, PointerRoutedEventArgs press)
+    {
+        if (FocusManager.GetFocusedElement(root.XamlRoot) is not TextBox field)
+        {
+            return;
+        }
+        for (var under = press.OriginalSource as DependencyObject; under is not null; under = VisualTreeHelper.GetParent(under))
+        {
+            if (under == field)
+            {
+                return;
+            }
+        }
+        rest.Focus(FocusState.Programmatic);
     }
 
     private static Grid Rows()
@@ -405,7 +428,14 @@ internal sealed class SettingsWindow
             presenter.Restore();
         }
         window.Activate();
-        SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(window));
+        if (!SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(window))
+            && window.AppWindow.Presenter is OverlappedPresenter front)
+        {
+            // Windows may refuse after a click on a notification, and then only flashes the taskbar.
+            // In front of the other windows for a moment, and left on top of them.
+            front.IsAlwaysOnTop = true;
+            front.IsAlwaysOnTop = false;
+        }
     }
 
     /// <summary>In the middle of the screen, and never larger than it.</summary>

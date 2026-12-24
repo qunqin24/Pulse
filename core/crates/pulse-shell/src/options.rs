@@ -125,7 +125,6 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
     Some(match id {
         "showRail" => (&mut rail.hidden, true),
         "hideInFullScreen" => (&mut rail.stays_in_full_screen, true),
-        "hideFromCapture" => (&mut rail.hides_from_capture, false),
         "collapse" => (&mut rail.collapses, false),
         "followPointer" => (&mut rail.follows_pointer, false),
         "roundEnds" => (&mut look.round_ends, false),
@@ -574,12 +573,6 @@ impl Pages<'_> {
                 "expand",
                 "Hide in full screen",
                 "Keep the floating panel out of full-screen apps.",
-            ),
-            self.switch(
-                "hideFromCapture",
-                "camera",
-                "Hide from screenshots",
-                "Leaves the rings and the card out of screenshots and recordings.",
             ),
             self.switch(
                 "collapse",

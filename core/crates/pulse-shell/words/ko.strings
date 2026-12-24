@@ -33,7 +33,6 @@
 "Light suits a bright screen." = "밝은 색은 밝은 화면에 어울립니다.";
 "How the limit bars on the card are drawn." = "카드에 표시되는 한도 막대의 모양입니다.";
 "The mark that goes round a ring while it is refreshed. When off, the ring stays still." = "새로 고치는 동안 링 위를 도는 표시입니다. 끄면 링이 움직이지 않습니다.";
-"Leaves the rings and the card out of screenshots and recordings." = "스크린샷, 녹화, 화면 공유에 링과 카드를 표시하지 않습니다.";
 "The rings can also be dragged to the other side." = "링을 반대쪽으로 직접 끌어도 됩니다.";
 "Starts Pulse when you sign in to Windows." = "Windows에 로그인하면 Pulse를 자동으로 실행합니다.";
 "Pulse connects directly and ignores the proxy in Windows settings." = "Pulse는 직접 연결하며 Windows 설정의 프록시를 사용하지 않습니다.";

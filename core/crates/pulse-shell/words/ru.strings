@@ -33,7 +33,6 @@
 "Light suits a bright screen." = "Светлый цвет удобен на ярком экране.";
 "How the limit bars on the card are drawn." = "Как рисуются полосы лимитов на карточке.";
 "The mark that goes round a ring while it is refreshed. When off, the ring stays still." = "Метка, которая движется по кольцу во время обновления. Если выключить, кольцо остаётся неподвижным.";
-"Leaves the rings and the card out of screenshots and recordings." = "Кольца и карточка не попадают на снимки, в записи и на демонстрацию экрана.";
 "The rings can also be dragged to the other side." = "Кольца можно и просто перетащить на другую сторону.";
 "Starts Pulse when you sign in to Windows." = "Запускать Pulse при входе в Windows.";
 "Pulse connects directly and ignores the proxy in Windows settings." = "Pulse подключается напрямую и не использует прокси из параметров Windows.";

@@ -93,7 +93,6 @@ internal sealed class Rail : Window
     private bool covered;
     /// <summary>Only the sliver is left, until it is pointed at.</summary>
     private bool tucked;
-    private bool secret;
     private Native.Point pressedAt;
     private int grip;
     private long outsideSince;
@@ -143,12 +142,6 @@ internal sealed class Rail : Window
         if (!told.Rail.FollowsPointer)
         {
             followed = null;
-        }
-        if (secret != told.Rail.HidesFromCapture)
-        {
-            secret = told.Rail.HidesFromCapture;
-            Native.HideFromCapture(this, secret);
-            Native.HideFromCapture(card, secret);
         }
         Refresh();
     }
@@ -578,7 +571,8 @@ internal sealed class Rail : Window
     {
         var over = Forms.Screen.FromPoint(new System.Drawing.Point(pointer.X, pointer.Y));
         var room = over.WorkingArea;
-        var before = (left, followed ?? screen);
+        // Not the saved name: until the rings are moved for the first time there is none.
+        var before = (left, Chosen().DeviceName);
         screen = over.DeviceName;
         followed = null;
         left = pointer.X < room.Left + room.Width / 2;

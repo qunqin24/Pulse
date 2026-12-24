@@ -24,6 +24,7 @@ internal sealed class SettingsLink
     private byte[]? latest;
     private Process? process;
     private Channel<byte[]>? outgoing;
+    private long asked;
 
     /// <param name="failed">The window could not be started, or broke.</param>
     public SettingsLink(Core core, Dispatcher dispatcher, Action failed)
@@ -44,6 +45,7 @@ internal sealed class SettingsLink
         if (process is { } running)
         {
             Native.LetForward(running.Id);
+            asked = Environment.TickCount64;
             outgoing?.Writer.TryWrite(Encoding.UTF8.GetBytes(Lines.Front));
             return;
         }
@@ -122,6 +124,13 @@ internal sealed class SettingsLink
         outgoing = null;
         var broke = started.ExitCode != 0;
         started.Dispose();
+        if (ended is null && !broke && asked != 0 && Environment.TickCount64 - asked < 1500)
+        {
+            // It was already closing when it was asked to come forward.
+            asked = 0;
+            Start(null, null);
+            return;
+        }
         if (ended is not null)
         {
             // Nobody is there to close a message.

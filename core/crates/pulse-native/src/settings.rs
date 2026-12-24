@@ -101,7 +101,6 @@ pub struct Rail {
     /// Windows' name for the screen. None for the main one.
     pub screen: Option<String>,
     pub stays_in_full_screen: bool,
-    pub hides_from_capture: bool,
     /// Shrinks to a sliver while the pointer is elsewhere.
     pub collapses: bool,
     /// Moves to the screen the pointer is on.

@@ -21,6 +21,7 @@ use pulse_spend::{AgentUsageRecord, TokenTally};
 use std::{
     collections::BTreeSet,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
+    time::Duration,
 };
 
 const SHOWN: [ProviderId; 5] = [
@@ -35,6 +36,11 @@ pub struct Demo {
     settings: Mutex<Settings>,
     keys: Mutex<BTreeSet<String>>,
     storage: Arc<MemoryStorage>,
+    /// The limits run from here, so that each keeps its reset time from one
+    /// reading to the next, as a real one does.
+    began: Instant,
+    /// How long a reading takes.
+    pause: Duration,
 }
 
 fn locked<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -54,14 +60,35 @@ impl Demo {
                 AccountKey::primary(ProviderId::DeepSeek).id(),
             ])),
             storage: Arc::default(),
+            began: chrono::Utc::now(),
+            pause: Duration::ZERO,
+        }
+    }
+
+    /// For a person to look at: a reading takes long enough to be seen.
+    pub fn at_a_natural_pace() -> Self {
+        Self {
+            pause: Duration::from_millis(600),
+            ..Self::new()
         }
     }
 }
 
-fn sample(account: AccountKey, has_key: bool, now: Instant) -> ProviderUsage {
+/// The next time a limit resets that did so first at `first`.
+fn next_reset(first: Instant, seconds: i64, now: Instant) -> Instant {
+    let gone = (now - first).num_seconds();
+    if gone < 0 {
+        first
+    } else {
+        first + TimeDelta::seconds((gone / seconds + 1) * seconds)
+    }
+}
+
+fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> ProviderUsage {
     let provider = account.provider;
     let window = |id: &str, kind, used, seconds, reset: TimeDelta| {
-        UsageWindow::new(id, kind, used, seconds, Some(now + reset))
+        let at = next_reset(began + reset, seconds, now);
+        UsageWindow::new(id, kind, used, seconds, Some(at))
     };
     let mut usage = ProviderUsage::new(account.clone(), State::Live, Some(now));
     match provider {
@@ -202,16 +229,19 @@ impl Backend for Demo {
     }
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
         Box::pin(async move {
+            if !self.pause.is_zero() {
+                tokio::time::sleep(self.pause).await;
+            }
             let has_key = self.has_key(&account);
-            sample(account, has_key, chrono::Utc::now())
+            sample(account, has_key, self.began, chrono::Utc::now())
         })
     }
     fn reset_credits(self: Arc<Self>) -> BoxCredit {
-        Box::pin(async {
+        Box::pin(async move {
             CodexResetCreditsReading {
                 expiring: Some(vec![CodexResetCredit {
                     id: "sample".into(),
-                    expires_at: chrono::Utc::now() + TimeDelta::hours(20),
+                    expires_at: self.began + TimeDelta::hours(20),
                 }]),
                 ..CodexResetCreditsReading::default()
             }
@@ -241,5 +271,26 @@ impl Backend for Demo {
                 last_lapsed: None,
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_limit_keeps_its_reset_time_until_it_resets() {
+        let began: Instant = "2026-12-24T10:00:00Z".parse().unwrap();
+        let resets = |minutes| {
+            let codex = AccountKey::primary(ProviderId::Codex);
+            let now = began + TimeDelta::minutes(minutes);
+            sample(codex, true, began, now).windows[0]
+                .resets_at
+                .unwrap()
+        };
+        assert_eq!(resets(0), began + TimeDelta::minutes(95));
+        assert_eq!(resets(94), resets(0));
+        assert_eq!(resets(95), resets(0) + TimeDelta::hours(5));
+        assert_eq!(resets(95 + 299), resets(95));
     }
 }

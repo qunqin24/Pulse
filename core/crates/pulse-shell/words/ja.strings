@@ -33,7 +33,6 @@
 "Light suits a bright screen." = "ライトは明るい画面に向いています。";
 "How the limit bars on the card are drawn." = "カードに表示する上限バーの描き方です。";
 "The mark that goes round a ring while it is refreshed. When off, the ring stays still." = "更新中にリングの上を回る印です。オフにするとリングは動きません。";
-"Leaves the rings and the card out of screenshots and recordings." = "スクリーンショット、録画、画面共有にリングとカードを表示しません。";
 "The rings can also be dragged to the other side." = "リングを反対側へドラッグすることもできます。";
 "Starts Pulse when you sign in to Windows." = "Windows にサインインすると Pulse を自動的に起動します。";
 "Pulse connects directly and ignores the proxy in Windows settings." = "Pulse は直接接続し、Windows の設定にあるプロキシを使いません。";

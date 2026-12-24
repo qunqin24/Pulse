@@ -1098,7 +1098,6 @@ pub fn rail(settings: &Settings) -> RailView {
         label_above: look.label_above,
         clock: look.window_clock,
         hides_in_full_screen: !rail.stays_in_full_screen,
-        hides_from_capture: rail.hides_from_capture,
         collapses: rail.collapses,
         follows_pointer: rail.follows_pointer,
     }
@@ -1190,7 +1189,7 @@ impl Service {
         Self::over(
             move || {
                 if demo {
-                    Some(Arc::new(Demo::new()))
+                    Some(Arc::new(Demo::at_a_natural_pace()))
                 } else {
                     Host::open().map(|host| Arc::new(host) as Arc<dyn Backend>)
                 }
@@ -1582,7 +1581,7 @@ mod tests {
                 "shown": true, "left": false, "along": 0.5, "screen": null,
                 "size": 1., "spacing": 1., "round": false, "light": false, "moves": true,
                 "segmented": true, "figures": true, "labelAbove": false, "clock": false,
-                "hidesInFullScreen": true, "hidesFromCapture": false, "collapses": false,
+                "hidesInFullScreen": true, "collapses": false,
                 "followsPointer": false
             })
         );
