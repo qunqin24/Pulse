@@ -253,7 +253,8 @@ internal sealed class Shell : IDisposable
             using var bitmap = icon.ToBitmap();
             bitmap.Save(Path.Combine(folder, $"tray-{percent}.png"));
         }
-        settings.Shoot(folder, app.Shutdown);
+        // The exit code says whether the settings pictures were taken, for the CI that runs this.
+        settings.Shoot(folder, fine => app.Shutdown(fine ? 0 : 1));
     }
 
     public void Dispose()

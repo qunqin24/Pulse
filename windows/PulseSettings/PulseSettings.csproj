@@ -25,9 +25,18 @@
     <ApplicationIcon>..\Pulse\Pulse.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- As windows/Pulse: the runtime is the `dotnet` folder one up. -->
+  <PropertyGroup Condition="'$(PulsePrivateRuntime)' == 'true'">
+    <AppHostRelativeDotNet>../dotnet</AppHostRelativeDotNet>
+  </PropertyGroup>
+
   <ItemGroup>
-    <!-- Not Microsoft.WindowsAppSDK.WinUI alone: with it no resources.pri is made, and the program is larger. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <!-- The WinUI part of the Windows App SDK, which brings Foundation with it. The whole of
+         Microsoft.WindowsAppSDK also copies the AI, machine learning, search and widget libraries, which
+         nothing here calls. A component on its own needs the MSIX build tools named here, or no resource
+         file is made (the WinAppSdkExpandPriContent task). -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261201100" />
   </ItemGroup>
 
   <ItemGroup>
