@@ -266,6 +266,7 @@ impl Core {
             diagnostics: None,
             metrics: None,
             credits: None,
+            usage: None,
             copy: None,
         };
         if !settings.is_enabled(&account) {
@@ -274,6 +275,7 @@ impl Core {
         let teller = self.teller(&settings);
         let usage = self.reading(&account);
         let diagnostic = self.store.diagnostic(&account);
+        detail.usage = Some(teller.usage_now(&usage, settings.is_enabled(&account)));
         detail.card = Some(self.parts(&account, &settings));
         detail.metrics = teller.metrics(&usage.metrics);
         detail.credits = self.credits_view(&account, &teller);

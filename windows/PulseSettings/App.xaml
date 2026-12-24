@@ -66,6 +66,14 @@
             <Style x:Key="ReplySilent" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
                 <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
             </Style>
+            <!-- A limit's bar on an account's page. -->
+            <Style x:Key="BarPlain" TargetType="ProgressBar" />
+            <Style x:Key="BarWarning" TargetType="ProgressBar">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+            </Style>
+            <Style x:Key="BarSpent" TargetType="ProgressBar">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+            </Style>
             <!-- The charts of the Token spend page. A mark that is meant gets an outline. -->
             <Style x:Key="Mark" TargetType="Shape">
                 <Setter Property="Fill" Value="{ThemeResource AccentFillColorDefaultBrush}" />

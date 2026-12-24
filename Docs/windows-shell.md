@@ -103,6 +103,8 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - Windows 关闭「动画效果」后不显示这个标记。没有 agent 工作、圆环收进边缘或因全屏程序隐藏时，不留动画在运行。
 - 文件夹监视和绘制尚未在 Windows 上实测。
 
+**当前用量。** 服务商页面的这一组与 Mac 的 `AccountLiveUsageGroup` 相同：上次读取时间和「刷新」、每个限额的进度条、数字和重置时间、本周用量占比、套餐和余额（`pulse-shell/src/usage_now.rs`）。与 Mac 不同，本周用量占比只用文字列出，没有分段条。
+
 **Antigravity ACP 文件夹。** 与 Mac 的 `AntigravityFolderRows` 相同：Antigravity 的服务商页面列出手动添加的文件夹，可以添加和移除；移除不会删除任何文件。规则和文件（数据文件夹的 `antigravity-folders.json`）与 Mac 一致（`pulse-spend/src/readers/antigravity_folders.rs`）。与 Mac 不同，添加时输入完整路径后按 Enter，没有文件夹选择窗口。
 
 **文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字在 150% 缩放以下对齐像素（`Display`），否则笔画多的小号汉字会发虚；2026-12-24 试过不对齐像素（`Ideal` 加 `TextHintingMode.Animated`），截图对比后改回。汉字在 11、12 号时像素太少，看上去有颗粒感，所以卡片和面板的小字比 Mac 大一号，卡片也相应加宽到 288。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。

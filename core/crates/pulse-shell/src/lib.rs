@@ -27,6 +27,7 @@ mod service;
 mod shortcuts;
 mod spend;
 mod updates;
+mod usage_now;
 mod view;
 mod words;
 

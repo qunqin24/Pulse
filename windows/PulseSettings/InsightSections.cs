@@ -19,6 +19,7 @@ internal sealed class InsightSections
     private readonly StatusSection status;
     private readonly MetricsGroup metrics = new();
     private readonly CreditsGroup credits;
+    private readonly UsageGroup usage;
 
     public StackPanel Element { get; } = new() { Spacing = 4 };
 
@@ -32,17 +33,21 @@ internal sealed class InsightSections
         contents = new ContentsSection(send);
         curve = new CurveSection(account, send);
         credits = new CreditsGroup(account, send);
+        usage = new UsageGroup(account, send);
         diagnostics = new DiagnosticsSection(account, send, focus, watch);
         status = new StatusSection(send);
+        Element.Children.Add(usage.Element);
         Element.Children.Add(contents.Element);
         Element.Children.Add(curve.Element);
         Element.Children.Add(metrics.Element);
+        Element.Children.Add(credits.Element);
         Element.Children.Add(diagnostics.Element);
         Element.Children.Add(status.Element);
     }
 
     public void Tell(PageDetail told)
     {
+        usage.Tell(told.Usage);
         contents.Tell(told.Card);
         curve.Tell(told.Curve);
         metrics.Tell(told.Metrics);

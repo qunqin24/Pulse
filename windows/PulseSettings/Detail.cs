@@ -14,7 +14,28 @@ public sealed record PageDetail(
     Diagnostics? Diagnostics,
     MetricsSeries? Metrics,
     CreditHistory? Credits,
+    CurrentUsage? Usage,
     CopiedText? Copy);
+
+/// <summary>The account's reading now (core/crates/pulse-shell/src/usage_now.rs).</summary>
+public sealed record CurrentUsage(
+    string Title,
+    UsageFact? Message,
+    UsageFact? LastRead,
+    string? Refresh,
+    List<UsageLimit> Limits,
+    WeekShare? Share,
+    string ShareNote,
+    List<UsageFact> Facts);
+
+public sealed record WeekShare(string Title, List<WeekShareRow> Rows);
+
+public sealed record WeekShareRow(string Name, string Percent, double Fraction);
+
+public sealed record UsageFact(string Name, string Value);
+
+/// <summary>The fraction is how much of the bar is filled.</summary>
+public sealed record UsageLimit(string Name, string Figure, string Reset, double Fraction, string Tone);
 
 /// <summary>Qoder's usage history in credits (core/crates/pulse-shell/src/credits.rs).</summary>
 public sealed record CreditHistory(

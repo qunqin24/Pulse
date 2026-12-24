@@ -278,7 +278,7 @@ impl Teller<'_> {
 
     /// How the week splits between the provider's products. Not once that week
     /// is over: the figure beside it would be another week's.
-    fn product_share(&self, usage: &ProviderUsage) -> Option<ShareView> {
+    pub(crate) fn product_share(&self, usage: &ProviderUsage) -> Option<ShareView> {
         let share = usage.product_share.as_ref()?;
         let week = usage
             .windows

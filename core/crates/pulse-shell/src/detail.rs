@@ -6,6 +6,7 @@ use crate::{
     credits::CreditsView,
     metrics::MetricsView,
     options::{ChoiceView, OptionView},
+    usage_now::UsageNow,
     view::{Teller, Tone, tone},
 };
 use chrono::{NaiveDateTime, TimeDelta};
@@ -35,6 +36,7 @@ pub struct Detail {
     pub diagnostics: Option<DiagnosticsView>,
     /// An extension's figures that are not limits.
     pub metrics: Option<MetricsView>,
+    pub usage: Option<UsageNow>,
     /// Qoder's credit history.
     pub credits: Option<CreditsView>,
     /// Text the user has just asked to copy. Sent once.
