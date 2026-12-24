@@ -1175,6 +1175,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "fs4",
+ "getrandom 0.4.4",
  "pulse-model",
  "pulse-platform",
  "reqwest",

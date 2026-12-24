@@ -23,13 +23,15 @@ base64.workspace = true
 chrono.workspace = true
 # File locks shared between Pulse processes; std has none at this Rust version.
 fs4 = "1"
+# Proof keys and the state of a sign-in. Already built, for `tempfile`.
+getrandom = "0.4"
 pulse-model.workspace = true
 pulse-platform.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tempfile = "3"
-tokio = { workspace = true, features = ["fs", "io-util", "net", "process", "time"] }
+tokio = { workspace = true, features = ["fs", "io-util", "net", "process", "rt", "time"] }
 url.workspace = true
 # The system's own TLS and certificate store (Schannel on Windows), as
 # URLSession uses on the Mac, and no C library to build.
@@ -44,11 +46,14 @@ windows-sys = { version = "0.61", features = [
     "Win32_Security",
     "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
+    "Win32_System_Com",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_JobObjects",
     "Win32_System_Registry",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
 ] }
 
 [dev-dependencies]
