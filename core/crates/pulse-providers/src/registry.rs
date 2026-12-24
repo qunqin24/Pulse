@@ -48,6 +48,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::minimax::MiniMax,
     &providers::mistral::Mistral,
     &providers::moonshot::Moonshot,
+    &providers::muse::Muse,
     &providers::neuralwatt::Neuralwatt,
     &providers::new_api::NewAPI,
     &providers::notion_ai::NotionAI,
@@ -132,7 +133,7 @@ mod tests {
     fn routes_and_refresh_pacing() {
         use ProviderId::*;
         use UsageSource::*;
-        assert_eq!(ALL.len(), 85);
+        assert_eq!(ALL.len(), 86);
         for &id in ProviderId::ALL {
             assert_eq!(lookup(id).is_some(), id != PulseExtension, "{id:?}");
         }

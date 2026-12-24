@@ -65,6 +65,7 @@ pub fn sign_in_page(provider: ProviderId, site: Option<&Site>) -> Option<&'stati
         ProviderId::LongCat => "https://longcat.chat/platform/usage",
         ProviderId::Manus => "https://manus.im",
         ProviderId::Mistral => "https://admin.mistral.ai/organization/usage",
+        ProviderId::Muse => "https://muse.ai/subscriptions",
         ProviderId::NotionAI => "https://www.notion.com/login",
         ProviderId::OllamaCloud => "https://ollama.com/settings",
         ProviderId::OpenDesign => "https://open-design.ai",

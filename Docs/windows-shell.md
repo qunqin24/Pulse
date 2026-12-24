@@ -131,7 +131,7 @@ Token 消耗页和货币的 C# 部分还没有在 Windows 上编译和看过；�
 - 只在用户点击时打开，只打开该服务商自己的页面，窗口上方显示当前地址（不含问号之后的部分）。
 - 浏览器资料单独建在 `%LOCALAPPDATA%\Pulse\WebSignIn`，窗口关闭时清除并删除。
 - 用户登录后按「保存登录」，只把该服务商的 cookie 或指定的 `localStorage` 值交给核心，按粘贴的 cookie 保存；内容不写日志，也不发回任何窗口。
-- Google 不允许在内嵌浏览器里登录，界面上直接说明。T3 Chat 目前只确认到 Google 登录，Devin 每次刷新都要重新读取，这两个没有这个按钮。
+- Google 不允许在内嵌浏览器里登录，界面上直接说明。T3 Chat 目前只确认到 Google 登录，Devin 每次刷新都要重新读取，这两个没有这个按钮。Muse（muse.ai，保存整个会话并记录每个 cookie 的范围）也有这个按钮；Meta 是否允许在内嵌浏览器里登录，还没有试过。
 - `--shots` 另外保存一张这个窗口的上下两栏（`settings-sign-in-window-dark.png`，打开的是空白页；网页内容拍不进图片）。
 - 不需要新的 NuGet 包；电脑上要有 WebView2 Runtime。**这部分 C# 还没有编译，也没有在 Windows 上试过任何一个服务商的登录。**
 
@@ -176,7 +176,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 按「在 Windows 上要做多少事」，86 个服务商分三类（分类依据和名单见 [rust-core/packages.md](rust-core/packages.md)）：
 
 - **A 类，50 个：HTTP 加用户在 Pulse 里填写的凭据。** 只需要网络、凭据存储和 Pulse 自己的登录流程，首版可以直接使用。其中 10 个另有读取本机文件、CLI 或浏览器的备用路线，首版可以只提供填写凭据的路线。
-- **B 类，24 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。也可以从浏览器读取或在 Pulse 的窗口里登录，见上文「网页登录」和下文「浏览器 cookie」。
+- **B 类，25 个：浏览器会话。** 都已支持粘贴 `Cookie:` 头或令牌，首版可以使用。也可以从浏览器读取或在 Pulse 的窗口里登录，见上文「网页登录」和下文「浏览器 cookie」。
 - **C 类，11 个：本机其他工具的登录或进程。** 要逐个核实 Windows 上的文件位置、CLI 名称和启动方式。Claude Code、Codex、Grok 的额外账号走 Pulse 自己的 OAuth，属于 A 类。
 
 Token 消耗读的是各个 agent 在本机的记录，已经可以使用（见上文「原型」）；各 agent 在 Windows 上的默认位置见 [rust-core/windows-paths.md](rust-core/windows-paths.md)，都还没有在实机上核实。

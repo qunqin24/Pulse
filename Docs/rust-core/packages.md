@@ -56,6 +56,8 @@ B 类先只做“用户粘贴 Cookie 或令牌”的路线；从浏览器自动�
 | `pkg-20` | Open Design（`openDesign`）、Perplexity（`perplexity`）、Qwen Cloud（`qwenCloud`）、Raycast AI（`raycastAI`）、Replicate（`replicate`） | 中 |
 | `pkg-21` | Sakana AI（`sakana`）、SiliconFlow (China)（`siliconFlowChina`）、T3 Chat（`t3Chat`）、TypeSafe（`typeSafe`）、ZoomMate（`zoomMate`）、Windsurf（`windsurf`） | 中 |
 
+Muse（`muse`）在分包之后加入 Mac 版，单独移植。
+
 ### 引擎（`pulse-engine`）
 
 负责人已先做完金额、汇率与模型计价（`Money`、`ExchangeRates`、`ModelPrices`、`ModelPriceLookup`、`CustomModelPrices`）。包内按表中顺序做。涉及磁盘的模块要能读入 Swift 用合成数据写出的文件，Rust 写出的文件也要能被 Swift 读取，覆盖旧版本、缺字段和损坏文件。禁止打开本机实际的缓存、账本或登录记录。
