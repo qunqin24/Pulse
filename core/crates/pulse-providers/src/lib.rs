@@ -18,6 +18,7 @@ pub use providers::hugging_face::token_file as hugging_face_token_file;
 pub use providers::qoder::{
     QoderCreditDay, QoderCreditDays, fetch_credit_days as fetch_qoder_credit_days,
 };
+pub mod browser_sessions;
 pub mod registry;
 use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, UsageSource};

@@ -135,6 +135,7 @@ public sealed record Service(
     List<Option> Rows,
     List<Section> Groups,
     string Needs,
+    string KeyName,
     string Note,
     string? Saved,
     string Address);

@@ -47,6 +47,8 @@ pub struct Account {
     pub curve_span: Option<String>,
     /// "#RRGGBB". None to colour the rings by how full they are.
     pub ring_colour: Option<String>,
+    /// The browser its sign-in is read from. None for the default one.
+    pub browser: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.
     pub options: Map<String, Value>,
     #[serde(flatten)]

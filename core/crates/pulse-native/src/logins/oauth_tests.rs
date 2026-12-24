@@ -1,4 +1,6 @@
-use super::super::testing::{NOTHING, START, Service, Setting, Window, at, failure, jwt, pages};
+use super::super::testing::{
+    NOTHING, START, Service, Setting, Window, at, come_back, failure, jwt, pages,
+};
 use super::super::{current, renewal_failure};
 use super::*;
 use crate::secrets::tests::store;
@@ -6,11 +8,6 @@ use pulse_model::{AccountKey, Unavailability};
 use pulse_platform::{SecretStore as _, StoredLogin};
 use serde_json::json;
 use std::sync::Arc;
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpStream,
-};
-use url::Url;
 
 fn pairs(fields: &[(&str, &str)]) -> Vec<(String, String)> {
     fields
@@ -25,31 +22,6 @@ async fn run(
     window: &Window,
 ) -> Result<AccountCredentials, Failure> {
     sign_in(&setting.env, provider, window, &pages()).await
-}
-
-/// Goes back to Pulse as a browser would, with this state or the right one.
-async fn come_back(window: &Window, state: Option<&str>) -> Vec<(String, String)> {
-    let page = loop {
-        if let Some(page) = window.opened.lock().unwrap().first() {
-            break page.clone();
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-    };
-    let page = Url::parse(&page).unwrap();
-    let query: Vec<(String, String)> = page.query_pairs().into_owned().collect();
-    let value = |name: &str| query.iter().find(|(n, _)| n == name).unwrap().1.clone();
-    let back = Url::parse(&value("redirect_uri")).unwrap();
-    let state = state.map_or_else(|| value("state"), str::to_owned);
-    let mut stream = TcpStream::connect(("127.0.0.1", back.port().unwrap()))
-        .await
-        .unwrap();
-    let head = format!(
-        "GET {}?code=made-up-code&state={state} HTTP/1.1\r\n\r\n",
-        back.path()
-    );
-    stream.write_all(head.as_bytes()).await.unwrap();
-    stream.read_to_end(&mut Vec::new()).await.unwrap();
-    query
 }
 
 #[tokio::test]

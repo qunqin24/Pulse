@@ -2,10 +2,12 @@
 //! runs on. Apart from that crate because the providers build SQLite's C code,
 //! which a Mac cannot check for Windows; `pulse-native` alone it can.
 mod accounts;
+pub mod browsers;
 
 use async_trait::async_trait;
 use pulse_model::{AccountKey, ProviderId, ProviderUsage, Unavailability, UsageSource};
 use pulse_native::{
+    browser_keys::{BrowserKeys, SystemKeys},
     http::NativeHttp,
     paths::NativePaths,
     processes::NativeProcesses,
@@ -16,8 +18,8 @@ use pulse_native::{
     system,
 };
 use pulse_platform::{
-    AccountCredentials, Command, Env, Http, Output, Paths, ProcessError, ProcessSession, Processes,
-    SecretStore, StoredLogin,
+    AccountCredentials, Command, Env, Http, LocalServer, Output, Paths, ProcessError,
+    ProcessSession, Processes, SecretStore, StoredLogin,
     replay::offline,
     system::{SystemClock, SystemFiles},
 };
@@ -61,6 +63,9 @@ impl Tools {
 
 #[async_trait]
 impl Processes for Tools {
+    async fn local_servers(&self, name: &str) -> Option<Vec<LocalServer>> {
+        self.now().local_servers(name).await
+    }
     fn network_offline(&self) -> bool {
         self.now().network_offline()
     }
@@ -115,6 +120,8 @@ pub struct Host {
     http: Arc<NativeHttp>,
     tools: Arc<Tools>,
     env: Env,
+    /// What Windows holds for the browsers' own files.
+    keys: Arc<dyn BrowserKeys>,
 }
 
 impl Host {
@@ -168,6 +175,7 @@ impl Host {
             http,
             tools,
             env,
+            keys: Arc::new(SystemKeys),
         }
     }
 
@@ -270,6 +278,15 @@ impl Host {
             Ok(credential) => credential,
             Err(reason) => return ProviderUsage::unavailable(account, reason),
         };
+        let source = source.unwrap_or_else(|| saved.source());
+        let credential = match credential {
+            None => self.live_sign_in(&account, source, &mut saved).await,
+            pasted => pasted,
+        };
+        if let (true, Some(session)) = (provider.meta().sends_browser_user_agent, &credential) {
+            let agents = self.user_agents(&account, session).await;
+            saved.options.insert("userAgents".into(), agents.into());
+        }
         let env = Env {
             http,
             ..self.env.clone()
@@ -278,7 +295,7 @@ impl Host {
             credential,
             server_address: saved.server_address.clone(),
             site,
-            source: source.unwrap_or_else(|| saved.source()),
+            source,
             settings: &saved.options,
             env: &env,
             account: account.clone(),

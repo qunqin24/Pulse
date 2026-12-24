@@ -17,6 +17,7 @@ use pulse_model::{
     UnitBalance, UsageWindow, WindowClockDirection,
 };
 use pulse_native::logins::signs_in_here;
+use pulse_providers::browser_sessions::session;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -45,14 +46,12 @@ impl Choices {
 }
 
 /// The fixed texts the window itself needs, by their English form.
-pub const LABELS: [&str; 26] = [
+pub const LABELS: [&str; 24] = [
     "API estimate",
     "API and pay-as-you-go",
-    "API key",
     "Application",
     "Choose providers",
     "Connection",
-    "Cookie",
     "Each day's tokens, today on the right",
     "Enabled",
     "No matches",
@@ -232,6 +231,8 @@ pub struct ServiceView {
     /// Signing in, and the provider's other accounts, below the connection.
     pub groups: Vec<SectionView>,
     pub needs: Needs,
+    /// What the field for pasting asks for.
+    pub key_name: String,
     /// What to enter, or whose login is used.
     pub note: String,
     /// "API key saved", when one is.
@@ -595,6 +596,13 @@ impl Teller<'_> {
                     "Sign in to this account again in Settings."
                 }
             }
+            // Nobody has named its cookies, so they can only be pasted.
+            Unavailability::SessionMissing if session(account.provider, None).is_none() => {
+                "Paste this service's cookie in Settings to see usage."
+            }
+            Unavailability::SessionExpired if session(account.provider, None).is_none() => {
+                "The saved cookie has expired. Sign in on the website again, then paste the new cookie in Settings."
+            }
             reason => message(reason),
         })
     }
@@ -704,7 +712,7 @@ impl Teller<'_> {
 }
 
 /// The Mac's words, except where they name something Windows does not have:
-/// the browser import, the status line, macOS or a Mac.
+/// the status line, macOS or a Mac.
 fn message(reason: Unavailability) -> &'static str {
     use Unavailability::*;
     match reason {
@@ -744,14 +752,14 @@ fn message(reason: Unavailability) -> &'static str {
         | XiaomiSessionMissing
         | QoderSessionMissing
         | StepFunSessionMissing
-        | OllamaSessionMissing
-        | LocalAppClosed => "Paste this service's cookie in Settings to see usage.",
+        | OllamaSessionMissing => "Read a browser session in Settings.",
+        LocalAppClosed => "Open the service's app, or read a browser session in Settings.",
         SessionExpired
         | XiaomiSessionExpired
         | QoderSessionExpired
         | StepFunSessionExpired
         | OllamaSessionExpired => {
-            "The saved cookie has expired. Sign in on the website again, then paste the new cookie in Settings."
+            "The browser session expired. Sign in on the website, then read it again in Settings."
         }
         OllamaPageChanged => "Ollama's page has changed and can no longer be read.",
         VolcengineCLIMissing => {
@@ -1113,6 +1121,7 @@ pub mod tests {
                 rows: Vec::new(),
                 groups: Vec::new(),
                 needs: Needs::Key,
+                key_name: String::new(),
                 note: String::new(),
                 saved: None,
                 address: String::new(),
@@ -1154,7 +1163,7 @@ pub mod tests {
             same_fields(RECORDS, record, sent);
         }
         // The tones and needs are compared as text there.
-        for name in ["login", "cookie", "keyAndAddress"] {
+        for name in ["login", "keyAndAddress"] {
             assert!(SERVICE.contains(&format!("\"{name}\"")), "{name}");
         }
         assert!(PANEL.contains("\"spent\"") && CARD.contains("\"spent\""));

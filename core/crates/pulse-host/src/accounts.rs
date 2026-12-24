@@ -39,7 +39,7 @@ impl Host {
 
     /// Whether Pulse is signed in to this account itself.
     pub fn is_signed_in(&self, account: &AccountKey) -> bool {
-        if logins::keeps_login(account) {
+        if logins::may_keep_login(account) {
             matches!(self.env.secrets.login(account), StoredLogin::Login(_))
         } else {
             self.has_key(account)
@@ -69,7 +69,7 @@ impl Host {
 
     /// Forgets an account's key or login. False when it is still there.
     pub fn forget(&self, account: &AccountKey) -> bool {
-        if logins::keeps_login(account) {
+        if logins::may_keep_login(account) {
             self.secrets
                 .as_ref()
                 .is_some_and(|secrets| secrets.set_login(account, None))
@@ -186,6 +186,25 @@ mod tests {
             host.credential(&bot, None, &mut saved).await,
             Ok(Some("made-up-bot".into()))
         );
+    }
+
+    /// The IDE's own quota is read without one, so nothing asks for it first.
+    #[tokio::test]
+    async fn jetbrains_ai_is_read_with_or_without_a_login() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut host = host(folder.path(), "{}");
+        host.env.http = Arc::new(ReplayHttp::default());
+        let account = key("jetBrainsAI");
+        assert!(!host.is_signed_in(&account));
+        let without = reason(&host.read(account.clone(), None).await);
+        assert_ne!(without, Some(Unavailability::SignedOut));
+        assert_ne!(without, Some(Unavailability::NotSignedIn));
+        assert!(host.keep(&account, Granted::Login(login("jetbrains"))));
+        assert!(host.is_signed_in(&account) && !host.has_key(&account));
+        // The login is used now, and nothing answers.
+        let asked = reason(&host.read(account.clone(), None).await);
+        assert_ne!(asked, without);
+        assert!(host.forget(&account) && !host.is_signed_in(&account));
     }
 
     /// GatewayAccountsTests.keysAreKeptApart.

@@ -91,7 +91,7 @@ impl SiteChoice {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-enum QoderError {
+pub(crate) enum QoderError {
     MissingCookie,
     InvalidCookie,
     SessionExpired,
@@ -129,7 +129,7 @@ fn trim_spaces(text: &str) -> &str {
     text.trim_matches(' ')
 }
 
-fn normalize_cookie(input: &str) -> Result<String, QoderError> {
+pub(crate) fn normalize_cookie(input: &str) -> Result<String, QoderError> {
     if input.chars().any(|c| {
         let value = c as u32;
         !(32..=126).contains(&value)

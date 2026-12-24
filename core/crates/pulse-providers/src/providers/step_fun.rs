@@ -84,7 +84,7 @@ impl StepFunSite {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Failure {
+pub(crate) enum Failure {
     MissingCookie,
     InvalidCookie,
     SessionExpired,
@@ -125,7 +125,7 @@ fn trim_space(text: &str) -> &str {
     text.trim_matches(is_space)
 }
 
-fn normalize(input: &str) -> Result<String, Failure> {
+pub(crate) fn normalize(input: &str) -> Result<String, Failure> {
     if input.chars().any(|c| !((' '..='~').contains(&c))) {
         return Err(Failure::InvalidCookie);
     }

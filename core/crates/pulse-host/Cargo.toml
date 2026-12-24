@@ -10,12 +10,16 @@ workspace = true
 
 [dependencies]
 async-trait.workspace = true
+base64.workspace = true
 pulse-model.workspace = true
 pulse-native.workspace = true
 pulse-platform.workspace = true
 pulse-providers.workspace = true
+pulse-spend.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 tokio = { workspace = true, features = ["time"] }
 
 [dev-dependencies]
-serde_json.workspace = true
 tempfile = "3"

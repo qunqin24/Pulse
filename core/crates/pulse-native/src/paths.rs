@@ -12,13 +12,14 @@ const DATA_OVERRIDE: &str = "PULSE_CORE_DATA";
 /// The variables each tool itself honours for the folder it keeps files in.
 /// The value is handed on as the tool reads it: `GEMINI_CLI_HOME`, for one,
 /// names the folder that holds `.gemini`, not `.gemini` itself.
-const TOOLS: [(&str, &str); 12] = [
+const TOOLS: [(&str, &str); 13] = [
     ("claude", "CLAUDE_CONFIG_DIR"),
     ("codex", "CODEX_HOME"),
     ("copilot", "COPILOT_HOME"),
     ("crush", "CRUSH_GLOBAL_DATA"),
     ("gemini", "GEMINI_CLI_HOME"),
     ("goose", "GOOSE_PATH_ROOT"),
+    ("grok", "GROK_HOME"),
     ("huggingface", "HF_HOME"),
     ("huggingface-token", "HF_TOKEN_PATH"),
     ("kimi", "KIMI_CODE_HOME"),

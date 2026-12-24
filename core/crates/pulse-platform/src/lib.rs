@@ -228,8 +228,25 @@ pub trait ProcessSession: Send {
     async fn read_line(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, ProcessError>;
     fn exit_code(&self) -> Option<i32>;
 }
+/// A program of this user that is running, and where it can be reached here.
+// No Debug: a command line may carry a token.
+#[derive(Clone)]
+pub struct LocalServer {
+    /// The program's file.
+    pub program: PathBuf,
+    /// As it was started. None when the system would not say.
+    pub command_line: Option<String>,
+    /// The ports of this computer it listens on.
+    pub ports: Vec<u16>,
+}
 #[async_trait]
 pub trait Processes: Send + Sync {
+    /// The programs of this user whose file name starts with `name`, asked of
+    /// the system itself. None where it has to be asked through a tool (`ps`
+    /// and `lsof` on the Mac).
+    async fn local_servers(&self, _name: &str) -> Option<Vec<LocalServer>> {
+        None
+    }
     /// Skip CLI routes that might otherwise open an interactive sign-in page.
     fn network_offline(&self) -> bool {
         false

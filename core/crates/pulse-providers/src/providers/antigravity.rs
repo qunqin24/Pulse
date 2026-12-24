@@ -1,3 +1,4 @@
+use super::antigravity_servers;
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -815,24 +816,37 @@ async fn listening_ports(ctx: &FetchContext<'_>, pid: i32) -> Vec<i64> {
         .collect()
 }
 
-async fn locate_servers(ctx: &FetchContext<'_>) -> Vec<Server> {
+/// The servers to ask, and whether Antigravity runs one that cannot be asked.
+async fn locate_servers(ctx: &FetchContext<'_>) -> (Vec<Server>, bool) {
     let mut servers = vec![];
+    // Where the system lists them itself, on Windows, there is no `ps`.
+    let listed = ctx
+        .env
+        .processes
+        .local_servers(antigravity_servers::PROGRAM)
+        .await;
+    if let Some(listed) = listed {
+        let found = antigravity_servers::among(&listed);
+        servers.extend(found.servers.into_iter().map(|(ports, token)| Server {
+            ports: ports.into_iter().map(i64::from).collect(),
+            token,
+        }));
+        return (servers, found.withholds_token);
+    }
     for (pid, token) in language_server_processes(ctx).await {
         let ports = listening_ports(ctx, pid).await;
         if !ports.is_empty() {
             servers.push(Server { ports, token });
         }
     }
-    servers
+    (servers, false)
 }
 
 async fn language_server(ctx: &FetchContext<'_>) -> ProviderUsage {
-    let servers = locate_servers(ctx).await;
-    if servers.is_empty() {
-        return unavailable(Unavailability::AntigravityNotRunning);
-    }
+    let (servers, withheld) = locate_servers(ctx).await;
     let mut answered_empty = false;
-    let mut something_answered = false;
+    // One that keeps its token to itself is running all the same.
+    let mut something_answered = withheld;
     for server in servers {
         for port in server.ports {
             for scheme in [Scheme::Https, Scheme::Http] {
@@ -904,6 +918,10 @@ impl UsageProvider for Antigravity {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "antigravity_windows_tests.rs"]
+mod windows_tests;
 
 #[cfg(test)]
 mod tests {

@@ -41,7 +41,7 @@ const SETTINGS_URL: &str = "https://ollama.com/settings";
 const MAXIMUM_BYTES: usize = 2 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum OllamaError {
+pub(crate) enum OllamaError {
     MissingCookie,
     InvalidCookie,
     SignedOut,
@@ -77,7 +77,7 @@ fn trim_spaces(text: &str) -> &str {
     text.trim_matches(' ')
 }
 
-fn normalize_cookie(input: &str) -> Result<String, OllamaError> {
+pub(crate) fn normalize_cookie(input: &str) -> Result<String, OllamaError> {
     if input.chars().any(|c| {
         let value = c as u32;
         !(32..=126).contains(&value)

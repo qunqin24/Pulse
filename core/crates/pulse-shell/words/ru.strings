@@ -52,3 +52,7 @@
 "Desktop app session" = "Сеанс настольного приложения";
 "Opens this window from any program." = "Открывает это окно из любой программы.";
 "Add Ctrl, Alt or Win" = "Добавьте Ctrl, Alt или Win";
+"Browser" = "Браузер";
+"%@ keeps its files locked while it is open. Close it, then read again." = "Пока %@ открыт, его файлы заблокированы. Закройте браузер и повторите чтение.";
+"%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@ не разрешает другим приложениям читать свои файлы cookie. Вставьте cookie вручную или войдите в Firefox и прочитайте данные оттуда.";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "Bearer-токен с app.devin.ai, пробел и организация. Необязательно: Pulse может прочитать данные приложения Devin. Хранится на этом компьютере в зашифрованном виде и доступен только вашей учётной записи Windows.";

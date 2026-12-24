@@ -606,7 +606,7 @@ async fn an_added_account_is_switched_and_moved_like_any_other() {
 }
 
 #[tokio::test]
-async fn copilot_and_grok_bot_are_signed_in_to_and_out_of() {
+async fn a_first_account_is_signed_in_to_and_out_of() {
     let mut desk = Desktop::new();
     for (id, name, holds) in [
         (
@@ -617,6 +617,11 @@ async fn copilot_and_grok_bot_are_signed_in_to_and_out_of() {
         (
             "grokBot",
             "Grok Build account",
+            "Signed in. Pulse holds the token on this PC.",
+        ),
+        (
+            "jetBrainsAI",
+            "JetBrains account",
             "Signed in. Pulse holds the token on this PC.",
         ),
     ] {
@@ -669,7 +674,7 @@ async fn copilot_and_grok_bot_are_signed_in_to_and_out_of() {
 async fn nothing_about_accounts_is_left_in_english() {
     let mut desk = Desktop::new();
     desk.core.words = Words::keys();
-    for id in ["copilot", "grokBot"] {
+    for id in ["copilot", "grokBot", "jetBrainsAI"] {
         desk.send(json!({"do": "set", "id": "enabled", "account": id, "value": "on"}));
     }
     desk.press("newAPI", "addAccount");
@@ -724,7 +729,7 @@ async fn nothing_about_accounts_is_left_in_english() {
         look(&mut desk);
     }
     desk.core.desk.trouble = None;
-    for id in ["copilot", "grokBot"] {
+    for id in ["copilot", "grokBot", "jetBrainsAI"] {
         desk.office.set_key(&parsed(id).unwrap(), Some("made-up"));
         look(&mut desk);
         desk.core.forget_answer(&parsed(id).unwrap());

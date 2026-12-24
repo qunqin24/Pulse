@@ -1,6 +1,6 @@
 use crate::{
     Billing, Credential as ProviderCredential, FetchContext, ProviderMeta, UsageProvider,
-    profile_http,
+    browser_sessions::Live, profile_http,
 };
 use async_trait::async_trait;
 use chrono::{NaiveDate, NaiveTime, Utc};
@@ -11,11 +11,14 @@ use pulse_model::{
 use pulse_platform::{Clock, Files};
 use rusqlite::Connection;
 use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use url::Url;
 
 pub struct Devin;
+/// Where the browser keeps the session. The second is a fallback: the older
+/// storefront leaves the same two values.
+pub(crate) const ORIGINS: [&str; 2] = ["https://app.devin.ai", "https://windsurf.com"];
 static META: ProviderMeta = ProviderMeta {
     id: ProviderId::Devin,
     display_name: "Devin",
@@ -183,6 +186,85 @@ impl Credential {
         }
         scope
     }
+}
+
+/// `Credential(storage:)` on the Mac: a session and its organization, out of
+/// what the site keeps in `localStorage`.
+pub(crate) fn from_storage(values: &BTreeMap<String, String>) -> Option<Live> {
+    let (token, account_id) = stored_session(values)?;
+    let organization = normalize(&stored_organization(values)?)?;
+    // Written as it would be pasted, so it must read back as the same two.
+    let whole = !token.contains(char::is_whitespace) && !organization.contains(char::is_whitespace);
+    whole.then(|| Live {
+        credential: format!("{token} {organization}"),
+        account_id,
+    })
+}
+
+fn stored_object(value: &str) -> Option<serde_json::Map<String, Value>> {
+    serde_json::from_str(value).ok()
+}
+
+/// The token and its user from one object, not two searches that could return
+/// different accounts' halves.
+fn stored_session(values: &BTreeMap<String, String>) -> Option<(String, Option<String>)> {
+    const SHORTEST: usize = 20;
+    let session = |value: &str, name: &str, start: &str| {
+        let object = stored_object(value)?;
+        let text = |name: &str| object.get(name)?.as_str().map(str::to_owned);
+        let token =
+            text(name).filter(|token| token.starts_with(start) && token.len() > SHORTEST)?;
+        Some((token, text("userId")))
+    };
+    let mut others: Vec<&String> = values.values().collect();
+    others.sort();
+    values
+        .get("auth1_session")
+        .and_then(|value| session(value, "token", "auth1_"))
+        .or_else(|| {
+            let flat = unquoted(values.get("devin_auth1_token")?)?;
+            (flat.len() > SHORTEST).then_some((flat, None))
+        })
+        .or_else(|| {
+            others
+                .iter()
+                .find_map(|value| session(value, "token", "auth1_"))
+        })
+        .or_else(|| {
+            others
+                .iter()
+                .find_map(|value| session(value, "access_token", ""))
+        })
+}
+
+/// The key's suffix is the external name and often the text `null`, so the
+/// value is read, not the name.
+fn stored_organization(values: &BTreeMap<String, String>) -> Option<String> {
+    values
+        .iter()
+        .filter(|(key, _)| key.starts_with("last-internal-org-for-external-org-v1-"))
+        .filter_map(|(_, value)| unquoted(value))
+        .find(|id| is_internal_id(id))
+        .or_else(|| unquoted(values.get("devin_primary_org_id")?))
+        .or_else(|| {
+            // What pages fall back to; the first is the one they open.
+            values
+                .iter()
+                .filter(|(key, _)| key.starts_with("known-org-ids"))
+                .find_map(|(_, value)| {
+                    serde_json::from_str::<Vec<String>>(value)
+                        .ok()?
+                        .into_iter()
+                        .find(|id| is_internal_id(id))
+                })
+        })
+}
+
+/// A page may have kept JSON text rather than bare text.
+fn unquoted(value: &str) -> Option<String> {
+    let value = value.trim();
+    let value = serde_json::from_str::<String>(value).unwrap_or_else(|_| value.to_owned());
+    (!value.is_empty()).then_some(value)
 }
 
 fn number(value: Option<&Value>) -> Option<f64> {
@@ -650,12 +732,11 @@ fn app_cache_reading(
 }
 
 fn default_support_directory(ctx: &FetchContext<'_>) -> Option<PathBuf> {
-    let support = ctx
-        .env
-        .paths
-        .home()
-        .join("Library")
-        .join("Application Support");
+    let paths = ctx.env.paths.as_ref();
+    let support = paths.roaming_data().map_or_else(
+        || paths.home().join("Library/Application Support"),
+        Path::to_owned,
+    );
     let mut best: Option<(PathBuf, Option<Instant>)> = None;
     for name in ["Devin", "Windsurf"] {
         let directory = support.join(name);
@@ -818,6 +899,58 @@ mod tests {
         .unwrap();
         assert_eq!(url.organization.as_deref(), Some("org/my-team"));
         assert_eq!(url.internal_id(), None);
+    }
+
+    // DevinBrowserSessionTests
+    #[test]
+    fn a_browser_s_session_is_one_account_s() {
+        let values = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+            pairs
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+                .collect()
+        };
+        let session = r#"{"token":"auth1_made-up-token-0001","userId":"user-1"}"#;
+        let slug = "last-internal-org-for-external-org-v1-null";
+        let found = from_storage(&values(&[
+            ("auth1_session", session),
+            ("devin_auth1_token", "another-made-up-token-000"),
+            (slug, "\"org-aaa\""),
+            ("devin_primary_org_id", "org-bbb"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            found.credential,
+            "auth1_made-up-token-0001 organizations/org-aaa"
+        );
+        assert_eq!(found.account_id.as_deref(), Some("user-1"));
+        let read = Credential::pasted(Some(&found.credential)).unwrap();
+        assert_eq!(read.internal_id().as_deref(), Some("org-aaa"));
+
+        let older = from_storage(&values(&[
+            ("devin_auth1_token", "another-made-up-token-000"),
+            ("devin_primary_org_id", "org-bbb"),
+        ]))
+        .unwrap();
+        assert_eq!(
+            older.credential,
+            "another-made-up-token-000 organizations/org-bbb"
+        );
+        assert_eq!(older.account_id, None);
+
+        let known = from_storage(&values(&[
+            ("somewhere", session),
+            (slug, "null"),
+            ("known-org-ids-v2", r#"["x","org-ccc"]"#),
+        ]))
+        .unwrap();
+        assert!(known.credential.ends_with(" organizations/org-ccc"));
+
+        // Half a session is none.
+        assert!(from_storage(&values(&[("auth1_session", session)])).is_none());
+        assert!(from_storage(&values(&[(slug, "org-aaa")])).is_none());
+        let short = values(&[("devin_auth1_token", "short"), (slug, "org-aaa")]);
+        assert!(from_storage(&short).is_none());
     }
 
     // DevinParsingTests.organizationIsSeparateFromTheToken

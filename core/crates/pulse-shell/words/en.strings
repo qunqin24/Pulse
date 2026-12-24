@@ -52,3 +52,7 @@
 "Desktop app session" = "Desktop app session";
 "Opens this window from any program." = "Opens this window from any program.";
 "Add Ctrl, Alt or Win" = "Add Ctrl, Alt or Win";
+"Browser" = "Browser";
+"%@ keeps its files locked while it is open. Close it, then read again." = "%@ keeps its files locked while it is open. Close it, then read again.";
+"%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there." = "%@ doesn't let other apps read its cookies. Paste the cookie instead, or sign in with Firefox and read it from there.";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only." = "A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this PC, for your Windows account only.";
