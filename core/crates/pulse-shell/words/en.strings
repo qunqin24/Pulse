@@ -67,3 +67,13 @@
 "Sign in on the page below, then press Save sign-in." = "Sign in on the page below, then press Save sign-in.";
 "Save sign-in" = "Save sign-in";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead.";
+"Downloading %@ · %@" = "Downloading %@ · %@";
+"%@ is ready to install." = "%@ is ready to install.";
+"Install and restart" = "Install and restart";
+"Installing %@…" = "Installing %@…";
+"Couldn't download the update. Check the network connection and try again." = "Couldn't download the update. Check the network connection and try again.";
+"The downloaded update failed Pulse's check and was deleted." = "The downloaded update failed Pulse's check and was deleted.";
+"Couldn't save the update in Pulse's data folder." = "Couldn't save the update in Pulse's data folder.";
+"Couldn't start the installer." = "Couldn't start the installer.";
+"What's new in %@" = "What's new in %@";
+"Release page" = "Release page";

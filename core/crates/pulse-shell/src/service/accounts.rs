@@ -265,6 +265,9 @@ impl Core {
             | Command::Shortcuts { .. }
             | Command::Recording { .. }
             | Command::Capture { .. }
+            | Command::MessageClosed
+            | Command::MessageDismissed
+            | Command::MessageLink { .. }
             | Command::Robots { .. }
             | Command::Set { account: None, .. } => return Some(command),
         }

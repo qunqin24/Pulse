@@ -16,6 +16,7 @@ use crate::{
     demo::Demo,
     elsewhere::Elsewhere,
     history::{self, History},
+    message::Letter,
     notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
     owner::{self, Owner},
@@ -163,6 +164,13 @@ pub enum Command {
         across: f64,
         down: f64,
         screen: Option<String>,
+    },
+    /// The developer's message: its window was closed, "Don't show again" was
+    /// pressed, or one of its links.
+    MessageClosed,
+    MessageDismissed,
+    MessageLink {
+        url: String,
     },
     /// What the sign-in window was left holding, to be saved as if pasted.
     WebSignIn {
@@ -351,6 +359,7 @@ struct Core {
     alerts: UsageAlerts,
     outages: OutageMemory,
     updates: Updates,
+    letter: Letter,
     /// The status pages are being read.
     looking: bool,
     looked_at: Option<Instant>,
@@ -381,9 +390,13 @@ impl Core {
         let clock = backend.clock();
         let settings = backend.settings();
         let seen = Arc::<Mutex<Vec<Seen>>>::default();
+        // Before anything of this launch is written.
+        let letter = Letter::due(backend.message_due());
+        let updater = backend.clone().updater();
         let storage = backend.storage();
         let started = clock.now();
         let elsewhere = Elsewhere::load(storage.as_ref(), started);
+        let updates = Updates::load(storage.as_ref(), started, updates::VERSION).over(updater);
         let owner = Owner::load(&mut UsageCache::new(storage.clone()), started);
         let mut store = UsageStore::new(
             store_settings(&settings),
@@ -419,7 +432,8 @@ impl Core {
                 .load(OUTAGES_FILE)
                 .and_then(|bytes| OutageMemory::from_bytes(&bytes))
                 .unwrap_or_default(),
-            updates: Updates::load(storage.as_ref(), started, updates::VERSION),
+            updates,
+            letter,
             looking: false,
             looked_at: None,
             found: Arc::default(),
@@ -629,6 +643,9 @@ impl Core {
         {
             self.notices.push(notices::update(&self.words, &version));
         }
+        let (backend, language) = (self.backend.clone(), self.words.language);
+        let read = |version| backend.developer_message(version, language);
+        self.letter.turn(read, &self.done);
     }
 
     /// Compares the status pages of the providers in use with what was said
@@ -733,6 +750,10 @@ impl Core {
             return;
         }
         if id == "version" {
+            if value != "check" {
+                let now = self.clock.now();
+                return self.updates.act(value, &self.done, now);
+            }
             let (backend, now) = (self.backend.clone(), self.clock.now());
             let ask = |current| backend.clone().latest_release(current);
             self.updates
@@ -946,6 +967,17 @@ impl Core {
                 }
                 return;
             }
+            Command::MessageClosed => return self.letter.close(),
+            Command::MessageDismissed => {
+                return self.letter.dismiss(self.backend.storage().as_ref());
+            }
+            Command::MessageLink { url } => {
+                if self.letter.links_to(url) {
+                    let (backend, url) = (self.backend.clone(), url.clone());
+                    tokio::task::spawn_blocking(move || backend.open_page(&url));
+                }
+                return;
+            }
             Command::Recording { on } => {
                 self.recording = *on;
                 return;
@@ -1108,6 +1140,7 @@ impl Core {
             shortcuts: (!self.recording).then(|| shortcuts::wanted(&settings)),
             pages: self.pages(&settings, &accounts, &teller).all(),
             tooltip,
+            message: self.letter.view(&self.words),
             today,
             accounts,
             services: self.services(&settings, &teller, &readings),
@@ -1445,6 +1478,7 @@ fn closed(words: &Words) -> Picture {
         shortcuts: None,
         pages: Vec::new(),
         tooltip: "Pulse".into(),
+        message: None,
         today: None,
         accounts: Vec::new(),
         services: Vec::new(),
@@ -1798,14 +1832,34 @@ mod tests {
         let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
         let picture = until(&pictures, settled);
         let row = setting(&picture, "version");
-        assert_eq!(row["kind"], "link");
-        assert_eq!(row["value"], crate::updates::sample().page.as_str());
+        assert_eq!(row["kind"], "button");
+        assert_eq!(row["choices"][0]["id"], "download");
+        let notes = setting(&picture, "releaseNotes")["note"].as_str().unwrap();
+        assert!(notes.contains("sample release notes"), "{notes}");
         assert!(picture["notices"].as_array().unwrap().is_empty());
+        let action = |p: &Value| setting(p, "version")["choices"][0]["id"].clone();
+        for (value, next) in [("download", "install"), ("install", "install")] {
+            send(
+                &service,
+                serde_json::json!({"do": "set", "id": "version", "value": value}),
+            );
+            until(&pictures, |p| action(p) == next);
+        }
         send(
             &service,
             serde_json::json!({"do": "set", "id": "updateCheck", "value": "off"}),
         );
         until(&pictures, |p| setting(p, "updateCheck")["value"] == "off");
+    }
+
+    #[test]
+    fn the_developers_message_is_shown_until_closed() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let picture = until(&pictures, |p| p["message"].is_object());
+        assert_eq!(picture["message"]["close"], "Close");
+        assert_eq!(picture["message"]["paragraphs"][0][1]["bold"], true);
+        send(&service, serde_json::json!({"do": "messageDismissed"}));
+        until(&pictures, |p| p["message"].is_null());
     }
 
     #[test]

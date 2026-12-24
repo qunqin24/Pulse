@@ -187,6 +187,11 @@ impl Host {
         self.http.set_proxy(proxy);
     }
 
+    /// The connection itself, for a file too large to hold in one reply.
+    pub fn http(&self) -> &NativeHttp {
+        &self.http
+    }
+
     pub fn env(&self) -> &Env {
         &self.env
     }

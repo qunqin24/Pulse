@@ -67,3 +67,13 @@
 "Sign in on the page below, then press Save sign-in." = "在下面的页面中登录，然后点「保存登录」。";
 "Save sign-in" = "保存登录";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "这台电脑没有安装 Microsoft Edge WebView2 Runtime。请改为粘贴 Cookie。";
+"Downloading %@ · %@" = "正在下载 %@ · %@";
+"%@ is ready to install." = "%@ 已下载，可以安装。";
+"Install and restart" = "安装并重新启动";
+"Installing %@…" = "正在安装 %@…";
+"Couldn't download the update. Check the network connection and try again." = "无法下载更新。请检查网络连接后重试。";
+"The downloaded update failed Pulse's check and was deleted." = "下载的更新未通过 Pulse 的校验，已删除。";
+"Couldn't save the update in Pulse's data folder." = "无法将更新保存到 Pulse 的数据文件夹。";
+"Couldn't start the installer." = "无法启动安装程序。";
+"What's new in %@" = "%@ 的更新内容";
+"Release page" = "发布页面";

@@ -22,6 +22,7 @@ internal sealed class Shell : IDisposable
     private readonly SettingsLink settings;
     private readonly Forms.NotifyIcon tray;
     private readonly Notices notices;
+    private readonly MessageWindow message;
     private readonly Shortcuts shortcuts;
     private readonly string? shots;
     private Picture? picture;
@@ -50,6 +51,7 @@ internal sealed class Shell : IDisposable
             }
         };
         notices = new Notices(tray, settings.Open);
+        message = new MessageWindow(core);
         rail = new Rail(core, () => tray.ContextMenuStrip);
         shortcuts = new Shortcuts(core, id =>
         {
@@ -116,6 +118,7 @@ internal sealed class Shell : IDisposable
         rail.Tell(told);
         shortcuts.Tell(told.Shortcuts);
         notices.Add(told.Notices);
+        message.Tell(told);
         if (first && told.Accounts.Count == 0)
         {
             // Nothing is switched on yet, so there is something to do.
@@ -292,6 +295,7 @@ internal sealed class Shell : IDisposable
             };
             rail.Pose(changed, second, folder, "changed");
         }
+        message.Pose(told, folder);
         foreach (var dark in new[] { true, false })
         {
             using var icon = Draw(dark);

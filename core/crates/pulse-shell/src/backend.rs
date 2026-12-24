@@ -1,6 +1,7 @@
 //! What the window's state is worked out from: this computer, or sample data.
 use crate::{
-    history,
+    history, message,
+    update_install::{PageOnly, Setup, Updater, installed},
     updates::{self, Release, Unanswered},
 };
 use pulse_engine::{
@@ -142,6 +143,22 @@ pub trait Backend: Send + Sync {
         self: Arc<Self>,
         current: &'static str,
     ) -> Read<Result<Option<Release>, Unanswered>>;
+    /// How a newer version is installed here.
+    fn updater(self: Arc<Self>) -> Arc<dyn Updater> {
+        Arc::new(PageOnly)
+    }
+    /// The version whose developer's message is due, having recorded this
+    /// launch. Asked before anything else is written.
+    fn message_due(&self) -> Option<String> {
+        None
+    }
+    fn developer_message(
+        self: Arc<Self>,
+        _version: String,
+        _language: &'static str,
+    ) -> Read<Option<Vec<String>>> {
+        Box::pin(async { None })
+    }
 }
 
 /// Where Windows apps keep what Mac apps keep in Application Support. None for
@@ -343,6 +360,33 @@ impl Backend for Host {
         current: &'static str,
     ) -> Read<Result<Option<Release>, Unanswered>> {
         Box::pin(async move { updates::ask(self.env(), current).await })
+    }
+    fn updater(self: Arc<Self>) -> Arc<dyn Updater> {
+        let paths = self.env().paths.clone();
+        let here = cfg!(windows)
+            && std::env::current_exe()
+                .is_ok_and(|exe| installed(&exe, paths.local_data(), Path::exists));
+        let setup = Setup::new(self, paths.pulse_data(), updates::VERSION, here);
+        Arc::new(setup)
+    }
+    fn message_due(&self) -> Option<String> {
+        let storage = self.env().storage.as_ref();
+        // What a Pulse from before this feature would have left.
+        let ran_before = [
+            pulse_native::settings::FILE,
+            pulse_engine::usage_cache::FILE,
+            updates::FILE,
+        ]
+        .iter()
+        .any(|file| storage.load(file).is_some());
+        message::note_launch(storage, updates::VERSION, ran_before)
+    }
+    fn developer_message(
+        self: Arc<Self>,
+        version: String,
+        language: &'static str,
+    ) -> Read<Option<Vec<String>>> {
+        Box::pin(async move { message::fetch(self.env(), &version, language).await })
     }
 }
 

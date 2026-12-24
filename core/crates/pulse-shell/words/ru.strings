@@ -67,3 +67,13 @@
 "Sign in on the page below, then press Save sign-in." = "Войдите на странице ниже, затем нажмите «Сохранить вход».";
 "Save sign-in" = "Сохранить вход";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "На этом компьютере не установлена среда выполнения Microsoft Edge WebView2. Вставьте cookie вручную.";
+"Downloading %@ · %@" = "Загрузка %@ · %@";
+"%@ is ready to install." = "Версия %@ готова к установке.";
+"Install and restart" = "Установить и перезапустить";
+"Installing %@…" = "Установка %@…";
+"Couldn't download the update. Check the network connection and try again." = "Не удалось загрузить обновление. Проверьте подключение к сети и повторите попытку.";
+"The downloaded update failed Pulse's check and was deleted." = "Загруженное обновление не прошло проверку Pulse и было удалено.";
+"Couldn't save the update in Pulse's data folder." = "Не удалось сохранить обновление в папке данных Pulse.";
+"Couldn't start the installer." = "Не удалось запустить программу установки.";
+"What's new in %@" = "Что нового в %@";
+"Release page" = "Страница выпуска";
