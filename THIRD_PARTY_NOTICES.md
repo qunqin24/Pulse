@@ -65,6 +65,7 @@ renderer reads its arcs):
 - `Sources/Pulse/Resources/minimax.svg`
 - `Sources/Pulse/Resources/mistral.svg`
 - `Sources/Pulse/Resources/moonshot.svg`
+- `Sources/Pulse/Resources/muse.svg` (1.107.0)
 - `Sources/Pulse/Resources/notion.svg`
 - `Sources/Pulse/Resources/ollama.svg`
 - `Sources/Pulse/Resources/openai.svg`

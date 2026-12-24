@@ -8,7 +8,7 @@ fn window(f: f64) -> UsageWindow {
 
 #[test]
 fn provider_and_account_roundtrip() {
-    assert_eq!(ProviderId::ALL.len(), 86);
+    assert_eq!(ProviderId::ALL.len(), 87);
     for id in ProviderId::ALL {
         let raw = id.raw();
         assert_eq!(serde_json::to_value(id).unwrap(), raw);

@@ -1,6 +1,6 @@
 # Providers
 
-Pulse tracks **eighty-five** built-in quota providers: twenty-four written case by case and sixty-one described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
+Pulse tracks **eighty-six** built-in quota providers: twenty-four written case by case and sixty-two described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
 
 This directory owns routes, credentials, cookies, extra logins and their failure lessons. Service code is authoritative; historical measurements are labelled; live-account checks are claimed only where the provider page explicitly records them. Not here: extensions (one more case, `.pulseExtension`, left out of `Provider.builtIn` — [`../extensions.md`](../extensions.md)); token spend readers ([`../token-spend.md`](../token-spend.md), [`../token-spend-sources.md`](../token-spend-sources.md)) — do not add one to this directory; Ollama's setup and page parser ([`../ollama-cloud.md`](../ollama-cloud.md)).
 
@@ -118,11 +118,12 @@ Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page he
 | `.helmcode` | [Helmcode](helmcode.md) | browser session for the chosen site (Helmcode Cloud / NaN Builders) | |
 | `.siliconFlowChina` | [SiliconFlow (China)](siliconflow-china.md) | browser session (cloud.siliconflow.cn console) | yes |
 | `.meshy` | [Meshy](meshy.md) | pasted key | |
+| `.muse` | [Muse](muse.md) | browser session | |
 
 Left out, and why:
 
 - Already here under other names: Doubao, Kimi, MiMo, Ollama, z.ai, OpenCode.
-- Cost money to read: Azure OpenAI and AWS Bedrock (a real inference call; $0.01 per Cost Explorer call); Muse mints an inference key to read its quota.
+- Cost money to read: Azure OpenAI and AWS Bedrock (a real inference call; $0.01 per Cost Explorer call); Muse Code mints an inference key to read its quota.
 - Report counts or health, not an allowance or a balance: Deepgram, CodeRabbit, Wayfinder, llmman.
 - Would be cost estimates from local logs: Pi, Vertex AI.
 - Report only spend, which Pulse has no place for yet: Fireworks, Groq, ai&.

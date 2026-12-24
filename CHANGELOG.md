@@ -7,6 +7,20 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.22.3
+
+**中文**
+
+**改进与修复**
+
+- **修复 Antigravity 桌面端无法读取用量。** 使用 Antigravity 2.42 及以上版本时，Pulse 可以重新读取并显示额度。感谢 [@iblueer](https://github.com/qunqin24/Pulse/issues/142) 反馈。[#142](https://github.com/qunqin24/Pulse/issues/142)
+
+**English**
+
+**Improvements and fixes**
+
+- **Fixed usage not loading from the Antigravity app.** Pulse can read and show limits again with Antigravity 2.42 and later. Thanks to [@iblueer](https://github.com/qunqin24/Pulse/issues/142) for the report. [#142](https://github.com/qunqin24/Pulse/issues/142)
+
 ## 1.22.2
 
 **中文**

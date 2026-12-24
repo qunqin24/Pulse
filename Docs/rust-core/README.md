@@ -20,7 +20,7 @@
 
 用户 2026-12-20 决定：
 
-- **核心用 Rust 写，两个平台共用。** 85 个服务商的读取、刷新调度、缓存、账本、预测和提醒判断都放进核心。
+- **核心用 Rust 写，两个平台共用。** 86 个服务商的读取、刷新调度、缓存、账本、预测和提醒判断都放进核心。
 - **Mac 保留 SwiftUI 和 AppKit 外壳。** 最后一步通过 UniFFI 接入 Rust 核心，用一个总开关整体切换，Swift 的读取代码保留一个发版周期作后备（用户 2026-12-21 改定，原为按服务商逐个切换）。
 - **Windows 外壳用 C#**：Win32 负责窗口和输入，Composition 与 Direct2D 负责面板绘制，WinUI 3 负责设置窗口。先做原型验证，另行规划，不在本目录范围内；只属于 Windows 的工作和待决定的问题记在 [windows-shell.md](../windows-shell.md)。
 - **逐步替换，不推倒重写。** 任何时候 Mac 版都能照常发布。
@@ -88,7 +88,7 @@ Rust 版本：stable，edition 2024。CI 用 `RUSTFLAGS=-D warnings`、`cargo cl
 
 与 Swift 一一对应，字段名相同，第 0 阶段由负责人写完并冻结：
 
-- `ProviderId`：85 个服务商和 `pulseExtension`，序列化值与 Swift `Provider` 的原始值相同。
+- `ProviderId`：86 个服务商和 `pulseExtension`，序列化值与 Swift `Provider` 的原始值相同。
 - `AccountKey`：服务商加槽位，`id` 的写法与 Swift 相同（`claudeCode`、`claudeCode#work`、`extension#<id>`）。
 - `ProviderUsage`、`UsageWindow`（含 `Kind`、`Estimate`、`BalanceDenominator`、`Expiry`、`Amounts`）、`Unavailability`、`UsageRoute`、`UsageSource`、`CreditAmount`、`UnitBalance`、`UsageMetric`、`ConnectionDiagnostic.Attempt`，对应 `Sources/Pulse/Usage/ProviderUsage.swift` 等文件。
 - Swift 里的计算属性（`isSpent`、`fullMeansSpent`、`remainingFraction`、显示用的百分比规则等）也在这里实现，因为 `--json` 和两个平台的外壳都依赖它们。返回文字的计算属性（`name`、`percentText`、`lengthText`）不搬，由外壳实现。

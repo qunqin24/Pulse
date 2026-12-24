@@ -47,6 +47,7 @@ One page per provider: where its key or login comes from, and where it goes in P
 - [MiniMax](minimax.md)
 - [Mistral](mistral.md)
 - [Moonshot](moonshot.md)
+- [Muse](muse.md)
 - [Neuralwatt](neuralwatt.md)
 - [New API](newapi.md)
 - [Notion AI](notion-ai.md)

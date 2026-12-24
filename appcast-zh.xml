@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.22.3</title>
+            <pubDate>Wed, 23 Dec 2026 04:13:02 -0000</pubDate>
+            <sparkle:version>1.22.3</sparkle:version>
+            <sparkle:shortVersionString>1.22.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.22.3</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.22.3</h2><p><strong>改进与修复</strong></p><ul><li><strong>修复 Antigravity 桌面端无法读取用量。</strong> 使用 Antigravity 2.42 及以上版本时，Pulse 可以重新读取并显示额度。感谢 <a href="https://github.com/qunqin24/Pulse/issues/142">@iblueer</a> 反馈。<a href="https://github.com/qunqin24/Pulse/issues/142">#142</a></li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.22.3">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.22.3/Pulse-1.22.3.zip"
+                       length="21095526"
+                       type="application/octet-stream"
+                       sparkle:edSignature="VmVjWaUql2NkHZtn0nZ9MEcIH0emnG/QZpUPrJ3krEiNJM9/g1zQbNoHjMnvZ6mNEVhnQTqukkyg9hBIIJuEBg==" />
+        </item>
+        <item>
             <title>1.22.2</title>
             <pubDate>Sun, 20 Dec 2026 08:42:52 -0000</pubDate>
             <sparkle:version>1.22.2</sparkle:version>

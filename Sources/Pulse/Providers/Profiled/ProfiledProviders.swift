@@ -68,6 +68,7 @@ extension Provider {
         case .helmcode: .helmcode
         case .siliconFlowChina: .siliconFlowChina
         case .meshy: .meshy
+        case .muse: .muse
         default: nil
         }
     }
