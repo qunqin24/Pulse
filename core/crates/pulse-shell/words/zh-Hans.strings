@@ -67,3 +67,8 @@
 "Sign in on the page below, then press Save sign-in." = "在下面的页面中登录，然后点「保存登录」。";
 "Save sign-in" = "保存登录";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "这台电脑没有安装 Microsoft Edge WebView2 Runtime。请改为粘贴 Cookie。";
+"Records on this PC begin on %@; days before it are not counted." = "本机记录从%@开始，之前的日子不计入。";
+"The plan price is counted from %@, when records on this PC begin." = "订阅价格从本机开始有记录的%@起计算。";
+"Counted from this PC's local records · money estimated at API prices" = "数据来自本机记录 · 金额按 API 价格估算";
+"Counted from this PC's local records" = "数据来自本机记录";
+"Nothing in this PC's usage records falls in this period." = "本机的用量记录里，没有这段时间的内容。";

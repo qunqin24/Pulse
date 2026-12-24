@@ -175,6 +175,8 @@ pub struct Notifications {
     pub before_weekly_reset: bool,
     pub before_credit_expiry: bool,
     pub on_outage: bool,
+    /// The month's recap, at the start of the next.
+    pub on_recap: bool,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }
@@ -186,6 +188,19 @@ pub struct Notifications {
 pub struct Shortcuts {
     pub open_settings: Option<String>,
     pub toggle_panel: Option<String>,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
+/// The usage recap: what its window was told.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct RecapChoices {
+    /// What the subscription costs a month, in US dollars.
+    pub price: Option<f64>,
+    pub hides_projects: bool,
+    /// The last month whose recap was announced, as `2026-11`.
+    pub announced: Option<String>,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }
@@ -226,6 +241,7 @@ pub struct Settings {
     /// Pulse asks about newer releases only when the user presses the button.
     pub skips_update_checks: bool,
     pub token_spend: TokenSpend,
+    pub recap: RecapChoices,
     /// The ISO code estimates are shown in. None for US dollars.
     pub currency: Option<String>,
     /// Rates the user typed, by currency: units to one US dollar.

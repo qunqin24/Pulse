@@ -196,3 +196,23 @@ Shared with Settings through one owner, `DockPresence` (`App/DockPresence.swift`
 **Pruned history does not move it.** The ledgers keep work from transcripts the tools have since deleted ([token-spend.md](token-spend.md#history-the-tools-have-deleted)), so days, money, hours and `recordsBegin` survive Claude Code's `cleanupPeriodDays` or another agent's cleanup. A record deleted before Pulse first read it is gone, so `recordsBegin` can be later than the tool's first use.
 
 The month calendar draws every day without work the same way, a dashed outline, weekend or not, and its legend says so.
+
+## Windows
+
+The Windows version draws the same cards from the same rules, ported to
+`core/crates/pulse-shell/src/recap/`: `data.rs` (the figures), `periods.rs`
+(what is offered and opened), `deck.rs` (which cards, and the shared
+sentences), `cards.rs` (what each card draws) and `format.rs`. A change to a
+rule or a sentence here needs the same change there.
+
+`service/recap.rs` builds the recap from what Token spend has read — nothing
+is read twice — and sends it as a line of its own (`{"recap":…}`) while the
+window is open. The window sends `{"do":"recap","id":…}`: `open` (with a
+period such as `2026-11`, or empty), `close`, `kind`, `period`, `price`,
+`hide`, `retry`.
+
+Differences from the Mac:
+
+- Months and years only; days and weeks are not offered.
+- "This Mac" reads "this PC".
+- No "Share image".

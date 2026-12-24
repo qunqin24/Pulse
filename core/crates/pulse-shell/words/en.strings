@@ -67,3 +67,8 @@
 "Sign in on the page below, then press Save sign-in." = "Sign in on the page below, then press Save sign-in.";
 "Save sign-in" = "Save sign-in";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead.";
+"Records on this PC begin on %@; days before it are not counted." = "Records on this PC begin on %@; days before it are not counted.";
+"The plan price is counted from %@, when records on this PC begin." = "The plan price is counted from %@, when records on this PC begin.";
+"Counted from this PC's local records · money estimated at API prices" = "Counted from this PC's local records · money estimated at API prices";
+"Counted from this PC's local records" = "Counted from this PC's local records";
+"Nothing in this PC's usage records falls in this period." = "Nothing in this PC's usage records falls in this period.";

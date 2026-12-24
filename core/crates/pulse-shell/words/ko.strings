@@ -67,3 +67,8 @@
 "Sign in on the page below, then press Save sign-in." = "아래 페이지에서 로그인한 다음 ‘로그인 저장’을 누르세요.";
 "Save sign-in" = "로그인 저장";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "이 PC에는 Microsoft Edge WebView2 런타임이 설치되어 있지 않습니다. 대신 쿠키를 붙여 넣으세요.";
+"Records on this PC begin on %@; days before it are not counted." = "이 PC의 기록은 %@부터 시작되며, 그 이전 날짜는 포함하지 않습니다.";
+"The plan price is counted from %@, when records on this PC begin." = "구독 요금은 이 PC에 기록이 시작된 %@부터 계산합니다.";
+"Counted from this PC's local records · money estimated at API prices" = "이 PC의 로컬 기록 기준 · 금액은 API 요금으로 추산";
+"Counted from this PC's local records" = "이 PC의 로컬 기록 기준";
+"Nothing in this PC's usage records falls in this period." = "이 PC의 사용량 기록에 이 기간의 내용이 없습니다.";

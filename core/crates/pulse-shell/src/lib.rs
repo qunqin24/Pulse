@@ -19,6 +19,7 @@ mod owner;
 #[cfg(test)]
 mod pacing_tests;
 mod placement;
+mod recap;
 mod ring_colour;
 mod service;
 mod shortcuts;

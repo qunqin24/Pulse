@@ -5,6 +5,7 @@ mod antigravity;
 mod browsers;
 mod insight;
 mod rates;
+mod recap;
 mod robot;
 mod spend;
 mod web_sign_in;
@@ -153,6 +154,13 @@ pub enum Command {
     /// Something on the Token spend page, which is told only between "open" and
     /// "close".
     Spend {
+        id: String,
+        #[serde(default)]
+        value: String,
+    },
+    /// Something in the recap window, which is told only between "open" and
+    /// "close". "open" may name the period, as `2026-11`.
+    Recap {
         id: String,
         #[serde(default)]
         value: String,
@@ -370,6 +378,7 @@ struct Core {
     insight: insight::Insight,
     rates: rates::Rates,
     spend: spend::Spend,
+    recap: recap::Desk,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
@@ -436,6 +445,7 @@ impl Core {
             insight: insight::Insight::load(storage.as_ref()),
             rates: rates::Rates::load(storage.as_ref()),
             spend: spend::Spend::new(started, &settings),
+            recap: recap::Desk::default(),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
@@ -852,6 +862,9 @@ impl Core {
         let Some(command) = self.obey_about_spend(command) else {
             return;
         };
+        let Some(command) = self.obey_about_recap(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_accounts(command) else {
             return;
         };
@@ -958,6 +971,7 @@ impl Core {
             | Command::SignOut { .. }
             | Command::RemoveAccount { .. }
             | Command::Spend { .. }
+            | Command::Recap { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. } => return,
             Command::Enable { id, .. }
@@ -1499,6 +1513,10 @@ async fn run(
         }
         // After the picture, whose choices it depends on.
         if let Some(text) = core.turn_spend() {
+            tell(&text);
+        }
+        // After Token spend, whose read it is built from.
+        if let Some(text) = core.turn_recap() {
             tell(&text);
         }
         tokio::select! {

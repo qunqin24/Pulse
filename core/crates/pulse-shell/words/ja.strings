@@ -67,3 +67,8 @@
 "Sign in on the page below, then press Save sign-in." = "下のページでサインインしてから、「サインインを保存」を押してください。";
 "Save sign-in" = "サインインを保存";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "この PC には Microsoft Edge WebView2 ランタイムがインストールされていません。代わりに Cookie を貼り付けてください。";
+"Records on this PC begin on %@; days before it are not counted." = "この PC の記録は %@ から始まります。それより前の日は数えていません。";
+"The plan price is counted from %@, when records on this PC begin." = "プラン料金は、この PC の記録が始まった %@ から計算しています。";
+"Counted from this PC's local records · money estimated at API prices" = "この PC のローカル記録から集計 · 金額は API 料金で概算";
+"Counted from this PC's local records" = "この PC のローカル記録から集計";
+"Nothing in this PC's usage records falls in this period." = "この PC の使用量記録に、この期間の分はありません。";

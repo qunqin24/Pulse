@@ -96,6 +96,8 @@ pub struct Spend {
     places: Vec<Worked>,
     working: Option<Key>,
     worked: Arc<Mutex<Option<Worked>>>,
+    /// The recap window wants the records as well.
+    pub(super) watched: bool,
 }
 
 /// What is sent beside the picture. The name comes first, so that the window
@@ -105,7 +107,7 @@ struct Message {
     spend: Option<SpendView>,
 }
 
-fn is_on(settings: &Settings) -> bool {
+pub(super) fn is_on(settings: &Settings) -> bool {
     settings.token_spend.on && !settings.hides_local_usage
 }
 
@@ -129,6 +131,7 @@ impl Spend {
             places: Vec::new(),
             working: None,
             worked: Arc::default(),
+            watched: false,
         }
     }
 
@@ -156,16 +159,43 @@ impl Spend {
         let since = |at: Instant| (now - at).num_seconds().abs();
         match self.read_at {
             _ if self.wanted.is_some() => true,
-            None => self.open.is_some() || since(self.started) >= FIRST_READ,
+            None => self.is_watched() || since(self.started) >= FIRST_READ,
             Some(at) => {
                 since(at)
-                    >= if self.open.is_some() {
+                    >= if self.is_watched() {
                         PAGE_FRESH
                     } else {
                         READ_EVERY
                     }
             }
         }
+    }
+
+    fn is_watched(&self) -> bool {
+        self.open.is_some() || self.watched
+    }
+
+    /// What was last read, for the recap.
+    pub(super) fn read(&self) -> Option<&SpendRead> {
+        self.read.as_ref()
+    }
+
+    /// Counts the reads that brought something.
+    pub(super) fn serial(&self) -> u64 {
+        self.serial
+    }
+
+    pub(super) fn has_failed(&self) -> bool {
+        self.failed && self.read.is_none()
+    }
+
+    /// Which agent the read under way is at.
+    pub(super) fn step(&self) -> Option<Progress> {
+        *lock(&self.progress)
+    }
+
+    pub(super) fn read_again(&mut self) {
+        self.wanted = Some(true);
     }
 
     fn model(&self) -> Option<&ModelSpendSummary> {

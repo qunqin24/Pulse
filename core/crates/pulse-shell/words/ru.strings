@@ -67,3 +67,8 @@
 "Sign in on the page below, then press Save sign-in." = "Войдите на странице ниже, затем нажмите «Сохранить вход».";
 "Save sign-in" = "Сохранить вход";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "На этом компьютере не установлена среда выполнения Microsoft Edge WebView2. Вставьте cookie вручную.";
+"Records on this PC begin on %@; days before it are not counted." = "Записи на этом ПК начинаются с %@; более ранние дни не учтены.";
+"The plan price is counted from %@, when records on this PC begin." = "Цена тарифа считается с %@ — с начала записей на этом ПК.";
+"Counted from this PC's local records · money estimated at API prices" = "По локальным записям этого ПК · суммы оценены по ценам API";
+"Counted from this PC's local records" = "По локальным записям этого ПК";
+"Nothing in this PC's usage records falls in this period." = "В записях о расходе на этом ПК нет ничего за этот период.";

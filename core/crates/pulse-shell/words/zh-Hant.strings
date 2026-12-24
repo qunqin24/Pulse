@@ -67,3 +67,8 @@
 "Sign in on the page below, then press Save sign-in." = "在下方頁面中登入，然後按「儲存登入」。";
 "Save sign-in" = "儲存登入";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "這台電腦沒有安裝 Microsoft Edge WebView2 Runtime。請改為貼上 Cookie。";
+"Records on this PC begin on %@; days before it are not counted." = "本機記錄從%@開始，之前的日子不計入。";
+"The plan price is counted from %@, when records on this PC begin." = "訂閱價格從本機開始有記錄的%@起計算。";
+"Counted from this PC's local records · money estimated at API prices" = "資料來自本機記錄 · 金額依 API 價格估算";
+"Counted from this PC's local records" = "資料來自本機記錄";
+"Nothing in this PC's usage records falls in this period." = "本機的用量記錄裡，沒有這段時間的內容。";
