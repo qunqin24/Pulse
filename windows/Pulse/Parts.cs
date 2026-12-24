@@ -189,17 +189,19 @@ internal static class Parts
     }
 
     /// <summary>
-    /// The language, the font and how letters are drawn, for a window. Letters keep their own shape rather than
-    /// being fitted to the pixels: at 100% and 125% that closes up Chinese characters of many strokes, which
-    /// then look grainy. ClearType is not to be had, since these windows are see-through.
+    /// The language, the font and how letters are drawn, for a window. Below 150% they are fitted to the pixels:
+    /// small text, Chinese above all, blurs otherwise. Fitted letters look right only at their own size.
+    /// ClearType is not to be had, since these windows are see-through.
     /// </summary>
-    public static void Write(Window window, Picture told)
+    /// <param name="scale">Of the screen.</param>
+    /// <param name="size">How much the window's contents are enlarged.</param>
+    public static void Write(Window window, Picture told, double scale, double size = 1)
     {
         window.Language = XmlLanguage.GetLanguage(told.Language);
         window.FontFamily = Font(told.Language, told.Font);
-        TextOptions.SetTextFormattingMode(window, TextFormattingMode.Ideal);
-        TextOptions.SetTextHintingMode(window, TextHintingMode.Animated);
-        TextOptions.SetTextRenderingMode(window, TextRenderingMode.Grayscale);
+        TextOptions.SetTextFormattingMode(
+            window,
+            size == 1 && scale < 1.5 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
     }
 
     /// <summary>Named for each language, since the same character is drawn differently in each.</summary>

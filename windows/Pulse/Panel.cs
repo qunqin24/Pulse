@@ -24,7 +24,7 @@ internal sealed class Panel : Window
     private const double PageWidth = 360;
     private const double Shadow = 12;
     private const double Side = 14;
-    private const double TabText = 11;
+    private const double TabText = 12;
     private const string Grid4 = "F1 M0,0 H6 V6 H0 Z M8,0 H14 V6 H8 Z M0,8 H6 V14 H0 Z M8,8 H14 V14 H8 Z";
 
     private readonly Core core;
@@ -188,7 +188,7 @@ internal sealed class Panel : Window
         {
             return;
         }
-        Parts.Write(this, shown);
+        Parts.Write(this, shown, VisualTreeHelper.GetDpi(this).DpiScaleX);
         if (styled != theme)
         {
             styled = theme;
@@ -359,7 +359,7 @@ internal sealed class Panel : Window
                 Text(account.Figure, 14, account.Alert ? theme.Alert : theme.Primary, strong: true)));
             if (account.Detail is { } detail)
             {
-                words.Children.Add(Text(detail, 12, theme.Secondary));
+                words.Children.Add(Text(detail, 13, theme.Secondary));
             }
             var row = Beside(new Mark(account.Icon, 15, theme.Primary), words);
             var button = new Flat(row, Brushes.Transparent, theme.Hover, 0)
@@ -391,10 +391,10 @@ internal sealed class Panel : Window
         var parts = new StackPanel { Margin = new Thickness(Side, 9, Side, 12) };
         parts.Children.Add(Line(
             Text(account.Name, 14, theme.Primary, strong: true),
-            account.Plan is { } plan ? Text(plan, 12, theme.Secondary) : null));
+            account.Plan is { } plan ? Text(plan, 13, theme.Secondary) : null));
         if (account.Updated is { } updated)
         {
-            parts.Children.Add(Text(updated, 12, theme.Secondary));
+            parts.Children.Add(Text(updated, 13, theme.Secondary));
         }
         if (account.Message is { } message)
         {
@@ -404,20 +404,20 @@ internal sealed class Panel : Window
         {
             var row = new StackPanel();
             row.Children.Add(Line(
-                Text(limit.Name, 12, theme.Primary, strong: true),
-                Text(limit.Reset, 12, theme.Secondary)));
+                Text(limit.Name, 13, theme.Primary, strong: true),
+                Text(limit.Reset, 13, theme.Secondary)));
             row.Children.Add(new Bar(limit.Fraction, theme.Tone(limit.Tone), theme.Track)
             {
                 Margin = new Thickness(0, 5, 0, 4),
             });
-            row.Children.Add(Text(limit.Used, 12, limit.Tone == "spent" ? theme.Alert : theme.Secondary));
+            row.Children.Add(Text(limit.Used, 13, limit.Tone == "spent" ? theme.Alert : theme.Secondary));
             parts.Children.Add(Spaced(row));
         }
         if (account.Balance is { } balance)
         {
             var row = new StackPanel();
-            row.Children.Add(Text(balance.Title, 12, theme.Primary, strong: true));
-            row.Children.Add(Text(balance.Text, 12, theme.Secondary));
+            row.Children.Add(Text(balance.Title, 13, theme.Primary, strong: true));
+            row.Children.Add(Text(balance.Text, 13, theme.Secondary));
             parts.Children.Add(Spaced(row));
         }
         return parts;
@@ -449,7 +449,7 @@ internal sealed class Panel : Window
     private Flat Pill(string text, bool prominent)
     {
         var pill = new Flat(
-            Text(text, 12, prominent ? theme.OnAccent : theme.Primary),
+            Text(text, 13, prominent ? theme.OnAccent : theme.Primary),
             prominent ? theme.Accent : theme.Track,
             prominent ? theme.Accent : theme.Hover,
             5)
@@ -487,7 +487,7 @@ internal sealed class Panel : Window
 
     private Flat Quiet(string text)
     {
-        var button = new Flat(Text(text, 12, theme.Primary), Brushes.Transparent, theme.Hover, 5)
+        var button = new Flat(Text(text, 13, theme.Primary), Brushes.Transparent, theme.Hover, 5)
         {
             Padding = new Thickness(8, 4, 8, 4),
         };

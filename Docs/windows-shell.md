@@ -53,7 +53,7 @@
 
 **按 agent 活动调整刷新。** 自动刷新与 Mac 一样，在 agent 工作时更快（2 到 30 分钟，单次定时器；选了固定间隔时不受影响）。`pulse-engine/src/agent_activity.rs` 只查看会话文件的修改时间，从不读取内容，只看已启用的服务商：Claude Code 的 `%USERPROFILE%\.claude\projects` 和 Codex 的 `%USERPROFILE%\.codex\sessions`。每 30 秒在后台线程查看一次最近一小时写过的文件和最新的一个文件，每 5 分钟遍历一次文件夹，因此新开的会话或重新打开的旧会话最多晚 5 分钟才被发现。与 Mac 一样，结果在安排下一次刷新时使用，不会打断已经排好的定时器。Kiro、ZCode、Command Code 和 Antigravity 在 Windows 上的文件夹尚未确认（[rust-core/windows-paths.md](rust-core/windows-paths.md)），没有包括在内。用 `CLAUDE_CONFIG_DIR` 或 `CODEX_HOME` 改过位置时，会跟随新的位置。圆环上的工作标记还没有做。尚未在 Windows 上编译和实测。
 
-**文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字不对齐像素（`Ideal`、`TextHintingMode.Animated`、灰度）：100% 和 125% 缩放时，对齐像素会让笔画多的小号汉字糊成一团，看上去有颗粒感。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。
+**文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字在 150% 缩放以下对齐像素（`Display`），否则笔画多的小号汉字会发虚；2026-12-24 试过不对齐像素（`Ideal` 加 `TextHintingMode.Animated`），截图对比后改回。汉字在 11、12 号时像素太少，看上去有颗粒感，所以卡片和面板的小字比 Mac 大一号，卡片也相应加宽到 288。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。
 
 **登录和额外账号。** Claude Code、Codex、Grok 和 Grok Bot 可以再登录其他账号，sub2api 和 New API 可以按地址和 key 添加其他网关；Copilot（GitHub 设备登录）和 Grok Bot 的首个账号也在设置窗口里登录。各服务商的登录参数见 [providers/authentication.md](providers/authentication.md)，规则与 Mac 相同；核心部分见 [rust-core/windows.md](rust-core/windows.md#signing-in)。
 

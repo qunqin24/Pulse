@@ -19,7 +19,7 @@ namespace Pulse;
 /// </summary>
 internal sealed class Card : Window
 {
-    private const double Wide = 270;
+    private const double Wide = 288;
     private const double Inside = 18;
     private const double Corner = 20;
     private const double Pointer = 18;
@@ -112,7 +112,7 @@ internal sealed class Card : Window
         if (content != drawn)
         {
             drawn = content;
-            Parts.Write(this, told);
+            Parts.Write(this, told, scale / enlarged, enlarged);
             holder.Content = new Leaf(theme, scale, told.Rail.Segmented).Build(wanted);
         }
         var other = account != wanted.Id;
@@ -283,11 +283,11 @@ internal sealed class Card : Window
         {
             var words = new StackPanel();
             words.Children.Add(Panel.Line(
-                Text(account.Title, 14, theme.Primary, FontWeights.SemiBold),
-                account.Plan is { } plan ? Text(plan, 11, theme.Secondary) : null));
+                Text(account.Title, 15, theme.Primary, FontWeights.SemiBold),
+                account.Plan is { } plan ? Text(plan, 12, theme.Secondary) : null));
             if (account.Updated is { } updated)
             {
-                words.Children.Add(Below(Text(updated, 11, theme.Secondary), 2));
+                words.Children.Add(Below(Text(updated, 12, theme.Secondary), 2));
             }
             return Panel.Beside(new Mark(account.Icon, 16, theme.Primary), words);
         }
@@ -303,7 +303,7 @@ internal sealed class Card : Window
                     : new Bar(limit.Fraction, tone, theme.Track) { Height = 6 },
                 5));
             row.Children.Add(Below(Panel.Line(
-                Text(limit.Used, 12, limit.Tone == "spent" ? theme.Alert : theme.Primary, FontWeights.SemiBold),
+                Text(limit.Used, 13, limit.Tone == "spent" ? theme.Alert : theme.Primary, FontWeights.SemiBold),
                 Quiet(limit.Reset)), 5));
             if (limit.Value is { } value)
             {
@@ -314,7 +314,7 @@ internal sealed class Card : Window
 
         private IEnumerable<FrameworkElement> Past(History history)
         {
-            yield return Text(history.Title, 11, theme.Secondary, FontWeights.SemiBold);
+            yield return Text(history.Title, 12, theme.Secondary, FontWeights.SemiBold);
             if (history.Message is { } message)
             {
                 yield return Wrapped(message);
@@ -324,11 +324,11 @@ internal sealed class Card : Window
             foreach (var figure in history.Figures)
             {
                 var column = new StackPanel();
-                column.Children.Add(Text(figure.Label, 11, theme.Secondary));
-                column.Children.Add(Text(figure.Tokens, 15, theme.Primary, FontWeights.SemiBold));
+                column.Children.Add(Text(figure.Label, 12, theme.Secondary));
+                column.Children.Add(Text(figure.Tokens, 16, theme.Primary, FontWeights.SemiBold));
                 if (figure.Cost is { } cost)
                 {
-                    column.Children.Add(Text(cost, 11, theme.Secondary));
+                    column.Children.Add(Text(cost, 12, theme.Secondary));
                 }
                 figures.Children.Add(column);
             }
@@ -344,14 +344,14 @@ internal sealed class Card : Window
                 }
                 var both = new StackPanel();
                 both.Children.Add(line);
-                both.Children.Add(Below(Text(note, 11, theme.Secondary), 2));
+                both.Children.Add(Below(Text(note, 12, theme.Secondary), 2));
                 yield return both;
             }
         }
 
-        private TextBlock Said(string text) => Text(text, 12, theme.Primary);
+        private TextBlock Said(string text) => Text(text, 13, theme.Primary);
 
-        private TextBlock Quiet(string text) => Text(text, 12, theme.Secondary);
+        private TextBlock Quiet(string text) => Text(text, 13, theme.Secondary);
 
         private TextBlock Wrapped(string text)
         {
