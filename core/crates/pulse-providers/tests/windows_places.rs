@@ -72,6 +72,7 @@ fn moved() -> WindowsPaths {
         .moved("claude", "/d/claude")
         .moved("codex", "/d/codex")
         .moved("gemini", "/d/holder")
+        .moved("grok", "/d/grok")
         .moved("huggingface", "/d/hf")
 }
 
@@ -92,6 +93,7 @@ async fn moved_folders_are_read_instead_of_the_usual_ones() {
             ".claude/.credentials.json",
         ),
         (ProviderId::Codex, "/d/codex/auth.json", ".codex/auth.json"),
+        (ProviderId::Grok, "/d/grok/auth.json", ".grok/auth.json"),
         (
             ProviderId::Gemini,
             "/d/holder/.gemini/settings.json",
@@ -137,7 +139,23 @@ async fn hermes_and_jetbrains_are_looked_for_under_app_data() {
     );
     assert!(ides.contains(&home("AppData/Roaming/Google")));
 
-    for provider in [ProviderId::NousPortal, ProviderId::JetBrainsAI] {
+    // The names and what is under them are the Mac app's.
+    let devin = opened(ProviderId::Devin, windows()).await;
+    let store = "User/globalStorage/state.vscdb";
+    assert!(
+        devin
+            .iter()
+            .any(|path| path.starts_with(home("AppData/Roaming/Devin"))),
+        "{devin:?}"
+    );
+    assert!(devin.iter().all(|path| !path.starts_with(home("Library"))));
+    assert!(devin.contains(&home("AppData/Roaming/Windsurf").join(store)));
+
+    for provider in [
+        ProviderId::NousPortal,
+        ProviderId::JetBrainsAI,
+        ProviderId::Devin,
+    ] {
         let asked = opened(provider, Arc::new(usual())).await;
         assert!(asked.iter().all(|path| !path.starts_with(home("AppData"))));
     }

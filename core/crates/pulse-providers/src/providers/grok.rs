@@ -265,8 +265,11 @@ impl UsageProvider for Grok {
     async fn fetch(&self, ctx: FetchContext<'_>) -> ProviderUsage {
         let account = ctx.account.clone();
         let token = if account.is_primary() {
-            let path = ctx.env.paths.home().join(".grok").join("auth.json");
-            let data = ctx.env.files.read(&path);
+            let paths = ctx.env.paths.as_ref();
+            let folder = paths
+                .config("grok")
+                .map_or_else(|| paths.home().join(".grok"), std::path::Path::to_owned);
+            let data = ctx.env.files.read(&folder.join("auth.json"));
             match stored_login(data.as_deref(), ctx.env.clock.now()) {
                 Login::None => {
                     return unavailable(account, Unavailability::GrokSignInRequired);

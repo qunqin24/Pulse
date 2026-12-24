@@ -97,7 +97,11 @@ pub fn ledger(env: &Env, provider: ProviderId, prices: &PriceTable) -> UsageLedg
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner),
         ),
-        Records::Grok => stores::grok(files, &home.join(".grok/sessions"), &pricing),
+        Records::Grok => {
+            let moved = env.paths.config("grok").map(PathBuf::from);
+            let folder = moved.unwrap_or_else(|| home.join(".grok"));
+            stores::grok(files, &folder.join("sessions"), &pricing)
+        }
         Records::Kimi => {
             let moved = vars
                 .get("KIMI_CODE_HOME")

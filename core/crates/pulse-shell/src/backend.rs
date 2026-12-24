@@ -117,6 +117,7 @@ fn windows_places(paths: &dyn Paths, provider: ProviderId) -> Vec<PathBuf> {
     let found = match provider {
         ProviderId::ClaudeCode => moved("claude"),
         ProviderId::Codex => moved("codex"),
+        ProviderId::Grok => moved("grok"),
         ProviderId::Gemini => moved("gemini").map(|at| at.join(".gemini")),
         ProviderId::HuggingFace => Some(hugging_face_token_file(paths)),
         ProviderId::NousPortal => local("hermes"),
