@@ -41,7 +41,7 @@ internal sealed class Card : Window
     private bool going;
 
     /// <summary>The card and the gap to the rings, in pixels: the pointer may be anywhere in it.</summary>
-    public Int32Rect Reach { get; private set; }
+    public Area? Reach { get; private set; }
 
     /// <summary>The card within its window, which has room for it at every ring.</summary>
     public Rect Shown { get; private set; }
@@ -129,7 +129,7 @@ internal sealed class Card : Window
             return;
         }
         var height = found.Height;
-        Reach = found.Reach.Pixels();
+        Reach = found.Reach;
         scroll.Width = Wide;
         scroll.Height = height;
         var sideways = rail.Edge is "left" or "right";

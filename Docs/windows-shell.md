@@ -28,7 +28,7 @@
 - 有哪些页面、每页有哪些设置、文字和可选的值，都由核心的 `pulse-shell/src/options.rs` 决定，设置窗口只负责绘制（`OptionRow.cs`、`SectionList.cs`）。增加一项设置时修改 `options.rs`，并在使用它的地方处理；测试会检查每个选项能否保存和读回、六种语言是否齐全、图标是否存在。
 - 额外账号各有一页，紧跟在服务商之后或按圆环的顺序排在「已启用」里。新增账号后自动打开它的页面，移除后回到第一页。
 - 只有「开机自启」不经过核心：它就是当前用户的 `Run` 注册表项，由 `Login.cs` 读写。在任务管理器里禁用后，这里显示为关闭。
-- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏、机器人、实验性功能、扩展、开发者集成和货币。
+- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人（Mac 用 JavaScriptCore 运行它的脚本，这里没有 JavaScript 引擎）、实验性功能、扩展、开发者集成和货币。
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
@@ -61,6 +61,10 @@
 - 没有 Mac 的水滴效果（拉伸和断开的过渡）。
 
 **快捷键。** 「通用」页可以为「打开设置」和「显示或隐藏面板」各设一个组合键，在任何程序中都有效，默认没有设定。组合键至少含 Ctrl、Alt 或 Win 之一；录制时单独按 Esc 取消，单独按 Delete 或退格键清除。Pulse 用 `RegisterHotKey` 注册，不监听其他按键；Windows 拒绝时，那一行会说明组合键已被占用。录制期间已设定的快捷键暂停，否则按下它会执行操作而不是被录制。组合键的规则和写法在 `pulse-shell/src/shortcuts.rs`，注册在 `Shortcuts.cs`，录制控件在 `ShortcutField.cs`：它只在录制时用本线程的键盘钩子截取按键，因此 Alt+F4 也能录制而不会关闭窗口。Win 组合键大多由 Windows 自己使用，通常录不到或被拒绝。
+
+**截图时隐藏。** 还没有。圆环和卡片是分层窗口（`AllowsTransparency`），`SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` 对它们返回错误 8。`Pulse.exe --capture-trial 文件夹`（`CaptureTrial.cs`）逐一尝试几种不分层的透明窗口：是否透明、能否隐藏、空白处的点击是否落到后面、周围有没有阴影，结果写进 `capture-results.txt`，每种附两张截图。CI 会运行它并保留结果，不影响通过与否。得到结果之前不改动现有窗口。不分层的窗口不会按像素放过点击，需要用 `SetWindowRgn` 裁掉空白处，试验里的 `region` 就是这一种。
+
+位置、快捷键和这项试验的 C# 部分还没有在 Windows 上编译和运行过；多显示器、不同缩放、自动隐藏的任务栏和全屏程序都需要实机检查。
 
 **按 agent 活动调整刷新。** 自动刷新与 Mac 一样，在 agent 工作时更快（2 到 30 分钟，单次定时器；选了固定间隔时不受影响）。只看已启用的服务商：Claude Code 的 `%USERPROFILE%\.claude\projects` 和 Codex 的 `%USERPROFILE%\.codex\sessions`。调整刷新只用会话文件的修改时间（`pulse-engine/src/agent_activity.rs`），与 Mac 一样，结果在安排下一次刷新时使用，不会打断已经排好的定时器。Kiro、ZCode、Command Code 和 Antigravity 在 Windows 上的文件夹尚未确认（[rust-core/windows-paths.md](rust-core/windows-paths.md)），没有包括在内。用 `CLAUDE_CONFIG_DIR` 或 `CODEX_HOME` 改过位置时，会跟随新的位置。
 

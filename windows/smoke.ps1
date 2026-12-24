@@ -63,6 +63,12 @@ try {
         if (-not (Get-ChildItem $Pictures -Filter $kind)) { throw "No picture like $kind was made" }
     }
 
+    # Which kind of window can be kept out of screenshots here. Read by a person, so nothing is judged by it.
+    try { Invoke-Timed (Join-Path $app 'Pulse.exe') @('--capture-trial', "`"$Pictures`"") 60 }
+    catch { Write-Warning "The screenshot trial did not finish: $_" }
+    $results = Join-Path $Pictures 'capture-results.txt'
+    if (Test-Path $results) { Get-Content $results | Write-Host }
+
     # An update over a running Pulse closes it, drops files that are gone and starts it again.
     $old = Start-Process (Join-Path $app 'Pulse.exe') -ArgumentList '--demo' -PassThru
     Start-Sleep -Seconds 5

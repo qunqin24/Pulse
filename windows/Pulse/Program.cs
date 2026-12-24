@@ -9,13 +9,18 @@ namespace Pulse;
 /// <summary>
 /// <c>Pulse.exe</c> starts in the tray. <c>--demo</c> shows sample accounts and reads nothing.
 /// <c>--shots folder</c> saves a picture of every page and quits. <c>--language zh-CN</c> overrides
-/// the Windows display language.
+/// the Windows display language. <c>--capture-trial folder</c> tries which windows can be kept out of
+/// screenshots, writes what happened and quits.
 /// </summary>
 internal static class Program
 {
     [STAThread]
     private static int Main(string[] arguments)
     {
+        if (After(arguments, "--capture-trial") is { } trial)
+        {
+            return CaptureTrial.Run(Path.GetFullPath(trial));
+        }
         var shots = After(arguments, "--shots");
         var demo = Array.IndexOf(arguments, "--demo") >= 0;
 
