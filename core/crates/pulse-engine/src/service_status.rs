@@ -1,6 +1,6 @@
 //! What a provider's own status page says about its service now. Mirrors the
 //! current-state half of Swift's `ServiceStatus`: the days and the uptime
-//! figure its panes draw are not read here.
+//! figure its panes draw are read in `service_history`.
 //!
 //! Lists are read entry by entry, so one shaped differently is skipped rather
 //! than taking the page with it. A page that can't be read is no reading,
@@ -155,7 +155,7 @@ pub fn source(provider: ProviderId, site: Option<&str>) -> Option<Source> {
 }
 
 impl Feed {
-    fn address(self) -> String {
+    pub(crate) fn address(self) -> String {
         match self {
             Self::Statuspage(root) => format!("{root}/api/v2/summary.json"),
             Self::IncidentIo(host) => format!("https://{host}/proxy/{host}"),
@@ -198,10 +198,15 @@ impl Feed {
     }
 }
 
-/// Reads one feed. No sign-in goes with the request, so a page that moved is
-/// followed to where it went, over https only.
+/// Reads one feed.
 pub async fn current(env: &Env, feed: Feed) -> Option<Vec<Component>> {
-    let mut address = Url::parse(&feed.address()).ok()?;
+    feed.read(&fetch(env, feed, &feed.address()).await?, env.clock.now())
+}
+
+/// One of a page's addresses. No sign-in goes with the request, so a page that
+/// moved is followed to where it went, over https only.
+pub(crate) async fn fetch(env: &Env, feed: Feed, address: &str) -> Option<Vec<u8>> {
+    let mut address = Url::parse(address).ok()?;
     for _ in 0..=MOST_REDIRECTS {
         let mut request = Request::get(address.as_str());
         request.timeout = Duration::from_secs(15);
@@ -212,7 +217,7 @@ pub async fn current(env: &Env, feed: Feed) -> Option<Vec<Component>> {
         request.headers.insert("Accept".into(), accept.into());
         let response = env.http.send(request).await.ok()?;
         match response.status {
-            200 => return feed.read(&response.body, env.clock.now()),
+            200 => return Some(response.body),
             301 | 302 | 303 | 307 | 308 => {
                 let (_, next) = response
                     .headers
@@ -233,19 +238,19 @@ fn some(components: Vec<Component>) -> Option<Vec<Component>> {
     (!components.is_empty()).then_some(components)
 }
 
-fn text<'a>(entry: &'a Value, field: &str) -> Option<&'a str> {
+pub(crate) fn text<'a>(entry: &'a Value, field: &str) -> Option<&'a str> {
     entry.get(field)?.as_str()
 }
 
 /// A missing list is empty; anything else in its place is not the page.
-fn list<'a>(page: &'a Value, field: &str) -> Option<&'a [Value]> {
+pub(crate) fn list<'a>(page: &'a Value, field: &str) -> Option<&'a [Value]> {
     match page.as_object()?.get(field) {
         None | Some(Value::Null) => Some(&[]),
         Some(value) => value.as_array().map(Vec::as_slice),
     }
 }
 
-fn is_true(entry: &Value, field: &str) -> bool {
+pub(crate) fn is_true(entry: &Value, field: &str) -> bool {
     entry.get(field).and_then(Value::as_bool) == Some(true)
 }
 
@@ -681,7 +686,7 @@ fn flashcat(html: &str, now: Instant) -> Option<Vec<Component>> {
 
 /// The page carries its data in `self.__next_f.push([1,"…"])` pieces which,
 /// joined, are lines of `id:JSON`. Only the `initialData` objects are read.
-fn flashcat_data(html: &str) -> Option<Map<String, Value>> {
+pub(crate) fn flashcat_data(html: &str) -> Option<Map<String, Value>> {
     let push = Regex::new(r#"self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)"#).ok()?;
     let mut flight = String::new();
     for piece in push.captures_iter(html) {

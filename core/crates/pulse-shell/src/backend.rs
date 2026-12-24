@@ -7,7 +7,10 @@ use pulse_engine::{
     ModelPrices,
     outage_memory::Component,
     prompt_cache::PromptCache,
-    service_status::{self, Feed},
+    recorded_http::RecordedHttp,
+    response_log::Failure as Failed,
+    service_history::{self, Service},
+    service_status::{self, Feed, Source},
     usage_ledger::UsageLedger,
     usage_store::{BoxCredit, BoxFetch},
 };
@@ -72,6 +75,11 @@ pub trait Backend: Send + Sync {
     fn reset_credits(self: Arc<Self>) -> BoxCredit;
     /// Every component on a status page. None when it can't be read.
     fn service(self: Arc<Self>, feed: Feed) -> Read<Option<Vec<Component>>>;
+    /// What the page shows for the provider, with its days, or why it could
+    /// not be read. Asked for only while somebody is looking at it.
+    fn status_page(self: Arc<Self>, _: Source) -> Read<Result<Vec<Service>, Failed>> {
+        Box::pin(async { Err(Failed::NoRequest) })
+    }
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
@@ -187,13 +195,22 @@ impl Backend for Host {
         self.env().clock.clone()
     }
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
-        Box::pin(async move { Host::read(&self, account, None).await })
+        Box::pin(async move {
+            let http = RecordedHttp::over(self.env());
+            let mut usage = self.read_over(account, None, http.clone()).await;
+            // Held in memory until the next check, for the diagnostics.
+            usage.responses = http.entries();
+            usage
+        })
     }
     fn reset_credits(self: Arc<Self>) -> BoxCredit {
         Box::pin(async move { Host::reset_credits(&self).await })
     }
     fn service(self: Arc<Self>, feed: Feed) -> Read<Option<Vec<Component>>> {
         Box::pin(async move { service_status::current(self.env(), feed).await })
+    }
+    fn status_page(self: Arc<Self>, source: Source) -> Read<Result<Vec<Service>, Failed>> {
+        Box::pin(async move { service_history::read(self.env(), &source).await })
     }
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
         Box::pin(async move {

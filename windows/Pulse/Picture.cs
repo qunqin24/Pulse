@@ -68,7 +68,11 @@ public sealed record Account(
     Ring? Second,
     double? Clock,
     bool Refreshing,
-    History? History);
+    History? History,
+    CardCurve? Curve,
+    List<List<double[]>> Trace,
+    Share? Share,
+    List<Balance> Credits);
 
 public sealed record Ring(double Fraction, string Tone);
 
@@ -89,7 +93,25 @@ public sealed record Today(string Title, string Tokens, string Note);
 
 public sealed record Row(string Label, string Value, bool Quiet, string? Note);
 
-public sealed record Limit(string Name, string Reset, double Fraction, string Tone, string Used, string Percent, string Word, string? Value);
+public sealed record Limit(string Name, string Reset, double Fraction, string Tone, string Used, string Percent, string Word, string? Value, Forecast? Forecast, string? Amount);
+
+/// <summary>Whether a limit is expected to last. Never a figure the provider gave.</summary>
+public sealed record Forecast(string Text, bool Warns);
+
+/// <summary>The usage curve on the card: each line's points are across and up, 0 to 1.</summary>
+public sealed record CardCurve(
+    string Title,
+    string Tone,
+    List<List<double[]>> Lines,
+    string From,
+    string Until,
+    string? Message,
+    string Spoken);
+
+/// <summary>How a week's use splits between the provider's products.</summary>
+public sealed record Share(string Title, List<ShareRow> Rows);
+
+public sealed record ShareRow(string Name, string Percent, double Fraction);
 
 public sealed record Balance(string Title, string Text);
 

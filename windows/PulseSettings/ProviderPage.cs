@@ -17,10 +17,16 @@ internal sealed class ProviderPage
     private string built = "";
     private string keyDraft = "";
     private string? addressDraft;
+    private PasswordBox? keyField;
+    private TextBox? addressField;
 
     public Grid Element { get; }
 
-    public ProviderPage(Service service, Action<object> send)
+    /// <summary>The usage curve, the diagnostics and the service's status.</summary>
+    public InsightSections Insight { get; }
+
+    /// <param name="watch">What the page wants to be told has changed.</param>
+    public ProviderPage(Service service, Action<object> send, Action watch)
     {
         this.send = send;
         this.service = service;
@@ -30,7 +36,14 @@ internal sealed class ProviderPage
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         head.Children.Add(Marks.Draw(service.Icon, 28));
         head.Children.Add(title);
-        Element = Parts.Page(head, settings.Element, connection, accounts.Element);
+        Insight = new InsightSections(service.Id, send, Focus, watch);
+        Element = Parts.Page(head, settings.Element, connection, Insight.Element, accounts.Element);
+    }
+
+    private void Focus(string field)
+    {
+        Control? wanted = field == "editAddress" ? addressField : keyField;
+        wanted?.Focus(FocusState.Programmatic);
     }
 
     /// <summary>A field in use must stay, so the connection is only built again when it has to look different.</summary>
@@ -47,6 +60,7 @@ internal sealed class ProviderPage
         }
         built = wanted;
         connection.Children.Clear();
+        (keyField, addressField) = (null, null);
         // Where Pulse signs in itself there is nothing to type.
         if (now.Enabled && now.Needs != "signIn")
         {
@@ -85,6 +99,7 @@ internal sealed class ProviderPage
             Password = keyDraft,
         };
         parts.Children.Add(key);
+        (keyField, addressField) = (key, address);
         parts.Children.Add(Parts.Text(
             service.Saved is null ? service.Note : told.Label("Paste a new one to replace what is saved."), "Note"));
 

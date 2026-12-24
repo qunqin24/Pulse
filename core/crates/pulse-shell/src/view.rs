@@ -1,5 +1,7 @@
 //! One picture of everything the window shows, already in the user's language.
 use crate::{
+    card_parts::{ForecastView, ShareView},
+    detail::CardCurve,
     history::{History, HistoryView, Today},
     notices::NoticeView,
     options::{OptionView, PageView, SectionView},
@@ -94,6 +96,10 @@ pub struct Limit {
     /// What the limit is worth at published prices, in words that say it is
     /// an estimate. Only once this computer's records have been read.
     pub value: Option<String>,
+    /// How it is going. Off until the user asks for it.
+    pub forecast: Option<ForecastView>,
+    /// The allowance in its own unit, "5,843 / 6,000".
+    pub amount: Option<String>,
 }
 
 /// The arc of a ring. None is drawn for a reading without a percentage.
@@ -167,6 +173,14 @@ pub struct AccountView {
     pub refreshing: bool,
     /// None where this computer keeps no records, or they are switched off.
     pub history: Option<HistoryView>,
+    /// Only for the account whose card was opened last.
+    pub curve: Option<CardCurve>,
+    /// How the ring's limit got where it is, for the same account: the
+    /// panel's small line. Empty until there are two readings.
+    pub trace: Vec<Vec<[f64; 2]>>,
+    pub share: Option<ShareView>,
+    /// Codex's limit reset credits.
+    pub credits: Vec<Balance>,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -267,7 +281,7 @@ impl BalanceFormatting for Units<'_> {
 }
 
 /// At most one decimal, with thousands grouped.
-fn amount(value: f64) -> String {
+pub fn amount(value: f64) -> String {
     if !value.is_finite() {
         return "—".into();
     }
@@ -295,7 +309,7 @@ fn is_unavailable(usage: &ProviderUsage) -> Option<Unavailability> {
     }
 }
 
-fn tone(window: &UsageWindow, warning: f64) -> Tone {
+pub fn tone(window: &UsageWindow, warning: f64) -> Tone {
     if window.is_spent() {
         Tone::Spent
     } else if window.used_fraction < CAUTION {
@@ -369,7 +383,7 @@ impl Teller<'_> {
         }
     }
 
-    fn time(&self, at: Instant) -> String {
+    pub fn time(&self, at: Instant) -> String {
         let local = at.with_timezone(&self.zone);
         let minute = local.minute();
         if self.clock24 {
@@ -393,7 +407,7 @@ impl Teller<'_> {
         at.with_timezone(&self.zone).date_naive() == self.now.with_timezone(&self.zone).date_naive()
     }
 
-    fn day(&self, at: Instant) -> String {
+    pub fn day(&self, at: Instant) -> String {
         const ENGLISH: [&str; 12] = [
             "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
         ];
@@ -642,6 +656,8 @@ impl Teller<'_> {
                     percent: self.percent(window),
                     word: self.words.fill(counted, &[""]).trim().to_owned(),
                     value: history.and_then(|history| self.value(usage, window, history)),
+                    forecast: None,
+                    amount: None,
                 })
                 .collect(),
             lead: window.and_then(|lead| {
@@ -659,6 +675,10 @@ impl Teller<'_> {
                 text: self.words.fill("%@ remaining", &[&money]),
             }),
             history: history.map(|history| self.history(history)),
+            curve: None,
+            trace: Vec::new(),
+            share: None,
+            credits: Vec::new(),
         }
     }
 }
@@ -756,7 +776,7 @@ fn message(reason: Unavailability) -> &'static str {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::options::Pages;
     use pulse_model::{AccountKey, CreditAmount};
@@ -930,7 +950,31 @@ mod tests {
     const RAIL: &str = include_str!("../../../../windows/Pulse/Rail.cs");
     const SETTINGS: &str = include_str!("../../../../windows/PulseSettings/SettingsWindow.cs");
     const SERVICE: &str = include_str!("../../../../windows/PulseSettings/ProviderPage.cs");
-    const RECORDS: &str = include_str!("../../../../windows/Pulse/Picture.cs");
+    pub const RECORDS: &str = include_str!("../../../../windows/Pulse/Picture.cs");
+
+    /// A C# record names the same fields as the JSON it is read from.
+    pub fn same_fields(records: &str, record: &str, sent: &serde_json::Value) {
+        let start = format!("public sealed record {record}(");
+        let fields = records.split(&start).nth(1).expect(record);
+        // `Dictionary<string, string>` holds the only comma that is not
+        // between two fields.
+        let fields = fields
+            .split(')')
+            .next()
+            .unwrap()
+            .replace("string, string", "");
+        let mut read: Vec<String> = fields
+            .split(',')
+            .map(|field| {
+                let name = field.split_whitespace().last().unwrap();
+                name[..1].to_lowercase() + &name[1..]
+            })
+            .collect();
+        read.sort();
+        let mut sent: Vec<&String> = sent.as_object().expect(record).keys().collect();
+        sent.sort();
+        assert_eq!(read.iter().collect::<Vec<_>>(), sent, "{record}");
+    }
 
     /// The window asks for its fixed texts by name, and a name this side does
     /// not send would be shown in English.
@@ -985,6 +1029,38 @@ mod tests {
                     title: String::new(),
                     text: String::new(),
                 }),
+                curve: Some(CardCurve {
+                    title: String::new(),
+                    tone: Tone::Good,
+                    lines: Vec::new(),
+                    from: String::new(),
+                    until: String::new(),
+                    message: None,
+                    spoken: String::new(),
+                }),
+                share: Some(ShareView {
+                    title: String::new(),
+                    rows: vec![crate::card_parts::ShareRow {
+                        name: String::new(),
+                        percent: String::new(),
+                        fraction: 0.,
+                    }],
+                }),
+                limits: vec![Limit {
+                    name: String::new(),
+                    reset: String::new(),
+                    fraction: 0.,
+                    tone: Tone::Good,
+                    used: String::new(),
+                    percent: String::new(),
+                    word: String::new(),
+                    value: None,
+                    forecast: Some(ForecastView {
+                        text: String::new(),
+                        warns: false,
+                    }),
+                    amount: None,
+                }],
                 ..teller(&words, true).account(
                     &live(vec![window(1., "2026-10-21T07:05:00Z")]),
                     String::new(),
@@ -1020,6 +1096,10 @@ mod tests {
             ("TrayReading", &json["tray"]),
             ("Account", &json["accounts"][0]),
             ("Limit", &json["accounts"][0]["limits"][0]),
+            ("Forecast", &json["accounts"][0]["limits"][0]["forecast"]),
+            ("CardCurve", &json["accounts"][0]["curve"]),
+            ("Share", &json["accounts"][0]["share"]),
+            ("ShareRow", &json["accounts"][0]["share"]["rows"][0]),
             ("Balance", &json["accounts"][0]["balance"]),
             ("Ring", &json["accounts"][0]["ring"]),
             ("History", &json["accounts"][0]["history"]),
@@ -1035,26 +1115,7 @@ mod tests {
                 &json["pages"][0]["sections"][0]["rows"][0]["choices"][0],
             ),
         ] {
-            let start = format!("public sealed record {record}(");
-            let fields = RECORDS.split(&start).nth(1).unwrap();
-            // `Dictionary<string, string>` holds the only comma that is not
-            // between two fields.
-            let fields = fields
-                .split(')')
-                .next()
-                .unwrap()
-                .replace("string, string", "");
-            let mut read: Vec<String> = fields
-                .split(',')
-                .map(|field| {
-                    let name = field.split_whitespace().last().unwrap();
-                    name[..1].to_lowercase() + &name[1..]
-                })
-                .collect();
-            read.sort();
-            let mut sent: Vec<&String> = sent.as_object().unwrap().keys().collect();
-            sent.sort();
-            assert_eq!(read.iter().collect::<Vec<_>>(), sent, "{record}");
+            same_fields(RECORDS, record, sent);
         }
         // The tones and needs are compared as text there.
         for name in ["login", "cookie", "keyAndAddress"] {

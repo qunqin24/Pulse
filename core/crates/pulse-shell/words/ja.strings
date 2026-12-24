@@ -51,3 +51,4 @@
 "Signed in. Pulse holds the token on this PC." = "サインイン済みです。Pulse はこの PC にトークンを保存しています。";
 "Tokens · estimated %@" = "トークン · 概算 %@";
 "Each day's tokens, today on the right" = "1 日ごとのトークン数（右端が今日）";
+"Desktop app session" = "デスクトップ App のセッション";

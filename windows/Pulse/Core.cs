@@ -33,12 +33,15 @@ internal sealed class Core : IDisposable
     // The core keeps calling this, so it must not be collected.
     private readonly Tell tell;
     private readonly Action<Picture, byte[]> show;
+    private readonly Action<byte[]> detail;
     private bool open;
 
     /// <param name="show">Given the picture, and the JSON it came as. Called on the core's thread. It must not wait for the window.</param>
-    public Core(Action<Picture, byte[]> show)
+    /// <param name="detail">Given what only the settings window's open page shows, the same way.</param>
+    public Core(Action<Picture, byte[]> show, Action<byte[]> detail)
     {
         this.show = show;
+        this.detail = detail;
         tell = Told;
     }
 
@@ -63,6 +66,9 @@ internal sealed class Core : IDisposable
     public void Fonts(IEnumerable<KeyValuePair<string, string>> fonts) =>
         Send(new { @do = "fonts", fonts = fonts.Select(font => new { id = font.Key, name = font.Value }) });
 
+    /// <summary>The settings window is gone, so no page is open any more.</summary>
+    public void Unwatch() => Send(new { @do = "watch", id = (string?)null, replies = false });
+
     public void MoveRail(bool left, double along, string? screen) => Send(new { @do = "rail", left, along, screen });
 
     /// <summary>A command from the settings window, passed on as it is.</summary>
@@ -84,6 +90,11 @@ internal sealed class Core : IDisposable
         {
             var bytes = new byte[(int)length];
             Marshal.Copy(text, bytes, 0, bytes.Length);
+            if (bytes.AsSpan().StartsWith(Encoding.UTF8.GetBytes(Lines.Detail)))
+            {
+                detail(bytes);
+                return;
+            }
             var picture = JsonSerializer.Deserialize<Picture>(bytes, Json);
             if (picture is not null)
             {

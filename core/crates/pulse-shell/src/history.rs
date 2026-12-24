@@ -1,7 +1,7 @@
 //! What the tools on this computer recorded, for the card beside the rings:
 //! which records belong to which provider, reading them, and saying them.
 //! Swift's `CardLedgers.swift` and the lower half of `UsageDetailCard.swift`.
-use crate::{view::Teller, words::Words};
+use crate::{card_parts::Part, view::Teller, words::Words};
 use pulse_engine::{
     PriceTable,
     budget_estimate::BudgetEstimator,
@@ -176,6 +176,9 @@ pub struct Today {
 #[derive(Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Row {
+    /// Which of the card's parts it is.
+    #[serde(skip)]
+    pub part: Part,
     pub label: String,
     pub value: String,
     /// Said more quietly: nothing to act on.
@@ -199,7 +202,7 @@ pub struct HistoryView {
 }
 
 /// "8819万", "3.19亿", or "119M": the scale is the point, not the digits.
-fn tokens(count: i64, language: &str) -> String {
+pub fn tokens(count: i64, language: &str) -> String {
     let trimmed = |value: f64, decimals: usize| {
         let text = format!("{value:.decimals$}");
         if text.contains('.') {
@@ -405,8 +408,9 @@ impl Teller<'_> {
         let days = ledger.recent(SPAN, self.now, calendar);
         let peak = days.iter().map(|day| day.tokens).max().unwrap_or(0).max(1) as f64;
         view.days = days.iter().map(|day| day.tokens as f64 / peak).collect();
-        let mut row = |label: String, value: String, quiet: bool, note: Option<String>| {
+        let mut row = |part, label: String, value: String, quiet: bool, note: Option<String>| {
             view.rows.push(Row {
+                part,
                 label,
                 value,
                 quiet,
@@ -416,10 +420,22 @@ impl Teller<'_> {
         let percent = |share: f64| format!("{}%", (share * 100.).round());
         if let Some((name, share)) = ledger.top_model(SPAN, self.now, calendar) {
             let value = format!("{name} · {}", percent(share));
-            row(self.words.say("Top model"), value, false, None);
+            row(
+                Part::TopModel,
+                self.words.say("Top model"),
+                value,
+                false,
+                None,
+            );
         }
         if let Some(rate) = ledger.cache_hit_rate(SPAN, self.now, calendar) {
-            row(self.words.say("Cache hit rate"), percent(rate), false, None);
+            row(
+                Part::CacheHitRate,
+                self.words.say("Cache hit rate"),
+                percent(rate),
+                false,
+                None,
+            );
         }
         let alive = history.cache.alive(self.now);
         if let Some(soonest) = alive.first() {
@@ -428,6 +444,7 @@ impl Teller<'_> {
             if alive.len() == 1 {
                 let lifetime = length(self.words, soonest.lapse.lifetime);
                 row(
+                    Part::PromptCache,
                     self.words.fill("Prompt cache (%@)", &[&lifetime]),
                     self.words.fill("%@ left", &[&left]),
                     false,
@@ -436,6 +453,7 @@ impl Teller<'_> {
             } else {
                 let name = soonest.name.clone();
                 row(
+                    Part::PromptCache,
                     self.words
                         .fill("Prompt cache · %@ chats", &[&alive.len().to_string()]),
                     self.words.fill("Soonest in %@", &[&left]),
@@ -450,6 +468,7 @@ impl Teller<'_> {
         {
             let lifetime = length(self.words, lapse.lifetime);
             row(
+                Part::PromptCache,
                 self.words.fill("Prompt cache (%@)", &[&lifetime]),
                 self.words.say("Expired"),
                 true,

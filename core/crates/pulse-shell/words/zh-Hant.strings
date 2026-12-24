@@ -51,3 +51,4 @@
 "Signed in. Pulse holds the token on this PC." = "已登入。Pulse 在本機儲存了權杖。";
 "Tokens · estimated %@" = "Token · 估算 %@";
 "Each day's tokens, today on the right" = "每日 Token 用量，今天在最右邊";
+"Desktop app session" = "桌面版 App 的登入資訊";

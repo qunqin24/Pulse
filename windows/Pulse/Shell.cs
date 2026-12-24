@@ -35,7 +35,7 @@ internal sealed class Shell : IDisposable
         {
             settings?.Tell(text);
             Show(told);
-        })));
+        })), detail => app.Dispatcher.BeginInvoke(new Action(() => settings?.Pass(detail))));
         settings = new SettingsLink(core, app.Dispatcher, SettingsFailed);
         panel = new Panel(core, settings.Open) { StaysOpen = shots is not null };
         tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(null) };
@@ -201,6 +201,11 @@ internal sealed class Shell : IDisposable
         foreach (var account in told.Accounts)
         {
             core.Card(account.Id);
+        }
+        if (told.Accounts.Count > 1)
+        {
+            // Only the card opened last has its curve.
+            core.Card(told.Accounts[1].Id);
         }
         var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         wait.Tick += (_, _) =>

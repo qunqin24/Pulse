@@ -4,7 +4,10 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 mod activity;
 mod backend;
+mod card_parts;
 mod demo;
+mod demo_insight;
+mod detail;
 mod elsewhere;
 mod ffi;
 mod history;

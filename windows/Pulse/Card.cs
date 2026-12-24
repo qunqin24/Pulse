@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Markup;
@@ -264,6 +265,18 @@ internal sealed class Card : Window
             {
                 parts.Children.Add(Below(Row(limit), 13));
             }
+            if (account.Curve is { } curve)
+            {
+                parts.Children.Add(Below(Trace(curve), 14));
+            }
+            if (account.Share is { } share)
+            {
+                parts.Children.Add(Below(Split(share), 14));
+            }
+            foreach (var credit in account.Credits)
+            {
+                parts.Children.Add(Below(Panel.Line(Quiet(credit.Title), Said(credit.Text)), credit == account.Credits[0] ? 13 : 6));
+            }
             if (account.Balance is { } balance)
             {
                 parts.Children.Add(Below(Panel.Line(Quiet(balance.Title), Said(balance.Text)), 13));
@@ -295,7 +308,7 @@ internal sealed class Card : Window
         private FrameworkElement Row(Limit limit)
         {
             var row = new StackPanel();
-            row.Children.Add(Said(limit.Name));
+            row.Children.Add(Panel.Line(Said(limit.Name), limit.Amount is { } amount ? Text(amount, 12, theme.Secondary) : null));
             var tone = theme.Tone(limit.Tone);
             row.Children.Add(Below(
                 segmented
@@ -305,11 +318,48 @@ internal sealed class Card : Window
             row.Children.Add(Below(Panel.Line(
                 Text(limit.Used, 13, limit.Tone == "spent" ? theme.Alert : theme.Primary, FontWeights.SemiBold),
                 Quiet(limit.Reset)), 5));
+            if (limit.Forecast is { } forecast)
+            {
+                row.Children.Add(Below(Text(forecast.Text, 12, forecast.Warns ? theme.Tone("warning") : theme.Secondary), 4));
+            }
             if (limit.Value is { } value)
             {
                 row.Children.Add(Below(Wrapped(value), 4));
             }
             return row;
+        }
+
+        private StackPanel Trace(CardCurve curve)
+        {
+            var trace = new StackPanel();
+            trace.Children.Add(Text(curve.Title, 12, theme.Secondary, FontWeights.SemiBold));
+            if (curve.Message is { } message)
+            {
+                trace.Children.Add(Below(Text(message, 12, theme.Secondary), 6));
+                return trace;
+            }
+            var chart = new Curve(curve.Lines, theme.Tone(curve.Tone), theme.Edge);
+            AutomationProperties.SetName(chart, curve.Spoken);
+            trace.Children.Add(Below(chart, 6));
+            trace.Children.Add(Below(
+                Panel.Line(Text(curve.From, 12, theme.Secondary), Text(curve.Until, 12, theme.Secondary)), 3));
+            return trace;
+        }
+
+        private StackPanel Split(Share share)
+        {
+            var split = new StackPanel();
+            split.Children.Add(Text(share.Title, 12, theme.Secondary, FontWeights.SemiBold));
+            split.Children.Add(Below(new Portions(share.Rows, theme), 7));
+            for (var index = 0; index < share.Rows.Count; index++)
+            {
+                var row = share.Rows[index];
+                var spot = new Ellipse { Width = 7, Height = 7, Fill = Portions.Colour(index, theme) };
+                var named = Panel.Beside(spot, Quiet(row.Name));
+                spot.Margin = new Thickness(0, 6, 8, 0);
+                split.Children.Add(Below(Panel.Line(named, Said(row.Percent)), index == 0 ? 7 : 4));
+            }
+            return split;
         }
 
         private IEnumerable<FrameworkElement> Past(History history)
@@ -320,6 +370,7 @@ internal sealed class Card : Window
                 yield return Wrapped(message);
                 yield break;
             }
+            // The user chooses which of these the card has.
             var figures = new UniformGrid { Rows = 1 };
             foreach (var figure in history.Figures)
             {
@@ -332,8 +383,14 @@ internal sealed class Card : Window
                 }
                 figures.Children.Add(column);
             }
-            yield return figures;
-            yield return new Days(history.Days, history.Slots, theme, scale);
+            if (history.Figures.Count > 0)
+            {
+                yield return figures;
+            }
+            if (history.Slots > 0)
+            {
+                yield return new Days(history.Days, history.Slots, theme, scale);
+            }
             foreach (var row in history.Rows)
             {
                 var line = Panel.Line(Quiet(row.Label), row.Quiet ? Quiet(row.Value) : Said(row.Value));

@@ -74,3 +74,67 @@ internal sealed class DayBars : FrameworkElement
         }
     }
 }
+
+/// <summary>How the limit in large figures got where it is: a line, and its colour below it.</summary>
+internal sealed class Spark : FrameworkElement
+{
+    private const double Line = 2;
+
+    private readonly List<List<double[]>> lines;
+    private readonly Pen pen;
+    private readonly Brush below;
+
+    public Spark(List<List<double[]>> lines, Brush colour)
+    {
+        this.lines = lines;
+        pen = new Pen(colour, Line)
+        {
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round,
+        };
+        below = colour.Clone();
+        below.Opacity = 0.16;
+        below.Freeze();
+        Width = 120;
+        Height = 46;
+    }
+
+    private Point Place(double[] point) => new(
+        Line + point[0] * (ActualWidth - 2 * Line),
+        Line + (1 - point[1]) * (ActualHeight - 2 * Line));
+
+    protected override void OnRender(DrawingContext drawing)
+    {
+        foreach (var line in lines)
+        {
+            if (line.Count < 2)
+            {
+                continue;
+            }
+            var floor = ActualHeight;
+            drawing.DrawGeometry(below, null, Path(line, new Point(Place(line[0]).X, floor), new Point(Place(line[^1]).X, floor)));
+            drawing.DrawGeometry(null, pen, Path(line, null, null));
+        }
+    }
+
+    /// <summary>The line, or with two corners below it, the area under it.</summary>
+    private StreamGeometry Path(List<double[]> line, Point? first, Point? last)
+    {
+        var path = new StreamGeometry();
+        using (var draw = path.Open())
+        {
+            draw.BeginFigure(first ?? Place(line[0]), first is not null, first is not null);
+            foreach (var point in line)
+            {
+                draw.LineTo(Place(point), true, true);
+            }
+            if (last is { } corner)
+            {
+                draw.LineTo(corner, true, true);
+            }
+        }
+        path.Freeze();
+        return path;
+    }
+}

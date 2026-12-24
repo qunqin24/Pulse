@@ -224,9 +224,11 @@ internal sealed class OptionRow
     private void Press(int which)
     {
         // It may open a page in the browser, which only the window in front can let come forward.
-        AllowSetForegroundWindow(AnyProgram);
+        LetOthersForward();
         Set(now.Choices[which].Id);
     }
+
+    internal static void LetOthersForward() => AllowSetForegroundWindow(AnyProgram);
 
     private const uint AnyProgram = uint.MaxValue;
 
@@ -234,7 +236,8 @@ internal sealed class OptionRow
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool AllowSetForegroundWindow(uint process);
 
-    private static void Copy(string text)
+    /// <summary>False when another program holds the clipboard.</summary>
+    internal static bool Copy(string text)
     {
         var package = new DataPackage();
         package.SetText(text);
@@ -243,10 +246,12 @@ internal sealed class OptionRow
             Clipboard.SetContent(package);
             // Still there once this window is closed.
             Clipboard.Flush();
+            return true;
         }
         catch (COMException)
         {
-            // Another program holds the clipboard. The code can be selected, or copied with the button.
+            // The text can be selected, or copied with the button once more.
+            return false;
         }
     }
 

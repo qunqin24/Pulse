@@ -2,6 +2,8 @@
 //! read, sent or saved.
 use crate::{
     backend::{Backend, Read, SignIn},
+    card_parts::Part,
+    demo_insight,
     updates::{self, Release, Unanswered},
 };
 use chrono::TimeDelta;
@@ -9,9 +11,13 @@ use pulse_engine::{
     ModelPrices,
     outage_memory::{Component, ServiceState},
     prompt_cache::{HOUR, Lapse, PromptCache, Session},
-    service_status::Feed,
+    response_log::Failure,
+    service_history::Service,
+    service_status::{Feed, Source},
     usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger},
-    usage_store::{BoxCredit, BoxFetch, CodexResetCredit, CodexResetCreditsReading},
+    usage_store::{
+        BoxCredit, BoxFetch, CodexResetCredit, CodexResetCredits, CodexResetCreditsReading,
+    },
 };
 use pulse_model::{
     AccountKey, CreditAmount, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
@@ -72,6 +78,28 @@ impl Demo {
         let second = settings.entry(&added());
         second.enabled = true;
         second.label = "Work".into();
+        // Those that start switched off are shown too.
+        for provider in [ProviderId::Codex, ProviderId::ClaudeCode] {
+            let account = AccountKey::primary(provider);
+            settings.entry(&account).card_parts = Some(
+                Part::ALL
+                    .into_iter()
+                    .filter(|part| part.suits(&account))
+                    .map(|part| part.raw().to_owned())
+                    .collect(),
+            );
+        }
+        let began = chrono::Utc::now();
+        let readings: Vec<ProviderUsage> = SHOWN
+            .into_iter()
+            .map(AccountKey::primary)
+            .chain([added()])
+            .map(|account| sample(account, true, began, began))
+            .collect();
+        storage.save(
+            "quota-history.json",
+            demo_insight::history(&readings, began),
+        );
         Self {
             settings: Mutex::new(settings),
             keys: Mutex::new(BTreeSet::from([
@@ -80,7 +108,7 @@ impl Demo {
                 added().id(),
             ])),
             storage,
-            began: chrono::Utc::now(),
+            began,
             pause: Duration::ZERO,
         }
     }
@@ -150,6 +178,7 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
                 window("week", Kind::Weekly, 0.63, 604_800, TimeDelta::days(5)),
                 scoped,
             ];
+            usage.product_share = demo_insight::product_share(now);
         }
         ProviderId::KimiCode => {
             usage.windows = vec![window(
@@ -289,17 +318,24 @@ impl Backend for Demo {
                 tokio::time::sleep(self.pause).await;
             }
             let has_key = self.has_key(&account);
-            sample(account, has_key, self.began, chrono::Utc::now())
+            let now = chrono::Utc::now();
+            let mut usage = sample(account, has_key, self.began, now);
+            demo_insight::check(&mut usage, now);
+            usage
         })
     }
     fn reset_credits(self: Arc<Self>) -> BoxCredit {
         Box::pin(async move {
+            let expires_at = self.began + TimeDelta::hours(20);
             CodexResetCreditsReading {
+                summary: CodexResetCredits::Available {
+                    count: 2,
+                    next_expiry: Some(expires_at),
+                },
                 expiring: Some(vec![CodexResetCredit {
                     id: "sample".into(),
-                    expires_at: self.began + TimeDelta::hours(20),
+                    expires_at,
                 }]),
-                ..CodexResetCreditsReading::default()
             }
         })
     }
@@ -309,6 +345,14 @@ impl Backend for Demo {
             vec![Component::new("cli", "CLI", ServiceState::PartialOutage).with_group("Codex")]
         });
         Box::pin(async move { down })
+    }
+    fn status_page(self: Arc<Self>, source: Source) -> Read<Result<Vec<Service>, Failure>> {
+        Box::pin(async move {
+            if !self.pause.is_zero() {
+                tokio::time::sleep(self.pause).await;
+            }
+            demo_insight::status(&source, chrono::Utc::now())
+        })
     }
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
         Box::pin(async move { Some(ledger(provider, chrono::Utc::now())) })

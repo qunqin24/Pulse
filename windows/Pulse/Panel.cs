@@ -438,12 +438,17 @@ internal sealed class Panel : Window
             word.VerticalAlignment = VerticalAlignment.Bottom;
             word.Margin = new Thickness(6, 0, 0, 5);
             figure.Children.Add(word);
-            parts.Children.Add(Below(Text(lead.Name, 13, theme.Secondary), 10));
-            parts.Children.Add(figure);
+            var words = new StackPanel();
+            words.Children.Add(Text(lead.Name, 13, theme.Secondary));
+            words.Children.Add(figure);
             if (lead.Reset != "")
             {
-                parts.Children.Add(Text(lead.Reset, 12, theme.Secondary));
+                words.Children.Add(Text(lead.Reset, 12, theme.Secondary));
             }
+            var trace = account.Trace.Any(line => line.Count > 1)
+                ? new Spark(account.Trace, theme.Tone(lead.Tone)) { VerticalAlignment = VerticalAlignment.Bottom }
+                : null;
+            parts.Children.Add(Below(Line(words, trace), 10));
         }
         else if (account.Balance is { } money)
         {
