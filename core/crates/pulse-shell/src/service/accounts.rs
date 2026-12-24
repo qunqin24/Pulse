@@ -223,6 +223,7 @@ impl Core {
             | Command::Site { id, .. }
             | Command::RefreshAccount { id }
             | Command::Card { id }
+            | Command::WebSignIn { id, .. }
             | Command::Set {
                 account: Some(id), ..
             } => {

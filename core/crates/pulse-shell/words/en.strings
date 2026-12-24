@@ -60,3 +60,8 @@
 "Adds up all agents on this PC below, reading their records and exports in the background." = "Adds up all agents on this PC below, reading their records and exports in the background.";
 "Enter the input and output prices as numbers." = "Enter the input and output prices as numbers.";
 "This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "This version of the agy CLI can't report usage. Update it to 1.5.28 or later.";
+"Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there." = "Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there.";
+"Sign in to %@" = "Sign in to %@";
+"Sign in on the page below, then press Save sign-in." = "Sign in on the page below, then press Save sign-in.";
+"Save sign-in" = "Save sign-in";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead.";

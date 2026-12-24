@@ -126,6 +126,24 @@ public sealed record ShareRow(string Name, string Percent, double Fraction);
 
 public sealed record Balance(string Title, string Text);
 
+/// <summary>Signing in on the provider's own page (core/crates/pulse-shell/src/service/web_sign_in.rs).</summary>
+public sealed record WebSignIn(
+    string Url,
+    string? Host,
+    string? Origin,
+    List<string> Keys,
+    string Folder,
+    string Button,
+    string Note,
+    string Title,
+    string Instruction,
+    string Save,
+    string Cancel,
+    string Missing,
+    long Turn,
+    bool Saved,
+    string? Said);
+
 public sealed record Service(
     string Id,
     string Name,
@@ -135,6 +153,7 @@ public sealed record Service(
     List<Option> Rows,
     List<Section> Groups,
     string Needs,
+    WebSignIn? Web,
     string KeyName,
     string Note,
     string? Saved,

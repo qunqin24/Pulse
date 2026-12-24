@@ -60,3 +60,8 @@
 "Adds up all agents on this PC below, reading their records and exports in the background." = "在下方彙總這台電腦上全部 Agent 的用量，並在背景讀取其記錄與匯出檔。";
 "Enter the input and output prices as numbers." = "請填寫輸入和輸出價格，且只能使用數字。";
 "This version of the agy CLI can't report usage. Update it to 1.5.28 or later." = "目前版本的 agy CLI 無法回報用量，請更新到 1.5.28 或更新的版本。";
+"Opens the provider's own page in a window of Pulse's, and keeps only this provider's sign-in. Signing in with Google doesn't work there." = "在 Pulse 的視窗裡打開服務商自己的登入頁面，只儲存這個服務商的登入資訊。那裡無法使用 Google 登入。";
+"Sign in to %@" = "登入 %@";
+"Sign in on the page below, then press Save sign-in." = "在下方頁面中登入，然後按「儲存登入」。";
+"Save sign-in" = "儲存登入";
+"Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead." = "這台電腦沒有安裝 Microsoft Edge WebView2 Runtime。請改為貼上 Cookie。";

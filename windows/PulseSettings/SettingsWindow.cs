@@ -153,6 +153,7 @@ internal sealed class SettingsWindow
             visible = now.Visible;
             Watch();
         };
+        window.Closed += (_, _) => SignInWindow.Shut();
         window.Content = root;
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(bar);
@@ -209,6 +210,10 @@ internal sealed class SettingsWindow
             return;
         }
         shown = true;
+        if (now.Services.Select(service => service.Web).FirstOrDefault(web => web is not null) is { } sample)
+        {
+            SignInWindow.Sweep(sample.Folder);
+        }
         // With nothing switched on yet, the first thing to do is to choose a provider.
         var begin = now.Accounts.Count == 0 ? now.Services.FirstOrDefault()?.Id : null;
         Select(begin is null ? now.Pages[0].Id : $"provider {begin}");
@@ -587,6 +592,7 @@ internal sealed class SettingsWindow
                 }
             }
             await ShootInsight(folder, now);
+            await ShootSignIn(folder, now);
             find.Text = "code";
             await Task.Delay(600);
             await Save(Path.Combine(folder, "settings-search-dark.png"));
@@ -651,10 +657,30 @@ internal sealed class SettingsWindow
         }
     }
 
-    private async Task Save(string file)
+    /// <summary>The sign-in window over an empty page, which also shows that WebView2 starts.</summary>
+    private async Task ShootSignIn(string folder, Picture now)
+    {
+        var service = now.Services.FirstOrDefault(one => one.Enabled && one.Web is not null);
+        if (service?.Web is not { } offer)
+        {
+            return;
+        }
+        SignInWindow.Show(offer with { Url = "about:blank" }, service.Id, _ => { });
+        await Task.Delay(4000);
+        if (SignInWindow.Drawn is { } drawn)
+        {
+            await Save(Path.Combine(folder, "settings-sign-in-window-dark.png"), drawn);
+        }
+        SignInWindow.Shut();
+        await Task.Delay(2000);
+    }
+
+    private Task Save(string file) => Save(file, root);
+
+    private static async Task Save(string file, UIElement drawn)
     {
         var bitmap = new RenderTargetBitmap();
-        await bitmap.RenderAsync(root);
+        await bitmap.RenderAsync(drawn);
         var pixels = (await bitmap.GetPixelsAsync()).ToArray();
         using var stream = File.Create(file);
         var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream.AsRandomAccessStream());
