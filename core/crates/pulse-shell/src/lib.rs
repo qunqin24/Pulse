@@ -6,6 +6,7 @@ mod backend;
 mod demo;
 mod ffi;
 mod history;
+mod notices;
 mod options;
 mod service;
 mod view;

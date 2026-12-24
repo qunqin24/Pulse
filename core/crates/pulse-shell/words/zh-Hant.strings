@@ -40,3 +40,4 @@
 "Uses the proxy in Windows settings, or connects directly when there is none." = "使用 Windows 設定中的代理；未設定代理時直接連線。";
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "使用 Windows 設定中的代理；未開啟代理時不連線。";
 "Line icons by Kubai, available under the MIT License." = "介面中的線條圖示由枯白（Kubai）設計，採用 MIT 授權條款。";
+"Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "立即傳送一則通知。如果沒有看到，請檢查 Windows 設定中的通知和請勿打擾。";

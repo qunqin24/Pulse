@@ -19,7 +19,11 @@ use pulse_platform::{
     replay::offline,
     system::{SystemClock, SystemFiles},
 };
-use pulse_providers::{FetchContext, Site, registry};
+use pulse_providers::{
+    FetchContext, Site,
+    codex_account::{self, CodexResetCreditsReading},
+    registry,
+};
 use std::{
     path::PathBuf,
     sync::{Arc, PoisonError, RwLock},
@@ -263,9 +267,19 @@ impl Host {
         };
         let reading = tokio::time::timeout(LONGEST_READ, provider.fetch(context)).await;
         if account.provider == ProviderId::Codex && account.is_primary() {
-            pulse_providers::codex_account::shutdown(&self.env).await;
+            codex_account::shutdown(&self.env).await;
         }
         reading.unwrap_or_else(|_| ProviderUsage::unavailable(account, Unavailability::Unreachable))
+    }
+}
+
+impl Host {
+    /// Codex's limit reset credits, from the same helper its limits may use.
+    pub async fn reset_credits(&self) -> CodexResetCreditsReading {
+        let reading =
+            tokio::time::timeout(LONGEST_READ, codex_account::read_reset_credits(&self.env)).await;
+        codex_account::shutdown(&self.env).await;
+        reading.unwrap_or_default()
     }
 }
 

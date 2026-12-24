@@ -90,6 +90,8 @@ const DIRECTIONS: [(&str, &str); 2] = [("elapsed", "Elapsed"), ("remaining", "Re
 const SIDES: [(&str, &str); 2] = [("left", "Left"), ("right", "Right")];
 const WARNINGS: [u8; 6] = [60, 70, 75, 80, 85, 90];
 const USUAL_WARNING: u8 = 75;
+/// Zero is off. `AlertThreshold`'s steps.
+const THRESHOLDS: [u8; 5] = [0, 75, 80, 90, 95];
 const INTERVALS: [u64; 7] = [0, 30, 60, 120, 300, 600, 1800];
 const MODES: [(ProxyMode, &str, &str); 4] = [
     (ProxyMode::Direct, "direct", "No Proxy"),
@@ -119,6 +121,7 @@ const LANGUAGES: [(&str, &str); 6] = [
 /// everything saved is false until somebody changes it.
 fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)> {
     let (look, rail) = (&mut settings.look, &mut settings.rail);
+    let tell = &mut settings.notifications;
     Some(match id {
         "showRail" => (&mut rail.hidden, true),
         "hideInFullScreen" => (&mut rail.stays_in_full_screen, true),
@@ -133,6 +136,11 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "secondRing" => (&mut look.second_ring, false),
         "windowClock" => (&mut look.window_clock, false),
         "localUsage" => (&mut settings.hides_local_usage, true),
+        "tellReset" => (&mut tell.on_reset, false),
+        "tellFailure" => (&mut tell.on_failure, false),
+        "tellWeekly" => (&mut tell.before_weekly_reset, false),
+        "tellCredits" => (&mut tell.before_credit_expiry, false),
+        "tellOutage" => (&mut tell.on_outage, false),
         _ => return None,
     })
 }
@@ -178,6 +186,16 @@ pub fn warning(settings: &Settings) -> f64 {
     f64::from(warning_percent(settings)) / 100.
 }
 
+/// The percentage used at which a limit is told about. Zero for never.
+pub fn threshold(settings: &Settings) -> u8 {
+    let saved = settings.notifications.threshold;
+    if THRESHOLDS.contains(&saved) {
+        saved
+    } else {
+        0
+    }
+}
+
 /// None to follow Windows.
 pub fn language(settings: &Settings) -> Option<&'static str> {
     LANGUAGES
@@ -206,6 +224,7 @@ fn value(settings: &Settings, id: &str) -> String {
         }
         .into(),
         "warning" => warning_percent(settings).to_string(),
+        "threshold" => threshold(settings).to_string(),
         "position" => if settings.rail.left { "left" } else { "right" }.into(),
         "interval" => settings.fixed_interval().unwrap_or(0).to_string(),
         "language" => language(settings).unwrap_or("system").into(),
@@ -221,6 +240,30 @@ fn value(settings: &Settings, id: &str) -> String {
         "proxyPort" => proxy.port.map_or_else(String::new, |port| port.to_string()),
         _ => if is_on(settings, id) { "on" } else { "off" }.into(),
     }
+}
+
+/// A figure typed by hand, in either way of writing decimals. None for zero,
+/// blank and anything that is not a figure.
+pub fn money(typed: &str) -> Option<f64> {
+    let text: String = typed
+        .chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | '-'))
+        .collect();
+    let decimal_comma = match (text.rfind('.'), text.rfind(',')) {
+        (_, None) => false,
+        (Some(dot), Some(comma)) => comma > dot,
+        // "1,500" groups thousands; "1,5" and "0,125" do not.
+        (None, Some(_)) => text.split_once(',').is_some_and(|(before, after)| {
+            !after.contains(',') && (after.len() != 3 || matches!(before, "" | "0"))
+        }),
+    };
+    let text = if decimal_comma {
+        text.replace('.', "").replace(',', ".")
+    } else {
+        text.replace(',', "")
+    };
+    let figure: f64 = text.parse().ok()?;
+    (figure.is_finite() && figure > 0.).then_some(figure)
 }
 
 /// Makes one change. False for a setting or a value that does not exist.
@@ -246,6 +289,10 @@ pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
         "position" if listed(&SIDES) => settings.rail.left = value == "left",
         "warning" => match value.parse().ok().filter(|p| WARNINGS.contains(p)) {
             Some(percent) => look.warning = Some(percent),
+            None => return false,
+        },
+        "threshold" => match value.parse().ok().filter(|p| THRESHOLDS.contains(p)) {
+            Some(percent) => settings.notifications.threshold = percent,
             None => return false,
         },
         "interval" => match value.parse().ok().filter(|s| INTERVALS.contains(s)) {
@@ -632,6 +679,83 @@ impl Pages<'_> {
         ]
     }
 
+    fn notifications(&self) -> Vec<SectionView> {
+        let mut threshold = self.choice(
+            "threshold",
+            "triangle-alert",
+            "Warn at",
+            "Notify when a limit passes this, and again when it is spent.",
+            &[],
+        );
+        threshold.choices = THRESHOLDS
+            .iter()
+            .map(|percent| ChoiceView {
+                id: percent.to_string(),
+                name: match percent {
+                    0 => self.say("Off"),
+                    percent => format!("{percent}%"),
+                },
+            })
+            .collect();
+        let mut reset = self.switch(
+            "tellReset",
+            "circle-check",
+            "When a limit comes back",
+            "Only for one you were warned about.",
+        );
+        // Nothing to tell: a reset is only told for a limit warned about.
+        reset.enabled = self::threshold(self.settings) > 0;
+        vec![
+            self.section(
+                "",
+                vec![
+                    threshold,
+                    reset,
+                    self.switch(
+                        "tellFailure",
+                        "wifi-off",
+                        "When a reading stops arriving",
+                        "After several failed checks in a row, once per outage.",
+                    ),
+                    self.switch(
+                        "tellWeekly",
+                        "hourglass",
+                        "Before a weekly limit resets",
+                        "1 day and 1 hour before, if some of it is left. Codex only for now.",
+                    ),
+                    self.switch(
+                        "tellCredits",
+                        "history",
+                        "Before a limit reset credit expires",
+                        "Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh.",
+                    ),
+                    self.switch(
+                        "tellOutage",
+                        "server-crash",
+                        "When a service is down",
+                        "From each provider's own status page, for the providers you have switched on and only about what their accounts run on.",
+                    ),
+                ],
+            ),
+            self.section(
+                "",
+                vec![OptionView {
+                    choices: vec![ChoiceView {
+                        id: "send".into(),
+                        name: self.say("Send"),
+                    }],
+                    ..self.row(
+                        Kind::Button,
+                        "tellTest",
+                        "bell",
+                        "Test notification",
+                        "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings.",
+                    )
+                }],
+            ),
+        ]
+    }
+
     fn network(&self) -> Vec<SectionView> {
         let proxy = &self.settings.proxy.choice;
         let mut interval = self.choice(
@@ -801,6 +925,13 @@ impl Pages<'_> {
             ),
             self.page("general", "application", "line-sliders", "General", self.general()),
             self.page(
+                "notifications",
+                "application",
+                "line-bell",
+                "Notifications",
+                self.notifications(),
+            ),
+            self.page(
                 "network",
                 "application",
                 "line-network",
@@ -931,6 +1062,28 @@ mod tests {
         for icon in ["line-eye", "line-tag", "line-loader", "line-globe"] {
             assert!(drawn(icon), "{icon}");
         }
+    }
+
+    #[test]
+    fn a_typed_figure_is_read_or_refused() {
+        for (typed, figure) in [
+            ("20", Some(20.)),
+            (" ¥4.5 ", Some(4.5)),
+            ("4,5", Some(4.5)),
+            ("1,500", Some(1500.)),
+            ("0,125", Some(0.125)),
+            ("1,234.5", Some(1234.5)),
+            ("1.234,5", Some(1234.5)),
+            ("1,234,567", Some(1_234_567.)),
+            ("", None),
+            ("0", None),
+            ("-5", None),
+            ("inf", None),
+            ("1.2.3", None),
+        ] {
+            assert_eq!(money(typed), figure, "{typed}");
+        }
+        assert_eq!(money(&"9".repeat(400)), None);
     }
 
     #[test]

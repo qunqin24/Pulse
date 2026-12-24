@@ -1,6 +1,7 @@
 //! One picture of everything the window shows, already in the user's language.
 use crate::{
     history::{History, HistoryView},
+    notices::NoticeView,
     options::{OptionView, PageView},
     words::Words,
 };
@@ -203,6 +204,8 @@ pub struct Picture {
     pub language: &'static str,
     pub labels: BTreeMap<&'static str, String>,
     pub notice: Option<String>,
+    /// Notifications to post now. Each is in one picture only.
+    pub notices: Vec<NoticeView>,
     pub refreshing: bool,
     pub rail: RailView,
     pub pages: Vec<PageView>,
@@ -326,7 +329,7 @@ impl Teller<'_> {
         self.words.say(key)
     }
 
-    fn percent(&self, window: &UsageWindow) -> String {
+    pub fn percent(&self, window: &UsageWindow) -> String {
         format!("{}%", window.percent_value(self.choices.remaining))
     }
 
@@ -404,7 +407,7 @@ impl Teller<'_> {
     }
 
     /// The time alone today; the day as well on any other day.
-    fn moment(&self, at: Instant) -> String {
+    pub fn moment(&self, at: Instant) -> String {
         if self.is_today(at) {
             self.time(at)
         } else {
@@ -522,7 +525,11 @@ impl Teller<'_> {
         self.words.fill("Updated %@", &[&ago])
     }
 
-    fn message(&self, reason: Unavailability) -> String {
+    pub fn money(&self, amount: f64, currency: &str) -> String {
+        Units(self.words).format_credit(amount, currency)
+    }
+
+    pub fn message(&self, reason: Unavailability) -> String {
         self.say(message(reason))
     }
 
@@ -912,6 +919,7 @@ mod tests {
             language: "en",
             labels: BTreeMap::new(),
             notice: None,
+            notices: vec![crate::notices::test(&words)],
             refreshing: false,
             rail: crate::service::rail(&settings),
             pages: Pages {
@@ -960,6 +968,7 @@ mod tests {
         let json = serde_json::to_value(&picture).unwrap();
         for (record, sent) in [
             ("Picture", &json),
+            ("Notice", &json["notices"][0]),
             ("TrayReading", &json["tray"]),
             ("Account", &json["accounts"][0]),
             ("Limit", &json["accounts"][0]["limits"][0]),

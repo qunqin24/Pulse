@@ -4,9 +4,11 @@ use crate::backend::{Backend, Read};
 use chrono::TimeDelta;
 use pulse_engine::{
     ModelPrices,
+    outage_memory::{Component, ServiceState},
     prompt_cache::{HOUR, Lapse, PromptCache, Session},
+    service_status::Feed,
     usage_ledger::{LedgerCalendar, LedgerOrigin, UsageLedger},
-    usage_store::BoxFetch,
+    usage_store::{BoxCredit, BoxFetch, CodexResetCredit, CodexResetCreditsReading},
 };
 use pulse_model::{
     AccountKey, CreditAmount, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
@@ -203,6 +205,24 @@ impl Backend for Demo {
             let has_key = self.has_key(&account);
             sample(account, has_key, chrono::Utc::now())
         })
+    }
+    fn reset_credits(self: Arc<Self>) -> BoxCredit {
+        Box::pin(async {
+            CodexResetCreditsReading {
+                expiring: Some(vec![CodexResetCredit {
+                    id: "sample".into(),
+                    expires_at: chrono::Utc::now() + TimeDelta::hours(20),
+                }]),
+                ..CodexResetCreditsReading::default()
+            }
+        })
+    }
+    /// One part of Codex is always down.
+    fn service(self: Arc<Self>, feed: Feed) -> Read<Option<Vec<Component>>> {
+        let down = matches!(feed, Feed::IncidentIo("status.openai.com")).then(|| {
+            vec![Component::new("cli", "CLI", ServiceState::PartialOutage).with_group("Codex")]
+        });
+        Box::pin(async move { down })
     }
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
         Box::pin(async move { Some(ledger(provider, chrono::Utc::now())) })

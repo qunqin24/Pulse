@@ -26,6 +26,7 @@ pub mod recap_notice;
 pub mod reset_reminders;
 pub mod reset_watch;
 pub mod response_log;
+pub mod service_status;
 pub mod tokens;
 pub mod usage_alerts;
 pub mod usage_cache;

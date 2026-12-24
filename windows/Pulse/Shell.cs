@@ -19,6 +19,7 @@ internal sealed class Shell : IDisposable
     private readonly Rail rail;
     private readonly SettingsLink settings;
     private readonly Forms.NotifyIcon tray;
+    private readonly Notices notices;
     private readonly string? shots;
     private Picture? picture;
     private string menuLanguage = "";
@@ -44,6 +45,7 @@ internal sealed class Shell : IDisposable
                 panel.Toggle();
             }
         };
+        notices = new Notices(tray, settings.Open);
         rail = new Rail(core, () => tray.ContextMenuStrip);
         SystemEvents.UserPreferenceChanged += PreferenceChanged;
         SystemEvents.DisplaySettingsChanged += ScreensChanged;
@@ -96,6 +98,7 @@ internal sealed class Shell : IDisposable
         }
         panel.Tell(told);
         rail.Tell(told);
+        notices.Add(told.Notices);
         if (first && told.Accounts.Count == 0)
         {
             // Nothing is switched on yet, so there is something to do.

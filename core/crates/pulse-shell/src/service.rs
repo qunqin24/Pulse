@@ -4,17 +4,25 @@ use crate::{
     backend::Backend,
     demo::Demo,
     history::{self, History},
+    notices::{self, NoticeView},
     options::{self, ChoiceView, Kind, Listed, OptionView, Pages},
     view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
     words::Words,
 };
 use pulse_engine::{
+    outage_memory::{Component, OutageMemory},
+    service_status::{self, Feed, Source},
+    usage_alerts::{AlertSettings, AlertThreshold, UsageAlerts},
     usage_cache::UsageCache,
-    usage_store::{BoxFetch, StoreSettings, UsageServices, UsageStore},
+    usage_store::{
+        BoxCredit, BoxFetch, CodexResetCredit, CodexResetCreditsReading, StoreSettings,
+        UsageServices, UsageStore,
+    },
 };
 use pulse_host::Host;
 use pulse_model::{
-    AccountKey, ProviderId, ProviderUsage, State, Unavailability, WindowClockDirection,
+    AccountKey, Instant, ProviderId, ProviderUsage, State, Unavailability, UsageSource,
+    WindowClockDirection,
 };
 use pulse_native::settings::Settings;
 use pulse_platform::Clock;
@@ -100,6 +108,19 @@ pub enum Command {
     },
 }
 
+/// What was said about each provider's service, as on the Mac.
+const OUTAGES_FILE: &str = "status-alerts.json";
+
+/// What the store saw, kept until the loop judges it.
+enum Seen {
+    /// As shown, and as it came back.
+    Reading(Box<(ProviderUsage, ProviderUsage)>),
+    Credits(AccountKey, Option<Vec<CodexResetCredit>>, Instant),
+    Forgotten(AccountKey),
+}
+
+type Found = BTreeMap<Feed, Vec<Component>>;
+
 type Answered = Arc<Mutex<BTreeSet<String>>>;
 type Histories = Arc<Mutex<std::collections::HashMap<ProviderId, History>>>;
 
@@ -109,9 +130,40 @@ struct Reads {
     backend: Arc<dyn Backend>,
     done: Arc<Notify>,
     answered: Answered,
+    seen: Arc<Mutex<Vec<Seen>>>,
 }
 
 impl UsageServices for Reads {
+    fn observe(&self, reading: &ProviderUsage, raw: &ProviderUsage) {
+        let both = Box::new((reading.clone(), raw.clone()));
+        lock(&self.seen).push(Seen::Reading(both));
+    }
+    fn observe_reset_credits(
+        &self,
+        credits: Option<&[CodexResetCredit]>,
+        account: &AccountKey,
+        at: Instant,
+    ) {
+        let credits = credits.map(<[_]>::to_vec);
+        lock(&self.seen).push(Seen::Credits(account.clone(), credits, at));
+    }
+    fn forget_observations(&self, account: &AccountKey) {
+        lock(&self.seen).push(Seen::Forgotten(account.clone()));
+    }
+    fn codex_reset_credits(&self) -> BoxCredit {
+        let read = tokio::spawn(self.backend.clone().reset_credits());
+        let (send, receive) = oneshot::channel();
+        let done = self.done.clone();
+        tokio::spawn(async move {
+            let _ = send.send(read.await.unwrap_or_default());
+            done.notify_one();
+        });
+        Box::pin(async move {
+            receive
+                .await
+                .unwrap_or_else(|_| CodexResetCreditsReading::default())
+        })
+    }
     fn fetch(&self, account: AccountKey, _: Option<String>) -> BoxFetch {
         let (send, receive) = oneshot::channel();
         let reading = self.backend.clone().read(account.clone());
@@ -149,6 +201,7 @@ fn store_settings(settings: &Settings) -> StoreSettings {
     let (first, extra): (Vec<_>, Vec<_>) = known.into_iter().partition(AccountKey::is_primary);
     let mut store = StoreSettings::new(first);
     store.refresh_interval = settings.fixed_interval().map(|seconds| seconds as f64);
+    store.alerts_before_credit_expiry = settings.notifications.before_credit_expiry;
     for account in extra {
         store = store.with_extra_account(account);
     }
@@ -170,6 +223,35 @@ fn store_settings(settings: &Settings) -> StoreSettings {
     store
 }
 
+/// What the user wants to be told, about one account or about none.
+fn wanted(settings: &Settings, account: Option<&AccountKey>) -> AlertSettings {
+    let tell = &settings.notifications;
+    AlertSettings {
+        threshold: AlertThreshold::from_percent(options::threshold(settings)).unwrap_or_default(),
+        announces_reset: tell.on_reset,
+        announces_failure: tell.on_failure,
+        low_balance: account.and_then(|account| settings.account(account)?.low_balance),
+        alerts_before_weekly_reset: tell.before_weekly_reset,
+        alerts_before_credit_expiry: tell.before_credit_expiry,
+        shown_accounts: settings
+            .enabled_accounts()
+            .iter()
+            .map(AccountKey::id)
+            .collect(),
+    }
+}
+
+/// The name the user gave an account, or else its provider's.
+fn name_of(settings: &Settings, account: &AccountKey) -> String {
+    settings
+        .account(account)
+        .map(|saved| saved.label.trim())
+        .filter(|label| !label.is_empty())
+        .or_else(|| Some(registry::lookup(account.provider)?.meta().display_name))
+        .unwrap_or("Pulse")
+        .to_owned()
+}
+
 struct Core {
     backend: Arc<dyn Backend>,
     store: UsageStore,
@@ -183,6 +265,15 @@ struct Core {
     save_failed: bool,
     histories: Histories,
     done: Arc<Notify>,
+    seen: Arc<Mutex<Vec<Seen>>>,
+    alerts: UsageAlerts,
+    outages: OutageMemory,
+    /// The status pages are being read.
+    looking: bool,
+    looked_at: Option<Instant>,
+    found: Arc<Mutex<Option<Found>>>,
+    /// To be posted with the next picture.
+    notices: Vec<NoticeView>,
 }
 
 impl Core {
@@ -190,14 +281,17 @@ impl Core {
         let answered = Answered::default();
         let clock = backend.clock();
         let settings = backend.settings();
+        let seen = Arc::<Mutex<Vec<Seen>>>::default();
+        let storage = backend.storage();
         let mut store = UsageStore::new(
             store_settings(&settings),
             Arc::new(Reads {
                 backend: backend.clone(),
                 done: done.clone(),
                 answered: answered.clone(),
+                seen: seen.clone(),
             }),
-            UsageCache::new(backend.storage()),
+            UsageCache::new(storage.clone()),
             clock.clone(),
         );
         for saved in &settings.accounts {
@@ -217,6 +311,16 @@ impl Core {
             save_failed: false,
             histories: Histories::default(),
             done,
+            seen,
+            alerts: UsageAlerts::load(storage.as_ref()),
+            outages: storage
+                .load(OUTAGES_FILE)
+                .and_then(|bytes| OutageMemory::from_bytes(&bytes))
+                .unwrap_or_default(),
+            looking: false,
+            looked_at: None,
+            found: Arc::default(),
+            notices: Vec::new(),
         };
         core.detect();
         core
@@ -300,6 +404,167 @@ impl Core {
             && history::is_kept(account.provider)
     }
 
+    fn teller(&self, settings: &Settings) -> Teller<'_> {
+        Teller {
+            words: &self.words,
+            now: self.clock.now(),
+            zone: self.clock.zone(),
+            clock24: self.clock24,
+            choices: Choices {
+                remaining: settings.look.shows_remaining,
+                warning: options::warning(settings),
+                second_ring: settings.look.second_ring,
+                clock: settings
+                    .look
+                    .window_clock
+                    .then_some(if settings.look.clock_remaining {
+                        WindowClockDirection::Remaining
+                    } else {
+                        WindowClockDirection::Elapsed
+                    }),
+            },
+        }
+    }
+
+    /// Judges what has been seen since the last time. Asked at every turn of
+    /// the loop, so a mark before a deadline waits for no refresh.
+    fn judge(&mut self) {
+        let settings = self.backend.settings();
+        let storage = self.backend.storage();
+        let now = self.clock.now();
+        let mut said = Vec::new();
+        let seen = std::mem::take(&mut *lock(&self.seen));
+        for seen in seen {
+            match seen {
+                Seen::Forgotten(account) => self.alerts.forget(&account, storage.as_ref()),
+                Seen::Credits(account, credits, at) => self.alerts.observe_reset_credits(
+                    credits.as_deref(),
+                    &account,
+                    at,
+                    &wanted(&settings, None),
+                ),
+                Seen::Reading(both) => {
+                    let (reading, raw) = *both;
+                    let account = &reading.account;
+                    let route = settings
+                        .account(account)
+                        .map_or(UsageSource::Automatic, |saved| saved.source());
+                    said.extend(self.alerts.observe(
+                        storage.as_ref(),
+                        &reading,
+                        &raw,
+                        account,
+                        route,
+                        &wanted(&settings, Some(account)),
+                        now,
+                    ));
+                }
+            }
+        }
+        let due = self
+            .alerts
+            .consider_reminders(storage.as_ref(), &wanted(&settings, None), now);
+        let teller = self.teller(&settings);
+        let mut notices: Vec<NoticeView> = said
+            .iter()
+            .map(|alert| teller.alert(alert, &name_of(&settings, &alert.account)))
+            .collect();
+        notices.extend(teller.reminders(&due, |account| name_of(&settings, account)));
+        self.notices.append(&mut notices);
+        self.watch_services(&settings, now);
+    }
+
+    /// Compares the status pages of the providers in use with what was said
+    /// about them, and reads them again when it is time.
+    fn watch_services(&mut self, settings: &Settings, now: Instant) {
+        let before = self.outages.clone();
+        let mut sources: Vec<Source> = Vec::new();
+        if settings.notifications.on_outage {
+            for account in settings.enabled_accounts() {
+                let provider = account.provider;
+                if sources.iter().any(|known| known.page.provider == provider) {
+                    continue;
+                }
+                let site = self.backend.site(&account).map(|site| site.id);
+                sources.extend(service_status::source(provider, site));
+            }
+        }
+        let watched: Vec<ProviderId> = sources.iter().map(|known| known.page.provider).collect();
+        self.outages.keep_only(&watched);
+        if let Some(found) = lock(&self.found).take() {
+            self.looking = false;
+            for source in &sources {
+                let Some(components) = found.get(&source.feed) else {
+                    continue;
+                };
+                let about: Vec<Component> = components
+                    .iter()
+                    .filter(|component| source.page.notifies_about(component))
+                    .cloned()
+                    .collect();
+                let provider = source.page.provider;
+                let change = self.outages.changes(&about, provider);
+                if !change.is_empty() {
+                    let name = registry::lookup(provider)
+                        .map_or("Pulse", |provider| provider.meta().display_name);
+                    let notice = self.teller(settings).outage(name, source.company, &change);
+                    self.notices.push(notice);
+                }
+            }
+        }
+        if self.outages != before {
+            if let Some(bytes) = self.outages.to_bytes() {
+                self.backend.storage().save(OUTAGES_FILE, Some(bytes));
+            }
+        }
+        let due = self
+            .looked_at
+            .is_none_or(|at| (now - at).num_seconds().abs() >= service_status::CHECK_INTERVAL);
+        if sources.is_empty() || self.looking || !due {
+            return;
+        }
+        self.looking = true;
+        self.looked_at = Some(now);
+        let feeds: BTreeSet<Feed> = sources.iter().map(|source| source.feed).collect();
+        let reads: Vec<_> = feeds
+            .into_iter()
+            .map(|feed| (feed, tokio::spawn(self.backend.clone().service(feed))))
+            .collect();
+        let (found, done) = (self.found.clone(), self.done.clone());
+        tokio::spawn(async move {
+            let mut pages = Found::new();
+            for (feed, read) in reads {
+                // A page that can't be read changes nothing.
+                if let Ok(Some(components)) = read.await {
+                    pages.insert(feed, components);
+                }
+            }
+            *lock(&found) = Some(pages);
+            done.notify_one();
+        });
+    }
+
+    /// Judges the readings in hand by what has just been switched on: a limit
+    /// already past the line is told about now, not after the next refresh.
+    fn reconsider(&mut self) {
+        let now = self.clock.now();
+        let mut stale = false;
+        for account in self.store.settings().shown_accounts() {
+            let usage = self.store.usage(&account);
+            let current = usage
+                .observed_at
+                .filter(|at| usage.state == State::Live && (now - *at).num_hours() < 24)
+                .and_then(|_| usage.current(now));
+            stale |= current.is_none_or(|current| current.windows.len() != usage.windows.len());
+            if usage.state == State::Live {
+                lock(&self.seen).push(Seen::Reading(Box::new((usage.clone(), usage))));
+            }
+        }
+        if stale {
+            self.store.refresh(false);
+        }
+    }
+
     /// One of Pulse's own settings.
     fn set(&mut self, id: &str, value: &str) {
         if id == "resetOrder" {
@@ -308,6 +573,10 @@ impl Core {
                     .accounts
                     .sort_by_key(|saved| usual_place(saved.key()));
             });
+            return;
+        }
+        if id == "tellTest" {
+            self.notices.push(notices::test(&self.words));
             return;
         }
         // Tried first, so that nonsense is not written to the file.
@@ -328,6 +597,14 @@ impl Core {
             "language" => {
                 self.words = Words::new(options::language(&settings).unwrap_or(&self.culture));
             }
+            "threshold" | "tellReset" | "tellFailure" => self.reconsider(),
+            "tellCredits" => {
+                self.store.settings_mut().alerts_before_credit_expiry =
+                    settings.notifications.before_credit_expiry;
+                self.store.refresh_codex_reset_credits();
+            }
+            // An outage already under way is told about now.
+            "tellOutage" => self.looked_at = None,
             "localUsage" if settings.hides_local_usage => lock(&self.histories).clear(),
             "proxyMode" | "proxyKind" | "proxyHost" | "proxyPort" => {
                 self.backend.reconnect();
@@ -353,6 +630,14 @@ impl Core {
                 });
                 if done {
                     self.store.set_pinned_window(account, pin);
+                }
+                done
+            }
+            "lowBalance" => {
+                let figure = options::money(value);
+                let done = backend.change(account, &|entry| entry.low_balance = figure);
+                if done {
+                    self.reconsider();
                 }
                 done
             }
@@ -499,25 +784,7 @@ impl Core {
 
     fn picture(&self) -> Picture {
         let settings = self.backend.settings();
-        let teller = Teller {
-            words: &self.words,
-            now: self.clock.now(),
-            zone: self.clock.zone(),
-            clock24: self.clock24,
-            choices: Choices {
-                remaining: settings.look.shows_remaining,
-                warning: options::warning(&settings),
-                second_ring: settings.look.second_ring,
-                clock: settings
-                    .look
-                    .window_clock
-                    .then_some(if settings.look.clock_remaining {
-                        WindowClockDirection::Remaining
-                    } else {
-                        WindowClockDirection::Elapsed
-                    }),
-            },
-        };
+        let teller = self.teller(&settings);
         let shown: Vec<AccountKey> = settings
             .enabled_accounts()
             .into_iter()
@@ -539,11 +806,7 @@ impl Core {
             .iter()
             .filter_map(|(usage, pin)| {
                 let meta = registry::lookup(usage.provider())?.meta();
-                let label = settings
-                    .account(&usage.account)
-                    .map(|saved| saved.label.trim().to_owned())
-                    .filter(|label| !label.is_empty());
-                let name = label.unwrap_or_else(|| meta.display_name.to_owned());
+                let name = name_of(&settings, &usage.account);
                 let history = self
                     .keeps_history(&usage.account, &settings)
                     .then(|| histories.get(&usage.provider()).unwrap_or(&unread));
@@ -570,6 +833,7 @@ impl Core {
             language: self.words.language,
             labels: labels(&self.words),
             notice: notice.map(|text| self.words.say(text)),
+            notices: Vec::new(),
             refreshing: self.store.is_refreshing(),
             rail: rail(&settings),
             pages: self.pages(&settings, &accounts).all(),
@@ -685,6 +949,28 @@ impl Core {
                     "loader",
                     "Ring shows",
                     pinned.cloned().unwrap_or_default(),
+                )
+            });
+        }
+        // Xiaomi's is money only for an account without a plan.
+        let holds_money = meta.reports_spendable_balance
+            || (meta.id == ProviderId::XiaomiMiMo
+                && reading.is_some_and(|(usage, _)| usage.credit_remaining.is_some()));
+        if holds_money {
+            rows.push(OptionView {
+                note: Some(
+                    self.words
+                        .say("Notify once when the balance falls under this. Blank for never."),
+                ),
+                ..row(
+                    "lowBalance",
+                    Kind::Text,
+                    "bell",
+                    "Warn below",
+                    entry
+                        .and_then(|entry| entry.low_balance)
+                        .map(|figure| figure.to_string())
+                        .unwrap_or_default(),
                 )
             });
         }
@@ -835,6 +1121,7 @@ fn closed(words: &Words) -> Picture {
         language: words.language,
         labels: labels(words),
         notice: Some(words.say("Pulse can't open its data folder.")),
+        notices: Vec::new(),
         refreshing: false,
         rail: RailView {
             shown: false,
@@ -867,8 +1154,12 @@ async fn run(
     let mut told = String::new();
     loop {
         core.store.drive();
-        if let Ok(text) = serde_json::to_string(&core.picture()) {
-            if text != told {
+        core.judge();
+        let mut picture = core.picture();
+        picture.notices = std::mem::take(&mut core.notices);
+        if let Ok(text) = serde_json::to_string(&picture) {
+            // The same notice twice is two notices.
+            if text != told || !picture.notices.is_empty() {
                 tell(&text);
                 told = text;
             }
@@ -960,6 +1251,7 @@ mod tests {
     use pulse_providers::Site;
     use serde_json::Value;
     use std::sync::mpsc::{Receiver, channel};
+    use tokio::sync::Semaphore;
 
     const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -982,7 +1274,7 @@ mod tests {
         (service, pictures)
     }
 
-    fn until(pictures: &Receiver<Value>, wanted: impl Fn(&Value) -> bool) -> Value {
+    fn until(pictures: &Receiver<Value>, mut wanted: impl FnMut(&Value) -> bool) -> Value {
         let deadline = std::time::Instant::now() + PATIENCE;
         loop {
             let left = deadline.saturating_duration_since(std::time::Instant::now());
@@ -1135,6 +1427,8 @@ mod tests {
     struct Broken {
         demo: Arc<Demo>,
         hangs: bool,
+        /// Codex answers as in the samples, once for each permit.
+        held: Option<Arc<Semaphore>>,
     }
     impl Broken {
         fn open(hangs: bool) -> Option<Arc<dyn Backend>> {
@@ -1142,7 +1436,11 @@ mod tests {
             demo.change(&AccountKey::primary(ProviderId::Zai), &|zai| {
                 zai.enabled = hangs;
             });
-            Some(Arc::new(Self { demo, hangs }))
+            Some(Arc::new(Self {
+                demo,
+                hangs,
+                held: None,
+            }))
         }
     }
     impl Backend for Broken {
@@ -1182,8 +1480,20 @@ mod tests {
         fn clock(&self) -> Arc<dyn Clock> {
             self.demo.clock()
         }
+        fn reset_credits(self: Arc<Self>) -> BoxCredit {
+            Box::pin(async { panic!("the helper broke") })
+        }
+        fn service(self: Arc<Self>, _: Feed) -> Read<Option<Vec<Component>>> {
+            Box::pin(async { panic!("the page broke") })
+        }
         fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
             match account.provider {
+                ProviderId::Codex if self.held.is_some() => Box::pin(async move {
+                    if let Some(held) = &self.held {
+                        held.acquire().await.unwrap().forget();
+                    }
+                    self.demo.clone().read(account).await
+                }),
                 ProviderId::Codex => Box::pin(async { panic!("a provider broke") }),
                 ProviderId::Zai if self.hangs => Box::pin(std::future::pending()),
                 _ => self.demo.clone().read(account),
@@ -1364,8 +1674,108 @@ mod tests {
     }
 
     #[test]
+    fn nothing_is_told_until_it_is_switched_on() {
+        let demo = Arc::new(Demo::new());
+        let storage = demo.storage();
+        let (service_, pictures) = open(move || Some(demo));
+        let set = |id: &str, account: Option<&str>, value: &str| {
+            send(
+                &service_,
+                serde_json::json!({"do": "set", "id": id, "account": account, "value": value}),
+            );
+        };
+        // Each notice is in one picture only, so they are kept as they come.
+        let told = |count: usize| {
+            let mut notices: Vec<String> = Vec::new();
+            until(&pictures, |p| {
+                for notice in p["notices"].as_array().unwrap() {
+                    notices
+                        .push(format!("{}: {}", notice["title"], notice["text"]).replace('"', ""));
+                }
+                notices.len() >= count
+            });
+            notices.sort();
+            notices
+        };
+        let picture = until(&pictures, |p| {
+            assert_eq!(p["notices"], serde_json::json!([]));
+            settled(p)
+        });
+        assert_eq!(setting(&picture, "tellReset")["enabled"], false);
+        assert_eq!(option(&picture, "deepSeek", "lowBalance")["value"], "");
+        assert!(storage.load("alerts.json").is_none());
+
+        set("tellTest", None, "send");
+        set("tellTest", None, "send");
+        assert!(
+            told(2)
+                .iter()
+                .all(|notice| notice.starts_with("Pulse: This is a test"))
+        );
+
+        // What is already past the line is told at once, and only once.
+        set("threshold", None, "80");
+        let limits = told(2);
+        assert!(limits[0].starts_with("Claude Code · Weekly limit · Opus: This limit is spent."));
+        assert!(
+            limits[1].starts_with("Codex · 5-hour limit: 86% used. Resets "),
+            "{limits:?}"
+        );
+        assert!(storage.load("alerts.json").is_some());
+
+        set("lowBalance", Some("deepSeek"), "50");
+        assert_eq!(told(1), ["DeepSeek · Balance: ¥42.50 left."]);
+        set("tellCredits", None, "on");
+        assert!(told(1)[0].starts_with("Codex · Limit reset credits: One expires in 20 hr, at "));
+        set("tellOutage", None, "on");
+        assert_eq!(
+            told(1),
+            ["Codex · Service status: OpenAI reports CLI (Partial outage)."]
+        );
+        assert!(storage.load("status-alerts.json").is_some());
+
+        // Said already: the test is the only one that comes.
+        set("threshold", None, "75");
+        set("tellFailure", None, "on");
+        send(&service_, serde_json::json!({"do": "refresh"}));
+        set("tellTest", None, "send");
+        assert!(told(1)[0].starts_with("Pulse: "));
+    }
+
+    #[test]
+    fn a_status_page_that_breaks_says_nothing() {
+        let demo = Arc::new(Demo::new());
+        demo.choose(&|settings| {
+            settings.notifications.on_outage = true;
+            settings.notifications.before_credit_expiry = true;
+        });
+        let (service_, pictures) = open(move || {
+            Some(Arc::new(Broken {
+                demo,
+                hangs: false,
+                held: None,
+            }))
+        });
+        until(&pictures, |p| {
+            assert_eq!(p["notices"], serde_json::json!([]));
+            settled(p)
+        });
+        send(
+            &service_,
+            serde_json::json!({"do": "set", "id": "tellTest", "value": "send"}),
+        );
+        until(&pictures, |p| p["notices"][0]["title"] == "Pulse");
+    }
+
+    #[test]
     fn a_clicked_ring_reads_only_its_account() {
-        let (service_, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let held = Arc::new(Semaphore::new(1));
+        let backend = Broken {
+            demo: Arc::new(Demo::new()),
+            hangs: false,
+            held: Some(held.clone()),
+        };
+        let (service_, pictures) = open(move || Some(Arc::new(backend)));
         until(&pictures, settled);
         send(
             &service_,
@@ -1378,6 +1788,7 @@ mod tests {
             account(&picture, "claudeCode").unwrap()["refreshing"],
             false
         );
+        held.add_permits(1);
         until(&pictures, |p| {
             account(p, "codex").unwrap()["refreshing"] == false
         });

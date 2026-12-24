@@ -1,6 +1,6 @@
 # Windows 外壳：原型、待办与待决定的问题
 
-状态：**托盘、面板、侧边圆环和悬停卡片已在 Windows 上编译运行；动画已编译，尚未用真实鼠标逐项检查；按 Mac 重做的设置窗口，以及圆环和卡片随设置变化的部分，尚未在 Windows 上编译**（2026-12-23，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
+状态：**托盘、面板、侧边圆环、悬停卡片和按 Mac 重做的设置窗口已在 Windows 上编译运行；动画，以及圆环和卡片随设置变化的部分，尚未用真实鼠标逐项检查；通知尚未在 Windows 上编译**（2026-12-24，`windows/core` 分支）。本文回应 [issue #98](https://github.com/qunqin24/Pulse/issues/98)。「原型」一节描述现有代码，其余各节是计划。
 
 读取用量的部分（85 个服务商的读取、刷新、缓存、账本、提醒）由两个平台共用的 Rust 核心负责，见 [rust-core/README.md](rust-core/README.md)。本文只记录 Rust 核心之外、只属于 Windows 的工作，供以后规划 Windows 外壳时使用。外壳的正式规划要等原型验证之后再写。
 
@@ -24,10 +24,10 @@
 
 **设置窗口。** `windows/PulseSettings` 是单独的 WinUI 3 程序（`PulseSettings.exe`），结构与 Mac 的设置窗口相同，控件使用 Windows 11 的样式；Windows 10 没有 Mica，使用纯色背景。
 
-- 左侧顶部是搜索框，可以搜索页面、设置项和服务商。下面依次是「面板」（外观、圆环与数字、位置与行为、Token 消耗）、「应用」（通用、网络与刷新）、「已启用」「订阅」「API 与按量付费」三组服务商，以及底部的「关于」。每个服务商各有一页，包含开关、名称、圆环显示哪条限额、站点和连接方式。
+- 左侧顶部是搜索框，可以搜索页面、设置项和服务商。下面依次是「面板」（外观、圆环与数字、位置与行为、Token 消耗）、「应用」（通用、通知、网络与刷新）、「已启用」「订阅」「API 与按量付费」三组服务商，以及底部的「关于」。每个服务商各有一页，包含开关、名称、圆环显示哪条限额、站点和连接方式。
 - 有哪些页面、每页有哪些设置、文字和可选的值，都由核心的 `pulse-shell/src/options.rs` 决定，设置窗口只负责绘制（`OptionRow.cs`、`SectionList.cs`）。增加一项设置时修改 `options.rs`，并在使用它的地方处理；测试会检查每个选项能否保存和读回、六种语言是否齐全、图标是否存在。
 - 只有「开机自启」不经过核心：它就是当前用户的 `Run` 注册表项，由 `Login.cs` 读写。在任务管理器里禁用后，这里显示为关闭。
-- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、顶部和自由停靠、收起时的提醒颜色、圆环颜色和机器人、通知、实验性功能、扩展、开发者集成、货币和快捷键。
+- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、顶部和自由停靠、收起时的提醒颜色、圆环颜色和机器人、实验性功能、扩展、开发者集成、货币和快捷键。
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
@@ -50,6 +50,14 @@
 
 **本机用量。** 卡片下半部分显示今天、7 天和 31 天的 Token 与估算金额、每日用量、主力模型、缓存命中率，以及 Claude Code 的提示缓存；限额下方显示按公开价格估算的价值。由 `pulse-shell/src/history.rs` 读取，规则与 Mac 的 `CardLedgers.swift` 相同。只在打开卡片时读取，只读已启用的服务商，结果保留 5 分钟；价格每天从 models.dev 下载一次。**与 Mac 不同，Windows 上默认开启**，可以在设置里关闭。Mac 的 `ElsewhereWatch`（限额在另一台电脑上也有使用时不显示估算）还没有移植，因此这种情况下估算的价值会偏低。
 
+**通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。没有回顾和窗口启动器的通知，因为 Windows 上还没有这两项功能。
+
+- 是否提醒由 `pulse-engine` 判断，`pulse-shell/src/service.rs` 每次收到读数后判断一次，并且至少每 30 秒检查一次到期提醒。记录写在数据文件夹的 `alerts.json`、`reset-reminders.json` 和 `status-alerts.json`，格式与 Mac 相同。
+- 文字在 `pulse-shell/src/notices.rs` 里生成，随 JSON 的 `notices` 发给主程序。每条只出现在一份 JSON 里，主程序收到就显示，不需要去重。
+- 服务商故障读取各自的状态页（`pulse-engine/src/service_status.rs`），每 5 分钟一次，只读已启用的服务商；只读当前状态，不读历史。状态页迁移到新地址时跟随 https 跳转，读不到时什么也不说。
+- 主程序用托盘图标的气泡通知（`Notices.cs`），Windows 10 和 11 会显示成普通通知并播放默认提示音。一个图标同时只能有一条，所以多条依次显示，间隔 6 秒；标题最多 63 个字符，正文最多 255 个字符。点击通知打开设置窗口。
+- Pulse 无法得知用户是否在 Windows 设置里关闭了通知，因此「测试通知」一行直接说明没有看到时该检查哪里。
+
 **文字。** 直接使用 Mac 的 `Localizable.strings`；只有 Windows 上说法不同的句子写在 `pulse-shell/words/`，六种语言必须齐全，由测试检查。
 
 **图标。** `Pulse.ico` 由 Mac 的 App 图标转换而来。`windows/Pulse/icons.txt` 由 `Scripts/windows-icons.py` 从 `Sources/Pulse/Resources` 的 SVG 生成。增改图标后重新运行该脚本；加 `--check` 只检查是否最新。设置窗口的线性图标与 Mac 相同（Kubai Icons，MIT），由同一脚本加 `--lines <kubai-icons-swift 的目录>` 生成到 `windows/PulseSettings/lines.txt`。
@@ -64,7 +72,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 `--demo` 使用示例数据，不读取、不联网、不保存。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
-**尚未包含。** 通知、额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**尚未包含。** 额外账号、安装包和自动更新。Copilot、Grok Bot、JetBrains AI、Windsurf 和 Devin 不在列表中，因为它们需要 Pulse 自己的登录流程或读取浏览器存储，Windows 上还没有。Pulse 也还不会根据 agent 的活动加快刷新。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 
@@ -82,7 +90,7 @@ Token 消耗读的是各个 agent 在本机的记录，默认位置按 macOS 写
 - **凭据存储。** Rust 核心的 `SecretStore` 在 Windows 上用 DPAPI（`CryptProtectData`，按当前用户）加密，保留现有的文件格式和「读、改一条、写回」的锁。凭据管理器（`CredWrite` / `CredRead`）单条长度有上限，整段会话 cookie 可能放不下，所以不用。
 - **浏览器 cookie。** Windows 上 Chromium 的 cookie 密钥存在 `Local State` 的 `os_crypt.encrypted_key` 里，用 DPAPI 解开后按 AES-GCM 解密 `v10` 记录。但 Chrome 从 127 版起在 Windows 上改用绑定到浏览器本身的加密（`v20`），第三方程序无法正常解开；Edge、Brave 等是否跟进，要逐个实测。浏览器运行时还可能独占锁住 cookie 数据库。Firefox 的 cookie 是明文 SQLite，可以读取。因此首版只支持粘贴和 Firefox；Chromium 自动导入在实测可行之后再做，做不到就在界面上如实说明。`localStorage`（LevelDB）不加密，只需改路径。
 - **各服务商的路径。** C 类的 11 个服务商和 A 类的 10 条备用路线，逐个确认 Windows 上的凭据文件、数据库和 CLI 位置，写进各自的 `Docs/providers/*.md`。
-- **通知。** 使用 WinRT toast。Pulse 运行期间只需在 `HKCU\Software\Classes\AppUserModelId` 注册名称和图标，不需要开始菜单快捷方式（[Papercut 的做法](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/98fbbdec866c22af3056a5a1c4abd0a3b9698357/src/Papercut.Desktop/Platform/Windows/WindowsToastNotifier.cs)，Apache-2.0）。规则不变：默认关闭，只说 Pulse 亲眼看到的事（[notifications.md](notifications.md)）。
+- **通知。** 目前使用托盘图标的气泡通知，见上文「原型」；它不需要任何额外的包。如果显示效果不够好，再改用 WinRT toast：Pulse 运行期间只需在 `HKCU\Software\Classes\AppUserModelId` 注册名称和图标，不需要开始菜单快捷方式（[Papercut 的做法](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/98fbbdec866c22af3056a5a1c4abd0a3b9698357/src/Papercut.Desktop/Platform/Windows/WindowsToastNotifier.cs)，Apache-2.0）。
 - **开机启动。** 设置里的开关已经完成，见上文「原型」。安装时是否提供这个选项，制作安装包时再决定。
 - **自动更新。** 使用 WinSparkle，它读取 Sparkle 格式的 appcast。更新源可以复用现有的镜像（[update-mirror.md](update-mirror.md)），`Scripts/changelog.py` 生成的发布说明两个平台共用。
 - **签名。** 未签名的安装包会被 SmartScreen 拦截，需要 Authenticode 签名，并在 CI 里签名。[SignPath Foundation](https://signpath.org/terms) 为开源项目免费签名，但要申请并等待审核；Azure 的签名服务只对美国和加拿大的个人开放。签名后最初一段时间仍会有警告，EV 证书也不例外。

@@ -1,10 +1,11 @@
 //! Alert rules: what one reading says, and the memory of what was already said.
 use crate::reset_reminders::{
-    HeldResetCredits, ResetCredit, ResetDeadline, ResetReminderMemory, ResetReminderRule,
+    HeldResetCredits, ResetCredit, ResetDeadline, ResetReminder, ResetReminderMemory,
+    ResetReminderRule,
 };
 use crate::{AccountKey, CreditAmount, Instant, ProviderUsage, State, Unavailability, UsageWindow};
 use chrono::TimeDelta;
-use pulse_platform::{Env, Storage};
+use pulse_platform::Storage;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -33,6 +34,19 @@ impl AlertThreshold {
             Self::Ninety => 90,
             Self::NinetyFive => 95,
         }
+    }
+
+    /// None for a percentage that is not one of the steps.
+    pub fn from_percent(percent: u8) -> Option<Self> {
+        [
+            Self::Off,
+            Self::SeventyFive,
+            Self::Eighty,
+            Self::Ninety,
+            Self::NinetyFive,
+        ]
+        .into_iter()
+        .find(|step| step.value() == i32::from(percent))
     }
 
     pub fn percent(self) -> Option<i32> {
@@ -496,8 +510,19 @@ impl Default for AlertSettings {
     }
 }
 
-/// Alert coordinator with memory persisted through `Storage`, and trigger
-/// events sent through the injected `Notifier`. It never formats text.
+impl AlertSettings {
+    /// Whether a reading is judged at all. The reminders before a deadline
+    /// have their own memory and are not counted here.
+    pub fn wants_usage_alerts(&self) -> bool {
+        self.threshold != AlertThreshold::Off
+            || self.announces_reset
+            || self.announces_failure
+            || self.low_balance.is_some()
+    }
+}
+
+/// Decides what is worth saying and remembers through `Storage` what was
+/// said. It never formats text and posts nothing: whoever asks does both.
 #[derive(Clone, Default)]
 pub struct UsageAlerts {
     pub memory: AlertMemory,
@@ -551,7 +576,7 @@ impl UsageAlerts {
     #[allow(clippy::too_many_arguments)]
     pub fn observe(
         &mut self,
-        env: &Env,
+        storage: &dyn Storage,
         reading: &ProviderUsage,
         raw: &ProviderUsage,
         account: &AccountKey,
@@ -559,6 +584,8 @@ impl UsageAlerts {
         settings: &AlertSettings,
         now: Instant,
     ) -> Vec<UsageAlert> {
+        // Held whatever is switched on, so that switching the reminder on can
+        // judge the reading already in hand.
         if ResetReminderRule::is_weekly_provider(account.provider) {
             let held = ResetReminderRule::held_weekly(
                 self.weekly_readings.get(&account.id()).cloned(),
@@ -570,6 +597,10 @@ impl UsageAlerts {
             } else {
                 self.weekly_readings.remove(&account.id());
             }
+        }
+        // Nothing is counted or written for what nobody switched on.
+        if !settings.wants_usage_alerts() {
+            return vec![];
         }
 
         let before = self.memory.clone();
@@ -586,19 +617,14 @@ impl UsageAlerts {
         );
         if self.memory != before {
             if let Some(bytes) = self.memory.to_json() {
-                env.storage.save(ALERTS_FILE, Some(bytes));
+                storage.save(ALERTS_FILE, Some(bytes));
             }
         }
-        for alert in &alerts {
-            env.notifier.notify(&alert.identifier());
-        }
-        self.consider_reminders(env, settings, now);
         alerts
     }
 
     pub fn observe_reset_credits(
         &mut self,
-        env: &Env,
         credits: Option<&[ResetCredit]>,
         account: &AccountKey,
         read_at: Instant,
@@ -607,15 +633,16 @@ impl UsageAlerts {
         self.held_credits
             .reminder(settings.alerts_before_credit_expiry, read_at);
         self.held_credits.record(credits, account, read_at);
-        self.consider_reminders(env, settings, read_at);
     }
 
+    /// What is due now before a weekly reset or a credit's expiry. Asked
+    /// often, since the marks do not wait for a refresh.
     pub fn consider_reminders(
         &mut self,
-        env: &Env,
+        storage: &dyn Storage,
         settings: &AlertSettings,
         now: Instant,
-    ) -> Vec<ResetDeadline> {
+    ) -> Vec<ResetReminder> {
         let weekly = settings.alerts_before_weekly_reset;
         let credits = settings.alerts_before_credit_expiry;
         self.held_credits.reminder(credits, now);
@@ -640,28 +667,10 @@ impl UsageAlerts {
         let due = self.reminders.reminders(&deadlines, now);
         if self.reminders != before {
             if let Some(bytes) = self.reminders.to_json() {
-                env.storage.save(REMINDERS_FILE, Some(bytes));
+                storage.save(REMINDERS_FILE, Some(bytes));
             }
         }
-        let mut events = BTreeSet::new();
-        for reminder in &due {
-            match &reminder.deadline.subject {
-                crate::reset_reminders::ResetSubject::WeeklyReset(window) => {
-                    events.insert(format!(
-                        "reset-reminder|{}|{}",
-                        reminder.deadline.account.id(),
-                        window.id
-                    ));
-                }
-                crate::reset_reminders::ResetSubject::CreditExpiry { .. } => {
-                    events.insert(format!("credit-expiry|{}", reminder.deadline.account.id()));
-                }
-            }
-        }
-        for event in events {
-            env.notifier.notify(&event);
-        }
-        deadlines
+        due
     }
 }
 
@@ -673,9 +682,7 @@ mod tests {
         UsageSource, UsageWindow,
     };
     use chrono::TimeDelta;
-    use pulse_platform::Notifier;
     use pulse_platform::replay::offline;
-    use std::sync::{Arc, Mutex};
 
     fn utc_now() -> Instant {
         Instant::from_timestamp(1_800_000_000, 0).unwrap()
@@ -1530,25 +1537,12 @@ mod tests {
         ));
     }
 
-    #[derive(Default)]
-    struct FakeNotifier(Arc<Mutex<Vec<String>>>);
-    impl Notifier for FakeNotifier {
-        fn notify(&self, event: &str) {
-            if let Ok(mut events) = self.0.lock() {
-                events.push(event.to_owned());
-            }
-        }
-    }
-
-    // AlertAccountInvalidationTests + coordinator trigger count with a fake
-    // notifier; no system notification is posted.
+    // AlertAccountInvalidationTests + coordinator trigger count.
     #[test]
-    fn coordinator_forgets_and_notifies_through_test_double() {
+    fn coordinator_says_once_and_forgets_an_account() {
         let now = utc_now();
         let account = AccountKey::primary(ProviderId::ClaudeCode);
-        let mut env = offline("/home/user".into(), now);
-        let events = Arc::new(Mutex::new(Vec::new()));
-        env.notifier = Arc::new(FakeNotifier(events.clone()));
+        let env = offline("/home/user".into(), now);
         let mut alerts = UsageAlerts::new();
         let reading = live_usage(vec![window(0.95, None, false)], now);
         let settings = AlertSettings {
@@ -1558,8 +1552,19 @@ mod tests {
             shown_accounts: [account.id()].into_iter().collect(),
             ..AlertSettings::default()
         };
+        let silent = alerts.observe(
+            env.storage.as_ref(),
+            &reading,
+            &reading,
+            &account,
+            UsageSource::Endpoint,
+            &AlertSettings::default(),
+            now,
+        );
+        assert!(silent.is_empty());
+        assert!(env.storage.load(ALERTS_FILE).is_none());
         let produced = alerts.observe(
-            &env,
+            env.storage.as_ref(),
             &reading,
             &reading,
             &account,
@@ -1568,8 +1573,7 @@ mod tests {
             now,
         );
         assert_eq!(produced.len(), 1);
-        let count = events.lock().map(|e| e.len()).unwrap_or(0);
-        assert_eq!(count, 1);
+        assert!(UsageAlerts::load(env.storage.as_ref()).memory == alerts.memory);
         let mut other = AccountKey::primary(ProviderId::Codex);
         other.slot = "work".into();
         alerts
@@ -1596,9 +1600,7 @@ mod tests {
     fn coordinator_reminder_trigger_count() {
         let now = utc_now();
         let account = AccountKey::primary(ProviderId::Codex);
-        let mut env = offline("/home/user".into(), now);
-        let events = Arc::new(Mutex::new(Vec::new()));
-        env.notifier = Arc::new(FakeNotifier(events.clone()));
+        let env = offline("/home/user".into(), now);
         let settings = AlertSettings {
             alerts_before_credit_expiry: true,
             shown_accounts: [account.id()].into_iter().collect(),
@@ -1609,15 +1611,20 @@ mod tests {
             id: "a".into(),
             expires_at: now + TimeDelta::seconds(86_400 - 60),
         };
-        alerts.observe_reset_credits(&env, Some(&[credit]), &account, now, &settings);
-        assert_eq!(events.lock().map(|e| e.len()).unwrap_or(0), 1);
-        alerts.observe_reset_credits(
-            &env,
-            Some(&[]),
-            &account,
-            now + TimeDelta::seconds(60),
-            &settings,
+        alerts.observe_reset_credits(Some(&[credit]), &account, now, &settings);
+        let storage = env.storage.as_ref();
+        assert_eq!(alerts.consider_reminders(storage, &settings, now).len(), 1);
+        let later = now + TimeDelta::seconds(60);
+        assert!(
+            alerts
+                .consider_reminders(storage, &settings, later)
+                .is_empty()
         );
-        assert_eq!(events.lock().map(|e| e.len()).unwrap_or(0), 1);
+        alerts.observe_reset_credits(Some(&[]), &account, later, &settings);
+        assert!(
+            alerts
+                .consider_reminders(storage, &settings, later)
+                .is_empty()
+        );
     }
 }

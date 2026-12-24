@@ -28,10 +28,10 @@ TARGET = ROOT / "windows/Pulse/icons.txt"
 LINES_TARGET = ROOT / "windows/PulseSettings/lines.txt"
 # The same symbols as on the Mac (PulseSymbol).
 LINES = """
-arrow-left-right arrow-up-down camera chart-bar chart-donut chevron-down chevron-up circle-dashed
-clock code expand eye gauge globe hash hourglass info layout-dashboard loader monitor
-mouse-pointer-click move network paintbrush palette pen-tool pill power rotate-ccw rotate-cw
-server-rack sidebar sliders split-view star tag text-size triangle-alert
+arrow-left-right arrow-up-down bell camera chart-bar chart-donut chevron-down chevron-up circle-check
+circle-dashed clock code expand eye gauge globe hash history hourglass info layout-dashboard loader
+monitor mouse-pointer-click move network paintbrush palette pen-tool pill power rotate-ccw rotate-cw
+server-crash server-rack sidebar sliders split-view star tag text-size triangle-alert wifi-off
 """.split()
 LINE_WIDTH = "1.8"
 # The package hides a line behind a knob; here the line stops at its edge.

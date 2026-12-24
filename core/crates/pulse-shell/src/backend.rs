@@ -1,7 +1,12 @@
 //! What the window's state is worked out from: this computer, or sample data.
 use crate::history;
 use pulse_engine::{
-    ModelPrices, prompt_cache::PromptCache, usage_ledger::UsageLedger, usage_store::BoxFetch,
+    ModelPrices,
+    outage_memory::Component,
+    prompt_cache::PromptCache,
+    service_status::{self, Feed},
+    usage_ledger::UsageLedger,
+    usage_store::{BoxCredit, BoxFetch},
 };
 use pulse_host::Host;
 use pulse_model::{AccountKey, ProviderId};
@@ -30,6 +35,10 @@ pub trait Backend: Send + Sync {
     fn storage(&self) -> Arc<dyn Storage>;
     fn clock(&self) -> Arc<dyn Clock>;
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
+    /// Codex's limit reset credits, for the reminder before one expires.
+    fn reset_credits(self: Arc<Self>) -> BoxCredit;
+    /// Every component on a status page. None when it can't be read.
+    fn service(self: Arc<Self>, feed: Feed) -> Read<Option<Vec<Component>>>;
     /// What this computer recorded for a provider. None when it broke.
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>>;
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache>;
@@ -97,6 +106,12 @@ impl Backend for Host {
     }
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch {
         Box::pin(async move { Host::read(&self, account, None).await })
+    }
+    fn reset_credits(self: Arc<Self>) -> BoxCredit {
+        Box::pin(async move { Host::reset_credits(&self).await })
+    }
+    fn service(self: Arc<Self>, feed: Feed) -> Read<Option<Vec<Component>>> {
+        Box::pin(async move { service_status::current(self.env(), feed).await })
     }
     fn ledger(self: Arc<Self>, provider: ProviderId) -> Read<Option<UsageLedger>> {
         Box::pin(async move {

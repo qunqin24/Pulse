@@ -36,6 +36,8 @@ pub struct Account {
     /// Swift's `BalanceBasis` raw value.
     pub balance_basis: Option<String>,
     pub balance_budget: Option<f64>,
+    /// Tells when the balance falls under this figure.
+    pub low_balance: Option<f64>,
     pub pinned_window: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.
     pub options: Map<String, Value>,
@@ -132,6 +134,21 @@ pub struct Look {
     pub unknown: Map<String, Value>,
 }
 
+/// What Pulse may tell in a notification. Nothing, until switched on.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Notifications {
+    /// The percentage used at which a limit is told about. Zero for never.
+    pub threshold: u8,
+    pub on_reset: bool,
+    pub on_failure: bool,
+    pub before_weekly_reset: bool,
+    pub before_credit_expiry: bool,
+    pub on_outage: bool,
+    #[serde(flatten)]
+    pub unknown: Map<String, Value>,
+}
+
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -141,6 +158,7 @@ pub struct Settings {
     pub refresh_interval: u64,
     pub rail: Rail,
     pub look: Look,
+    pub notifications: Notifications,
     /// One of the six languages. None to follow Windows.
     pub language: Option<String>,
     /// Leaves out of the card what the tools on this computer recorded, which

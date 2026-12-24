@@ -10,6 +10,7 @@ public sealed record Picture(
     string Language,
     Dictionary<string, string> Labels,
     string? Notice,
+    List<Notice> Notices,
     bool Refreshing,
     RailPlace Rail,
     List<SettingsPage> Pages,
@@ -22,6 +23,9 @@ public sealed record Picture(
     public string Label(string english) =>
         Labels.TryGetValue(english, out var text) ? text : english;
 }
+
+/// <summary>A notification to post now. Each comes once.</summary>
+public sealed record Notice(string Title, string Text);
 
 /// <summary>Where the rings are at the edge of the screen: <c>Along</c> is how far down, 0 to 1.</summary>
 public sealed record RailPlace(

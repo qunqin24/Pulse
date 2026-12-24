@@ -27,6 +27,9 @@ pub use pulse_providers::codex_account::{
 };
 
 pub trait UsageServices: Send + Sync {
+    /// A reading has been taken over: as it is shown, and as it came back
+    /// before the cache stood in for a failure.
+    fn observe(&self, _reading: &ProviderUsage, _raw: &ProviderUsage) {}
     fn observe_reset_credits(
         &self,
         _credits: Option<&[CodexResetCredit]>,
@@ -1035,6 +1038,7 @@ impl UsageStore {
         }
         let mut fetched = fetched;
         fetched.responses.clear();
+        self.services.observe(&fetched, &raw);
         let previous = self.diagnostics.get(id).cloned();
         let diagnostic = ConnectionDiagnostic::new(
             &recording_sole_route(raw),

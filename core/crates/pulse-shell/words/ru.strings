@@ -40,3 +40,4 @@
 "Uses the proxy in Windows settings, or connects directly when there is none." = "Использует прокси из параметров Windows, а если его нет — подключается напрямую.";
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Использует прокси из параметров Windows, а если его нет — не подключается.";
 "Line icons by Kubai, available under the MIT License." = "Контурные значки создал Kubai. Они доступны по лицензии MIT.";
+"Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "Отправляет уведомление сейчас. Если ничего не появилось, проверьте в параметрах Windows уведомления и режим «Не беспокоить».";

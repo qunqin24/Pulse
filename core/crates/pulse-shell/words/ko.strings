@@ -40,3 +40,4 @@
 "Uses the proxy in Windows settings, or connects directly when there is none." = "Windows 설정의 프록시를 사용하며, 설정되지 않았으면 직접 연결합니다.";
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Windows 설정의 프록시를 사용하며, 설정되지 않았으면 연결하지 않습니다.";
 "Line icons by Kubai, available under the MIT License." = "선형 아이콘은 Kubai가 디자인했으며 MIT 라이선스로 제공됩니다.";
+"Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "지금 알림을 하나 보냅니다. 보이지 않으면 Windows 설정에서 알림과 방해 금지를 확인하세요.";
