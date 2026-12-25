@@ -6,6 +6,22 @@
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
 <meta name="theme-color" content="#f5f5f0">
+<script>
+// Before the page is drawn, so that it does not flash in the other appearance.
+{
+  const root = document.documentElement, night = matchMedia("(prefers-color-scheme: dark)");
+  window.paint = () => {
+    let choice;
+    try { choice = localStorage.getItem("theme"); } catch {}
+    root.dataset.theme = choice ?? (night.matches ? "dark" : "light");
+    document.querySelector("meta[name=theme-color]").content = root.dataset.theme === "dark" ? "#131314" : "#f5f5f0";
+    return choice ?? "system";
+  };
+  paint();
+  night.addEventListener("change", paint);
+  addEventListener("storage", paint);
+}
+</script>
 <link rel="canonical" href="{{url}}{{path}}">
 {{alternates}}
 <meta property="og:type" content="website">
@@ -24,9 +40,17 @@
   <nav>
     <a href="{{repo}}">GitHub</a>
     <a href="{{repo}}/releases">{{releases}}</a>
-    <details class="languages" id="languages">
+    <details class="drop languages">
       <summary aria-label="{{language}}">{{language_name}}</summary>
       <ul>{{languages}}</ul>
+    </details>
+    <details class="drop theme" id="theme">
+      <summary aria-label="{{app_appearance}}" title="{{app_appearance}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></summary>
+      <ul>
+        <li><button type="button" data-theme="system">{{app_system}}</button></li>
+        <li><button type="button" data-theme="light">{{app_light}}</button></li>
+        <li><button type="button" data-theme="dark">{{theme_dark}}</button></li>
+      </ul>
     </details>
   </nav>
 </header>
@@ -50,7 +74,7 @@
   <div class="panel" id="panel" role="group" aria-label="{{panel_label}}"></div>
 </section>
 
-<section class="details" data-panel='{"pinned": true, "select": "Codex", "forecast": true, "value": true, "history": true}'>
+<section class="details" id="details" data-panel='{"pinned": true, "select": "Codex", "forecast": true, "value": true, "history": true, "credits": true, "cache": true, "share": true}'>
   <div class="words">
     <h2>{{details_title}}</h2>
     <p>{{details_text}}</p>
@@ -58,6 +82,9 @@
       <button type="button" data-toggle data-set='{"forecast":true}' aria-pressed="true">{{app_forecast}}</button>
       <button type="button" data-toggle data-set='{"value":true}' aria-pressed="true">{{app_value}}</button>
       <button type="button" data-toggle data-set='{"history":true}' aria-pressed="true">{{app_mac}}</button>
+      <button type="button" data-toggle data-set='{"credits":true}' aria-pressed="true">{{app_credits}}</button>
+      <button type="button" data-toggle data-set='{"cache":true}' aria-pressed="true">{{app_prompt_cache}}</button>
+      <button type="button" data-toggle data-set='{"share":true}' aria-pressed="true">{{app_share}}</button>
     </div>
     <p class="note">{{details_note}}</p>
   </div>
@@ -73,6 +100,7 @@
       <button type="button" data-toggle data-set='{"second":true}' aria-pressed="true">{{app_second}}</button>
       <button type="button" data-toggle data-set='{"busy":true}' aria-pressed="true">{{rings_busy}}</button>
       <button type="button" data-toggle data-set='{"remaining":true}' aria-pressed="true">{{app_remaining}}</button>
+      <button type="button" data-toggle data-set='{"balance":true}' aria-pressed="false">{{rings_balance}}</button>
     </div>
   </div>
   <div class="lens" id="lens" aria-hidden="true"></div>
@@ -198,21 +226,58 @@
     <h2>{{spend_title}}</h2>
     <p>{{spend_text}}</p>
   </div>
-  <div class="spend-head">
-    <p><b id="spend-total"></b><span id="spend-said"></span></p>
-    <div class="choices" role="group" aria-label="{{app_span}}">
-      <button type="button" data-set='{"span":7}' aria-pressed="false">{{app_week}}</button>
-      <button type="button" data-set='{"span":31}' aria-pressed="true">{{app_month}}</button>
+  <div class="spend-sum">
+    <button type="button" class="back" hidden></button>
+    <div class="spend-head">
+      <p><b id="spend-total"></b><span id="spend-said"></span></p>
+      <div class="choices" role="group" aria-label="{{app_span}}">
+        <button type="button" data-set='{"span":7}' aria-pressed="false">{{app_last_7}}</button>
+        <button type="button" data-set='{"span":30}' aria-pressed="true">{{app_last_30}}</button>
+        <button type="button" data-set='{"span":90}' aria-pressed="false">{{app_last_90}}</button>
+      </div>
+    </div>
+    <div id="spend-days" aria-hidden="true"></div>
+    <p class="ends" aria-hidden="true"><span id="spend-from"></span><span id="spend-to"></span></p>
+    <dl class="facts" id="spend-facts"></dl>
+  </div>
+  <div class="spend-split">
+    <div class="choices" role="group" aria-label="{{app_spend}}">
+      <button type="button" data-set='{"by":"agent"}' aria-pressed="true">{{app_by_agent}}</button>
+      <button type="button" data-set='{"by":"model"}' aria-pressed="false">{{app_by_model}}</button>
+      <button type="button" data-set='{"by":"project"}' aria-pressed="false">{{app_by_project}}</button>
+      <button type="button" data-set='{"by":"session"}' aria-pressed="false">{{app_by_session}}</button>
+    </div>
+    <ul id="spend-rows"></ul>
+  </div>
+  <p class="note">{{spend_note}}</p>
+</section>
+
+<section class="activity" id="activity" data-panel='{"folds": true}'>
+  <div class="words">
+    <h2>{{activity_title}}</h2>
+    <p>{{activity_text}}</p>
+  </div>
+  <div class="year">
+    <button type="button" class="back" hidden></button>
+    <div class="year-head">
+      <p id="year-said"></p>
+      <div class="choices" role="group" aria-label="{{app_activity}}">
+        <button type="button" data-set='{"year":"daily"}' aria-pressed="true">{{app_daily}}</button>
+        <button type="button" data-set='{"year":"weekly"}' aria-pressed="false">{{app_weekly_view}}</button>
+        <button type="button" data-set='{"year":"cumulative"}' aria-pressed="false">{{app_cumulative}}</button>
+      </div>
+    </div>
+    <div id="year" aria-hidden="true"></div>
+    <div class="year-foot" aria-hidden="true">
+      <div id="year-months"></div>
+      <p id="year-legend">{{app_less}}<i></i><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i>{{app_more}}</p>
     </div>
   </div>
-  <div id="spend-days" aria-hidden="true"></div>
-  <p class="ends" aria-hidden="true"><span id="spend-from"></span><span id="spend-to"></span></p>
-  <div class="choices" role="group" aria-label="{{app_spend}}">
-    <button type="button" data-set='{"by":"agent"}' aria-pressed="true">{{app_by_agent}}</button>
-    <button type="button" data-set='{"by":"model"}' aria-pressed="false">{{app_by_model}}</button>
+  <div class="habits">
+    <div><h3>{{app_by_kind}}</h3><ul id="kinds"></ul></div>
+    <div><h3>{{app_by_hour}}</h3><div id="hours" aria-hidden="true"></div><p class="ends" aria-hidden="true"><span>0:00</span><span>12:00</span><span>23:00</span></p></div>
+    <div><h3>{{app_pattern}}</h3><dl class="facts" id="pattern"></dl></div>
   </div>
-  <ul id="spend-rows"></ul>
-  <p class="note">{{spend_note}}</p>
 </section>
 
 <section class="recap" id="recap" data-panel='{"folds": true}'>
@@ -289,6 +354,13 @@ echo '{"schemaVersion": 1, "limits": [
     <div><dt>{{app_display}}</dt><dd>{{more_display_text}}</dd></div>
     <div><dt>{{app_shortcuts}}</dt><dd>{{more_shortcuts_text}}</dd></div>
     <div><dt>{{app_screenshots}}</dt><dd>{{more_screenshots_text}}</dd></div>
+    <div><dt>{{app_full_screen}}</dt><dd>{{more_fullscreen_text}}</dd></div>
+    <div><dt>{{more_size}}</dt><dd>{{more_size_text}}</dd></div>
+    <div><dt>{{more_trends}}</dt><dd>{{more_trends_text}}</dd></div>
+    <div><dt>{{app_check_every}}</dt><dd>{{more_refresh_text}}</dd></div>
+    <div><dt>{{app_proxy}}</dt><dd>{{more_proxy_text}}</dd></div>
+    <div><dt>{{more_updates}}</dt><dd>{{more_updates_text}}</dd></div>
+    <div><dt>{{app_login}}</dt><dd>{{more_login_text}}</dd></div>
   </dl>
 </section>
 
@@ -314,6 +386,7 @@ echo '{"schemaVersion": 1, "limits": [
     <div><dt>models.dev</dt><dd>{{privacy_models_why}}</dd></div>
     <div><dt>ExchangeRate-API</dt><dd>{{privacy_rates_why}}</dd></div>
     <div><dt>GitHub</dt><dd>{{privacy_github_why}}</dd></div>
+    <div><dt>{{mirror_host}}</dt><dd>{{privacy_mirror_why}}</dd></div>
   </dl>
 </section>
 

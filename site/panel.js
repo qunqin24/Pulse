@@ -141,7 +141,7 @@ const mark = (icon) => `<svg aria-hidden="true"><use href="#${icon}"/></svg>`;
 /** What a ring and a card can show beyond the defaults, each a setting in the app. */
 const PLAIN = {
   clock: false, second: false, busy: false, remaining: true,
-  robots: false, mood: "idle", material: "flat", forecast: false, value: false, history: false, cardless: false,
+  robots: false, mood: "idle", material: "flat", forecast: false, value: false, history: false, credits: false, cache: false, share: false, cardless: false,
 };
 export const shown = (used, remaining) => remaining ? left(used) : used;
 
@@ -167,7 +167,8 @@ export function ringMarkup({ icon, limits: [first, second] }, { clock, second: s
  * `text` holds the app's own sentences ("%@ left"). An account is
  * `{ icon, name, limits: [{ title, used, reset }] }`, its first limit on the ring.
  * A limit can have `elapsed` (percent of its window), `value` and `forecast`
- * ({ text, short }), and an account `plan`, `history` and `robot`.
+ * ({ text, short }), and an account `plan`, `history`, `robot`, `share` ([name, percent] each), and `credits`
+ * and `cache`, lines of a name and a value.
  */
 export class Panel {
   constructor(root, { accounts, text, frame = null, dock = "right", surface = "black", pinned = false, onSelect = () => {} }) {
@@ -203,12 +204,18 @@ export class Panel {
   /** A ring's centre along the rail, from the rail's middle. */
   ringCentre(index) { return END + index * this.step + RING / 2 - this.railLength / 2; }
   /** Whether the card shows more than the limits; it then says the plan and when it was read too. */
-  get detailed() { return this.look.forecast || this.look.value || this.look.history; }
+  get detailed() { return ["forecast", "value", "history", "credits", "cache", "share"].some((part) => this.look[part]); }
   cardHeight(index) {
-    const { limits, history } = this.accounts[index], { look } = this;
+    const account = this.accounts[index], { limits } = account, { look } = this;
     const lines = (kind) => look[kind] ? limits.filter((limit) => limit[kind]).length * 20 : 0;
     return 36 + 19 + (this.detailed ? 17 : 0) + limits.length * 62 + lines("value") + lines("forecast")
-      + (look.history && history ? 190 : 0);
+      + (look.share && account.share ? 61 : 0) + (look.credits && account.credits ? account.credits.length * 28 : 0)
+      + this.recordsHeight(account);
+  }
+  /** The part under the line: this Mac's records, the prompt cache at their end. */
+  recordsHeight({ history, cache }) {
+    const records = this.look.history && history, last = this.look.cache && cache;
+    return records || last ? (records ? 190 : 43) + (last ? 21 : 0) : 0;
   }
 
   setAccounts(accounts) {
@@ -278,8 +285,8 @@ export class Panel {
     this.span = { width, height };
     const longest = 2 * END + this.accounts.length * (RING + GAP + this.label) - GAP;
     this.scale = this.frame
-      ? clamp(Math.min(width / 410, this.vertical || this.frame.dataset.fits ? height / longest : 9, (width - 8) / (this.vertical ? 1 : this.railLength)), .5, 1.15)
-      : clamp(Math.min((height - 72) / longest, width / 1060), .8, 1.42);
+      ? clamp(Math.min(width / 410, this.vertical || this.frame.dataset.fits ? height / Math.max(longest, this.detailed ? 572 : 0) : 9, (width - 8) / (this.vertical ? 1 : this.railLength)), .5, 1.15)
+      : clamp(Math.min((height - 72) / longest, width / 1060, height / 572), .8, 1.42);
     this.root.style.setProperty("--s", this.scale.toFixed(3));
     this.root.dataset.dock = this.dock;
     this.place();
@@ -367,7 +374,9 @@ export class Panel {
   // MARK: Choosing
 
   fillCard() {
-    const { icon, name, limits, plan, history } = this.accounts[this.selected], { text, look } = this;
+    const account = this.accounts[this.selected], { icon, name, limits, plan, history, share, credits, cache } = account, { text, look } = this;
+    const line = ([title, value]) => `<div class="row fits"><span>${title}</span><b>${value}</b></div>`;
+    const records = this.recordsHeight(account);
     this.body.innerHTML = `<h3>${mark(icon)}${put(text.usage, name)}${this.detailed && plan ? `<small>${plan}</small>` : ""}</h3>`
       + (this.detailed ? `<p class="read">${text.updated}</p>` : "")
       + limits.map(({ title, used, reset, value, forecast }) => {
@@ -378,10 +387,14 @@ export class Panel {
           ${look.value && value ? `<p class="fits">${value}</p>` : ""}
           ${look.forecast && forecast ? `<p class="fits${forecast.short ? " short" : ""}">${forecast.text}</p>` : ""}</div>`;
       }).join("")
-      + (look.history && history ? `<div class="history"><h4>${text.mac}</h4>
+      + (look.share && share ? `<div class="share"><div class="fits">${text.share}</div>
+          <div class="split">${share.map(([, percent]) => `<i style="flex:${percent}"></i>`).join("")}</div>
+          <div class="legend">${share.map(([product, percent]) => `<span><i></i>${product} <small>${percent}%</small></span>`).join("")}</div></div>` : "")
+      + (look.credits && credits ? `<div class="values">${credits.map(line).join("")}</div>` : "")
+      + (records ? `<div class="history" style="height:calc(${records - 14}px * var(--s))"><h4>${text.mac}</h4>${look.history && history ? `
           <div class="spans">${history.spans.map(([title, tokens, cost]) => `<div><span>${title}</span><b>${tokens}</b><span>${cost}</span></div>`).join("")}</div>
           <div class="days">${history.days.map((day) => `<i style="height:${Math.max(day * 100, 4)}%"></i>`).join("")}</div>
-          ${history.rows.map(([title, value]) => `<div class="row"><span>${title}</span><b>${value}</b></div>`).join("")}</div>` : "");
+          ${history.rows.map(line).join("")}` : ""}${look.cache && cache ? line(cache) : ""}</div>` : "");
     this.fit();
   }
 

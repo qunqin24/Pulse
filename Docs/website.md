@@ -15,7 +15,7 @@ It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m htt
 | `site/index.html` | The one template every language is made from |
 | `site/strings.json` | The page's own sentences, per language. Every language has the same keys; the build stops when one differs |
 | `site/accounts.json` | The example accounts in the panel |
-| `site/spend.json` | The example agents and models behind Token spend and the detailed card. Their days are made up in `page.js`, the same on every visit |
+| `site/spend.json` | The example agents, models, projects, sessions and hours behind Token spend, Token activity and the detailed card. The agents' year is made up in `page.js`, the same on every visit; the sessions' names are `spend_sessions` in `strings.json` |
 | `site/style.css` | The look |
 | `site/panel.js` | The panel |
 | `site/robots.js` | The robots: runs the app's bundled Open Bot Avatar and paints its frames on canvases |
@@ -41,7 +41,13 @@ The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rend
 
 ## Sections
 
-In order: the reading, card contents, ring options, robots, notifications, menu bar, docking, surfaces, services, token spend, recaps, window starter, developers, the remaining features, languages, privacy, download. What can be switched in the app can be switched here: a button carries `data-set`, and `data-toggle` when it is a switch. `page.js` hands the choice to the section's panel, and to the section itself as a `choice` event.
+In order: the reading, card contents, ring options, robots, notifications, menu bar, docking, surfaces, services, token spend, token activity, recaps, window starter, developers, the remaining features, languages, privacy, download. What can be switched in the app can be switched here: a button carries `data-set`, and `data-toggle` when it is a switch. `page.js` hands the choice to the section's panel, and to the section itself as a `choice` event.
+
+Token spend and Token activity follow `TokenSpendView` and `TokenActivityView` in what they show and in their words: the spans, the four splits, one agent at a time, the year as days, weeks or a running total, and the split by kind, hours and streaks. The span and the agent chosen in the first apply to the second. Check them against the code rather than `Docs/images`, whose Token spend pictures are older than the pane.
+
+The card's switches follow `CardPart.available`: a part the chosen account cannot show is dimmed, so the page does not promise Claude Code's prompt cache or Codex's reset credits to every service. The balance ring in the ring section is `BalanceRing` measured since the last top-up, on an account of its own that has no window, second limit or agent.
+
+**The privacy section says it lists every connection Pulse makes.** When the app contacts a new host, add it there. The update mirror (`update.qunqin.org`, [update-mirror.md](update-mirror.md)) was missing until 2026-12-25.
 
 The window starter's section says it is off by default, is not Anthropic's or OpenAI's feature and can put an account at risk, as the app's confirmation does ([window-starter.md](window-starter.md)). Keep that sentence with it.
 
@@ -54,6 +60,12 @@ The robots are flat or fluffy, as in the app. Without WebGL2 they stay flat, as 
 The map's flags carry a language's name, not a national flag, and the map has no borders: Pulse is translated into languages, and one is spoken in many countries. `FLAGS` in `build-site.py` places them. Each is a link to the page in that language, and all show one number of tokens in that language's units. The build stops when the app's languages and the page's differ. In a narrow window the flags stand below the map.
 
 A set phrase such as 「一目了然」 is used once on the page at most, in any language.
+
+## Light and dark
+
+The page follows the system's appearance, and the menu in the header can fix it to light or dark. The choice is kept in the browser (`localStorage`, `theme`); System removes it. The script in the page's head sets `data-theme` before anything is drawn, so the page does not flash.
+
+Colours are the variables at the top of `style.css`; the dark ones are under `:root[data-theme=dark]`. A colour that is the same in either appearance has a name of its own (`--night`, `--on-lime`): `--ink` is text, and turns light. The robots, recaps, developers and languages sections and the surfaces' wallpaper are dark in both. The menu bar's menu has a dark version, as in macOS; the panel stays black, as in the app, with an outline, and lighter when it is folded to a line.
 
 ## The panel
 

@@ -29,16 +29,25 @@ const dollars = (amount) => new Intl.NumberFormat(page.lang, {
 /** Millions of tokens in the units the app uses: K, M and B in Russian too. */
 const tokens = (millions) => new Intl.NumberFormat(page.lang === "ru" ? "en" : page.lang, { notation: "compact", maximumFractionDigits: 1 }).format(millions * 1e6);
 
-/** An agent's last 31 days, made up from its name: the same on every visit, quieter at weekends. */
+const YEAR = 365;
+/** A day at noon, so that a change of clocks does not move it. */
+const dateAgo = (count) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - count, 12);
+
+/** An agent's last 365 days, today's last, made up from its name: the same on every visit, growing over the
+    year, quieter at weekends and with days off, which every agent shares. */
 function days({ name, tokens: usual }) {
   let seed = [...name].reduce((sum, letter) => (sum * 33 + letter.codePointAt(0)) % 9973, 5);
-  return Array.from({ length: 31 }, (_, index) => {
+  return Array.from({ length: YEAR }, (_, index) => {
     seed = (seed * 7919 + 104729) % 99991;
-    const day = new Date(now.getTime() - (30 - index) * 864e5).getDay();
-    return usual * (.35 + 1.3 * seed / 99991) * (day % 6 ? 1 : .22);
+    const ago = YEAR - 1 - index, weekend = !(dateAgo(ago).getDay() % 6);
+    if (weekend && ago * 37 % 11 < 4 || ago > 131 && ago < 141 || ago > 297 && ago < 303) return 0;
+    return usual * (.35 + 1.3 * seed / 99991) * (weekend ? .22 : 1) * (.55 + .45 * index / YEAR);
   });
 }
-const agents = page.spend.agents.map((agent) => ({ ...agent, days: days(agent) }));
+const agents = page.spend.agents.map((agent) => {
+  const year = days(agent);
+  return { ...agent, year, days: year.slice(-31) };
+});
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 
 /** The pace so far carried on, as BurnRate does: whether the limit is gone before it resets. */
@@ -48,6 +57,11 @@ function forecast({ used, hours, window }) {
   const rounded = Math.round(lasts * 2) / 2;
   return { text: put(words.runsOut, put(words.hours, new Intl.NumberFormat(page.lang).format(rounded))), short: true };
 }
+
+/** A length of time as DateComponentsFormatter's short style writes it. */
+const minutes = (count) => new Intl.NumberFormat(page.lang, { style: "unit", unit: count < 60 ? "minute" : "hour", unitDisplay: "short" }).format(count < 60 ? count : count / 60);
+/** With the year, as the app gives it: a credit can last past New Year. */
+const expiry = (hours) => new Intl.DateTimeFormat(page.lang, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(now.getFullYear(), now.getMonth(), now.getDate() + Math.round(hours / 24), 9, 30));
 
 const accounts = page.accounts.map((account) => {
   const agent = agents.find((each) => each.name === account.agent);
@@ -65,6 +79,8 @@ const accounts = page.accounts.map((account) => {
       days: agent.days.map((day) => day / Math.max(...agent.days)),
       rows: [[words.model, agent.model], [words.cache, `${agent.cache}%`]],
     },
+    credits: account.credits && [[words.credits, put(words.available, account.credits.count)], [words.expiry, expiry(account.credits.hours)]],
+    cache: account.cache && [put(words.promptCache, minutes(account.cache[0])), put(words.timeLeft, minutes(account.cache[1]))],
   };
 });
 
@@ -96,7 +112,9 @@ const main = new Panel($("panel"), {
   accounts, text: page.text, dock: narrow.matches ? "bottom" : "right", pinned: true,
   onSelect(account) {
     read(account);
+    if (!narrow.matches) offerParts(account);
     lensAccount = account;
+    offerLooks(false);
     drawLens();
     if (account.robot?.figure) wear(account.robot.figure, account.robot.color);
   },
@@ -117,7 +135,7 @@ function layOut() {
       const { stage, edge: dock, surface, pinned } = frame.dataset;
       const fresh = !stages[stage];
       stages[stage] ??= Object.assign(
-        new Panel(frame.querySelector(".panel"), { accounts: main.accounts, text: page.text, frame, dock, surface, pinned: pinned !== undefined }),
+        new Panel(frame.querySelector(".panel"), { accounts: main.accounts, text: page.text, frame, dock, surface, pinned: pinned !== undefined, onSelect: stage === "details" ? offerParts : undefined }),
         { waiting: true },
       );
       if (fresh) {
@@ -145,7 +163,7 @@ const sections = [...document.querySelectorAll("[data-panel]")];
 const chosen = new Map();
 const state = (section) => ({
   dock: "right", surface: "black", folds: false, pinned: false, clock: false, second: false, busy: false, remaining: true,
-  robots: false, mood: "idle", material: "flat", forecast: false, value: false, history: false, cardless: false, ...JSON.parse(section.dataset.panel), ...chosen.get(section),
+  robots: false, mood: "idle", material: "flat", forecast: false, value: false, history: false, credits: false, cache: false, share: false, cardless: false, ...JSON.parse(section.dataset.panel), ...chosen.get(section),
 });
 let current = null;
 
@@ -157,6 +175,7 @@ function follow() {
   const first = !current;
   current = section;
   if (!narrow.matches && !(first && section === sections[0])) main.set(state(section));
+  if (!narrow.matches) offerParts(main.accounts[main.selected]);
 }
 
 // Panels in stages open when they are reached.
@@ -188,15 +207,37 @@ for (const group of document.querySelectorAll(".choices")) {
   });
 }
 
+/** The card's parts the account can show, as `CardPart.available` has it; the others cannot be chosen. */
+function offerParts(account) {
+  const has = { forecast: account.limits[0].forecast, value: account.limits[0].value, history: account.history, credits: account.credits, cache: account.cache, share: account.share };
+  document.querySelectorAll("#details [data-toggle]").forEach((button) => { button.disabled = !has[Object.keys(JSON.parse(button.dataset.set))[0]]; });
+}
+
 // MARK: One ring, close up
 
 const lens = $("lens");
+// An account that reports money alone: $20 at the last top-up, so 37% of it is gone.
+const prepaid = { icon: "deepseek", name: "DeepSeek", limits: [{ title: `${words.balance} ${dollars(12.6)} · ${words.sinceTopUp}`, used: 37 }] };
 let lensAccount = accounts[0];
+/** Money has no window, no second limit and no agent, so those three wait while its ring is shown. */
+function offerLooks(balance) {
+  document.querySelectorAll("#rings [data-toggle]").forEach((button) => {
+    const [key] = Object.keys(JSON.parse(button.dataset.set));
+    if (key === "balance") button.setAttribute("aria-pressed", balance); else button.disabled = balance && key !== "remaining";
+  });
+}
 function drawLens() {
   const look = { ...JSON.parse($("rings").dataset.panel), remaining: true, ...chosen.get($("rings")) };
-  lens.innerHTML = `${ringMarkup(lensAccount, look)}<p><span>${lensAccount.name}</span> <b>${count(lensAccount.limits[0].used, look.remaining)}%</b></p>`;
+  if (lensAccount === prepaid) Object.assign(look, { clock: false, second: false, busy: false });
+  lens.innerHTML = `${ringMarkup(lensAccount, look)}<p><span>${lensAccount.name}</span> <b>${count(lensAccount.limits[0].used, look.remaining)}%</b><small>${lensAccount.limits[0].title}</small></p>`;
 }
-$("rings").addEventListener("choice", () => setTimeout(drawLens));
+$("rings").addEventListener("choice", ({ detail }) => {
+  if (detail.balance !== undefined) {
+    lensAccount = detail.balance ? prepaid : main.accounts[main.selected];
+    offerLooks(detail.balance);
+  }
+  setTimeout(drawLens);
+});
 drawLens();
 
 // MARK: Robots
@@ -268,43 +309,152 @@ drawMenu();
 
 // MARK: Token spend
 
-let span = 31, by = "agent";
-const bars = $("spend-days"), said = $("spend-said");
-const dayName = (index) => new Intl.DateTimeFormat(page.lang, { month: "short", day: "numeric" }).format(new Date(now.getTime() - (30 - index) * 864e5));
-function drawSpend() {
-  const from = 31 - span;
-  const spent = (list) => list.map((agent) => sum(agent.days.slice(from)) * agent.rate);
-  const total = sum(spent(agents)), used = sum(agents.map((agent) => sum(agent.days.slice(from))));
-  $("spend-total").textContent = dollars(total);
-  const say = said.textContent = put(words.tokens, tokens(used));
-  const daily = Array.from({ length: span }, (_, index) => ({
-    index: from + index, cost: sum(agents.map((agent) => agent.days[from + index] * agent.rate)), used: sum(agents.map((agent) => agent.days[from + index])),
-  }));
-  const top = Math.max(...daily.map((day) => day.cost));
-  bars.innerHTML = daily.map((day) => `<i style="height:${(day.cost / top * 100).toFixed(1)}%"></i>`).join("");
-  $("spend-from").textContent = dayName(from);
-  $("spend-to").textContent = words.today;
-  const point = (event) => {
-    const box = bars.getBoundingClientRect(), index = Math.floor((event.clientX - box.left) / box.width * span);
-    const day = daily[Math.min(Math.max(index, 0), span - 1)];
-    [...bars.children].forEach((bar, each) => bar.classList.toggle("on", daily[each] === day));
-    said.textContent = `${dayName(day.index)} · ${dollars(day.cost)} · ${put(words.tokens, tokens(day.used))}`;
+// One choice for both sections: every agent, or the one whose row was chosen.
+let span = 30, by = "agent", focus = null, yearView = "daily";
+const pool = () => focus ? [focus] : agents;
+const shortDay = (ago) => new Intl.DateTimeFormat(page.lang, { month: "short", day: "numeric" }).format(dateAgo(ago));
+const facts = (list) => list.filter(Boolean).map(([title, text]) => `<div><dt>${title}</dt><dd>${text}</dd></div>`).join("");
+/** Each of the last `length` days: how long ago, tokens in millions and money. */
+const dailyOf = (list, length) => Array.from({ length }, (_, index) => {
+  const at = YEAR - length + index;
+  return { ago: length - 1 - index, used: sum(list.map((agent) => agent.year[at])), cost: sum(list.map((agent) => agent.year[at] * agent.rate)) };
+});
+/** Reads out what the pointer is on, and puts `rest` back when it leaves. */
+function readOut(chart, said, rest, find) {
+  const leave = () => { said.textContent = rest; chart.querySelectorAll(".on").forEach((each) => each.classList.remove("on")); };
+  chart.onpointermove = chart.onpointerdown = (event) => {
+    leave();
+    const found = find(event);
+    if (found) { found.mark?.classList.add("on"); said.textContent = found.text; }
   };
-  bars.onpointermove = bars.onpointerdown = point;
-  bars.onpointerleave = () => { said.textContent = say; bars.querySelector(".on")?.classList.remove("on"); };
-
-  const rows = new Map();
-  if (by === "agent") agents.forEach((agent, index) => rows.set(agent.name, { icon: agent.icon, cost: spent(agents)[index] }));
-  else for (const { name, agent: owner, share } of page.spend.models) {
-    const agent = agents.find((each) => each.name === owner);
-    rows.set(name, { cost: (rows.get(name)?.cost ?? 0) + share * sum(agent.days.slice(from)) * agent.rate });
-  }
-  const sorted = [...rows].sort((a, b) => b[1].cost - a[1].cost);
-  $("spend-rows").innerHTML = sorted.map(([name, { icon, cost }]) =>
-    `<li><span>${icon ? symbol(icon) : ""}${name}</span><i><i style="width:${(cost / sorted[0][1].cost * 100).toFixed(1)}%"></i></i><b>${dollars(cost)}</b></li>`).join("");
+  chart.onpointerleave = leave;
+  leave();
 }
-$("spend").addEventListener("choice", ({ detail }) => { span = detail.span ?? span; by = detail.by ?? by; drawSpend(); });
+
+/** The rows of a split: icon, name, what stands under it, money and, for a session, no bar. */
+function splitRows() {
+  const used = (agent) => sum(agent.year.slice(-span)), list = pool();
+  const owned = (each) => list.find((agent) => agent.name === each.agent);
+  if (by === "session") return page.spend.sessions.filter(owned).slice(0, 5).map((session) => {
+    const agent = owned(session), at = new Date(now.getTime() - session.hours * 3600e3);
+    return { icon: agent.icon, name: session.title, under: `${new Intl.DateTimeFormat(page.lang, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(at)} · ${session.project}`, cost: session.tokens * agent.rate };
+  });
+  const rows = new Map();
+  if (by === "agent") for (const agent of list) rows.set(agent.name, { name: agent.name, icon: agent.icon, agent, cost: used(agent) * agent.rate, under: put(words.tokens, tokens(used(agent))) });
+  else for (const each of page.spend[by === "model" ? "models" : "projects"]) {
+    const agent = owned(each);
+    if (!agent) continue;
+    const row = rows.get(each.name) ?? { name: each.name, icon: each.icon, cost: 0, sessions: 0, last: 99, owners: [] };
+    row.cost += each.share * used(agent) * agent.rate;
+    row.owners.push(agent.name);
+    row.sessions += Math.max(Math.round((each.sessions ?? 0) * span / 30), 1);
+    row.last = Math.min(row.last, each.last ?? 0);
+    row.under = by === "model" ? row.owners.join(" · ") : put(words.sessions, row.sessions, shortDay(row.last));
+    rows.set(each.name, row);
+  }
+  return [...rows.values()].sort((a, b) => b.cost - a.cost).slice(0, 5);
+}
+
+function drawSpend() {
+  const list = pool(), daily = dailyOf(list, span), total = sum(daily.map((day) => day.cost)), used = sum(daily.map((day) => day.used));
+  $("spend-total").textContent = dollars(total);
+  const bars = $("spend-days"), top = Math.max(...daily.map((day) => day.used));
+  bars.classList.toggle("many", span > 31);
+  bars.innerHTML = daily.map((day) => `<i style="height:${(day.used / top * 100).toFixed(1)}%"></i>`).join("");
+  readOut(bars, $("spend-said"), put(words.tokens, tokens(used)), (event) => {
+    const box = bars.getBoundingClientRect(), index = Math.min(Math.max(Math.floor((event.clientX - box.left) / box.width * span), 0), span - 1), day = daily[index];
+    return { mark: bars.children[index], text: `${shortDay(day.ago)} · ${dollars(day.cost)} · ${put(words.tokens, tokens(day.used))}` };
+  });
+  $("spend-from").textContent = shortDay(span - 1);
+  $("spend-to").textContent = words.today;
+  const busiest = daily.reduce((best, day) => day.used > best.used ? day : best);
+  $("spend-facts").innerHTML = facts([
+    [words.activeDays, put(words.of, daily.filter((day) => day.used).length, span)],
+    [words.busiest, `${shortDay(busiest.ago)} · ${tokens(busiest.used)}`],
+    !focus && [words.agents, agents.length],
+  ]);
+
+  const rows = splitRows(), most = Math.max(...rows.map((row) => row.cost));
+  $("spend-rows").innerHTML = rows.map(({ name, icon, under, cost, agent }) => {
+    const inside = `${icon ? symbol(icon) : ""}<span><b>${name}</b><small>${under}</small></span><i><i style="width:${(cost / most * 100).toFixed(1)}%"></i></i><strong>${dollars(cost)}</strong>`;
+    return `<li class="${icon ? "" : "plain"}">${agent && !focus ? `<button type="button" data-agent="${agent.name}">${inside}</button>` : `<div>${inside}</div>`}</li>`;
+  }).join("");
+}
+
+/** The year as the app draws it: a square a day, a bar a week or the running total, on the same 53 columns. */
+function drawYear() {
+  const list = pool(), daily = dailyOf(list, YEAR), chart = $("year");
+  const first = new Intl.Locale(page.lang).getWeekInfo?.().firstDay ?? 7;
+  const lead = (dateAgo(YEAR - 1).getDay() - first + 7) % 7, columns = Math.ceil((lead + YEAR) / 7);
+  const weeks = Array.from({ length: columns }, (_, column) => daily.slice(Math.max(column * 7 - lead, 0), (column + 1) * 7 - lead));
+  // Four steps by the quarters of the days with work, so one enormous day does not flatten the year.
+  const worked = daily.map((day) => day.used).filter(Boolean).sort((a, b) => a - b);
+  const step = (used) => used ? 1 + [.25, .5, .75].filter((part) => used > worked[Math.floor(worked.length * part)]).length : 0;
+  const say = (text, used) => `${text} · ${put(words.tokens, tokens(used))}`;
+  chart.className = yearView;
+  chart.style.setProperty("--columns", columns);
+  let running = 0;
+  const totals = daily.map((day) => running += day.used);
+  if (yearView === "daily") chart.innerHTML = `${"<b></b>".repeat(lead)}${daily.map((day) => `<i class="s${step(day.used)}"></i>`).join("")}`;
+  if (yearView === "weekly") {
+    const sums = weeks.map((week) => sum(week.map((day) => day.used))), top = Math.max(...sums);
+    chart.innerHTML = sums.map((used) => `<i style="height:${(used / top * 100).toFixed(1)}%"></i>`).join("");
+  }
+  if (yearView === "cumulative") {
+    const line = totals.map((used, index) => `${((index + lead) / (columns * 7) * 1000).toFixed(1)} ${(100 - used / running * 98).toFixed(2)}`).join("L");
+    chart.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path class="wash" d="M${line}V100H${(lead / (columns * 7) * 1000).toFixed(1)}Z"/><path d="M${line}"/></svg>`;
+  }
+  readOut(chart, $("year-said"), put(words.year, tokens(running)), (event) => {
+    const box = chart.getBoundingClientRect(), across = (event.clientX - box.left) / box.width * columns, column = Math.min(Math.max(Math.floor(across), 0), columns - 1);
+    if (yearView === "weekly") {
+      const week = weeks[column];
+      return { mark: chart.children[column], text: say(week.length > 1 ? `${shortDay(week[0].ago)} – ${shortDay(week.at(-1).ago)}` : shortDay(week[0].ago), sum(week.map((day) => day.used))) };
+    }
+    const row = Math.min(Math.max(Math.floor((event.clientY - box.top) / box.height * 7), 0), 6);
+    const index = (yearView === "daily" ? column * 7 + row : Math.round(across * 7)) - lead, day = daily[index];
+    if (!day) return null;
+    return yearView === "daily" ? { mark: chart.children[index + lead], text: say(shortDay(day.ago), day.used) } : { text: say(shortDay(day.ago), totals[index]) };
+  });
+  $("year-legend").style.visibility = yearView === "daily" ? "" : "hidden";
+  const months = daily.map((day, index) => ({ date: dateAgo(day.ago), column: (index + lead) / 7 })).filter(({ date }) => date.getDate() === 1);
+  $("year-months").innerHTML = months.map(({ date, column }) => `<span style="left:${(column / columns * 100).toFixed(2)}%">${new Intl.DateTimeFormat(page.lang, { month: "short" }).format(date)}</span>`).join("");
+
+  // The split, the hours and the streaks follow the span chosen above, as they do in the app.
+  const spent = list.map((agent) => [agent, sum(agent.year.slice(-span))]), all = sum(spent.map(([, used]) => used));
+  const cached = sum(spent.map(([agent, used]) => used * agent.cache / 100)), output = (all - cached) * .16;
+  $("kinds").innerHTML = [[words.input, all - cached - output], [words.cached, cached], [words.output, output]]
+    .map(([title, used]) => `<li><span>${title}</span><b>${put(words.tokens, tokens(used))}</b><i><i style="width:${(used / all * 100).toFixed(1)}%"></i></i></li>`).join("");
+  const { hours } = page.spend, peak = Math.max(...hours);
+  $("hours").innerHTML = hours.map((share) => `<i style="height:${(share / peak * 100).toFixed(1)}%"></i>`).join("");
+  const run = (days) => days.reduce(([now, best], day) => day.used ? [now + 1, Math.max(best, now + 1)] : [0, best], [0, 0]);
+  const [streak, longest] = run(dailyOf(list, span)), shares = new Map();
+  for (const { name, agent, share } of page.spend.models) for (const [owner, used] of spent) if (owner.name === agent) shares.set(name, (shares.get(name) ?? 0) + share * used);
+  $("pattern").innerHTML = facts([
+    [words.streak, put(words.days, streak)], [words.longest, put(words.days, longest)],
+    [words.peak, `${hours.indexOf(peak)}:00`], [words.most, [...shares].sort((a, b) => b[1] - a[1])[0][0]],
+  ]);
+}
+
+function look(agent) {
+  focus = agent;
+  if (by === (focus ? "agent" : "model")) document.querySelector(`#spend [data-set='{"by":"${focus ? "model" : "agent"}"}']`).click();
+  document.querySelector(`#spend [data-set='{"by":"agent"}']`).hidden = !!focus;
+  document.querySelectorAll(".back").forEach((back) => {
+    back.hidden = !focus;
+    if (focus) back.innerHTML = `<svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1.5 2 6l4.5 4.5"/></svg>${words.allAgents}<em>·</em>${symbol(focus.icon)}<b>${focus.name}</b>`;
+  });
+  drawSpend();
+  drawYear();
+}
+$("spend-rows").addEventListener("click", (event) => {
+  const name = event.target.closest("button")?.dataset.agent;
+  if (name) { look(agents.find((agent) => agent.name === name)); document.querySelector("#spend .back").focus({ focusVisible: false, preventScroll: true }); }
+});
+document.querySelectorAll(".back").forEach((back) => back.addEventListener("click", () => look(null)));
+$("spend").addEventListener("choice", ({ detail }) => { span = detail.span ?? span; by = detail.by ?? by; drawSpend(); drawYear(); });
+$("activity").addEventListener("choice", ({ detail }) => { yearView = detail.year; drawYear(); });
 drawSpend();
+drawYear();
 
 // MARK: Window starter, developers
 
@@ -462,9 +612,28 @@ $("download").addEventListener("click", () => {
   // After the click has started the download, which a dialog does not stop.
   setTimeout(() => $("install").showModal(), 0);
 });
-const languages = $("languages");
-document.addEventListener("click", (event) => { if (!languages.contains(event.target)) languages.open = false; });
-languages.addEventListener("keydown", (event) => { if (event.key === "Escape") { languages.open = false; languages.firstElementChild.focus(); } });
+for (const menu of document.querySelectorAll(".drop")) {
+  document.addEventListener("click", (event) => { if (!menu.contains(event.target)) menu.open = false; });
+  menu.addEventListener("keydown", (event) => { if (event.key === "Escape") { menu.open = false; menu.firstElementChild.focus(); } });
+}
+
+// The appearance is the system's until the reader chooses one; `paint` is in the page's head.
+const markTheme = () => {
+  const choice = window.paint();
+  document.querySelectorAll("#theme button").forEach((button) => button.setAttribute("aria-pressed", button.dataset.theme === choice));
+};
+$("theme").addEventListener("click", (event) => {
+  const choice = event.target.closest("button")?.dataset.theme;
+  if (!choice) return;
+  try {
+    if (choice === "system") localStorage.removeItem("theme"); else localStorage.setItem("theme", choice);
+  } catch {}
+  markTheme();
+  $("theme").open = false;
+  $("theme").firstElementChild.focus({ focusVisible: false });
+});
+addEventListener("storage", markTheme);
+markTheme();
 
 // MARK: Opening
 

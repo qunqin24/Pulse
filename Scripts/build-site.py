@@ -163,7 +163,7 @@ def main() -> int:
     accounts = json.loads((SITE / "accounts.json").read_text())
     spend = json.loads((SITE / "spend.json").read_text())
     listed = services()
-    marks = sorted({mark for mark, _ in listed} | {each["icon"] for each in [*accounts, *spend["agents"]]})
+    marks = sorted({mark for mark, _ in listed} | {each["icon"] for each in [*accounts, *spend["agents"], *spend["models"]]})
 
     shutil.rmtree(OUTPUT, ignore_errors=True)
     OUTPUT.mkdir(parents=True)
@@ -186,6 +186,8 @@ def main() -> int:
     for lang, strings in languages.items():
         if strings.keys() != english:
             raise SystemExit(f"strings.json: {lang} differs from en in {sorted(strings.keys() ^ english)}")
+        if len(strings["spend_sessions"]) != len(spend["sessions"]):
+            raise SystemExit(f"strings.json: {lang} does not name every session in spend.json")
         app = app_strings(lang)
         root = "../" if strings["path"] else "./"
         before, after = app["%@ left"].split("%@")
@@ -217,12 +219,17 @@ def main() -> int:
             "app_black": app["Black"],
             "app_light": app["Light"],
             "app_glass": app["Liquid Glass"],
+            "app_appearance": app["Appearance"],
+            "app_system": app["System"],
             "app_search": app["Search"],
             "app_recaps": app["Usage recaps"],
             "app_contents": app["Card contents"],
             "app_forecast": app["Forecast"],
             "app_value": app["Estimated value"],
             "app_mac": app["On this Mac"],
+            "app_credits": app["Limit reset credits"],
+            "app_prompt_cache": app["Prompt cache"],
+            "app_share": app["Share of this week's usage"],
             "app_clock": app["Time until reset"],
             "app_second": app["Second limit inside the ring"],
             "app_remaining": app["Show what's left"],
@@ -240,11 +247,23 @@ def main() -> int:
             "app_settings": app["Settings…"],
             "app_quit": app["Quit Pulse"],
             "app_span": app["Span"],
-            "app_week": app["7 days"],
-            "app_month": app["31 days"],
             "app_spend": app["Token spend"],
             "app_by_agent": app["By agent"],
             "app_by_model": app["By model"],
+            "app_by_project": app["By project"],
+            "app_by_session": app["By session"],
+            "app_last_7": app["Last %@ days"].replace("%@", "7"),
+            "app_last_30": app["Last %@ days"].replace("%@", "30"),
+            "app_last_90": app["Last %@ days"].replace("%@", "90"),
+            "app_activity": app["Token activity"],
+            "app_daily": app["Daily"],
+            "app_weekly_view": app["Weekly"],
+            "app_cumulative": app["Cumulative"],
+            "app_less": app["Less"],
+            "app_more": app["More"],
+            "app_by_kind": app["By kind"],
+            "app_by_hour": app["By hour"],
+            "app_pattern": app["Pattern"],
             "app_starter": app["Start windows automatically"],
             "app_developers": app["Developer integrations"],
             "app_extensions": app["Extensions"],
@@ -255,6 +274,11 @@ def main() -> int:
             "app_display": app["Follow the active display"],
             "app_shortcuts": app["Shortcuts"],
             "app_screenshots": app["Hide from screenshots"],
+            "app_full_screen": app["Hide in full screen"],
+            "app_check_every": app["Check every"],
+            "app_proxy": app["Proxy"],
+            "app_login": app["Open at login"],
+            "mirror_host": MIRROR.split("/")[2],
             "robot_count": str(len(robot_figures())),
             "status_count": status_count(),
             "figures": "".join(
@@ -288,9 +312,17 @@ def main() -> int:
                          "hours": app["about %@ hours"], "lasts": app["Expected to last the window"],
                          "value": app["Estimated value %@ · %@ used"], "mac": app["On this Mac"], "today": app["Today"],
                          "week": app["7 days"], "month": app["31 days"], "model": app["Top model"],
-                         "cache": app["Cache hit rate"], "tokens": app["%@ tokens"], "overview": app["Overview"],
+                         "cache": app["Cache hit rate"], "promptCache": app["Prompt cache (%@)"], "timeLeft": app["%@ left"],
+                         "share": app["Share of this week's usage"], "credits": app["Limit reset credits"],
+                         "available": app["%@ available"], "expiry": app["Next expiry"], "balance": app["Balance"],
+                         "sinceTopUp": app["since top-up"], "tokens": app["%@ tokens"], "overview": app["Overview"],
+                         "allAgents": app["All agents"], "activeDays": app["Active days"], "of": app["%@ of %@"],
+                         "busiest": app["Busiest"], "agents": app["Agents"], "sessions": app["%@ sessions · last used %@"],
+                         "year": app["%@ tokens in the last 12 months"], "input": app["Input"], "cached": app["Cached"],
+                         "output": app["Output"], "streak": app["Current streak"], "longest": app["Longest streak"],
+                         "days": app["%@ days"], "peak": app["Peak hour"], "most": app["Most tokens"],
                          "short": app["Short: week"], "leftFirst": app["%@ Left"], "usagePage": app["Open %@ usage page"]},
-                "spend": spend,
+                "spend": {**spend, "sessions": [{**session, "title": title} for session, title in zip(spend["sessions"], strings["spend_sessions"])]},
                 "world": {**world(), "lit": [[east, north, reach] for _, east, north, _, _, reach in FLAGS]},
                 "accounts": [{**account, "limits": [
                     {**limit, "title": " · ".join(filter(None, (app[limit["title"]], limit.get("scope"))))}
