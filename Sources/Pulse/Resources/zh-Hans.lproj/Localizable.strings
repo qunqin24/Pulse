@@ -619,7 +619,7 @@
 "Add ⌘, ⌥ or ⌃" = "需要 ⌘、⌥ 或 ⌃";
 
 /* Xiaomi Coding Plan */
-"No Xiaomi session found. Sign in at platform.xiaomimimo.com first." = "未找到小米的登录信息。请先在 platform.xiaomimimo.com 登录。";
+"No Xiaomi session found. Sign in at mimo.mi.com first." = "未找到小米的登录信息。请先在 mimo.mi.com 登录。";
 "Sign in to Xiaomi's platform in a browser to see usage." = "在浏览器里登录小米开放平台后才能看到用量。";
 "Xiaomi's saved session expired. Sign in again in your browser." = "小米的登录信息已过期，请在浏览器里重新登录。";
 "No Coding Plan on this Xiaomi account." = "这个小米账号上没有 Coding Plan。";

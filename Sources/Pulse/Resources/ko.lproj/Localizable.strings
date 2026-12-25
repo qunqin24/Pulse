@@ -619,7 +619,7 @@
 "Add ⌘, ⌥ or ⌃" = "⌘, ⌥, ⌃ 중 하나가 필요";
 
 /* Xiaomi Coding Plan */
-"No Xiaomi session found. Sign in at platform.xiaomimimo.com first." = "Xiaomi 세션을 찾지 못했습니다. 먼저 platform.xiaomimimo.com에 로그인하십시오.";
+"No Xiaomi session found. Sign in at mimo.mi.com first." = "Xiaomi 세션을 찾지 못했습니다. 먼저 mimo.mi.com에 로그인하십시오.";
 "Sign in to Xiaomi's platform in a browser to see usage." = "브라우저에서 Xiaomi 플랫폼에 로그인하면 사용량이 표시됩니다.";
 "Xiaomi's saved session expired. Sign in again in your browser." = "Xiaomi의 저장된 세션이 만료되었습니다. 브라우저에서 다시 로그인하십시오.";
 "No Coding Plan on this Xiaomi account." = "이 Xiaomi 계정에는 Coding Plan이 없습니다.";
