@@ -32,7 +32,7 @@
   <img src="Docs/images/glass.webp" height="360" alt="Liquid Glass 效果下的同一個面板">
 </p>
 
-- **85 個服務，一眼看完**——Claude Code、Codex、Grok Build（原 Cursor）、GitHub Copilot、Antigravity、Kiro、Grok、DeepSeek、Kimi Code 等等，每個都有自己的圓環。
+- **86 個服務，一眼看完**——Claude Code、Codex、Grok Build（原 Cursor）、GitHub Copilot、Antigravity、Kiro、Grok、DeepSeek、Kimi Code 等等，每個都有自己的圓環。
 - **沒有 Pulse 帳號，也沒有 Pulse 伺服器**——直接使用你已有的登入，不回傳任何東西。
 - **只顯示真實數字**——每個用量百分比都是服務商自己回報的。少數估算會明確標示；服務商沒有提供數字時，Pulse 會直接說明，不去猜測。
 - **原生、安靜**——以 Swift 與 SwiftUI 撰寫，macOS 26 上是 Liquid Glass。可以停靠在左側、右側、頂端，或底部 Dock 旁邊，閒置時收成一條細線，也可以只待在選單列裡。
@@ -127,14 +127,14 @@
 
 ## 支援的服務商與資料通道
 
-85 個服務，每個都依產品本身的方式讀取——它自己的用量介面、編輯器的登入狀態、本機 Language Server，或你貼上的金鑰；每個百分比都是服務商自己回報的。[完整清單與各自的讀取方式](Docs/supported-services.md)（英文）。
+86 個服務，每個都依產品本身的方式讀取——它自己的用量介面、編輯器的登入狀態、本機 Language Server，或你貼上的金鑰；每個百分比都是服務商自己回報的。[完整清單與各自的讀取方式](Docs/supported-services.md)（英文）。
 
 ---
 
 ## 隱私與安全
 
 - **沒有 Pulse 帳號，也沒有 Pulse 伺服器**——你的 Mac 用你自己的登入狀態連線至你在用的服務。
-- **只有五類連線，全列在這裡**——這些服務、它們的公開狀態頁、取得模型價格的 [models.dev](https://models.dev)、只在你選了美元以外的貨幣時才用的 [ExchangeRate-API](https://www.exchangerate-api.com)，以及檢查更新的 GitHub/Sparkle。
+- **只有六類連線，全列在這裡**——這些服務、它們的公開狀態頁、取得模型價格的 [models.dev](https://models.dev)、只在你選了美元以外的貨幣時才用的 [ExchangeRate-API](https://www.exchangerate-api.com)、用於更新和取得開發者留言的 GitHub/Sparkle，以及只在無法連線到 GitHub 時才用的更新鏡像 [`update.qunqin.org`](Docs/update-mirror.md)（由開發者維護）。
 - **你的金鑰加密存放在本機**，Pulse 讀取的本機用量紀錄也不會離開你的 Mac。
 
 [詳細說明](Docs/features.md#privacy-and-security)（英文）。

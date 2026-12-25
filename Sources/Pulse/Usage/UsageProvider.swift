@@ -94,6 +94,7 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     case helmcode
     case siliconFlowChina
     case meshy
+    case muse
     /// **Not one provider: every program in the extensions folder.** Each
     /// extension is an account of this one — `AccountKey(.pulseExtension,
     /// slot: <the extension's id>)` — so the rail, the cache, the settings

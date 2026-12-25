@@ -32,7 +32,7 @@
   <img src="Docs/images/glass.webp" height="360" alt="Liquid Glass로 표시한 같은 패널">
 </p>
 
-- **85개 서비스를 한눈에**——Claude Code, Codex, Grok Build(구 Cursor), GitHub Copilot, Antigravity, Kiro, Grok, DeepSeek, Kimi Code 등, 서비스마다 링이 하나씩 있습니다.
+- **86개 서비스를 한눈에**——Claude Code, Codex, Grok Build(구 Cursor), GitHub Copilot, Antigravity, Kiro, Grok, DeepSeek, Kimi Code 등, 서비스마다 링이 하나씩 있습니다.
 - **Pulse 계정도, Pulse 서버도 없습니다**——이미 쓰고 있는 로그인을 그대로 사용하며, 아무것도 되돌려 보내지 않습니다.
 - **실제 숫자만 보여 줍니다**——사용률은 모두 서비스가 직접 보고한 값입니다. 몇 안 되는 추정치는 추정이라고 표시하고, 서비스가 숫자를 주지 않으면 짐작하지 않고 그렇다고 알려 줍니다.
 - **네이티브하고 조용합니다**——Swift와 SwiftUI로 만들었고, macOS 26에서는 Liquid Glass로 그려집니다. 화면 왼쪽·오른쪽·위쪽, 또는 아래쪽 Dock 옆에 붙일 수 있고, 쓰지 않을 때는 가는 선으로 접히며, 메뉴 막대에만 둘 수도 있습니다.
@@ -127,14 +127,14 @@
 
 ## 지원 제공업체와 데이터 경로
 
-85개 서비스를 지원하며, 각각 그 제품이 동작하는 방식대로 읽습니다——제품의 사용량 엔드포인트, 편집기 로그인, 로컬 Language Server, 또는 붙여 넣은 키. 모든 비율은 서비스가 직접 알려 준 값입니다. [전체 목록과 각 서비스를 읽는 방법](Docs/supported-services.md)(영어).
+86개 서비스를 지원하며, 각각 그 제품이 동작하는 방식대로 읽습니다——제품의 사용량 엔드포인트, 편집기 로그인, 로컬 Language Server, 또는 붙여 넣은 키. 모든 비율은 서비스가 직접 알려 준 값입니다. [전체 목록과 각 서비스를 읽는 방법](Docs/supported-services.md)(영어).
 
 ---
 
 ## 개인정보와 보안
 
 - **Pulse 계정도 서버도 없음**——여러분의 Mac이 여러분 자신의 로그인으로 사용 중인 서비스에 연결합니다.
-- **연결은 다섯 가지뿐, 모두 여기에**——그 서비스들, 그 공개 상태 페이지, 모델 가격을 가져오는 [models.dev](https://models.dev), 미국 달러가 아닌 통화를 골랐을 때만 쓰는 [ExchangeRate-API](https://www.exchangerate-api.com), 업데이트를 확인하는 GitHub/Sparkle.
+- **연결은 여섯 가지뿐, 모두 여기에**——그 서비스들, 그 공개 상태 페이지, 모델 가격을 가져오는 [models.dev](https://models.dev), 미국 달러가 아닌 통화를 골랐을 때만 쓰는 [ExchangeRate-API](https://www.exchangerate-api.com), 업데이트와 업데이트 후 개발자의 메시지에 쓰는 GitHub/Sparkle, GitHub에 연결할 수 없을 때만 쓰는 업데이트 미러 [`update.qunqin.org`](Docs/update-mirror.md)(개발자가 운영).
 - **키는 암호화되어 이 Mac에만 저장되고**, Pulse가 읽는 로컬 사용 기록도 Mac 밖으로 나가지 않습니다.
 
 [자세히](Docs/features.md#privacy-and-security)(영어).

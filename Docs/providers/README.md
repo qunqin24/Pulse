@@ -1,6 +1,6 @@
 # Providers
 
-Pulse tracks **eighty-five** built-in quota providers: twenty-four written case by case and sixty-one described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
+Pulse tracks **eighty-six** built-in quota providers: twenty-four written case by case and sixty-two described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
 
 This directory owns routes, credentials, cookies, extra logins and their failure lessons. Service code is authoritative; historical measurements are labelled; live-account checks are claimed only where the provider page explicitly records them. Not here: extensions (one more case, `.pulseExtension`, left out of `Provider.builtIn` — [`../extensions.md`](../extensions.md)); token spend readers ([`../token-spend.md`](../token-spend.md), [`../token-spend-sources.md`](../token-spend-sources.md)) — do not add one to this directory; Ollama's setup and page parser ([`../ollama-cloud.md`](../ollama-cloud.md)).
 
@@ -118,11 +118,12 @@ Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page he
 | `.helmcode` | [Helmcode](helmcode.md) | browser session for the chosen site (Helmcode Cloud / NaN Builders) | |
 | `.siliconFlowChina` | [SiliconFlow (China)](siliconflow-china.md) | browser session (cloud.siliconflow.cn console) | yes |
 | `.meshy` | [Meshy](meshy.md) | pasted key | |
+| `.muse` | [Muse](muse.md) | browser session | |
 
 Left out, and why:
 
 - Already here under other names: Doubao, Kimi, MiMo, Ollama, z.ai, OpenCode.
-- Cost money to read: Azure OpenAI and AWS Bedrock (a real inference call; $0.01 per Cost Explorer call); Muse mints an inference key to read its quota.
+- Cost money to read: Azure OpenAI and AWS Bedrock (a real inference call; $0.01 per Cost Explorer call); Muse Code mints an inference key to read its quota.
 - Report counts or health, not an allowance or a balance: Deepgram, CodeRabbit, Wayfinder, llmman.
 - Would be cost estimates from local logs: Pi, Vertex AI.
 - Report only spend, which Pulse has no place for yet: Fireworks, Groq, ai&.
@@ -240,10 +241,11 @@ Token-field differences (cache excluded vs included; per-turn vs running total):
 A provider with a status page Pulse can read gets a **Service status** group in its pane (`ServiceStatusGroup`) and, with **When a service is down** on, outage notifications ([../notifications.md](../notifications.md#a-service-outage-is-the-providers-word-about-its-service)). The catalogue is `StatusPage.of(_:minimaxSite:)` (`Providers/Status/StatusPage.swift`); one reader per platform beside it (`ServiceStatus+Statuspage`, `+IncidentIO`, `+Flashcat`, `+BetterStack`, `+Monitors`, `+Companies`).
 
 - **A page is a feed and two rules.** The feed (`StatusFeed`) is the company's and is read once per check for every provider on it — Cursor and Grok Bot, Kimi Code and Moonshot, Codex and the OpenAI Platform. `shows` picks the provider's rows: by id where the page has stable ids, by group where rows come and go (Kimi Code's, a row per model), never other companies' rows a page mirrors (Factory's Models, Kilo's Service Provider, Amp's suppliers, JetBrains' AI Providers, Windsurf's Netlify). `notifies` narrows that to what the account runs on — the API or the agent, not the marketing site.
-- **Bars only where the page publishes days.** Statuspage's uptime showcase, incident.io's impacts, Flashcat's payload, Better Stack's history, UptimeRobot's ratios and Google Cloud's incidents give days; OpenCode's are its page's: the last seven days in 56 three-hour slots aligned to UTC, at its proportions (seven wide, two apart) and in its colours, the feed's two and a half days of history filling the newest, labelled "7 days ago" to "Now" (`Day.hours`); Instatus, Upptime, Gatus, DeepInfra and IBM publish none Pulse can read, so those rows are the state now and no bars — never ninety green days nobody recorded. Zoom's page draws no bars for any row, and Cloudflare's answers the showcase with a 404. The uptime figure is the page's own, and left out where the page leaves it out (incident.io's `chart_only`).
+- **Bars only where the page publishes days.** Statuspage's uptime showcase, incident.io's impacts, Flashcat's payload, Better Stack's history, UptimeRobot's ratios and Google Cloud's incidents give days; OpenCode's are its page's: the last seven days in 56 three-hour slots aligned to UTC, at its proportions (seven wide, two apart) and in its colours, the feed's two and a half days of history filling the newest, labelled "7 days ago" to "Now" (`Day.hours`); Instatus, Datadog, Upptime, Gatus, DeepInfra and IBM publish none Pulse can read, so those rows are the state now and no bars — never ninety green days nobody recorded. Zoom's page draws no bars for any row, and Cloudflare's answers the showcase with a 404. The uptime figure is the page's own, and left out where the page leaves it out (incident.io's `chart_only`).
 - **Folded by default** (2026-12-03, the user's call). The group is one row, **Current status**, with the worst state among the provider's rows in the page's colour; clicking it opens the rows, their days and the page's **Refresh** and **Open**. A page that can't be read is not folded: it says so, with the page's buttons under it. The README's picture draws it open (`expanded: true`).
 - **Refresh, and why it failed.** The pane reads on opening, every five minutes while open, and on **Refresh** (beside **Open**; the rows shown stay until the answer comes). A read that fails says why under "Couldn't read the status page.": the HTTP status or the network error of the request that failed, or that the page answered without anything Pulse reads for the provider (`ResponseLog.capturing`, `ResponseLog.failure`).
 - **Found, not guessed** (2026-10-15): every address is the provider's own or the one its `status.` address redirects to, and every page was read with the request Pulse makes. A row that disappears makes the pane say it couldn't read the page rather than show nothing.
+- **Pages move.** On 2026-12-24 three had changed platform under the same address: MiniMax's international page (Statuspage to Flashcat, components named in Chinese with an English translation, which is used because the page is in English only), AIXY's (incident.io to Datadog) and Augment's, which redirects to Harness's since Harness bought it; its rows there are the Cosmos group.
 
 | Provider | Page | Platform | Notified about |
 |---|---|---|---|
@@ -253,10 +255,10 @@ A provider with a status page Pulse can read gets a **Service status** group in 
 | Copilot | githubstatus.com | Statuspage | Copilot, Copilot AI Model Providers (shown alone) |
 | Devin | devinstatus.com | Statuspage | Cloud Agent, Cloud Web Client |
 | Windsurf | status.windsurf.com | Statuspage | Cascade, Windsurf Tab |
-| Augment | status.augmentcode.com | Statuspage | API |
+| Augment | status.harness.io | Statuspage | API, Cosmos UI, Auggie CLI (the Cosmos group shown) |
 | Factory | status.factory.ai | Statuspage | api.factory.ai, CLI, Desktop |
 | Kilo Code | status.kilo.ai | Statuspage | Kilo AI Gateway, Kilo Cloud Platform |
-| MiniMax | status.minimax.io / status.minimaxi.com, by site | Statuspage | the LLM row |
+| MiniMax | status.minimax.io / status.minimaxi.com, by site | Flashcat / Statuspage | Text Models / the LLM row |
 | Kimi Code | status.moonshot.cn | Statuspage | the Kimi Code group |
 | Moonshot | status.moonshot.cn | Statuspage | Open API, Open Platform Portal |
 | Warp | status.warp.dev | Statuspage | agent harness, cloud agents, account services |
@@ -268,7 +270,7 @@ A provider with a status page Pulse can read gets a **Service status** group in 
 | OpenAI Platform | status.openai.com | incident.io | the APIs group |
 | JetBrains AI | status.jetbrains.cloud | incident.io | JetBrains AI |
 | Amp | ampcodestatus.com | incident.io | Amp Agent, ampcode.com |
-| AIXY | status.aixy-gateway.com | incident.io | API |
+| AIXY | status.aixy-gateway.com | Datadog, state only | Inference API |
 | ElevenLabs | status.elevenlabs.io | incident.io | the ElevenAPI group |
 | Notion AI | notion-status.com | incident.io | the Notion AI group |
 | Perplexity | status.perplexity.com | incident.io | API |

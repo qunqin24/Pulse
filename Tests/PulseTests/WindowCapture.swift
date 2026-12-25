@@ -16,17 +16,70 @@ enum WindowCapture {
     final class ActiveWindow: NSWindow {
         override var isKeyWindow: Bool { true }
         override var isMainWindow: Bool { true }
+        /// Always drawn at 2×, whatever display is attached; see `image(of:)`.
+        override var backingScaleFactor: CGFloat { WindowCapture.scale }
         @objc(_hasActiveAppearance) func hasActiveAppearance() -> Bool { true }
         @objc(_hasActiveAppearanceIgnoringKeyFocus) func hasActiveAppearanceIgnoringKeyFocus() -> Bool { true }
     }
 
     static let offscreen = NSPoint(x: -12_000, y: -12_000)
 
+    static let scale: CGFloat = 2
+
+    /// Just this window, without its shadow, at 2×.
+    ///
+    /// The window server reads a window back at the display's own scale, so on
+    /// a 1× display the picture comes out at half size. There the window's
+    /// layers, which `ActiveWindow` has already drawn at 2×, are enlarged and
+    /// moved past the window a piece at a time, and the pieces are put together.
+    /// Only the middle of the window is read for each piece: its rounded
+    /// corners cut off the edges.
+    static func image(of window: NSWindow) -> CGImage? {
+        guard let whole = capture(window) else { return nil }
+        let size = window.frame.size
+        let wide = Int(size.width * scale), high = Int(size.height * scale)
+        guard whole.width < wide, var root = window.contentView?.superview?.layer else { return whole }
+        while let parent = root.superlayer { root = parent }
+
+        guard let context = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: whole.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        // The corners, which the pieces leave square, from the plain readback.
+        // Drawn now: the readback follows the window until something draws it.
+        if window.styleMask.contains(.titled) {
+            context.interpolationQuality = .high
+            context.draw(whole, in: CGRect(x: 0, y: 0, width: wide, height: high))
+            context.setBlendMode(.sourceAtop)
+        }
+        // Pieces in points of the window, and so in pixels of a 1× readback.
+        let piece = CGSize(width: floor(size.width / 2), height: floor(size.height / 2))
+        let inset = CGPoint(x: floor(size.width / 4), y: floor(size.height / 4))
+        func move(_ transform: CATransform3D) {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            root.sublayerTransform = transform
+            CATransaction.commit()
+            CATransaction.flush()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.12))
+        }
+        defer { move(CATransform3DIdentity) }
+        for y in stride(from: 0, to: CGFloat(high), by: piece.height) {
+            for x in stride(from: 0, to: CGFloat(wide), by: piece.width) {
+                // Bottom-left origin, as the layers and the bitmap both have it.
+                move(CATransform3DScale(CATransform3DMakeTranslation(inset.x - x, inset.y - y, 0), scale, scale, 1))
+                let crop = CGRect(x: inset.x, y: size.height - inset.y - piece.height,
+                                  width: piece.width, height: piece.height)
+                guard let part = capture(window)?.cropping(to: crop) else { return nil }
+                context.draw(part, in: CGRect(origin: CGPoint(x: x, y: y), size: piece))
+            }
+        }
+        return context.makeImage()
+    }
+
     /// `CGWindowListCreateImage`, looked up at run time: it is deprecated in
     /// the SDK, and a warning is a failure here, but it is still the one call
-    /// that reads back the process's own window without a grant. Just this
-    /// window, without its shadow, at the backing scale.
-    static func image(of window: NSWindow) -> CGImage? {
+    /// that reads back the process's own window without a grant.
+    private static func capture(_ window: NSWindow) -> CGImage? {
         typealias Create = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
         let create = unsafeBitCast(symbol, to: Create.self)

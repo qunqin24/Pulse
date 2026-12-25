@@ -32,7 +32,7 @@
   <img src="Docs/images/glass.webp" height="360" alt="The same panel on Liquid Glass">
 </p>
 
-- **Eighty-five services at a glance** — Claude Code, Codex, Grok Build (formerly Cursor), GitHub Copilot, Antigravity, Kiro, Grok, DeepSeek, Kimi Code and many more, each as its own ring.
+- **Eighty-six services at a glance** — Claude Code, Codex, Grok Build (formerly Cursor), GitHub Copilot, Antigravity, Kiro, Grok, DeepSeek, Kimi Code and many more, each as its own ring.
 - **No Pulse account, no Pulse server** — it uses the logins you already have, and nothing is sent back.
 - **Real numbers only** — every usage percentage is the one the service itself reported. The few estimates are marked as such, and where a service reports nothing, Pulse says so instead of guessing.
 - **Native and quiet** — Swift and SwiftUI, Liquid Glass on macOS 26. Dock it left, right, along the top or along the bottom beside the Dock, let it fold to a sliver when idle, or keep it in the menu bar.
@@ -127,14 +127,14 @@
 
 ## Supported Providers & Data Routes
 
-85 services, each read the way the product itself works — its own usage endpoint, the editor's login, a local language server, or a key you paste — and every percentage is the one the service reported. [The full list, and how each is read](Docs/supported-services.md).
+86 services, each read the way the product itself works — its own usage endpoint, the editor's login, a local language server, or a key you paste — and every percentage is the one the service reported. [The full list, and how each is read](Docs/supported-services.md).
 
 ---
 
 ## Privacy & Security
 
 - **No Pulse account, no Pulse server** — your Mac talks to the services you use, under your own logins.
-- **Five kinds of connection, all listed** — those services, their public status pages, [models.dev](https://models.dev) for model prices, [ExchangeRate-API](https://www.exchangerate-api.com) only when you pick a currency other than the dollar, and GitHub/Sparkle for updates.
+- **Six kinds of connection, all listed** — those services, their public status pages, [models.dev](https://models.dev) for model prices, [ExchangeRate-API](https://www.exchangerate-api.com) only when you pick a currency other than the dollar, GitHub/Sparkle for updates and the developer's note after one, and [`update.qunqin.org`](Docs/update-mirror.md), the developer's mirror for updates, only when GitHub cannot be reached.
 - **Your keys stay on your Mac**, encrypted, and the usage records Pulse reads never leave it.
 
 [In detail](Docs/features.md#privacy-and-security).

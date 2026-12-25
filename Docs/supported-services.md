@@ -71,6 +71,7 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | <img src="icons/meshy.svg" width="24" height="24" alt=""> | **Meshy** | Pasted API key | API credits the key can spend |
 | <img src="icons/mistral.svg" width="24" height="24" alt=""> | **Mistral** | Your signed-in browser session (Read), or a pasted `Cookie:` header | API and Vibe monthly allowances, and available credit |
 | <img src="icons/moonshot.svg" width="24" height="24" alt=""> | **Moonshot** | Pasted API key | Kimi Open Platform balance, USD or CNY |
+| <img src="icons/muse.svg" width="24" height="24" alt=""> | **Muse** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Weekly allowance and additional tokens |
 | | **Neuralwatt** | Pasted API key | kWh subscription, spending allowance and balance |
 | <img src="icons/notion.svg" width="24" height="24" alt=""> | **Notion AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Rolling and billing-period allowance (Business and Enterprise) |
 | <img src="icons/hermesagent.svg" width="24" height="24" alt=""> | **Nous Portal** | Hermes Agent's saved login, read only | Monthly credit grant and balance |

@@ -1,0 +1,52 @@
+name: Website
+
+# Builds site/ and publishes it on GitHub Pages. Docs/website.md.
+#
+# A release commits its feed with the workflow's own token, and such a push
+# starts no other workflow, so the page would keep offering the version before.
+# Hence `workflow_run`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'Scripts/build-site.py'
+      - 'Sources/Pulse/Usage/UsageProvider.swift'
+      - 'Sources/Pulse/Resources/**'
+      - 'Docs/supported-services.md'
+      - 'README.md'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'Sources/Pulse/Panel/Robot/RobotMood.swift'
+      - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: python3 Scripts/build-site.py
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build.noindex/site
+      - id: deploy
+        uses: actions/deploy-pages@v5

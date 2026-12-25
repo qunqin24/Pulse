@@ -24,7 +24,7 @@ import Testing
     }
 
     @Test func rawIdentifiers() {
-        #expect(Provider.builtIn.count == 85)
+        #expect(Provider.builtIn.count == 86)
         for provider in Provider.allCases {
             let account = AccountKey(provider, slot: "work")
             #expect(AccountKey(id: account.id) == account)

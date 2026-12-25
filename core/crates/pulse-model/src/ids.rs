@@ -36,7 +36,7 @@ providers! {
     DevPass=>"devPass",Perplexity=>"perplexity",Manus=>"manus",HuggingFace=>"huggingFace",DeepInfra=>"deepInfra",
     XaiAPI=>"xaiAPI",Replicate=>"replicate",TypeSafe=>"typeSafe",VercelAIGateway=>"vercelAIGateway",OpenDesign=>"openDesign",
     TrustedRouter=>"trustedRouter",SiliconFlow=>"siliconFlow",Tripo=>"tripo",WorkBuddy=>"workBuddy",Helmcode=>"helmcode",
-    SiliconFlowChina=>"siliconFlowChina",Meshy=>"meshy",PulseExtension=>"extension",
+    SiliconFlowChina=>"siliconFlowChina",Meshy=>"meshy",Muse=>"muse",PulseExtension=>"extension",
 }
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct AccountKey {

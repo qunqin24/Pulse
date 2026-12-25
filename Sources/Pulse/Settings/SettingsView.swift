@@ -43,6 +43,7 @@ struct SettingsView: View {
         alerts: UsageAlerts,
         shortcuts: GlobalShortcutMonitor,
         navigation: SettingsNavigation,
+        spend: SpendPaneModel? = nil,
         openRecap: @escaping @MainActor (Recap.Period) -> Void = { _ in }
     ) {
         self.store = store
@@ -56,7 +57,7 @@ struct SettingsView: View {
 
         let history = AccountHistoryModel(store: store, settings: settings, navigation: navigation)
         _history = State(initialValue: history)
-        _spend = State(initialValue: SpendPaneModel(settings: settings, navigation: navigation))
+        _spend = State(initialValue: spend ?? SpendPaneModel(settings: settings, navigation: navigation))
         _flows = State(initialValue: AccountFlows(
             store: store, settings: settings, navigation: navigation, alerts: alerts, history: history))
     }
