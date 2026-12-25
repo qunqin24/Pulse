@@ -18,6 +18,7 @@ on:
     paths-ignore: &prose
       - '**/*.md'
       - 'Docs/**'
+      - 'site/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/FUNDING.yml'
       - 'LICENSE'

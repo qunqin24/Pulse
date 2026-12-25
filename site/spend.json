@@ -1,0 +1,18 @@
+{
+  "agents": [
+    {"name": "Claude Code", "icon": "claude", "tokens": 62, "rate": 0.46, "cache": 91, "model": "Claude Opus"},
+    {"name": "Codex", "icon": "openai", "tokens": 41, "rate": 0.42, "cache": 89, "model": "GPT-5.6 Sol"},
+    {"name": "OpenCode", "icon": "opencode", "tokens": 17, "rate": 0.2, "cache": 84, "model": "GLM-5"},
+    {"name": "Gemini CLI", "icon": "geminicli", "tokens": 11, "rate": 0.18, "cache": 72, "model": "Gemini Pro"},
+    {"name": "Cline", "icon": "cline", "tokens": 6, "rate": 0.5, "cache": 77, "model": "Claude Sonnet"}
+  ],
+  "models": [
+    {"name": "Claude Opus", "agent": "Claude Code", "share": 0.74},
+    {"name": "Claude Sonnet", "agent": "Claude Code", "share": 0.26},
+    {"name": "GPT-5.6 Sol", "agent": "Codex", "share": 0.81},
+    {"name": "GPT-5.6 mini", "agent": "Codex", "share": 0.19},
+    {"name": "GLM-5", "agent": "OpenCode", "share": 1},
+    {"name": "Gemini Pro", "agent": "Gemini CLI", "share": 1},
+    {"name": "Claude Sonnet", "agent": "Cline", "share": 1}
+  ]
+}

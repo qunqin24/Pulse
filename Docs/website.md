@@ -1,0 +1,72 @@
+# Website
+
+The product page, in `site/`, published at <https://qunqin24.github.io/Pulse/>. English is at the root and the README's other languages are in `zh/`, `zh-hant/`, `ja/`, `ko/` and `ru/`. Static files with no dependencies: no framework, no web fonts, no analytics, nothing loaded from another host.
+
+## Building
+
+```bash
+./Scripts/build-site.py
+```
+
+It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m http.server`); opened as a file, the scripts do not load.
+
+| File | Holds |
+|---|---|
+| `site/index.html` | The one template every language is made from |
+| `site/strings.json` | The page's own sentences, per language. Every language has the same keys; the build stops when one differs |
+| `site/accounts.json` | The example accounts in the panel |
+| `site/spend.json` | The example agents and models behind Token spend and the detailed card. Their days are made up in `page.js`, the same on every visit |
+| `site/style.css` | The look |
+| `site/panel.js` | The panel |
+| `site/robots.js` | The robots: runs the app's bundled Open Bot Avatar and paints its frames on canvases |
+| `site/fluffy.js` | The robots' fluffy material: the same bundle's meshes and shaders, drawn with WebGL2 |
+| `site/page.js` | What each section does with them |
+| `site/recap/<language>/` | The month's recap cards |
+
+Read from the app, never written by hand:
+
+- the **version**, from `appcast.xml`, which offers a version only once its download exists;
+- the **services**, from the two provider tables in [supported-services.md](supported-services.md). The build stops when their number is not `Provider`'s;
+- the number of **local clients**, from the README;
+- the number of **status pages**, from the README;
+- the **robot figures**, from `RobotFigures`, and their renderer, from `Sources/Pulse/Resources`, published with its MIT licence at the top of the file;
+- the **marks**, and the **app's own wording** (limit names, "left", the notifications, the docking and surface names), from `Sources/Pulse/Resources`.
+
+The sentences follow [development.md](development.md#writing-users-can-read) like the rest of what users read.
+
+The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rendered-for-review)). After the cards change, render them again and convert each language's `month-<n>-<card>.png` with `cwebp -q 84 -resize 720 0` into `site/recap/<language>/<n>-<card>.webp`.
+
+## Sections
+
+In order: the reading, card contents, ring options, robots, notifications, menu bar, docking, surfaces, services, token spend, recaps, window starter, developers, the remaining features, privacy, download. What can be switched in the app can be switched here: a button carries `data-set`, and `data-toggle` when it is a switch. `page.js` hands the choice to the section's panel, and to the section itself as a `choice` event.
+
+The window starter's section says it is off by default, is not Anthropic's or OpenAI's feature and can put an account at risk, as the app's confirmation does ([window-starter.md](window-starter.md)). Keep that sentence with it.
+
+The large ring stands on the page itself, in the light surface's colours. It has been a black disc and a magnified strip of the panel; both repeated the real panel beside it. The card stays shut in that section (`cardless`), where it would cover the ring.
+
+The menu bar's menu follows `MenuDashboard` and `AppDelegate.populateMenu`, in the app's points (`--m`): change them together. Its Refresh, panel, Settings and Quit items are pictures.
+
+The robots are flat or fluffy, as in the app. Without WebGL2 they stay flat, as the app's do without Metal.
+
+A set phrase such as 「一目了然」 is used once on the page at most, in any language.
+
+## The panel
+
+Drawn in code, not a screenshot. Its sizes, outlines, colours and springs are copied from `DockLayout`, `DockBerthShape`, `DetailCardLayout`, `UsageBubbleShape`, `UsageRingView`, `ContinuousCorner` and `UsageTint`; when one of those changes, change `panel.js` with it. It shows what is left (the app's "Show what's left"). The figures are examples and the page says so; the reset times are worked out from the visitor's clock.
+
+- **From 1000px wide** there is one panel, fixed to the window's edge. Each section's `data-panel` says how it stands there: `dock`, `surface`, `folds` (when idle), `pinned` (the card stays open), `select`, and the ring and card options in `PLAIN` (`panel.js`). A visitor's own choice in a section is kept for that section.
+- **Narrower**, it docks at the end of the first section, and the sections that need a panel have their own in a `.stage`.
+
+The glass is a blur behind the panel's outline; a browser has no Liquid Glass. The card and its tail are **one** outline: laid over each other, the tail's edge shows through the glass as a seam.
+
+The page hides its scroll bar, which would stand between the panel and the window's edge.
+
+The large reading follows the ring pointed at. It is hidden from screen readers, which get the heading and the labelled rings instead. With Reduce Motion on, nothing moves by itself and the recap cards scroll sideways by hand.
+
+## Windows
+
+The page says a Windows version is coming soon, in the first section and beside the download (`windows` in `strings.json`), with no date. Replace both when there is one to download.
+
+## Publishing
+
+`.github/workflows/pages.yml` publishes on a push to `main` that touches the site or what it reads, and after each successful release. It needs the repository's **Settings › Pages › Source** set to **GitHub Actions**, once.

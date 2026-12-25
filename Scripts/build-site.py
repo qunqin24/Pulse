@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
+"""Assembles the website, site/, into build.noindex/site.
+
+One page per language from site/index.html and site/strings.json, in the README's
+six languages. What the app already knows is read from it rather than written
+again: the version from the feed (so the download exists by the time the page
+offers it), the services from Docs/supported-services.md, checked against
+`Provider`, and the marks and the panel's wording from Sources/Pulse/Resources.
+
+    ./Scripts/build-site.py
+"""
+
+import html
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+OUTPUT = ROOT / "build.noindex/site"
+
+URL = "https://qunqin24.github.io/Pulse/"
+REPO = "https://github.com/qunqin24/Pulse"
+MIRROR = "https://update.qunqin.org/download"
+
+
+def version() -> str:
+    found = re.search(r"<sparkle:shortVersionString>([\d.]+)<", (ROOT / "appcast.xml").read_text())
+    if not found:
+        raise SystemExit("appcast.xml offers no version")
+    return found.group(1)
+
+
+def provider_count() -> int:
+    source = (ROOT / "Sources/Pulse/Usage/UsageProvider.swift").read_text()
+    body = source.split("enum Provider:", 1)[1].split("\n    var ", 1)[0]
+    cases = re.findall(r"^    case (\w+)", body, flags=re.M)
+    if "pulseExtension" not in cases:
+        raise SystemExit("could not read the provider list from UsageProvider.swift")
+    return len(cases) - 1
+
+
+def services() -> list:
+    """(mark, name) for every provider, as the documentation's tables list them."""
+    tables = (ROOT / "Docs/supported-services.md").read_text().split("\n## Token spend sources", 1)[0]
+    rows = re.findall(r"^\|([^|]*)\| \*\*(.+?)\*\*", tables, flags=re.M)
+    found = [(re.search(r"icons/(\w+)\.svg", cell), name) for cell, name in rows]
+    if len(found) != provider_count():
+        raise SystemExit(f"supported-services.md lists {len(found)} providers, the app has {provider_count()}")
+    return [(mark.group(1) if mark else "extension", name) for mark, name in found]
+
+
+def client_count() -> str:
+    found = re.search(r"what (\d+) local clients have used", (ROOT / "README.md").read_text())
+    if not found:
+        raise SystemExit("README.md no longer says how many local clients Token spend reads")
+    return found.group(1)
+
+
+def status_count() -> str:
+    found = re.search(r"\*\*Service status\*\* — (\d+) providers", (ROOT / "README.md").read_text())
+    if not found:
+        raise SystemExit("README.md no longer says how many status pages Service status reads")
+    return found.group(1)
+
+
+def app_strings(lang: str) -> dict:
+    text = (ROOT / f"Sources/Pulse/Resources/{lang}.lproj/Localizable.strings").read_text()
+    return {key: value.replace('\\"', '"') for key, value in
+            re.findall(r'^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";', text, flags=re.M)}
+
+
+def symbol(name: str) -> str:
+    svg = (ROOT / f"Sources/Pulse/Resources/{name}.svg").read_text()
+    opening = re.search(r"<svg\b([^>]*)>", svg)
+    attributes = dict(re.findall(r'([\w:-]+)="([^"]*)"', opening.group(1)))
+    # Its size is the page's to decide; the rest is how it is drawn.
+    kept = "".join(f' {key}="{value}"' for key, value in attributes.items() if key not in ("width", "height", "style", "xmlns"))
+    body = re.sub(r"<title>.*?</title>", "", svg[opening.end():svg.rindex("</svg>")], flags=re.S)
+    # DimAgent's is drawn in white, for the panel's black; the list is on paper.
+    body = body.replace('fill="#FFFFFF"', 'fill="currentColor"')
+    return f'<symbol id="{name}"{kept}>{body}</symbol>'
+
+
+def robot_figures() -> list:
+    """(id, name key) for each robot figure, in the order the app offers them."""
+    source = (ROOT / "Sources/Pulse/Panel/Robot/RobotMood.swift").read_text().split("enum RobotFigures {", 1)[1]
+    order = re.findall(r'"([\w-]+)"', source.split("static let automatic = [", 1)[1].split("]", 1)[0])
+    titles = dict(re.findall(r'case "([\w-]+)": \.localized\("([^"]+)"\)', source))
+    return [(figure, titles[figure]) for figure in order]
+
+
+def robot_script() -> str:
+    """The bundled robot renderer, with the licence its header points to."""
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text().split("\n## Open Bot Avatar\n", 1)[1]
+    licence = notices.split("```text\n", 1)[1].split("```", 1)[0]
+    return f"/*\n{licence}*/\n" + (ROOT / "Sources/Pulse/Resources/open-bot-avatar.js").read_text()
+
+
+# The menu's own icons, which the app takes from a package.
+MENU_ICONS = "".join(
+    f'<symbol id="{name}" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" '
+    f'stroke-linecap="round" stroke-linejoin="round" d="{path}"/></symbol>'
+    for name, path in {
+        "overview": "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 4v16M3 12h18",
+        "refresh": "M20 12a8 8 0 1 1-2.6-5.9L20 8.5M20 3.5v5h-5",
+        "compass": "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM15.8 8.2l-2.1 5.5-5.5 2.1 2.1-5.5z",
+    }.items()
+)
+
+
+def fill(text: str, values: dict) -> str:
+    """Fills {{name}}. Twice, because a sentence can carry a value of its own."""
+    for _ in range(2):
+        text = re.sub(r"\{\{(\w+)\}\}", lambda match: values[match.group(1)], text)
+    return text
+
+
+def main() -> int:
+    offered = version()
+    asset = f"v{offered}/Pulse-{offered}.dmg"
+    template = (SITE / "index.html").read_text()
+    languages = json.loads((SITE / "strings.json").read_text())
+    accounts = json.loads((SITE / "accounts.json").read_text())
+    spend = json.loads((SITE / "spend.json").read_text())
+    listed = services()
+    marks = sorted({mark for mark, _ in listed} | {each["icon"] for each in [*accounts, *spend["agents"]]})
+
+    shutil.rmtree(OUTPUT, ignore_errors=True)
+    OUTPUT.mkdir(parents=True)
+    for name in ("style.css", "panel.js", "robots.js", "fluffy.js", "page.js", "icon.png"):
+        shutil.copy(SITE / name, OUTPUT / name)
+    shutil.copytree(SITE / "recap", OUTPUT / "recap", ignore=shutil.ignore_patterns(".*"))
+
+    (OUTPUT / "open-bot-avatar.js").write_text(robot_script())
+    shutil.copy(ROOT / "Sources/Pulse/Resources/open-bot-avatars.json", OUTPUT)
+
+    english = languages["en"].keys()
+    for lang, strings in languages.items():
+        if strings.keys() != english:
+            raise SystemExit(f"strings.json: {lang} differs from en in {sorted(strings.keys() ^ english)}")
+        app = app_strings(lang)
+        root = "../" if strings["path"] else "./"
+        before, after = app["%@ left"].split("%@")
+        cards = sorted((SITE / "recap" / lang).glob("*.webp"))
+        page = fill(template, {
+            **strings,
+            "lang": lang,
+            "root": root,
+            "url": URL,
+            "repo": REPO,
+            "version": offered,
+            "count": str(len(listed)),
+            "clients": client_count(),
+            "download": f"{REPO}/releases/download/{asset}",
+            "mirror": f"{MIRROR}/{asset}",
+            "left_before": before[:1].upper() + before[1:],
+            "left_after": after,
+            "app_weekly": app["Weekly limit"],
+            "app_five": app["5-hour limit"],
+            "app_used": app["%@ used."].replace("%@", "89%"),
+            "app_reset": app["This limit has reset."],
+            "app_spent": app["This limit is spent."],
+            "app_position": app["Position"],
+            "app_left": app["Left"],
+            "app_right": app["Right"],
+            "app_top": app["Top"],
+            "app_bottom": app["Bottom"],
+            "app_black": app["Black"],
+            "app_light": app["Light"],
+            "app_glass": app["Liquid Glass"],
+            "app_search": app["Search"],
+            "app_recaps": app["Usage recaps"],
+            "app_contents": app["Card contents"],
+            "app_forecast": app["Forecast"],
+            "app_value": app["Estimated value"],
+            "app_mac": app["On this Mac"],
+            "app_clock": app["Time until reset"],
+            "app_second": app["Second limit inside the ring"],
+            "app_remaining": app["Show what's left"],
+            "app_figure": app["Robot figure"],
+            "app_material": app["Material"],
+            "app_flat": app["Flat"],
+            "app_fluffy": app["Fluffy"],
+            "app_menu_style": app["Menu bar style"],
+            "app_menu_figure": app["Figure"],
+            "app_menu_ring": app["Ring"],
+            "app_menu_split": app["Split"],
+            "app_accounts": app["Accounts"],
+            "app_refresh": app["Refresh"],
+            "app_show_panel": app["Show floating panel"],
+            "app_settings": app["Settings…"],
+            "app_quit": app["Quit Pulse"],
+            "app_span": app["Span"],
+            "app_week": app["7 days"],
+            "app_month": app["31 days"],
+            "app_spend": app["Token spend"],
+            "app_by_agent": app["By agent"],
+            "app_by_model": app["By model"],
+            "app_starter": app["Start windows automatically"],
+            "app_developers": app["Developer integrations"],
+            "app_extensions": app["Extensions"],
+            "app_status": app["Service status"],
+            "app_curve": app["Usage curve"],
+            "app_diagnostics": app["Connection diagnostics"],
+            "app_currency": app["Currency"],
+            "app_display": app["Follow the active display"],
+            "app_shortcuts": app["Shortcuts"],
+            "app_screenshots": app["Hide from screenshots"],
+            "robot_count": str(len(robot_figures())),
+            "status_count": status_count(),
+            "figures": "".join(
+                f'<button type="button" data-figure="{figure}" aria-pressed="false" aria-label="{html.escape(app[title])}" title="{html.escape(app[title])}"><canvas></canvas></button>'
+                for figure, title in robot_figures()
+            ),
+            "alternates": "\n".join(
+                f'<link rel="alternate" hreflang="{code}" href="{URL}{other["path"]}">'
+                for code, other in [*languages.items(), ("x-default", languages["en"])]
+            ),
+            "languages": "".join(
+                f'<li><a href="{root}{other["path"]}" hreflang="{code}" lang="{code}"'
+                f'{" aria-current=page" if code == lang else ""}>{other["language_name"]}</a></li>'
+                for code, other in languages.items()
+            ),
+            "sprite": "".join(symbol(mark) for mark in marks) + MENU_ICONS,
+            "services": "".join(
+                f'<li><button type="button" aria-pressed="false" data-name="{html.escape(name)}" data-icon="{mark}">'
+                f'<svg aria-hidden="true"><use href="#{mark}"/></svg>{html.escape(name)}</button></li>'
+                for mark, name in listed
+            ),
+            "recaps": "".join(
+                f'<img src="{root}recap/{lang}/{card.name}" width="720" height="1280" alt="" loading="lazy">' for card in cards
+            ),
+            "page": json.dumps({
+                "lang": lang,
+                "example": strings["example_limit"],
+                "text": {"usage": app["%@ Usage"], "left": app["%@ left"], "resets": app["Resets %@"],
+                         "used": app["%@ Used"], "updated": app["Updated just now"], "runsOut": app["Runs out in %@"],
+                         "hours": app["about %@ hours"], "lasts": app["Expected to last the window"],
+                         "value": app["Estimated value %@ · %@ used"], "mac": app["On this Mac"], "today": app["Today"],
+                         "week": app["7 days"], "month": app["31 days"], "model": app["Top model"],
+                         "cache": app["Cache hit rate"], "tokens": app["%@ tokens"], "overview": app["Overview"],
+                         "short": app["Short: week"], "leftFirst": app["%@ Left"], "usagePage": app["Open %@ usage page"]},
+                "spend": spend,
+                "accounts": [{**account, "limits": [
+                    {**limit, "title": " · ".join(filter(None, (app[limit["title"]], limit.get("scope"))))}
+                    for limit in account["limits"]
+                ]} for account in accounts],
+            }, ensure_ascii=False).replace("<", "\\u003c"),
+        })
+        target = OUTPUT / strings["path"] / "index.html"
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(page)
+    print(f"Wrote {OUTPUT.relative_to(ROOT)}: Pulse {offered}, {len(listed)} services, {len(languages)} languages")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
