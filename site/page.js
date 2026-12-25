@@ -368,6 +368,53 @@ function slide() {
   strip.style.transform = `translateX(${-along}px)`;
 }
 
+// MARK: Whole screens
+
+// In a wide window a section is a screen, and a wheel stops anywhere between two.
+// CSS snapping sends one notch of a wheel back where it came from, so this goes
+// on the way the reader was scrolling instead.
+/** Where the page may rest: from the top of each section to the end of it, if it is taller than the window
+    by more than its own margins can spare. */
+function rests() {
+  const end = document.documentElement.scrollHeight - innerHeight;
+  return [...document.querySelectorAll("main > section, body > footer")].map((part) => {
+    const { top, bottom } = part.getBoundingClientRect(), from = Math.min(Math.round(top + scrollY), end);
+    const over = bottom - top - innerHeight;
+    return [from, Math.min(over > innerHeight * .08 ? Math.round(from + over) : from, end)];
+  });
+}
+/** The scroll position to go to from `at`, having started at `began`; null to stay. */
+function settled(at, began, stops) {
+  const next = stops.findIndex(([from]) => from > at);
+  if (next < 1 || at <= stops[next - 1][1]) return null;
+  const before = stops[next - 1][1], after = stops[next][0], moved = at - began;
+  // From one of these two the reader's direction decides, past a slip of the finger; from further away, the nearer.
+  const near = began >= stops[next - 1][0] && began <= stops[next][1];
+  if (near && Math.abs(moved) > 24) return moved > 0 ? after : before;
+  return at - before < after - at ? before : after;
+}
+// A wheel's event can come after the scrolling it did, so the start is where the page last stood.
+let stood = scrollY, reader = false, resting;
+/** Only what the reader scrolls is settled, not a link or a search in the page. */
+const scrolls = (event) => {
+  if (narrow.matches || still.matches || event.ctrlKey || event.metaKey) return;
+  if (event.type === "keydown" && (!["ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].includes(event.key) || event.target.closest("input, button, a, summary, dialog"))) return;
+  reader = true;
+  rest();
+};
+function rest() {
+  clearTimeout(resting);
+  resting = setTimeout(() => {
+    const to = reader && scrollY !== stood ? settled(scrollY, stood, rests()) : null;
+    reader = false;
+    stood = scrollY;
+    if (to !== null && Math.abs(to - scrollY) > 1) scrollTo({ top: to, behavior: "smooth" });
+  }, 140);
+}
+addEventListener("wheel", scrolls, { passive: true });
+addEventListener("keydown", scrolls);
+addEventListener("scroll", rest, { passive: true });
+
 // MARK: Small things
 
 $("download").addEventListener("click", () => {

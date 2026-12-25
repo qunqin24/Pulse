@@ -59,6 +59,8 @@ Drawn in code, not a screenshot. Its sizes, outlines, colours and springs are co
 
 The glass is a blur behind the panel's outline; a browser has no Liquid Glass. The card and its tail are **one** outline: laid over each other, the tail's edge shows through the glass as a seam.
 
+In a wide window the page comes to rest on whole sections (`rests` and `settled` in `page.js`): on in the direction scrolled from the section the reader was in, or to the nearest after a longer way. A section taller than the window scrolls freely inside. `scroll-snap-type` is not used because it returns one notch of a wheel to where it started. Narrow windows and Reduce Motion do without.
+
 The page hides its scroll bar, which would stand between the panel and the window's edge.
 
 The large reading follows the ring pointed at. It is hidden from screen readers, which get the heading and the labelled rings instead. With Reduce Motion on, nothing moves by itself and the recap cards scroll sideways by hand.

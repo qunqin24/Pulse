@@ -335,7 +335,7 @@ section.place { display: grid; place-content: center; justify-items: center; pad
 
 /* Surfaces */
 
-section.looks { display: flex; align-items: center; padding-right: calc(342px * var(--s) + 48px); min-height: 112svh; overflow: hidden; color: #fff; background: #0d3a2c; }
+section.looks { display: flex; align-items: center; padding-right: calc(342px * var(--s) + 48px); overflow: hidden; color: #fff; background: #0d3a2c; }
 .wallpaper { position: absolute; inset: 0; width: 100%; height: 100%; }
 .looks .words { position: relative; max-width: 620px; }
 .looks .words > p { color: rgb(255 255 255 / .86); }
