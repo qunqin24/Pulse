@@ -42,8 +42,9 @@ A browser session for `mimo.mi.com`, read by [`BrowserCookies`](../../Sources/Pu
 | `mimo-mi-st_serviceToken` | required |
 | `mimo-mi-st_ph` | sent when present |
 | `mimo-mi-st_slh` | sent when present |
+| `userId` | sent when present; on `.mi.com`, not `mimo.mi.com` |
 
-The console moved from `platform.xiaomimimo.com` to `mimo.mi.com`, and renamed its cookies with it: they were `api-platform_serviceToken` + `userId` (both required) and `api-platform_ph` / `api-platform_slh`. None of those four is set on the new host.
+The console moved from `platform.xiaomimimo.com` to `mimo.mi.com`, and renamed its cookies with it: they were `api-platform_serviceToken` + `userId` (both required) and `api-platform_ph` / `api-platform_slh`. The first three are gone. `userId` is now Xiaomi's account cookie on the parent domain, so `BrowserCookies.session(forHost:sharing:allowing:keep:)` reads that one name from `.mi.com`, in the store the console's own cookies came from. It is not required: CodexBar's migration requires it and reports a live check, but nobody has seen whether the API refuses a session without it, so that is left to the server.
 
 The service token or the header is refused before a request is made. Everything else a browser holds for that host — analytics, preferences, whatever the site adds next — never leaves the process. Values are checked rather than trusted: a control character anywhere in the header is refused outright, because a value carrying a newline is a header injection.
 
@@ -55,7 +56,7 @@ Safari's store needs Full Disk Access; the Chromium browsers ask for keychain pe
 
 `GET https://mimo.mi.com/platform/api/v1/…`, three of them, fetched together. The site is served under `/platform`; the signed path drops that prefix (`/api/v1/…`), as the console's own `Lh` does.
 
-**Every request is signed since the move.** A bare cookie is not enough any more: the API wants `X-Sign`, `X-Timestamp` and `X-Key-Epoch`. The key comes from `GET user/sign-key` — `{data: {signKey, epoch, expiresAt}}` or the same body unwrapped — and is cached for the three routes, refreshed when it is refused or near its expiry. `X-Sign` is HMAC-SHA256 in lowercase hex, keyed by `signKey`, over the newline-joined `[METHOD, signed path, sorted query, body hash or empty, timestamp]`; GET routes carry no query or body. A refusal comes back in the body as `SIGN_KEY_MISSING`, `SIGN_MISSING`, `SIGN_INVALID` or `TIMESTAMP_INVALID` (also as the Chinese message alone), so it is read before the status line: a missing key or signature re-reads the key once, a stale timestamp retries once with the clock calibrated from the `x-server-time` response header.
+**Every request is signed since the move.** A bare cookie is not enough any more: the API wants `X-Sign`, `X-Timestamp` and `X-Key-Epoch`. The key comes from `GET user/sign-key` — `{data: {signKey, epoch, expiresAt}}` or the same body unwrapped — and is cached for the three routes, refreshed when it is refused or near its expiry. `X-Sign` is HMAC-SHA256 in lowercase hex, keyed by `signKey`, over the newline-joined `[METHOD, signed path, sorted query, body hash or empty, timestamp]`; GET routes carry no query or body. A refusal comes back in the body as `SIGN_KEY_MISSING`, `SIGN_MISSING`, `SIGN_INVALID` or `TIMESTAMP_INVALID` (also as the Chinese message alone), so it is read before the status line: a missing key or signature re-reads the key once (only the key that was refused is dropped, so one route cannot discard the key another has just replaced), a stale timestamp retries once with the clock calibrated from the `x-server-time` response header.
 
 | Path | Carries |
 |---|---|

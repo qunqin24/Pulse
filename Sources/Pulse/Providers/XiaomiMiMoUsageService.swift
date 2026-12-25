@@ -54,8 +54,13 @@ enum XiaomiMiMoCookie {
     /// `api-platform_serviceToken` / `api-platform_ph` / `api-platform_slh` /
     /// `userId` on `platform.xiaomimimo.com`.
     static let required = ["mimo-mi-st_serviceToken"]
-    /// Carried, not required: the console sends them when present.
-    static let optional = ["mimo-mi-st_ph", "mimo-mi-st_slh"]
+    /// Carried, not required: a browser sends them when present. Whether the
+    /// API answers without `userId` is unverified, so its absence is left for
+    /// the server to refuse.
+    static let optional = ["mimo-mi-st_ph", "mimo-mi-st_slh", "userId"]
+    /// `userId` is Xiaomi's account cookie, on `.mi.com` rather than the
+    /// console's own host.
+    static let shared = BrowserCookies.Shared(domain: "mi.com", names: ["userId"])
 
     /// Nil unless the required name is present. Takes a browser store's
     /// cookies *or* a pasted header, so the `Cookie:` prefix is tolerated and
@@ -208,7 +213,7 @@ struct XiaomiMiMoClient: Sendable {
         let url = Self.base.appendingPathComponent(path)
         var attempts = 0
         while true {
-            let signed = try await signer.headers(for: url)
+            let (signed, key) = try await signer.headers(for: url)
             var request = URLRequest(url: url)
             request.httpMethod = "GET"
             request.timeoutInterval = 15
@@ -227,26 +232,21 @@ struct XiaomiMiMoClient: Sendable {
             }
             signer.note(serverTime: http.value(forHTTPHeaderField: "x-server-time"))
 
-            if let refusal = Self.signRefusal(in: data), attempts == 0 {
-                attempts += 1
-                switch refusal {
-                case .keyMissing, .signMissing:
-                    signer.invalidateKey()
-                    continue
-                case .timestampInvalid:
-                    // `note` just moved the clock onto the server's; retry.
-                    continue
-                case .signInvalid:
+            if let refusal = Self.signRefusal(in: data) {
+                // Refused again, or for good: not a sign-in problem, whatever
+                // the status line says.
+                guard attempts == 0, refusal != .signInvalid else {
                     throw XiaomiMiMoError.unreadableReply("request signature refused")
                 }
+                attempts += 1
+                // For a timestamp, `note` just moved the clock onto the
+                // server's.
+                if refusal != .timestampInvalid { signer.invalidate(key) }
+                continue
             }
 
             switch http.statusCode {
-            case 200:
-                if Self.signRefusal(in: data) != nil {
-                    throw XiaomiMiMoError.unreadableReply("request signature refused")
-                }
-                return data
+            case 200: return data
             // An expired session redirects to login, so a 3xx is a sign-in problem.
             case 300..<400, 401: throw XiaomiMiMoError.sessionExpired
             case 403: throw XiaomiMiMoError.sessionExpired
@@ -266,11 +266,20 @@ struct XiaomiMiMoClient: Sendable {
     }
 
     /// The console's own client checks `code`, then `message`, because the API
-    /// answers either. Same order here.
+    /// answers either. Same order here. A numeric `code` is not one of these
+    /// and must not keep the message from being read.
     static func signRefusal(in data: Data) -> SignRefusal? {
         struct Body: Decodable {
             let code: String?
             let message: String?
+
+            enum CodingKeys: String, CodingKey { case code, message }
+
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                code = try? container.decode(String.self, forKey: .code)
+                message = try? container.decode(String.self, forKey: .message)
+            }
         }
         guard let body = try? JSONDecoder().decode(Body.self, from: data) else { return nil }
         if let code = body.code {
@@ -330,7 +339,8 @@ struct XiaomiMiMoClient: Sendable {
         bytes.map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The key, or nil when the session is refused — read as any other route.
+    /// The key. A refused session is read as on any other route, so also from
+    /// the body of an HTTP 200.
     static func loadSignKey(
         cookie: String, session: URLSession
     ) async throws -> (key: XiaomiMiMoSignKey, serverTime: String?) {
@@ -352,6 +362,7 @@ struct XiaomiMiMoClient: Sendable {
         case 500...599: throw XiaomiMiMoError.serverError
         default: throw XiaomiMiMoError.unreadableReply("HTTP \(http.statusCode)")
         }
+        if let refusal = refusal(in: data) { throw refusal }
         return (try parseSignKey(data), http.value(forHTTPHeaderField: "x-server-time"))
     }
 
@@ -409,9 +420,14 @@ struct XiaomiMiMoClient: Sendable {
         let cookie: String
         let transport: URLSession
 
+        private typealias KeyLoad = Task<(key: XiaomiMiMoSignKey, serverTime: String?), Error>
+
         private let lock = NSLock()
         private var key: XiaomiMiMoSignKey?
-        private var loading: Task<(key: XiaomiMiMoSignKey, serverTime: String?), Error>?
+        /// Numbered so a route that waited on an older load cannot put its key
+        /// back over a newer one.
+        private var loading: (id: Int, task: KeyLoad)?
+        private var loads = 0
         private var offset: TimeInterval = 0
 
         init(cookie: String, session: URLSession) {
@@ -419,17 +435,21 @@ struct XiaomiMiMoClient: Sendable {
             self.transport = session
         }
 
-        func headers(for url: URL, method: String = "GET", body: String = "") async throws -> [String: String] {
+        /// The signature headers, and the key they were made with: a refusal
+        /// is a refusal of that key (`invalidate`).
+        func headers(
+            for url: URL, method: String = "GET", body: String = ""
+        ) async throws -> (headers: [String: String], key: XiaomiMiMoSignKey) {
             let key = try await currentKey()
             let clockOffset: TimeInterval = lock.withLock { () -> TimeInterval in self.offset }
             let timestamp = String(Int((Date().timeIntervalSince1970 + clockOffset).rounded(.down)))
             let canonical = XiaomiMiMoClient.signingString(
                 method: method, url: url, body: body, timestamp: timestamp)
-            return [
+            return ([
                 "X-Sign": XiaomiMiMoClient.signature(canonical, key: key.key),
                 "X-Timestamp": timestamp,
                 "X-Key-Epoch": String(key.epoch),
-            ]
+            ], key)
         }
 
         /// `x-server-time` is milliseconds since 1970 (seconds for a server
@@ -442,40 +462,48 @@ struct XiaomiMiMoClient: Sendable {
             lock.withLock { () -> Void in self.offset = offset }
         }
 
-        func invalidateKey() {
-            lock.withLock { () -> Void in key = nil }
+        /// Drops `refused`, unless another route has already replaced it.
+        func invalidate(_ refused: XiaomiMiMoSignKey) {
+            lock.withLock { () -> Void in
+                if key == refused { key = nil }
+            }
         }
 
         private func currentKey() async throws -> XiaomiMiMoSignKey {
             enum Decision {
                 case ready(XiaomiMiMoSignKey)
-                case wait(Task<(key: XiaomiMiMoSignKey, serverTime: String?), Error>)
+                case wait(id: Int, task: KeyLoad)
             }
             // The lock is scoped: an `await` inside it would deadlock a second
             // route waiting on the same key load.
             let decision = lock.withLock { () -> Decision in
-                if let key, key.expiresAt.timeIntervalSinceNow > 60 { return .ready(key) }
-                if let loading { return .wait(loading) }
+                // By the server's clock, which is the one that expires it.
+                if let key, key.expiresAt.timeIntervalSinceNow - offset > 60 { return .ready(key) }
+                if let loading { return .wait(id: loading.id, task: loading.task) }
                 let cookie = cookie
                 let transport = transport
                 let task = Task { try await XiaomiMiMoClient.loadSignKey(cookie: cookie, session: transport) }
-                loading = task
-                return .wait(task)
+                loads += 1
+                loading = (loads, task)
+                return .wait(id: loads, task: task)
             }
             switch decision {
             case .ready(let key):
                 return key
-            case .wait(let task):
+            case .wait(let id, let task):
                 do {
                     let loaded = try await task.value
                     note(serverTime: loaded.serverTime)
-                    return lock.withLock { () -> XiaomiMiMoSignKey in
-                        if loading != nil { loading = nil }
+                    lock.withLock { () -> Void in
+                        guard loading?.id == id else { return }
+                        loading = nil
                         key = loaded.key
-                        return loaded.key
                     }
+                    return loaded.key
                 } catch {
-                    lock.withLock { () -> Void in loading = nil }
+                    lock.withLock { () -> Void in
+                        if loading?.id == id { loading = nil }
+                    }
                     throw error
                 }
             }

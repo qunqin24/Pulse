@@ -25,4 +25,4 @@ A Xiaomi MiMo open-platform account with a Coding Plan, signed in to a browser a
 
 ## What Pulse reads
 
-Pulse reads your session for mimo.mi.com from the browser each time it checks, keeps only the cookies that site needs to answer, and sends them only to mimo.mi.com. Everything else your browser holds is left alone.
+Pulse reads your session for mimo.mi.com from the browser, together with the Xiaomi account ID cookie that mi.com shares with it, keeps only the cookies that site needs to answer, and sends them only to mimo.mi.com. Everything else your browser holds is left alone.

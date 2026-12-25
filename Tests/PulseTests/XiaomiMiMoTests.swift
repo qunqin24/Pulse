@@ -31,9 +31,15 @@ struct XiaomiMiMoTests {
         #expect(kept.contains("mimo-mi-st_slh=slh1"))
         #expect(!kept.contains("_ga"))
         #expect(!kept.contains("sensorsdata"))
-        // Left over from the console's previous host; not one of the names
-        // `mimo.mi.com` sets.
-        #expect(!kept.contains("userId"))
+        // Xiaomi's account cookie, from `.mi.com`.
+        #expect(kept.contains("userId=42"))
+    }
+
+    /// Nobody has seen whether the API refuses a session without `userId`, so
+    /// Pulse does not refuse it either.
+    @Test("A session without userId is still sent")
+    func normalizeDoesNotNeedUserId() throws {
+        #expect(try XiaomiMiMoCookie.normalize("mimo-mi-st_serviceToken=t") == "mimo-mi-st_serviceToken=t")
     }
 
     /// The service token is what the API is behind; a header without it is a
@@ -127,6 +133,9 @@ struct XiaomiMiMoTests {
         #expect(XiaomiMiMoClient.signRefusal(in: Data(#"{"code":"TIMESTAMP_INVALID","message":"x"}"#.utf8)) == .timestampInvalid)
         #expect(XiaomiMiMoClient.signRefusal(in: Data(#"{"message":"签名校验失败"}"#.utf8)) == .signInvalid)
         #expect(XiaomiMiMoClient.signRefusal(in: Data(#"{"code":401,"loginUrl":"x"}"#.utf8)) == nil)
+        // A numeric code beside the message does not hide it.
+        #expect(XiaomiMiMoClient.signRefusal(
+            in: Data(#"{"code":401,"message":"签名密钥不存在或已过期"}"#.utf8)) == .keyMissing)
     }
 
     @Test("A plan reports what is used out of what was bought")

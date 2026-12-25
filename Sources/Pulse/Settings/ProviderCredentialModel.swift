@@ -178,6 +178,8 @@ final class ProviderCredentialModel {
             // Whether the session is saved with each cookie's scope and its
             // browser (`ImportedSession`) rather than as one header.
             var scoped = false
+            // Named cookies the site keeps on its parent domain.
+            var shared: BrowserCookies.Shared?
             if let written = account.provider.handWritten {
                 switch written {
                 case .ollamaCloud:
@@ -185,6 +187,7 @@ final class ProviderCredentialModel {
                     keep = { try? OllamaSessionCookie.normalize($0) }
                 case .xiaomiMiMo:
                     host = XiaomiMiMoClient.host
+                    shared = XiaomiMiMoCookie.shared
                     keep = { try? XiaomiMiMoCookie.normalize($0) }
                 // The chosen site's host and no other: `qoder.com.cn`'s session
                 // is not `qoder.com`'s, and is never read on its behalf.
@@ -221,8 +224,9 @@ final class ProviderCredentialModel {
             // The chosen site's entry as the read starts, so what it finds is
             // kept where that site's session goes and nowhere else.
             let slot = settings.keySlot(for: account)
+            let parent = shared
             let found = await Task.detached(priority: .userInitiated) {
-                BrowserCookies.session(forHost: host, allowing: browsers, keep: keep)
+                BrowserCookies.session(forHost: host, sharing: parent, allowing: browsers, keep: keep)
             }.value
 
             // **Still the read the user is waiting for, for the same host.**
