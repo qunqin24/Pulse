@@ -14,10 +14,14 @@ import Observation
 final class SpendPaneModel {
     private let settings: AppSettings
     private let navigation: SettingsNavigation
+    /// Stands in for the background read's scan, so the documentation's
+    /// pictures open on made-up records and never on this Mac's. Nil in the app.
+    private let sample: AgentLedgers.Snapshot?
 
-    init(settings: AppSettings, navigation: SettingsNavigation) {
+    init(settings: AppSettings, navigation: SettingsNavigation, sample: AgentLedgers.Snapshot? = nil) {
         self.settings = settings
         self.navigation = navigation
+        self.sample = sample
     }
 
     /// Every agent's spending, for the pane that is not about one provider.
@@ -114,6 +118,12 @@ final class SpendPaneModel {
         case .scan(let nextID, let force):
             id = nextID
             refresh = force
+        }
+
+        if let sample {
+            spendRead.complete(sample, for: id)
+            spendRead.finish(id)
+            return
         }
 
         // **The background read's scan first.** With Token spend on,

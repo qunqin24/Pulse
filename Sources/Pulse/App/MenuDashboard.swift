@@ -77,7 +77,9 @@ struct MenuDashboard: View {
         let labelled = accounts.count <= 5
         return HStack(spacing: 2) {
             tab(id: nil, label: String.localized("Overview"), labelled: labelled) {
-                PulseIcon(symbol: .grid, size: 15)
+                // A colour of its own: the icon does not take the tab's.
+                PulseIcon(symbol: .grid, size: 15,
+                          color: selectedAccount == nil ? .white : .primary.opacity(0.75))
             }
             ForEach(accounts, id: \.id) { account in
                 tab(id: account.id, label: settings.label(for: account), labelled: labelled) {

@@ -18,6 +18,20 @@ struct ConnectionDiagnosticsView: View {
     @State private var showsReplies = false
     @State private var copiedReplies = false
 
+    /// `expanded` opens it from the start, for the README's picture.
+    init(
+        account: AccountKey, store: UsageStore, settings: AppSettings, isSigningIn: Bool,
+        repairMessage: String?, repair: @escaping (ConnectionRemedy) -> Void, expanded: Bool = false
+    ) {
+        self.account = account
+        self.store = store
+        self.settings = settings
+        self.isSigningIn = isSigningIn
+        self.repairMessage = repairMessage
+        self.repair = repair
+        _expanded = State(initialValue: expanded)
+    }
+
     private var reading: ProviderUsage { store.usage(for: account) }
     private var diagnostic: ConnectionDiagnostic? { store.diagnostics[account.id] }
     private var reason: ProviderUsage.Unavailability? {

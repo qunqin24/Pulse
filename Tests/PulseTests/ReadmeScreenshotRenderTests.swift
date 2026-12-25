@@ -71,8 +71,11 @@ struct ReadmeScreenshotRenderTests {
         }
     }
 
-    private static func date(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
-        Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute))!
+    /// Some days from today, at an hour of the day.
+    private static func date(in days: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        let calendar = Calendar.current
+        let day = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: Date()))!
+        return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
     }
 
     private func entry(_ provider: Provider, _ windows: [UsageWindow], plan: String? = nil) -> RailEntry {
@@ -91,7 +94,7 @@ struct ReadmeScreenshotRenderTests {
     }
 
     private var railEntries: [RailEntry] {
-        let cursorReset = Self.date(11, 30, 13, 33)
+        let cursorReset = Self.date(in: 12, 13, 33)
         return [
             entry(.claudeCode, [window("fiveHour", .fiveHour, 0.06, seconds: 18_000, resets: Date().addingTimeInterval(4 * 3600))]),
             entry(.codex, [window("primary", .fiveHour, 0.89, seconds: 18_000, resets: Date().addingTimeInterval(52 * 60))]),
@@ -102,8 +105,8 @@ struct ReadmeScreenshotRenderTests {
                        scope: "Other Models", reportsLength: false),
             ]),
             entry(.devin, [window("daily", .daily, 0.01, seconds: 86_400, resets: Date().addingTimeInterval(9 * 3600))]),
-            entry(.openCodeGo, [window("monthly", .monthly, 0.22, seconds: 30 * 86_400, resets: Self.date(11, 21, 0, 0))]),
-            entry(.grok, [window("weekly", .weekly, 0.15, seconds: 7 * 86_400, resets: Self.date(11, 6, 18, 0))]),
+            entry(.openCodeGo, [window("monthly", .monthly, 0.22, seconds: 30 * 86_400, resets: Self.date(in: 16, 0))]),
+            entry(.grok, [window("weekly", .weekly, 0.15, seconds: 7 * 86_400, resets: Self.date(in: 4, 18))]),
         ]
     }
 
@@ -504,9 +507,9 @@ struct ReadmeScreenshotRenderTests {
                 window("fiveHour", .fiveHour, 0.09, seconds: 18_000, resets: resets),
                 window("weekly", .weekly, 0.15, seconds: 7 * 86_400, resets: weekResets),
             ], plan: "Max"),
-            sampleReading(.cursor, [window("monthly", .monthly, 0.31, seconds: 30 * 86_400, resets: Self.date(12, 3, 0, 0))]),
+            sampleReading(.cursor, [window("monthly", .monthly, 0.31, seconds: 30 * 86_400, resets: Self.date(in: 8, 0))]),
             sampleReading(.devin, [window("daily", .daily, 0.04, seconds: 86_400, resets: Date().addingTimeInterval(9 * 3600))]),
-            sampleReading(.grok, [window("weekly", .weekly, 0.22, seconds: 7 * 86_400, resets: Self.date(12, 1, 18, 0))]),
+            sampleReading(.grok, [window("weekly", .weekly, 0.22, seconds: 7 * 86_400, resets: Self.date(in: 6, 18))]),
         ]
         let (store, settings) = try await sampleStore(readings)
         let threshold = settings.warningThreshold.fraction
@@ -684,7 +687,7 @@ struct ReadmeScreenshotRenderTests {
         let status = ServiceStatusGroup(page: sampleStatus.page, sample: sampleStatus, expanded: true)
             .frame(width: 520)
         let diagnostics = ConnectionDiagnosticsView(account: account, store: store, settings: settings,
-                                                   isSigningIn: false, repairMessage: nil, repair: { _ in })
+                                                   isSigningIn: false, repairMessage: nil, repair: { _ in }, expanded: true)
             .frame(width: 520)
         let view = HStack(alignment: .top, spacing: 24) {
             status
@@ -773,7 +776,7 @@ struct ReadmeScreenshotRenderTests {
         let host = NSHostingView(rootView: view)
         let size = host.fittingSize
         host.frame = CGRect(origin: .zero, size: size)
-        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        let window = WindowCapture.ActiveWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isOpaque = false
         window.backgroundColor = .clear
         window.contentView = host

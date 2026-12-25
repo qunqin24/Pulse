@@ -8,8 +8,8 @@ import Testing
 ///
 ///     PULSE_SETTINGS_SHOT=/tmp/settings-shot swift test --filter SettingsScreenshotRenderTests
 ///
-/// writes `settings-<pane>.png` for a few panes, in English, light, at the
-/// display's scale. `settings-appearance.png` is the one in the docs:
+/// writes `settings-<pane>.png` for a few panes, in English, light, at 2×.
+/// `settings-appearance.png` is the one in the docs:
 /// `cwebp -q 90 settings-appearance.png -o Docs/images/settings.webp`. The
 /// window is real, so its title bar and sidebar are drawn (`WindowCapture`).
 /// Nothing here checks a pixel; without the variable it is skipped.

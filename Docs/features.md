@@ -52,9 +52,9 @@ Everything Pulse does, in full. The [README](../README.md) has the short version
 </p>
 
 <p align="center">
-  <img src="images/account-claude-code.webp" height="290" alt="An account pane: every reported limit, the estimated value of what was used, and the local history">
+  <img src="images/account-claude-code.webp" height="560" alt="An account pane: every reported limit, the estimated value of what was used, the local history and each model's share">
   &nbsp;&nbsp;
-  <img src="images/account-codex.webp" height="290" alt="Another account pane, with the plan, credit balance and limit reset credits it reports">
+  <img src="images/account-codex.webp" height="560" alt="Another account pane, with the plan, credit balance and limit reset credits it reports">
 </p>
 
 <p align="center">
@@ -66,7 +66,7 @@ Everything Pulse does, in full. The [README](../README.md) has the short version
 <p align="center">
   <img src="images/spend-agent.webp" height="290" alt="One agent's spending on its own">
   &nbsp;&nbsp;
-  <img src="images/spend-model.webp" height="290" alt="One model's spending, priced by token kind">
+  <img src="images/spend-model.webp" height="290" alt="One model's spending, with its speed, first token and cache hit rate over time">
 </p>
 
 ## Privacy and security
