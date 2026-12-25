@@ -421,6 +421,26 @@ section.more { display: grid; align-content: center; gap: clamp(36px, 7svh, 72px
 .more dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 5vw, 88px); border: 0; }
 .more dl div { grid-template-columns: 1fr; align-content: start; border: 0; border-top: 1px solid #cfcfc6; }
 
+/* Languages: flags on a map of dots, 180 dots wide and 68 rows of 1.2 */
+
+section.world { display: grid; align-content: center; gap: clamp(12px, 3svh, 32px); padding-block: 9svh 6svh; color: #fff; background: #000; }
+.world h2 { font-size: clamp(34px, 4.6vw, 76px); }
+.world .words > p { max-width: 46em; margin-top: 18px; color: rgb(255 255 255 / .72); }
+.map { container-type: inline-size; position: relative; justify-self: center; width: min(100%, calc((100svh - 365px) * 2.206)); aspect-ratio: 180 / 81.6; }
+#map { display: block; width: 100%; height: 100%; }
+#flags { margin: 0; padding: 0; list-style: none; font-size: clamp(10.5px, 1.14cqw, 17px); }
+#flags li { position: absolute; left: var(--x); top: var(--y); height: var(--pole); margin-top: calc(-1 * var(--pole)); border-left: 2px solid #fff; transform-origin: 0 100%; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .2s; transition-delay: calc(var(--turn, 0) * 90ms); }
+#flags li::after { content: ""; position: absolute; left: -5px; bottom: -4px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.waiting #flags li { transform: scaleY(0); opacity: 0; }
+#flags a { position: absolute; top: 0; left: 0; display: grid; padding: .32em .85em .4em .7em; border-radius: 0 .5em .5em 0; color: var(--ink); background: #fff; line-height: 1.25; text-decoration: none; white-space: nowrap; transform-origin: 0 50%; animation: fly 3.4s ease-in-out infinite alternate; }
+#flags [data-side=left] a { left: auto; right: 0; padding: .32em .7em .4em .85em; border-radius: .5em 0 0 .5em; transform-origin: 100% 50%; }
+#flags b { font-weight: 650; }
+#flags span { font-size: .86em; font-variant-numeric: tabular-nums; color: var(--soft); }
+#flags a:hover { background: #e4e4dc; }
+#flags a[aria-current] { background: var(--lime); } #flags a[aria-current] span { color: var(--ink); }
+#flags :focus-visible { outline-color: #fff; }
+@keyframes fly { from { transform: skewY(-1.6deg); } to { transform: skewY(1.6deg); } }
+
 /* Privacy */
 
 section.privacy { display: grid; align-content: center; gap: clamp(40px, 8svh, 80px); }
@@ -495,6 +515,12 @@ dialog form { margin-top: 22px; }
   .spend > .choices { margin-top: 24px; }
   .window { font-size: 13px; } .moment { font-size: 13px; padding-left: 7px; }
   .more dl { grid-template-columns: 1fr; margin-top: 28px; }
+  /* Too small for flags: the places stay lit, and the flags stand below. */
+  .map { container-type: normal; justify-self: normal; width: auto; aspect-ratio: auto; margin: 32px calc(-.6 * var(--margin)) 0; }
+  #map { height: auto; aspect-ratio: 180 / 81.6; }
+  #flags { display: flex; flex-wrap: wrap; font-size: 14px; gap: 10px 14px; margin: 24px calc(.6 * var(--margin)) 0; }
+  #flags li { position: static; height: auto; margin: 0; padding-bottom: 12px; } #flags li::after, #flags .again { display: none; }
+  #flags a, #flags [data-side=left] a { position: static; padding: 7px 14px 8px 12px; border-radius: 0 7px 7px 0; }
   .alerts .notices { margin-top: 36px; }
   .choices { margin-top: 28px; }
   .choices button { padding: 10px 15px; }

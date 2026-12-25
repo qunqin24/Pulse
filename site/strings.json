@@ -90,7 +90,9 @@
     "more_currency_text": "Show estimates in US dollars, yuan, Hong Kong or New Taiwan dollars, yen, won or roubles.",
     "more_display_text": "With more than one display, the panel moves to the one your pointer is on.",
     "more_shortcuts_text": "Set global shortcuts to open settings and to show or hide the panel.",
-    "more_screenshots_text": "Keep the floating panel out of screenshots in tools that support it."
+    "more_screenshots_text": "Keep the floating panel out of screenshots in tools that support it.",
+    "world_title": "Available in six languages.",
+    "world_text": "The panel, settings, notifications and usage recaps all follow the language you choose, and a change takes effect right away. So do large numbers: every flag shows the same number of tokens. Select a flag to read this page in that language."
   },
   "zh-Hans": {
     "path": "zh/",
@@ -183,7 +185,9 @@
     "more_currency_text": "估算金额可以显示为美元、人民币、港币、新台币、日元、韩元或卢布。",
     "more_display_text": "使用多台显示器时，面板会移动到指针所在的那一台。",
     "more_shortcuts_text": "为打开设置、显示或隐藏面板设置全局快捷键。",
-    "more_screenshots_text": "使用支持此设置的截图工具时，悬浮面板不会出现在截图中。"
+    "more_screenshots_text": "使用支持此设置的截图工具时，悬浮面板不会出现在截图中。",
+    "world_title": "支持六种语言。",
+    "world_text": "面板、设置、通知和用量报告都会使用你选择的语言，切换后立即生效。大数的单位也随语言变化：每面旗子上写的都是同一个 Token 数。点击旗子，可以用对应的语言浏览本页。"
   },
   "zh-Hant": {
     "path": "zh-hant/",
@@ -276,7 +280,9 @@
     "more_currency_text": "估算金額可以顯示為美元、人民幣、港幣、新台幣、日圓、韓元或盧布。",
     "more_display_text": "使用多台顯示器時，面板會移動到指標所在的那一台。",
     "more_shortcuts_text": "為開啟設定、顯示或隱藏面板設定全域快速鍵。",
-    "more_screenshots_text": "使用支援此設定的截圖工具時，浮動面板不會出現在截圖中。"
+    "more_screenshots_text": "使用支援此設定的截圖工具時，浮動面板不會出現在截圖中。",
+    "world_title": "支援六種語言。",
+    "world_text": "面板、設定、通知和用量報告都會使用你選擇的語言，切換後立即生效。大數的單位也隨語言變化：每面旗子上寫的都是同一個 Token 數。點一下旗子，可以用對應的語言瀏覽本頁。"
   },
   "ja": {
     "path": "ja/",
@@ -369,7 +375,9 @@
     "more_currency_text": "推定額を米ドル、人民元、香港ドル、台湾ドル、円、ウォン、ルーブルで表示できます。",
     "more_display_text": "複数のディスプレイを使っているとき、ポインタのある画面へパネルが移動します。",
     "more_shortcuts_text": "設定を開く操作と、パネルの表示・非表示に、グローバルショートカットを割り当てられます。",
-    "more_screenshots_text": "対応するスクリーンショットツールでは、パネルが画像に写りません。"
+    "more_screenshots_text": "対応するスクリーンショットツールでは、パネルが画像に写りません。",
+    "world_title": "6つの言語に対応。",
+    "world_text": "パネル、設定、通知、使用量のまとめは、選んだ言語で表示されます。切り替えはすぐに反映されます。大きな数の単位も言語に合わせて変わり、どの旗にも同じトークン数が書かれています。旗を選ぶと、このページをその言語で読めます。"
   },
   "ko": {
     "path": "ko/",
@@ -462,7 +470,9 @@
     "more_currency_text": "추정 금액을 미국 달러, 위안, 홍콩 달러, 대만 달러, 엔, 원, 루블로 표시할 수 있습니다.",
     "more_display_text": "디스플레이가 여러 대이면 포인터가 있는 화면으로 패널이 이동합니다.",
     "more_shortcuts_text": "설정 열기와 패널 표시 또는 숨기기에 전역 단축키를 지정할 수 있습니다.",
-    "more_screenshots_text": "이 설정을 지원하는 스크린샷 도구에서는 패널이 캡처되지 않습니다."
+    "more_screenshots_text": "이 설정을 지원하는 스크린샷 도구에서는 패널이 캡처되지 않습니다.",
+    "world_title": "6개 언어 지원.",
+    "world_text": "패널, 설정, 알림, 사용량 리포트가 모두 선택한 언어로 표시되며, 언어를 바꾸면 바로 적용됩니다. 큰 수의 단위도 언어에 맞게 바뀝니다. 모든 깃발에는 같은 토큰 수가 적혀 있습니다. 깃발을 선택하면 이 페이지를 해당 언어로 볼 수 있습니다."
   },
   "ru": {
     "path": "ru/",
@@ -555,6 +565,8 @@
     "more_currency_text": "Оценки можно показывать в долларах США, юанях, гонконгских и тайваньских долларах, иенах, вонах или рублях.",
     "more_display_text": "Если дисплеев несколько, панель переходит на тот, где находится указатель.",
     "more_shortcuts_text": "Назначьте глобальные сочетания клавиш для открытия настроек и показа или скрытия панели.",
-    "more_screenshots_text": "Панель не попадает на снимки экрана в программах, которые это поддерживают."
+    "more_screenshots_text": "Панель не попадает на снимки экрана в программах, которые это поддерживают.",
+    "world_title": "Шесть языков интерфейса.",
+    "world_text": "Панель, настройки, уведомления и итоги использования отображаются на выбранном языке, и смена языка действует сразу. Запись больших чисел тоже зависит от языка: на всех флажках указано одно и то же число токенов. Выберите флажок, чтобы открыть эту страницу на другом языке."
   }
 }

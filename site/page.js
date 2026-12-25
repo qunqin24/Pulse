@@ -368,6 +368,47 @@ function slide() {
   strip.style.transform = `translateX(${-along}px)`;
 }
 
+// MARK: Languages
+
+const map = $("map"), { world } = page;
+/** Land as dots, brighter around each flag. No borders: a flag marks where a language is spoken. */
+function drawMap() {
+  const width = map.clientWidth, ratio = Math.min(devicePixelRatio, 2), cell = width / ((world.east - world.west) / world.step);
+  if (!width) return;
+  map.width = Math.round(width * ratio);
+  map.height = Math.round(map.clientHeight * ratio);
+  // Dots of a pixel or so need more light to be seen.
+  const pen = map.getContext("2d"), dim = cell < 3 ? .5 : .26;
+  pen.scale(ratio, ratio);
+  world.rows.forEach((runs, row) => {
+    for (let run = 0; run < runs.length; run += 2) {
+      for (let column = runs[run]; column < runs[run] + runs[run + 1]; column++) {
+        const across = column + row % 2 / 2, east = world.west + across * world.step, north = world.north - row * world.step;
+        const near = Math.max(0, ...world.lit.map(([x, y, reach]) => 1 - Math.hypot((east - x) * Math.cos(y * Math.PI / 180), north - y) / reach));
+        pen.fillStyle = near ? `rgb(200 240 60 / ${dim + (1 - dim) * near})` : `rgb(255 255 255 / ${dim})`;
+        pen.beginPath();
+        pen.arc((across + .5) * cell, (row + .5) * 1.2 * cell, cell * (cell < 3 ? .42 : .34), 0, 7);
+        pen.fill();
+      }
+    }
+  });
+}
+document.querySelectorAll("#flags li").forEach((flag, index) => {
+  flag.style.setProperty("--turn", index);
+  const { lang } = flag.firstElementChild;
+  // The app writes K, M and B in Russian too.
+  flag.querySelector("span").textContent = new Intl.NumberFormat(lang === "ru" ? "en" : lang, { notation: "compact", maximumFractionDigits: 2 }).format(128e6);
+});
+if (!still.matches) {
+  $("world").classList.add("waiting");
+  new IntersectionObserver(([{ isIntersecting }], watch) => {
+    if (!isIntersecting) return;
+    $("world").classList.remove("waiting");
+    watch.disconnect();
+  }, { threshold: .3 }).observe(map);
+}
+new ResizeObserver(drawMap).observe(map);
+
 // MARK: Whole screens
 
 // In a wide window a section is a screen, and a wheel stops anywhere between two.

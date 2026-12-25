@@ -112,6 +112,41 @@ MENU_ICONS = "".join(
 )
 
 
+# Where each language's flag stands on the map: longitude, latitude, the pole's
+# height in the flag's type size, whether the flag flies to the left of it, and how many degrees around it
+# are lit. A place where the language
+# is spoken, not a list of countries; East Asia's are spread so none covers another;
+# a later one stands in front.
+FLAGS = [
+    ("en", -98, 39, 4.1, False, 13), ("en", -1, 52, 4.1, True, 5), ("en", 134, -25, 4.1, False, 13),
+    ("ru", 60, 58, 4.6, False, 15), ("zh-Hans", 104, 33, 4.5, True, 12),
+    ("ko", 127.5, 37, 8, False, 5), ("ja", 138.5, 36, 4.6, False, 8), ("zh-Hant", 121, 24, 3.2, False, 5),
+]
+
+
+def world() -> dict:
+    return json.loads((SITE / "world.json").read_text())
+
+
+def flags(lang: str, languages: dict, root: str) -> str:
+    """The first flag of a language is its link; the others repeat it for the eye."""
+    area, seen, items = world(), set(), []
+    for code, east, north, pole, left, _ in FLAGS:
+        x = 100 * (east - area["west"]) / (area["east"] - area["west"])
+        y = 100 * (area["north"] - north) / (area["north"] - area["south"] + area["step"])
+        again = ' class="again" aria-hidden="true"' if code in seen else ""
+        items.append(
+            f'<li{again} data-side="{"left" if left else "right"}" style="--x:{x:.2f}%;--y:{y:.2f}%;--pole:{pole}em">'
+            f'<a href="{root}{languages[code]["path"]}#world" hreflang="{code}" lang="{code}"'
+            f'{" aria-current=page" if code == lang else ""}{" tabindex=-1" if again else ""}>'
+            f'<b>{languages[code]["language_name"]}</b><span></span></a></li>'
+        )
+        seen.add(code)
+    if seen != languages.keys():
+        raise SystemExit(f"FLAGS has no flag for {sorted(languages.keys() - seen)}")
+    return "".join(items)
+
+
 def fill(text: str, values: dict) -> str:
     """Fills {{name}}. Twice, because a sentence can carry a value of its own."""
     for _ in range(2):
@@ -138,6 +173,9 @@ def main() -> int:
     (OUTPUT / "open-bot-avatar.js").write_text(robot_script())
     shutil.copy(ROOT / "Sources/Pulse/Resources/open-bot-avatars.json", OUTPUT)
 
+    translated = {folder.stem for folder in (ROOT / "Sources/Pulse/Resources").glob("*.lproj")}
+    if translated != languages.keys():
+        raise SystemExit(f"strings.json and the app differ in {sorted(translated ^ languages.keys())}")
     english = languages["en"].keys()
     for lang, strings in languages.items():
         if strings.keys() != english:
@@ -225,6 +263,7 @@ def main() -> int:
                 f'{" aria-current=page" if code == lang else ""}>{other["language_name"]}</a></li>'
                 for code, other in languages.items()
             ),
+            "flags": flags(lang, languages, root),
             "sprite": "".join(symbol(mark) for mark in marks) + MENU_ICONS,
             "services": "".join(
                 f'<li><button type="button" aria-pressed="false" data-name="{html.escape(name)}" data-icon="{mark}">'
@@ -245,6 +284,7 @@ def main() -> int:
                          "cache": app["Cache hit rate"], "tokens": app["%@ tokens"], "overview": app["Overview"],
                          "short": app["Short: week"], "leftFirst": app["%@ Left"], "usagePage": app["Open %@ usage page"]},
                 "spend": spend,
+                "world": {**world(), "lit": [[east, north, reach] for _, east, north, _, _, reach in FLAGS]},
                 "accounts": [{**account, "limits": [
                     {**limit, "title": " · ".join(filter(None, (app[limit["title"]], limit.get("scope"))))}
                     for limit in account["limits"]

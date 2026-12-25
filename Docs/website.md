@@ -21,6 +21,7 @@ It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m htt
 | `site/robots.js` | The robots: runs the app's bundled Open Bot Avatar and paints its frames on canvases |
 | `site/fluffy.js` | The robots' fluffy material: the same bundle's meshes and shaders, drawn with WebGL2 |
 | `site/page.js` | What each section does with them |
+| `site/world.json` | The dotted map behind the languages, drawn by `Scripts/world-dots.py`, which holds its coastlines. Run it after changing them |
 | `site/recap/<language>/` | The month's recap cards |
 
 Read from the app, never written by hand:
@@ -38,7 +39,7 @@ The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rend
 
 ## Sections
 
-In order: the reading, card contents, ring options, robots, notifications, menu bar, docking, surfaces, services, token spend, recaps, window starter, developers, the remaining features, privacy, download. What can be switched in the app can be switched here: a button carries `data-set`, and `data-toggle` when it is a switch. `page.js` hands the choice to the section's panel, and to the section itself as a `choice` event.
+In order: the reading, card contents, ring options, robots, notifications, menu bar, docking, surfaces, services, token spend, recaps, window starter, developers, the remaining features, languages, privacy, download. What can be switched in the app can be switched here: a button carries `data-set`, and `data-toggle` when it is a switch. `page.js` hands the choice to the section's panel, and to the section itself as a `choice` event.
 
 The window starter's section says it is off by default, is not Anthropic's or OpenAI's feature and can put an account at risk, as the app's confirmation does ([window-starter.md](window-starter.md)). Keep that sentence with it.
 
@@ -47,6 +48,8 @@ The large ring stands on the page itself, in the light surface's colours. It has
 The menu bar's menu follows `MenuDashboard` and `AppDelegate.populateMenu`, in the app's points (`--m`): change them together. Its Refresh, panel, Settings and Quit items are pictures.
 
 The robots are flat or fluffy, as in the app. Without WebGL2 they stay flat, as the app's do without Metal.
+
+The map's flags carry a language's name, not a national flag, and the map has no borders: Pulse is translated into languages, and one is spoken in many countries. `FLAGS` in `build-site.py` places them. Each is a link to the page in that language, and all show one number of tokens in that language's units. The build stops when the app's languages and the page's differ. In a narrow window the flags stand below the map.
 
 A set phrase such as 「一目了然」 is used once on the page at most, in any language.
 
