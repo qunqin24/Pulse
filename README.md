@@ -134,7 +134,7 @@
 ## Privacy & Security
 
 - **No Pulse account, no Pulse server** — your Mac talks to the services you use, under your own logins.
-- **Five kinds of connection, all listed** — those services, their public status pages, [models.dev](https://models.dev) for model prices, [ExchangeRate-API](https://www.exchangerate-api.com) only when you pick a currency other than the dollar, and GitHub/Sparkle for updates.
+- **Six kinds of connection, all listed** — those services, their public status pages, [models.dev](https://models.dev) for model prices, [ExchangeRate-API](https://www.exchangerate-api.com) only when you pick a currency other than the dollar, GitHub/Sparkle for updates and the developer's note after one, and [`update.qunqin.org`](Docs/update-mirror.md), the developer's mirror for updates, only when GitHub cannot be reached.
 - **Your keys stay on your Mac**, encrypted, and the usage records Pulse reads never leave it.
 
 [In detail](Docs/features.md#privacy-and-security).

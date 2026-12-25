@@ -134,7 +134,7 @@
 ## プライバシーとセキュリティ
 
 - **Pulse のアカウントもサーバーもなし**——あなたの Mac が、あなた自身のログインで、使っているサービスにつなぎます。
-- **接続先は五つだけ、すべてここに**——それらのサービス、その公開ステータスページ、モデル価格の [models.dev](https://models.dev)、米ドル以外の通貨を選んだときだけの [ExchangeRate-API](https://www.exchangerate-api.com)、更新確認の GitHub/Sparkle。
+- **接続先は六つだけ、すべてここに**——それらのサービス、その公開ステータスページ、モデル価格の [models.dev](https://models.dev)、米ドル以外の通貨を選んだときだけの [ExchangeRate-API](https://www.exchangerate-api.com)、更新と更新後の開発者からのメッセージに使う GitHub/Sparkle、GitHub に接続できないときだけ使う更新用ミラー [`update.qunqin.org`](Docs/update-mirror.md)（開発者が運用）。
 - **キーは暗号化してこの Mac に**。Pulse が読むローカルの使用記録も Mac の外には出ません。
 
 [詳細](Docs/features.md#privacy-and-security)（英語）。

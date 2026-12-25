@@ -134,7 +134,7 @@
 ## 隱私與安全
 
 - **沒有 Pulse 帳號，也沒有 Pulse 伺服器**——你的 Mac 用你自己的登入狀態連線至你在用的服務。
-- **只有五類連線，全列在這裡**——這些服務、它們的公開狀態頁、取得模型價格的 [models.dev](https://models.dev)、只在你選了美元以外的貨幣時才用的 [ExchangeRate-API](https://www.exchangerate-api.com)，以及檢查更新的 GitHub/Sparkle。
+- **只有六類連線，全列在這裡**——這些服務、它們的公開狀態頁、取得模型價格的 [models.dev](https://models.dev)、只在你選了美元以外的貨幣時才用的 [ExchangeRate-API](https://www.exchangerate-api.com)、用於更新和取得開發者留言的 GitHub/Sparkle，以及只在無法連線到 GitHub 時才用的更新鏡像 [`update.qunqin.org`](Docs/update-mirror.md)（由開發者維護）。
 - **你的金鑰加密存放在本機**，Pulse 讀取的本機用量紀錄也不會離開你的 Mac。
 
 [詳細說明](Docs/features.md#privacy-and-security)（英文）。
