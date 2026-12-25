@@ -24,6 +24,8 @@ It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m htt
 | `site/world.json` | The dotted map behind the languages, drawn by `Scripts/world-dots.py`, which holds its coastlines. Run it after changing them |
 | `site/recap/<language>/` | The month's recap cards |
 
+The style sheet and the scripts are linked with a stamp of their contents, because GitHub Pages lets a browser keep a file for ten minutes and a new page must not run an old script.
+
 Read from the app, never written by hand:
 
 - the **version**, from `appcast.xml`, which offers a version only once its download exists;

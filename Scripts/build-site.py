@@ -11,6 +11,7 @@ offers it), the services from Docs/supported-services.md, checked against
     ./Scripts/build-site.py
 """
 
+import hashlib
 import html
 import json
 import re
@@ -166,8 +167,13 @@ def main() -> int:
 
     shutil.rmtree(OUTPUT, ignore_errors=True)
     OUTPUT.mkdir(parents=True)
-    for name in ("style.css", "panel.js", "robots.js", "fluffy.js", "page.js", "icon.png"):
-        shutil.copy(SITE / name, OUTPUT / name)
+    shutil.copy(SITE / "icon.png", OUTPUT)
+    # GitHub Pages lets a browser keep a file for ten minutes: without a new address,
+    # a page just published would run with the script it replaced.
+    parts = {name: (SITE / name).read_text() for name in ("style.css", "panel.js", "robots.js", "fluffy.js", "page.js")}
+    stamp = hashlib.sha256("".join(parts.values()).encode()).hexdigest()[:10]
+    for name, text in parts.items():
+        (OUTPUT / name).write_text(re.sub(r'(from "\./\w+\.js)"', rf'\1?{stamp}"', text))
     shutil.copytree(SITE / "recap", OUTPUT / "recap", ignore=shutil.ignore_patterns(".*"))
 
     (OUTPUT / "open-bot-avatar.js").write_text(robot_script())
@@ -188,6 +194,7 @@ def main() -> int:
             **strings,
             "lang": lang,
             "root": root,
+            "stamp": stamp,
             "url": URL,
             "repo": REPO,
             "version": offered,
