@@ -63,7 +63,7 @@ Under **About**, **Version** offers **Check now** and **Check automatically**. W
 - **Check for updates every**: 1, 2, 6 or 12 hours, or 1, 3 or 7 days. The default is 2 hours.
 - **Install automatically**: off by default.
 
-> **Check for updates every** and **Install automatically** need a version of Pulse later than 1.22.3.
+> **Check for updates every** and **Install automatically** need Pulse 1.23.0 or later.
 
 With **Install automatically** off, a new version is offered and nothing is installed without your agreement. With it on, Pulse downloads the new version by itself, waits until its windows are closed and nothing is in progress, then restarts to finish. **Update to** followed by the version, in **About** or in the menu, installs a downloaded version at once. If GitHub cannot be reached, Pulse uses the developer's update mirror.
 

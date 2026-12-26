@@ -30,7 +30,7 @@ Turn on **Hide project names** before sharing if your project names are private.
 
 ## Year in Review
 
-> Needs a version of Pulse later than 1.22.3.
+> Needs Pulse 1.23.0 or later.
 
 Year in Review plays the year as a story with animation and sound. It is offered from December 1 to January 30: in December for the year that is ending, and in January for the year that has just ended. Open it in any of these places:
 
