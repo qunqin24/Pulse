@@ -4,11 +4,12 @@ import SwiftUI
 /// The settings window: a source list on the left, one pane at a time on the
 /// right, each pane a stack of grouped cards.
 ///
-/// This is the shell and nothing else: the sidebar, the heading and the switch
-/// that picks a pane. Each pane is its own view in this folder (see
-/// `Docs/ui/settings.md`). What has to outlive a pane — the reading behind the
-/// Token spend pane, an account's history, a sign-in under way — is held here
-/// as a model, because switching panes would otherwise throw it away.
+/// This is the shell and nothing else: the sidebar, the title bar and the deck
+/// that shows a page. `SettingsPage` picks the pane's view, and each pane is its
+/// own view in this folder (see `Docs/ui/settings.md`). What has to outlive a
+/// pane — the reading behind the Token spend pane, an account's history, a
+/// sign-in under way — is held here as a model, not in the page, which may be
+/// let go of.
 struct SettingsView: View {
     let store: UsageStore
     let settings: AppSettings
@@ -25,10 +26,7 @@ struct SettingsView: View {
     var openRecap: @MainActor (Recap.Period) -> Void
     /// Plays a year in review — the one the banner names.
     var openYearRecap: @MainActor (Int) -> Void
-    private var pane: SettingsPane {
-        get { navigation.pane }
-        nonmutating set { navigation.pane = newValue }
-    }
+    private var pane: SettingsPane { navigation.pane }
 
     /// Narrows the sidebar. Sixteen providers plus every added account is a
     /// list that scrolls on any window worth opening.
@@ -126,71 +124,36 @@ struct SettingsView: View {
                     prompt: Text(localized: "Search")
                 )
         } detail: {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        // Where a new pane scrolls to. The pane's name is the
-                        // window's title now, in the toolbar, as System
-                        // Settings has it; it used to be drawn here too.
-                        Color.clear.frame(height: 0)
-                            .id("heading")
-
-                        if let year = navigation.yearRecap {
-                            YearRecapBanner(year: year) { openYearRecap(year) } dismiss: {
-                                settings.yearRecapBannerClosed = year
-                                navigation.yearRecap = nil
-                            }
-                        }
-
-                        // Above every pane, for as long as this window stays
-                        // open (`StarRequest`).
-                        if navigation.showsStarRequest {
-                            StarRequestBanner { navigation.showsStarRequest = false }
-                        }
-
-                        switch pane {
-                        case .appearance: AppearancePane(settings: settings)
-                        case .rings: RingsPane(settings: settings)
-                        case .placement: PlacementPane(settings: settings, placement: placement)
-                        case .general: GeneralPane(settings: settings, shortcuts: shortcuts)
-                        case .notifications: NotificationsPane(store: store, settings: settings, alerts: alerts)
-                        case .network: NetworkPane(store: store, settings: settings)
-                        case .experimental: ExperimentalPane(settings: settings)
-                        case .account(let account):
-                            AccountPane(
-                                account: account, store: store, settings: settings, alerts: alerts,
-                                navigation: navigation, history: history, flows: flows,
-                                requestSpendRescan: { spend.spendRescan += 1 }, scroll: proxy
-                            )
-                        case .spend:
-                            TokenSpendPane(settings: settings, model: spend, openRecap: openRecap, scroll: proxy)
-                        case .about: AboutPane(update: update)
-                        case .integrations: DeveloperIntegrationsView(settings: settings)
-                        case .extensions:
-                            ExtensionsSettingsView(settings: settings) { navigation.pane = .account($0) }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(24)
-                }
-                .background(.windowBackground)
-                // Keyed on the pane and enabled state, so enabling an account
-                // also reconsiders its history's empty-state explanation.
-                .task(id: history.key) { await history.load() }
-                // A completed read survives sidebar changes in this window.
-                // Only an initial visit or Rescan reads; changing the span
-                // re-adds up what is already in memory.
-                // **Two tasks, because they cost different things.** Reading
-                // stores and summarizing their cached ledgers have independent
-                // lifetimes. Changing the span must not start another scan.
-                //
-                // They live here, not in the Token spend pane: leaving the pane
-                // or closing the window changes the key, and the release path
-                // only runs if a task is still alive to see it.
-                .task(id: spend.loadKey) { await spend.load() }
-                .task(id: spend.summaryRequest) { await spend.recompute() }
-                .onChange(of: navigation.requestID) { proxy.scrollTo("heading", anchor: .top) }
+            // Kept once built, so going back to a pane shows it rather than
+            // building it again (`PageDeck`).
+            PageDeck(
+                pane: pane, requestID: navigation.requestID,
+                isWindowVisible: navigation.isWindowVisible, accounts: settings.allAccounts
+            ) { pane in
+                SettingsPage(
+                    pane: pane, store: store, settings: settings, placement: placement, update: update,
+                    alerts: alerts, shortcuts: shortcuts, navigation: navigation, spend: spend,
+                    history: history, flows: flows, openRecap: openRecap, openYearRecap: openYearRecap
+                )
             }
+            // Up behind the title bar, where the page's own scroll view fades
+            // its content out.
+            .ignoresSafeArea()
+            // Keyed on the pane and enabled state, so enabling an account
+            // also reconsiders its history's empty-state explanation.
+            .task(id: history.key) { await history.load() }
+            // A completed read survives sidebar changes in this window.
+            // Only an initial visit or Rescan reads; changing the span
+            // re-adds up what is already in memory.
+            // **Two tasks, because they cost different things.** Reading
+            // stores and summarizing their cached ledgers have independent
+            // lifetimes. Changing the span must not start another scan.
+            //
+            // They live here, not in the Token spend pane: leaving the pane
+            // or closing the window changes the key, and the release path
+            // only runs if a task is still alive to see it.
+            .task(id: spend.loadKey) { await spend.load() }
+            .task(id: spend.summaryRequest) { await spend.recompute() }
             .navigationTitle(pane.title(in: settings))
             .toolbar {
                 // **The toolbar needs an item of its own.** A toolbar with

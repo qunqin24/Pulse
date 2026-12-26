@@ -45,6 +45,8 @@ struct DeepSeekConsoleGroup: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
         }
+        .onPageShown { hasSession = DeepSeekConsole.hasSession }
+        .onPageLeft { message = nil }
     }
 
     /// Which browser is about to be read — said before, not after. No

@@ -114,13 +114,13 @@ struct NetworkPane: View {
                 }
             }
         }
-        .onAppear {
+        .onPageShown {
             proxy = NetworkProxyDraft(settings.networkProxy)
         }
-        .onDisappear {
+        .onPageLeft {
             commitManualProxy()
         }
-        .task {
+        .pageTask {
             while !Task.isCancelled {
                 let on = SystemProxy.isOn
                 if systemProxyOn != on { systemProxyOn = on }

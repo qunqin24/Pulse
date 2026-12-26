@@ -49,6 +49,8 @@ struct OpenCodeConsoleGroup: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
         }
+        .onPageShown { hasSession = OpenCodeConsole.hasSession }
+        .onPageLeft { message = nil }
     }
 
     /// Where the log will be seen, while that is still switched off: the

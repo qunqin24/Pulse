@@ -79,6 +79,10 @@ struct ConnectionDiagnosticsView: View {
             if expanded { details }
             nextStep
         }
+        .onPageLeft {
+            copied = false
+            copiedReplies = false
+        }
     }
 
     private var retry: some View {

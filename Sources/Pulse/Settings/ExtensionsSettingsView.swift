@@ -80,7 +80,7 @@ struct ExtensionsSettingsView: View {
         // Somebody opening this pane has most likely just put something in
         // the folder. Reading it costs a directory listing and a few small
         // files, and runs nothing.
-        .onAppear { settings.rescanExtensions() }
+        .onPageShown { settings.rescanExtensions() }
     }
 
     /// Made on first use rather than at launch, so a Pulse that never has an

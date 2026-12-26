@@ -39,7 +39,7 @@ struct PromptCacheSessionsGroup: View {
         // pane moves to another provider, so a bare `.task` neither restarted
         // nor let go of the reading — Codex's pane, when it had this group,
         // listed Claude Code's conversations.
-        .task(id: provider) {
+        .pageTask(id: provider) {
             if readFor != provider { reading = nil }
             while !Task.isCancelled {
                 let provider = provider

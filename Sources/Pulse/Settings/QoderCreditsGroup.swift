@@ -87,7 +87,7 @@ struct QoderCreditsGroup: View {
         }
         // Read again when the site or the session changes, as well as on
         // opening: another site's records are another account's.
-        .task(id: [store.loginRevision(for: AccountKey(.qoder)), refreshID]) {
+        .pageTask(id: [store.loginRevision(for: AccountKey(.qoder)), refreshID]) {
             await reload()
         }
     }

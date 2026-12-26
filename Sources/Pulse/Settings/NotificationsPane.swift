@@ -200,6 +200,7 @@ struct NotificationsPane: View {
                 }
             }
         }
+        .onPageLeft { testOutcome = nil }
     }
 
     /// What the test row says: what the button does, or what came of it when

@@ -17,6 +17,8 @@ struct AccountPane: View {
     /// names one of its fields.
     let scroll: ScrollViewProxy
 
+    @Environment(\.pageActivity) private var activity
+
     private var provider: Provider { account.provider }
 
     var body: some View {
@@ -147,8 +149,11 @@ struct AccountPane: View {
                 }
             }
         }
-        .onChange(of: "\(account.id)|\(settings.isEnabled(account))", initial: true) { _, _ in
-            flows.seed(for: account)
+        // The typed fields are one set shared by every account's page, so they
+        // are filled again each time this one is shown, and only then.
+        .onChange(of: "\(account.id)|\(settings.isEnabled(account))") {
+            if activity?.isShowing ?? true { flows.seed(for: account) }
         }
+        .onPageShown { flows.seed(for: account) }
     }
 }

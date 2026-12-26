@@ -109,7 +109,7 @@ struct ChartHoverOverlay: View {
         }
         .accessibilityHidden(true)
         .onChange(of: samples) { _, _ in hoveredIndex = nil }
-        .onDisappear { hoveredIndex = nil }
+        .onPageLeft { hoveredIndex = nil }
     }
 
     private func selection(at point: CGPoint, in size: CGSize) -> Int? {

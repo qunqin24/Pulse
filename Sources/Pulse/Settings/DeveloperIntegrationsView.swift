@@ -71,6 +71,7 @@ struct DeveloperIntegrationsView: View {
                 Text(message).font(.system(size: 12)).foregroundStyle(.secondary)
             }
         }
+        .onPageLeft { message = nil }
         .onChange(of: settings.orderedAccounts, initial: true) { _, accounts in
             if !accounts.contains(selectedAccount), let first = accounts.first { selectedAccount = first }
         }
