@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">
+<title>Pulse 2026 年度回顾 · 动效原型</title>
+<link rel="icon" href="../site/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="frame">
+  <div id="stage" aria-live="polite">
+    <canvas id="gl" width="1080" height="1920"></canvas>
+    <div id="shake">
+      <section data-scene="0" class="open">
+        <p class="kicker mid" data-in="3.0" style="top:560px">Pulse 年度回顾</p>
+        <h1 class="mid big" data-chars="3.45" style="top:1210px">你和 AI 的这一年</h1>
+        <p class="sub mid" data-in="4.05" style="top:1372px">1 月 1 日 – 12 月 31 日</p>
+      </section>
+
+      <section data-scene="1" class="total" data-page="total"></section>
+      <section data-scene="2" class="city" data-page="city"></section>
+      <section data-scene="3" class="months" data-page="months"></section>
+      <section data-scene="4" class="hours" data-page="hours"></section>
+      <section data-scene="5" class="night" data-page="night"></section>
+      <section data-scene="6" class="models" data-page="models"></section>
+      <section data-scene="7" class="tools" data-page="tools"></section>
+      <section data-scene="8" class="projects" data-page="projects"></section>
+      <section data-scene="9" class="moments" data-page="moments"></section>
+      <section data-scene="10" class="money"><div class="tide above" data-page="money"></div><div class="tide below" data-page="money"></div></section>
+      <section data-scene="11" class="reveal">
+        <div id="guess"><p>所以，你是</p><div id="reel"><div></div></div></div>
+        <div id="cardWrap"><div id="card"><div class="face front" data-page="card"></div><div class="face back"><img src="../site/icon.png" alt=""></div></div></div>
+        <div id="actions" data-in="5.2"><button data-act="share">分享</button><button data-act="theme">换个颜色</button><button data-act="replay">重播</button></div>
+      </section>
+    </div>
+    <div id="flash"></div>
+    <div id="start"><button>开始播放</button><p>建议打开声音</p></div>
+    <nav id="progress" aria-label="页面"></nav>
+    <div id="toast" role="status"></div>
+  </div>
+</main>
+<aside><b>动效原型 · 示例数据</b><span><kbd>←</kbd> <kbd>→</kbd> 翻页</span><span><kbd>空格</kbd> 暂停</span><span><kbd>R</kbd> 重播</span><span><kbd>F</kbd> 全屏</span><span>移动鼠标可以拨动粒子</span></aside>
+<button id="sound" aria-pressed="true">声音：开</button>
+<script type="module" src="main.js"></script>
+</body>
+</html>
