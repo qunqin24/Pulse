@@ -19,4 +19,4 @@ Through `NetworkSession`, so the Network setting applies as to any other request
 
 ## The window
 
-A regular titled window, 440 × 360, centred, brought to the front. "Pulse <version>" as the heading, then the paragraphs (split on blank lines; inline Markdown — bold, italics, code, links — rendered, anything else shown as typed; selectable), then **Don't show again** and **Close** (the default button). Its title follows a change of language like the other windows.
+A regular titled window, 440 × 360, centred, brought to the front **without taking the keyboard from the app in use** (`orderFrontRegardless`, no `NSApp.activate`): it comes by itself after a launch, which may be a login or an update that installed itself while someone was typing elsewhere. Its buttons answer the first click all the same. "Pulse <version>" as the heading, then the paragraphs (split on blank lines; inline Markdown — bold, italics, code, links — rendered, anything else shown as typed; selectable), then **Don't show again** and **Close** (the default button). Its title follows a change of language like the other windows.
