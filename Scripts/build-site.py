@@ -63,6 +63,21 @@ def client_count() -> str:
     return found.group(1)
 
 
+# What the page says about the robots of the year in review: these three, and their odds. The rarest one, what a robot can
+# turn into and the group photo are for the reader to find.
+EGGS = ("pixel", "glow", "gold")
+
+
+def egg_odds() -> dict:
+    """The base odds of each egg the page names, as the app draws them, in percent."""
+    source = (ROOT / "Sources/Pulse/YearRecap/posters/bot.js").read_text()
+    table = re.search(r"^export const EGGS = \{(.+)\};$", source, flags=re.M)
+    odds = dict(re.findall(r"(\w+): \{ odds: ([\d.]+)", table.group(1))) if table else {}
+    if not odds.keys() >= set(EGGS):
+        raise SystemExit("could not read the eggs' odds from posters/bot.js")
+    return {egg: f"{float(odds[egg]) * 100:g}%" for egg in EGGS}
+
+
 def status_count() -> str:
     found = re.search(r"\*\*Service status\*\* — (\d+) providers", (ROOT / "README.md").read_text())
     if not found:
@@ -178,6 +193,8 @@ def main() -> int:
     for name, text in parts.items():
         (OUTPUT / name).write_text(re.sub(r'((?:from|import) "\./\w+\.js)"', rf'\1?{stamp}"', text))
     shutil.copytree(SITE / "recap", OUTPUT / "recap", ignore=shutil.ignore_patterns(".*"))
+    shutil.copytree(SITE / "review", OUTPUT / "review", ignore=shutil.ignore_patterns(".*"))
+    odds = egg_odds()
 
     (OUTPUT / "open-bot-avatar.js").write_text(robot_script())
     shutil.copy(ROOT / "Sources/Pulse/Resources/open-bot-avatars.json", OUTPUT)
@@ -308,6 +325,15 @@ def main() -> int:
             ),
             "recaps": "".join(
                 f'<img src="{root}recap/{lang}/{card.name}" width="720" height="1280" alt="" loading="lazy">' for card in cards
+            ),
+            "review_eggs_list": "".join(
+                f"<button type=\"button\" data-set='{{\"egg\":\"{egg}\"}}' aria-pressed=\"{str(egg == EGGS[-1]).lower()}\">"
+                f'<b>{odds[egg]}</b><span>{strings[f"review_{egg}"]}</span></button>' for egg in EGGS
+            ),
+            "review_prints": "".join(
+                f'<img src="{root}review/{lang}/{name}.webp" width="720" height="1280" alt="" loading="lazy"'
+                f'{f" data-egg={name}" if name in EGGS else ""}{" class=up" if name == EGGS[-1] else ""}>'
+                for name in ("total", "night", *EGGS)
             ),
             "page": json.dumps({
                 "lang": lang,

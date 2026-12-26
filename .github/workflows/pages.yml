@@ -22,6 +22,7 @@ on:
       - 'THIRD_PARTY_NOTICES.md'
       - 'Sources/Pulse/Panel/Robot/RobotMood.swift'
       - 'Sources/Pulse/YearRecap/robots/**'
+      - 'Sources/Pulse/YearRecap/posters/bot.js'
       - '.github/workflows/pages.yml'
   workflow_run:
     workflows: [Release]

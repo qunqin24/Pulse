@@ -26,6 +26,7 @@ It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m htt
 | `site/docs.json` | The documentation's own few words, per language |
 | `site/world.json` | The dotted map behind the languages, drawn by `Scripts/world-dots.py`, which holds its coastlines. Run it after changing them |
 | `site/recap/<language>/` | The month's recap cards |
+| `site/review/<language>/` | Pages of the year in review |
 
 The style sheet and the scripts are linked with a stamp of their contents, because GitHub Pages lets a browser keep a file for ten minutes and a new page must not run an old script.
 
@@ -36,11 +37,16 @@ Read from the app, never written by hand:
 - the number of **local clients**, from the README;
 - the number of **status pages**, from the README;
 - the **robot figures**, from `RobotFigures`, and their renderer, from `Sources/Pulse/Resources`, published with its MIT licence at the top of the file;
+- the **odds** of the year in review's robots, from `EGGS` in `YearRecap/posters/bot.js`;
 - the **marks**, and the **app's own wording** (limit names, "left", the notifications, the docking and surface names), from `Sources/Pulse/Resources`.
 
 The sentences follow [development.md](development.md#writing-users-can-read) like the rest of what users read.
 
 The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rendered-for-review)). After the cards change, render them again and convert each language's `month-<n>-<card>.png` with `cwebp -q 84 -resize 720 0` into `site/recap/<language>/<n>-<card>.webp`.
+
+The year in review's pictures come from `node Prototypes/year-recap/tools/website.mjs`, with the prototype's server and hidden browser running ([year-recap-prototype.md](year-recap-prototype.md)). It writes all six languages. Run it again after those pages change, or the odds, which are printed on them.
+
+**The section names three robots, Pixel, Firefly and Golden, with their base odds, and nothing else that is hidden.** The rainbow, the upgrades and the downgrade, and the group photo at the end are for people to find: no text, picture or odds of them on the website (the maintainer's decision, 2026-12-26).
 
 ## Documentation
 
@@ -60,7 +66,7 @@ The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rend
 
 ## Sections
 
-In order: the reading, card contents, ring options, robots, notifications, menu bar, docking, surfaces, services, token spend, token activity, recaps, window starter, developers, the remaining features, languages, privacy, download. What can be switched in the app can be switched here: a button carries `data-set`, and `data-toggle` when it is a switch. `page.js` hands the choice to the section's panel, and to the section itself as a `choice` event.
+In order: the reading, card contents, ring options, robots, notifications, menu bar, docking, surfaces, services, token spend, token activity, recaps, year in review, window starter, developers, the remaining features, languages, privacy, download. What can be switched in the app can be switched here: a button carries `data-set`, and `data-toggle` when it is a switch. `page.js` hands the choice to the section's panel, and to the section itself as a `choice` event.
 
 Token spend and Token activity follow `TokenSpendView` and `TokenActivityView` in what they show and in their words: the spans, the four splits, one agent at a time, the year as days, weeks or a running total, and the split by kind, hours and streaks. The span and the agent chosen in the first apply to the second. Check them against the code rather than `Docs/images`, whose Token spend pictures are older than the pane.
 

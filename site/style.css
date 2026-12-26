@@ -503,6 +503,34 @@ section.recap { padding: 0; color: #fff; background: var(--night); }
 #recap-strip { display: flex; gap: clamp(14px, 1.8vw, 28px); width: max-content; padding: 0 var(--margin); will-change: transform; }
 #recap-strip img { display: block; width: auto; height: min(62svh, 720px); border-radius: clamp(14px, 1.6vw, 24px); }
 
+/* Year in review: the page that was chosen, in front of two others */
+
+section.review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 4vw, 72px); padding-block: clamp(64px, 9svh, 110px); overflow: hidden; background: var(--lime); }
+.review h2, :lang(ja) .review h2, :lang(ru) .review h2 { font-size: clamp(32px, 3.9vw, 66px); }
+.review .words > p { margin-top: 18px; font-size: clamp(15px, 1.15vw, 17px); color: #3f4a10; }
+.review h3 { max-width: 30em; margin: clamp(22px, 4svh, 40px) 0 0; font-size: clamp(16px, 1.25vw, 19px); font-weight: 600; letter-spacing: -.015em; line-height: 1.45; text-wrap: pretty; }
+.review .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 480px; margin-top: 16px; padding: 0; border-radius: 0; background: none; }
+.review .choices button { display: grid; gap: 4px; padding: 16px 18px 15px; border-radius: 20px; text-align: left; font-size: 15px; background: rgb(255 255 255 / .42); }
+.review .choices button:hover { background: rgb(255 255 255 / .66); }
+.review .choices button:focus-visible { border-radius: 20px; }
+.review .choices button[aria-pressed=true] { color: #fff; background: var(--night); }
+.review .choices b { font-size: clamp(30px, 3vw, 48px); font-weight: 700; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+.review .choices button[aria-pressed=true] b { color: var(--lime); }
+.review .words > .note { max-width: 40em; margin-top: 16px; font-size: 13px; }
+.prints { position: relative; justify-self: center; height: min(74svh, 47vw, 780px); aspect-ratio: 9 / 16; }
+.prints img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: clamp(14px, 1.5vw, 24px); box-shadow: 0 18px 50px rgb(27 27 30 / .3); }
+.prints img:nth-child(1) { transform: translate(-31%, 2%) rotate(-9deg) scale(.88); }
+.prints img:nth-child(2) { transform: translate(31%, 2%) rotate(9deg) scale(.88); }
+.prints [data-egg] { opacity: 0; transform: translateY(5%) rotate(2.5deg); transition: opacity .25s, transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+.prints .up { opacity: 1; transform: none; }
+[data-theme=dark] section.review { background: #1a200b; }
+[data-theme=dark] .review h2 { color: var(--lime); }
+[data-theme=dark] .review .words > p { color: #b7c48a; }
+[data-theme=dark] .review .choices button { background: rgb(255 255 255 / .08); }
+[data-theme=dark] .review .choices button:hover { background: rgb(255 255 255 / .14); }
+[data-theme=dark] .review .choices button[aria-pressed=true] { color: var(--on-lime); background: var(--lime); }
+[data-theme=dark] .review .choices button[aria-pressed=true] b { color: var(--on-lime); }
+
 /* Window starter: a day from 13:00 to midnight, an hour to a column */
 
 section.starter { display: grid; align-content: center; }
@@ -659,6 +687,7 @@ dialog form { margin-top: 22px; }
   .services .stage { position: sticky; bottom: 0; height: 74px; margin: 20px calc(-1 * var(--margin)) -84px; border-radius: 0; background: none; overflow: visible; pointer-events: none; }
   .privacy dl { margin-top: 36px; }
 
+  .prints { height: auto; width: min(62vw, 320px); margin: 56px auto 12px; }
   section.recap { padding: 84px 0; }
   .recap-view { position: static; height: auto; }
   .recap-scroll { overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: var(--margin); }

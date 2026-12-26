@@ -43,6 +43,7 @@ python3 Prototypes/year-recap/serve.py
 | `node tools/touch.mjs b-posters/` | 用真实鼠标走一遍竞猜、条形码滑动和点机器人，并截图 |
 | `node tools/band.mjs b-posters` | 用真实鼠标点进度条的每一段，核对是否到了对应的页，并截图 |
 | `python3 tools/sheet.py <名字> b-posters <列数> <缩放> 页:秒 …` | 把几个时刻拼成一张图 |
+| `node tools/website.mjs` | 生成官网「年度回顾」一节的图片，写到 `site/review/`，见 [website.md](website.md) |
 | `node tools/fps.mjs b-posters` | 每页的帧率，约 45 秒 |
 
 `listen.mjs` 只适用于方案 B，方案 A 的配乐写法不同。

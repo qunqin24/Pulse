@@ -519,6 +519,12 @@ function slide() {
   strip.style.transform = `translateX(${-along}px)`;
 }
 
+// MARK: Year in review
+
+$("review").addEventListener("choice", ({ detail }) => {
+  $("review").querySelectorAll("[data-egg]").forEach((print) => print.classList.toggle("up", print.dataset.egg === detail.egg));
+});
+
 // MARK: Languages
 
 const map = $("map"), { world } = page;
