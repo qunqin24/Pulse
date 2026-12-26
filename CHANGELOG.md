@@ -7,6 +7,44 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.23.0
+
+**中文**
+
+**新功能**
+
+- **2026 年度回顾。** 用本机用量记录生成的动画故事，最后还有一封开发者写给你的信；12 月 1 日至次年 1 月 30 日，可从设置窗口顶部或菜单栏菜单播放。[使用指南](https://qunqin24.github.io/Pulse/zh/docs/recap/)
+- **自动安装更新。** 在「设置 → 关于」中开启「自动安装」后，Pulse 会下载新版本，并在窗口都关闭后重启完成更新；默认关闭。
+- **可选的更新检查间隔。** 在「设置 → 关于」中选择每 1 小时到每 7 天检查一次。
+- **支持 Muse。** 在设置侧栏中选择 Muse 即可开启。感谢 [@tyler4400](https://github.com/qunqin24/Pulse/pull/144) 贡献。[#144](https://github.com/qunqin24/Pulse/pull/144)
+
+**改进与修复**
+
+- **修复小米 Coding Plan 无法读取用量。** 控制台迁移到 mimo.mi.com 后，Pulse 改从新地址读取，需要先在新地址登录。感谢 [@mondary](https://github.com/qunqin24/Pulse/pull/145) 贡献。[#145](https://github.com/qunqin24/Pulse/pull/145)
+- **修复 MiniMax、Augment 和 AIXY 的服务状态。** Pulse 改为读取这三家迁移后的状态页。
+- **设置页面切换更快。** 再次打开看过的设置页面时会立即显示，并停在上次滚动的位置。
+- **首次设置更清楚。** 选择服务商时会标明哪些还需要密钥或登录，完成后会说明面板的位置和用法。
+- **更新后的开发者留言不再打断输入。** 留言窗口仍会显示在最前面，但不会再抢走正在使用的应用的键盘焦点。
+- **说明链接改为打开官网文档。** 应用内的说明链接会打开与界面语言一致的文档页面。
+
+**English**
+
+**New**
+
+- **2026 Year in Review.** An animated story made from the usage records on this Mac, ending with a letter from the developer; play it from the top of Settings or the menu bar's menu between December 1 and January 30. [Guide](https://qunqin24.github.io/Pulse/docs/recap/)
+- **Automatic installation of updates.** Turn on **Install automatically** in Settings → About, and Pulse downloads a new version and restarts to finish once its windows are closed; off by default.
+- **A choice of how often to check for updates.** Choose from every hour to every 7 days in Settings → About.
+- **Muse support.** Select Muse in the Settings sidebar to turn it on. Thanks to [@tyler4400](https://github.com/qunqin24/Pulse/pull/144) for the contribution. [#144](https://github.com/qunqin24/Pulse/pull/144)
+
+**Changed and fixed**
+
+- **Fixed usage not loading for Xiaomi Coding Plan.** The console moved to mimo.mi.com, and Pulse now reads from there; sign in at the new address first. Thanks to [@mondary](https://github.com/qunqin24/Pulse/pull/145) for the contribution. [#145](https://github.com/qunqin24/Pulse/pull/145)
+- **Fixed service status for MiniMax, Augment and AIXY.** Pulse now reads the status pages these three moved to.
+- **Faster switching in Settings.** Pages you have already opened appear right away, where you last scrolled to.
+- **A clearer first setup.** The list of services shows which still need a key or a sign-in, and a last page explains where the panel is and how to use it.
+- **The note after an update no longer interrupts typing.** Its window still comes to the front, but the app you are using keeps the keyboard.
+- **Help links open the documentation on the website.** Links in the app open the page in the language Pulse is using.
+
 ## 1.22.3
 
 **中文**
