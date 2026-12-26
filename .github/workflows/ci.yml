@@ -163,6 +163,11 @@ jobs:
       - name: Integration and mirror tests
         run: node --experimental-strip-types --test Integrations/raycast/tests/report.mjs Scripts/update-mirror/worker.test.mjs
 
+      # Stops at a guide missing in a language or a link that leads nowhere,
+      # which publishing the website would otherwise find after the merge.
+      - name: Build the website
+        run: python3 Scripts/build-site.py
+
       - name: Offline release tests
         run: python3 Scripts/test-release.py
 

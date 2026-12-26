@@ -11,6 +11,10 @@ on:
     paths:
       - 'site/**'
       - 'Scripts/build-site.py'
+      - 'Scripts/site_docs.py'
+      - 'Docs/guide/**'
+      - 'Docs/setup/**'
+      - 'Docs/images/**'
       - 'Sources/Pulse/Usage/UsageProvider.swift'
       - 'Sources/Pulse/Resources/**'
       - 'Docs/supported-services.md'

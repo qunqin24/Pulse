@@ -21,6 +21,9 @@ It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m htt
 | `site/robots.js` | The robots: runs the app's bundled Open Bot Avatar and paints its frames on canvases |
 | `site/fluffy.js` | The robots' fluffy material: the same bundle's meshes and shaders, drawn with WebGL2 |
 | `site/page.js` | What each section does with them |
+| `site/chrome.js` | The top bar's menus, on every page |
+| `site/docs.html`, `site/docs.css`, `site/docs.js` | The documentation's one template, its look, and its contents list |
+| `site/docs.json` | The documentation's own few words, per language |
 | `site/world.json` | The dotted map behind the languages, drawn by `Scripts/world-dots.py`, which holds its coastlines. Run it after changing them |
 | `site/recap/<language>/` | The month's recap cards |
 
@@ -38,6 +41,21 @@ Read from the app, never written by hand:
 The sentences follow [development.md](development.md#writing-users-can-read) like the rest of what users read.
 
 The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rendered-for-review)). After the cards change, render them again and convert each language's `month-<n>-<card>.png` with `cwebp -q 84 -resize 720 0` into `site/recap/<language>/<n>-<card>.webp`.
+
+## Documentation
+
+`docs/` in every language is the user's documentation, made from Markdown in the repository by `Scripts/site_docs.py`, which `build-site.py` runs. The app's links open the same files on GitHub up to 1.22.3, and these pages after it. A page has to be published before a version that links to it is released.
+
+| Pages | Made from |
+|---|---|
+| `docs/`, `docs/<guide>/` | `Docs/guide/<language>/<guide>.md`, all thirteen in all six languages. `GUIDES` in `site_docs.py` is their order |
+| `docs/setup/<service>/` | `Docs/setup/<service>.md` in English and `Docs/setup/zh-Hans/<service>.md`. In another language the page is the English one, and says so; a file in `Docs/setup/<language>/` replaces it |
+| `docs/setup/` | The list in `Docs/setup/README.md` |
+
+- **When the app changes, change the guide in all six languages in the same commit**, and a service's page in both. The guides are written for users; the documents beside them (`extensions.md`, `integrations.md`, `json-output.md`) are the contracts for developers, and the two have to agree.
+- The files stay where they are and keep their names: versions before the website had documentation link to `Docs/setup/<service>.md`, `Docs/extensions.md` and `Docs/integrations.md` on GitHub.
+- **The builder knows only the Markdown these pages use** and stops at anything else, at a link or an anchor that leads nowhere, at a guide missing in a language, and at a table with uneven rows. The first paragraph is the page's description.
+- A link to another document of the repository goes to GitHub. The pictures are those of `Docs/images` that a page names.
 
 ## Sections
 
@@ -65,7 +83,7 @@ A set phrase such as 「一目了然」 is used once on the page at most, in any
 
 The page follows the system's appearance, and the menu in the header can fix it to light or dark. The choice is kept in the browser (`localStorage`, `theme`); System removes it. The script in the page's head sets `data-theme` before anything is drawn, so the page does not flash.
 
-Colours are the variables at the top of `style.css`; the dark ones are under `:root[data-theme=dark]`. A colour that is the same in either appearance has a name of its own (`--night`, `--on-lime`): `--ink` is text, and turns light. The robots, recaps, developers and languages sections and the surfaces' wallpaper are dark in both. The menu bar's menu has a dark version, as in macOS; the panel stays black, as in the app, with an outline, and lighter when it is folded to a line.
+Colours are the variables at the top of `style.css`, from [brand-colors.md](brand-colors.md); the dark ones are under `:root[data-theme=dark]`. A colour that is the same in either appearance has a name of its own (`--night`, `--on-lime`): `--ink` is text, and turns light. The robots, recaps, developers and languages sections and the surfaces' wallpaper are dark in both. The menu bar's menu has a dark version, as in macOS; the panel stays black, as in the app, with an outline, and lighter when it is folded to a line.
 
 ## The panel
 

@@ -1,5 +1,7 @@
 # Developer integrations / 开发者集成
 
+What users read is [the guide on the website](https://qunqin24.github.io/Pulse/docs/integrations/), from [`guide/`](guide/en/integrations.md); this page is the contract behind it, and the two change together.
+
 Open **Pulse Settings → Developer integrations → Export integration files…**. Choose a folder; Pulse creates `Pulse Integrations` inside it. The kit contains a Raycast extension and scripts for tmux, sketchybar and a shell prompt. From a source checkout, the same files are in [`Integrations/`](../Integrations/).
 
 在 **Pulse 设置 → 开发者集成 → 导出集成文件…** 中选择目录，即可获得 `Pulse Integrations` 文件夹。下方示例假定导出到了「下载」目录；其他位置请替换路径。Raycast 扩展通过本地导入安装，终端脚本需要 `jq`。

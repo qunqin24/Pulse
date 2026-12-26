@@ -2,24 +2,24 @@
 
 :root {
   color-scheme: light;
-  --paper: #f5f5f0;
-  --ink: #1c1c1e;
+  --paper: #f5f5f1;
+  --ink: #1b1b1e;
   --soft: #63635f;
   --track: #e4e4dc;
   --lime: #c8f03c;
-  --on-lime: #1c1c1e;
+  --on-lime: #1b1b1e;
   /* What is chosen, and the main button. */
-  --pick: #1c1c1e; --on-pick: var(--lime); --pick-hover: #000;
+  --pick: #1b1b1e; --on-pick: var(--lime); --pick-hover: #000;
   /* The sections that are dark in either appearance. */
-  --night: #1c1c1e;
+  --night: #1b1b1e;
   --raise: #fff;
   --line: #cfcfc6;
-  --hover: rgb(28 28 30 / .08);
-  --hair: rgb(28 28 30 / .08);
-  --shade: rgb(28 28 30 / .12);
+  --hover: rgb(27 27 30 / .08);
+  --hair: rgb(27 27 30 / .08);
+  --shade: rgb(27 27 30 / .12);
   /* The marker behind the large figure. */
   --marker: var(--lime);
-  --block: #1c1c1e;
+  --block: #1b1b1e;
   --leaf: #00a868;
   /* The panel's scale. panel.js sets it from the window's size. */
   --s: 1.3;
@@ -280,7 +280,7 @@ section.ringed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 
 .ringed h2 { font-size: clamp(38px, 4.8vw, 80px); }
 :lang(ja) .ringed h2, :lang(ru) .ringed h2 { font-size: clamp(32px, 3.9vw, 64px); }
 .lens {
-  --content: var(--ink); --rail-track: rgb(28 28 30 / .1); --good: rgb(0 168 104); --caution: rgb(224 146 0); --warning: rgb(222 56 43);
+  --content: var(--ink); --rail-track: rgb(27 27 30 / .1); --good: rgb(0 168 104); --caution: rgb(224 146 0); --warning: rgb(222 56 43);
   --u: min(1.15svh, .68vw);
   display: grid; justify-items: center; justify-self: center; gap: calc(3 * var(--u)); color: var(--content);
 }
@@ -597,7 +597,7 @@ dialog {
   width: min(520px, calc(100vw - 32px)); padding: 36px; border: 0; border-radius: 24px;
   color: var(--ink); background: var(--raise); font-size: 16px; line-height: 1.6;
 }
-dialog::backdrop { background: rgb(28 28 30 / .45); }
+dialog::backdrop { background: rgb(27 27 30 / .45); }
 dialog h2, :lang(ja) dialog h2, :lang(ru) dialog h2 { margin: 0 0 16px; font-size: 26px; letter-spacing: -.025em; line-height: 1.2; }
 dialog ol, .first ol { margin: 0 0 20px; padding-left: 1.3em; }
 dialog li, .first li { margin-bottom: 10px; padding-left: .3em; }
@@ -673,8 +673,8 @@ dialog form { margin-top: 22px; }
   #spend-rows li > * > i { display: none; }
   #spend-rows li > * { grid-template-columns: 20px minmax(0, 1fr) auto; } #spend-rows .plain > * { grid-template-columns: minmax(0, 1fr) auto; }
 }
-@media (max-width: 420px) {
-  .bar nav > a:nth-child(2) { display: none; }
+@media (max-width: 480px) {
+  .bar nav > a:nth-child(n + 2) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

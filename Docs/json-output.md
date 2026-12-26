@@ -1,5 +1,7 @@
 # `Pulse --json`
 
+What users read is [the guide on the website](https://qunqin24.github.io/Pulse/docs/command-line/), from [`guide/`](guide/en/command-line.md); this page is the contract behind it, and the two change together.
+
 Owns: the JSON contract other people's status lines are built on. Where the figures come from and how often they move: [refresh-and-data.md](refresh-and-data.md).
 
 ```bash

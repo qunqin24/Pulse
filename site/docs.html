@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="{{lang}}" class="docs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{page_title}} · Pulse</title>
+<meta name="description" content="{{summary}}">
+<meta name="theme-color" content="#f5f5f1">
+<script>
+// Before the page is drawn, so that it does not flash in the other appearance.
+{
+  const root = document.documentElement, night = matchMedia("(prefers-color-scheme: dark)");
+  window.paint = () => {
+    let choice;
+    try { choice = localStorage.getItem("theme"); } catch {}
+    root.dataset.theme = choice ?? (night.matches ? "dark" : "light");
+    document.querySelector("meta[name=theme-color]").content = root.dataset.theme === "dark" ? "#131314" : "#f5f5f1";
+    return choice ?? "system";
+  };
+  paint();
+  night.addEventListener("change", paint);
+  addEventListener("storage", paint);
+}
+</script>
+<link rel="canonical" href="{{url}}{{address}}">
+{{alternates}}
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{page_title}}">
+<meta property="og:description" content="{{summary}}">
+<meta property="og:url" content="{{url}}{{address}}">
+<link rel="icon" type="image/png" href="{{root}}icon.png">
+<link rel="stylesheet" href="{{root}}style.css?{{stamp}}">
+<link rel="stylesheet" href="{{root}}docs.css?{{stamp}}">
+<script type="module" src="{{root}}docs.js?{{stamp}}"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">{{sprite}}</svg>
+<a class="skip" href="#text">{{skip}}</a>
+
+<header class="bar">
+  <a class="brand" href="{{root}}{{path}}"><img src="{{root}}icon.png" width="32" height="32" alt="">Pulse</a>
+  <nav>
+    <a href="{{docs_home}}" aria-current="true">{{docs}}</a>
+    <a href="{{repo}}">GitHub</a>
+    <a href="{{repo}}/releases">{{releases}}</a>
+    <details class="drop languages">
+      <summary aria-label="{{language}}">{{language_name}}</summary>
+      <ul>{{languages}}</ul>
+    </details>
+    <details class="drop theme" id="theme">
+      <summary aria-label="{{app_appearance}}" title="{{app_appearance}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></summary>
+      <ul>
+        <li><button type="button" data-theme="system">{{app_system}}</button></li>
+        <li><button type="button" data-theme="light">{{app_light}}</button></li>
+        <li><button type="button" data-theme="dark">{{theme_dark}}</button></li>
+      </ul>
+    </details>
+  </nav>
+</header>
+
+<div class="shelf">
+<details class="contents" id="contents" open>
+  <summary>{{contents}}</summary>
+  <nav aria-label="{{contents}}">
+    <input type="search" id="find" placeholder="{{find}}" aria-label="{{find}}" autocomplete="off" spellcheck="false">
+    <p id="nothing" hidden>{{nothing}}</p>
+    <div class="group"><h2>{{guides_label}}</h2><ul>{{guides}}</ul></div>
+    <div class="group"><h2>{{services_label}}</h2><ul>{{services}}</ul></div>
+  </nav>
+</details>
+
+<main id="text">
+<article lang="{{spoken}}">
+<!--note-->
+<h1>{{page_title}}</h1>
+<!--body-->
+</article>
+<nav class="turns"><!--turns--></nav>
+</main>
+
+<aside class="sections"{{has_sections}}>
+  <h2>{{on_this_page}}</h2>
+  <ul>{{sections}}</ul>
+</aside>
+</div>
+
+<footer>
+  <nav>
+    <a href="{{root}}{{path}}">Pulse</a>
+    <a href="{{repo}}">GitHub</a>
+    <a href="{{repo}}/releases">{{releases}}</a>
+    <a href="{{repo}}/issues">{{issues}}</a>
+    <a href="{{repo}}/blob/main/LICENSE">{{licence}}</a>
+  </nav>
+  <p>{{marks}}</p>
+</footer>
+</body>
+</html>

@@ -19,6 +19,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import site_docs
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 OUTPUT = ROOT / "build.noindex/site"
@@ -170,10 +172,10 @@ def main() -> int:
     shutil.copy(SITE / "icon.png", OUTPUT)
     # GitHub Pages lets a browser keep a file for ten minutes: without a new address,
     # a page just published would run with the script it replaced.
-    parts = {name: (SITE / name).read_text() for name in ("style.css", "panel.js", "robots.js", "fluffy.js", "page.js")}
+    parts = {name: (SITE / name).read_text() for name in ("style.css", "docs.css", "chrome.js", "panel.js", "robots.js", "fluffy.js", "page.js", "docs.js")}
     stamp = hashlib.sha256("".join(parts.values()).encode()).hexdigest()[:10]
     for name, text in parts.items():
-        (OUTPUT / name).write_text(re.sub(r'(from "\./\w+\.js)"', rf'\1?{stamp}"', text))
+        (OUTPUT / name).write_text(re.sub(r'((?:from|import) "\./\w+\.js)"', rf'\1?{stamp}"', text))
     shutil.copytree(SITE / "recap", OUTPUT / "recap", ignore=shutil.ignore_patterns(".*"))
 
     (OUTPUT / "open-bot-avatar.js").write_text(robot_script())
@@ -183,6 +185,7 @@ def main() -> int:
     if translated != languages.keys():
         raise SystemExit(f"strings.json and the app differ in {sorted(translated ^ languages.keys())}")
     english = languages["en"].keys()
+    documentation = json.loads((SITE / "docs.json").read_text())
     for lang, strings in languages.items():
         if strings.keys() != english:
             raise SystemExit(f"strings.json: {lang} differs from en in {sorted(strings.keys() ^ english)}")
@@ -194,6 +197,7 @@ def main() -> int:
         cards = sorted((SITE / "recap" / lang).glob("*.webp"))
         page = fill(template, {
             **strings,
+            "docs": documentation[lang]["docs"],
             "lang": lang,
             "root": root,
             "stamp": stamp,
@@ -333,7 +337,11 @@ def main() -> int:
         target = OUTPUT / strings["path"] / "index.html"
         target.parent.mkdir(exist_ok=True)
         target.write_text(page)
-    print(f"Wrote {OUTPUT.relative_to(ROOT)}: Pulse {offered}, {len(listed)} services, {len(languages)} languages")
+    pages = site_docs.write(
+        OUTPUT, languages, {name: mark for mark, name in listed}, app_strings, fill, url=URL,
+        shared={"repo": REPO, "stamp": stamp, "count": str(len(listed)),
+                "marks_sprite": "".join(symbol(mark) for mark in sorted({mark for mark, _ in listed}))})
+    print(f"Wrote {OUTPUT.relative_to(ROOT)}: Pulse {offered}, {len(listed)} services, {len(languages)} languages, {pages} pages of documentation")
     return 0
 
 

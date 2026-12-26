@@ -1,5 +1,7 @@
 # Extensions
 
+What users read is [the guide on the website](https://qunqin24.github.io/Pulse/docs/extensions/), from [`guide/`](guide/en/extensions.md); this page is the contract behind it, and the two change together.
+
 Owns: the extension contract. That covers where an extension lives, what its manifest says, how Pulse runs it, and what it has to print. The source is [`Sources/Pulse/Providers/PulseExtension.swift`](../Sources/Pulse/Providers/PulseExtension.swift), and [`Tests/PulseTests/PulseExtensionTests.swift`](../Tests/PulseTests/PulseExtensionTests.swift) pins this page. Proposal and discussion: [issue #51](https://github.com/qunqin24/Pulse/issues/51).
 
 An extension is a program you add yourself, and it reports **one account's** usage: its limits, its prepaid balance, or both, and beside them any figures of its own, such as a relay's response time. Pulse runs it, reads one JSON object from its standard output, and draws that object with its own ring and card. Use one when a service does not belong in Pulse itself, such as an API relay, an organization's internal quota endpoint or a personal script. It saves you from keeping a fork of Pulse. Relay balances: [issue #40](https://github.com/qunqin24/Pulse/issues/40).
@@ -19,7 +21,7 @@ Scope, schema 1:
     run                   ← the program; any executable file
 ```
 
-Each extension is a folder of its own, directly inside `Extensions`. **Settings → Manage extensions** shows the folder, creates it the first time you open it, and lists every folder it found. A folder that could not be used appears there with the reason.
+Each extension is a folder of its own, directly inside `Extensions`. **Settings → Manage extensions** lists every folder it found; **Show in Finder** there opens the folder, and creates it if it is missing. A folder that could not be used appears there with the reason.
 
 Pulse reads the folder when it starts and when that pane opens. After adding or changing an extension, press **Look again**. Pulse does not watch the folder, because a program being copied in is half-written for a moment.
 

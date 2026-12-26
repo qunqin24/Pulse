@@ -7,6 +7,7 @@
 
 import { Panel, ringMarkup, shown as count, wait } from "./panel.js";
 import { Robot } from "./robots.js";
+import "./chrome.js";
 
 const page = JSON.parse(document.getElementById("page").textContent);
 const narrow = matchMedia("(max-width: 999px)");
@@ -612,29 +613,6 @@ $("download").addEventListener("click", () => {
   // After the click has started the download, which a dialog does not stop.
   setTimeout(() => $("install").showModal(), 0);
 });
-for (const menu of document.querySelectorAll(".drop")) {
-  document.addEventListener("click", (event) => { if (!menu.contains(event.target)) menu.open = false; });
-  menu.addEventListener("keydown", (event) => { if (event.key === "Escape") { menu.open = false; menu.firstElementChild.focus(); } });
-}
-
-// The appearance is the system's until the reader chooses one; `paint` is in the page's head.
-const markTheme = () => {
-  const choice = window.paint();
-  document.querySelectorAll("#theme button").forEach((button) => button.setAttribute("aria-pressed", button.dataset.theme === choice));
-};
-$("theme").addEventListener("click", (event) => {
-  const choice = event.target.closest("button")?.dataset.theme;
-  if (!choice) return;
-  try {
-    if (choice === "system") localStorage.removeItem("theme"); else localStorage.setItem("theme", choice);
-  } catch {}
-  markTheme();
-  $("theme").open = false;
-  $("theme").firstElementChild.focus({ focusVisible: false });
-});
-addEventListener("storage", markTheme);
-markTheme();
-
 // MARK: Opening
 
 layOut();
