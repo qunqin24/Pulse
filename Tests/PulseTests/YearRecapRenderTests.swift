@@ -262,6 +262,17 @@ struct YearRecapRenderTests {
         """, contentWorld: .page) as? String
         #expect(turning == "pixel,pixel,rainbow,faded,faded,pixel")
 
+        // One that has turned stays so under the group photo, with nothing drawn at a place that is no number; an old tap does not come back, and a picture is not taken in the middle of a change.
+        let after = try await page.callAsyncJavaScript("""
+        const { drawn, pokes, steady, settle, TURN } = await import("./bot.js"), was = { ...drawn }, state = demo.state, view = CanvasRenderingContext2D.prototype, whole = view.translate, odd = []; let bad = 0;
+        const frame = async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); }; view.translate = function (x, y) { if (!Number.isFinite(x + y)) bad++; return whole.call(this, x, y); };
+        for (const [first, to] of [["pixel", "gold"], ["glow", "rainbow"], ["rainbow", "faded"]]) { Object.assign(drawn, { egg: first, first, turns: [to] }); demo.seek(demo.last, 9); pokes.push({ t: 8.5, now: performance.now() }); demo.seek(demo.last + 1, .5); await frame(); if (drawn.egg !== to) odd.push(`${to} ${drawn.egg}`); }
+        demo.seek(demo.last, 9); const kept = pokes.length; demo.seek(demo.last, .1); await frame(); const gone = pokes.length; view.translate = whole;
+        Object.assign(drawn, { first: "pixel", turns: ["rainbow", "faded"] }); const still = [5, 6, 6.3, 8, 9, 9.3].map((t) => { const at = steady(t); return [5, 8, 9].includes(t) && t !== 9 ? at === t : !TURN.some((x) => at > x - .94 && at < x + 1.59); }).every(Boolean);
+        Object.assign(drawn, was); settle(0); demo.seek(state.index, state.t); return [bad, odd.join("; "), kept > 0, gone, still].join();
+        """, contentWorld: .page) as? String
+        #expect(after == "0,,true,0,true")
+
         // The hint on the button that plays it again: there when no egg was drawn, gone when one was, and it takes no click.
         let hint = try await page.callAsyncJavaScript("""
         const { drawn } = await import("./bot.js"), hint = document.querySelector("#actions .hint"), was = drawn.egg, frame = async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); return hint.classList.contains("on"); };

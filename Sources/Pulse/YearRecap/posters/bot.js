@@ -30,6 +30,9 @@ export const now = () => {
   return { egg: past ? drawn.turns[past - 1] : drawn.first, from: past ? drawn.turns[past - 2] ?? drawn.first : null, ago: past ? clock - TURN[past - 1] : null, next: next && left < .9 ? next : null, left };
 };
 
+/** The moment nearest to `t` at which nothing is changing, for a picture of the page: before a change that has begun, or after one that is still settling. */
+export const steady = (t) => { settle(t); const { ago, next, left } = now(); return next ? t + left - .95 : ago !== null && ago < 1.6 ? t - ago + 1.6 : t; };
+
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 const RARE = EGGS.gold.odds + EGGS.rainbow.odds, COMMON = EGGS.pixel.odds + EGGS.glow.odds;
 const oddsOf = (key, after) => key === "pixel" || key === "glow" ? EGGS[key].odds / COMMON * (CHANCE[after] - RARE) : EGGS[key].odds;

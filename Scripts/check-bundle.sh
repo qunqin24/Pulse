@@ -98,6 +98,13 @@ for language in en zh-Hans zh-Hant ja ko ru; do
     fi
 done
 
+# The year in review is a folder of web files: without it its window is empty.
+for file in posters/index.html posters/main.js; do
+    if [ -z "$(find "$RESOURCES/Pulse_Pulse.bundle" -path "*/YearRecap/$file" -print -quit)" ]; then
+        fail "Pulse_Pulse.bundle has no YearRecap/$file"
+    fi
+done
+
 # Universal app: both slices must carry the framework rpath. A missing rpath
 # in one slice launches on one Mac family and dies in dyld on the other.
 ARCHES="$(lipo -archs "$EXE" 2>/dev/null || true)"

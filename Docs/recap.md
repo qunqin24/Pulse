@@ -4,7 +4,7 @@ Shareable 1080 × 1920 cards for a day, a week, a month or a year of Token spend
 
 Named **日报** / 周报 / **月报** / 年报 in Chinese and `Daily Recap` / `Weekly Recap` / `Monthly Recap` / `Yearly Recap` in English; Japanese (1 日のまとめ, 週間まとめ), Korean (일간 / 주간 리포트) and Russian (**Итоги дня** / **Итоги недели** / **Итоги месяца** / **Итоги года**) have their own words, written rather than converted.
 
-The animated, full-screen year in review is a window of its own, played from here: [The year in review](#the-year-in-review).
+The animated year in review is a window of its own, played from here: [The year in review](#the-year-in-review).
 
 ## The cards
 
