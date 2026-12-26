@@ -223,6 +223,7 @@
 "Usage history" = "使用量の履歴";
 "Today" = "今日";
 "All time" = "累計";
+"All time on this Mac" = "この Mac での累計";
 "This month" = "今月";
 "Last month" = "先月";
 "This year" = "今年";
@@ -242,7 +243,7 @@
 "Nothing has been logged on this Mac yet, so there is no history to add up." = "この Mac にはまだログがないため、集計できる履歴がありません。";
 "Token spend reading is off" = "「ローカルの使用量記録を読み取る」がオフです";
 "From this Mac's usage records." = "この Mac の使用量記録から集計します。";
-"Account total" = "アカウント累計";
+"Account total, from the service" = "アカウント累計（プロバイダの集計）";
 
 /* Budget estimate */
 "Busiest day" = "最も多かった日";
@@ -338,7 +339,12 @@
 "%@ · up to date" = "%@ · 最新です";
 "Update to %@" = "%@ に更新";
 "Check automatically" = "自動で確認";
-"Checks every two hours." = "2 時間ごとに確認します。";
+"1 hour" = "1 時間";
+"Check for updates every" = "確認の間隔";
+"Install automatically" = "自動でインストール";
+"Pulse restarts to finish, once its windows are closed. macOS may then ask for keychain access again." = "Pulse のウインドウがすべて閉じると、再起動して更新を完了します。その後、macOS がキーチェーンへのアクセスを再度求めることがあります。";
+"%@ is downloaded and will be installed once Pulse's windows are closed." = "%@ をダウンロードしました。Pulse のウインドウがすべて閉じるとインストールします。";
+"%@ is downloaded and will be installed when Pulse quits, or now with the button." = "%@ をダウンロードしました。Pulse の終了時にインストールします。ボタンですぐにインストールすることもできます。";
 "Couldn't reach the update feed." = "更新フィードに接続できませんでした。";
 "Uses the key you entered." = "入力したキーを使います。";
 "API key" = "API キー";
@@ -655,8 +661,12 @@
 "Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings." = "プロバイダを 1 つ以上選んでください。ログイン情報の読み取りと使用量の確認は「完了」の後に始めます。後から設定で変更できます。";
 "This version supports more services found on your Mac. Choose any to add; your current choices stay." = "このバージョンで対応したプロバイダが Mac に見つかりました。追加するものを選んでください。これまでの選択はそのままです。";
 "Detected on this Mac" = "この Mac で検出";
-"Select detected services" = "検出したプロバイダを選択";
+"Detected on this Mac; needs a key or sign-in in Settings" = "この Mac で検出。設定でキーの入力またはログインが必要です";
+"Select services ready to use" = "すぐに使えるプロバイダを選択";
 "Done" = "完了";
+"The panel is at the edge of your screen" = "パネルは画面の端にあります";
+"It folds into a black strip when not in use. Point at the strip to unfold it, point at a ring to see its limits, and drag the panel to move it." = "使っていないときは黒い細い帯にたたまれます。帯にポインタを合わせると開き、リングに合わせると上限を確認できます。パネルはドラッグして移動できます。";
+"Settings are in the menu of the Pulse icon in the menu bar." = "設定はメニューバーの Pulse アイコンのメニューから開けます。";
 "Enable a service in its settings to start monitoring." = "監視するには、そのプロバイダの設定で有効にしてください。";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "キーチェーンまたは認証情報ファイルから Claude Code のログインを読み取ります。Claude デスクトップの Cookie 保存領域を含め、キーチェーンへのアクセスを求めることがあります。";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "~/.codex/auth.json を読み取り、保存済みのログインで codex app-server を起動する場合があります。Pulse はキーチェーンへのアクセスを求めません。";
@@ -1070,7 +1080,7 @@
 "Night owl" = "夜ふかし型";
 "Early bird" = "早起き型";
 "Day shift" = "日中型";
-"No set hours" = "時間まちまち型";
+"Mixed hours" = "時間分散型";
 "In %@, you and AI worked through" = "%@、あなたと AI が処理したのは";
 "Active %@ of %@ days" = "活動日 %@ / %@ 日";
 "%@ sessions" = "%@ セッション";
@@ -1140,14 +1150,20 @@
 // Recap window, entry points and notification
 "Monthly Recap" = "月間まとめ";
 "Yearly Recap" = "年間まとめ";
+"Year in Review" = "1年の振り返り";
+"%@ Year in Review" = "%@年の振り返り";
+"See what you and AI did this past year. Open until January 30." = "この1年、あなたと AI が何をしてきたかを見られます。公開は1月30日まで。";
+"Play" = "再生";
 "Usage recaps" = "使用量のまとめ";
 "Shareable cards for a day, a week, a month or a year, from this Mac's records." = "この Mac の記録から、1 日・1 週間・1 か月・1 年分の共有用カードを作ります。";
 "When a recap is ready" = "まとめができたとき";
 "Last month's recap, at the start of the month. Needs Token spend reading." = "月初に先月のまとめを知らせます。「ローカルの使用量記録を読み取る」がオンのときに使えます。";
 "Your %@ recap is ready" = "%@のまとめができました";
 "The recap needs Token spend" = "まとめには「トークン使用量」が必要です";
-"Turn on Token spend reading to build it." = "作成するには「ローカルの使用量記録を読み取る」をオンにしてください。";
+"Pulse makes this from the usage records your AI tools keep on this Mac. Reading them can be turned off again under Token spend." = "AI ツールがこの Mac に保存した使用量記録から作成します。読み取りは、あとから「トークン使用量」でオフにできます。";
+"Turn on and continue" = "オンにして続ける";
 "Open Token spend" = "トークン使用量を開く";
+"Home folder" = "ホームフォルダ";
 "The records could not be read." = "記録を読み取れませんでした。";
 "No records for %@" = "%@の記録はありません";
 "Nothing in this Mac's usage records falls in this period." = "この Mac の使用量記録に、この期間の分はありません。";
@@ -1155,7 +1171,7 @@
 "Month" = "月";
 "Year" = "年";
 "Monthly price" = "月額料金";
-"Only used for the payback card. Leave it empty to leave that card out." = "「サブスクの元取り」カードにだけ使います。空欄なら、そのカードは作りません。";
+"Only used to work out payback. Leave it empty to leave payback out." = "「サブスクの元取り」の計算にだけ使います。空欄なら、元取りは表示しません。";
 "Privacy" = "プライバシー";
 "Hide project names" = "プロジェクト名を隠す";
 "Save image" = "画像を保存";
@@ -1201,6 +1217,7 @@
 "Earliest start" = "いちばん早い開始";
 "The earliest hour after 5 AM with any work" = "朝 5 時以降で最も早く記録のある時間";
 "Finishes latest" = "最も遅い終了";
+"Finishes latest, the next day" = "最も遅い終了（翌日）";
 "One night ran past midnight" = "1 晩が日付をまたぎました";
 "%@ nights ran past midnight" = "%@ 晩が日付をまたぎました";
 "%@ to %@" = "%1$@〜%2$@";

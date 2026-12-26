@@ -31,6 +31,8 @@ const load = () => engine ??= (async () => {
 const MOODS = {
   idle: ["idle", "neutral"], working: ["working", "neutral"], refreshing: ["thinking", "neutral"],
   spent: ["blocked", "neutral"], reset: ["done", "happy"],
+  // Happy, but standing still: for the group photo of the yearly recap prototype.
+  smiling: ["idle", "happy"],
 };
 
 let coats;

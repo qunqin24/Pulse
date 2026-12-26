@@ -2,6 +2,25 @@
 import Foundation
 
 extension Provider {
+    /// Whether nothing can be read until the person has entered a key, read a browser session or signed in under
+    /// Settings, so that finding the tool on this Mac is not enough. The chooser says so, and leaves these out of
+    /// the ones it checks by itself: a rail of rings with nothing in them is a poor first look.
+    var needsSetupInSettings: Bool {
+        guard let written = handWritten else {
+            guard let profile, !profile.asksItsApp, !profile.sourceOptions.contains(.savedLogin) else { return false }
+            return switch profile.credential {
+            case .localLogin, .apiKey(optional: true): false
+            case .apiKey(optional: false), .sessionCookie, .browserStorage, .keyAndAddress: true
+            }
+        }
+        return switch written {
+        case .claudeCode, .codex, .kiro, .antigravity, .cursor, .grok, .grokBot, .openCodeGo, .glmCoding,
+             .commandCode, .devin, .volcengine, .pulseExtension: false
+        case .ollamaCloud, .xiaomiMiMo, .qoder, .stepFun, .copilot, .kimiCode, .zai, .minimax, .deepSeek, .v2ex,
+             .sub2api, .newAPI: true
+        }
+    }
+
     /// Shown before enabling a provider, both in the chooser and in Settings.
     /// Pure copy: drawing this must never inspect the credentials it describes.
     var monitoringAccessDescription: String {

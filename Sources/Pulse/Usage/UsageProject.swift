@@ -78,6 +78,14 @@ struct UsageProject: Hashable, Codable, Sendable {
         return false
     }
 
+    /// **Work done in a home folder is named as that, not by the account.** Its last folder is the person's user name,
+    /// which says nothing about the work and has no place on a recap made to be shared; beside a project of the same
+    /// name it became "Users/name". A string rule: nothing on disk is consulted.
+    static func isHomeFolder(_ path: String) -> Bool {
+        let parts = path.split(separator: "/")
+        return parts.count == 2 && (parts[0] == "Users" || parts[0] == "home")
+    }
+
     /// `yyyy-mm-dd`, as Codex Desktop names a day's folder.
     private static func isDate(_ part: Substring) -> Bool {
         let bytes = Array(part.utf8)
@@ -130,6 +138,9 @@ struct UsageProject: Hashable, Codable, Sendable {
 
     static func displayName(for project: UsageProject, among projects: Set<UsageProject>) -> String {
         let peers = projects.filter { $0 != project && $0.name == project.name }
+        if let path = project.path, isHomeFolder(path), !peers.contains(where: { $0.path.map(isHomeFolder) == true }) {
+            return .localized("Home folder")
+        }
         guard !peers.isEmpty else { return project.name }
         guard let path = project.path else {
             if case .source(let source) = project.identity {

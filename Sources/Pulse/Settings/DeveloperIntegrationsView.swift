@@ -31,7 +31,7 @@ struct DeveloperIntegrationsView: View {
                 }
                 SettingsRowDivider()
                 SettingsRow(String.localized("Installation guide"), symbol: .bookOpen) {
-                    Link(destination: URL(string: "https://github.com/qunqin24/Pulse/blob/main/Docs/integrations.md")!) {
+                    Link(destination: Documentation.url("integrations")) {
                         Text(localized: "Open")
                     }
                 }

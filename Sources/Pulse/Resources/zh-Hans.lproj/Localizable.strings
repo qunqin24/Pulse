@@ -223,6 +223,7 @@
 "Usage history" = "用量记录";
 "Today" = "今天";
 "All time" = "累计";
+"All time on this Mac" = "本机累计";
 "This month" = "本月";
 "Last month" = "上月";
 "This year" = "今年";
@@ -242,7 +243,7 @@
 "Nothing has been logged on this Mac yet, so there is no history to add up." = "本机还没有用量记录，暂无可统计的数据。";
 "Token spend reading is off" = "「读取本机用量记录」未开启";
 "From this Mac's usage records." = "数据来自本机用量记录。";
-"Account total" = "账号累计";
+"Account total, from the service" = "账号累计（服务商统计）";
 
 /* Budget estimate */
 "Busiest day" = "单日最多";
@@ -338,7 +339,12 @@
 "%@ · up to date" = "%@ · 已是最新";
 "Update to %@" = "更新到 %@";
 "Check automatically" = "自动检查";
-"Checks every two hours." = "每两小时检查一次。";
+"1 hour" = "1 小时";
+"Check for updates every" = "检查间隔";
+"Install automatically" = "自动安装";
+"Pulse restarts to finish, once its windows are closed. macOS may then ask for keychain access again." = "下载完成后，等 Pulse 的窗口都关闭，再重启完成更新。之后 macOS 可能再次请求钥匙串授权。";
+"%@ is downloaded and will be installed once Pulse's windows are closed." = "%@ 已下载，Pulse 的窗口都关闭后自动安装。";
+"%@ is downloaded and will be installed when Pulse quits, or now with the button." = "%@ 已下载，将在退出 Pulse 时安装，也可以点按钮立即安装。";
 "Couldn't reach the update feed." = "无法连接更新源。";
 "Uses the key you entered." = "使用你填入的 key。";
 "API key" = "API key";
@@ -655,8 +661,12 @@
 "Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings." = "请至少勾选一个服务商。点「完成」后，Pulse 才读取其登录信息并查询用量；之后可在设置中更改。";
 "This version supports more services found on your Mac. Choose any to add; your current choices stay." = "此版本支持本机检测到的更多服务商。勾选要添加的即可，原有选择不变。";
 "Detected on this Mac" = "本机已检测到";
-"Select detected services" = "选择检测到的服务商";
+"Detected on this Mac; needs a key or sign-in in Settings" = "本机已检测到，还需在设置中填写密钥或登录";
+"Select services ready to use" = "选择可直接使用的服务商";
 "Done" = "完成";
+"The panel is at the edge of your screen" = "面板已停靠在屏幕边缘";
+"It folds into a black strip when not in use. Point at the strip to unfold it, point at a ring to see its limits, and drag the panel to move it." = "不使用时，面板会收成一条黑色窄条。把指针移到窄条上可以展开面板，停在圆环上可以查看额度，拖动面板可以更换位置。";
+"Settings are in the menu of the Pulse icon in the menu bar." = "设置在菜单栏 Pulse 图标的菜单中。";
 "Enable a service in its settings to start monitoring." = "在服务商的设置页中开启即可监控。";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "读取 Claude Code 保存在钥匙串或凭据文件里的登录信息。可能弹出钥匙串授权，其中包括 Claude 桌面版的 cookie 存储。";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "读取 ~/.codex/auth.json，也可能启动 codex app-server 使用它保存的登录。Pulse 不请求钥匙串授权。";
@@ -1070,7 +1080,7 @@
 "Night owl" = "夜间型";
 "Early bird" = "早起型";
 "Day shift" = "白天型";
-"No set hours" = "不定时型";
+"Mixed hours" = "多时段型";
 "In %@, you and AI worked through" = "%@，你和 AI 一起处理了";
 "Active %@ of %@ days" = "活跃 %@ / %@ 天";
 "%@ sessions" = "%@ 个会话";
@@ -1140,14 +1150,20 @@
 // Recap window, entry points and notification
 "Monthly Recap" = "月报";
 "Yearly Recap" = "年报";
+"Year in Review" = "年度回顾";
+"%@ Year in Review" = "%@ 年度回顾";
+"See what you and AI did this past year. Open until January 30." = "看看这一年你和 AI 都做了什么。开放到 1 月 30 日。";
+"Play" = "播放";
 "Usage recaps" = "用量报告";
 "Shareable cards for a day, a week, a month or a year, from this Mac's records." = "根据这台 Mac 的本机记录，按日、周、月、年生成可分享的用量报告卡片。";
 "When a recap is ready" = "月报生成时";
 "Last month's recap, at the start of the month. Needs Token spend reading." = "每月月初提醒上月月报。需开启「读取本机用量记录」。";
 "Your %@ recap is ready" = "%@ 的月报已生成";
 "The recap needs Token spend" = "尚未开启本地用量读取";
-"Turn on Token spend reading to build it." = "生成用量报告需要先开启「读取本机用量记录」。";
+"Pulse makes this from the usage records your AI tools keep on this Mac. Reading them can be turned off again under Token spend." = "内容根据 AI 工具保存在本机的用量记录生成。之后可以在「Token 消耗」中关闭读取。";
+"Turn on and continue" = "开启并继续";
 "Open Token spend" = "打开 Token 消耗";
+"Home folder" = "个人文件夹";
 "The records could not be read." = "无法读取用量记录。";
 "No records for %@" = "%@ 没有用量记录";
 "Nothing in this Mac's usage records falls in this period." = "这台 Mac 的用量记录里，没有这段时间的内容。";
@@ -1155,7 +1171,7 @@
 "Month" = "月";
 "Year" = "年";
 "Monthly price" = "每月订阅价格";
-"Only used for the payback card. Leave it empty to leave that card out." = "仅用于「订阅回本」卡片。留空则不生成该卡片。";
+"Only used to work out payback. Leave it empty to leave payback out." = "仅用于计算「订阅回本」。留空则不显示回本。";
 "Privacy" = "隐私";
 "Hide project names" = "隐藏项目名称";
 "Save image" = "保存图片";
@@ -1201,6 +1217,7 @@
 "Earliest start" = "最早开始";
 "The earliest hour after 5 AM with any work" = "凌晨 5 点以后最早有记录的时刻";
 "Finishes latest" = "最晚结束";
+"Finishes latest, the next day" = "最晚结束（次日）";
 "One night ran past midnight" = "有 1 个晚上工作到午夜之后";
 "%@ nights ran past midnight" = "有 %@ 个晚上工作到午夜之后";
 "%@ to %@" = "%1$@ 到 %2$@";

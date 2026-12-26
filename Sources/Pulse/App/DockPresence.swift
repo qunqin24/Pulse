@@ -22,6 +22,12 @@ final class DockPresence {
         settings.onDockIconChange = { [weak self] in self?.apply() }
     }
 
+    /// Whether a restart would close a window on someone. **Hidden windows count**: ⌘H, or another app's Hide Others, leaves
+    /// them neither visible nor miniaturized, with whatever was being typed still in them.
+    static func holdsWindow(_ windows: [NSWindow], hidden: Bool, before: Bool) -> Bool {
+        hidden && before || windows.contains { $0.styleMask.contains(.titled) && ($0.isVisible || $0.isMiniaturized) }
+    }
+
     func track(_ window: NSWindow) {
         windows.add(window)
     }

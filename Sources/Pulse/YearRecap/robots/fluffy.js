@@ -210,8 +210,10 @@ export function fluffyRenderer(avatar) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, rampSize, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, avatar.dyeRamp(bytes(color)));
     }
     gl.viewport(0, 0, side, side);
-    gl.scissor(0, 0, side, side);
+    // Two pixels wider than the coat: what a larger one left there would bleed in along the edges when this is scaled.
+    gl.scissor(0, 0, side + 2, side + 2);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.scissor(0, 0, side, side);
     gl.uniformMatrix3fv(at.view, false, [cY, sY * sP, -sY * cP, 0, cP, sP, sY, -cY * sP, facing]);
     gl.uniform3f(at.pivot, mesh.cx, mesh.cy, 0);
     gl.uniform3fv(at.extent, mesh.extent);

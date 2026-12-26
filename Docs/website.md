@@ -18,8 +18,8 @@ It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m htt
 | `site/spend.json` | The example agents, models, projects, sessions and hours behind Token spend, Token activity and the detailed card. The agents' year is made up in `page.js`, the same on every visit; the sessions' names are `spend_sessions` in `strings.json` |
 | `site/style.css` | The look |
 | `site/panel.js` | The panel |
-| `site/robots.js` | The robots: runs the app's bundled Open Bot Avatar and paints its frames on canvases |
-| `site/fluffy.js` | The robots' fluffy material: the same bundle's meshes and shaders, drawn with WebGL2 |
+| `Sources/Pulse/YearRecap/robots/robots.js` | The robots: runs the app's bundled Open Bot Avatar and paints its frames on canvases |
+| `Sources/Pulse/YearRecap/robots/fluffy.js` | The robots' fluffy material: the same bundle's meshes and shaders, drawn with WebGL2 |
 | `site/page.js` | What each section does with them |
 | `site/chrome.js` | The top bar's menus, on every page |
 | `site/docs.html`, `site/docs.css`, `site/docs.js` | The documentation's one template, its look, and its contents list |
@@ -44,7 +44,7 @@ The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rend
 
 ## Documentation
 
-`docs/` in every language is the user's documentation, made from Markdown in the repository by `Scripts/site_docs.py`, which `build-site.py` runs. The app's links open the same files on GitHub up to 1.22.3, and these pages after it. A page has to be published before a version that links to it is released.
+`docs/` in every language is the user's documentation, made from Markdown in the repository by `Scripts/site_docs.py`, which `build-site.py` runs. **The app's links open these pages** ([`Documentation`](../Sources/Pulse/App/Documentation.swift)): Setup help, How to write an extension, and the integrations' Installation guide, each in the language Pulse is set to. A page has to be published before a version that links to it is released.
 
 | Pages | Made from |
 |---|---|
@@ -56,6 +56,7 @@ The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rend
 - The files stay where they are and keep their names: versions before the website had documentation link to `Docs/setup/<service>.md`, `Docs/extensions.md` and `Docs/integrations.md` on GitHub.
 - **The builder knows only the Markdown these pages use** and stops at anything else, at a link or an anchor that leads nowhere, at a guide missing in a language, and at a table with uneven rows. The first paragraph is the page's description.
 - A link to another document of the repository goes to GitHub. The pictures are those of `Docs/images` that a page names.
+- `DocumentationTests` checks the app's side: the address of each language, and a page for every provider.
 
 ## Sections
 

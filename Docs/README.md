@@ -21,6 +21,7 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [token-spend-sources.md](token-spend-sources.md) | The complete agent/source catalog: default macOS location, format, counters reported, evidence level |
 | [recap.md](recap.md) | The shareable month and year recap cards: which cards a recap gets, nil means left out, language rules, the review render |
 | [brand-colors.md](brand-colors.md) | Pulse's own colours: the icon's three, the shades beside them, what each is for, and the website's dark ones (Chinese) |
+| [year-recap-prototype.md](year-recap-prototype.md) | The animated year in review's pages: what each one is for, the letter, the robots, the sound, and how to preview and check them; how they run in the app is in recap.md (Chinese) |
 | [notifications.md](notifications.md) | When Pulse posts a notification, and what it refuses to say |
 | [development.md](development.md) | Localization, resources, layout budgets, how to add UI |
 | [testing.md](testing.md) | What `swift test` covers, fixtures, why the gaps are gaps |

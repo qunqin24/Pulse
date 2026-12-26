@@ -1,0 +1,25 @@
+*{box-sizing:border-box;margin:0}html,body{height:100%}body{background:#0e0e10;color:#fff;overflow:hidden;font-family:var(--sans);user-select:none;-webkit-user-select:none;touch-action:none}
+#stage{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;border-radius:56px;background:#1b1b1e;cursor:pointer;contain:strict}#stage canvas{position:absolute;inset:0;width:1080px;height:1920px}
+/* Each part of the band is as tall as the band's plate and touches the next, so a press between two of them still finds one. */
+#progress{position:absolute;left:78px;right:166px;top:20px;display:flex}#progress i{position:relative;flex:1;height:72px}#progress i::before,#progress i::after{content:"";position:absolute;left:6px;top:32px;height:8px;border-radius:4px;background:var(--bar);transition:transform .15s}#progress i::before{right:6px;opacity:.28}#progress i::after{width:calc(var(--v,0)*(100% - 12px))}@media (hover:hover){#progress i:hover::before,#progress i:hover::after{transform:scaleY(2)}}#stage:has(#start.on) #progress{pointer-events:none}
+button{font-family:inherit;font-weight:700;font-size:42px;line-height:1;border:0;border-radius:99px;cursor:pointer}button:focus-visible{outline:6px solid #fff;outline-offset:6px}
+#start{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:44px;cursor:default}#start.on{display:flex}#start button{font-size:56px;padding:46px 96px;background:#1b1b1e;color:#fff;box-shadow:0 0 0 10px #fff}#start p{font-size:36px;font-weight:600;color:#fff;background:#1b1b1ecc;border-radius:99px;padding:14px 34px}
+#actions{position:absolute;left:90px;right:90px;bottom:84px;display:flex;gap:22px;opacity:0;visibility:hidden;transition:opacity .4s}#actions.on{opacity:1;visibility:visible}#actions button{flex:1;padding:38px 0;background:#2e2e33;color:#fff}#actions button:first-child{background:#fff;color:#1b1b1e}
+#sound{position:absolute;right:76px;top:20px;width:72px;height:72px;padding:12px;background:none;color:var(--bar);z-index:2}#sound svg{display:block}#sound .cross,#sound.off .waves{display:none}#sound.off .cross{display:block}#sound:focus-visible{outline:5px solid var(--bar);outline-offset:0}
+.plate::before{content:"";position:absolute;left:52px;right:52px;top:20px;height:72px;border-radius:36px;background:#1b1b1e;z-index:1;pointer-events:none}.plate #progress{z-index:2}.plate #sound{right:64px}
+#toast{position:absolute;left:50%;bottom:220px;transform:translateX(-50%);background:#fff;color:#1b1b1e;font-size:36px;font-weight:600;border-radius:99px;padding:26px 48px;opacity:0;transition:opacity .25s;white-space:nowrap;pointer-events:none}#toast.on{opacity:1}
+.bot{position:fixed!important;left:-900px!important;top:0;width:360px!important;height:360px!important}
+@media (max-aspect-ratio:1/1){#stage{border-radius:0}}
+[data-theme="2"] #actions button:first-child{background:#c8f03c}
+/* A question on a dark page. The bar empties while it waits. */
+#ask{position:absolute;left:84px;right:84px;color:#fff;cursor:default;opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity .25s,transform .35s cubic-bezier(.2,1.3,.4,1),visibility .25s}#ask.on{opacity:1;visibility:visible;transform:none}
+#ask p{font-size:60px;font-weight:800;line-height:1.2;margin-bottom:44px}#ask div{display:flex;gap:28px}#ask button{flex:1;padding:58px 0;border-radius:36px;font-size:58px;font-weight:800;background:#34343a;color:#fff;transition:background .15s,transform .15s}
+#ask button:active{transform:scale(.96)}#ask button.picked{background:#c8f03c;color:#1b1b1e}@media (hover:hover){#ask button:hover{background:#c8f03c;color:#1b1b1e}}
+#ask i{display:block;height:8px;border-radius:4px;margin:44px 0 24px;background:linear-gradient(#c8f03c,#c8f03c) no-repeat 0/calc(var(--left,1)*100%) 100%,#34343a}#ask small{font-size:32px;font-weight:600;color:#b8b8b0}
+/* The hidden page has no place in the count, and its own colours. */
+/* The way back from the hidden page to the summary before it. */
+#back{position:absolute;left:60px;top:34px;padding:18px 30px;font-size:34px;background:#e6e6de;color:#1b1b1e;opacity:0;visibility:hidden;transition:opacity .4s;z-index:2}#back.on{opacity:1;visibility:visible}
+.encore #progress{visibility:hidden}.encore #actions [data-act="theme"]{display:none}
+#actions button{position:relative;white-space:nowrap}
+.hint{position:absolute;right:-22px;top:-30px;padding:11px 18px;border-radius:99px;background:linear-gradient(#1b1b1e,#1b1b1e) 0 0/100% 100% padding-box,linear-gradient(90deg,#ff9a2e,#ffd83d,#4fd66b,#35b6ff,#ff6fb5,#ff9a2e) 0 0/200% 100% border-box;color:#fff;border:5px solid transparent;font-size:28px;font-weight:900;line-height:1;pointer-events:none;opacity:0;transform:scale(.4);transform-origin:80% 100%;transition:opacity .2s,transform .45s cubic-bezier(.2,1.6,.4,1)}.hint.on{opacity:1;transform:none;animation:hint 5s linear infinite}@keyframes hint{from{background-position:0 0,0 0}to{background-position:0 0,200% 0}}@media (prefers-reduced-motion:reduce){.hint.on{animation:none}}
+.encore #actions button{font-size:38px}

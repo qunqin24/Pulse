@@ -92,7 +92,7 @@ struct ProviderProfile: Sendable {
     /// so the credential is a second way in and an account without one
     /// still waits for the first fetch rather than asking for it.
     var asksItsApp = false
-    /// `Docs/setup/<slug>.md`, which the in-app Setup help link opens.
+    /// `Docs/setup/<slug>.md`, whose page on the website the in-app Setup help link opens.
     let setupSlug: String
     /// Presence-only hints for the chooser, relative to the home folder
     /// unless absolute. Never read, only checked for existence.

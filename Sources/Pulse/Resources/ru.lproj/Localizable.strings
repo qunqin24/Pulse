@@ -223,6 +223,7 @@
 "Usage history" = "История расхода";
 "Today" = "Сегодня";
 "All time" = "За всё время";
+"All time on this Mac" = "За всё время на этом Mac";
 "This month" = "Этот месяц";
 "Last month" = "Прошлый месяц";
 "This year" = "Этот год";
@@ -242,7 +243,7 @@
 "Nothing has been logged on this Mac yet, so there is no history to add up." = "На этом Mac ещё нет записей в журналах, поэтому подсчитывать нечего.";
 "Token spend reading is off" = "Параметр «Читать локальные записи о расходе» выключен";
 "From this Mac's usage records." = "По записям о расходе на этом Mac.";
-"Account total" = "Всего по аккаунту";
+"Account total, from the service" = "Всего по аккаунту (данные сервиса)";
 
 /* Budget estimate */
 "Busiest day" = "Самый активный день";
@@ -338,7 +339,12 @@
 "%@ · up to date" = "%@ · последняя версия";
 "Update to %@" = "Обновить до %@";
 "Check automatically" = "Проверять автоматически";
-"Checks every two hours." = "Проверка раз в два часа.";
+"1 hour" = "1 час";
+"Check for updates every" = "Интервал проверки";
+"Install automatically" = "Устанавливать автоматически";
+"Pulse restarts to finish, once its windows are closed. macOS may then ask for keychain access again." = "Когда все окна Pulse будут закрыты, приложение перезапустится и завершит обновление. После этого macOS может снова запросить доступ к связке ключей.";
+"%@ is downloaded and will be installed once Pulse's windows are closed." = "Версия %@ загружена и будет установлена, когда все окна Pulse будут закрыты.";
+"%@ is downloaded and will be installed when Pulse quits, or now with the button." = "Версия %@ загружена и будет установлена при завершении Pulse. Кнопка установит её сразу.";
 "Couldn't reach the update feed." = "Не удалось подключиться к серверу обновлений.";
 "Uses the key you entered." = "Использует введённый ключ.";
 "API key" = "Ключ API";
@@ -655,8 +661,12 @@
 "Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings." = "Выберите хотя бы один сервис. Pulse прочитает вход и расход только после «Готово». Позже это можно изменить в настройках.";
 "This version supports more services found on your Mac. Choose any to add; your current choices stay." = "Эта версия поддерживает ещё несколько сервисов на вашем Mac. Отметьте нужные — прежний выбор сохранится.";
 "Detected on this Mac" = "Найден на этом Mac";
-"Select detected services" = "Выбрать найденные";
+"Detected on this Mac; needs a key or sign-in in Settings" = "Найден на этом Mac; нужен ключ или вход в настройках";
+"Select services ready to use" = "Выбрать готовые к работе";
 "Done" = "Готово";
+"The panel is at the edge of your screen" = "Панель находится у края экрана";
+"It folds into a black strip when not in use. Point at the strip to unfold it, point at a ring to see its limits, and drag the panel to move it." = "Когда панель не нужна, она сворачивается в чёрную полоску. Наведите указатель на полоску, чтобы развернуть панель, и на кольцо, чтобы увидеть лимиты. Панель можно перетащить.";
+"Settings are in the menu of the Pulse icon in the menu bar." = "Настройки открываются из меню значка Pulse в строке меню.";
 "Enable a service in its settings to start monitoring." = "Включите сервис в его настройках, чтобы начать отслеживание.";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "Читает сохранённый вход Claude Code из связки ключей или файла учётных данных. Может запросить доступ к связке ключей, в том числе к хранилищу cookie Claude Desktop.";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "Читает ~/.codex/auth.json и может запускать codex app-server с сохранённым входом. Pulse не запрашивает доступ к связке ключей.";
@@ -1070,7 +1080,7 @@
 "Night owl" = "Сова";
 "Early bird" = "Жаворонок";
 "Day shift" = "Дневная смена";
-"No set hours" = "Свободный график";
+"Mixed hours" = "Разное время";
 "In %@, you and AI worked through" = "За %@ вы с ИИ обработали";
 "Active %@ of %@ days" = "Активных дней: %@ из %@";
 "%@ sessions" = "Сессий: %@";
@@ -1140,14 +1150,20 @@
 // Recap window, entry points and notification
 "Monthly Recap" = "Итоги месяца";
 "Yearly Recap" = "Итоги года";
+"Year in Review" = "Год в обзоре";
+"%@ Year in Review" = "Обзор %@ года";
+"See what you and AI did this past year. Open until January 30." = "Посмотрите, чем вы и ИИ занимались весь год. Доступно до 30 января.";
+"Play" = "Смотреть";
 "Usage recaps" = "Итоги использования";
 "Shareable cards for a day, a week, a month or a year, from this Mac's records." = "Карточки за день, неделю, месяц или год по записям этого Mac — ими можно поделиться.";
 "When a recap is ready" = "Когда итоги готовы";
 "Last month's recap, at the start of the month. Needs Token spend reading." = "Итоги прошлого месяца — в начале месяца. Нужно включить «Читать локальные записи о расходе».";
 "Your %@ recap is ready" = "Итоги за %@ готовы";
 "The recap needs Token spend" = "Для итогов нужен «Расход токенов»";
-"Turn on Token spend reading to build it." = "Для итогов включите «Читать локальные записи о расходе».";
+"Pulse makes this from the usage records your AI tools keep on this Mac. Reading them can be turned off again under Token spend." = "Итоги составляются по записям о расходе, которые ИИ-инструменты хранят на этом Mac. Чтение можно снова отключить в разделе «Расход токенов».";
+"Turn on and continue" = "Включить и продолжить";
 "Open Token spend" = "Открыть «Расход токенов»";
+"Home folder" = "Домашняя папка";
 "The records could not be read." = "Не удалось прочитать записи.";
 "No records for %@" = "Нет записей за %@";
 "Nothing in this Mac's usage records falls in this period." = "В записях о расходе на этом Mac нет ничего за этот период.";
@@ -1155,7 +1171,7 @@
 "Month" = "Месяц";
 "Year" = "Год";
 "Monthly price" = "Цена в месяц";
-"Only used for the payback card. Leave it empty to leave that card out." = "Нужна только для карточки окупаемости. Оставьте поле пустым, чтобы эта карточка не создавалась.";
+"Only used to work out payback. Leave it empty to leave payback out." = "Нужна только для расчёта окупаемости. Оставьте поле пустым, чтобы не показывать окупаемость.";
 "Privacy" = "Конфиденциальность";
 "Hide project names" = "Скрыть названия проектов";
 "Save image" = "Сохранить изображение";
@@ -1201,6 +1217,7 @@
 "Earliest start" = "Самое раннее начало";
 "The earliest hour after 5 AM with any work" = "Самый ранний рабочий час после 5 утра";
 "Finishes latest" = "Самое позднее окончание";
+"Finishes latest, the next day" = "Самое позднее окончание (на следующий день)";
 "One night ran past midnight" = "Однажды работа затянулась за полночь";
 "%@ nights ran past midnight" = "Ночей с работой за полночь: %@";
 "%@ to %@" = "%1$@–%2$@";

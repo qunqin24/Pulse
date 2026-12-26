@@ -172,7 +172,8 @@ def main() -> int:
     shutil.copy(SITE / "icon.png", OUTPUT)
     # GitHub Pages lets a browser keep a file for ten minutes: without a new address,
     # a page just published would run with the script it replaced.
-    parts = {name: (SITE / name).read_text() for name in ("style.css", "docs.css", "chrome.js", "panel.js", "robots.js", "fluffy.js", "page.js", "docs.js")}
+    parts = {name: (SITE / name).read_text() for name in ("style.css", "docs.css", "chrome.js", "panel.js", "page.js", "docs.js")}
+    parts |= {name: (ROOT / "Sources/Pulse/YearRecap/robots" / name).read_text() for name in ("robots.js", "fluffy.js")}
     stamp = hashlib.sha256("".join(parts.values()).encode()).hexdigest()[:10]
     for name, text in parts.items():
         (OUTPUT / name).write_text(re.sub(r'((?:from|import) "\./\w+\.js)"', rf'\1?{stamp}"', text))

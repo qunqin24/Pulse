@@ -31,7 +31,10 @@ let package = Package(
             ],
             path: "Sources/Pulse",
             resources: [
-                .process("Resources")
+                .process("Resources"),
+                // A web page the app plays offline (Docs/recap.md): its files
+                // find one another by folder, which `.process` would flatten.
+                .copy("YearRecap")
             ],
             linkerSettings: [
                 // macOS picks which control design to draw from the SDK

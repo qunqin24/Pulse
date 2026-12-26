@@ -39,11 +39,133 @@ final class AppUpdate {
 
     var canCheck: Bool { controller != nil }
 
-    /// Sparkle's own daily schedule. Stored by Sparkle, not by `AppSettings`,
-    /// so it can't drift from what the updater is actually doing.
+    // Sparkle's own settings. Stored by Sparkle, not by `AppSettings`, so they
+    // can't drift from what the updater is actually doing: its update window
+    // has a checkbox for the second one.
+
+    /// Whether Pulse checks on a schedule at all.
     var checksAutomatically: Bool {
-        get { controller?.updater.automaticallyChecksForUpdates ?? false }
-        set { controller?.updater.automaticallyChecksForUpdates = newValue }
+        get {
+            access(keyPath: \.checksAutomatically)
+            return controller?.updater.automaticallyChecksForUpdates ?? false
+        }
+        set {
+            withMutation(keyPath: \.checksAutomatically) { controller?.updater.automaticallyChecksForUpdates = newValue }
+        }
+    }
+
+    /// Whether a scheduled check that finds a version downloads and installs
+    /// it by itself. Off until the user turns it on.
+    var installsAutomatically: Bool {
+        get {
+            access(keyPath: \.installsAutomatically)
+            return controller?.updater.automaticallyDownloadsUpdates ?? false
+        }
+        set {
+            withMutation(keyPath: \.installsAutomatically) { controller?.updater.automaticallyDownloadsUpdates = newValue }
+            if newValue {
+                installWhenIdle()
+                // One already found is not left until the next check.
+                if ready == nil, newer != nil, isStarted, let updater = controller?.updater, !updater.sessionInProgress {
+                    updater.checkForUpdatesInBackground()
+                }
+            } else {
+                idleTimer?.invalidate()
+                idleTimer = nil
+            }
+        }
+    }
+
+    /// How long between two scheduled checks.
+    var checkInterval: CheckInterval {
+        get {
+            access(keyPath: \.checkInterval)
+            return CheckInterval(closestTo: controller?.updater.updateCheckInterval ?? CheckInterval.default.seconds)
+        }
+        set {
+            withMutation(keyPath: \.checkInterval) { controller?.updater.updateCheckInterval = newValue.seconds }
+            // Sparkle keeps the check it had scheduled, which may be a week away.
+            if isStarted, let updater = controller?.updater, !updater.sessionInProgress {
+                updater.resetUpdateCycleAfterShortDelay()
+            }
+        }
+    }
+
+    /// The choices for `checkInterval`. Sparkle takes nothing under an hour.
+    enum CheckInterval: Int, CaseIterable, Identifiable, Sendable {
+        case hour = 1
+        case twoHours = 2
+        case sixHours = 6
+        case twelveHours = 12
+        case day = 24
+        case threeDays = 72
+        case week = 168
+
+        /// `SUScheduledCheckInterval` in `Scripts/bundle.sh`.
+        static let `default` = CheckInterval.twoHours
+
+        var id: Int { rawValue }
+        var seconds: TimeInterval { TimeInterval(rawValue) * 3600 }
+
+        /// The nearest choice, for a figure set some other way.
+        init(closestTo seconds: TimeInterval) {
+            self = Self.allCases.min { abs($0.seconds - seconds) < abs($1.seconds - seconds) } ?? .default
+        }
+
+        var title: String {
+            switch self {
+            case .hour: .localized("1 hour")
+            case .day: .localized("1 day")
+            case .threeDays, .week: .localized("\("\(rawValue / 24)") days")
+            default: .localized("\("\(rawValue)") hours")
+            }
+        }
+    }
+
+    /// The version downloaded, checked and waiting to be put in place, and
+    /// what puts it there and opens Pulse again.
+    private(set) var ready: Release?
+    @ObservationIgnored private var install: (() -> Void)?
+    @ObservationIgnored private var idleTimer: Timer?
+    /// Something a restart would interrupt. Set by the app, which knows its
+    /// windows.
+    @ObservationIgnored var isBusy: () -> Bool = { false }
+
+    /// Whether the waiting version is put in place without being asked for.
+    /// Turned off since it was downloaded, it waits for the button or for Pulse
+    /// to quit.
+    var installsWhenIdle: Bool { ready != nil && installsAutomatically }
+
+    /// Sparkle let go of the waiting version: what would have installed it now
+    /// does nothing, so the button goes back to asking for the update.
+    private func forgetDownload() {
+        ready = nil
+        install = nil
+        idleTimer?.invalidate()
+        idleTimer = nil
+    }
+
+    /// Sparkle would install on quit, which a menu bar app hardly ever does.
+    /// So Pulse restarts itself, at a moment when nothing of it is in use.
+    func downloaded(_ version: String, install: @escaping () -> Void) {
+        ready = Release(version: version)
+        newer = ready
+        isChecking = false
+        self.install = install
+        installWhenIdle()
+    }
+
+    private func installWhenIdle() {
+        guard install != nil, idleTimer == nil else { return }
+        // In the default mode only, so an open menu holds it back too.
+        let timer = Timer(timeInterval: 20, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.installsAutomatically, !self.isBusy() else { return }
+                self.install?()
+            }
+        }
+        idleTimer = timer
+        RunLoop.main.add(timer, forMode: .default)
     }
 
     private var controller: SPUStandardUpdaterController?
@@ -173,8 +295,11 @@ final class AppUpdate {
         return host.base + file
     }
 
-    /// Asks now, and shows Sparkle's own window with whatever it finds.
+    /// Asks now, and shows Sparkle's own window with whatever it finds. With a
+    /// version already waiting, puts that one in place instead: Sparkle runs no
+    /// other check until it is.
     func check() {
+        if let install { return install() }
         guard let controller else { return }
         startIfNeeded()
         isChecking = true
@@ -231,7 +356,12 @@ final class AppUpdate {
 
     /// Every cycle ends here, whichever of the calls above it made first, so a
     /// cycle that made none of them cannot leave the row saying "Checking…".
-    fileprivate func endCycle() {
+    ///
+    /// **A version that waits keeps its cycle open** (`SPUAutomaticUpdateDriver`
+    /// ends it only when it is not handed to the delegate), so an end while one
+    /// waits means Sparkle gave it up.
+    func endCycle() {
+        forgetDownload()
         if retryPending {
             retryPending = false
             let quiet = quietCheck
@@ -286,6 +416,22 @@ private final class UpdaterRelay: NSObject, SPUUpdaterDelegate {
 
     nonisolated func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         MainActor.assumeIsolated { owner?.finishCheck(found: item) }
+    }
+
+    /// Only for a version Pulse downloaded by itself (`installsAutomatically`).
+    /// True takes over when it is installed.
+    nonisolated func updater(
+        _ updater: SPUUpdater,
+        willInstallUpdateOnQuit item: SUAppcastItem,
+        immediateInstallationBlock install: @escaping () -> Void
+    ) -> Bool {
+        let version = item.displayVersionString
+        nonisolated(unsafe) let install = install
+        return MainActor.assumeIsolated {
+            guard let owner else { return false }
+            owner.downloaded(version, install: install)
+            return true
+        }
     }
 
     nonisolated func updaterDidNotFindUpdate(_ updater: SPUUpdater) {

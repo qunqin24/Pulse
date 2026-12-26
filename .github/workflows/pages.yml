@@ -21,6 +21,7 @@ on:
       - 'README.md'
       - 'THIRD_PARTY_NOTICES.md'
       - 'Sources/Pulse/Panel/Robot/RobotMood.swift'
+      - 'Sources/Pulse/YearRecap/robots/**'
       - '.github/workflows/pages.yml'
   workflow_run:
     workflows: [Release]

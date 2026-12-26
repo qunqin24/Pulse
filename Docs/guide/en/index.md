@@ -24,14 +24,14 @@ xattr -cr /Applications/Pulse.app
 
 On first opening, Pulse shows **Choose services to monitor**. Every box starts unchecked. Each service states what Pulse will read for it, and services found on this Mac are marked **Detected on this Mac**.
 
-1. Check the services you use, or click **Select detected services**.
-2. Click **Done**. Pulse reads logins and usage only after this.
+1. Check the services you use, or click **Select services ready to use**, which checks those found on this Mac that need no key or sign-in from you.
+2. Click **Done**. Pulse reads logins and usage only after this, and the window shows which edge of the screen the panel is on.
 
 If you close the window instead, nothing is monitored. You can switch a service on later in Settings, or choose **Choose services to start monitoring…** from the menu bar menu. After an update that adds services Pulse finds on your Mac, it offers them once; your existing choices stay as they are.
 
 Some services need a key or a sign-in before they can report anything. See [Services and accounts](accounts.md).
 
-If you use Claude Code, Pulse may also ask to connect Claude Code's status line. This keeps usage current after the saved login expires, and edits `~/.claude/settings.json`. You can decline and connect it later in Settings. macOS may separately ask for Keychain access for the Claude desktop app's session.
+If you use Claude Code, Pulse asks once whether to connect Claude Code's status line, when you open Settings after the saved login has expired. This keeps usage current after the saved login expires, and edits `~/.claude/settings.json`. You can decline and connect it later in Settings. macOS may separately ask for Keychain access for the Claude desktop app's session.
 
 ## Read a ring and its card
 

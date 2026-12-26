@@ -42,7 +42,7 @@ All of it is in `Sources/Pulse/Settings`. `SettingsView.swift` is the shell only
 
 ## Provider chooser
 
-`ProviderSetupView` is shared by initial setup and upgrade suggestions. Each provider is a native checkbox with its name, a presence-only **Detected on this Mac** hint, and its access description (`Provider.monitoringAccessDescription`, in `ProviderAccess.swift`). Providers are listed in the sidebar's two groups, subscriptions first, each group detected-first then by name; every checkbox starts off, and **Select detected services** is an explicit action. The list scrolls while the explanation and buttons stay visible. Access descriptions may wrap: they must be readable before a service is selected.
+`ProviderSetupView` is shared by initial setup and upgrade suggestions. Each provider is a native checkbox with its name, a presence-only **Detected on this Mac** hint, and its access description (`Provider.monitoringAccessDescription`, in `ProviderAccess.swift`). Providers are listed in the sidebar's two groups, subscriptions first, each group detected-first then by name; every checkbox starts off, and **Select services ready to use** is an explicit action. It checks the detected ones that need nothing entered first; the others (`Provider.needsSetupInSettings`: a key, a browser session or a sign-in) say so beside **Detected on this Mac**. Checking them all left a first rail of mostly empty rings. The list scrolls while the explanation and buttons stay visible. Access descriptions may wrap: they must be readable before a service is selected.
 
 On initial setup, **Done** is disabled until at least one is selected; closing the window leaves monitoring stopped. On an upgrade, the chooser lists only newly supported detected providers and may be completed with none selected; existing choices keep running. Restoration and dismissal: [../architecture.md](../architecture.md#provider-choice-before-monitoring).
 
@@ -166,6 +166,8 @@ Two groups. The first is the app: version and update state, where the usage figu
 
 **Opening the pane checks for an update** (`AppUpdate.probe`, Sparkle's `checkForUpdateInformation`), unless a check or update is already running: no Sparkle window, only the Version subtitle changes ("Checking…", then the answer), so "up to date" is current. It runs **even with Check automatically off** — that switch covers Pulse's own schedule; opening About is the reader asking. **Check now** still puts up Sparkle's window.
 
+Under it, **Check automatically**; while that is on, **Check for updates every** (an hour to a week) and **Install automatically**, off by default, whose subtitle says that Pulse restarts and that macOS may ask for the keychain again. A version downloaded that way waits until this window is closed too, and the Version row says so; its button installs it at once. With installing turned off since, the row says that it is installed when Pulse quits, or now with the button. All three are Sparkle's own settings ([releasing.md](../releasing.md)).
+
 The **Credits** group acknowledges Vinz for the panel design inspiration, Kubai Icons for the monochrome line icons and hover animations, Lobe Icons for provider marks, and Dominik Scholz for Open Bot Avatar. The Kubai row links to the [icon library](https://icons.kubai.design/) and names its MIT license.
 
 ## Star request
@@ -176,6 +178,10 @@ The **Credits** group acknowledges Vinz for the panel design inspiration, Kubai 
 - **Counted from the first launch of a version that counts**, for existing users too, so nobody is asked on the day they update.
 - **Spent when shown.** It is claimed as the settings window opens (not on a window already in front), stays for as long as that window is open, and is gone after the window closes, the button is pressed or it is closed. Pulse cannot tell whether a star was given and does not try to.
 - `StarRequestTests`.
+
+## Year in Review banner
+
+From 1 December to 30 January a lime banner (`YearRecapBanner`) sits at the top of every pane: the year, one sentence, **Play** and a close button. Closing it puts it away for that year; the menus keep their item. When it appears and what it opens: [recap.md](../recap.md#the-year-in-review). Its colors: [brand-colors.md](../brand-colors.md).
 
 ## Provider panes
 

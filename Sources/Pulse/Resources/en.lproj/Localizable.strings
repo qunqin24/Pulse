@@ -223,6 +223,7 @@
 "Usage history" = "Usage history";
 "Today" = "Today";
 "All time" = "All time";
+"All time on this Mac" = "All time on this Mac";
 "This month" = "This month";
 "Last month" = "Last month";
 "This year" = "This year";
@@ -242,7 +243,7 @@
 "Nothing has been logged on this Mac yet, so there is no history to add up." = "Nothing has been logged on this Mac yet, so there is no history to add up.";
 "Token spend reading is off" = "“Read local usage records” is off";
 "From this Mac's usage records." = "From this Mac's usage records.";
-"Account total" = "Account total";
+"Account total, from the service" = "Account total, from the service";
 
 /* Budget estimate */
 "Busiest day" = "Busiest day";
@@ -338,7 +339,12 @@
 "%@ · up to date" = "%@ · up to date";
 "Update to %@" = "Update to %@";
 "Check automatically" = "Check automatically";
-"Checks every two hours." = "Checks every two hours.";
+"1 hour" = "1 hour";
+"Check for updates every" = "Check for updates every";
+"Install automatically" = "Install automatically";
+"Pulse restarts to finish, once its windows are closed. macOS may then ask for keychain access again." = "Pulse restarts to finish, once its windows are closed. macOS may then ask for keychain access again.";
+"%@ is downloaded and will be installed once Pulse's windows are closed." = "%@ is downloaded and will be installed once Pulse's windows are closed.";
+"%@ is downloaded and will be installed when Pulse quits, or now with the button." = "%@ is downloaded and will be installed when Pulse quits, or now with the button.";
 "Couldn't reach the update feed." = "Couldn't reach the update feed.";
 "Uses the key you entered." = "Uses the key you entered.";
 "API key" = "API key";
@@ -655,8 +661,12 @@
 "Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings." = "Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings.";
 "This version supports more services found on your Mac. Choose any to add; your current choices stay." = "This version supports more services found on your Mac. Choose any to add; your current choices stay.";
 "Detected on this Mac" = "Detected on this Mac";
-"Select detected services" = "Select detected services";
+"Detected on this Mac; needs a key or sign-in in Settings" = "Detected on this Mac; needs a key or sign-in in Settings";
+"Select services ready to use" = "Select services ready to use";
 "Done" = "Done";
+"The panel is at the edge of your screen" = "The panel is at the edge of your screen";
+"It folds into a black strip when not in use. Point at the strip to unfold it, point at a ring to see its limits, and drag the panel to move it." = "It folds into a black strip when not in use. Point at the strip to unfold it, point at a ring to see its limits, and drag the panel to move it.";
+"Settings are in the menu of the Pulse icon in the menu bar." = "Settings are in the menu of the Pulse icon in the menu bar.";
 "Enable a service in its settings to start monitoring." = "Enable a service in its settings to start monitoring.";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage.";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access.";
@@ -1070,7 +1080,7 @@
 "Night owl" = "Night owl";
 "Early bird" = "Early bird";
 "Day shift" = "Day shift";
-"No set hours" = "No set hours";
+"Mixed hours" = "Mixed hours";
 "In %@, you and AI worked through" = "In %@, you and AI worked through";
 "Active %@ of %@ days" = "Active %@ of %@ days";
 "%@ sessions" = "%@ sessions";
@@ -1140,14 +1150,20 @@
 // Recap window, entry points and notification
 "Monthly Recap" = "Monthly Recap";
 "Yearly Recap" = "Yearly Recap";
+"Year in Review" = "Year in Review";
+"%@ Year in Review" = "%@ Year in Review";
+"See what you and AI did this past year. Open until January 30." = "See what you and AI did this past year. Open until January 30.";
+"Play" = "Play";
 "Usage recaps" = "Usage recaps";
 "Shareable cards for a day, a week, a month or a year, from this Mac's records." = "Shareable cards for a day, a week, a month or a year, from this Mac's records.";
 "When a recap is ready" = "When a recap is ready";
 "Last month's recap, at the start of the month. Needs Token spend reading." = "Last month's recap, at the start of the month. Needs “Read local usage records”.";
 "Your %@ recap is ready" = "Your %@ recap is ready";
 "The recap needs Token spend" = "The recap needs “Read local usage records”";
-"Turn on Token spend reading to build it." = "Turn on “Read local usage records” to build it.";
+"Pulse makes this from the usage records your AI tools keep on this Mac. Reading them can be turned off again under Token spend." = "Pulse makes this from the usage records your AI tools keep on this Mac. Reading them can be turned off again under Token spend.";
+"Turn on and continue" = "Turn on and continue";
 "Open Token spend" = "Open Token spend";
+"Home folder" = "Home folder";
 "The records could not be read." = "The records could not be read.";
 "No records for %@" = "No records for %@";
 "Nothing in this Mac's usage records falls in this period." = "Nothing in this Mac's usage records falls in this period.";
@@ -1155,7 +1171,7 @@
 "Month" = "Month";
 "Year" = "Year";
 "Monthly price" = "Monthly price";
-"Only used for the payback card. Leave it empty to leave that card out." = "Only used for the payback card. Leave it empty to leave that card out.";
+"Only used to work out payback. Leave it empty to leave payback out." = "Only used to work out payback. Leave it empty to leave payback out.";
 "Privacy" = "Privacy";
 "Hide project names" = "Hide project names";
 "Save image" = "Save image";
@@ -1201,6 +1217,7 @@
 "Earliest start" = "Earliest start";
 "The earliest hour after 5 AM with any work" = "The earliest hour after 5 AM with any work";
 "Finishes latest" = "Finishes latest";
+"Finishes latest, the next day" = "Finishes latest, the next day";
 "One night ran past midnight" = "One night ran past midnight";
 "%@ nights ran past midnight" = "%@ nights ran past midnight";
 "%@ to %@" = "%1$@ to %2$@";

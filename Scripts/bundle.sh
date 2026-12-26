@@ -208,10 +208,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
          hear about it. Sparkle clamps anything under an hour, and the check
          is measured from the last one rather than from launch, so this is at
          most twelve requests a day and usually fewer.
-         Still only an offer: SUAutomaticallyUpdate stays false below. -->
+         The default only: Settings has the choice (AppUpdate.CheckInterval). -->
     <key>SUScheduledCheckInterval</key><integer>7200</integer>
-    <!-- Downloading and installing on its own stays off: an update is offered,
-         not applied behind the user's back. -->
+    <!-- Downloading and installing on its own is off until the user turns it
+         on in Settings: by default an update is offered. -->
     <key>SUAutomaticallyUpdate</key><false/>
 </dict>
 </plist>

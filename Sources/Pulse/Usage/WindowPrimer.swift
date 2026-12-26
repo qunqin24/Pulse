@@ -43,6 +43,8 @@ final class WindowPrimer {
     private var attempts: [Provider: Task<Void, Never>] = [:]
     /// When a fresh read was asked for, per provider (`idleFreshness`).
     private var refreshing: [Provider: Date] = [:]
+    /// A message is on its way, which quitting would cut off.
+    var isStarting: Bool { !attempts.isEmpty }
     private var windows: [String: WindowState]
     private var savedResets: [String: Reset]
 

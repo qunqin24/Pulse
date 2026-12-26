@@ -4,6 +4,8 @@ Shareable 1080 × 1920 cards for a day, a week, a month or a year of Token spend
 
 Named **日报** / 周报 / **月报** / 年报 in Chinese and `Daily Recap` / `Weekly Recap` / `Monthly Recap` / `Yearly Recap` in English; Japanese (1 日のまとめ, 週間まとめ), Korean (일간 / 주간 리포트) and Russian (**Итоги дня** / **Итоги недели** / **Итоги месяца** / **Итоги года**) have their own words, written rather than converted.
 
+The animated, full-screen year in review is a window of its own, played from here: [The year in review](#the-year-in-review).
+
 ## The cards
 
 | Card | Month | Year | Needs |
@@ -91,7 +93,7 @@ Opener, calendar, timetable and payback follow the approved mockups (lineup, dia
 
 ## Drawing
 
-Flat colour and type only: paper `#F5F5F1`, white cards with a hairline, ink `#1B1B1E`, lime `#C8F03C` (the icon's accent). **Lime is a fill, never text on paper.** No gradient, blur, shadow, material or emoji, and nothing `ImageRenderer` cannot draw. System face with its CJK fallback; labels and digits monospaced. The Pulse mark is `AppIcon/pulse-mark.svg`'s path.
+Flat colour and type only: paper `#F5F5F1`, white cards with a hairline, ink `#1B1B1E`, lime `#C8F03C` (the icon's accent); the whole palette is in [brand-colors.md](brand-colors.md). **Lime is a fill, never text on paper.** No gradient, blur, shadow, material or emoji, and nothing `ImageRenderer` cannot draw. System face with its CJK fallback; labels and digits monospaced. The Pulse mark is `AppIcon/pulse-mark.svg`'s path.
 
 Hero numbers are set tight and trimmed to their digits (`RecapFigureText.trimmed`; ascender and descender fractions measured against the system font). **Use `Text(tight:tracking:)`, never a negative `.tracking`**: SwiftUI tracks after the last glyph too, which clipped the last digit's right edge; `Text(tight:)` tracks all but the last character. `minimumScaleFactor` on a `Text` in an `HStack` with a `Spacer` can collapse to its floor; give the row a fixed frame or drop the factor.
 
@@ -112,7 +114,7 @@ Copy goes through `String.localized` ([development.md](development.md)), plus fo
 - **Cards say "AI tools"; the pane says "Agent".** Card readers do not use the pane's *Agent* (エージェント, 에이전트, Агент), so cards use 工具 / ツール / 도구 / инструменты ("AI tools", "Tools", "Worked beside you"). Deliberate; do not "fix" it. Likewise an active day (the pane's 有记录的天数, дни с записями) has one recap term per language: 活跃日, 活躍日, 活動日, 활동일, активный день.
 - **Longer copy must survive.** Headlines wrap or scale; long labels are one line with a scale floor, or two lines. Check every language after changing copy.
 
-Persona names are written per language (`Recap.Persona.title`), not translated from one another.
+Persona names are written per language (`Recap.Persona.title`), not translated from one another. `allDay` is **Mixed hours** (多时段型): "No set hours" stood beside the hours most of the work fell in and contradicted them.
 
 ## Reviewing
 
@@ -148,14 +150,14 @@ Days and weeks have no entry point of their own: they are reached from the windo
 ### The price and the privacy switch
 
 - **Monthly price** in US dollars (subscriptions are priced in them), converted for the cards like every other amount, typed in the window ("$" before the field, one line saying it only feeds the payback card). `AppSettings.recapMonthlyPrice` (`Double?`): **empty and 0 both mean no price**, so no payback card. **Strict, locale-free parsing** (`RecapPrice.entry`): after trimming whitespace and one leading "$", either digits with an optional "." or "," and one or two decimals (`20`, `12.5`, `12,5` = 12.5), or "," groups of three with optional ".dd" (`1,200`, `1,200.50`). Anything else (`abc`, `free`, a lone `$`, `1e3`, `20 USD`, `-5`, `1,2,3`, `12.345`) or over `RecapPrice.maximum` (10,000) is refused and the field reverts. Taken on Return, on losing focus and before any export.
-- **Hide project names** (`AppSettings.recapHidesProjects`, **off**) is `RecapDeck.hidesProjects`.
+- **Hide project names** (`AppSettings.recapHidesProjects`, **off**) is `RecapDeck.hidesProjects`. It covers the cards, not [the year in review](#the-year-in-review).
 - Both persist app-wide and change the deck live.
 
 ### States
 
 | State | Left side | Right side |
 |---|---|---|
-| Token spend reading **off** (`needsReading`) | Icon, "The recap needs “Read local usage records”", a sentence saying it is built from this Mac's usage records read only while reading is on, and **Open Token spend** (Settings on that pane). **Nothing is switched on for the person**; switched on while the window is up, it starts reading. | Controls visible, export disabled |
+| Token spend reading **off** (`needsReading`) | Icon, "The recap needs “Read local usage records”", a sentence saying it is made from the records the AI tools keep on this Mac and where to turn reading off again, and **Turn on and continue**, which switches reading on and starts it there (`RecapStatusView.turnOnReading`; it used to send people to the Token spend pane, so the first thing Play showed was an empty page). **Nothing is switched on without that click.** Switched on in Settings while the window is up, it starts too. | Controls visible, export disabled |
 | Reading (`loading`) | Progress through the agents (`Reading Claude Code…`, `4/12`, as in the pane), a spinner before that, and "The first read of a long history can take a minute or two." (about forty seconds on a large history; a fresh kept `SpendWarmer` scan skips it) | Export disabled |
 | Working out a period (`isBuilding`) | Small spinner. Built off the main actor, cached per period while open. Records are re-read on showing the window or choosing a period when the last read is half an hour old or from another day (`RecapWindowModel.isStale`). | |
 | **No records** | "No records for September 2026" and a line saying nothing in this Mac's records falls in the period. | Export disabled |
@@ -184,6 +186,22 @@ A line under the buttons says "Saved", "Copied" or "Couldn't make the image." fo
 ### The Dock icon
 
 Shared with Settings through one owner, `DockPresence` (`App/DockPresence.swift`): Pulse shows a Dock icon while **any** of its windows is on screen and `AppSettings.showsDockIconInSettings` allows it (one controller per window let closing Settings remove the icon from an open recap). Label: "Show Dock icon while Settings or a recap is open". See [architecture.md](architecture.md).
+
+## The year in review
+
+`YearRecapWindowController` plays a year: up to thirteen animated 9 : 16 pages with sound, a robot drawn at random, a letter from the developer and a hidden ending. How the pages are designed is [year-recap-prototype.md](year-recap-prototype.md); this section owns how they run in the app.
+
+- **It is offered from 1 December to 30 January** (`YearRecapPage.year`): in December for the year that is ending, in January for the one that has just ended, and not at all in between. Two ways in, both gone outside those dates: **2026 Year in Review**, first in the menu bar's menu and the panel's own, and a lime banner at the top of every settings pane (`YearRecapBanner`). Closing the banner puts it away for that year (`settings.yearRecapBannerClosed`); the menu item stays. It is not in the recap window: there it could only be found by somebody who had already chosen a year.
+- **The window opens at once and reads there.** It has a `RecapWindowModel` of its own and shows what the recap window shows while it waits (`RecapStatusView`): reading switched off, the store being read, no records for the year. The page takes over when the year has been worked out, and the records are let go of then.
+- **The pages are web pages, played offline.** `Sources/Pulse/YearRecap/` (plain ES modules, no build step) is copied into the resource bundle and shown in a `WKWebView`. `YearRecapFiles` answers the `pulse-recap:` scheme with those files, the vendor marks (`/marks/*.svg`) and the bundled Open Bot Avatar, and nothing else; the content policy allows no other source, the data store is not persistent, and the window follows no navigation. A clicked link goes to the system, `https`, `orpheus` and `music` only (`YearRecapPage.opens`).
+- **The figures are `YearStory`** (`Usage/YearStory.swift`), built from the year's recap and the ledgers behind it: facts only, `nil` for what is not known. It is set as `PULSE_YEAR` before the page's first script, as JSON, and is never written to disk. `shared/data.js` derives everything the pages show from it; the sentences are in `shared/words/`. Its `models` are the year's five heaviest, so what concerns all of them is worked out in Swift: each month's leader (`leaders`) and how many there were (`modelCount`). A night that went on past noon is left out of the latest ones.
+- **A page that fails does not stop the story.** `paint` in `posters/main.js` clears the canvas's state and reports the error, and the pages after it are drawn as usual.
+- **A page without its facts is not shown** (`HAS` in `shared/data.js`): no hours known, no clock page; no late night, no eye; one model, no race; no monthly price, no payback. A figure that is `nil` leaves its place out, a month before the first record says "No records" and not "No usage".
+- **Project names are always shown**, whatever the recap window's **Hide project names** says: that switch is for the cards (the user's decision, 2026-12-26). The subscription is the price typed in that window (`RecapDeck.payback`), so the story and the cards cannot disagree about it.
+- **It speaks the app's language** (`YearRecapPage.language`), all six: one file for each in `shared/words/` for the pages and in `posters/letter/words/` for the letter, with the same keys, which `YearRecapPageTests` compares. These words are not in `Localizable.strings`, so `check-localization.sh` does not see them. Counts, dates, hours and money are written by functions in the same files, as the app writes them. The author's own letter is the simplified Chinese one.
+- **Two things come back from the page** (`yearRecap` message handler): the last page as a 1080 × 1920 PNG, which goes on the clipboard (`YearRecapWindowController.copy`), and the line the reader writes to themselves, kept in `settings.yearRecapLine.<year>` for the next year and never sent.
+- **The letter belongs to 2026** and is left out of any other year. Its sixth sheet is the reader's heaviest day since Pulse was published on which the author committed too, by the reader's own clock (`busiest`, and `posters/letter/commits.js` from the public history, in UTC+8); without one the sheet is left out. Refresh that table before a release.
+- Closing the window ends the page and its sound. Reviewing it without sound: [testing.md](testing.md#rendered-for-review).
 
 ## Before the first record
 

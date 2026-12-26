@@ -279,6 +279,16 @@ final class RecapWindowModel {
         }
     }
 
+    /// The facts of the year on screen for its animated story, worked out off the main actor. Nil for another period.
+    /// Projects keep their names there: `recapHidesProjects` is for the cards.
+    func yearStory() async -> YearStory? {
+        guard kind == .year, let loaded, let deck else { return nil }
+        let recap = deck.recap, paid = settings.recapMonthlyPrice == nil ? nil : deck.payback?.paid, date = now()
+        return await Task.detached(priority: .userInitiated) {
+            YearStory.build(recap, from: loaded.ledgers, paid: paid, now: date)
+        }.value
+    }
+
     /// The cards for the recap on screen, with the price and the privacy
     /// switch as they stand. Nil while there is no recap.
     var deck: RecapDeck? {

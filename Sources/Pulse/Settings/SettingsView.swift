@@ -23,6 +23,8 @@ struct SettingsView: View {
     @Bindable var navigation: SettingsNavigation
     /// Opens the recap window on a period — the one the Token spend pane's button names.
     var openRecap: @MainActor (Recap.Period) -> Void
+    /// Plays a year in review — the one the banner names.
+    var openYearRecap: @MainActor (Int) -> Void
     private var pane: SettingsPane {
         get { navigation.pane }
         nonmutating set { navigation.pane = newValue }
@@ -44,7 +46,8 @@ struct SettingsView: View {
         shortcuts: GlobalShortcutMonitor,
         navigation: SettingsNavigation,
         spend: SpendPaneModel? = nil,
-        openRecap: @escaping @MainActor (Recap.Period) -> Void = { _ in }
+        openRecap: @escaping @MainActor (Recap.Period) -> Void = { _ in },
+        openYearRecap: @escaping @MainActor (Int) -> Void = { _ in }
     ) {
         self.store = store
         self.settings = settings
@@ -54,6 +57,7 @@ struct SettingsView: View {
         self.shortcuts = shortcuts
         self.navigation = navigation
         self.openRecap = openRecap
+        self.openYearRecap = openYearRecap
 
         let history = AccountHistoryModel(store: store, settings: settings, navigation: navigation)
         _history = State(initialValue: history)
@@ -130,6 +134,13 @@ struct SettingsView: View {
                         // Settings has it; it used to be drawn here too.
                         Color.clear.frame(height: 0)
                             .id("heading")
+
+                        if let year = navigation.yearRecap {
+                            YearRecapBanner(year: year) { openYearRecap(year) } dismiss: {
+                                settings.yearRecapBannerClosed = year
+                                navigation.yearRecap = nil
+                            }
+                        }
 
                         // Above every pane, for as long as this window stays
                         // open (`StarRequest`).

@@ -36,7 +36,7 @@ Days with no usage between busy ones are **kept**: `DailyTokensChart` draws one 
 
 The total series is preferred and not required: a reply carrying `modelDataList` but no `tokensUsage` is summed from the models rather than thrown away. Counts decode as `Double` for the reason `Reply.Limit` records — one float where an integer was expected used to blank the whole history.
 
-"All time" is not shown for this origin. The window is fixed at 30 days, so all time and the last month are the same sum, and one of those labels would be a claim Pulse cannot make; the fourth figure is the last 7 days instead. That is what a freshly bought plan answers.
+"All time on this Mac" is not shown for this origin. The window is fixed at 30 days, so all time and the last month are the same sum, and one of those labels would be a claim Pulse cannot make; the fourth figure is the last 7 days instead. That is what a freshly bought plan answers.
 
 Only the mainland host was measured. `api.z.ai` is enabled on the same code path.
 

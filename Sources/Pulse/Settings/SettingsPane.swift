@@ -115,7 +115,9 @@ enum SettingsPane: Hashable {
             [.localized("Read local usage records"), .localized("Usage recaps")]
         case .account(let account) where account.provider == .antigravity && account.isPrimary:
             [.localized("Antigravity ACP folders")]
-        case .account, .about, .integrations:
+        case .about:
+            [.localized("Check automatically"), .localized("Check for updates every"), .localized("Install automatically")]
+        case .account, .integrations:
             []
         }
     }

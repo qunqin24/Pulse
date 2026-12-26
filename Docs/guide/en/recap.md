@@ -4,7 +4,7 @@ Recaps are cards summarising a day, a week, a month or a year of your recorded A
 
 ## Before you start
 
-Recaps are built from the same records as Token spend. Turn on **Read local usage records** first. See [Token spend](token-spend.md#switch-it-on).
+Recaps are built from the same records as Token spend. Turn on **Read local usage records** first, or click **Turn on and continue** when a recap or Year in Review asks for it. See [Token spend](token-spend.md#switch-it-on).
 
 ## Make a recap
 
@@ -39,5 +39,7 @@ Year in Review plays the year as a full-screen story with animation and sound. I
 - The banner at the top of Settings, with **Play**.
 
 It runs offline from the records on this Mac. A page appears only when there is data for it. When you reach the last page, its image can be copied to the clipboard, ready to paste.
+
+Year in Review always shows project names, including on that image. **Hide project names** applies to the recap cards only.
 
 If you close the banner, it stays closed for that year; the menu item remains.

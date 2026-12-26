@@ -90,7 +90,7 @@ enum ConnectionRemedy: Equatable {
         // Not a setup page: what an extension has to print, which is what
         // anyone looking at a failing one needs.
         if provider == .pulseExtension {
-            return URL(string: "https://github.com/qunqin24/Pulse/blob/main/Docs/extensions.md")!
+            return Documentation.url("extensions")
         }
         let page: String
         if let written = provider.handWritten {
@@ -123,6 +123,6 @@ enum ConnectionRemedy: Equatable {
         } else {
             page = provider.profile?.setupSlug ?? provider.rawValue
         }
-        return URL(string: "https://github.com/qunqin24/Pulse/blob/main/Docs/setup/\(page).md")!
+        return Documentation.url("setup/\(page)")
     }
 }

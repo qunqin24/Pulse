@@ -103,6 +103,9 @@ extension Recap {
     /// Work before this local hour, after midnight, belongs to the night before.
     static let nightEndsAtHour = 5
 
+    /// A stretch that begins at this local hour or later and is still going when the night ends is a morning's start.
+    static let morningBeginsAtHour = 3
+
     /// The quiet that ends a stretch of work.
     static let workBreak: TimeInterval = 3 * 3600
     /// A stretch longer than this is a process left running, not a workday.
@@ -112,26 +115,46 @@ extension Recap {
     /// the day it belongs to (so past 1440 the next morning), and whether it
     /// ran past that midnight. **A stretch that begins before 05:00
     /// (`nightEndsAtHour`) belongs to the evening before** — 01:30 to 02:00
-    /// after an early night is a late night, not a morning's start.
+    /// after an early night is a late night, not a morning's start. **Unless it
+    /// begins from 03:00 (`morningBeginsAtHour`) and runs on past 05:00, or
+    /// begins after midnight and runs on past noon**: 04:50 to 17:00 is an
+    /// early day, and was once told as the latest night of the year.
     struct Workday: Equatable, Sendable {
         let endMinute: Int
         let crossesMidnight: Bool
     }
 
+    /// The instants of work the stretches are read from: a quarter-hour's
+    /// start, and a session's own last record. None from a store without a
+    /// time of day, whose times are invented.
+    static func instants(of ledger: UsageLedger, from start: Date, until end: Date) -> [Date] {
+        guard !ledger.hasAggregateTiming else { return [] }
+        return ledger.slots.filter { $0.tokens > 0 && $0.start >= start && $0.start < end }.map(\.start)
+            + ledger.sessions.filter { !$0.slots.isEmpty && $0.end >= start && $0.end < end }.map(\.end)
+    }
+
     static func workdays(_ instants: [Date], calendar: Calendar) -> [Workday] {
+        stretches(instants, calendar: calendar).map(\.workday)
+    }
+
+    /// The same stretches with when each began and ended, for a caller that
+    /// says something about one of them (`YearStory.Late`).
+    static func stretches(_ instants: [Date], calendar: Calendar) -> [(first: Date, last: Date, workday: Workday)] {
         let sorted = instants.sorted()
         guard var first = sorted.first else { return [] }
         var last = first
-        var result: [Workday] = []
+        var result: [(first: Date, last: Date, workday: Workday)] = []
         func close() {
             guard last.timeIntervalSince(first) <= longestWorkday else { return }
-            let owner = calendar.date(byAdding: .hour, value: -nightEndsAtHour, to: first) ?? first
-            let midnight = calendar.startOfDay(for: owner)
+            let start = calendar.component(.hour, from: first), today = calendar.startOfDay(for: first)
+            func passed(_ hour: Int) -> Bool { calendar.date(bySettingHour: hour, minute: 0, second: 0, of: today).map { last >= $0 } ?? false }
+            let night = start < nightEndsAtHour && !(start >= morningBeginsAtHour && passed(nightEndsAtHour)) && !passed(12)
+            let midnight = night ? calendar.date(byAdding: .day, value: -1, to: today) ?? today : today
             let next = calendar.date(byAdding: .day, value: 1, to: midnight) ?? midnight
-            result.append(Workday(
+            result.append((first, last, Workday(
                 endMinute: Int(last.timeIntervalSince(midnight) / 60),
                 crossesMidnight: last >= next
-            ))
+            )))
         }
         for instant in sorted.dropFirst() {
             if instant.timeIntervalSince(last) > workBreak {
@@ -169,7 +192,8 @@ extension Recap {
     ///   of work** (`workdays`): every agent's quarter-hours and sessions' last
     ///   records, split wherever nothing happened for `workBreak`. A stretch
     ///   ends at its last instant, measured from the midnight of the day it
-    ///   began (one that began before 05:00 belongs to the evening before), so
+    ///   began (one that began before 05:00 belongs to the evening before,
+    ///   unless it was a morning's start: `Workday`), so
     ///   an all-nighter that stops at 07:00 finishes at 31:00 — later than
     ///   anything that stopped the same evening — and `latestMinute` is the
     ///   latest of them (shown on a clock, so 07:00). A stretch that runs past
@@ -311,15 +335,7 @@ extension Recap {
         for agent in contributing {
             guard let ledger = ledgers[agent] else { continue }
 
-            // A quarter-hour's start, and a session's own last record, are the
-            // instants of work the stretches below are read from.
-            // Not from a store without a time of day: its times are invented.
-            if !ledger.hasAggregateTiming {
-                instants += ledger.slots.filter { $0.tokens > 0 && inSpan($0.start) }.map(\.start)
-                for session in ledger.sessions where !session.slots.isEmpty && inSpan(session.end) {
-                    instants.append(session.end)
-                }
-            }
+            instants += Self.instants(of: ledger, from: start, until: end)
 
             let span = ledger.days.filter { inSpan($0.date) }
 

@@ -1,0 +1,23 @@
+export default {
+  say: {
+    post: ["The story of Pulse began with a design I came across by chance.", "That day, *I loved it at first sight*."],
+    look: ["I thought how good it would be to glance to the side and know, at any moment, how much was left on each of my AI coding plans.", "So I decided to *build it myself*."],
+    early: ["Looking back now, the first Pulse was rough in many places.", "Still, *every story has to start somewhere*."],
+    crowd: ["Like many of the small tools I had made before, it was only meant to solve a problem of my own.", "I never expected it to be *used by so many people*."],
+    firsts: ["The first time the stars suddenly climbed.", "The first time I saw a stranger recommend Pulse.", "The first time somebody sent me a pull request.", "They were small moments, and *each one kept me happy for a long time*."],
+    day: (date, most, n, hour) => [most ? `${date} was your busiest day this year.` : `${date} was one of your busiest days this year.`, n === 1 ? "That day, I made one commit to Pulse. Perhaps I was fixing some annoying bug." : n < 20 ? `That day, I made ${n} commits to Pulse. I may have been building a new feature, or fixing some annoying bug.` : `That day, I could not stop working either: I made ${n} commits to Pulse.`, `We have never met, but we were each busy with our own work *${hour ? `around ${hour[0]} on that same day` : "on the very same day"}*.`],
+    ideas: ["I had many ideas this year.", "Some of them became the features you see today. Others I gave up after thinking them over again and again.", "A few *never left my head*."],
+    ports: ["There were times when I felt lost. I wondered whether to keep maintaining Pulse, and whether to do something for people on Windows.", "Then I saw that somebody had started a Windows port on their own.", "At that moment, *I was truly moved*.", "Today, the Windows version *is in development*."],
+    relay: ["I once made Pulse because I loved somebody else's work.", "Now there are people who love Pulse, and have started making something of their own.", "*Just as I did back then*."],
+    open: ["Pulse is a tool that may come close to sensitive information. I want everyone who uses it to be able to see what it does on their computer.", "That is why I want it to *stay open source, always*."],
+    names: ["This is the first small tool I have made open source and decided to maintain for the long run. I hope it can *always keep you company, free of charge*.", "*Thank you to everyone* who has contributed code, made suggestions, reported problems, or simply used Pulse."],
+    capsule: ["2026 is almost over.", "Before you say goodbye to it, would you like to *leave a line* for yourself in 2027?"],
+    year: ["I am glad to have met you this year.", "In the new year, may we all have something we love to do, a tomorrow worth looking forward to, and some time to keep for ourselves.", "May 2027 be kinder to all of us than this year was.", "*Happy New Year*."],
+  },
+  post: ["An interface concept posted on X by Vinz", "Concept by Vinz, August 27, 2026", "View the post"], limits: ["5 hours", "Weekly"], prints: ["Settings in the demo", "The first demo", "August 30, released"],
+  tokens: (v) => `${v} tokens`, star: "stars", crowd: "I am in the middle, among the 713 stars you all gave", rise: ["September 20", "+197 in a day"], request: ["First PR", "August 31"], since: "August 30 to December 25, 2026",
+  day: ["You", "Me"], commits: (n) => `${n} ${n === 1 ? "commit" : "commits"}`, ideas: ["Little robots", "Token spend", "Alerts", "Year in Review", "The first animated icons"], ports: ["Pulse-win (Go)", "Electron port"], community: "Two Windows ports from the community, November 2026", preview: ["Windows preview expected in January 2027", "See the progress"],
+  relay: [["Someone's", "design"], ["Pulse"], ["Something", "new"]], source: "Real source code from Pulse: opened read-only", everyone: "Every user", reset: "A new year, fully reset",
+  label: "A letter from the developer", unseal: "Tap to open", song: "♪ Suggested song to read it with", online: "Did it not open? Listen on the web", next: "Tap to continue", hold: "Tap to continue, hold to pause", close: "Close", sign: "qunqin, author of Pulse", last: "Put the letter away",
+  capsule: { ask: "To myself in 2027", seal: "Seal it", again: "Write again", skip: "Skip", goOn: "Continue", stamp: "Open in December 2027", note: "Kept only on this computer, never uploaded", kept: "You have already written a line. Next year's review will give it back to you" },
+};

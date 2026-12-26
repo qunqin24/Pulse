@@ -12,8 +12,6 @@ struct ExtensionsSettingsView: View {
     /// Opens an extension's own pane.
     let open: (AccountKey) -> Void
 
-    static let guideURL = URL(string: "https://github.com/qunqin24/Pulse/blob/main/Docs/extensions.md")!
-
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             Text(localized: "An extension is a program you add that reports one account's usage. Pulse draws its output as a ring, runs it only once you switch it on, and gives it no credentials.")
@@ -38,7 +36,7 @@ struct ExtensionsSettingsView: View {
                 }
                 SettingsRowDivider()
                 SettingsRow(String.localized("How to write an extension"), symbol: .bookOpen) {
-                    Link(destination: Self.guideURL) {
+                    Link(destination: Documentation.url("extensions")) {
                         Text(localized: "Open")
                     }
                 }

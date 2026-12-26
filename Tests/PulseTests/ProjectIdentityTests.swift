@@ -107,6 +107,20 @@ struct ProjectIdentityTests {
         #expect(UsageProject.displayName(for: a, among: [a]) == "api")
     }
 
+    @Test("A home folder is not named by the person's user name")
+    func homeFolder() throws {
+        let home = try #require(UsageProject("/Users/someone")), named = try #require(UsageProject("/Users/someone/Desktop/someone"))
+        let name = UsageProject.displayName(for: home, among: [home, named])
+        #expect(!name.contains("someone"))
+        #expect(name == UsageProject.displayName(for: home, among: [home]))
+        // A folder below it keeps its name, told apart as before.
+        #expect(UsageProject.displayName(for: named, among: [home, named]) == "Desktop/someone")
+        // Two people's are told apart by their paths.
+        let other = try #require(UsageProject("/home/someone"))
+        #expect(UsageProject.displayName(for: home, among: [home, other]) == "Users/someone")
+        #expect(UsageProject.isHomeFolder("/Users") == false && UsageProject.isHomeFolder("/work/api") == false)
+    }
+
     @Test("A remote workspace URI is named by its last folder and kept whole as its identity")
     func remoteWorkspaceName() {
         let one = UsageProject("vscode-remote://ssh-remote%2Bhost-a/home/me/proj")

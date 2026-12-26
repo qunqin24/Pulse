@@ -463,7 +463,7 @@ struct RecapWindowRenderTests {
         for (name, language, model) in cases {
             LocalizationSource.use(language)
             let settings = model.settings
-            let hosting = NSHostingView(rootView: RecapWindowView(model: model, settings: settings, openTokenSpend: {}))
+            let hosting = NSHostingView(rootView: RecapWindowView(model: model, settings: settings))
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 940, height: 800), styleMask: [.titled], backing: .buffered, defer: false
             )

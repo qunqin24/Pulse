@@ -223,6 +223,7 @@
 "Usage history" = "사용 기록";
 "Today" = "오늘";
 "All time" = "전체 누적";
+"All time on this Mac" = "이 Mac 누적";
 "This month" = "이번 달";
 "Last month" = "지난달";
 "This year" = "올해";
@@ -242,7 +243,7 @@
 "Nothing has been logged on this Mac yet, so there is no history to add up." = "이 Mac에는 아직 로그가 없어 합산할 기록이 없습니다.";
 "Token spend reading is off" = "‘로컬 사용량 기록 읽기’가 꺼져 있습니다";
 "From this Mac's usage records." = "이 Mac의 사용량 기록으로 집계합니다.";
-"Account total" = "계정 누적";
+"Account total, from the service" = "계정 누적(제공업체 집계)";
 
 /* Budget estimate */
 "Busiest day" = "가장 많이 쓴 날";
@@ -338,7 +339,12 @@
 "%@ · up to date" = "%@ · 최신 버전";
 "Update to %@" = "%@(으)로 업데이트";
 "Check automatically" = "자동으로 확인";
-"Checks every two hours." = "두 시간마다 확인합니다.";
+"1 hour" = "1시간";
+"Check for updates every" = "확인 간격";
+"Install automatically" = "자동으로 설치";
+"Pulse restarts to finish, once its windows are closed. macOS may then ask for keychain access again." = "Pulse의 창이 모두 닫히면 다시 시작하여 업데이트를 마칩니다. 이후 macOS가 키체인 접근 권한을 다시 요청할 수 있습니다.";
+"%@ is downloaded and will be installed once Pulse's windows are closed." = "%@ 버전을 다운로드했습니다. Pulse의 창이 모두 닫히면 설치합니다.";
+"%@ is downloaded and will be installed when Pulse quits, or now with the button." = "%@ 버전을 다운로드했습니다. Pulse를 종료할 때 설치하며, 버튼으로 지금 설치할 수도 있습니다.";
 "Couldn't reach the update feed." = "업데이트 피드에 접속하지 못했습니다.";
 "Uses the key you entered." = "입력한 키를 씁니다.";
 "API key" = "API 키";
@@ -655,8 +661,12 @@
 "Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings." = "제공업체를 하나 이상 선택하십시오. 완료를 누른 뒤에만 로그인 정보를 읽고 사용량을 확인합니다. 나중에 설정에서 바꿀 수 있습니다.";
 "This version supports more services found on your Mac. Choose any to add; your current choices stay." = "이 버전에서 새로 지원하는 제공업체가 Mac에서 발견되었습니다. 추가할 항목을 고르십시오. 기존 선택은 유지됩니다.";
 "Detected on this Mac" = "이 Mac에서 발견됨";
-"Select detected services" = "발견된 제공업체 선택";
+"Detected on this Mac; needs a key or sign-in in Settings" = "이 Mac에서 발견됨. 설정에서 키를 입력하거나 로그인해야 합니다";
+"Select services ready to use" = "바로 쓸 수 있는 제공업체 선택";
 "Done" = "완료";
+"The panel is at the edge of your screen" = "패널은 화면 가장자리에 있습니다";
+"It folds into a black strip when not in use. Point at the strip to unfold it, point at a ring to see its limits, and drag the panel to move it." = "사용하지 않을 때는 검은색 띠로 접힙니다. 띠에 포인터를 올리면 펼쳐지고, 링에 올리면 한도를 볼 수 있습니다. 패널은 드래그해서 옮길 수 있습니다.";
+"Settings are in the menu of the Pulse icon in the menu bar." = "설정은 메뉴 막대의 Pulse 아이콘 메뉴에서 열 수 있습니다.";
 "Enable a service in its settings to start monitoring." = "설정에서 제공업체를 켜면 모니터링합니다.";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "키체인 또는 인증 정보 파일에서 Claude Code의 로그인을 읽습니다. Claude 데스크탑의 쿠키 저장소를 포함해 키체인 접근 권한을 요청할 수 있습니다.";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "~/.codex/auth.json을 읽으며 저장된 로그인으로 codex app-server를 실행할 수 있습니다. Pulse는 키체인 접근 권한을 요청하지 않습니다.";
@@ -1070,7 +1080,7 @@
 "Night owl" = "올빼미형";
 "Early bird" = "아침형";
 "Day shift" = "낮 시간형";
-"No set hours" = "불규칙형";
+"Mixed hours" = "시간 분산형";
 "In %@, you and AI worked through" = "%@, AI와 함께 처리한 양";
 "Active %@ of %@ days" = "활동일 %@ / %@일";
 "%@ sessions" = "세션 %@개";
@@ -1140,14 +1150,20 @@
 // Recap window, entry points and notification
 "Monthly Recap" = "월간 리포트";
 "Yearly Recap" = "연간 리포트";
+"Year in Review" = "올해 돌아보기";
+"%@ Year in Review" = "%@년 돌아보기";
+"See what you and AI did this past year. Open until January 30." = "한 해 동안 AI와 무엇을 했는지 돌아봅니다. 1월 30일까지 볼 수 있습니다.";
+"Play" = "재생";
 "Usage recaps" = "사용량 리포트";
 "Shareable cards for a day, a week, a month or a year, from this Mac's records." = "이 Mac의 기록으로 하루, 한 주, 한 달 또는 한 해의 공유용 카드를 만듭니다.";
 "When a recap is ready" = "리포트가 준비되었을 때";
 "Last month's recap, at the start of the month. Needs Token spend reading." = "매월 초 지난달 리포트를 알립니다. ‘로컬 사용량 기록 읽기’를 켜야 합니다.";
 "Your %@ recap is ready" = "%@ 리포트가 준비되었습니다";
 "The recap needs Token spend" = "리포트에는 토큰 사용량이 필요합니다";
-"Turn on Token spend reading to build it." = "만들려면 ‘로컬 사용량 기록 읽기’를 켜십시오.";
+"Pulse makes this from the usage records your AI tools keep on this Mac. Reading them can be turned off again under Token spend." = "AI 도구가 이 Mac에 저장한 사용량 기록으로 만듭니다. 읽기는 나중에 ‘토큰 사용량’에서 끌 수 있습니다.";
+"Turn on and continue" = "켜고 계속하기";
 "Open Token spend" = "토큰 사용량 열기";
+"Home folder" = "홈 폴더";
 "The records could not be read." = "기록을 읽지 못했습니다.";
 "No records for %@" = "%@의 기록이 없습니다";
 "Nothing in this Mac's usage records falls in this period." = "이 Mac의 사용량 기록에 이 기간의 내용이 없습니다.";
@@ -1155,7 +1171,7 @@
 "Month" = "월간";
 "Year" = "연간";
 "Monthly price" = "월 구독료";
-"Only used for the payback card. Leave it empty to leave that card out." = "‘구독 본전’ 카드에만 쓰입니다. 비워 두면 그 카드는 만들지 않습니다.";
+"Only used to work out payback. Leave it empty to leave payback out." = "‘구독 본전’ 계산에만 쓰입니다. 비워 두면 본전은 표시하지 않습니다.";
 "Privacy" = "개인정보";
 "Hide project names" = "프로젝트 이름 숨기기";
 "Save image" = "이미지 저장";
@@ -1201,6 +1217,7 @@
 "Earliest start" = "가장 이른 시작";
 "The earliest hour after 5 AM with any work" = "오전 5시 이후 가장 이른 기록 시각";
 "Finishes latest" = "가장 늦은 마무리";
+"Finishes latest, the next day" = "가장 늦은 마무리(다음 날)";
 "One night ran past midnight" = "자정을 넘긴 밤이 1번";
 "%@ nights ran past midnight" = "자정을 넘긴 밤이 %@번";
 "%@ to %@" = "%1$@~%2$@";

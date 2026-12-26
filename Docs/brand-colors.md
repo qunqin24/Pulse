@@ -55,3 +55,4 @@ Pulse 自己的颜色：图标、回顾卡片、官网和年度回顾原型共�
 | 图标 | `AppIcon/AppIcon.icon` |
 | 回顾卡片 | `RecapColor`，在 `Sources/Pulse/Settings/RecapStyle.swift` |
 | 官网 | `site/style.css` 开头的变量，以及 `site/index.html` 的 `theme-color` |
+| 年度回顾 | `Sources/Pulse/YearRecap/shared/ink.js` |

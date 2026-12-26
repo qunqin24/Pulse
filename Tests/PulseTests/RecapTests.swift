@@ -535,6 +535,15 @@ struct RecapTests {
         #expect(early.lateNights == 0)
     }
 
+    @Test("A start before 05:00 that runs on into the day is that day's, and one from the small hours is still the night's", arguments: [
+        (4, 8, 480, 0), (3, 5, 300, 0), (4, 4, 1680, 1), (2, 6, 1800, 1), (1, 13, 780, 0),
+    ] as [(Int, Int, Int, Int)])
+    func earlyStart(_ from: Int, _ to: Int, _ latest: Int, _ nights: Int) {
+        let recap = Self.october((from...to).map { Self.event(Self.at(2026, 10, 3, $0), 100) })
+        #expect(recap.latestMinute == latest)
+        #expect(recap.lateNights == nights)
+    }
+
     @Test("No work over midnight is no late night, and the evening still has its finish")
     func noLateNight() {
         let recap = Self.october([Self.event(Self.at(2026, 10, 2, 22), 100), Self.event(Self.at(2026, 10, 3, 5, 0), 100)])

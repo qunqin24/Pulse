@@ -20,6 +20,7 @@ final class SettingsWindowController {
     private let shortcuts: GlobalShortcutMonitor
     private let dock: DockPresence
     private let openRecap: @MainActor (Recap.Period) -> Void
+    private let openYearRecap: @MainActor (Int) -> Void
     private var window: NSWindow?
     private let navigation = SettingsNavigation()
 
@@ -31,7 +32,8 @@ final class SettingsWindowController {
         alerts: UsageAlerts,
         shortcuts: GlobalShortcutMonitor,
         dock: DockPresence,
-        openRecap: @escaping @MainActor (Recap.Period) -> Void
+        openRecap: @escaping @MainActor (Recap.Period) -> Void,
+        openYearRecap: @escaping @MainActor (Int) -> Void
     ) {
         self.store = store
         self.settings = settings
@@ -41,6 +43,7 @@ final class SettingsWindowController {
         self.shortcuts = shortcuts
         self.dock = dock
         self.openRecap = openRecap
+        self.openYearRecap = openYearRecap
     }
 
     /// Opens on a pane, or on the one last shown. The Dock icon follows the
@@ -61,6 +64,7 @@ final class SettingsWindowController {
         let wasVisible = window.isVisible
         // Only as the window opens, never on a window already in front.
         if !wasVisible, StarRequest.claimIfDue() { navigation.showsStarRequest = true }
+        navigation.yearRecap = YearRecapPage.year().flatMap { $0 == settings.yearRecapBannerClosed ? nil : $0 }
         window.makeKeyAndOrderFront(nil)
         if !wasVisible { window.center() }
         dock.apply()
@@ -109,7 +113,7 @@ final class SettingsWindowController {
         let content = NSHostingView(
             rootView: SettingsView(
                 store: store, settings: settings, placement: placement, update: update, alerts: alerts,
-                shortcuts: shortcuts, navigation: navigation, openRecap: openRecap
+                shortcuts: shortcuts, navigation: navigation, openRecap: openRecap, openYearRecap: openYearRecap
             )
             .environment(\.extensionIcons, settings.extensionIcons)
         )

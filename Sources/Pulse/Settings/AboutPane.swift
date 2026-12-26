@@ -32,7 +32,6 @@ struct AboutPane: View {
 
                     SettingsRow(
                         String.localized("Check automatically"),
-                        subtitle: String.localized("Checks every two hours."),
                         symbol: .sync
                     ) {
                         Toggle("", isOn: Binding(
@@ -41,6 +40,38 @@ struct AboutPane: View {
                         ))
                         .labelsHidden()
                         .toggleStyle(.switch)
+                    }
+
+                    if update.checksAutomatically {
+                        SettingsRowDivider()
+
+                        SettingsRow(String.localized("Check for updates every"), symbol: .rotateCw) {
+                            Picker("", selection: Binding(
+                                get: { update.checkInterval },
+                                set: { update.checkInterval = $0 }
+                            )) {
+                                ForEach(AppUpdate.CheckInterval.allCases) { interval in
+                                    Text(interval.title).tag(interval)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
+                        }
+
+                        SettingsRowDivider()
+
+                        SettingsRow(
+                            String.localized("Install automatically"),
+                            subtitle: String.localized("Pulse restarts to finish, once its windows are closed. macOS may then ask for keychain access again."),
+                            symbol: .download
+                        ) {
+                            Toggle("", isOn: Binding(
+                                get: { update.installsAutomatically },
+                                set: { update.installsAutomatically = $0 }
+                            ))
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                        }
                     }
                 }
 
@@ -160,6 +191,12 @@ struct AboutPane: View {
     /// identical otherwise, and a check that silently failed is worse than one
     /// that says so.
     private var updateSubtitle: String {
+        if let ready = update.ready {
+            guard update.installsWhenIdle else {
+                return .localized("\(ready.version) is downloaded and will be installed when Pulse quits, or now with the button.")
+            }
+            return .localized("\(ready.version) is downloaded and will be installed once Pulse's windows are closed.")
+        }
         if let newer = update.newer {
             return .localized("\(Self.version) installed · \(newer.version) available")
         }
