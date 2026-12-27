@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<link rel="icon" href="{{icon}}">
+<style>{{style}}</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">{{sprite}}<symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></symbol></svg>
+<div id="stage">
+  <section id="stop"><div class="window agent"><header><b data-w="agent"></b><i class="buttons"></i></header><div class="lines"></div></div>
+    <div class="headline"><h1><span class="line fit" data-w="hook1"></span><span class="line fit" data-w="hook2"></span></h1></div></section>
+  <section id="pages"><div class="headline"><h1><span class="line fit" data-w="pages1"></span></h1><p class="line" data-w="pages2"></p></div></section>
+  <div id="paper"></div>
+  <section id="flying"></section>
+  <section id="meet"><div class="brand"><img alt="" src="{{icon}}"><b class="line">Pulse</b></div><p class="line" data-w="meet"></p></section>
+  <section id="read"><div class="name"></div><div class="left"><i class="marker"></i><span></span></div></section>
+  <section id="alert"><div class="headline"><h1><span class="line fit" data-w="alert1"></span><span class="line fit" data-w="alert2"></span></h1></div>
+    <div class="toast"><img alt="" src="{{icon}}"><div><b>Codex</b><span></span><p></p></div><time data-w="now"></time></div>
+    <div class="toast"><img alt="" src="{{icon}}"><div><b></b><span></span><p></p></div><time data-w="now"></time></div></section>
+  <section id="detail"><div class="headline"><h1><span class="line fit" data-w="detail1"></span><span class="line fit" data-w="detail2"></span></h1><ul><li data-w="detail_a"></li><li data-w="detail_b"></li><li data-w="detail_c"></li><li data-w="detail_d"></li></ul></div><div class="card"><svg><path/></svg><div class="body"></div></div></section>
+  <section id="tints"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="arc" cx="18" cy="18" r="16" pathLength="100" transform="rotate(-90 18 18)"/></svg><b></b>
+    <h1><span class="line fit" data-w="tint1"></span><span class="line fit" data-w="tint2"></span><span class="line fit" data-w="tint3"></span></h1></section>
+  <section id="pace"><div class="headline"><h1><span class="line fit" data-w="pace1"></span><span class="line fit" data-w="pace2"></span></h1></div><svg viewBox="0 0 1580 500"></svg></section>
+  <section id="dock"><div class="wipe"><h1><span class="line fit" data-w="dock1"></span></h1><h1><span class="line fit" data-w="dock2"></span></h1></div><svg class="body"><path/></svg><div class="rings"></div></section>
+  <div id="lime"></div>
+  <section id="bots"><div class="headline"><h1><span class="line fit" data-w="robots"></span></h1></div><div class="row"></div></section>
+  <section id="services"><div class="grid"></div><div class="count"><b>86</b><p class="line" data-w="services"></p></div></section>
+  <section id="tokens"><div class="headline"><h1><span class="line fit" data-w="tokens1"></span><span class="line fit" data-w="tokens2"></span></h1></div>
+    <canvas></canvas><div class="facts"><div><b></b><span data-w="tokens_label"></span></div><p></p></div></section>
+  <section id="pair"><div class="headline"><h1><span class="line fit" data-w="pair1"></span><span class="line fit" data-w="pair2"></span></h1><p class="line" data-w="pair_text"></p></div><div class="row"></div></section>
+  <section id="split"><div class="headline"><h1><span class="line fit" data-w="split1"></span><span class="line fit" data-w="split2"></span></h1></div><div class="tabs"></div><div class="all"></div></section>
+  <section id="trends"><div class="headline"><h1><span class="line fit" data-w="trends1"></span><span class="line fit" data-w="trends2"></span></h1></div><p class="crumb"></p><div class="charts"></div></section>
+  <section id="table"><div class="headline"><h1><span class="line fit" data-w="table1"></span><span class="line fit" data-w="table2"></span></h1></div><div class="days"></div></section>
+  <section id="review"><div class="headline"><h1><span class="line fit" data-w="review1"></span><span class="line fit" data-w="review2"></span></h1><p class="line" data-w="review_text"></p></div><div class="prints"></div></section>
+  <section id="more"><h1><span class="line fit" data-w="more"></span></h1><div class="list"></div></section>
+  <section id="own"><h1><span class="line fit" data-w="own1"></span><span class="line fit" data-w="own2"></span><span class="line fit"><i class="marker"></i><em data-w="own3"></em></span></h1></section>
+  <section id="ends"><p class="line" data-w="mac"></p><p class="line" data-w="next"></p><p class="stars"><svg><use href="#star"/></svg><span data-w="stars"></span></p></section>
+  <section id="soon"><h1><span class="line fit" data-w="win1"></span><span class="line fit" data-w="win2"></span></h1>
+    <div class="follow"><img alt="" src="{{icon}}"><div><span data-w="follow"></span><b>github.com/qunqin24/Pulse</b></div></div><small data-w="legal"></small></section>
+  <canvas id="sky"></canvas>
+  <section id="cover"><p><img alt="" src="{{icon}}">Pulse</p><h1><span data-w="cover1"></span><br><span data-w="cover2"></span></h1><b data-w="cover_text"></b></section>
+  <h1 id="tall" data-w="cover_tall"></h1>
+  <div id="taskbar"><div class="apps">
+    <svg viewBox="0 0 48 48"><linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6fd6fb"/><stop offset="1" stop-color="#0078d4"/></linearGradient><path fill="url(#w1)" d="M6 4h16.800v18.800H4V6a2 2 0 0 1 2-2zM25.200 4H42a2 2 0 0 1 2 2v16.800H25.200zM4 25.200h18.800V44H6a2 2 0 0 1-2-2zM25.200 25.200H44V42a2 2 0 0 1-2 2H25.200z"/></svg>
+    <svg viewBox="0 0 48 48"><g fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"><circle cx="21" cy="20" r="14" fill="#cfe6f7"/><path d="M31.500 30.500 42 41"/></g></svg>
+    <svg viewBox="0 0 48 48"><rect x="14" y="6" width="30" height="26" rx="4" fill="#9a9a9a"/><rect x="4" y="15" width="31" height="27" rx="4" fill="#2f2f2f"/><rect x="7.500" y="18.500" width="24" height="20" rx="2" fill="#f4f4f4"/></svg>
+    <svg viewBox="0 0 48 48"><linearGradient id="w2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe07a"/><stop offset="1" stop-color="#fbb81f"/></linearGradient><path fill="#e09a12" d="M3 11a3.500 3.500 0 0 1 3.500-3.500h10.700a4 4 0 0 1 2.700 1l3.600 3.300H41.500A3.500 3.500 0 0 1 45 15.300V30H3z"/><rect x="3" y="15.500" width="42" height="26" rx="3.500" fill="url(#w2)"/><path fill="#1a86d9" d="M12 41.500V34a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v7.500h-5.500V37a1 1 0 0 0-1-1h-11a1 1 0 0 0-1 1v4.500z"/></svg>
+    <svg viewBox="4.600 4.900 256 256"><linearGradient id="w3" x1=".15" y1=".7" x2="1" y2=".7"><stop stop-color="#0c59a4"/><stop offset="1" stop-color="#114a8b"/></linearGradient><linearGradient id="w4" x1=".7" y1=".2" x2=".2" y2="1"><stop stop-color="#1b9de2"/><stop offset=".6" stop-color="#1177d7"/><stop offset="1" stop-color="#0d5fb8"/></linearGradient><linearGradient id="w5" x1="0" y1=".2" x2="1" y2=".6"><stop stop-color="#35c1f1"/><stop offset=".45" stop-color="#2cc2d8"/><stop offset="1" stop-color="#66eb6e"/></linearGradient>
+      <path fill="url(#w3)" d="M235.680 195.460a93.730 93.730 0 0 1-10.540 4.710 101.870 101.870 0 0 1-35.900 6.460c-47.320 0-88.540-32.550-88.540-74.320A31.480 31.480 0 0 1 117.130 105c-42.800 1.800-53.800 46.400-53.800 72.530 0 73.880 68.090 81.370 82.760 81.370 7.910 0 19.840-2.300 27-4.560l1.310-.44a128.340 128.340 0 0 0 66.600-52.800 4 4 0 0 0-5.320-5.640z"/>
+      <path fill="url(#w4)" d="M110.340 246.340A79.200 79.200 0 0 1 87.600 225a80.720 80.720 0 0 1 29.530-120c3.120-1.470 8.450-4.130 15.540-4a32.350 32.350 0 0 1 25.690 13 31.880 31.880 0 0 1 6.360 18.660c0-.21 24.460-79.600-80-79.600-43.900 0-80 41.660-80 78.210a130.150 130.150 0 0 0 12.110 56 128 128 0 0 0 156.380 67.110 75.550 75.550 0 0 1-62.780-8z"/>
+      <path fill="url(#w5)" d="M156.940 153.780c-.81 1.050-3.300 2.500-3.300 5.660 0 2.610 1.700 5.120 4.720 7.230 14.380 10 41.490 8.680 41.560 8.680a59.560 59.560 0 0 0 30.270-8.350 61.380 61.380 0 0 0 30.430-52.880c.26-22.410-8-37.310-11.340-43.910C228.090 28.760 182.350 4.920 132.610 4.920a128 128 0 0 0-128 126.200c.48-36.540 36.800-66.050 80-66.050 3.500 0 23.460.34 42 10.070 16.340 8.580 24.900 18.940 30.850 29.210 6.180 10.670 7.280 24.150 7.280 29.520s-2.740 13.330-7.800 19.910z"/></svg>
+    <svg viewBox="0 0 48 48"><linearGradient id="w6" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2fb4f0"/><stop offset="1" stop-color="#0a63c4"/></linearGradient><path fill="none" stroke="#1583d4" stroke-width="3.200" d="M16 14V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5"/><path fill="url(#w6)" d="M4 13h40v24a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path fill="#f25022" d="M15 19h8v8h-8z"/><path fill="#7fba00" d="M25 19h8v8h-8z"/><path fill="#00c3f7" d="M15 29h8v8h-8z"/><path fill="#ffb900" d="M25 29h8v8h-8z"/></svg>
+    <svg viewBox="0 0 48 48"><rect x="3" y="7" width="42" height="34" rx="5" fill="#2a2a2c"/><path fill="#c9c9cc" d="M3 14v-2a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v2z"/><path fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" d="m11 21 6.500 6L11 33M22 33.500h12"/></svg></div><div class="tray"><i class="up"></i><img alt="" src="{{icon}}"><svg viewBox="0 0 24 24"><path d="M2.500 9.500a14 14 0 0 1 19 0M5.700 13a9.300 9.300 0 0 1 12.600 0M8.900 16.400a4.600 4.600 0 0 1 6.200 0"/><circle cx="12" cy="19.500" r="1.300" fill="currentColor"/></svg><svg viewBox="0 0 24 24"><path d="M3 9.500v5h3.800L12 19V5L6.800 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.300a8.300 8.300 0 0 1 0 11.400"/></svg><time>18:40</time></div></div>
+  <div id="panel"><div class="card"><svg><path/></svg><div class="body"></div></div><div class="rail"><svg><path/></svg><div class="rings"></div></div></div>
+  <svg id="pointer" viewBox="0 0 24 36"><path d="M2 2v26l6.300-5.800 4.200 9.800 4.600-2-4.200-9.600h8.600z"/></svg>
+  <p id="note"></p>
+  <button id="start" type="button"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg><span>{{play}}</span></button>
+</div>
+<div id="controls">
+  <button type="button" data-do="play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path/></svg></button>
+  <input type="range" min="0" step="0.01" value="0" aria-label="Time"><time></time>
+  <button type="button" data-do="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path/></svg></button>
+  <button type="button" data-do="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div>
+<audio id="sound" preload="auto" src="{{sound}}"></audio>
+<script type="application/json" id="data">{{data}}</script>
+<script>{{robot}}</script>
+<script>{{script}}</script>
+</body>
+</html>

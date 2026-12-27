@@ -34,6 +34,7 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [update-message.md](update-message.md) | The maintainer's note shown after an update: when, from where, the window |
 | [update-mirror.md](update-mirror.md) | update.qunqin.org: the Cloudflare mirror of the feed and downloads, deploying it, how the app picks GitHub or the mirror |
 | [website.md](website.md) | The website in `site/`: how it is built, what it reads from the app, publishing it on GitHub Pages |
+| [windows-film](../Prototypes/windows-film/README.md) | The film for Windows users, as a web page that plays by itself and as MP4: how to build, change and export it (Chinese) |
 | [ollama-cloud.md](ollama-cloud.md) | The current contract for Ollama Cloud: how usage is read from a signed-in page (no quota API); [providers/ollama-cloud.md](providers/ollama-cloud.md) only places it in the matrix |
 
 ## Folders
