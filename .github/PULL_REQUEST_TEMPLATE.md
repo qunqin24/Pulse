@@ -20,6 +20,14 @@ List the commands or steps used to verify the change and their results. For UI c
 
 List anything not tested, known failures, or environments not covered.
 
+## AI assistance
+
+Required for every PR. Name the harness (the tool the model ran in, such as Claude Code, Codex CLI or Cursor) and the exact model, including its version. List all of them if you used several. If you used no AI, write “None” on each line.
+
+- Harness:
+- Model:
+- Used for:
+
 ## Checklist
 
 - [ ] I searched existing issues and pull requests for duplicates.
