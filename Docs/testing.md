@@ -276,6 +276,8 @@ These write PNGs for a person to read and assert nothing about pixels; each runs
 | `SpendScreenshotRenderTests` (the settings window on Token spend: `spend.png`, `spend-history.png`, one agent `spend-agent.png` and one model `spend-model.png`; and `account-claude-code.png` and `account-codex.png`, an account page's current usage, estimated value and history, without the groups that read this Mac's logins and conversations. English, light, 2×, from made-up records handed to `SpendPaneModel`; each goes in as `Docs/images/<name>.webp` via `cwebp -q 90`) | `PULSE_SPEND_SHOTS=/tmp/spend-shots swift test --filter SpendScreenshotRenderTests` |
 | `ReadmeScreenshotRenderTests` (the README's `panel.png`, `glass.png`, `rings.png`, `detailed-card.png` (with the forecast line), `menu-bar.png` (a mock-up strip with the menu dashboard), `placement.png`, `recap.png` and `status-diagnostics.png`, English, 2×, from made-up data; the glass, menu bar, status and detailed-card ones are a real off-screen window read back by `WindowCapture` and need macOS 26; the glass one goes in as `Docs/images/glass.webp` via `cwebp -q 90 -alpha_q 100`; copy the others over `Docs/images/` after reading them; `PULSE_README_ONLY=rings,recap` draws just those) | `PULSE_README_SHOTS=/tmp/readme-shots swift test --filter ReadmeScreenshotRenderTests` |
 
+`PULSE_SHOTS_LANGUAGE=chineseSimplified` with `RobotFigureRenderTests`, `SpendScreenshotRenderTests` or `ReadmeScreenshotRenderTests` draws the app in another language, for pictures used outside the README; the captions under them stay English.
+
 `WindowCapture` reads a window back at 2× on any display: on a 1× one it enlarges the window's layers and puts the picture together from pieces.
 
 ## What is not, and why

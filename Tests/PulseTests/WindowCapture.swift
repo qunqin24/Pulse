@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+@testable import Pulse
 
 /// Pictures of a real window, for the screenshot suites that need what only
 /// the window server draws: a title bar and sidebar, or Liquid Glass, which
@@ -10,6 +11,12 @@ import SwiftUI
 /// and shows nothing to the person running the tests.
 @MainActor
 enum WindowCapture {
+    /// The language of the pictures: English, or the one `PULSE_SHOTS_LANGUAGE`
+    /// names (`chineseSimplified`), for pictures used outside the README.
+    static var language: AppLanguage {
+        ProcessInfo.processInfo.environment["PULSE_SHOTS_LANGUAGE"].flatMap { AppLanguage(rawValue: $0) } ?? .english
+    }
+
     /// A window drawn as the active one — coloured traffic lights, a sidebar at
     /// full strength, glass that is clear rather than frosted — without making
     /// the test runner the active app.

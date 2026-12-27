@@ -30,10 +30,11 @@ struct SpendScreenshotRenderTests {
     func render() async throws {
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["PULSE_SPEND_SHOTS"]))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        LocalizationSource.use(.english)
+        LocalizationSource.use(WindowCapture.language)
         defer { LocalizationSource.use(.system) }
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        UserDefaults.standard.setVolatileDomain(arguments.merging(["AppleLanguages": ["en"], "AppleLocale": "en_US"]) { $1 },
+        UserDefaults.standard.setVolatileDomain(arguments.merging(["AppleLanguages": [WindowCapture.language.bundleName ?? "en"],
+                                                                    "AppleLocale": WindowCapture.language.locale.identifier]) { $1 },
                                                 forName: UserDefaults.argumentDomain)
         defer { UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain) }
         _ = NSApplication.shared

@@ -38,7 +38,7 @@ struct ReadmeScreenshotRenderTests {
     func render() async throws {
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["PULSE_README_SHOTS"]))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        LocalizationSource.use(.english)
+        LocalizationSource.use(WindowCapture.language)
         defer { LocalizationSource.use(.system) }
         let only = ProcessInfo.processInfo.environment["PULSE_README_ONLY"]?.split(separator: ",").map(String.init)
         func wanted(_ name: String) -> Bool { only?.contains(name) ?? true }
