@@ -217,7 +217,7 @@ internal sealed class SetupWindow
         {
             Spacing = 12,
             Margin = new Thickness(24),
-            MaxWidth = 440,
+            MaxWidth = 500,
             VerticalAlignment = VerticalAlignment.Center,
         };
         var screen = Screen(place);
