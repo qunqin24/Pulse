@@ -33,6 +33,9 @@ internal sealed class Shell : IDisposable
     private bool posing;
     private bool taken;
 
+    /// <summary>"off", "flat" or "fluffy" for every ring of the sample data, or null to leave them.</summary>
+    public string? EveryRobot { get; set; }
+
     public Shell(Application app, string? shots)
     {
         this.app = app;
@@ -124,6 +127,17 @@ internal sealed class Shell : IDisposable
         }
         var first = picture is null;
         picture = told;
+        if (first && EveryRobot is { } wanted)
+        {
+            foreach (var account in told.Accounts)
+            {
+                core.Set("robot", account.Id, wanted == "off" ? "off" : "on");
+                if (wanted != "off")
+                {
+                    core.Set("robotMaterial", account.Id, wanted);
+                }
+            }
+        }
         // The notification area allows 127 characters.
         tray.Text = told.Tooltip.Length <= 127 ? told.Tooltip : told.Tooltip[..127];
         var begins = told.Accounts.Count == 0;

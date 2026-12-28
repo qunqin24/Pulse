@@ -119,6 +119,12 @@ jobs:
         timeout-minutes: 15
         run: ./windows/smoke.ps1 -Setup (Get-Item windows/dist/*-Setup.exe).FullName -Pictures windows/dist/pictures
 
+      # For a person to compare: a machine such as this one has no figures to be held to.
+      - name: Processor time
+        continue-on-error: true
+        timeout-minutes: 5
+        run: ./windows/measure.ps1 -Program (Resolve-Path windows/dist/stage/Pulse/Pulse.exe).Path
+
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

@@ -29,6 +29,8 @@ NAMES = re.compile(r"^(un)?licen[sc]e|^copying|^copyright|^notice|^third.?party"
 KINDS = ("", ".txt", ".md", ".rtf")
 # In THIRD_PARTY_NOTICES.md, with the C sources they carry.
 NOTICED = ("rquickjs-core", "rquickjs-sys")
+# Tools of the build, of which nothing is shipped.
+TOOLS = "Microsoft.Windows.SDK.BuildTools"
 # Published without its licence file. The other crate is by the same authors, under the same one.
 SAME_AS = {"alloc-stdlib": "alloc-no-stdlib"}
 
@@ -75,7 +77,7 @@ def nuget(assets: Path) -> list[tuple[str, str, Path]]:
     folders = [Path(folder) for folder in listed["packageFolders"]]
     found = []
     for name, library in listed["libraries"].items():
-        if library["type"] != "package":
+        if library["type"] != "package" or name.startswith(TOOLS):
             continue
         folder = next(at for at in (base / library["path"] for base in folders) if at.is_dir())
         found.append((name.replace("/", " "), "", folder))

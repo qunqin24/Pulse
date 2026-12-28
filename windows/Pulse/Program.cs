@@ -8,6 +8,7 @@ namespace Pulse;
 
 /// <summary>
 /// <c>Pulse.exe</c> starts in the tray. <c>--demo</c> shows sample accounts and reads nothing.
+/// With it, <c>--robots off|flat|fluffy</c> makes every ring alike, to measure what they cost.
 /// <c>--shots folder</c> saves a picture of every page and quits. <c>--language zh-CN</c> overrides
 /// the Windows display language. <c>--capture-trial folder</c> tries which windows can be kept out of
 /// screenshots, writes what happened and quits. <c>--link pulse://…</c> is how Windows opens a link.
@@ -67,6 +68,7 @@ internal static class Program
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             using var shell = new Shell(app, shots is null ? null : Path.GetFullPath(shots));
+            shell.EveryRobot = demo ? After(arguments, "--robots") : null;
             var culture = After(arguments, "--language") ?? CultureInfo.CurrentUICulture.Name;
             // The clock follows the regional format, as the taskbar's does.
             var clock24 = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H');

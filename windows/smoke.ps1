@@ -135,6 +135,19 @@ try {
     $results = Join-Path $Pictures 'capture-results.txt'
     if (Test-Path $results) { Get-Content $results | Write-Host }
 
+    # With nothing switched on, each start offers the choice of services, also after it was put off.
+    foreach ($time in 1, 2) {
+        $new = Start-Process (Join-Path $app 'Pulse.exe') -PassThru
+        $null = $new.Handle
+        for ($i = 0; $i -lt 30 -and -not (Get-Pulse | Where-Object Name -eq 'PulseSettings'); $i++) { Start-Sleep -Seconds 1 }
+        if (-not (Get-Pulse | Where-Object Name -eq 'PulseSettings')) { throw "Start $time did not offer the services" }
+        Start-Sleep -Seconds 2
+        [Threading.EventWaitHandle]::OpenExisting('Local\Pulse.Windows.Quit').Set() | Out-Null
+        if (-not $new.WaitForExit(15000)) { throw "Pulse did not quit after start $time" }
+        for ($i = 0; $i -lt 15 -and (Get-Pulse); $i++) { Start-Sleep -Seconds 1 }
+        if (Get-Pulse) { throw 'The choice of services was left open' }
+    }
+
     # An update over a running Pulse closes it, drops files that are gone and starts it again.
     $old = Start-Process (Join-Path $app 'Pulse.exe') -ArgumentList '--demo' -PassThru
     $null = $old.Handle
