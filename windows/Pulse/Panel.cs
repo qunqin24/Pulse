@@ -624,6 +624,12 @@ internal sealed class Panel : Window
         refresh.Click += (_, _) => core.Refresh();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(refresh);
+        if (shown.Accounts.Find(account => account.Id == page) is { UsagePage: { } says } chosen)
+        {
+            var web = Glyph("\uE774", says);
+            web.Click += (_, _) => core.UsagePage(chosen.Id);
+            buttons.Children.Add(web);
+        }
         if (shown.Services.Count > 0)
         {
             var open = Glyph("\uE713", shown.Label("Settings"));

@@ -69,6 +69,9 @@ internal sealed class Core : IDisposable
 
     public void Refresh() => Send(new { @do = "refresh" });
 
+    /// <summary>Opens the provider's own page in the browser.</summary>
+    public void UsagePage(string id) => Send(new { @do = "usagePage", id });
+
     /// <summary>A pulse:// link that was opened.</summary>
     public void Follow(string url) => Send(new { @do = "link", url });
 

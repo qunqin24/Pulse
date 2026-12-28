@@ -84,6 +84,9 @@ pub struct Demo {
     /// A test's runner for the window starter; sample data sends nothing.
     #[cfg(test)]
     pub runner: Option<fn(ProviderId) -> pulse_engine::window_primer::PrimerOutcome>,
+    /// A test's folder in place of Claude Code's; sample data has none.
+    #[cfg(test)]
+    pub claude: Option<PathBuf>,
 }
 
 fn locked<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -155,6 +158,8 @@ impl Demo {
             spent: false,
             #[cfg(test)]
             runner: None,
+            #[cfg(test)]
+            claude: None,
         }
     }
 
@@ -497,6 +502,16 @@ impl Backend for Demo {
             configs: BTreeMap::new(),
         };
         Some((Arc::new(AtWork), Arc::new(home)))
+    }
+    #[cfg(test)]
+    fn status_line(&self) -> Option<crate::status_line::StatusLine> {
+        let paths = FixedPaths {
+            home: self.claude.clone()?,
+            data: "/sample".into(),
+            configs: BTreeMap::new(),
+        };
+        let program = "C:/Pulse/pulse-json.exe";
+        Some(crate::status_line::StatusLine::new(&paths, program))
     }
     #[cfg(test)]
     fn start_window(

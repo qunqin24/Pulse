@@ -192,7 +192,13 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 **链接与开发者集成。** 见 [integrations.md](integrations.md#windows) 与 [json-output.md](json-output.md#windows)。安装包只为当前用户注册 `pulse://`；链接启动的是 `Pulse.exe --link …`，之后的参数一律不再读取，已运行的 Pulse 通过只有当前用户能打开的命名管道接收它。链接只决定打开哪个设置页。`pulse-json.exe --json` 只读设置和缓存。设置里的「开发者集成」页导出一个 PowerShell 脚本。
 
-**尚未包含。** 与 Mac 相比，还缺少：安装 Claude Code 状态栏的开关、服务商用量页面的链接、余额圆环满额基准的设置。安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
+**Claude Code 状态栏。** Claude Code 第一个账号的页面有「Claude Code 状态栏」开关，默认关闭，确认后才连接；与 Mac 不同，不在首次运行时询问。它把 `~/.claude/settings.json`（设置了 `CLAUDE_CONFIG_DIR` 时在那个文件夹）的 `statusLine` 改为 `pulse-json.exe --statusline`，原来的整项设置记在 Pulse 的 `settings.json` 里，继续以同样的输入运行，断开时放回；文件无法解析时不改动，第一次改动前留一份 `settings.json.pulse-backup`。Claude Code 在装有 Git Bash 时用它运行命令，否则用 PowerShell，只有不带引号、使用正斜杠的路径在两者中都能运行；用户文件夹的名称含空格时写成 `~/…`，其余含空格或特殊字符的路径不连接，并说明原因。Pulse 移动位置后，下次启动时更新命令；卸载时放回原来的状态栏。代码在 `pulse-shell/src/status_line.rs`，两种 shell 都由 `windows/smoke.ps1` 实际运行；还没有在真实的 Claude Code 里试过。
+
+**服务商用量页面。** 名单在 `pulse-shell/src/usage_pages.rs`，测试核对它与 Mac 的 `UsagePages.swift` 一致。托盘面板的单个账号页面右下角和设置里该服务商的页面都可以打开；没有已知页面的服务商不显示。
+
+**余额圆环。** 规则与 Mac 相同（`BalanceRing`）。圆环按「圆环计算方式」的选择绘制；与 Mac 不同，圆环旁的数字仍是服务商报告的余额，不显示推算的百分比，卡片上那一行注明「自上次充值」或「占你的预算」。
+
+**尚未包含。** 安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商
 

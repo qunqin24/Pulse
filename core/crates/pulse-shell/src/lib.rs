@@ -32,11 +32,14 @@ mod shortcuts;
 mod spend;
 mod starter;
 mod starter_tool;
+mod status_line;
 mod update_install;
 mod updates;
 mod usage_now;
+mod usage_pages;
 mod view;
 mod words;
 
 pub use report::json_report;
 pub use service::{Command, Options, Service};
+pub use status_line::{leave_status_line, status_line};

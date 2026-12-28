@@ -279,7 +279,7 @@ fn with_impacts(
                 .iter()
                 .map(|day| Day {
                     at: day.date.and_time(NaiveTime::MIN),
-                    state: (!started.is_some_and(|started| day.end <= *started)).then(|| {
+                    state: (started.is_none_or(|started| day.end > *started)).then(|| {
                         own.iter()
                             .filter(|(start, end, _)| *start < day.end && *end > day.start)
                             .map(|(_, _, state)| *state)

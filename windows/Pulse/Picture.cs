@@ -91,7 +91,8 @@ public sealed record Account(
     List<List<double[]>> Trace,
     Share? Share,
     List<Balance> Credits,
-    List<Metric> Metrics);
+    List<Metric> Metrics,
+    string? UsagePage);
 
 /// <summary>An extension's figure that is not a limit, with its series where the card draws one.</summary>
 public sealed record Metric(string Label, string Value, List<List<double[]>> Line, string Spoken);

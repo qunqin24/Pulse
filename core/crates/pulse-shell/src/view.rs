@@ -10,6 +10,7 @@ use crate::{
     options::{OptionView, PageView, SectionView},
     placement::Dock,
     shortcuts::ShortcutView,
+    usage_pages,
     words::Words,
 };
 use chrono::Timelike;
@@ -23,7 +24,7 @@ use pulse_model::{
     UnitBalance, UsageWindow, WindowClockDirection,
 };
 use pulse_native::logins::signs_in_here;
-use pulse_providers::browser_sessions::session;
+use pulse_providers::{browser_sessions::session, registry};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -208,6 +209,8 @@ pub struct AccountView {
     pub credits: Vec<Balance>,
     /// An extension's figures that are not limits.
     pub metrics: Vec<MetricView>,
+    /// "Open Codex usage page", where the provider has one.
+    pub usage_page: Option<String>,
 }
 
 /// What a provider needs from the user.
@@ -363,6 +366,15 @@ fn reported_window<'a>(usage: &'a ProviderUsage, pin: Option<&str>) -> Option<&'
     usage
         .headline_window(pin)
         .filter(|window| window.estimate.is_none())
+}
+
+/// The limit the ring is about. Here one Pulse worked out is drawn too: the
+/// figure beside the ring stays the balance itself, and the card names what it
+/// is measured against.
+fn ringed_window<'a>(usage: &'a ProviderUsage, pin: Option<&str>) -> Option<&'a UsageWindow> {
+    usage
+        .headline_window(pin)
+        .filter(|_| is_unavailable(usage).is_none())
 }
 
 /// The account whose reported limit is the fullest, for the tray icon's
@@ -646,7 +658,12 @@ impl Teller<'_> {
             refreshing: false,
             working: false,
             robot: false,
-            ring: window.map(|window| self.ring(window)),
+            usage_page: usage_pages::of(usage.account.provider).map(|_| {
+                let provider = registry::lookup(usage.account.provider);
+                let name = provider.map_or("", |provider| provider.meta().display_name);
+                self.words.fill("Open %@ usage page", &[name])
+            }),
+            ring: ringed_window(usage, pin).map(|window| self.ring(window)),
             second: window
                 .filter(|_| self.choices.second_ring)
                 .and_then(|_| usage.second_window(pin))

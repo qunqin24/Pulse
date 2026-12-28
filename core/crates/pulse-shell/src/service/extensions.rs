@@ -294,6 +294,7 @@ impl Core {
                         usage.account == account && usage.credit_remaining.is_some()
                     });
                     if holds_money {
+                        rows.extend(self.balance_rows(&account, entry, readings));
                         rows.push(self.low_balance_row(&account, entry));
                     }
                 }

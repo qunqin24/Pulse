@@ -258,6 +258,7 @@ impl Core {
             | Command::Recap { .. }
             | Command::Looked
             | Command::Refresh
+            | Command::UsagePage { .. }
             | Command::Watch { id: None, .. }
             | Command::CheckStatus
             | Command::Copy { .. }

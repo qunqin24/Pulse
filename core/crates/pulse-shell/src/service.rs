@@ -3,6 +3,7 @@
 mod accounts;
 mod antigravity;
 mod antigravity_folders;
+mod balance;
 mod browsers;
 pub(crate) mod consoles;
 mod credits;
@@ -14,6 +15,7 @@ mod recap;
 mod robot;
 mod spend;
 mod starter;
+mod status_line;
 mod web_sign_in;
 pub use web_sign_in::WebSignInView;
 
@@ -98,6 +100,10 @@ pub enum Command {
     /// The window has been opened.
     Looked,
     Refresh,
+    /// The provider's own page, in the browser.
+    UsagePage {
+        id: String,
+    },
     /// A ring was clicked: only its account is read.
     RefreshAccount {
         id: String,
@@ -390,6 +396,7 @@ struct Core {
     /// The page a link asked for, until it has been told.
     open: Option<String>,
     integrations: crate::options::integrations::Integrations,
+    line: status_line::Line,
     histories: Histories,
     done: Arc<Notify>,
     seen: Arc<Mutex<Vec<Seen>>>,
@@ -468,6 +475,7 @@ impl Core {
             save_failed: false,
             open: None,
             integrations: Default::default(),
+            line: Default::default(),
             histories: Histories::default(),
             done,
             seen,
@@ -501,6 +509,9 @@ impl Core {
         };
         insight::share_parts(&mut core.store, &settings);
         core.look_for_extensions();
+        if let Some(line) = core.backend.status_line() {
+            line.mend();
+        }
         core.detect();
         core
     }
@@ -511,6 +522,7 @@ impl Core {
             .filter(|provider| self.backend.is_detected(**provider))
             .map(|provider| provider.raw())
             .collect();
+        self.look_at_the_line();
     }
 
     fn forget_answer(&self, account: &AccountKey) {
@@ -922,6 +934,9 @@ impl Core {
                 }
                 done
             }
+            balance::BASIS => self.choose_basis(account, value),
+            balance::BUDGET => self.choose_budget(account, value),
+            status_line::ROW => return self.set_line(account, value),
             "move" => backend.choose(&|settings| {
                 options::move_account(settings, &account.id(), value == "up");
             }),
@@ -991,6 +1006,16 @@ impl Core {
             }
             Command::Refresh => {
                 self.store.refresh(false);
+                return;
+            }
+            Command::UsagePage { id } => {
+                let account = id.parse::<AccountKey>().ok();
+                if let Some(page) =
+                    account.and_then(|account| crate::usage_pages::of(account.provider))
+                {
+                    let backend = self.backend.clone();
+                    tokio::task::spawn_blocking(move || backend.open_page(page));
+                }
                 return;
             }
             Command::RefreshAccount { id } => {
@@ -1344,6 +1369,7 @@ impl Core {
             || (meta.id == ProviderId::XiaomiMiMo
                 && reading.is_some_and(|(usage, _)| usage.credit_remaining.is_some()));
         if holds_money {
+            rows.extend(self.balance_rows(account, entry, readings));
             rows.push(self.low_balance_row(account, entry));
         }
         rows.extend(self.antigravity_source(account, settings));
@@ -1370,6 +1396,8 @@ impl Core {
                 )
             });
         }
+        rows.extend(self.line_row(account));
+        rows.extend(self.usage_page_row(account));
         rows
     }
 
@@ -1869,6 +1897,114 @@ mod tests {
     }
 
     #[test]
+    fn a_balance_is_measured_against_what_the_user_chooses() {
+        let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let set = |id: &str, value: &str| {
+            send(
+                &service,
+                json!({"do": "set", "id": id, "account": "deepSeek", "value": value}),
+            )
+        };
+        let has = |picture: &Value, id: &str| {
+            let rows = self::service(picture, "deepSeek")["rows"]
+                .as_array()
+                .unwrap();
+            rows.iter().any(|row| row["id"] == id)
+        };
+        let ring = |picture: &Value| account(picture, "deepSeek").unwrap()["ring"].clone();
+        let picture = until(&pictures, settled);
+        assert_eq!(
+            option(&picture, "deepSeek", "balanceBasis")["value"],
+            "sinceTopUp"
+        );
+        assert!(!has(&picture, "balanceBudget"));
+        assert!(ring(&picture).is_object());
+
+        set("balanceBasis", "balanceOnly");
+        until(&pictures, |p| ring(p).is_null());
+        // Without a figure there is nothing to measure against yet.
+        set("balanceBasis", "budget");
+        let picture = until(&pictures, |p| has(p, "balanceBudget"));
+        assert!(ring(&picture).is_null());
+        set("balanceBudget", "¥85");
+        let picture = until(&pictures, |p| ring(p).is_object());
+        assert_eq!(ring(&picture)["fraction"], 0.5);
+        assert_eq!(option(&picture, "deepSeek", "balanceBudget")["value"], "85");
+        set("balanceBudget", "inf");
+        until(&pictures, |p| ring(p).is_null());
+        set("balanceBasis", "nonsense");
+        set("balanceBasis", "sinceTopUp");
+        until(&pictures, |p| {
+            ring(p).is_object() && !has(p, "balanceBudget")
+        });
+    }
+
+    #[test]
+    fn the_status_line_is_connected_only_by_the_confirmation() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(".claude/settings.json");
+        std::fs::create_dir(dir.path().join(".claude")).unwrap();
+        std::fs::write(&file, r#"{"statusLine":{"command":"mine"}}"#).unwrap();
+        let mut demo = Demo::new();
+        demo.claude = Some(dir.path().to_owned());
+        let (service, pictures) = open(move || Some(Arc::new(demo)));
+        let set = |value: &str| {
+            send(
+                &service,
+                json!({"do": "set", "id": "statusLine", "account": "claudeCode", "value": value}),
+            )
+        };
+        let row = |picture: &Value| option(picture, "claudeCode", "statusLine").clone();
+        let line = || {
+            let text = std::fs::read(&file).unwrap();
+            let settings: Value = serde_json::from_slice(&text).unwrap();
+            settings["statusLine"]["command"].clone()
+        };
+        let picture = until(&pictures, settled);
+        assert_eq!(row(&picture)["value"], "off");
+        assert_eq!(row(&picture)["kind"], "confirm");
+        set("on");
+        set("confirmed");
+        until(&pictures, |p| row(p)["value"] == "on");
+        assert_eq!(line(), "C:/Pulse/pulse-json.exe --statusline");
+        set("off");
+        until(&pictures, |p| row(p)["value"] == "off");
+        assert_eq!(line(), "mine");
+
+        // One it does not understand is left alone, and the note says so.
+        std::fs::write(&file, "{ // mine\n}").unwrap();
+        set("confirmed");
+        until(&pictures, |p| {
+            row(p)["note"]
+                .as_str()
+                .unwrap()
+                .contains("couldn't be read")
+                && row(p)["value"] == "off"
+        });
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ // mine\n}");
+    }
+
+    #[test]
+    fn a_provider_s_own_page_is_offered_where_there_is_one() {
+        let (_service, pictures) = open(|| Some(Arc::new(Demo::new())));
+        let picture = until(&pictures, settled);
+        assert_eq!(
+            account(&picture, "codex").unwrap()["usagePage"],
+            "Open Codex usage page"
+        );
+        assert_eq!(
+            option(&picture, "codex", "usagePage")["value"],
+            "https://chatgpt.com/codex/settings/usage"
+        );
+        let without = picture["accounts"].as_array().unwrap().iter();
+        assert!(
+            without
+                .clone()
+                .any(|account| account["usagePage"].is_null())
+        );
+    }
+
+    #[test]
     fn the_window_starter_is_switched_on_only_by_the_confirmation() {
         let (service, pictures) = open(|| Some(Arc::new(Demo::new())));
         let row = |picture: &Value, account: &str, id: &str| {
@@ -2249,7 +2385,12 @@ mod tests {
         assert_eq!(claude["history"]["message"], "Reading local records…");
         assert!(claude["limits"][0]["value"].is_null());
         assert!(account(&picture, "zai").unwrap()["history"].is_null());
-        assert!(account(&picture, "deepSeek").unwrap()["ring"].is_null());
+        // Money with nothing spent since it was first seen.
+        assert_eq!(
+            account(&picture, "deepSeek").unwrap()["ring"]["fraction"],
+            0.
+        );
+        assert_eq!(account(&picture, "deepSeek").unwrap()["figure"], "¥42.50");
 
         send(
             &service_,

@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 $env:DOTNET_DISABLE_GUI_ERRORS = '1'
 $app = Join-Path $env:LOCALAPPDATA 'Programs\Pulse'
 $data = Join-Path $env:LOCALAPPDATA 'Pulse'
+$claude = Join-Path $env:USERPROFILE '.claude'
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $link = 'HKCU:\Software\Classes\pulse'
 $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-'
@@ -30,6 +31,55 @@ function Invoke-Timed([string] $Program, [string[]] $Arguments, [int] $Seconds) 
 function Get-Pulse {
     Get-Process -Name Pulse, PulseSettings -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and $_.Path.StartsWith("$app\", [StringComparison]::OrdinalIgnoreCase) }
+}
+
+# Runs a status line as Claude Code does: a text on the shell's input, the line on its output.
+function Get-StatusLine([string] $Shell, [string[]] $Before, [string] $Command) {
+    $start = [Diagnostics.ProcessStartInfo]::new($Shell)
+    foreach ($argument in $Before + $Command) { $start.ArgumentList.Add($argument) }
+    $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
+    $start.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
+    $process = [Diagnostics.Process]::Start($start)
+    $told = '{"model":{"display_name":"Opus"},"rate_limits":{"five_hour":{"used_percentage":23.5,"resets_at":4102444800}}}'
+    $bytes = [Text.Encoding]::UTF8.GetBytes($told)
+    $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+    $process.StandardInput.Close()
+    $said = $process.StandardOutput.ReadToEndAsync()
+    if (-not $process.WaitForExit(30000)) {
+        $process.Kill($true)
+        return 'nothing within 30 seconds'
+    }
+    $said.Result.Trim()
+}
+
+# Claude Code uses Git Bash where it is installed and PowerShell elsewhere, and Pulse writes one command.
+function Test-StatusLine {
+    $wrong = @()
+    $kept = Join-Path $claude 'pulse-usage.json'
+    $shells = @(
+        @{ Name = 'Git Bash'; Path = (Join-Path $env:ProgramFiles 'Git\bin\bash.exe'); Before = @('-c') }
+        @{ Name = 'PowerShell'; Path = 'powershell.exe'; Before = @('-NoProfile', '-NonInteractive', '-Command') }
+    )
+    $programs = @(
+        ($app -replace '\\', '/')
+        ('~' + ($app.Substring($env:USERPROFILE.Length) -replace '\\', '/'))
+    )
+    foreach ($shell in $shells) {
+        foreach ($program in $programs) {
+            Remove-Item $kept -ErrorAction SilentlyContinue
+            $said = Get-StatusLine $shell.Path $shell.Before "$program/pulse-json.exe --statusline"
+            Write-Host "$($shell.Name), ${program}: $said"
+            if ($said -ne "Opus  $([char] 0xB7)  5h 24%") { $wrong += "$($shell.Name), ${program}: '$said'" }
+            if (-not (Test-Path $kept)) { $wrong += "$($shell.Name), ${program}: nothing was kept" }
+        }
+        # The line that was there before Pulse still speaks, with the same input.
+        New-Item $data -ItemType Directory -Force | Out-Null
+        Set-Content (Join-Path $data 'settings.json') '{"statusLineBefore":{"type":"command","command":"echo mine"}}'
+        $said = Get-StatusLine $shell.Path $shell.Before "$($programs[0])/pulse-json.exe --statusline"
+        Remove-Item (Join-Path $data 'settings.json')
+        if ($said -ne 'mine') { $wrong += "$($shell.Name), the user's own line: '$said'" }
+    }
+    if ($wrong) { throw "The status line failed:`n$($wrong -join "`n")" }
 }
 
 # What the setup program looks like, for a person to see. Nothing is judged by it.
@@ -67,6 +117,8 @@ try {
     if (($report | ConvertFrom-Json).PSObject.Properties.Name -notcontains 'accounts') {
         throw 'pulse-json did not print a report'
     }
+    New-Item $claude -ItemType Directory -Force | Out-Null
+    Test-StatusLine
 
     Invoke-Timed (Join-Path $app 'Pulse.exe') @('--demo', '--language', 'zh-CN', '--shots', "`"$Pictures`"") 180
     foreach ($kind in 'overview-*.png', 'rail-*.png', 'settings-*.png') {
@@ -100,12 +152,17 @@ try {
 
     New-Item $data -ItemType Directory -Force | Out-Null
     Set-Content (Join-Path $data 'smoke-marker.txt') 'kept'
+    $line = ($app -replace '\\', '/') + '/pulse-json.exe --statusline'
+    @{ model = 'opus'; statusLine = @{ type = 'command'; command = $line } } | ConvertTo-Json |
+        Set-Content (Join-Path $claude 'settings.json')
     Invoke-Timed (Join-Path $app 'unins000.exe') ($quiet + "/LOG=`"$Pictures\uninstall.log`"") 180
     for ($i = 0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
     if (Test-Path $app) { throw "Uninstalling left $(Get-ChildItem $app -Recurse -Name)" }
     # The key itself may be gone along with its last value.
     if ((Get-ItemProperty $run -ErrorAction SilentlyContinue).Pulse) { throw 'Uninstalling left the Run value' }
     if (Test-Path $link) { throw 'Uninstalling left pulse:// registered' }
+    $left = Get-Content (Join-Path $claude 'settings.json') -Raw | ConvertFrom-Json
+    if ($left.statusLine -or $left.model -ne 'opus') { throw "Uninstalling left Claude Code with $left" }
     if (-not (Test-Path (Join-Path $data 'smoke-marker.txt'))) { throw "Uninstalling removed the user's data" }
 }
 finally {

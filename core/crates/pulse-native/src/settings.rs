@@ -264,6 +264,8 @@ pub struct Settings {
     pub currency: Option<String>,
     /// Rates the user typed, by currency: units to one US dollar.
     pub own_rates: BTreeMap<String, f64>,
+    /// The status line Claude Code had before Pulse became it, to put back.
+    pub status_line_before: Option<Value>,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }

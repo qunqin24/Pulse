@@ -113,6 +113,10 @@ Filename: "{app}\Pulse.exe"; Description: "{cm:LaunchProgram,Pulse}"; Flags: now
 ; A silent update has no last page, so Pulse is started again here if it was running.
 Filename: "{app}\Pulse.exe"; Flags: nowait skipifnotsilent; Check: WasRunning
 
+[UninstallRun]
+; Claude Code would go on calling a program that is gone. Only a line that names this copy is changed.
+Filename: "{app}\pulse-json.exe"; Parameters: "--disconnect-statusline"; Flags: runhidden; RunOnceId: "StatusLine"
+
 [Code]
 var
   FoundPulse, FoundRunning: Boolean;

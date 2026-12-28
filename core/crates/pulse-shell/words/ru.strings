@@ -93,3 +93,6 @@
 "%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there." = "%@ не позволяет другим приложениям читать свои cookie. Используйте «Войти…» или войдите в Firefox и прочитайте данные оттуда.";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC." = "На этом ПК не установлена среда выполнения Microsoft Edge WebView2.";
 "Type the full path of a conversations folder, its parent, or a folder containing separate chats, then press Enter. For Paperclip, enter acpx." = "Введите полный путь к папке диалогов, её родительской папке или папке с отдельными чатами и нажмите Enter. Для Paperclip укажите acpx.";
+"Usage page" = "Страница расхода";
+"Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Claude Code не может запустить строку состояния из папки Pulse: в пути к ней есть пробел или специальный символ. Переместите Pulse в другую папку и подключите строку состояния снова.";
+"Couldn't write Claude Code's settings file." = "Не удалось записать файл настроек Claude Code.";

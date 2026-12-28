@@ -2,6 +2,7 @@
 use crate::{
     extensions::{self, Found, Shelf},
     history, message, starter_tool,
+    status_line::StatusLine,
     update_install::{PageOnly, Setup, Updater, installed},
     updates::{self, Release, Unanswered},
 };
@@ -160,6 +161,10 @@ pub trait Backend: Send + Sync {
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
     /// The window starter's one message. None when nothing was run, which is
     /// all that sample data ever does.
+    /// Claude Code's status line on this computer. None for sample data.
+    fn status_line(&self) -> Option<StatusLine> {
+        None
+    }
     /// Whether an export may write to the computer. Sample data never does.
     fn writes_files(&self) -> bool {
         false
@@ -402,6 +407,10 @@ impl Backend for Host {
     }
     fn reset_credits(self: Arc<Self>) -> BoxCredit {
         Box::pin(async move { Host::reset_credits(&self).await })
+    }
+    fn status_line(&self) -> Option<StatusLine> {
+        let program = crate::options::integrations::program();
+        Some(StatusLine::new(self.env().paths.as_ref(), &program))
     }
     fn writes_files(&self) -> bool {
         true

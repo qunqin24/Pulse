@@ -93,3 +93,6 @@
 "%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there." = "%@은(는) 다른 앱이 쿠키를 읽는 것을 허용하지 않습니다. ‘로그인…’을 사용하거나 Firefox에서 로그인한 뒤 거기에서 읽어 오세요.";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC." = "이 PC에 Microsoft Edge WebView2 런타임이 설치되어 있지 않습니다.";
 "Type the full path of a conversations folder, its parent, or a folder containing separate chats, then press Enter. For Paperclip, enter acpx." = "대화 폴더, 그 상위 폴더 또는 채팅이 각각 들어 있는 폴더의 전체 경로를 입력한 다음 Enter 키를 누르세요. Paperclip은 acpx를 입력합니다.";
+"Usage page" = "사용량 페이지";
+"Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Pulse 폴더 경로에 공백이나 특수 문자가 있어 Claude Code가 그 위치에서 상태 표시줄 명령을 실행할 수 없습니다. Pulse를 다른 폴더로 옮긴 뒤 다시 연결하십시오.";
+"Couldn't write Claude Code's settings file." = "Claude Code 설정 파일에 쓰지 못했습니다.";

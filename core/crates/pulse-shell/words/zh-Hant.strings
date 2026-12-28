@@ -93,3 +93,6 @@
 "%@ doesn't let other apps read its cookies. Use Sign in…, or sign in with Firefox and read it from there." = "%@ 不允許其他應用程式讀取它的 Cookie。請使用「登入…」，或在 Firefox 中登入後從那裡讀取。";
 "Microsoft Edge WebView2 Runtime isn't installed on this PC." = "本機未安裝 Microsoft Edge WebView2 執行階段。";
 "Type the full path of a conversations folder, its parent, or a folder containing separate chats, then press Enter. For Paperclip, enter acpx." = "輸入對話資料夾、其上層資料夾，或分別存放各個對話的資料夾的完整路徑，然後按 Enter。Paperclip 請輸入 acpx。";
+"Usage page" = "用量頁面";
+"Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Pulse 所在資料夾的路徑含有空格或特殊字元，Claude Code 無法從那裡執行狀態列指令。請將 Pulse 移到其他資料夾後再連接。";
+"Couldn't write Claude Code's settings file." = "無法寫入 Claude Code 的設定檔。";
