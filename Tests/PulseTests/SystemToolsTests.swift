@@ -60,15 +60,15 @@ struct SystemToolsTests {
         #expect(SystemProbe.app(in: "/usr/bin/swift") == nil)
     }
 
-    @Test("Speed is what moved, over a counter that wraps and interfaces that come and go")
+    @Test("Speed is what moved, with nothing said for a counter that went back")
     func speed() throws {
-        let old = NetworkTraffic(taken: 10, interfaces: ["en0": .init(down: .max - 999, up: 500), "en5": .init(down: 9, up: 9)])
-        let new = NetworkTraffic(taken: 12, interfaces: ["en0": .init(down: 5000, up: 2500), "en6": .init(down: 4_000_000, up: 7)])
+        let old = NetworkTraffic(taken: 10, interfaces: ["en0": .init(down: 1000, up: 500), "en5": .init(down: 9, up: 9)])
+        let new = NetworkTraffic(taken: 12, interfaces: ["en0": .init(down: 7000, up: 2500), "en6": .init(down: 4_000_000, up: 7)])
         #expect(new.speed(since: old) == .init(down: 3000, up: 1000))
         #expect(new.speed(since: new) == nil)
         let busy = NetworkTraffic(taken: 10, interfaces: ["en0": .init(down: 700_000_000, up: 0)])
         let reconnected = NetworkTraffic(taken: 12, interfaces: ["en0": .init(down: 2000, up: 0)])
-        #expect(reconnected.speed(since: busy) == .init(down: 0, up: 0), "set back, not wrapped")
+        #expect(reconnected.speed(since: busy) == nil, "wrapped or set back: nothing is known")
         #expect(NetworkTraffic(taken: 14, interfaces: [:]).speed(since: new) == .init(down: 0, up: 0))
     }
 

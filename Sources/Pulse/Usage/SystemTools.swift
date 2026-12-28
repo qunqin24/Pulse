@@ -278,18 +278,13 @@ struct NetworkTraffic: Sendable {
         var down = 0.0, up = 0.0
         for (name, now) in interfaces {
             guard let before = old.interfaces[name] else { continue }
-            down += Self.moved(now.down, before.down, in: time)
-            up += Self.moved(now.up, before.up, in: time)
+            // Wrapped, or set back as on reconnecting: the two cannot be told
+            // apart, so this step says nothing rather than something made up.
+            guard now.down >= before.down, now.up >= before.up else { return nil }
+            down += Double(now.down - before.down)
+            up += Double(now.up - before.up)
         }
         return NetworkReading(down: down / time, up: up / time)
-    }
-
-    /// A counter that went back has wrapped, unless that would be faster than
-    /// 10 Gbit/s: then the interface was set back, as on reconnecting, and
-    /// nothing is known about this step.
-    private static func moved(_ now: UInt32, _ before: UInt32, in time: TimeInterval) -> Double {
-        let moved = Double(now &- before)
-        return now < before && moved > 1.25e9 * time ? 0 : moved
     }
 }
 

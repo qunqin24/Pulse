@@ -18,6 +18,7 @@ struct FloatingUsagePanelContent: View {
     /// limits, so the card's height isn't knowable up front — and both the
     /// card's placement and the pointer's aim depend on it.
     @State private var cardHeight: CGFloat = DetailCardLayout.estimatedHeight
+    @State private var cardSettled = false
     private static let cardSpring = Animation.spring(response: 0.28, dampingFraction: 0.84)
     @State private var isHovered = false
     /// A moment's grace before hiding, so clipping a corner does not make it flinch.
@@ -133,10 +134,14 @@ struct FloatingUsagePanelContent: View {
                                     // Opening, it is placed at once. Going on to another ring, on
                                     // the same spring: the height comes a step after the ring, and
                                     // set bare it threw the card half the difference in one frame.
-                                    withAnimation(old == height ? nil : Self.cardSpring) { cardHeight = height }
+                                    // A service's card is laid out by a guess and measures itself
+                                    // a moment later; that is still opening.
+                                    withAnimation(old == height || !cardSettled ? nil : Self.cardSpring) { cardHeight = height }
                                 }
                             }
                         )
+                        .onAppear { Task { cardSettled = true } }
+                        .onDisappear { cardSettled = false }
                         .padding(alongEdge, cardPadding(for: index))
                         .transition(cardReveal(for: index))
                         .offset(cardOffset)
