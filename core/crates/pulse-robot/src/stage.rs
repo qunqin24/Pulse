@@ -26,17 +26,17 @@ pub type Sink = Arc<dyn Fn(&str) + Send + Sync>;
 /// that Windows is handed all of it again for each change in it.
 const TICK: Duration = Duration::from_nanos(1_000_000_000 / 30);
 
-/// Thirty frames a second while the figure is busy, ten for the calm states,
-/// whose motion is a slow breath of a point or less. A coat is drawn on the
-/// processor, so a busy fluffy figure gets fifteen.
+/// Thirty frames a second while the figure is busy, fifteen for the calm
+/// states, whose motion is a slow breath, as on the Mac. A coat is drawn on the
+/// processor, so a fluffy figure gets fifteen and ten.
 /// `slow` is a computer without a graphics processor, which paints every frame
 /// on the ordinary one: it waits a tick longer.
 fn interval(state: &str, fluffy: bool, slow: bool) -> Duration {
     let busy = matches!(state, "working" | "thinking" | "done");
     let ticks = match (busy, fluffy) {
         (true, false) => 1,
-        (true, true) => 2,
-        (false, _) => 3,
+        (true, true) | (false, false) => 2,
+        (false, true) => 3,
     };
     TICK * (ticks + u32::from(slow))
 }
@@ -511,7 +511,7 @@ mod tests {
     }
 
     #[test]
-    fn busy_moods_run_at_thirty_frames_and_calm_ones_at_ten() {
+    fn busy_moods_run_at_thirty_frames_and_calm_ones_at_fifteen() {
         let now = Instant::now();
         let mut play = Play::new(now);
         play.view(on(vec!["codex".into()], false, 1.0));
@@ -525,13 +525,13 @@ mod tests {
         );
         assert_eq!(next, Some(now + TICK));
         play.cast(vec![role(Mood::Idle, None)], now);
-        assert_eq!(step(&mut play, now).1, Some(now + TICK * 3));
+        assert_eq!(step(&mut play, now).1, Some(now + TICK * 2));
         // A tick longer each without a graphics processor.
         play.view(OnView {
             slow: true,
             ..on(vec!["codex".into()], false, 1.0)
         });
-        assert_eq!(step(&mut play, now).1, Some(now + TICK * 4));
+        assert_eq!(step(&mut play, now).1, Some(now + TICK * 3));
     }
 
     /// However the robots came in, the window has one change to show a tick.
@@ -570,8 +570,8 @@ mod tests {
             now = next.unwrap();
         }
         assert!((28..=30).contains(&told), "{told} messages in a second");
-        // Two at thirty and two at ten.
-        assert!((76..=82).contains(&made), "{made} frames in a second");
+        // Two at thirty and two at fifteen.
+        assert!((85..=92).contains(&made), "{made} frames in a second");
     }
 
     #[test]
