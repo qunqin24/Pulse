@@ -200,6 +200,7 @@ fn open(backend: Arc<Made>) -> (Service, Receiver<Value>) {
     let options = Options {
         culture: "en-US".into(),
         clock24: true,
+        first_weekday: None,
         demo: true,
     };
     let service = Service::over(

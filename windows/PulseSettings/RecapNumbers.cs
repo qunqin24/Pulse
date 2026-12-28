@@ -199,9 +199,16 @@ internal static partial class RecapCards
         foreach (var line in score.Headline)
         {
             var text = Kit.Rich(line, 84, Kit.Ink, Kit.Black, Kit.Black, true);
-            text.TextWrapping = TextWrapping.NoWrap;
             text.LineHeight = 100;
             text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+            // A day's or a week's headline is one sentence, which takes a second line rather than
+            // being set small.
+            if (score.Headline.Count == 1)
+            {
+                headline.Children.Add(text);
+                continue;
+            }
+            text.TextWrapping = TextWrapping.NoWrap;
             headline.Children.Add(Kit.Fit(text));
         }
         var items = new List<(UIElement?, double)> { (Below(52, headline), 0), (null, 12) };
@@ -257,6 +264,11 @@ internal static partial class RecapCards
                 var cell = ScoreCellOf(score.Cells[at]);
                 Grid.SetColumn(cell, at % 2);
                 Grid.SetRow(cell, at / 2);
+                // An odd one out takes the whole row.
+                if (at % 2 == 0 && at == score.Cells.Count - 1)
+                {
+                    Grid.SetColumnSpan(cell, 2);
+                }
                 cells.Children.Add(cell);
             }
             Section(cells);

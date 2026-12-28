@@ -84,7 +84,7 @@
 "Counted from this PC's local records · money estimated at API prices" = "Counted from this PC's local records · money estimated at API prices";
 "Counted from this PC's local records" = "Counted from this PC's local records";
 "Nothing in this PC's usage records falls in this period." = "Nothing in this PC's usage records falls in this period.";
-"Shareable cards for a month or a year, from this PC's records." = "Shareable cards for a month or a year, from this PC's records.";
+"Shareable cards for a day, a week, a month or a year, from this PC's records." = "Shareable cards for a day, a week, a month or a year, from this PC's records.";
 "Show in Explorer" = "Show in Explorer";
 "Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file.";
 "Kept. The detailed card reads the whole account with it." = "Kept. The detailed card reads the whole account with it.";

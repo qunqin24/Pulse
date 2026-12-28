@@ -219,8 +219,8 @@ The month calendar draws every day without work the same way, a dashed outline, 
 ## Windows
 
 The Windows version draws the same cards from the same rules, ported to
-`core/crates/pulse-shell/src/recap/`: `data.rs` (the figures), `periods.rs`
-(what is offered and opened), `deck.rs` (which cards, and the shared
+`core/crates/pulse-shell/src/recap/`, days and weeks included: `data.rs` (the
+figures), `periods.rs` (what is offered and opened), `deck.rs` (which cards, and the shared
 sentences), `cards.rs` (what each card draws) and `format.rs`. A change to a
 rule or a sentence here needs the same change there.
 
@@ -228,7 +228,11 @@ rule or a sentence here needs the same change there.
 is read twice — and sends it as a line of its own (`{"recap":…}`) while the
 window is open. The window sends `{"do":"recap","id":…}`: `open` (with a
 period such as `2026-11`, or empty), `close`, `kind`, `period`, `price`,
-`hide`, `turnOn`, `retry`.
+`hide`, `turnOn`, `retry`. A week starts on the first day of the week in the
+Windows regional format: the tray program reads it from the culture when it
+starts and hands it to the core (`firstWeekday`, 0 for Sunday), so a change
+there takes effect at the next start. The core keeps the period it opened on
+once the records are read.
 
 The window is `windows/PulseSettings/RecapWindow.cs`. It opens from the Open
 button on the Token spend page, or from the monthly notification. The cards are
@@ -239,7 +243,13 @@ The cards are paper in light and in dark.
 
 `RecapPictures.cs` saves one card, saves all of them into a folder, and copies
 one to the clipboard, at 1080 × 1920. A picture holds the card and nothing else.
-`--shots` saves every card of the sample month and year as `recap-*.png`.
+**Share image** (`RecapShare.cs`) writes the card to its own folder under
+`%TEMP%\Pulse Recap\` and opens the Windows share sheet on the file and the
+picture, through `IDataTransferManagerInterop`, which a desktop window needs.
+The folder is deleted when the recap window closes, and the button is not shown
+where Windows cannot share. `--shots` saves every card of the sample month and
+year as `recap-*.png`, of yesterday as `recap-day-*.png` and of its week as
+`recap-week-*.png`, and the window on each as `recap-window-*.png`.
 
 **The year in review plays there too**, from the same files: the build copies
 `Sources/Pulse/YearRecap/`, the marks and the robots into `Settings/YearRecap/`,
@@ -266,9 +276,7 @@ notification opens that month.
 
 Differences from the Mac:
 
-- Months and years only; days and weeks are not offered.
 - "This Mac" reads "this PC".
-- No "Share image".
 - Fonts are Segoe UI and Consolas, so line breaks and widths differ slightly.
 - Cards have square corners and no shadow in the window.
 - A heading that is a little too wide is made smaller, and a card whose lines

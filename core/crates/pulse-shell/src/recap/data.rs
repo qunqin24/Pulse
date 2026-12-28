@@ -24,32 +24,37 @@ const LONGEST_WORKDAY: i64 = 20 * 60;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
+    Day,
+    Week,
     Month,
     Year,
 }
 
 impl Kind {
-    pub const ALL: [Self; 2] = [Self::Month, Self::Year];
+    pub const ALL: [Self; 4] = [Self::Day, Self::Week, Self::Month, Self::Year];
 
     pub fn id(self) -> &'static str {
         match self {
+            Self::Day => "day",
+            Self::Week => "week",
             Self::Month => "month",
             Self::Year => "year",
         }
     }
 }
 
-/// The window offers months and years. The Mac's days and weeks are not on
-/// Windows yet, and have no bounds here.
 pub fn kind(period: RecapPeriod) -> Kind {
     match period {
+        RecapPeriod::Day { .. } => Kind::Day,
+        RecapPeriod::Week { .. } => Kind::Week,
+        RecapPeriod::Month { .. } => Kind::Month,
         RecapPeriod::Year(_) => Kind::Year,
-        _ => Kind::Month,
     }
 }
 
 /// The first day of the period and the day after its last. None for a date
-/// that is not on the calendar.
+/// that is not on the calendar. Days are counted and not hours, so the day the
+/// clocks change is 23 or 25 hours and a week across it is still seven days.
 pub fn bounds(period: RecapPeriod) -> Option<(NaiveDate, NaiveDate)> {
     let date = NaiveDate::from_ymd_opt;
     match period {
@@ -58,15 +63,41 @@ pub fn bounds(period: RecapPeriod) -> Option<(NaiveDate, NaiveDate)> {
             Some((start, start.checked_add_months(Months::new(1))?))
         }
         RecapPeriod::Year(year) => Some((date(year, 1, 1)?, date(year.checked_add(1)?, 1, 1)?)),
-        RecapPeriod::Day { .. } | RecapPeriod::Week { .. } => None,
+        RecapPeriod::Day { year, month, day } => {
+            let start = date(year, month, day)?;
+            Some((start, start.succ_opt()?))
+        }
+        RecapPeriod::Week { year, month, day } => {
+            let start = date(year, month, day)?;
+            Some((start, start.checked_add_days(Days::new(7))?))
+        }
     }
 }
 
-fn previous(period: RecapPeriod) -> Option<RecapPeriod> {
+/// The day or the week that begins on `date`.
+pub fn day_of(date: NaiveDate) -> RecapPeriod {
+    RecapPeriod::Day {
+        year: date.year(),
+        month: date.month(),
+        day: date.day(),
+    }
+}
+
+pub fn week_of(start: NaiveDate) -> RecapPeriod {
+    RecapPeriod::Week {
+        year: start.year(),
+        month: start.month(),
+        day: start.day(),
+    }
+}
+
+pub fn previous(period: RecapPeriod) -> Option<RecapPeriod> {
     let (start, _) = bounds(period)?;
     match period {
         RecapPeriod::Year(year) => Some(RecapPeriod::Year(year.checked_sub(1)?)),
-        _ => {
+        RecapPeriod::Day { .. } => start.pred_opt().map(day_of),
+        RecapPeriod::Week { .. } => start.checked_sub_days(Days::new(7)).map(week_of),
+        RecapPeriod::Month { .. } => {
             let start = start.checked_sub_months(Months::new(1))?;
             Some(RecapPeriod::Month {
                 year: start.year(),
@@ -877,7 +908,9 @@ impl Recap {
     /// one with no figure. Nothing when nothing had a price.
     pub fn cost_bars(&self) -> Option<Vec<Option<f64>>> {
         let bars: Vec<Option<f64>> = match kind(self.period) {
-            Kind::Month => self
+            // One day is one bar.
+            Kind::Day => return None,
+            Kind::Week | Kind::Month => self
                 .days
                 .iter()
                 .map(|day| match () {
@@ -902,26 +935,37 @@ impl Recap {
             .then_some(bars)
     }
 
-    /// Days for a month, months for a year.
+    fn day_marks(&self, agent: &AgentShare) -> Vec<Mark> {
+        self.days
+            .iter()
+            .map(|day| {
+                if self.is_before_records(day.date) {
+                    Mark::ToCome
+                } else if agent.active_dates.contains(&day.date) {
+                    Mark::Used
+                } else if day.tokens > 0 {
+                    Mark::Other
+                } else if weekday_index(day.date) >= 5 {
+                    Mark::QuietWeekend
+                } else {
+                    Mark::Quiet
+                }
+            })
+            .collect()
+    }
+
+    /// Days for a week or a month, months for a year, and none for a day,
+    /// where one cell says nothing the row does not. A running week's days to
+    /// come are marked too, so that it reads as a week.
     pub fn marks(&self, agent: &AgentShare) -> Vec<Mark> {
         match kind(self.period) {
-            Kind::Month => self
-                .days
-                .iter()
-                .map(|day| {
-                    if self.is_before_records(day.date) {
-                        Mark::ToCome
-                    } else if agent.active_dates.contains(&day.date) {
-                        Mark::Used
-                    } else if day.tokens > 0 {
-                        Mark::Other
-                    } else if weekday_index(day.date) >= 5 {
-                        Mark::QuietWeekend
-                    } else {
-                        Mark::Quiet
-                    }
-                })
-                .collect(),
+            Kind::Day => Vec::new(),
+            Kind::Week => {
+                let mut marks = self.day_marks(agent);
+                marks.resize(marks.len().max(7), Mark::ToCome);
+                marks
+            }
+            Kind::Month => self.day_marks(agent),
             Kind::Year => self
                 .months
                 .iter()

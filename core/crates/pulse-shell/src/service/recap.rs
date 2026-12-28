@@ -87,11 +87,13 @@ impl Core {
                 let Some(kind) = Kind::ALL.into_iter().find(|kind| kind.id() == value) else {
                     return;
                 };
-                let today = self.recap_today();
+                let now = self.recap_now();
                 let earliest = self.recap_earliest();
+                let first = self.first_weekday;
                 match self.recap.period {
                     Some(period) => {
-                        self.recap.period = Some(periods::switched(period, kind, earliest, today));
+                        self.recap.period =
+                            Some(periods::switched(period, kind, earliest, now, first));
                         self.recap.kind = None;
                     }
                     None => self.recap.kind = Some(kind),
@@ -124,10 +126,12 @@ impl Core {
         }
     }
 
+    fn recap_now(&self) -> chrono::NaiveDateTime {
+        LedgerCalendar::in_zone(self.clock.zone()).local(self.clock.now())
+    }
+
     pub(super) fn recap_today(&self) -> chrono::NaiveDate {
-        LedgerCalendar::in_zone(self.clock.zone())
-            .local(self.clock.now())
-            .date()
+        self.recap_now().date()
     }
 
     fn recap_earliest(&self) -> Option<chrono::NaiveDate> {
@@ -224,8 +228,10 @@ impl Core {
 
     fn recap_view(&mut self) -> RecapView {
         let settings = self.backend.settings();
-        let today = self.recap_today();
+        let now = self.recap_now();
+        let today = now.date();
         let earliest = self.recap_earliest();
+        let first_weekday = self.first_weekday;
         let kind = self
             .recap
             .period
@@ -235,7 +241,13 @@ impl Core {
         let period = self
             .recap
             .period
-            .unwrap_or_else(|| periods::default_period(kind, earliest, today));
+            .unwrap_or_else(|| periods::default_period(kind, earliest, now, first_weekday));
+        // Once the records have said where they begin, the period stays: a
+        // window left open over 05:00 is not moved to another day.
+        if self.spend.read().is_some() {
+            self.recap.period = Some(period);
+            self.recap.kind = None;
+        }
         // Token spend's own switch is what lets the records be read.
         let on = super::spend::is_on(&settings);
         self.spend.watched = on;
@@ -248,7 +260,7 @@ impl Core {
         view.price = recap::price_text(settings.recap.price, language);
         view.hides = settings.recap.hides_projects;
         view.raised = self.recap.raised;
-        recap::choose(&mut view, language, period, earliest, today);
+        recap::choose(&mut view, language, period, earliest, today, first_weekday);
 
         if let Some(waiting) = self.waits_for_records(&settings) {
             view.state = waiting.state.into();

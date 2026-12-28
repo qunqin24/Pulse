@@ -80,8 +80,23 @@ pub struct Options {
     /// A Windows culture name, such as `zh-CN`.
     pub culture: String,
     pub clock24: bool,
+    /// The day the reader's week starts on, 0 for Sunday, from the regional
+    /// format. Monday where it is not said.
+    pub first_weekday: Option<u8>,
     /// Sample data instead of this computer's accounts.
     pub demo: bool,
+}
+
+/// Windows counts the days of a week from Sunday.
+fn weekday(from_sunday: Option<u8>) -> chrono::Weekday {
+    use chrono::Weekday::{Fri, Mon, Sat, Sun, Thu, Tue, Wed};
+    from_sunday
+        .and_then(|day| {
+            [Sun, Mon, Tue, Wed, Thu, Fri, Sat]
+                .get(usize::from(day))
+                .copied()
+        })
+        .unwrap_or(Mon)
 }
 
 // No Debug: a key passes through here.
@@ -395,6 +410,8 @@ struct Core {
     culture: String,
     words: Words,
     clock24: bool,
+    /// What the recap's weeks start on.
+    first_weekday: chrono::Weekday,
     credits: credits::Credits,
     /// What the last change to Antigravity's folders came to.
     folder_said: Option<&'static str>,
@@ -479,6 +496,7 @@ impl Core {
             words: Words::new(options::language(&settings).unwrap_or(&options.culture)),
             culture: options.culture.clone(),
             clock24: options.clock24,
+            first_weekday: weekday(options.first_weekday),
             answered,
             detected: BTreeSet::new(),
             save_failed: false,
@@ -1823,6 +1841,7 @@ mod tests {
             Options {
                 culture: "en-US".into(),
                 clock24: true,
+                first_weekday: None,
                 demo: true,
             },
             move |text| {

@@ -75,11 +75,11 @@ internal sealed class Shell : IDisposable
         SystemEvents.DisplaySettingsChanged += ScreensChanged;
     }
 
-    public bool Start(string culture, bool clock24, bool demo)
+    public bool Start(string culture, bool clock24, int firstWeekday, bool demo)
     {
         try
         {
-            if (core.Open(culture, clock24, demo))
+            if (core.Open(culture, clock24, firstWeekday, demo))
             {
                 tray.Visible = true;
                 // Looking through every font takes a moment, and only the settings need them.

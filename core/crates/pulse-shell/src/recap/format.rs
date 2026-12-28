@@ -249,6 +249,16 @@ impl Format<'_> {
         }
     }
 
+    /// "Sun, Oct 18, 2026".
+    pub fn day_with_weekday(&self, date: NaiveDate) -> String {
+        dates::day_with_weekday(self.language(), date)
+    }
+
+    /// "Oct 12 – 18", with the year where it stands alone.
+    pub fn week(&self, first: NaiveDate, last: NaiveDate, with_year: bool) -> String {
+        dates::week(self.language(), first, last, with_year)
+    }
+
     pub fn month_year(&self, date: NaiveDate) -> String {
         dates::month_of_year(self.language(), date)
     }

@@ -1,5 +1,5 @@
-//! The usage recap: a month or a year as a few cards, from the records Token
-//! spend reads. Swift's `Recap*`; every figure and sentence is decided here
+//! The usage recap: a day, a week, a month or a year as a few cards, from the
+//! records Token spend reads. Swift's `Recap*`; every figure and sentence is decided here
 //! and the window only draws. See `Docs/recap.md`.
 mod cards;
 pub mod data;
@@ -13,7 +13,7 @@ pub mod year_story;
 pub use cards::Card;
 
 use crate::words::Words;
-use chrono::NaiveDate;
+use chrono::{NaiveDate, Weekday};
 use data::{Kind, Recap};
 use deck::Deck;
 use format::Format;
@@ -113,6 +113,7 @@ pub struct Labels {
     pub save: String,
     pub save_all: String,
     pub copy: String,
+    pub share: String,
     pub saved: String,
     pub copied: String,
     pub failed: String,
@@ -165,12 +166,20 @@ pub fn month_name(words: &Words, month: u32) -> String {
 /// The period as the list and the empty state name it.
 pub fn period_title(language: &str, period: RecapPeriod) -> String {
     match (period, data::bounds(period)) {
+        (RecapPeriod::Day { .. }, Some((start, _))) => {
+            crate::dates::day_with_weekday(language, start)
+        }
+        (RecapPeriod::Week { .. }, Some((start, end))) => {
+            crate::dates::week(language, start, end.pred_opt().unwrap_or(start), true)
+        }
         (RecapPeriod::Year(year), _) => match language {
             "zh-Hans" | "zh-Hant" | "ja" => format!("{year}年"),
             "ko" => format!("{year}년"),
             _ => year.to_string(),
         },
-        (_, Some((start, _))) => crate::dates::month_of_year(language, start),
+        (RecapPeriod::Month { .. }, Some((start, _))) => {
+            crate::dates::month_of_year(language, start)
+        }
         _ => period.key(),
     }
 }
@@ -180,6 +189,8 @@ pub fn frame(words: &Words, kind: Kind) -> RecapView {
     let say = |key: &str| words.say(key);
     RecapView {
         title: say(match kind {
+            Kind::Day => "Daily Recap",
+            Kind::Week => "Weekly Recap",
             Kind::Month => "Monthly Recap",
             Kind::Year => "Yearly Recap",
         }),
@@ -194,6 +205,7 @@ pub fn frame(words: &Words, kind: Kind) -> RecapView {
             save: say("Save image"),
             save_all: say("Save all"),
             copy: say("Copy image"),
+            share: say("Share image"),
             saved: say("Saved"),
             copied: say("Copied"),
             failed: say("Couldn't make the image."),
@@ -205,6 +217,8 @@ pub fn frame(words: &Words, kind: Kind) -> RecapView {
             .map(|kind| Choice {
                 id: kind.id().into(),
                 name: say(match kind {
+                    Kind::Day => "Day",
+                    Kind::Week => "Week",
                     Kind::Month => "Month",
                     Kind::Year => "Year",
                 }),
@@ -222,8 +236,9 @@ pub fn choose(
     period: RecapPeriod,
     earliest: Option<NaiveDate>,
     today: NaiveDate,
+    first_weekday: Weekday,
 ) {
-    let list = periods::listed(period, earliest, today);
+    let list = periods::listed(period, earliest, today, first_weekday);
     let at = list.iter().position(|known| *known == period);
     // Newest first: the one before is further down.
     view.earlier = at

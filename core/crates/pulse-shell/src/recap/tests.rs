@@ -8,7 +8,7 @@ use super::{
     periods::{default_period, listed, offered, switched},
     *,
 };
-use chrono::{NaiveDate, TimeZone, Utc};
+use chrono::{NaiveDate, NaiveDateTime, TimeZone, Utc, Weekday::Mon};
 use pulse_engine::{
     ModelPrice, PriceTable, TokenTally,
     money::{DisplayCurrency, Money, Rates},
@@ -21,6 +21,22 @@ use std::sync::Arc;
 
 pub fn at(month: u32, day: u32, hour: u32) -> Instant {
     Utc.with_ymd_and_hms(2026, month, day, hour, 0, 0).unwrap()
+}
+
+pub fn day(month: u32, day: u32) -> RecapPeriod {
+    RecapPeriod::Day {
+        year: 2026,
+        month,
+        day,
+    }
+}
+
+pub fn week(month: u32, day: u32) -> RecapPeriod {
+    RecapPeriod::Week {
+        year: 2026,
+        month,
+        day,
+    }
 }
 
 pub fn date(month: u32, day: u32) -> NaiveDate {
@@ -348,38 +364,41 @@ fn a_price_is_read_strictly() {
     assert_eq!(price_text(Some(-1.), "en"), "");
 }
 
+/// Noon, past the hour at which a night ends.
+fn noon(month: u32, day: u32) -> NaiveDateTime {
+    date(month, day).and_hms_opt(12, 0, 0).unwrap()
+}
+
 #[test]
 fn the_window_opens_on_the_finished_period_in_its_first_week() {
     use super::data::Kind::{Month, Year};
     let month = |month| RecapPeriod::Month { year: 2026, month };
-    assert_eq!(default_period(Month, None, date(10, 7)), month(9));
+    let opens = |kind, first, today| default_period(kind, first, today, Mon);
+    assert_eq!(opens(Month, None, noon(10, 7)), month(9));
     let first = Some(date(1, 1));
-    assert_eq!(default_period(Month, first, date(10, 7)), month(9));
-    assert_eq!(default_period(Month, first, date(10, 8)), month(10));
+    assert_eq!(opens(Month, first, noon(10, 7)), month(9));
+    assert_eq!(opens(Month, first, noon(10, 8)), month(10));
     // Never before the first record.
+    assert_eq!(opens(Month, Some(date(10, 2)), noon(10, 7)), month(10));
     assert_eq!(
-        default_period(Month, Some(date(10, 2)), date(10, 7)),
-        month(10)
-    );
-    assert_eq!(
-        default_period(Year, first, date(1, 7)),
+        opens(Year, first, noon(1, 7)),
         RecapPeriod::Year(2026),
         "the records begin this year"
     );
     assert_eq!(
-        offered(Month, Some(date(8, 20)), date(10, 7)),
+        offered(Month, Some(date(8, 20)), date(10, 7), Mon),
         [month(10), month(9), month(8)]
     );
     assert_eq!(
-        listed(month(3), Some(date(8, 20)), date(10, 7)),
+        listed(month(3), Some(date(8, 20)), date(10, 7), Mon),
         [month(10), month(9), month(8), month(3)]
     );
     assert_eq!(
-        switched(RecapPeriod::Year(2026), Month, None, date(10, 7)),
+        switched(RecapPeriod::Year(2026), Month, None, noon(10, 7), Mon),
         month(10)
     );
     assert_eq!(
-        switched(month(3), Year, None, date(10, 7)),
+        switched(month(3), Year, None, noon(10, 7), Mon),
         RecapPeriod::Year(2026)
     );
 }
@@ -452,7 +471,7 @@ fn every_card_is_drawn_in_every_language() {
     let ledgers = busy();
     for culture in ["en", "zh-CN", "zh-TW", "ja", "ko", "ru"] {
         let words = Words::new(culture);
-        for period in [SEPTEMBER, RecapPeriod::Year(2026)] {
+        for period in [day(9, 17), week(9, 14), SEPTEMBER, RecapPeriod::Year(2026)] {
             let recap = build(period, &ledgers, at(10, 20, 12));
             let cards = draw(&recap, &words, dollars(), true, Some(200.), true);
             assert_eq!(cards[0].id, "poster", "{culture}");
@@ -529,7 +548,12 @@ fn the_window_reads_every_field() {
     let ledgers = busy();
     let mut seen = std::collections::BTreeSet::new();
     let year = RecapPeriod::Year(2026);
-    for (period, now) in [(SEPTEMBER, at(10, 20, 12)), (year, at(10, 20, 12))] {
+    for (period, now) in [
+        (day(9, 17), at(10, 20, 12)),
+        (week(9, 14), at(10, 20, 12)),
+        (SEPTEMBER, at(10, 20, 12)),
+        (year, at(10, 20, 12)),
+    ] {
         let recap = build(period, &ledgers, now);
         let mut view = super::frame(&words, super::data::kind(period));
         view.cards = draw(&recap, &words, dollars(), true, Some(200.), false);
@@ -599,3 +623,6 @@ fn a_morning_that_runs_on_is_not_the_night_before() {
         assert_eq!(recap.late_nights, nights, "{from} to {to}");
     }
 }
+
+#[path = "days_and_weeks_tests.rs"]
+mod days_and_weeks;

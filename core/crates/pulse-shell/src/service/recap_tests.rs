@@ -26,6 +26,7 @@ impl Window {
             Options {
                 culture: "en-US".into(),
                 clock24: true,
+                first_weekday: Some(0),
                 demo: true,
             },
             move |text| {
@@ -105,6 +106,33 @@ fn the_window_is_told_a_month_and_a_year_of_the_sample() {
     window.act("close", "");
     window.act("kind", "month");
     assert!(window.is_silent());
+}
+
+/// The pictures of the design take the sample's day and week, so there must
+/// be work in them.
+#[test]
+fn the_window_is_told_a_day_and_a_week_of_the_sample() {
+    let window = Window::with(true);
+    window.act("open", "");
+    window.until(|view| view["state"] == "ready");
+
+    window.act("kind", "week");
+    let week = window.until(|view| view["kind"] == "week" && view["state"] == "ready");
+    assert_eq!(week["title"], "Weekly Recap");
+    assert!(!ids(&week).contains(&"calendar".to_owned()));
+    // The culture's week starts on Sunday here.
+    let start = week["period"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("week-")
+        .unwrap();
+    let start: chrono::NaiveDate = start.parse().unwrap();
+    assert_eq!(start.weekday(), chrono::Weekday::Sun);
+
+    window.act("kind", "day");
+    let day = window.until(|view| view["kind"] == "day" && view["state"] == "ready");
+    assert_eq!(day["title"], "Daily Recap");
+    assert!(ids(&day).contains(&"poster".to_owned()));
 }
 
 #[test]
