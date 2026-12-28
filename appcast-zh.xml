@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.24.0</title>
+            <pubDate>Mon, 28 Dec 2026 13:16:36 -0000</pubDate>
+            <sparkle:version>1.24.0</sparkle:version>
+            <sparkle:shortVersionString>1.24.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.24.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.24.0</h2><p><strong>新功能</strong></p><ul><li><strong>在悬浮面板上显示电量、CPU、GPU、内存和网速。</strong> 在「设置 → 实用工具」中分别开启，并可选择刷新间隔；默认关闭。</li><li><strong>Windows 预览版。</strong> 支持 64 位的 Windows 10 和 Windows 11，可从<a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue">下载页面</a>安装。</li><li><strong>Rust 核心（实验性）。</strong> 在「设置 → 实验性功能」中开启「使用 Rust 核心」，改用新的核心读取用量并计算各项数字；默认关闭，发现数字不对时关闭即可恢复。</li></ul><p><strong>改进与修复</strong></p><ul><li><strong>修复年度回顾窗口空白。</strong> 熬夜到早上七点以后的用户，现在也能正常播放年度回顾。</li><li><strong>设置窗口的后退和前进按钮。</strong> 两个按钮合并为一组，与「系统设置」一致。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.24.0">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.24.0/Pulse-1.24.0.zip"
+                       length="35266251"
+                       type="application/octet-stream"
+                       sparkle:edSignature="JhydpcOOfpRoVbJfp6AZ9IO2p32ki1yaZFcfozLEwkpkDEDSLv46RQkTv8Qm4KuNm2QRajgIhIv5fT7gaZDGCw==" />
+        </item>
+        <item>
             <title>1.23.0</title>
             <pubDate>Sat, 26 Dec 2026 13:38:01 -0000</pubDate>
             <sparkle:version>1.23.0</sparkle:version>

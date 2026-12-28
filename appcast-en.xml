@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.24.0</title>
+            <pubDate>Mon, 28 Dec 2026 13:16:36 -0000</pubDate>
+            <sparkle:version>1.24.0</sparkle:version>
+            <sparkle:shortVersionString>1.24.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.24.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.24.0</h2><p><strong>New</strong></p><ul><li><strong>Battery, CPU, GPU, memory and network speed on the floating panel.</strong> Turn on each one in Settings → Utilities, and choose how often they update; off by default.</li><li><strong>A preview for Windows.</strong> Pulse now runs on 64-bit Windows 10 and Windows 11; install it from the <a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue">download page</a>.</li><li><strong>Rust core (experimental).</strong> Turn on <strong>Use the Rust core</strong> in Settings → Experimental to read usage and work out the figures with a new core; off by default, and turning it off goes back if a figure looks wrong.</li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Fixed a blank Year in Review window.</strong> It now also plays for people whose late nights went on past seven in the morning.</li><li><strong>Back and forward in Settings.</strong> The two buttons are now one group, as in System Settings.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.24.0">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.24.0/Pulse-1.24.0.zip"
+                       length="35266251"
+                       type="application/octet-stream"
+                       sparkle:edSignature="JhydpcOOfpRoVbJfp6AZ9IO2p32ki1yaZFcfozLEwkpkDEDSLv46RQkTv8Qm4KuNm2QRajgIhIv5fT7gaZDGCw==" />
+        </item>
+        <item>
             <title>1.23.0</title>
             <pubDate>Sat, 26 Dec 2026 13:38:01 -0000</pubDate>
             <sparkle:version>1.23.0</sparkle:version>
