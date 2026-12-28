@@ -15,4 +15,4 @@ pub mod stage;
 mod wardrobe;
 
 pub use rules::{Facts, Role, cast};
-pub use stage::{Sink, Stage};
+pub use stage::{OnView, Sink, Stage};

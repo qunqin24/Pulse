@@ -187,6 +187,12 @@ internal sealed class RobotView : FrameworkElement
         changed();
     }
 
+    private static T Frozen<T>(T made) where T : Freezable
+    {
+        made.Freeze();
+        return made;
+    }
+
     protected override void OnRender(DrawingContext drawing)
     {
         if (Robots.Frame(id) is not { Shapes: { } shapes, Room: > 0 } frame)
@@ -194,9 +200,11 @@ internal sealed class RobotView : FrameworkElement
             return;
         }
         // A frame made for the other room, before the next one comes.
-        drawing.PushTransform(new ScaleTransform(Width / frame.Room, Width / frame.Room));
+        // Everything is frozen: WPF keeps watch over what could still change, which costs more than
+        // the painting.
+        drawing.PushTransform(Frozen(new ScaleTransform(Width / frame.Room, Width / frame.Room)));
         var half = frame.Room / 2;
-        drawing.PushClip(new EllipseGeometry(new Point(half, half), half, half));
+        drawing.PushClip(Frozen(new EllipseGeometry(new Point(half, half), half, half)));
         foreach (var shape in shapes)
         {
             if (shape.M is not { Length: 6 } m)
@@ -207,7 +215,7 @@ internal sealed class RobotView : FrameworkElement
             {
                 if (Robots.Image(number) is { } image)
                 {
-                    drawing.PushTransform(new MatrixTransform(m[0], m[1], m[2], m[3], m[4], m[5]));
+                    drawing.PushTransform(Frozen(new MatrixTransform(m[0], m[1], m[2], m[3], m[4], m[5])));
                     drawing.DrawImage(image, new Rect(0, 0, 1, 1));
                     drawing.Pop();
                 }
@@ -217,7 +225,7 @@ internal sealed class RobotView : FrameworkElement
             {
                 continue;
             }
-            drawing.PushTransform(new MatrixTransform(m[0], m[1], m[2], m[3], m[4], m[5]));
+            drawing.PushTransform(Frozen(new MatrixTransform(m[0], m[1], m[2], m[3], m[4], m[5])));
             if (shape.Stops is { Count: > 0 } stops && shape.Line is { Length: 4 } line)
             {
                 var gradient = new LinearGradientBrush
@@ -231,7 +239,7 @@ internal sealed class RobotView : FrameworkElement
                     var at = stops.Count == 1 ? 0 : (double)index / (stops.Count - 1);
                     gradient.GradientStops.Add(new GradientStop(((SolidColorBrush)Robots.Painted(stops[index])).Color, at));
                 }
-                drawing.DrawGeometry(gradient, null, path);
+                drawing.DrawGeometry(Frozen(gradient), null, path);
             }
             else if (shape.Stroke is { } stroke)
             {
@@ -241,7 +249,7 @@ internal sealed class RobotView : FrameworkElement
                     EndLineCap = PenLineCap.Round,
                     LineJoin = PenLineJoin.Round,
                 };
-                drawing.DrawGeometry(null, pen, path);
+                drawing.DrawGeometry(null, Frozen(pen), path);
             }
             else if (shape.Fill is { } fill)
             {

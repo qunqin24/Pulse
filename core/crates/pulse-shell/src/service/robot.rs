@@ -11,7 +11,7 @@ use pulse_engine::reset_watch::ResetWatch;
 use pulse_model::{AccountKey, Instant, ProviderId, ProviderUsage};
 use pulse_native::settings::Account;
 use pulse_providers::registry;
-use pulse_robot::{Facts, Sink, Stage, cast, rules};
+use pulse_robot::{Facts, OnView, Sink, Stage, cast, rules};
 
 pub(super) struct Robots {
     stage: Stage,
@@ -34,8 +34,8 @@ impl Robots {
         self.resets.forget(account);
     }
 
-    pub fn view(&mut self, ids: Vec<String>, still: bool, scale: f64) {
-        self.stage.view(ids, still, scale);
+    pub fn view(&mut self, on: OnView) {
+        self.stage.view(on);
     }
 }
 
@@ -299,6 +299,7 @@ mod tests {
         service.send(Command::Robots {
             ids: vec!["codex".into()],
             still: false,
+            slow: false,
             scale: Some(2.0),
         });
         let until = Instant::now() + Duration::from_secs(30);
@@ -309,7 +310,7 @@ mod tests {
             let text = told.recv_timeout(wait).unwrap_or_default();
             assert!(!text.is_empty(), "picture {pictured}, frame {framed}");
             pictured |= text.contains("\"robot\":true");
-            framed |= text.starts_with("{\"robot\":{\"id\":\"codex\"");
+            framed |= text.starts_with("{\"robot\":[{\"id\":\"codex\"");
         }
     }
 

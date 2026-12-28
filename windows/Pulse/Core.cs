@@ -90,9 +90,9 @@ internal sealed class Core : IDisposable
     /// <summary>An account's card has been opened, so what this computer recorded is wanted.</summary>
     public void Card(string id) => Send(new { @do = "card", id });
 
-    /// <summary>The robots the rail is showing, and whether they hold still.</summary>
-    public void RobotsOnView(IEnumerable<string> ids, bool still, double scale) =>
-        Send(new { @do = "robots", ids, still, scale });
+    /// <summary>The robots the rail is showing, whether they hold still, and whether painting is dear.</summary>
+    public void RobotsOnView(IEnumerable<string> ids, bool still, bool slow, double scale) =>
+        Send(new { @do = "robots", ids, still, slow, scale });
 
     /// <summary>The fonts to choose from: the name each is known by, and the one to show.</summary>
     public void Fonts(IEnumerable<KeyValuePair<string, string>> fonts) =>

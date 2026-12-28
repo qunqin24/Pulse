@@ -266,7 +266,7 @@ internal sealed class Rail : Window
     public bool Held => pressed || dragging;
 
     /// <summary>What the core was last told about the robots here.</summary>
-    private string robots = " False";
+    private string robots = "";
 
     /// <summary>
     /// Frames are asked for only while the rings can be seen: not while the rail is hidden, in the
@@ -278,13 +278,15 @@ internal sealed class Rail : Window
         var seen = IsVisible && !tucked && !covered && !SystemParameters.HighContrast;
         var ids = seen ? shown.Where(account => account.Robot).Select(account => account.Id).ToList() : new();
         var still = Motion.Still || picture is not { Rail.Moves: true } || !SystemParameters.ClientAreaAnimation;
+        // Without a graphics processor every frame is painted on the ordinary one.
+        var slow = RenderCapability.Tier >> 16 == 0;
         // Screen pixels a point of the rail, which a fluffy coat is drawn at.
         var scale = dpi * (picture?.Rail.Size ?? 1);
-        var say = $"{string.Join(' ', ids)} {still} {scale}";
+        var say = $"{string.Join(' ', ids)} {still} {slow} {scale}";
         if (say != robots)
         {
             robots = say;
-            core.RobotsOnView(ids, still, scale);
+            core.RobotsOnView(ids, still, slow, scale);
         }
     }
 

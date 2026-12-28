@@ -2,7 +2,7 @@
 //! robots that are on view (`RobotMarkView.play`). The window never waits for a
 //! frame: it paints what it was last given.
 use crate::{
-    drawing::{self, Dress, Frame, Paths},
+    drawing::{self, Dress, Frame, Outlines, Paths},
     rules::{Gesture, Role},
     script::{Ask, Script},
     wardrobe::{Coat, Wardrobe},
@@ -26,16 +26,19 @@ pub type Sink = Arc<dyn Fn(&str) + Send + Sync>;
 /// that Windows is handed all of it again for each change in it.
 const TICK: Duration = Duration::from_nanos(1_000_000_000 / 30);
 
-/// Thirty frames a second while the figure is busy, fifteen for the calm
-/// states, whose motion is a slow breath. A coat is drawn on the processor,
-/// so a fluffy figure gets fifteen and ten.
-fn interval(state: &str, fluffy: bool) -> Duration {
+/// Thirty frames a second while the figure is busy, ten for the calm states,
+/// whose motion is a slow breath of a point or less. A coat is drawn on the
+/// processor, so a busy fluffy figure gets fifteen.
+/// `slow` is a computer without a graphics processor, which paints every frame
+/// on the ordinary one: it waits a tick longer.
+fn interval(state: &str, fluffy: bool, slow: bool) -> Duration {
     let busy = matches!(state, "working" | "thinking" | "done");
-    TICK * match (busy, fluffy) {
+    let ticks = match (busy, fluffy) {
         (true, false) => 1,
-        (true, true) | (false, false) => 2,
-        (false, true) => 3,
-    }
+        (true, true) => 2,
+        (false, _) => 3,
+    };
+    TICK * (ticks + u32::from(slow))
 }
 
 /// The next moment of this interval after `now`. What was missed is not made up.
@@ -86,15 +89,41 @@ struct Play {
     roles: Vec<Role>,
     view: HashSet<String>,
     still: bool,
+    slow: bool,
     /// Pixels a point of the rail, which a coat is drawn at.
     scale: f64,
     drawn: HashMap<String, Drawn>,
+    outlines: Outlines,
     paths: Paths,
     /// Only while some robot is fluffy.
     wardrobe: Option<Wardrobe>,
     script: Option<Script>,
     /// It failed once, and is not asked again.
     broken: bool,
+}
+
+/// Which robots the window is showing, none while the rail is hidden, tucked
+/// into the edge or covered, and how.
+#[derive(Clone, Debug)]
+pub struct OnView {
+    pub ids: Vec<String>,
+    /// Windows has animations switched off: each is one still picture.
+    pub still: bool,
+    /// There is no graphics processor to paint with.
+    pub slow: bool,
+    /// Screen pixels a point of the rail, which a coat is drawn at.
+    pub scale: f64,
+}
+
+impl Default for OnView {
+    fn default() -> Self {
+        Self {
+            ids: Vec::new(),
+            still: false,
+            slow: false,
+            scale: 1.0,
+        }
+    }
 }
 
 const GONE: &str = r#"{"robot":[{"gone":true}]}"#;
@@ -106,7 +135,9 @@ impl Play {
             roles: Vec::new(),
             view: HashSet::new(),
             still: false,
+            slow: false,
             scale: 1.0,
+            outlines: Outlines::default(),
             drawn: HashMap::new(),
             paths: Paths::default(),
             wardrobe: None,
@@ -147,9 +178,16 @@ impl Play {
         }
     }
 
-    fn view(&mut self, ids: Vec<String>, still: bool, scale: f64) {
+    fn view(&mut self, on: OnView) {
+        let OnView {
+            ids,
+            still,
+            slow,
+            scale,
+        } = on;
         self.view = ids.into_iter().collect();
         self.still = still;
+        self.slow = slow;
         self.scale = scale;
         // The window may have nothing kept for them any more.
         for drawn in self.drawn.values_mut() {
@@ -226,8 +264,9 @@ impl Play {
                         size: role.size,
                         colour: &role.body,
                         fluffy: role.fluffy,
+                        all: self.outlines.all(),
                     })
-                    .and_then(|json| Frame::parse(&json))
+                    .and_then(|json| Frame::parse(&json, &mut self.outlines))
                     .and_then(|frame| {
                         // The window forgets its images with its paths.
                         if self.paths.turn() {
@@ -274,7 +313,11 @@ impl Play {
                     }
                 }
                 drawn.made = Some(wanted);
-                drawn.due = Some(next_due(self.started, now, interval(state, role.fluffy)));
+                drawn.due = Some(next_due(
+                    self.started,
+                    now,
+                    interval(state, role.fluffy, self.slow),
+                ));
             }
             // A still picture of a cheer or a nod gives way to the mood's own.
             let wake = if self.still {
@@ -291,6 +334,7 @@ impl Play {
         if fresh {
             for drawn in self.drawn.values_mut() {
                 drawn.sent.clear();
+                drawn.made = None;
             }
         }
         if !frames.is_empty() {
@@ -308,7 +352,7 @@ impl Play {
 
 enum Word {
     Cast(Vec<Role>),
-    View(Vec<String>, bool, f64),
+    View(OnView),
 }
 
 struct Running {
@@ -320,7 +364,7 @@ struct Running {
 pub struct Stage {
     sink: Sink,
     cast: Vec<Role>,
-    view: (Vec<String>, bool, f64),
+    view: OnView,
     running: Option<Running>,
 }
 
@@ -329,7 +373,7 @@ impl Stage {
         Self {
             sink,
             cast: Vec::new(),
-            view: (Vec::new(), false, 1.0),
+            view: OnView::default(),
             running: None,
         }
     }
@@ -350,18 +394,17 @@ impl Stage {
 
     /// Which of them the window is showing, none while the rail is hidden,
     /// tucked into the edge or covered; and whether it may move.
-    pub fn view(&mut self, ids: Vec<String>, still: bool, scale: f64) {
-        self.view = (ids.clone(), still, scale);
+    pub fn view(&mut self, on: OnView) {
+        self.view = on.clone();
         if let Some(running) = &self.running {
-            let _ = running.words.send(Word::View(ids, still, scale));
+            let _ = running.words.send(Word::View(on));
         }
     }
 
     fn start(&mut self) {
         let (words, heard) = mpsc::channel::<Word>();
         let sink = self.sink.clone();
-        let (ids, still, scale) = self.view.clone();
-        let _ = words.send(Word::View(ids, still, scale));
+        let _ = words.send(Word::View(self.view.clone()));
         let _ = words.send(Word::Cast(self.cast.clone()));
         let thread = std::thread::Builder::new()
             .name("pulse-robot".into())
@@ -398,7 +441,7 @@ fn run(words: &mpsc::Receiver<Word>, sink: &Sink) {
                 for word in std::iter::once(word).chain(words.try_iter()) {
                     match word {
                         Word::Cast(roles) => play.cast(roles, Instant::now()),
-                        Word::View(ids, still, scale) => play.view(ids, still, scale),
+                        Word::View(on) => play.view(on),
                     }
                 }
             }
@@ -431,6 +474,15 @@ mod tests {
         }
     }
 
+    fn on(ids: Vec<String>, still: bool, scale: f64) -> OnView {
+        OnView {
+            ids,
+            still,
+            slow: false,
+            scale,
+        }
+    }
+
     fn step(play: &mut Play, now: Instant) -> (Vec<String>, Option<Instant>) {
         let said = Mutex::new(Vec::new());
         let next = play.step(now, &|text: &str| {
@@ -454,15 +506,15 @@ mod tests {
         play.cast(vec![role(Mood::Working, None)], now);
         assert_eq!(step(&mut play, now), (vec![], None));
         assert!(play.script.is_none());
-        play.view(vec!["other".into()], false, 1.0);
+        play.view(on(vec!["other".into()], false, 1.0));
         assert_eq!(step(&mut play, now), (vec![], None));
     }
 
     #[test]
-    fn busy_moods_run_at_thirty_frames_and_calm_ones_at_fifteen() {
+    fn busy_moods_run_at_thirty_frames_and_calm_ones_at_ten() {
         let now = Instant::now();
         let mut play = Play::new(now);
-        play.view(vec!["codex".into()], false, 1.0);
+        play.view(on(vec!["codex".into()], false, 1.0));
         play.cast(vec![role(Mood::Working, None)], now);
         let (said, next) = step(&mut play, now);
         assert_eq!(said.len(), 1);
@@ -471,12 +523,15 @@ mod tests {
             "{}",
             said[0]
         );
-        assert_eq!(next, Some(now + interval("working", false)));
+        assert_eq!(next, Some(now + TICK));
         play.cast(vec![role(Mood::Idle, None)], now);
-        assert_eq!(
-            step(&mut play, now).1,
-            Some(now + Duration::from_nanos(66_666_666))
-        );
+        assert_eq!(step(&mut play, now).1, Some(now + TICK * 3));
+        // A tick longer each without a graphics processor.
+        play.view(OnView {
+            slow: true,
+            ..on(vec!["codex".into()], false, 1.0)
+        });
+        assert_eq!(step(&mut play, now).1, Some(now + TICK * 4));
     }
 
     /// However the robots came in, the window has one change to show a tick.
@@ -494,11 +549,11 @@ mod tests {
                 ..role(mood, None)
             })
             .collect();
-        play.view(
+        play.view(on(
             roles.iter().map(|role| role.id.clone()).collect(),
             false,
             1.0,
-        );
+        ));
         for count in 1..=roles.len() {
             play.cast(
                 roles[..count].to_vec(),
@@ -515,14 +570,15 @@ mod tests {
             now = next.unwrap();
         }
         assert!((28..=30).contains(&told), "{told} messages in a second");
-        assert!(made > 80, "{made} frames in a second");
+        // Two at thirty and two at ten.
+        assert!((76..=82).contains(&made), "{made} frames in a second");
     }
 
     #[test]
     fn a_still_picture_is_made_once_and_again_after_a_gesture() {
         let now = Instant::now();
         let mut play = Play::new(now);
-        play.view(vec!["codex".into()], true, 1.0);
+        play.view(on(vec!["codex".into()], true, 1.0));
         play.cast(vec![role(Mood::Idle, Some(Gesture::Cheer))], now);
         let (said, next) = step(&mut play, now);
         let over = now + Duration::from_secs_f64(4.5);
@@ -539,7 +595,7 @@ mod tests {
     fn a_fluffy_robot_is_flat_until_its_coat_is_built() {
         let start = Instant::now();
         let mut play = Play::new(start);
-        play.view(vec!["codex".into()], true, 2.0);
+        play.view(on(vec!["codex".into()], true, 2.0));
         play.cast(vec![role(Mood::Idle, None)], start);
         assert_eq!(step(&mut play, start).0.len(), 1);
         play.cast(
@@ -576,7 +632,7 @@ mod tests {
         let mut stage = Stage::new(Arc::new(move |text: &str| {
             let _ = said.send(text.to_owned());
         }));
-        stage.view(vec!["codex".into()], false, 1.0);
+        stage.view(on(vec!["codex".into()], false, 1.0));
         stage.cast(vec![role(Mood::Spent, None)]);
         let frame = heard.recv_timeout(Duration::from_secs(30)).unwrap();
         assert!(frame.contains(r#""paths":[["#), "{frame}");
@@ -602,11 +658,11 @@ mod tests {
                     .collect();
                 let start = Instant::now();
                 let mut play = Play::new(start);
-                play.view(
+                play.view(on(
                     roles.iter().map(|role| role.id.clone()).collect(),
                     false,
                     2.0,
-                );
+                ));
                 play.cast(roles, start);
                 let mut now = start;
                 // Until every coat is on.
@@ -651,7 +707,7 @@ mod tests {
         let script = Script::load().unwrap();
         println!("loading the script: {:?}", start.elapsed());
         let (mut firsts, mut frames) = (Vec::new(), Vec::new());
-        let mut paths = Paths::default();
+        let (mut paths, mut outlines) = (Paths::default(), Outlines::default());
         let states = ["idle", "working", "thinking", "waiting", "blocked", "done"];
         let mut bytes = 0;
         for figure in crate::rules::AUTOMATIC {
@@ -669,9 +725,10 @@ mod tests {
                         size: 27.0,
                         colour: "#4285f4",
                         fluffy: false,
+                        all: outlines.all(),
                     })
                     .unwrap();
-                let frame = Frame::parse(&json).unwrap();
+                let frame = Frame::parse(&json, &mut outlines).unwrap();
                 paths.turn();
                 let drawing = drawing::read(
                     figure,

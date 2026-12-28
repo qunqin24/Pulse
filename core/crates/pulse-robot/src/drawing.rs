@@ -7,7 +7,7 @@ use crate::{
     rules::Ink,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::{cell::OnceCell, collections::HashMap, rc::Rc};
 
 /// a, b, c, d, tx, ty, as the script and WPF's `Matrix` both take them.
 pub type Matrix = [f64; 6];
@@ -17,6 +17,7 @@ pub type Matrix = [f64; 6];
 pub struct Frame {
     root: Matrix,
     shapes: Vec<Listed>,
+    /// The outlines no frame before it named.
     #[serde(default)]
     paths: Vec<Outline>,
     /// The body as one surface, only when asked for in fluffy.
@@ -59,8 +60,19 @@ pub struct Bounds {
 }
 
 impl Frame {
-    pub fn parse(json: &str) -> Result<Self, String> {
-        serde_json::from_str(json).map_err(|error| error.to_string())
+    pub fn parse(json: &str, outlines: &mut Outlines) -> Result<Self, String> {
+        let mut frame: Self = serde_json::from_str(json).map_err(|error| error.to_string())?;
+        for outline in frame.paths.drain(..) {
+            outlines.0.insert(outline.id.clone(), Rc::new(outline));
+        }
+        for listed in &mut frame.shapes {
+            listed.outline = listed
+                .path
+                .as_ref()
+                .and_then(|id| outlines.0.get(id))
+                .cloned();
+        }
+        Ok(frame)
     }
 
     /// Whether there is a body to put a coat on.
@@ -75,13 +87,23 @@ impl Frame {
         self.shapes
             .iter()
             .filter(|listed| listed.is_mark())
-            .filter_map(|listed| self.outline(listed.path.as_deref()?))
+            .filter_map(|listed| listed.outline.as_ref())
             .map(|outline| outline.bounds)
             .collect()
     }
+}
 
-    fn outline(&self, id: &str) -> Option<&Outline> {
-        self.paths.iter().find(|outline| outline.id == id)
+/// The outlines the frames so far have named. The script hands each over once.
+#[derive(Default)]
+pub struct Outlines(HashMap<String, Rc<Outline>>);
+
+impl Outlines {
+    /// Before a frame: whether the script is to hand over all of them.
+    pub fn all(&mut self) -> bool {
+        if self.0.len() > KEPT {
+            self.0.clear();
+        }
+        self.0.is_empty()
     }
 }
 
@@ -104,6 +126,9 @@ struct Outline {
     even_odd: bool,
     #[serde(default, rename = "box")]
     bounds: Bounds,
+    /// `d` for WPF, once it has been asked for.
+    #[serde(skip)]
+    wpf: OnceCell<String>,
 }
 
 #[derive(Deserialize)]
@@ -113,6 +138,8 @@ struct Listed {
     key: Option<String>,
     matrix: Matrix,
     path: Option<String>,
+    #[serde(skip)]
+    outline: Option<Rc<Outline>>,
     mark: Option<Eye>,
     d: Option<String>,
     gradient: Option<Gradient>,
@@ -218,13 +245,13 @@ impl Paths {
         self.fresh
     }
 
-    fn name(&mut self, path: String) -> u32 {
-        if let Some(known) = self.known.get(&path) {
+    fn name(&mut self, path: &str) -> u32 {
+        if let Some(known) = self.known.get(path) {
             return *known;
         }
         let number = self.known.len() as u32;
-        self.known.insert(path.clone(), number);
-        self.new.push((number, path));
+        self.known.insert(path.to_owned(), number);
+        self.new.push((number, path.to_owned()));
         number
     }
 }
@@ -300,7 +327,7 @@ pub fn read<'a>(
             let matrix = then(listed.matrix, root);
             match listed.kind.as_str() {
                 "slice" => {
-                    let outline = frame.outline(listed.path.as_deref()?)?;
+                    let outline = listed.outline.as_ref()?;
                     if listed.is_mark() {
                         if let Some(Some((number, r))) = marks.next() {
                             return Some(image(*number, [0.0, 0.0], *r, matrix));
@@ -311,7 +338,11 @@ pub fn read<'a>(
                         return (!std::mem::replace(&mut coated, true))
                             .then(|| image(number, centre, r, root));
                     }
-                    let path = paths.name(geometry::wpf(&outline.d, outline.even_odd));
+                    let path = paths.name(
+                        outline
+                            .wpf
+                            .get_or_init(|| geometry::wpf(&outline.d, outline.even_odd)),
+                    );
                     let mut shape = Shape::new(path, matrix);
                     shape.fill = Some(body.to_owned());
                     Some(shape)
@@ -325,7 +356,7 @@ pub fn read<'a>(
                         "arc" | "path" => geometry::wpf(mark.d.as_deref()?, false),
                         _ => return None,
                     };
-                    let mut shape = Shape::new(paths.name(path), matrix);
+                    let mut shape = Shape::new(paths.name(&path), matrix);
                     if mark.shape == "arc" {
                         shape.stroke = Some(eyes.to_owned());
                         shape.width = Some(mark.stroke_width.unwrap_or(1.0));
@@ -344,7 +375,7 @@ pub fn read<'a>(
                     if stops.is_empty() {
                         return None;
                     }
-                    let path = paths.name(geometry::wpf(listed.d.as_deref()?, false));
+                    let path = paths.name(&geometry::wpf(listed.d.as_deref()?, false));
                     let mut shape = Shape::new(path, matrix);
                     shape.stops = Some(stops);
                     shape.line = Some([gradient.x1, gradient.y1, gradient.x2, gradient.y2]);
@@ -389,7 +420,7 @@ mod tests {
         dress: &Dress,
         paths: &mut Paths,
     ) -> Result<Drawing<'a>, String> {
-        let frame = Frame::parse(FRAME)?;
+        let frame = Frame::parse(FRAME, &mut Outlines::default())?;
         paths.turn();
         Ok(read(
             "codex", &frame, dress, "#112233", "#151515", fit, paths,

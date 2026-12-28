@@ -115,6 +115,9 @@ pub enum Command {
     Robots {
         ids: Vec<String>,
         still: bool,
+        /// Without a graphics processor to paint with, they move less often.
+        #[serde(default)]
+        slow: bool,
         /// Screen pixels a point of the rail, which a fluffy coat is drawn at.
         #[serde(default)]
         scale: Option<f64>,
@@ -1059,9 +1062,19 @@ impl Core {
                 }
             },
             Command::Set { id, value, .. } => return self.set(&id, &value),
-            Command::Robots { ids, still, scale } => {
+            Command::Robots {
+                ids,
+                still,
+                slow,
+                scale,
+            } => {
                 let scale = scale.filter(|scale| *scale > 0.0).unwrap_or(1.0);
-                return self.robots.view(ids, still, scale);
+                return self.robots.view(pulse_robot::OnView {
+                    ids,
+                    still,
+                    slow,
+                    scale,
+                });
             }
             // A message on its way would be cut off.
             Command::Idle => {

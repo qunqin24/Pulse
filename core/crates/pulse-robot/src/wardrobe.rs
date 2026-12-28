@@ -368,7 +368,7 @@ fn base64(bytes: &[u8]) -> String {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::{rules::AUTOMATIC, script::Ask};
+    use crate::{drawing::Outlines, rules::AUTOMATIC, script::Ask};
     use std::time::Instant;
 
     fn role(figure: &'static str, size: f64) -> Role {
@@ -398,10 +398,11 @@ mod tests {
                 still: false,
                 size: role.size,
                 colour: &role.body,
+                all: true,
                 fluffy: true,
             })
             .unwrap();
-        Frame::parse(&json).unwrap()
+        Frame::parse(&json, &mut Outlines::default()).unwrap()
     }
 
     /// What the docs say a coat costs. `cargo test --release -p pulse-robot

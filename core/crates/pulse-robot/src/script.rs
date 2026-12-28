@@ -14,7 +14,7 @@ const GALLERY: &str = include_str!("../../../../Sources/Pulse/Resources/open-bot
 /// definitions and one animator a drawing, returns each frame as JSON, and
 /// hands the fluffy renderer the original's meshes, sockets and dye.
 const GLUE: &str = r#"var PulseAvatars = (function () {
-  var OBA = OpenBotAvatar, defs = {}, order = [], animators = {};
+  var OBA = OpenBotAvatar, defs = {}, order = [], animators = {}, told = {};
   function load(galleryText) {
     OBA.examples.concat(JSON.parse(galleryText)).forEach(function (d) {
       var result = OBA.validateAvatar(d);
@@ -45,6 +45,11 @@ const GLUE: &str = r#"var PulseAvatars = (function () {
     } else {
       delete out.surface;
     }
+    // An outline is handed over once: a body has dozens, which never change.
+    if (ask.all) told = {};
+    out.paths = (out.paths || []).filter(function (p) {
+      return !told[p.id] && (told[p.id] = true);
+    });
     return JSON.stringify(out);
   }
   function forget(key) { delete animators[key]; }
@@ -94,6 +99,8 @@ pub struct Ask<'a> {
     pub colour: &'a str,
     /// Whether the body as a surface is wanted too.
     pub fluffy: bool,
+    /// Every outline the frame names, not only those of no frame before it.
+    pub all: bool,
 }
 
 pub struct Script {
