@@ -35,7 +35,7 @@
 - 有哪些页面、每页有哪些设置、文字和可选的值，都由核心的 `pulse-shell/src/options.rs` 决定，设置窗口只负责绘制（`OptionRow.cs`、`SectionList.cs`）。增加一项设置时修改 `options.rs`，并在使用它的地方处理；测试会检查每个选项能否保存和读回、六种语言是否齐全、图标是否存在。
 - 额外账号各有一页，紧跟在服务商之后或按圆环的顺序排在「已启用」里。新增账号后自动打开它的页面，移除后回到第一页。
 - 只有「开机自启」不经过核心：它就是当前用户的 `Run` 注册表项，由 `Login.cs` 读写。在任务管理器里禁用后，这里显示为关闭。
-- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、截图时隐藏（见下文）、机器人的毛绒材质（需要单独的 GPU 渲染器）、实验性功能、扩展。
+- 只列出在 Windows 上起作用的设置。Mac 上有、这里没有的：液态玻璃、机器人的毛绒材质（需要单独的 GPU 渲染器）、实验性功能，以及菜单栏图标的各项设置。
 
 - 打开设置时由 `SettingsLink.cs` 启动，关闭窗口即退出，Pulse 退出时它也退出。这样 WinUI 3 平时不占内存，也不会影响 WPF 窗口。
 - 两个程序通过命名管道通信，格式见 `Lines.cs`：主程序转发核心的整份 JSON，设置窗口发回命令，由主程序原样交给核心。管道只允许当前用户连接，名称每次随机。设置窗口自己不读写任何文件，也不保存 key。
@@ -130,6 +130,7 @@
 - **预测。** 只显示在卡片的限额下方，由 `pulse-engine` 的 `BurnRate` 计算；已用完、读数不是最新或信息不足时不显示。
 - **用量曲线。** 每次新读数由核心记到数据文件夹的 `quota-history.json`，格式与 Mac 相同，保留 8 天；更换 key、登录或移除账号时一并清除。设置里可以选择限额和时间范围（当前窗口、24 小时、7 天），卡片使用同样的选择。
 - **服务状态。** 由 `pulse-engine/src/service_history.rs` 读取状态页，包括每天的记录和页面自己公布的可用率，只在页面打开时读取，之后每 5 分钟一次。读不到时说明原因，不保留旧的结果。它与「服务商故障」通知分开读取。
+- **提示缓存。** Claude Code 第一个账号的页面列出仍持有提示缓存的每个对话，最先过期的在前，剩余不到 5 分钟时用红色；与 Mac 的 `PromptCacheSessionsGroup` 相同。页面打开期间每 30 秒读取一次最近一小时写过的会话文件，关闭「本机用量」后不读取。界面在 `CachesGroup.cs`。
 - **连接诊断。** 显示最近一次检查的结果、来源和尝试过的读取通道，以及能在这里完成的下一步。服务器的回复由 `pulse-engine/src/recorded_http.rs` 在请求经过时记录，凭据由 `response_log` 隐藏，只留在内存里；用户展开「服务器回复」后才发给设置窗口，收起或离开页面后清除。Pulse 续期自己的登录时，回复不会记录。与 Mac 不同，需要打开某个应用时只有说明，没有按钮，因为无法可靠地找到它在 Windows 上的安装位置；从浏览器读取 cookie 换成「编辑凭据」。
 
 这些内容不在整份 JSON 里（卡片上的部分除外，曲线只随最近打开的那张卡片发送）。设置窗口打开某个账号的页面时发送 `watch` 命令，核心才计算并另外发送一份以 `{"detail":` 开头的 JSON（`pulse-shell/src/detail.rs`，C# 对应 `Detail.cs`）；切换页面、最小化或关闭窗口后停止。界面在 `ContentsSection.cs`、`CurveSection.cs`、`DiagnosticsSection.cs`、`StatusSection.cs` 和卡片的 `CardCharts.cs`，图表都是直接画的，没有引入其他包。规则和发送内容用虚构的数据在 Mac 上测试过，**C# 部分还没有编译，也没有在 Windows 上看过**；真实服务器的回复也没有试过。
@@ -189,6 +190,8 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。正式版不会被提示更新到预览版，与 Mac 相同。
 
 **更新后的开发者留言。** 规则与 Mac 相同（[update-message.md](update-message.md)）：更新后的每次启动都显示，直到点「不再显示」；首次安装不显示；没有留言或取不到时什么都不显示。代码在 `pulse-shell/src/message.rs`，窗口在 `windows/Pulse/MessageWindow.cs`（440 × 360 的普通窗口）。记录在数据文件夹的 `update-message.json`；「是否运行过旧版本」看 `settings.json`、`updates.json`、`last-readings.json` 是否存在，在本次启动写入任何文件之前判断。留言是远程文字，只识别粗体、斜体、代码和 `https` 链接，其余原样显示，不解释 HTML；链接由核心打开，并且只能打开当前留言里的链接。`--demo` 显示一段示例留言，`--shots` 保存为 `message.png`。
+
+**请求 Star。** 规则与 Mac 相同（[ui/settings.md](ui/settings.md#star-request)）：第一次运行满 14 天、其中至少 7 天用过 Pulse 后，在设置窗口顶部显示一次，显示后不再出现。代码在 `pulse-shell/src/service/star.rs` 和 `StarBanner.cs`，记录在数据文件夹的 `star-request.json`。
 
 **窗口启动器。** 与 Mac 相同（[window-starter.md](window-starter.md#windows)）：默认关闭，只用于 Claude Code 和 Codex 的第一个账号，在该账号的页面确认风险后开启。这是 Pulse 唯一代替用户发送内容的功能；示例数据不发送任何内容。
 

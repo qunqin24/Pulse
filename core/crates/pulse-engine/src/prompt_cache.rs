@@ -41,6 +41,8 @@ impl Lapse {
 pub struct Session {
     /// A rename, the opening prompt cut to a line, or the folder it ran in.
     pub name: Option<String>,
+    /// The folder it ran in, when `name` is something else.
+    pub project: Option<String>,
     pub lapse: Lapse,
 }
 
@@ -138,8 +140,14 @@ fn session(files: &dyn Files, file: &Path) -> Option<Session> {
             .or_else(|| UsageLedgerReader::project(file, ProviderId::ClaudeCode))
             .map(|project| project.name)
     };
+    let project = project();
+    let (name, project) = match title {
+        Some(title) => (Some(title), project),
+        None => (project, None),
+    };
     Some(Session {
-        name: title.or_else(project),
+        name,
+        project,
         lapse,
     })
 }
@@ -358,6 +366,7 @@ mod tests {
         let read = read(&SystemFiles, home.path(), now);
         assert_eq!(read.live.len(), 1);
         assert_eq!(read.live[0].name.as_deref(), Some("Build the panel"));
+        assert_eq!(read.live[0].project.as_deref(), Some("pulse"));
         assert_eq!(read.alive(now).len(), 1);
         let later = now + TimeDelta::hours(2);
         assert!(read.alive(later).is_empty());

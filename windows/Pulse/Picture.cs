@@ -21,6 +21,7 @@ public sealed record Picture(
     DeveloperMessage? Message,
     Today? Today,
     YearOffer? Year,
+    StarRequest? Star,
     List<Account> Accounts,
     List<Service> Services)
 {
@@ -115,6 +116,9 @@ public sealed record Figure(string Label, int Span, string Tokens, string? Cost)
 
 /// <summary>What every tool on this computer used today.</summary>
 public sealed record Today(string Title, string Tokens, string Note);
+
+/// <summary>The request for a star on GitHub, made once (service/star.rs).</summary>
+public sealed record StarRequest(string Text, string Button, string Address);
 
 /// <summary>The animated year in review, in the weeks it can be played (service/year_recap.rs).</summary>
 public sealed record YearOffer(string Title, string Text, string Play, string Close, bool Banner);

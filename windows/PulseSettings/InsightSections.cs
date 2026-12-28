@@ -18,6 +18,7 @@ internal sealed class InsightSections
     private readonly DiagnosticsSection diagnostics;
     private readonly StatusSection status;
     private readonly MetricsGroup metrics = new();
+    private readonly CachesGroup caches = new();
     private readonly CreditsGroup credits;
     private readonly UsageGroup usage;
 
@@ -41,6 +42,7 @@ internal sealed class InsightSections
         Element.Children.Add(curve.Element);
         Element.Children.Add(metrics.Element);
         Element.Children.Add(credits.Element);
+        Element.Children.Add(caches.Element);
         Element.Children.Add(diagnostics.Element);
         Element.Children.Add(status.Element);
     }
@@ -52,6 +54,7 @@ internal sealed class InsightSections
         curve.Tell(told.Curve);
         metrics.Tell(told.Metrics);
         credits.Tell(told.Credits);
+        caches.Tell(told.Caches);
         diagnostics.Tell(told.Diagnostics);
         status.Tell(told.Status);
         if (told.Copy is { } copy)

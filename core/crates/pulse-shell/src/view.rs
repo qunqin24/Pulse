@@ -278,8 +278,18 @@ pub struct Picture {
     pub today: Option<Today>,
     /// The animated year in review, in the weeks it can be played.
     pub year: Option<YearOffer>,
+    /// The request for a star on GitHub, once.
+    pub star: Option<StarView>,
     pub accounts: Vec<AccountView>,
     pub services: Vec<ServiceView>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StarView {
+    pub text: String,
+    pub button: String,
+    pub address: String,
 }
 
 /// In the picture while there is a year to play.
@@ -1101,6 +1111,7 @@ pub mod tests {
                 note: String::new(),
             }),
             year: Some(YearOffer::default()),
+            star: Some(StarView::default()),
             accounts: vec![AccountView {
                 balance: Some(Balance {
                     title: String::new(),

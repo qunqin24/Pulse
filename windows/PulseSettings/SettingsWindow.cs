@@ -95,6 +95,7 @@ internal sealed class SettingsWindow
     /// <summary>What is above every page. The year's banner is made with the chosen font, so not before that.</summary>
     private readonly StackPanel above = new();
     private YearBanner? banner;
+    private StarBanner? star;
     /// <summary>Hidden, while the year in review plays by itself.</summary>
     private bool quiet;
     private SpendPage? spend;
@@ -241,6 +242,12 @@ internal sealed class SettingsWindow
             above.Children.Insert(0, banner.Element);
         }
         banner.Tell(now.Year);
+        if (star is null)
+        {
+            star = new StarBanner(send);
+            above.Children.Add(star.Element);
+        }
+        star.Tell(now.Star, !quiet);
         Arrange(now);
         Filter();
         // Not only the page on show: the person may have moved on while they were signing in.
@@ -660,6 +667,7 @@ internal sealed class SettingsWindow
         }
         if (hidden)
         {
+            star?.Tell(told?.Star, true);
             Turn();
         }
         Bring(window);

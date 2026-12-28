@@ -11,6 +11,7 @@ use crate::{
 };
 use pulse_engine::{
     connection_diagnostic::ConnectionDiagnostic,
+    prompt_cache::PromptCache,
     quota_history::{QuotaCurveSpan, QuotaHistory, Series},
     response_log::Failure,
     service_history::Service,
@@ -36,6 +37,18 @@ struct Look {
     reading: bool,
 }
 
+/// One look at the conversations of the open page, and the next after half a
+/// minute.
+#[derive(Default)]
+struct Caches {
+    found: Option<PromptCache>,
+    asked_at: Option<Instant>,
+    reading: bool,
+}
+
+/// Seconds.
+const CACHES_LAST: i64 = 30;
+
 pub(super) struct Insight {
     pub history: QuotaHistory,
     /// Whose card was opened last. Only its curve is drawn.
@@ -44,6 +57,8 @@ pub(super) struct Insight {
     /// The user has opened the servers' replies.
     replies: bool,
     look: Look,
+    caches: Caches,
+    read_caches: Arc<Mutex<Option<(u64, PromptCache)>>>,
     /// Counts the pages looked at, so that a late answer about one is not
     /// taken for another's.
     turn: u64,
@@ -59,6 +74,8 @@ impl Insight {
             watched: None,
             replies: false,
             look: Look::default(),
+            caches: Caches::default(),
+            read_caches: Arc::default(),
             turn: 0,
             answer: Arc::default(),
             asked: None,
@@ -73,6 +90,7 @@ impl Insight {
     pub fn watch(&mut self, account: Option<AccountKey>, replies: bool) {
         if self.watched != account {
             self.look = Look::default();
+            self.caches = Caches::default();
             self.turn += 1;
             self.asked = None;
         }
@@ -136,6 +154,7 @@ impl Core {
         // Another site has another page.
         if insight.look.source != source {
             insight.turn += 1;
+            insight.caches = Caches::default();
             insight.look = Look {
                 source,
                 ..Look::default()
@@ -168,6 +187,46 @@ impl Core {
             *lock(&answer) = Some((turn, found));
             done.notify_one();
         });
+    }
+
+    /// Reads which conversations hold a prompt cache, while the page that lists
+    /// them is open.
+    pub(super) fn look_at_caches(&mut self) {
+        if !self.lists_caches() {
+            return;
+        }
+        let insight = &mut self.insight;
+        if let Some((turn, found)) = lock(&insight.read_caches).take()
+            && turn == insight.turn
+        {
+            insight.caches.reading = false;
+            insight.caches.found = Some(found);
+        }
+        let now = self.clock.now();
+        let due = insight
+            .caches
+            .asked_at
+            .is_none_or(|at| (now - at).num_seconds().abs() >= CACHES_LAST);
+        if insight.caches.reading || !due {
+            return;
+        }
+        insight.caches.reading = true;
+        insight.caches.asked_at = Some(now);
+        let read = tokio::spawn(self.backend.clone().prompt_cache(ProviderId::ClaudeCode));
+        let (answer, turn, done) = (insight.read_caches.clone(), insight.turn, self.done.clone());
+        tokio::spawn(async move {
+            let found = read.await.unwrap_or_default();
+            *lock(&answer) = Some((turn, found));
+            done.notify_one();
+        });
+    }
+
+    /// This computer's records are shown with the first account only.
+    fn lists_caches(&self) -> bool {
+        self.insight.watched.as_ref().is_some_and(|account| {
+            account.provider == ProviderId::ClaudeCode
+                && self.keeps_history(account, &self.backend.settings())
+        })
     }
 
     fn series(
@@ -265,6 +324,7 @@ impl Core {
             status: None,
             diagnostics: None,
             metrics: None,
+            caches: None,
             credits: None,
             usage: None,
             copy: None,
@@ -278,6 +338,9 @@ impl Core {
         detail.usage = Some(teller.usage_now(&usage, settings.is_enabled(&account)));
         detail.card = Some(self.parts(&account, &settings));
         detail.metrics = teller.metrics(&usage.metrics);
+        detail.caches = self
+            .lists_caches()
+            .then(|| teller.caches(self.insight.caches.found.as_ref()));
         detail.credits = self.credits_view(&account, &teller);
         if let Some(window) = followed(&settings, &usage) {
             let chosen = span_of(&settings, &account);

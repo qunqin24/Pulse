@@ -4,6 +4,7 @@
 use crate::{
     card_parts::Part,
     credits::CreditsView,
+    history::length,
     metrics::MetricsView,
     options::{ChoiceView, OptionView},
     usage_now::UsageNow,
@@ -13,6 +14,7 @@ use chrono::{NaiveDateTime, TimeDelta};
 use pulse_engine::{
     connection_diagnostic::{ConnectionDiagnostic, ConnectionRemedy},
     outage_memory::ServiceState,
+    prompt_cache::PromptCache,
     quota_history::{Point, QuotaCurveSpan, Series},
     response_log::Failure,
     service_history::{self, Service},
@@ -36,11 +38,36 @@ pub struct Detail {
     pub diagnostics: Option<DiagnosticsView>,
     /// An extension's figures that are not limits.
     pub metrics: Option<MetricsView>,
+    /// Claude Code's conversations that still hold a prompt cache.
+    pub caches: Option<CachesView>,
     pub usage: Option<UsageNow>,
     /// Qoder's credit history.
     pub credits: Option<CreditsView>,
     /// Text the user has just asked to copy. Sent once.
     pub copy: Option<CopyView>,
+}
+
+/// Every conversation whose prompt cache is alive, soonest to lapse first. The
+/// card names only the soonest.
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CachesView {
+    pub title: String,
+    pub rows: Vec<CacheRow>,
+    /// Instead of the rows: still reading, or none is alive.
+    pub message: Option<String>,
+    pub reason: Option<String>,
+    pub note: String,
+}
+
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CacheRow {
+    pub name: String,
+    pub note: String,
+    pub left: String,
+    /// In its last five minutes: a message a little later writes it again.
+    pub late: bool,
 }
 
 /// What its card shows, folded behind one row.
@@ -530,6 +557,56 @@ fn instant(teller: &Teller, at: NaiveDateTime) -> Option<Instant> {
 }
 
 impl Teller<'_> {
+    /// None as the reading while the first one is under way.
+    pub fn caches(&self, read: Option<&PromptCache>) -> CachesView {
+        let mut view = CachesView {
+            title: self.say("Prompt cache"),
+            rows: Vec::new(),
+            message: None,
+            reason: None,
+            note: self.say("From Claude Code's records: a cache lasts an hour or five minutes from the last request that used it. Switching model, changing tools or compacting starts a new one. Subagents are not included."),
+        };
+        let Some(read) = read else {
+            view.message = Some(self.say("Reading local records…"));
+            return view;
+        };
+        view.rows = read
+            .alive(self.now)
+            .into_iter()
+            .map(|session| {
+                let left = (session.lapse.expires_at() - self.now).num_seconds();
+                let lifetime = length(self.words, session.lapse.lifetime);
+                let used = self.moment(session.lapse.last_request);
+                let parts = session.project.iter().cloned().chain([
+                    self.words.fill("%@ cache", &[&lifetime]),
+                    self.words.fill("Last used %@", &[&used]),
+                ]);
+                CacheRow {
+                    name: session
+                        .name
+                        .clone()
+                        .unwrap_or_else(|| self.say("Untitled conversation")),
+                    note: parts.collect::<Vec<_>>().join(" · "),
+                    left: self.words.fill("%@ left", &[&length(self.words, left)]),
+                    late: left <= 300,
+                }
+            })
+            .collect();
+        if view.rows.is_empty() {
+            view.message = Some(self.say("No conversation is holding a cache"));
+            view.reason = read
+                .lapsed()
+                .filter(|lapse| lapse.is_worth_saying(self.now))
+                .map(|lapse| {
+                    self.words.fill(
+                        "The latest one's cache lapsed at %@.",
+                        &[&self.moment(lapse.expires_at())],
+                    )
+                });
+        }
+        view
+    }
+
     pub fn status(
         &self,
         source: &Source,

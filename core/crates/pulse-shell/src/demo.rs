@@ -700,16 +700,25 @@ impl Backend for Demo {
         Box::pin(async move { Some(ledger(provider, chrono::Utc::now())) })
     }
     fn prompt_cache(self: Arc<Self>, provider: ProviderId) -> Read<PromptCache> {
-        let live = (provider == ProviderId::ClaudeCode).then(|| Session {
-            name: None,
+        let session = |name: &str, minutes: i64, lifetime| Session {
+            name: Some(name.into()),
+            project: Some("pulse".into()),
             lapse: Lapse {
-                last_request: chrono::Utc::now() - TimeDelta::seconds(90),
-                lifetime: HOUR,
+                last_request: chrono::Utc::now() - TimeDelta::minutes(minutes),
+                lifetime,
             },
-        });
+        };
+        let live = if provider == ProviderId::ClaudeCode {
+            vec![
+                session("Fix the settings window", 57, HOUR),
+                session("Write the release notes", 12, HOUR),
+            ]
+        } else {
+            Vec::new()
+        };
         Box::pin(async move {
             PromptCache {
-                live: live.into_iter().collect(),
+                live,
                 last_lapsed: None,
             }
         })

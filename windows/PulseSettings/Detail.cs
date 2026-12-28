@@ -13,9 +13,16 @@ public sealed record PageDetail(
     ServiceStatus? Status,
     Diagnostics? Diagnostics,
     MetricsSeries? Metrics,
+    PromptCaches? Caches,
     CreditHistory? Credits,
     CurrentUsage? Usage,
     CopiedText? Copy);
+
+/// <summary>Claude Code's conversations that still hold a prompt cache, or a message instead of them.</summary>
+public sealed record PromptCaches(string Title, List<PromptCacheRow> Rows, string? Message, string? Reason, string Note);
+
+/// <summary><c>Late</c> in its last five minutes.</summary>
+public sealed record PromptCacheRow(string Name, string Note, string Left, bool Late);
 
 /// <summary>The account's reading now (core/crates/pulse-shell/src/usage_now.rs).</summary>
 public sealed record CurrentUsage(

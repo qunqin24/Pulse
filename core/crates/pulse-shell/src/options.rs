@@ -20,7 +20,9 @@ use pulse_native::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
+pub(crate) const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
+/// The author's page there, the same one the README links to.
+const AFDIAN: &str = "https://afdian.com/a/qunqin";
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1311,6 +1313,10 @@ impl Pages<'_> {
                         "Stars help other people find Pulse.",
                         REPOSITORY,
                     ),
+                    OptionView {
+                        note: Some(AFDIAN.trim_start_matches("https://").into()),
+                        ..self.link("heart", "Support Pulse on Afdian", "", AFDIAN)
+                    },
                     ])
                     .collect(),
             ),
@@ -1334,6 +1340,12 @@ impl Pages<'_> {
                         "Lobe Icons",
                         "Provider marks from github.com/lobehub/lobe-icons.",
                         "https://github.com/lobehub/lobe-icons",
+                    ),
+                    credit(
+                        "bot",
+                        "Open Bot Avatar",
+                        "The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is.",
+                        "https://github.com/DominikScholz/open-bot-avatar",
                     ),
                 ],
             ),
@@ -1554,7 +1566,9 @@ mod tests {
                     }
                     for text in texts.into_iter().filter_map(|text| text.as_str()) {
                         assert!(
-                            words.has(text) || text.starts_with("github.com"),
+                            words.has(text)
+                                || text.starts_with("github.com")
+                                || text.starts_with("afdian.com"),
                             "{language}: {text}"
                         );
                         let said = words.say(text);

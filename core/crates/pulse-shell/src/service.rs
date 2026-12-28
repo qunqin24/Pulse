@@ -14,6 +14,7 @@ mod rates;
 mod recap;
 mod robot;
 mod spend;
+mod star;
 mod starter;
 mod status_line;
 mod web_sign_in;
@@ -183,6 +184,10 @@ pub enum Command {
         id: String,
         #[serde(default)]
         value: String,
+    },
+    /// The request for a star on GitHub: "shown" or "close".
+    Star {
+        id: String,
     },
     /// The animated year in review: "open", "close", "dismiss" for its place
     /// on the settings pages, "keep" a line to oneself, or "retry".
@@ -434,6 +439,7 @@ struct Core {
     starter: starter::Starting,
     recap: recap::Desk,
     year: year_recap::Show,
+    star: star::Star,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
@@ -514,6 +520,7 @@ impl Core {
             starter: starter::Starting::new(storage.as_ref()),
             recap: recap::Desk::default(),
             year: year_recap::Show::default(),
+            star: star::Star::default(),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
@@ -974,6 +981,9 @@ impl Core {
         let Some(command) = self.obey_about_recap(command) else {
             return;
         };
+        let Some(command) = self.obey_about_the_star(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_the_year(command) else {
             return;
         };
@@ -1108,6 +1118,7 @@ impl Core {
             | Command::Spend { .. }
             | Command::Recap { .. }
             | Command::YearRecap { .. }
+            | Command::Star { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. }
             | Command::Link { .. } => return,
@@ -1270,6 +1281,7 @@ impl Core {
             message: self.letter.view(&self.words),
             today,
             year: self.year_offer(&settings),
+            star: self.star.view(&self.words),
             accounts,
             services: self.services(&settings, &teller, &readings),
         }
@@ -1643,6 +1655,7 @@ fn closed(words: &Words) -> Picture {
         message: None,
         today: None,
         year: None,
+        star: None,
         accounts: Vec::new(),
         services: Vec::new(),
     }
@@ -1675,6 +1688,7 @@ async fn run(
         core.judge();
         core.start_windows();
         core.watch_rates();
+        core.count_this_day();
         let mut picture = core.picture();
         core.turn_robots(&picture.accounts);
         picture.notices = std::mem::take(&mut core.notices);
@@ -1696,6 +1710,7 @@ async fn run(
             }
         }
         core.look_at_status();
+        core.look_at_caches();
         core.look_at_credits();
         match core.detail().map(|detail| serde_json::to_string(&detail)) {
             Some(Ok(text)) if text != detailed => {
@@ -2432,7 +2447,7 @@ mod tests {
         );
         assert_eq!(history["days"].as_array().unwrap().len(), 31);
         assert_eq!(history["rows"][0]["value"], "Claude Opus 5.5 · 100%");
-        assert_eq!(history["rows"][2]["label"], "Prompt cache (1 hr)");
+        assert_eq!(history["rows"][2]["label"], "Prompt cache · 2 chats");
         assert!(
             claude["limits"][1]["value"]
                 .as_str()

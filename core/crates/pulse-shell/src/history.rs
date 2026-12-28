@@ -191,7 +191,7 @@ pub fn tokens(count: i64, language: &str) -> String {
 }
 
 /// "38 min", "1 hr 5 min": whole minutes, rounded up.
-fn length(words: &Words, seconds: i64) -> String {
+pub(crate) fn length(words: &Words, seconds: i64) -> String {
     let minutes = ((seconds + 59) / 60).max(1);
     let (hours, rest) = (minutes / 60, minutes % 60);
     let mut parts = Vec::new();
@@ -505,6 +505,7 @@ mod tests {
         };
         let session = |name: &str, minutes| Session {
             name: Some(name.into()),
+            project: None,
             lapse: Lapse {
                 last_request: now - TimeDelta::minutes(minutes),
                 lifetime: HOUR,

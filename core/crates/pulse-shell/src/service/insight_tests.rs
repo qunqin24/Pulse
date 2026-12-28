@@ -435,12 +435,16 @@ fn the_window_reads_every_field_of_a_page() {
         json!({"do": "watch", "id": "claudeCode", "replies": true}),
     );
     until(&told, |value| {
-        is_ready(value) && value["diagnostics"]["replies"]["rows"][0].is_object()
+        is_ready(value)
+            && value["diagnostics"]["replies"]["rows"][0].is_object()
+            && value["caches"]["rows"][0].is_object()
     });
     say(&shell, json!({"do": "copy", "what": "report"}));
     let (page, _) = until(&told, |value| value["copy"].is_object());
     for (record, sent) in [
         ("PageDetail", &page),
+        ("PromptCaches", &page["caches"]),
+        ("PromptCacheRow", &page["caches"]["rows"][0]),
         ("CopiedText", &page["copy"]),
         ("CardContents", &page["card"]),
         ("UsageCurve", &page["curve"]),
@@ -457,6 +461,84 @@ fn the_window_reads_every_field_of_a_page() {
     ] {
         crate::view::tests::same_fields(RECORDS, record, sent);
     }
+}
+
+/// Soonest to lapse first, and gone once it has; for the first account only.
+#[test]
+fn the_page_lists_the_conversations_that_hold_a_cache() {
+    use chrono::{TimeDelta, TimeZone, Utc};
+    use pulse_engine::prompt_cache::{HOUR, Lapse, Session};
+    let words = crate::words::Words::new("en");
+    let now = Utc.with_ymd_and_hms(2026, 12, 28, 14, 0, 0).unwrap();
+    let session = |name: Option<&str>, project: Option<&str>, minutes| Session {
+        name: name.map(str::to_owned),
+        project: project.map(str::to_owned),
+        lapse: Lapse {
+            last_request: now - TimeDelta::minutes(minutes),
+            lifetime: HOUR,
+        },
+    };
+    let read = PromptCache {
+        live: vec![
+            session(Some("Fix the panel"), Some("pulse"), 56),
+            session(None, None, 10),
+        ],
+        last_lapsed: None,
+    };
+    let at = |now| {
+        crate::view::Teller {
+            words: &words,
+            now,
+            zone: chrono_tz::UTC,
+            clock24: true,
+            money: Default::default(),
+            choices: crate::view::Choices {
+                remaining: false,
+                warning: 0.75,
+                second_ring: false,
+                clock: None,
+            },
+        }
+        .caches(Some(&read))
+    };
+    let view = at(now);
+    let rows: Vec<_> = view
+        .rows
+        .iter()
+        .map(|row| {
+            (
+                row.name.as_str(),
+                row.note.as_str(),
+                row.left.as_str(),
+                row.late,
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (
+                "Fix the panel",
+                "pulse · 1 hr cache · Last used 13:04",
+                "4 min left",
+                true
+            ),
+            (
+                "Untitled conversation",
+                "1 hr cache · Last used 13:50",
+                "50 min left",
+                false
+            ),
+        ]
+    );
+    assert!(view.message.is_none());
+    assert_eq!(at(now + TimeDelta::minutes(5)).rows.len(), 1);
+    let over = at(now + TimeDelta::hours(1));
+    assert!(over.rows.is_empty() && over.message.is_some());
+    assert_eq!(
+        over.reason.as_deref(),
+        Some("The latest one's cache lapsed at 14:50.")
+    );
 }
 
 fn next_step() -> Value {

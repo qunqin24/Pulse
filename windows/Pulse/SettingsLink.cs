@@ -161,6 +161,7 @@ internal sealed class SettingsLink
         core.Send("""{"do":"spend","id":"close"}""");
         core.Send("""{"do":"recap","id":"close"}""");
         core.Send("""{"do":"yearRecap","id":"close"}""");
+        core.Send("""{"do":"star","id":"close"}""");
         var broke = started.ExitCode != 0;
         started.Dispose();
         if (ended is null && !broke && asked != 0 && Environment.TickCount64 - asked < 1500)

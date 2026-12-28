@@ -97,3 +97,4 @@
 "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Pulse 폴더 경로에 공백이나 특수 문자가 있어 Claude Code가 그 위치에서 상태 표시줄 명령을 실행할 수 없습니다. Pulse를 다른 폴더로 옮긴 뒤 다시 연결하십시오.";
 "Couldn't write Claude Code's settings file." = "Claude Code 설정 파일에 쓰지 못했습니다.";
 "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "AI 도구가 이 PC에 저장한 사용량 기록으로 만듭니다. 읽기는 나중에 ‘토큰 사용량’에서 끌 수 있습니다.";
+"The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is." = "링의 로봇 모양과 움직임은 Dominik Scholz의 Open Bot Avatar(MIT 라이선스)입니다. 원래 코드를 그대로 실행합니다.";
