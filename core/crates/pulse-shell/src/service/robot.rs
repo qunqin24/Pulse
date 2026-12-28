@@ -34,8 +34,8 @@ impl Robots {
         self.resets.forget(account);
     }
 
-    pub fn view(&mut self, ids: Vec<String>, still: bool) {
-        self.stage.view(ids, still);
+    pub fn view(&mut self, ids: Vec<String>, still: bool, scale: f64) {
+        self.stage.view(ids, still, scale);
     }
 }
 
@@ -72,6 +72,7 @@ impl Core {
                     just_finished: self.activity.just_finished(key.provider, now),
                     second_ring: account.second.is_some(),
                     dark: !settings.look.light,
+                    fluffy: entry.is_some_and(|entry| entry.robot_fluffy),
                 })
             })
             .collect();
@@ -83,7 +84,7 @@ fn chosen(entry: &Account) -> Option<String> {
     entry.robot_colour.as_deref().and_then(ring_colour::read)
 }
 
-/// Makes the change of one of the four rows. False when it says nothing known.
+/// Makes the change of one of the five rows. False when it says nothing known.
 pub(super) fn put(entry: &mut Account, provider: ProviderId, id: &str, value: &str) -> bool {
     match (id, value) {
         ("robot", "on") => entry.robot = true,
@@ -105,13 +106,14 @@ pub(super) fn put(entry: &mut Account, provider: ProviderId, id: &str, value: &s
             Some(figure) => entry.robot_figure = Some(figure.into()),
             None => return false,
         },
+        ("robotMaterial", "flat") => entry.robot_fluffy = false,
+        ("robotMaterial", "fluffy") => entry.robot_fluffy = true,
         _ => return false,
     }
     true
 }
 
-/// "Robot in the ring", and once it is on, its colour and figure. The Mac's
-/// "Material" is left out: its fur needs a renderer of its own.
+/// "Robot in the ring", and once it is on, its colour, figure and material.
 pub(super) fn rows(
     words: &Words,
     account: &AccountKey,
@@ -212,6 +214,21 @@ pub(super) fn rows(
             figure.unwrap_or_default().into(),
         )
     });
+    shown.push(OptionView {
+        choices: vec![
+            choice("flat", words.say("Flat")),
+            choice("fluffy", words.say("Fluffy")),
+        ],
+        note: None,
+        ..row(
+            "robotMaterial",
+            Kind::Choice,
+            "grid",
+            "Material",
+            String::new(),
+            if entry.robot_fluffy { "fluffy" } else { "flat" }.into(),
+        )
+    });
     shown
 }
 
@@ -226,9 +243,9 @@ mod tests {
         let mut entry = Account::default();
         assert_eq!(rows(&words, &key, Some(&entry)).len(), 1);
         assert!(put(&mut entry, key.provider, "robot", "on"));
-        assert_eq!(rows(&words, &key, Some(&entry)).len(), 3);
-        assert!(put(&mut entry, key.provider, "robotColour", "custom"));
         assert_eq!(rows(&words, &key, Some(&entry)).len(), 4);
+        assert!(put(&mut entry, key.provider, "robotColour", "custom"));
+        assert_eq!(rows(&words, &key, Some(&entry)).len(), 5);
         assert!(ring_colour::read(entry.robot_colour.as_deref().unwrap_or_default()).is_some());
         // Claude's own colour is where its custom one starts.
         let mut claude = Account::default();
@@ -245,6 +262,9 @@ mod tests {
         assert!(!put(&mut entry, key.provider, "robotFigure", "unicorn"));
         assert!(!put(&mut entry, key.provider, "robotInk", "red"));
         assert_eq!(entry.robot_figure.as_deref(), Some("cat"));
+        assert!(put(&mut entry, key.provider, "robotMaterial", "fluffy"));
+        assert!(entry.robot_fluffy);
+        assert!(!put(&mut entry, key.provider, "robotMaterial", "wool"));
     }
 
     #[test]
@@ -279,6 +299,7 @@ mod tests {
         service.send(Command::Robots {
             ids: vec!["codex".into()],
             still: false,
+            scale: Some(2.0),
         });
         let until = Instant::now() + Duration::from_secs(30);
         let mut pictured = false;
@@ -303,6 +324,9 @@ mod tests {
                 "The provider's own colour. Where it has none, one that differs from neighbouring robots.",
                 "A colour of your own. The ring keeps its colour.",
                 "Robot figure",
+                "Material",
+                "Flat",
+                "Fluffy",
                 "Chosen so that neighbouring robots differ.",
                 "Every figure shows the same states.",
                 "Automatic",

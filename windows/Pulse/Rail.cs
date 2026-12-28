@@ -278,11 +278,13 @@ internal sealed class Rail : Window
         var seen = IsVisible && !tucked && !covered && !SystemParameters.HighContrast;
         var ids = seen ? shown.Where(account => account.Robot).Select(account => account.Id).ToList() : new();
         var still = Motion.Still || picture is not { Rail.Moves: true } || !SystemParameters.ClientAreaAnimation;
-        var say = $"{string.Join(' ', ids)} {still}";
+        // Screen pixels a point of the rail, which a fluffy coat is drawn at.
+        var scale = dpi * (picture?.Rail.Size ?? 1);
+        var say = $"{string.Join(' ', ids)} {still} {scale}";
         if (say != robots)
         {
             robots = say;
-            core.RobotsOnView(ids, still);
+            core.RobotsOnView(ids, still, scale);
         }
     }
 

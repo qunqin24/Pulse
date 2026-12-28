@@ -5,31 +5,37 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Pulse;
 
-/// <summary>One shape of a frame: which path, where, and how it is painted.</summary>
+/// <summary>
+/// One shape of a frame: which path, where, and how it is painted. With <c>I</c> it is one of the
+/// images instead, laid over the unit square under <c>M</c>: a fluffy coat or pompom.
+/// </summary>
 internal sealed record RobotShape(
-    int P, double[] M, string? Fill, string? Stroke, double? Width, List<string>? Stops, double[]? Line);
+    int P, double[] M, int? I, string? Fill, string? Stroke, double? Width, List<string>? Stops, double[]? Line);
 
 /// <summary>
 /// One frame of a robot, as the core hands it over (core/crates/pulse-robot/src/drawing.rs), in the
 /// space of a circle <c>Room</c> points across. <c>Gone</c> says that no more will come.
 /// </summary>
 internal sealed record RobotFrame(
-    string? Id, bool Gone, bool Fresh, double Room, List<JsonElement[]>? Paths, List<RobotShape>? Shapes);
+    string? Id, bool Gone, bool Fresh, double Room, List<JsonElement[]>? Paths, List<JsonElement[]>? Images,
+    List<RobotShape>? Shapes);
 
 internal sealed record RobotMessage(RobotFrame Robot);
 
 /// <summary>
-/// The last frame of each robot and the paths the frames name. Frames come on a thread of the
-/// core's and are taken in on the window's, in the order they were made: a path is sent once.
+/// The last frame of each robot and the paths and images the frames name. Frames come on a thread of
+/// the core's and are taken in on the window's, in the order they were made: each is sent once.
 /// </summary>
 internal static class Robots
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly Dictionary<int, Geometry> Paths = new();
+    private static readonly Dictionary<int, BitmapSource> Images = new();
     private static readonly Dictionary<string, RobotFrame> Frames = new();
     private static readonly Dictionary<string, Brush> Brushed = new();
     private static readonly Dictionary<string, RobotView> Views = new();
@@ -60,7 +66,21 @@ internal static class Robots
         if (frame.Fresh)
         {
             Paths.Clear();
+            Images.Clear();
             Frames.Clear();
+        }
+        foreach (var image in frame.Images ?? new())
+        {
+            // Number, side and premultiplied BGRA pixels.
+            var side = image[1].GetInt32();
+            var pixels = image[2].GetBytesFromBase64();
+            if (side <= 0 || pixels.Length != side * side * 4)
+            {
+                continue;
+            }
+            var bitmap = BitmapSource.Create(side, side, 96, 96, PixelFormats.Pbgra32, null, pixels, side * 4);
+            bitmap.Freeze();
+            Images[image[0].GetInt32()] = bitmap;
         }
         foreach (var path in frame.Paths ?? new())
         {
@@ -104,6 +124,8 @@ internal static class Robots
 
     public static Geometry? Outline(int number) => Paths.GetValueOrDefault(number);
 
+    public static BitmapSource? Image(int number) => Images.GetValueOrDefault(number);
+
     public static Brush Painted(string colour)
     {
         if (!Brushed.TryGetValue(colour, out var brush))
@@ -133,6 +155,7 @@ internal sealed class RobotView : FrameworkElement
         HorizontalAlignment = HorizontalAlignment.Center;
         VerticalAlignment = VerticalAlignment.Center;
         IsHitTestVisible = false;
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
     }
 
     /// <summary>The side of the circle it is cut to.</summary>
@@ -169,7 +192,21 @@ internal sealed class RobotView : FrameworkElement
         drawing.PushClip(new EllipseGeometry(new Point(half, half), half, half));
         foreach (var shape in shapes)
         {
-            if (Robots.Outline(shape.P) is not { } path || shape.M is not { Length: 6 } m)
+            if (shape.M is not { Length: 6 } m)
+            {
+                continue;
+            }
+            if (shape.I is { } number)
+            {
+                if (Robots.Image(number) is { } image)
+                {
+                    drawing.PushTransform(new MatrixTransform(m[0], m[1], m[2], m[3], m[4], m[5]));
+                    drawing.DrawImage(image, new Rect(0, 0, 1, 1));
+                    drawing.Pop();
+                }
+                continue;
+            }
+            if (Robots.Outline(shape.P) is not { } path)
             {
                 continue;
             }

@@ -114,6 +114,9 @@ pub enum Command {
     Robots {
         ids: Vec<String>,
         still: bool,
+        /// Screen pixels a point of the rail, which a fluffy coat is drawn at.
+        #[serde(default)]
+        scale: Option<f64>,
     },
     /// The window has been opened.
     Looked,
@@ -965,7 +968,7 @@ impl Core {
                     ring_colour::put(entry, id, value);
                 })
             }
-            "robot" | "robotColour" | "robotInk" | "robotFigure" => {
+            "robot" | "robotColour" | "robotInk" | "robotFigure" | "robotMaterial" => {
                 if !robot::put(&mut Account::default(), account.provider, id, value) {
                     return;
                 }
@@ -1042,7 +1045,10 @@ impl Core {
                 }
             },
             Command::Set { id, value, .. } => return self.set(&id, &value),
-            Command::Robots { ids, still } => return self.robots.view(ids, still),
+            Command::Robots { ids, still, scale } => {
+                let scale = scale.filter(|scale| *scale > 0.0).unwrap_or(1.0);
+                return self.robots.view(ids, still, scale);
+            }
             // A message on its way would be cut off.
             Command::Idle => {
                 if !self.starter.primer.sending() {

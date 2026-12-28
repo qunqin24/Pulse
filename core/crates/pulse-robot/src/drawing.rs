@@ -1,19 +1,98 @@
 //! One frame of the script as what the window paints: shapes back to front,
 //! each a path, a matrix into the figure's 0 0 100 100 box and a fill, a stroke
 //! or a gradient (`BotAvatarFrame.draw` on the Mac).
-use crate::{geometry, rules::Ink};
+use crate::{
+    fluffy::{EyeMark, Region, View},
+    geometry,
+    rules::Ink,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// a, b, c, d, tx, ty, as the script and WPF's `Matrix` both take them.
 pub type Matrix = [f64; 6];
 
+/// One frame as the script lists it.
 #[derive(Deserialize)]
-struct Frame {
+pub struct Frame {
     root: Matrix,
     shapes: Vec<Listed>,
     #[serde(default)]
     paths: Vec<Outline>,
+    /// The body as one surface, only when asked for in fluffy.
+    pub surface: Option<Surface>,
+    /// Each eye's place, in the order of the surface's eyes.
+    #[serde(default)]
+    pub sockets: Vec<Socket>,
+}
+
+/// The view's rotation, how much of its size the body keeps as it gives way to
+/// a mark, and both eyes.
+#[derive(Deserialize)]
+pub struct Surface {
+    pub view: View,
+    pub scale: f64,
+    pub eyes: Vec<Seated>,
+}
+
+#[derive(Deserialize)]
+pub struct Seated {
+    pub mark: EyeMark,
+    #[serde(default)]
+    pub dx: f64,
+    #[serde(default)]
+    pub dy: f64,
+}
+
+#[derive(Deserialize)]
+pub struct Socket {
+    #[serde(flatten)]
+    pub region: Region,
+    pub key: String,
+}
+
+/// An outline's box, which says how a mark is shaped.
+#[derive(Clone, Copy, Default, Deserialize)]
+pub struct Bounds {
+    pub w: f64,
+    pub h: f64,
+}
+
+impl Frame {
+    pub fn parse(json: &str) -> Result<Self, String> {
+        serde_json::from_str(json).map_err(|error| error.to_string())
+    }
+
+    /// Whether there is a body to put a coat on.
+    pub fn has_body(&self) -> bool {
+        self.shapes
+            .iter()
+            .any(|listed| listed.kind == "slice" && !listed.is_mark())
+    }
+
+    /// The box of each dot or bar this frame draws in place of the body.
+    pub fn marks(&self) -> Vec<Bounds> {
+        self.shapes
+            .iter()
+            .filter(|listed| listed.is_mark())
+            .filter_map(|listed| self.outline(listed.path.as_deref()?))
+            .map(|outline| outline.bounds)
+            .collect()
+    }
+
+    fn outline(&self, id: &str) -> Option<&Outline> {
+        self.paths.iter().find(|outline| outline.id == id)
+    }
+}
+
+/// The images a fluffy frame is painted with: the coat, in place of the body
+/// and its eyes, and a pompom for each mark that has one, by its box.
+#[derive(Default)]
+pub struct Dress {
+    /// The image's number, its centre and half its side in the figure's box.
+    pub coat: Option<(u32, [f64; 2], f64)>,
+    /// The image's number and half its side in the mark's own box.
+    pub marks: Vec<Option<(u32, f64)>>,
 }
 
 #[derive(Deserialize)]
@@ -23,16 +102,30 @@ struct Outline {
     d: String,
     #[serde(default)]
     even_odd: bool,
+    #[serde(default, rename = "box")]
+    bounds: Bounds,
 }
 
 #[derive(Deserialize)]
 struct Listed {
     kind: String,
+    #[serde(default)]
+    key: Option<String>,
     matrix: Matrix,
     path: Option<String>,
     mark: Option<Eye>,
     d: Option<String>,
     gradient: Option<Gradient>,
+}
+
+impl Listed {
+    fn is_mark(&self) -> bool {
+        self.kind == "slice"
+            && self
+                .key
+                .as_ref()
+                .is_some_and(|key| key.starts_with("mark-"))
+    }
 }
 
 #[derive(Deserialize)]
@@ -71,6 +164,9 @@ pub struct Shape {
     /// Which of the paths sent so far.
     pub p: u32,
     pub m: Matrix,
+    /// Which of the images, in place of a path: it covers 0 0 1 1 under `m`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub i: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fill: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -89,6 +185,7 @@ impl Shape {
         Self {
             p,
             m,
+            i: None,
             fill: None,
             stroke: None,
             width: None,
@@ -113,11 +210,12 @@ const KEPT: usize = 4000;
 
 impl Paths {
     /// Before a frame: whether the window is to forget, and begin again.
-    fn turn(&mut self) {
+    pub fn turn(&mut self) -> bool {
         self.fresh = self.known.len() > KEPT;
         if self.fresh {
             self.known.clear();
         }
+        self.fresh
     }
 
     fn name(&mut self, path: String) -> u32 {
@@ -139,6 +237,9 @@ pub struct Drawing<'a> {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub fresh: bool,
     pub paths: Vec<(u32, String)>,
+    /// New images: number, side and premultiplied BGRA pixels in base64.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<(u32, usize, String)>,
     pub shapes: Vec<Shape>,
 }
 
@@ -175,20 +276,23 @@ fn fit(size: f64, room: f64) -> Matrix {
 /// cannot be read is left out, as on the Mac.
 pub fn read<'a>(
     id: &'a str,
-    json: &str,
+    frame: &Frame,
+    dress: &Dress,
     body: &str,
     eyes: &str,
     (size, room): (f64, f64),
     paths: &mut Paths,
-) -> Result<Drawing<'a>, String> {
-    let frame: Frame = serde_json::from_str(json).map_err(|error| error.to_string())?;
-    paths.turn();
+) -> Drawing<'a> {
     let root = then(frame.root, fit(size, room));
-    let outlines: HashMap<&str, &Outline> = frame
-        .paths
-        .iter()
-        .map(|outline| (outline.id.as_str(), outline))
-        .collect();
+    // An image of half side `r` about a point, under a matrix.
+    let image = |number: u32, [x, y]: [f64; 2], r: f64, under: Matrix| {
+        let square = [2.0 * r, 0.0, 0.0, 2.0 * r, x - r, y - r];
+        let mut shape = Shape::new(0, then(square, under));
+        shape.i = Some(number);
+        shape
+    };
+    let mut coated = false;
+    let mut marks = dress.marks.iter();
     let shapes = frame
         .shapes
         .iter()
@@ -196,13 +300,23 @@ pub fn read<'a>(
             let matrix = then(listed.matrix, root);
             match listed.kind.as_str() {
                 "slice" => {
-                    let outline = outlines.get(listed.path.as_deref()?)?;
+                    let outline = frame.outline(listed.path.as_deref()?)?;
+                    if listed.is_mark() {
+                        if let Some(Some((number, r))) = marks.next() {
+                            return Some(image(*number, [0.0, 0.0], *r, matrix));
+                        }
+                    } else if let Some((number, centre, r)) = dress.coat {
+                        // The coat takes the place of the first of the body's
+                        // slices, under the root's motion alone.
+                        return (!std::mem::replace(&mut coated, true))
+                            .then(|| image(number, centre, r, root));
+                    }
                     let path = paths.name(geometry::wpf(&outline.d, outline.even_odd));
                     let mut shape = Shape::new(path, matrix);
                     shape.fill = Some(body.to_owned());
                     Some(shape)
                 }
-                "eye" => {
+                "eye" if dress.coat.is_none() => {
                     let mark = listed.mark.as_ref()?;
                     let path = match mark.shape.as_str() {
                         "pill" => {
@@ -240,13 +354,14 @@ pub fn read<'a>(
             }
         })
         .collect();
-    Ok(Drawing {
+    Drawing {
         id,
         room,
         fresh: paths.fresh,
         paths: std::mem::take(&mut paths.new),
+        images: Vec::new(),
         shapes,
-    })
+    }
 }
 
 #[cfg(test)]
@@ -269,18 +384,37 @@ mod tests {
         ]
     }"##;
 
+    fn read_as<'a>(
+        fit: (f64, f64),
+        dress: &Dress,
+        paths: &mut Paths,
+    ) -> Result<Drawing<'a>, String> {
+        let frame = Frame::parse(FRAME)?;
+        paths.turn();
+        Ok(read(
+            "codex", &frame, dress, "#112233", "#151515", fit, paths,
+        ))
+    }
+
+    #[test]
+    fn a_coat_stands_for_the_body_and_its_eyes() {
+        let mut paths = Paths::default();
+        let dress = Dress {
+            coat: Some((7, [50.0, 40.0], 10.0)),
+            marks: Vec::new(),
+        };
+        let drawing = read_as((100.0, 100.0), &dress, &mut paths).unwrap();
+        // The coat and the ribbon.
+        assert_eq!(drawing.shapes.len(), 2);
+        assert_eq!(drawing.shapes[0].i, Some(7));
+        assert_eq!(drawing.shapes[0].m, [20.0, 0.0, 0.0, 20.0, 50.0, 50.0]);
+        assert_eq!(drawing.shapes[1].i, None);
+    }
+
     #[test]
     fn shapes_come_with_their_paint_and_the_root_applied() {
         let mut paths = Paths::default();
-        let drawing = read(
-            "codex",
-            FRAME,
-            "#112233",
-            "#151515",
-            (100.0, 100.0),
-            &mut paths,
-        )
-        .unwrap();
+        let drawing = read_as((100.0, 100.0), &Dress::default(), &mut paths).unwrap();
         assert_eq!(drawing.shapes.len(), 4);
         assert_eq!(drawing.paths.len(), 4);
         assert_eq!(drawing.paths[0].1, "F0 M 0 0 L 1 0 L 1 1 Z");
@@ -294,15 +428,7 @@ mod tests {
     #[test]
     fn the_box_is_laid_over_the_middle_of_the_circle() {
         let mut paths = Paths::default();
-        let drawing = read(
-            "codex",
-            FRAME,
-            "#112233",
-            "#151515",
-            (50.0, 60.0),
-            &mut paths,
-        )
-        .unwrap();
+        let drawing = read_as((50.0, 60.0), &Dress::default(), &mut paths).unwrap();
         // (2, 2) times a half, then 5 in from the edge.
         assert_eq!(drawing.shapes[0].m, [1.0, 0.0, 0.0, 1.0, 10.5, 15.5]);
     }
@@ -310,24 +436,8 @@ mod tests {
     #[test]
     fn a_path_is_sent_once() {
         let mut paths = Paths::default();
-        read(
-            "codex",
-            FRAME,
-            "#112233",
-            "#151515",
-            (100.0, 100.0),
-            &mut paths,
-        )
-        .unwrap();
-        let again = read(
-            "codex",
-            FRAME,
-            "#112233",
-            "#151515",
-            (100.0, 100.0),
-            &mut paths,
-        )
-        .unwrap();
+        read_as((100.0, 100.0), &Dress::default(), &mut paths).unwrap();
+        let again = read_as((100.0, 100.0), &Dress::default(), &mut paths).unwrap();
         assert!(again.paths.is_empty() && !again.fresh);
         assert_eq!(again.shapes[0].p, 0);
     }

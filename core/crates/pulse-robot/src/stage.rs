@@ -2,9 +2,10 @@
 //! robots that are on view (`RobotMarkView.play`). The window never waits for a
 //! frame: it paints what it was last given.
 use crate::{
-    drawing::{self, Paths},
+    drawing::{self, Dress, Frame, Paths},
     rules::{Gesture, Role},
     script::{Ask, Script},
+    wardrobe::{Coat, Wardrobe},
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -20,12 +21,17 @@ use std::{
 pub type Sink = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// Thirty frames a second while the figure is busy, fifteen for the calm
-/// states, whose motion is a slow breath.
-fn interval(state: &str) -> Duration {
-    match state {
-        "working" | "thinking" | "done" => Duration::from_nanos(1_000_000_000 / 30),
-        _ => Duration::from_nanos(1_000_000_000 / 15),
-    }
+/// states, whose motion is a slow breath. A coat is drawn on the processor,
+/// so a fluffy figure gets twenty and ten.
+fn interval(state: &str, fluffy: bool) -> Duration {
+    let busy = matches!(state, "working" | "thinking" | "done");
+    let rate = match (busy, fluffy) {
+        (true, false) => 30,
+        (true, true) => 20,
+        (false, false) => 15,
+        (false, true) => 10,
+    };
+    Duration::from_nanos(1_000_000_000 / rate)
 }
 
 /// What a still picture was made of: another is made only when it differs.
@@ -37,6 +43,7 @@ struct Made {
     body: String,
     size: f64,
     room: f64,
+    fluffy: bool,
 }
 
 #[derive(Default)]
@@ -46,6 +53,7 @@ struct Drawn {
     playing: Option<(Gesture, Instant)>,
     due: Option<Instant>,
     made: Option<Made>,
+    coat: Coat,
 }
 
 impl Drawn {
@@ -66,8 +74,12 @@ struct Play {
     roles: Vec<Role>,
     view: HashSet<String>,
     still: bool,
+    /// Pixels a point of the rail, which a coat is drawn at.
+    scale: f64,
     drawn: HashMap<String, Drawn>,
     paths: Paths,
+    /// Only while some robot is fluffy.
+    wardrobe: Option<Wardrobe>,
     script: Option<Script>,
     /// It failed once, and is not asked again.
     broken: bool,
@@ -82,8 +94,10 @@ impl Play {
             roles: Vec::new(),
             view: HashSet::new(),
             still: false,
+            scale: 1.0,
             drawn: HashMap::new(),
             paths: Paths::default(),
+            wardrobe: None,
             script: None,
             broken: false,
         }
@@ -116,15 +130,23 @@ impl Play {
             }
         }
         self.roles = roles;
+        if self.roles.iter().all(|role| !role.fluffy) {
+            self.wardrobe = None;
+        }
     }
 
-    fn view(&mut self, ids: Vec<String>, still: bool) {
+    fn view(&mut self, ids: Vec<String>, still: bool, scale: f64) {
         self.view = ids.into_iter().collect();
         self.still = still;
+        self.scale = scale;
         // The window may have nothing kept for them any more.
         for drawn in self.drawn.values_mut() {
             drawn.due = None;
             drawn.made = None;
+            drawn.coat.forget();
+        }
+        if let Some(wardrobe) = &mut self.wardrobe {
+            wardrobe.forget_sent();
         }
     }
 
@@ -134,6 +156,15 @@ impl Play {
             return None;
         }
         let mut next: Option<Instant> = None;
+        // A mesh that has come is put on at once, even on a still picture.
+        if self.wardrobe.as_mut().is_some_and(Wardrobe::collect) {
+            for role in self.roles.iter().filter(|role| role.fluffy) {
+                if let Some(drawn) = self.drawn.get_mut(&role.id) {
+                    drawn.due = None;
+                    drawn.made = None;
+                }
+            }
+        }
         for role in &self.roles {
             if !self.view.contains(&role.id) {
                 continue;
@@ -147,6 +178,7 @@ impl Play {
                 body: role.body.clone(),
                 size: role.size,
                 room: role.room,
+                fluffy: role.fluffy,
             };
             let due = if self.still {
                 drawn.made.as_ref() != Some(&wanted)
@@ -178,12 +210,37 @@ impl Play {
                         still: self.still,
                         size: role.size,
                         colour: &role.body,
+                        fluffy: role.fluffy,
                     })
-                    .and_then(|json| {
-                        let fit = (role.size, role.room);
-                        drawing::read(&role.id, &json, &role.body, role.eyes, fit, &mut self.paths)
-                    })
-                    .and_then(|drawing| {
+                    .and_then(|json| Frame::parse(&json))
+                    .and_then(|frame| {
+                        // The window forgets its images with its paths.
+                        if self.paths.turn() {
+                            drawn.coat.forget();
+                            if let Some(wardrobe) = &mut self.wardrobe {
+                                wardrobe.forget_sent();
+                            }
+                        }
+                        let (dress, images) = if role.fluffy {
+                            let wardrobe = self.wardrobe.get_or_insert_with(Wardrobe::new);
+                            // Pixels a unit of the figure's 0 0 100 100 box.
+                            let scale = role.size / 100.0 * self.scale;
+                            let dress =
+                                wardrobe.dress(script, role, &frame, scale, &mut drawn.coat);
+                            (dress, wardrobe.take_images())
+                        } else {
+                            (Dress::default(), Vec::new())
+                        };
+                        let mut drawing = drawing::read(
+                            &role.id,
+                            &frame,
+                            &dress,
+                            &role.body,
+                            role.eyes,
+                            (role.size, role.room),
+                            &mut self.paths,
+                        );
+                        drawing.images = images;
                         serde_json::to_string(&drawing).map_err(|error| error.to_string())
                     });
                 match frame {
@@ -199,7 +256,7 @@ impl Play {
                 drawn.made = Some(wanted);
                 // From when it was due, so that the rate holds; from now when
                 // it has fallen behind, so that frames are not made up.
-                let step = interval(state);
+                let step = interval(state, role.fluffy);
                 drawn.due = Some(
                     drawn
                         .due
@@ -219,13 +276,19 @@ impl Play {
             };
             next = next.into_iter().chain(wake).min();
         }
+        if self.wardrobe.as_ref().is_some_and(Wardrobe::waiting) {
+            next = next
+                .into_iter()
+                .chain([now + Duration::from_millis(100)])
+                .min();
+        }
         next
     }
 }
 
 enum Word {
     Cast(Vec<Role>),
-    View(Vec<String>, bool),
+    View(Vec<String>, bool, f64),
 }
 
 struct Running {
@@ -237,7 +300,7 @@ struct Running {
 pub struct Stage {
     sink: Sink,
     cast: Vec<Role>,
-    view: (Vec<String>, bool),
+    view: (Vec<String>, bool, f64),
     running: Option<Running>,
 }
 
@@ -246,7 +309,7 @@ impl Stage {
         Self {
             sink,
             cast: Vec::new(),
-            view: (Vec::new(), false),
+            view: (Vec::new(), false, 1.0),
             running: None,
         }
     }
@@ -267,17 +330,18 @@ impl Stage {
 
     /// Which of them the window is showing, none while the rail is hidden,
     /// tucked into the edge or covered; and whether it may move.
-    pub fn view(&mut self, ids: Vec<String>, still: bool) {
-        self.view = (ids.clone(), still);
+    pub fn view(&mut self, ids: Vec<String>, still: bool, scale: f64) {
+        self.view = (ids.clone(), still, scale);
         if let Some(running) = &self.running {
-            let _ = running.words.send(Word::View(ids, still));
+            let _ = running.words.send(Word::View(ids, still, scale));
         }
     }
 
     fn start(&mut self) {
         let (words, heard) = mpsc::channel::<Word>();
         let sink = self.sink.clone();
-        let _ = words.send(Word::View(self.view.0.clone(), self.view.1));
+        let (ids, still, scale) = self.view.clone();
+        let _ = words.send(Word::View(ids, still, scale));
         let _ = words.send(Word::Cast(self.cast.clone()));
         let thread = std::thread::Builder::new()
             .name("pulse-robot".into())
@@ -314,7 +378,7 @@ fn run(words: &mpsc::Receiver<Word>, sink: &Sink) {
                 for word in std::iter::once(word).chain(words.try_iter()) {
                     match word {
                         Word::Cast(roles) => play.cast(roles, Instant::now()),
-                        Word::View(ids, still) => play.view(ids, still),
+                        Word::View(ids, still, scale) => play.view(ids, still, scale),
                     }
                 }
             }
@@ -343,6 +407,7 @@ mod tests {
             size: 27.0,
             room: 28.0,
             phase: 0.0,
+            fluffy: false,
         }
     }
 
@@ -363,7 +428,7 @@ mod tests {
         play.cast(vec![role(Mood::Working, None)], now);
         assert_eq!(step(&mut play, now), (vec![], None));
         assert!(play.script.is_none());
-        play.view(vec!["other".into()], false);
+        play.view(vec!["other".into()], false, 1.0);
         assert_eq!(step(&mut play, now), (vec![], None));
     }
 
@@ -371,7 +436,7 @@ mod tests {
     fn busy_moods_run_at_thirty_frames_and_calm_ones_at_fifteen() {
         let now = Instant::now();
         let mut play = Play::new(now);
-        play.view(vec!["codex".into()], false);
+        play.view(vec!["codex".into()], false, 1.0);
         play.cast(vec![role(Mood::Working, None)], now);
         let (said, next) = step(&mut play, now);
         assert_eq!(said.len(), 1);
@@ -380,7 +445,7 @@ mod tests {
             "{}",
             said[0]
         );
-        assert_eq!(next, Some(now + interval("working")));
+        assert_eq!(next, Some(now + interval("working", false)));
         play.cast(vec![role(Mood::Idle, None)], now);
         assert_eq!(
             step(&mut play, now).1,
@@ -392,7 +457,7 @@ mod tests {
     fn a_still_picture_is_made_once_and_again_after_a_gesture() {
         let now = Instant::now();
         let mut play = Play::new(now);
-        play.view(vec!["codex".into()], true);
+        play.view(vec!["codex".into()], true, 1.0);
         play.cast(vec![role(Mood::Idle, Some(Gesture::Cheer))], now);
         let (said, next) = step(&mut play, now);
         let over = now + Duration::from_secs_f64(4.5);
@@ -406,16 +471,110 @@ mod tests {
     }
 
     #[test]
+    fn a_fluffy_robot_is_flat_until_its_coat_is_built() {
+        let start = Instant::now();
+        let mut play = Play::new(start);
+        play.view(vec!["codex".into()], true, 2.0);
+        play.cast(vec![role(Mood::Idle, None)], start);
+        assert_eq!(step(&mut play, start).0.len(), 1);
+        play.cast(
+            vec![Role {
+                fluffy: true,
+                ..role(Mood::Idle, None)
+            }],
+            start,
+        );
+        let (said, mut next) = step(&mut play, start);
+        assert!(said[0].contains(r#""fill""#) && !said[0].contains("images"));
+        // Still, and woken until the mesh has come.
+        let mut now = start;
+        let coated = loop {
+            std::thread::sleep(Duration::from_millis(20));
+            now = next.unwrap().max(now);
+            assert!(now < start + Duration::from_secs(600));
+            let (said, then) = step(&mut play, now);
+            next = then;
+            if let Some(said) = said.into_iter().next() {
+                break said;
+            }
+        };
+        assert!(coated.contains(r#""images":[[1,"#), "{coated}");
+        assert!(coated.contains(r#""i":1"#));
+        assert_eq!(next, None);
+        play.cast(vec![role(Mood::Idle, None)], now);
+        assert!(play.wardrobe.is_none());
+    }
+
+    #[test]
     fn frames_come_through_the_thread_and_it_ends() {
         let (said, heard) = mpsc::channel::<String>();
         let mut stage = Stage::new(Arc::new(move |text: &str| {
             let _ = said.send(text.to_owned());
         }));
-        stage.view(vec!["codex".into()], false);
+        stage.view(vec!["codex".into()], false, 1.0);
         stage.cast(vec![role(Mood::Spent, None)]);
         let frame = heard.recv_timeout(Duration::from_secs(30)).unwrap();
         assert!(frame.contains(r#""paths":[["#), "{frame}");
         drop(stage);
+    }
+
+    /// What the docs say a rail of fluffy rings costs: the same eight figures
+    /// as the Mac's `fluffyCost`, at 200 %. `cargo test --release -p
+    /// pulse-robot -- --ignored --nocapture rail`.
+    #[test]
+    #[ignore = "a measurement, not a check"]
+    fn rail_measure() {
+        for count in [1, 8] {
+            for (name, mood) in [("idle", Mood::Idle), ("working", Mood::Working)] {
+                let roles: Vec<Role> = crate::rules::AUTOMATIC[..count]
+                    .iter()
+                    .map(|figure| Role {
+                        id: (*figure).into(),
+                        figure,
+                        fluffy: true,
+                        ..role(mood, None)
+                    })
+                    .collect();
+                let start = Instant::now();
+                let mut play = Play::new(start);
+                play.view(
+                    roles.iter().map(|role| role.id.clone()).collect(),
+                    false,
+                    2.0,
+                );
+                play.cast(roles, start);
+                let mut now = start;
+                // Until every coat is on.
+                loop {
+                    let (said, _) = step(&mut play, now);
+                    now += Duration::from_millis(100);
+                    let waiting = play.wardrobe.as_ref().is_none_or(Wardrobe::waiting);
+                    if !waiting && said.len() == count {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                let dressed = start.elapsed();
+                // Ten seconds of the stage's own clock, as fast as it can go.
+                let (from, work) = (now, Instant::now());
+                let mut bytes = 0;
+                let mut made = 0;
+                while now < from + Duration::from_secs(10) {
+                    let (said, next) = step(&mut play, now);
+                    made += said.len();
+                    bytes += said.iter().map(String::len).sum::<usize>();
+                    now = next.unwrap();
+                }
+                let spent = work.elapsed().as_secs_f64();
+                println!(
+                    "{count} {name}: dressed after {dressed:.1?}; {:.2} ms a frame a ring, \
+                     {:.0} % of a core, {:.0} KB/s handed over",
+                    spent * 1000.0 / made as f64,
+                    spent * 10.0,
+                    bytes as f64 / 10_000.0
+                );
+            }
+        }
     }
 
     /// What the docs say a frame costs. `cargo test --release -p pulse-robot
@@ -444,11 +603,20 @@ mod tests {
                         still: false,
                         size: 27.0,
                         colour: "#4285f4",
+                        fluffy: false,
                     })
                     .unwrap();
-                let fit = (27.0, 28.0);
-                let drawing =
-                    drawing::read(figure, &json, "#4285f4", "#151515", fit, &mut paths).unwrap();
+                let frame = Frame::parse(&json).unwrap();
+                paths.turn();
+                let drawing = drawing::read(
+                    figure,
+                    &frame,
+                    &Dress::default(),
+                    "#4285f4",
+                    "#151515",
+                    (27.0, 28.0),
+                    &mut paths,
+                );
                 let text = serde_json::to_string(&drawing).unwrap();
                 let took = start.elapsed().as_secs_f64() * 1000.0;
                 if index == 0 {

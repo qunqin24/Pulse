@@ -53,6 +53,8 @@ pub struct Account {
     pub robot_colour: Option<String>,
     /// The id of its figure. None for Automatic.
     pub robot_figure: Option<String>,
+    /// The robot's surface in fur rather than flat.
+    pub robot_fluffy: bool,
     /// A ring on the rail for each model group (Antigravity).
     pub split: bool,
     /// The groups that keep a ring while split. None for every one.

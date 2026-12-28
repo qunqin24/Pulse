@@ -399,6 +399,8 @@ pub struct Facts {
     /// A second ring is inside the first, which leaves less room.
     pub second_ring: bool,
     pub dark: bool,
+    /// The fluffy material, in place of the flat one.
+    pub fluffy: bool,
 }
 
 /// What one robot shows.
@@ -416,6 +418,7 @@ pub struct Role {
     /// the second ring when that is drawn.
     pub room: f64,
     pub phase: f64,
+    pub fluffy: bool,
 }
 
 /// The robots of a rail, in its order, so that neighbours differ.
@@ -466,6 +469,7 @@ pub fn cast(facts: &[Facts]) -> Vec<Role> {
                 },
                 room: if facts.second_ring { 18.0 } else { 28.0 },
                 phase: phase(&facts.id),
+                fluffy: facts.fluffy,
             }
         })
         .collect()

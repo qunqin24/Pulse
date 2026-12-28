@@ -219,6 +219,129 @@ pub fn pill(x: f64, y: f64, width: f64, height: f64, radius: f64) -> String {
     )
 }
 
+/// The same path as straight lines, one list of points for each part of it,
+/// for what is rasterised here (the fluffy eyes).
+pub fn outline(data: &str) -> Vec<Vec<[f64; 2]>> {
+    const STEPS: u32 = 12;
+    let text = wpf(data, false);
+    let mut words = text.split(' ').skip(1);
+    let mut parts: Vec<Vec<[f64; 2]>> = Vec::new();
+    let mut part: Vec<[f64; 2]> = Vec::new();
+    // The last control point, which S and T mirror.
+    let mut control: Option<(char, [f64; 2])> = None;
+    while let Some(command) = words.next().and_then(|word| word.chars().next()) {
+        let wanted = count(command as u8).unwrap_or(0);
+        let mut values = [0.0; 7];
+        for value in &mut values[..wanted] {
+            *value = words
+                .next()
+                .and_then(|word| word.parse().ok())
+                .unwrap_or(0.0);
+        }
+        let from = part.last().copied().unwrap_or_default();
+        let point = |at: usize| [values[at], values[at + 1]];
+        let mirrored = |kinds: [char; 2]| match control {
+            Some((kind, c)) if kinds.contains(&kind) => {
+                [2.0 * from[0] - c[0], 2.0 * from[1] - c[1]]
+            }
+            _ => from,
+        };
+        let mut next_control = None;
+        let curve = |controls: &[[f64; 2]], part: &mut Vec<[f64; 2]>| {
+            for step in 1..=STEPS {
+                let t = f64::from(step) / f64::from(STEPS);
+                // De Casteljau, for a curve of two or three controls and its end.
+                let mut points = [from; 4];
+                points[1..=controls.len()].copy_from_slice(controls);
+                for last in (1..=controls.len()).rev() {
+                    for at in 0..last {
+                        points[at] = std::array::from_fn(|axis| {
+                            points[at][axis] + (points[at + 1][axis] - points[at][axis]) * t
+                        });
+                    }
+                }
+                part.push(points[0]);
+            }
+        };
+        match command {
+            'M' => {
+                parts.push(std::mem::replace(&mut part, vec![point(0)]));
+            }
+            'L' => part.push(point(0)),
+            'C' => {
+                curve(&[point(0), point(2), point(4)], &mut part);
+                next_control = Some(('C', point(2)));
+            }
+            'S' => {
+                curve(&[mirrored(['C', 'S']), point(0), point(2)], &mut part);
+                next_control = Some(('S', point(0)));
+            }
+            'Q' => {
+                curve(&[point(0), point(2)], &mut part);
+                next_control = Some(('Q', point(0)));
+            }
+            'T' => {
+                let mirror = mirrored(['Q', 'T']);
+                curve(&[mirror, point(0)], &mut part);
+                next_control = Some(('T', mirror));
+            }
+            'A' => arc(from, values, &mut part),
+            'Z' => {
+                if let Some(start) = part.first().copied() {
+                    part.push(start);
+                }
+            }
+            _ => {}
+        }
+        control = next_control;
+    }
+    parts.push(part);
+    parts.retain(|part| part.len() > 1);
+    parts
+}
+
+/// An SVG elliptical arc from `from`, as points.
+fn arc(from: [f64; 2], values: [f64; 7], out: &mut Vec<[f64; 2]>) {
+    let [rx, ry, turn, large, sweep, x, y] = values;
+    let (mut rx, mut ry) = (rx.abs(), ry.abs());
+    if rx == 0.0 || ry == 0.0 {
+        out.push([x, y]);
+        return;
+    }
+    let (sin, cos) = turn.to_radians().sin_cos();
+    let (dx, dy) = ((from[0] - x) / 2.0, (from[1] - y) / 2.0);
+    let (px, py) = (cos * dx + sin * dy, -sin * dx + cos * dy);
+    let grow = (px * px / (rx * rx) + py * py / (ry * ry)).sqrt().max(1.0);
+    (rx, ry) = (rx * grow, ry * grow);
+    let under = rx * rx * py * py + ry * ry * px * px;
+    let factor = if under > 0.0 {
+        ((rx * rx * ry * ry - under) / under).max(0.0).sqrt()
+    } else {
+        0.0
+    };
+    let factor = if large == sweep { -factor } else { factor };
+    let (cx, cy) = (factor * rx * py / ry, -factor * ry * px / rx);
+    let centre = [
+        cos * cx - sin * cy + (from[0] + x) / 2.0,
+        sin * cx + cos * cy + (from[1] + y) / 2.0,
+    ];
+    let start = ((py - cy) / ry).atan2((px - cx) / rx);
+    let mut span = ((-py - cy) / ry).atan2((-px - cx) / rx) - start;
+    if sweep == 0.0 && span > 0.0 {
+        span -= std::f64::consts::TAU;
+    } else if sweep != 0.0 && span < 0.0 {
+        span += std::f64::consts::TAU;
+    }
+    for step in 1..=16 {
+        let angle = start + span * f64::from(step) / 16.0;
+        let (ex, ey) = (rx * angle.cos(), ry * angle.sin());
+        out.push([
+            centre[0] + cos * ex - sin * ey,
+            centre[1] + sin * ex + cos * ey,
+        ]);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -280,7 +280,7 @@ internal sealed class Shell : IDisposable
             core.Card(told.Accounts[1].Id);
         }
         // One still picture of every robot, for the pictures of the rail.
-        core.RobotsOnView(told.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true);
+        core.RobotsOnView(told.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true, scale: 2);
         var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         wait.Tick += (_, _) =>
         {
@@ -347,7 +347,8 @@ internal sealed class Shell : IDisposable
 
     /// <summary>
     /// Pictures of the rail that need an account no other picture has: Antigravity split into a ring
-    /// for each model group. It is switched off again afterwards, so that the other pictures are as before.
+    /// for each model group, with its robots flat and then fluffy. It is switched off again afterwards,
+    /// so that the other pictures are as before.
     /// </summary>
     private void ShootSplit(string folder, Action then)
     {
@@ -358,7 +359,7 @@ internal sealed class Shell : IDisposable
         After(3, () =>
         {
             var split = picture!;
-            core.RobotsOnView(split.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true);
+            core.RobotsOnView(split.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true, scale: 2);
             After(2, () =>
             {
                 var rings = picture!;
@@ -366,8 +367,18 @@ internal sealed class Shell : IDisposable
                 rail.Pose(rings, group, folder, "split");
                 rail.Pose(
                     rings with { Rail = rings.Rail with { Dock = "top", Across = 0.5 } }, group, folder, "split-top");
-                core.Enable(id, false);
-                After(2, then);
+                // The fur's meshes take a few seconds to build.
+                core.Set("robotMaterial", id, "fluffy");
+                After(8, () =>
+                {
+                    var fur = picture!;
+                    rail.Pose(fur, group, folder, "fluffy");
+                    rail.Pose(
+                        fur with { Rail = fur.Rail with { Dock = "top", Across = 0.5 } }, group, folder, "fluffy-top");
+                    core.Set("robotMaterial", id, "flat");
+                    core.Enable(id, false);
+                    After(2, then);
+                });
             });
         });
     }
