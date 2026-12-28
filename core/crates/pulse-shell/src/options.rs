@@ -6,7 +6,7 @@ use crate::{
     placement::Dock,
     shortcuts,
     update_install::Failure,
-    updates::{Release, Stage, UpdateView},
+    updates::{self, Release, Stage, UpdateView},
     words::Words,
 };
 use pulse_engine::{
@@ -189,6 +189,7 @@ fn flag<'a>(settings: &'a mut Settings, id: &str) -> Option<(&'a mut bool, bool)
         "localUsage" => (&mut settings.hides_local_usage, true),
         "tokenSpend" => (&mut settings.token_spend.on, false),
         "updateCheck" => (&mut settings.skips_update_checks, true),
+        "installUpdates" => (&mut settings.installs_updates, false),
         "tellReset" => (&mut tell.on_reset, false),
         "tellFailure" => (&mut tell.on_failure, false),
         "tellWeekly" => (&mut tell.before_weekly_reset, false),
@@ -298,6 +299,7 @@ fn value(settings: &Settings, id: &str) -> String {
         "threshold" => threshold(settings).to_string(),
         "position" => dock(settings).id().into(),
         "interval" => settings.fixed_interval().unwrap_or(0).to_string(),
+        "updateInterval" => updates::hours(settings.update_hours).to_string(),
         "language" => language(settings).unwrap_or("system").into(),
         "currency" => currency(settings).code().into(),
         "exchangeRate" => settings
@@ -380,6 +382,10 @@ pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
         },
         "interval" => match value.parse().ok().filter(|s| INTERVALS.contains(s)) {
             Some(seconds) => settings.refresh_interval = seconds,
+            None => return false,
+        },
+        "updateInterval" => match value.parse().ok().filter(|h| updates::EVERY.contains(h)) {
+            Some(hours) => settings.update_hours = Some(hours),
             None => return false,
         },
         "language" if value == "system" => settings.language = None,
@@ -1218,7 +1224,14 @@ impl Pages<'_> {
                 self.say("Cancel"),
             ),
             Stage::Ready => (
-                self.words.fill("%@ is ready to install.", &[version]),
+                self.words.fill(
+                    if self.update.waits {
+                        "%@ is downloaded and will be installed once Pulse's windows are closed."
+                    } else {
+                        "%@ is ready to install."
+                    },
+                    &[version],
+                ),
                 "install",
                 self.say("Install and restart"),
             ),
@@ -1279,6 +1292,44 @@ impl Pages<'_> {
         rows
     }
 
+    /// "Check automatically" and, while it is on, what goes with it.
+    fn checking(&self) -> Vec<OptionView> {
+        let mut rows = vec![self.switch("updateCheck", "sync", "Check automatically", "")];
+        if self.settings.skips_update_checks {
+            return rows;
+        }
+        let mut interval = self.choice(
+            "updateInterval",
+            "rotate-cw",
+            "Check for updates every",
+            "",
+            &[],
+        );
+        interval.choices = updates::EVERY
+            .into_iter()
+            .map(|hours| ChoiceView {
+                id: hours.to_string(),
+                name: match hours {
+                    1 => self.say("1 hour"),
+                    24 => self.say("1 day"),
+                    h if h > 24 => self.words.fill("%@ days", &[&(h / 24).to_string()]),
+                    h => self.words.fill("%@ hours", &[&h.to_string()]),
+                },
+            })
+            .collect();
+        rows.push(interval);
+        // Not offered where Pulse can't update itself.
+        if self.update.offers_automatic {
+            rows.push(self.switch(
+                "installUpdates",
+                "power",
+                "Install automatically",
+                "Pulse restarts to finish, once its windows are closed.",
+            ));
+        }
+        rows
+    }
+
     fn about(&self) -> Vec<SectionView> {
         let credit = |icon, name: &str, note, address| OptionView {
             name: name.into(),
@@ -1289,13 +1340,8 @@ impl Pages<'_> {
                 "",
                 std::iter::once(self.version_row())
                     .chain(self.news())
+                    .chain(self.checking())
                     .chain([
-                    self.switch(
-                        "updateCheck",
-                        "rotate-cw",
-                        "Check automatically",
-                        "Checks once a day.",
-                    ),
                     self.row(
                         Kind::Fact,
                         "data",
@@ -1600,6 +1646,39 @@ mod tests {
         ] {
             assert!(drawn(icon), "{icon}");
         }
+    }
+
+    /// Files from before these were kept have neither.
+    #[test]
+    fn automatic_updating_is_off_and_every_two_hours_until_chosen() {
+        let old: Settings = serde_json::from_str(r#"{"skipsUpdateChecks":false}"#).unwrap();
+        assert!(!old.installs_updates);
+        assert_eq!(value(&old, "installUpdates"), "off");
+        assert_eq!(value(&old, "updateInterval"), "2");
+        let row = |settings: &Settings, offers_automatic, id: &str| {
+            let said = Words::keys();
+            let mut pages = Pages {
+                words: &said,
+                settings,
+                minutes: 2,
+                accounts: Vec::new(),
+                reordered: false,
+                version: "1.0.0",
+                update: UpdateView::default(),
+                fonts: &[],
+                refused: &BTreeSet::new(),
+                day_rates: None,
+                integrations: &Default::default(),
+            };
+            pages.update.offers_automatic = offers_automatic;
+            pages.checking().into_iter().any(|row| row.id == id)
+        };
+        assert!(row(&old, true, "installUpdates"));
+        assert!(!row(&old, false, "installUpdates"));
+        assert!(row(&old, false, "updateInterval"));
+        let off: Settings = serde_json::from_str(r#"{"skipsUpdateChecks":true}"#).unwrap();
+        assert!(!row(&off, true, "installUpdates"));
+        assert!(!row(&off, true, "updateInterval"));
     }
 
     #[test]

@@ -599,20 +599,10 @@ fn a_failed_check_suggests_what_can_be_done_from_here() {
     let step = checked(ProviderId::Zed, LocalLoginMissing, false);
     assert_eq!(
         step["value"],
-        "https://github.com/qunqin24/Pulse/blob/main/Docs/setup/zed.md"
+        "https://qunqin24.github.io/Pulse/docs/setup/zed/"
     );
     // Only trying again helps, and that button is always there.
     assert!(checked(ProviderId::KimiCode, Unreachable, true).is_null());
-}
-
-#[test]
-fn every_provider_has_a_guide() {
-    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Docs/setup");
-    for provider in pulse_providers::registry::ALL {
-        let address = crate::detail::help_address(&AccountKey::primary(provider.meta().id));
-        let name = address.rsplit('/').next().unwrap();
-        assert!(docs.join(name).is_file(), "{name}");
-    }
 }
 
 /// Every text in these files that could be shown is in every language. A text

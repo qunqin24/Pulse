@@ -22,6 +22,7 @@ public sealed record Picture(
     Today? Today,
     YearOffer? Year,
     StarRequest? Star,
+    bool InstallWaits,
     List<Account> Accounts,
     List<Service> Services)
 {

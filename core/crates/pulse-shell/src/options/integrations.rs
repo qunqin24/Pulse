@@ -1,5 +1,6 @@
 //! The "Developer integrations" page, as the Mac's `DeveloperIntegrationsView`.
 use super::{ChoiceView, Kind, OptionView, PageView, Pages};
+use crate::documentation;
 use pulse_engine::usage_report::encode_path;
 
 /// What the page keeps while Pulse runs.
@@ -13,8 +14,6 @@ pub struct Integrations {
 
 pub const ACCOUNT: &str = "integrationAccount";
 pub const EXPORT: &str = "exportIntegrations";
-
-const GUIDE: &str = "https://github.com/qunqin24/Pulse/blob/main/Docs/integrations.md";
 
 /// A PowerShell string that takes a text as it is. PowerShell also ends one at
 /// a curly quote.
@@ -99,7 +98,7 @@ impl Pages<'_> {
                     "info",
                     "Installation guide",
                     "Keep Pulse running to update the cache. Every reading includes its age.",
-                    GUIDE,
+                    &documentation::url("integrations", self.words.language),
                 ),
             ],
         )];

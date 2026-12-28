@@ -269,6 +269,7 @@ impl Core {
             | Command::Shortcuts { .. }
             | Command::Recording { .. }
             | Command::Capture { .. }
+            | Command::Idle
             | Command::MessageClosed
             | Command::MessageDismissed
             | Command::MessageLink { .. }

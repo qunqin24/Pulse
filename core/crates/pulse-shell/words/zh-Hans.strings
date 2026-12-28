@@ -38,7 +38,6 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "使用 Windows 设置中的代理；未开启代理时不联网。";
 "Line icons by Kubai, available under the MIT License." = "界面中的线性图标由枯白（Kubai）设计，采用 MIT 许可证。";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "立即发送一条通知。如果没有看到，请检查 Windows 设置中的通知和请勿打扰。";
-"Checks once a day." = "每天检查一次。";
 "Font" = "字体";
 "Everything Pulse shows. This window follows the next time it is opened." = "用于 Pulse 的所有界面。设置窗口重新打开后生效。";
 "The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "页面上会显示 %@ 的名称，因为 Pulse 使用该产品的登录方式。Pulse 不是官方集成。";
@@ -98,3 +97,4 @@
 "Couldn't write Claude Code's settings file." = "无法写入 Claude Code 的设置文件。";
 "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "内容根据 AI 工具保存在本机的用量记录生成。之后可以在「Token 消耗」中关闭读取。";
 "The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is." = "圆环中小机器人的形象和动作来自 Dominik Scholz 的 Open Bot Avatar，以 MIT 许可证授权。原版代码直接运行。";
+"Pulse restarts to finish, once its windows are closed." = "下载完成后，等 Pulse 的窗口都关闭，再重启完成更新。";

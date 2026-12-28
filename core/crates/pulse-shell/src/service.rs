@@ -231,6 +231,9 @@ pub enum Command {
     Capture {
         refused: bool,
     },
+    /// Nothing of Pulse is in use, so a downloaded update may restart it. Sent
+    /// while the picture says that one waits.
+    Idle,
 }
 
 /// What was said about each provider's service, as on the Mac.
@@ -722,12 +725,16 @@ impl Core {
         notices.extend(teller.reminders(&due, |account| name_of(&settings, &found, account)));
         self.notices.append(&mut notices);
         self.watch_services(&settings, now);
-        let automatic = !settings.skips_update_checks;
+        let plan = updates::Plan {
+            checks: !settings.skips_update_checks,
+            installs: settings.installs_updates,
+            every: updates::hours(settings.update_hours),
+        };
         let backend = self.backend.clone();
         let ask = |current| backend.clone().latest_release(current);
         if let Some(version) = self
             .updates
-            .turn(storage.as_ref(), &ask, &self.done, now, automatic)
+            .turn(storage.as_ref(), &ask, &self.done, now, plan)
         {
             self.notices.push(notices::update(&self.words, &version));
         }
@@ -1013,6 +1020,16 @@ impl Core {
             },
             Command::Set { id, value, .. } => return self.set(&id, &value),
             Command::Robots { ids, still } => return self.robots.view(ids, still),
+            // A message on its way would be cut off.
+            Command::Idle => {
+                if !self.starter.primer.sending() {
+                    let now = self.clock.now();
+                    let storage = self.backend.storage();
+                    self.updates
+                        .install_when_idle(storage.as_ref(), &self.done, now);
+                }
+                return;
+            }
             Command::Link { url } => return self.follow(&url),
             other => other,
         };
@@ -1121,7 +1138,8 @@ impl Core {
             | Command::Star { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. }
-            | Command::Link { .. } => return,
+            | Command::Link { .. }
+            | Command::Idle => return,
             Command::Enable { id, .. }
             | Command::Key { id, .. }
             | Command::Address { id, .. }
@@ -1282,6 +1300,7 @@ impl Core {
             today,
             year: self.year_offer(&settings),
             star: self.star.view(&self.words),
+            install_waits: self.updates.view().waits,
             accounts,
             services: self.services(&settings, &teller, &readings),
         }
@@ -1656,6 +1675,7 @@ fn closed(words: &Words) -> Picture {
         today: None,
         year: None,
         star: None,
+        install_waits: false,
         accounts: Vec::new(),
         services: Vec::new(),
     }
@@ -2278,6 +2298,16 @@ mod tests {
             serde_json::json!({"do": "set", "id": "updateCheck", "value": "off"}),
         );
         until(&pictures, |p| setting(p, "updateCheck")["value"] == "off");
+    }
+
+    /// Core.cs sends this when a waiting update may restart Pulse.
+    #[test]
+    fn the_windows_word_for_idle_is_understood() {
+        assert!(matches!(
+            serde_json::from_str(r#"{"do":"idle"}"#),
+            Ok(super::Command::Idle)
+        ));
+        assert!(include_str!("../../../../windows/Pulse/Core.cs").contains(r#"@do = "idle""#));
     }
 
     #[test]

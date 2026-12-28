@@ -280,6 +280,8 @@ pub struct Picture {
     pub year: Option<YearOffer>,
     /// The request for a star on GitHub, once.
     pub star: Option<StarView>,
+    /// A downloaded update waits for Pulse to be idle: the windows say when.
+    pub install_waits: bool,
     pub accounts: Vec<AccountView>,
     pub services: Vec<ServiceView>,
 }
@@ -1070,6 +1072,7 @@ pub mod tests {
         let words = Words::new("en");
         let settings = Settings::default();
         let picture = Picture {
+            install_waits: false,
             open: Some("appearance".into()),
             language: "en",
             font: None,

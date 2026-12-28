@@ -262,6 +262,11 @@ pub struct Settings {
     pub hides_local_usage: bool,
     /// Pulse asks about newer releases only when the user presses the button.
     pub skips_update_checks: bool,
+    /// A scheduled check also downloads what it finds, and Pulse restarts to
+    /// install it once idle.
+    pub installs_updates: bool,
+    /// Hours between two scheduled checks. None for two.
+    pub update_hours: Option<u32>,
     pub token_spend: TokenSpend,
     pub recap: RecapChoices,
     /// The ISO code estimates are shown in. None for US dollars.

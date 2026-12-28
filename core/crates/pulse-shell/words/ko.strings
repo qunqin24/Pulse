@@ -38,7 +38,6 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Windows 설정의 프록시를 사용하며, 설정되지 않았으면 연결하지 않습니다.";
 "Line icons by Kubai, available under the MIT License." = "선형 아이콘은 Kubai가 디자인했으며 MIT 라이선스로 제공됩니다.";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "지금 알림을 하나 보냅니다. 보이지 않으면 Windows 설정에서 알림과 방해 금지를 확인하세요.";
-"Checks once a day." = "하루에 한 번 확인합니다.";
 "Font" = "글꼴";
 "Everything Pulse shows. This window follows the next time it is opened." = "Pulse의 모든 화면에 사용합니다. 설정 창에는 다음에 열 때 적용됩니다.";
 "The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "페이지에는 %@ 이름이 표시됩니다. Pulse가 해당 제품의 로그인 방식을 사용하기 때문입니다. Pulse는 공식 연동이 아닙니다.";
@@ -98,3 +97,4 @@
 "Couldn't write Claude Code's settings file." = "Claude Code 설정 파일에 쓰지 못했습니다.";
 "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "AI 도구가 이 PC에 저장한 사용량 기록으로 만듭니다. 읽기는 나중에 ‘토큰 사용량’에서 끌 수 있습니다.";
 "The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is." = "링의 로봇 모양과 움직임은 Dominik Scholz의 Open Bot Avatar(MIT 라이선스)입니다. 원래 코드를 그대로 실행합니다.";
+"Pulse restarts to finish, once its windows are closed." = "Pulse의 창이 모두 닫히면 다시 시작하여 업데이트를 마칩니다.";
