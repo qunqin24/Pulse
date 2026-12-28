@@ -53,6 +53,10 @@ pub struct Account {
     pub robot_colour: Option<String>,
     /// The id of its figure. None for Automatic.
     pub robot_figure: Option<String>,
+    /// A ring on the rail for each model group (Antigravity).
+    pub split: bool,
+    /// The groups that keep a ring while split. None for every one.
+    pub shown_groups: Option<Vec<String>>,
     /// The browser its sign-in is read from. None for the default one.
     pub browser: Option<String>,
     /// What one provider's reading also needs, as its `ProviderSettings`.

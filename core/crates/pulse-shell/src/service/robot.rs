@@ -52,7 +52,8 @@ impl Core {
             .iter()
             .filter(|account| account.robot)
             .filter_map(|account| {
-                let key: AccountKey = account.id.parse().ok()?;
+                let owner = account.owner.as_ref().unwrap_or(&account.id);
+                let key: AccountKey = owner.parse().ok()?;
                 let entry = settings.account(&key);
                 Some(Facts {
                     id: account.id.clone(),

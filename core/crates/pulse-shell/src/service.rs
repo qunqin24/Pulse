@@ -14,6 +14,7 @@ mod rates;
 mod recap;
 mod robot;
 mod spend;
+mod split;
 mod star;
 mod starter;
 mod status_line;
@@ -939,6 +940,10 @@ impl Core {
             self.save_failed = !done;
             return;
         }
+        if let Some(done) = self.set_rings(account, id, value) {
+            self.save_failed = !done;
+            return;
+        }
         let backend = self.backend.clone();
         let done = match id {
             "name" => backend.change(account, &|entry| entry.label = value.trim().to_owned()),
@@ -1255,28 +1260,51 @@ impl Core {
         }
         let unread = History::default();
         let found = self.backend.extensions();
+        let draw = |usage: &ProviderUsage, pin: &Option<String>, group: Option<&str>| {
+            let icon = match registry::lookup(usage.provider()) {
+                Some(provider) => provider.meta().icon_resource.to_owned(),
+                None => found.icon(&found.of(&usage.account)?.id),
+            };
+            let mut name = name_of(&settings, &found, &usage.account);
+            if let Some(group) = group {
+                name = format!("{name} · {group}");
+            }
+            let history = self
+                .keeps_history(&usage.account, &settings)
+                .then(|| histories.get(&usage.provider()).unwrap_or(&unread));
+            let mut account = teller.account(usage, name, &icon, pin.as_deref(), history);
+            if group.is_some() {
+                account.owner = Some(account.id.clone());
+                account.id = format!("{}@{}", account.id, group.unwrap_or_default());
+            }
+            account.refreshing = self.store.is_refreshing_account(&usage.account);
+            self.dress(&mut account, usage, &settings, &teller);
+            ring_colour::dress(&mut account, settings.account(&usage.account));
+            account.working = self.activity.is_working(usage.provider());
+            account.robot = settings
+                .account(&usage.account)
+                .is_some_and(|entry| entry.robot);
+            Some(account)
+        };
         let accounts: Vec<_> = readings
             .iter()
-            .filter_map(|(usage, pin)| {
-                let icon = match registry::lookup(usage.provider()) {
-                    Some(provider) => provider.meta().icon_resource.to_owned(),
-                    None => found.icon(&found.of(&usage.account)?.id),
-                };
-                let name = name_of(&settings, &found, &usage.account);
-                let history = self
-                    .keeps_history(&usage.account, &settings)
-                    .then(|| histories.get(&usage.provider()).unwrap_or(&unread));
-                let mut account = teller.account(usage, name, &icon, pin.as_deref(), history);
-                account.refreshing = self.store.is_refreshing_account(&usage.account);
-                self.dress(&mut account, usage, &settings, &teller);
-                ring_colour::dress(&mut account, settings.account(&usage.account));
-                account.working = self.activity.is_working(usage.provider());
-                account.robot = settings
-                    .account(&usage.account)
-                    .is_some_and(|entry| entry.robot);
-                Some(account)
-            })
+            .filter_map(|(usage, pin)| draw(usage, pin, None))
             .collect();
+        let rings = split::any(&settings, &readings).then(|| {
+            readings
+                .iter()
+                .flat_map(|(usage, pin)| {
+                    let groups = split::rings(usage, settings.account(&usage.account));
+                    if groups.is_empty() {
+                        return draw(usage, pin, None).into_iter().collect::<Vec<_>>();
+                    }
+                    groups
+                        .iter()
+                        .filter_map(|group| draw(&split::only(usage, group), pin, Some(group)))
+                        .collect()
+                })
+                .collect::<Vec<_>>()
+        });
         let kept: Vec<&History> = readings
             .iter()
             .filter(|(usage, _)| self.keeps_history(&usage.account, &settings))
@@ -1303,7 +1331,7 @@ impl Core {
             open: None,
             refreshing: self.store.is_refreshing(),
             rail: RailView {
-                alert: ring_colour::alert(&accounts)
+                alert: ring_colour::alert(rings.as_ref().unwrap_or(&accounts))
                     .filter(|_| settings.rail.collapses && !settings.look.plain_sliver),
                 ..rail(&settings)
             },
@@ -1320,6 +1348,7 @@ impl Core {
             star: self.star.view(&self.words),
             install_waits: self.updates.view().waits,
             accounts,
+            rings,
             services: self.services(&settings, &teller, &readings),
         }
     }
@@ -1426,6 +1455,12 @@ impl Core {
         rows.push(row("name", Kind::Text, "tag", "Name", label.into()));
         let reading = readings.iter().find(|(usage, _)| usage.account == *account);
         rows.extend(self.pin_row(account, teller, readings));
+        rows.extend(split::rows(
+            &self.words,
+            account,
+            entry,
+            reading.map(|(usage, _)| usage),
+        ));
         rows.extend(ring_colour::rows(&self.words, &account.id(), entry));
         rows.extend(robot::rows(&self.words, account, entry));
         // Xiaomi's is money only for an account without a plan.
@@ -1695,6 +1730,7 @@ fn closed(words: &Words) -> Picture {
         star: None,
         install_waits: false,
         accounts: Vec::new(),
+        rings: None,
         services: Vec::new(),
     }
 }
@@ -1728,7 +1764,7 @@ async fn run(
         core.watch_rates();
         core.count_this_day();
         let mut picture = core.picture();
-        core.turn_robots(&picture.accounts);
+        core.turn_robots(picture.rings.as_ref().unwrap_or(&picture.accounts));
         picture.notices = std::mem::take(&mut core.notices);
         picture.open = core.open.take();
         if let Ok(text) = serde_json::to_string(&picture) {

@@ -72,6 +72,11 @@ internal sealed class Core : IDisposable
 
     public void Refresh() => Send(new { @do = "refresh" });
 
+    public void Enable(string id, bool on) => Send(new { @do = "enable", id, on });
+
+    /// <summary>Changes one of an account's settings.</summary>
+    public void Set(string id, string account, string value) => Send(new { @do = "set", id, account, value });
+
     /// <summary>Opens the provider's own page in the browser.</summary>
     public void UsagePage(string id) => Send(new { @do = "usagePage", id });
 

@@ -299,6 +299,20 @@ fn sample(account: AccountKey, has_key: bool, began: Instant, now: Instant) -> P
             });
             usage.has_balance = true;
         }
+        // Three budgets of one login, each of which can have a ring. Off the
+        // rail until switched on, which `--shots` does.
+        ProviderId::Antigravity => {
+            let group = |id, used, group: &str, days| {
+                let mut limit = window(id, Kind::Weekly, used, 604_800, TimeDelta::days(days));
+                limit.scope = Some(group.into());
+                limit
+            };
+            usage.windows = vec![
+                group("gemini", 0.22, "Gemini", 4),
+                group("others", 0.71, "Claude and GPT", 2),
+                group("argon", 0.05, "Gemini 4 Argon", 6),
+            ];
+        }
         _ => return ProviderUsage::unavailable(account, Unavailability::ApiKeyMissing),
     }
     usage

@@ -24,8 +24,12 @@ public sealed record Picture(
     StarRequest? Star,
     bool InstallWaits,
     List<Account> Accounts,
+    List<Account>? Rings,
     List<Service> Services)
 {
+    /// <summary>The rings of the rail: the accounts, or one for each model group of those that are split.</summary>
+    public List<Account> Ringed => Rings ?? Accounts;
+
     /// <summary>One of the fixed texts, by its English form.</summary>
     public string Label(string english) =>
         Labels.TryGetValue(english, out var text) ? text : english;
@@ -71,6 +75,7 @@ public sealed record RailPlace(
 
 public sealed record Account(
     string Id,
+    string? Owner,
     string Name,
     string Icon,
     string? Plan,
@@ -95,7 +100,11 @@ public sealed record Account(
     Share? Share,
     List<Balance> Credits,
     List<Metric> Metrics,
-    string? UsagePage);
+    string? UsagePage)
+{
+    /// <summary>The account this is about: a ring of one model group has an id of its own.</summary>
+    public string Whole => Owner ?? Id;
+}
 
 /// <summary>An extension's figure that is not a limit, with its series where the card draws one.</summary>
 public sealed record Metric(string Label, string Value, List<List<double[]>> Line, string Spoken);

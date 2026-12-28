@@ -112,6 +112,8 @@ internal sealed class Shell : IDisposable
     {
         if (taken)
         {
+            // Nothing is drawn over the poses, which still ask for the newest reading.
+            picture = told;
             return;
         }
         var first = picture is null;
@@ -278,7 +280,7 @@ internal sealed class Shell : IDisposable
             core.Card(told.Accounts[1].Id);
         }
         // One still picture of every robot, for the pictures of the rail.
-        core.RobotsOnView(told.Accounts.Where(account => account.Robot).Select(account => account.Id), still: true);
+        core.RobotsOnView(told.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true);
         var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         wait.Tick += (_, _) =>
         {
@@ -340,6 +342,49 @@ internal sealed class Shell : IDisposable
             };
             rail.Pose(changed, second, folder, "changed");
         }
+        ShootSplit(folder, () => ShootRest(folder, told));
+    }
+
+    /// <summary>
+    /// Pictures of the rail that need an account no other picture has: Antigravity split into a ring
+    /// for each model group. It is switched off again afterwards, so that the other pictures are as before.
+    /// </summary>
+    private void ShootSplit(string folder, Action then)
+    {
+        const string id = "antigravity";
+        core.Enable(id, true);
+        core.Set("split", id, "on");
+        core.Set("robot", id, "on");
+        After(3, () =>
+        {
+            var split = picture!;
+            core.RobotsOnView(split.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true);
+            After(2, () =>
+            {
+                var rings = picture!;
+                var group = rings.Ringed.First(account => account.Owner == id).Id;
+                rail.Pose(rings, group, folder, "split");
+                rail.Pose(
+                    rings with { Rail = rings.Rail with { Dock = "top", Across = 0.5 } }, group, folder, "split-top");
+                core.Enable(id, false);
+                After(2, then);
+            });
+        });
+    }
+
+    private static void After(int seconds, Action done)
+    {
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+        wait.Tick += (_, _) =>
+        {
+            wait.Stop();
+            done();
+        };
+        wait.Start();
+    }
+
+    private void ShootRest(string folder, Picture told)
+    {
         message.Pose(told, folder);
         foreach (var dark in new[] { true, false })
         {

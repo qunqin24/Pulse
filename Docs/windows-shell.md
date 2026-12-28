@@ -154,6 +154,8 @@
 
 **网页控制台（DeepSeek、OpenCode Go）。** 与 Mac 的两个「控制台」分组相同：服务商页面多一组，可以从浏览器读取控制台登录信息，也可以按「登录…」在 Pulse 的窗口里登录，还可以移除。登录信息与密钥分开保存（`pulse-host/src/consoles.rs`，`console` 槽位），路线选「浏览器会话」或没有密钥时用它读取余额和限额。保存后，卡片下半部分改为显示整个账号的记录，标题为「整个账号」（`pulse-engine/src/console_history.rs`）：DeepSeek 按天取 30 天；OpenCode 翻页读取 31 天的请求记录，结果缓存在数据文件夹的 `opencode-console-log.json`，每次只补读新的部分。这部分不计入概览里的本机合计。与 Mac 的差别：读取完成后一次显示，不边读边更新；控制台拒绝时卡片只说读取失败；OpenCode 读取登录信息后不显示工作区名称；设置页没有单独的用量历史图。DeepSeek 只有从浏览器读到的登录信息会在被拒绝时自动向同一浏览器重读一次。
 
+**分组圆环。** 与 Mac 相同：Antigravity 的服务商页面可以打开「每个模型分组一个圆环」，每个分组一个圆环（最多三个），各有自己的数字、颜色和机器人，悬停时打开这一组的卡片，点击任一个都刷新整个账号；不需要的分组可以逐个关闭，最后一个显示中的分组不能关闭。规则在 `pulse-shell/src/service/split.rs`，只有圆环按分组排列（JSON 的 `rings`），托盘面板、设置和通知仍按账号。与 Mac 不同，Windows 的圆环窗口按实际显示的圆环数量调整大小，不预留位置。`--shots` 另存 `rail-split*.png`。
+
 **Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
 
 **通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。「回顾已生成」的通知在每月初发一次，需要先开启读取 Token 消耗。窗口启动器发送失败时会通知一次，与该开关一起开启。
