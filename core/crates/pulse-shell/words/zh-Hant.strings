@@ -98,3 +98,5 @@
 "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "內容根據 AI 工具儲存在本機的用量記錄製作。之後可以在「Token 消耗」中關閉讀取。";
 "The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is." = "圓環中小機器人的形象與動作來自 Dominik Scholz 的 Open Bot Avatar，以 MIT 授權條款授權。原版程式碼直接執行。";
 "Pulse restarts to finish, once its windows are closed." = "下載完成後，等 Pulse 的視窗都關閉，再重新啟動以完成更新。";
+"Uses the key you entered, else the login saved on this PC." = "優先使用你填入的金鑰，未填寫時改用這台電腦上儲存的登入資訊。";
+"Uses the key file a GLM tool saved on this PC." = "使用 GLM 相關工具在這台電腦上儲存的金鑰檔案。";

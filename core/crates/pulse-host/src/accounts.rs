@@ -1,6 +1,6 @@
 //! The accounts Pulse is signed in to itself, and what is held for each.
 use crate::{Host, app_logins, key_slot};
-use pulse_model::{AccountKey, ProviderId, Unavailability};
+use pulse_model::{AccountKey, ProviderId, Unavailability, UsageSource};
 use pulse_native::{
     logins::{self, Failure, Front, Granted, Pages},
     settings::Account,
@@ -44,6 +44,31 @@ impl Host {
             }
         }
         Ok(Some(login.access_token))
+    }
+
+    /// Grok Bot's first account, by the route chosen: the Grok Build app's
+    /// login, or only the one signed in to in Pulse, or that and then the app's.
+    pub(crate) async fn grok_bot(
+        &self,
+        account: &AccountKey,
+        source: UsageSource,
+        saved: &mut Account,
+    ) -> Result<Option<String>, Unavailability> {
+        match source {
+            UsageSource::SavedLogin => {
+                let login = self.cursor_login().await?;
+                saved
+                    .options
+                    .insert(app_logins::BORROWED.into(), true.into());
+                login.map(Some).ok_or(Unavailability::NotSignedIn)
+            }
+            UsageSource::PulseSignIn
+                if matches!(self.env.secrets.login(account), StoredLogin::Absent) =>
+            {
+                Err(Unavailability::NotSignedIn)
+            }
+            _ => self.credential(account, None, saved).await,
+        }
     }
 
     /// Whether Pulse is signed in to this account itself.
@@ -194,6 +219,25 @@ mod tests {
         assert_eq!(
             host.credential(&bot, None, &mut saved).await,
             Ok(Some("made-up-bot".into()))
+        );
+        // The route chosen decides whose login answers: the app's is not
+        // here, so asking for it alone finds none although Pulse has one.
+        assert_eq!(
+            host.grok_bot(&bot, UsageSource::SavedLogin, &mut saved)
+                .await,
+            Err(Unavailability::NotSignedIn)
+        );
+        for source in [UsageSource::Automatic, UsageSource::PulseSignIn] {
+            assert_eq!(
+                host.grok_bot(&bot, source, &mut saved).await,
+                Ok(Some("made-up-bot".into()))
+            );
+        }
+        assert!(host.forget(&bot));
+        assert_eq!(
+            host.grok_bot(&bot, UsageSource::PulseSignIn, &mut saved)
+                .await,
+            Err(Unavailability::NotSignedIn)
         );
     }
 

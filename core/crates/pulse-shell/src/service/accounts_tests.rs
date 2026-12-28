@@ -775,3 +775,42 @@ async fn nothing_about_accounts_is_left_in_english() {
         }
     }
 }
+
+fn connection<'a>(picture: &'a Value, account: &str, id: &str) -> Option<&'a Value> {
+    let rows = page(picture, account)?["rows"].as_array().unwrap();
+    rows.iter().find(|row| row["id"] == id)
+}
+
+#[tokio::test]
+async fn the_route_is_chosen_on_the_page_of_a_provider() {
+    let mut desk = Desktop::new();
+    for account in ["claudeCode", "cursor"] {
+        desk.send(json!({"do": "set", "id": "enabled", "account": account, "value": "on"}));
+    }
+    let picture = desk.picture();
+    let choice = connection(&picture, "claudeCode", "source").unwrap();
+    assert_eq!(choice["kind"], "choice");
+    assert_eq!(choice["value"], "");
+    assert!(connection(&picture, "claudeCode", "statusLine").is_some());
+
+    desk.send(json!({"do": "set", "id": "source", "account": "claudeCode", "value": "endpoint"}));
+    let picture = desk.picture();
+    let choice = connection(&picture, "claudeCode", "source").unwrap();
+    assert_eq!(choice["value"], "endpoint");
+    assert_eq!(
+        choice["note"],
+        "Reads your account's limits with the login Claude Code saved."
+    );
+    assert!(connection(&picture, "claudeCode", "statusLine").is_none());
+    let key: AccountKey = "claudeCode".parse().unwrap();
+    let saved = desk.office.settings();
+    assert_eq!(
+        saved.account(&key).unwrap().source(),
+        pulse_model::UsageSource::Endpoint
+    );
+
+    // One route is named, and there is nothing to choose.
+    let stated = connection(&picture, "cursor", "source").unwrap();
+    assert_eq!(stated["kind"], "value");
+    assert_eq!(stated["value"], "Grok Build's own login");
+}

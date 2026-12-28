@@ -98,3 +98,5 @@
 "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "AI 도구가 이 PC에 저장한 사용량 기록으로 만듭니다. 읽기는 나중에 ‘토큰 사용량’에서 끌 수 있습니다.";
 "The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is." = "링의 로봇 모양과 움직임은 Dominik Scholz의 Open Bot Avatar(MIT 라이선스)입니다. 원래 코드를 그대로 실행합니다.";
 "Pulse restarts to finish, once its windows are closed." = "Pulse의 창이 모두 닫히면 다시 시작하여 업데이트를 마칩니다.";
+"Uses the key you entered, else the login saved on this PC." = "먼저 입력한 키를 쓰고, 없으면 이 PC에 저장된 로그인을 씁니다.";
+"Uses the key file a GLM tool saved on this PC." = "GLM 관련 도구가 이 PC에 저장한 키 파일을 씁니다.";

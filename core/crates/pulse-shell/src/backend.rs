@@ -131,6 +131,11 @@ pub trait Backend: Send + Sync {
     fn sign_in(self: Arc<Self>, _: ProviderId, _: Pages, _: Arc<dyn Front>) -> SignIn {
         Box::pin(async { Err(Failure::Unsupported) })
     }
+    /// The Claude desktop app's cookies are on this PC, so that route can be
+    /// offered.
+    fn claude_desktop_available(&self) -> bool {
+        false
+    }
     /// Opens a page in the user's browser. May block for a moment.
     fn open_page(&self, _: &str) -> bool {
         false
@@ -342,6 +347,9 @@ impl Backend for Host {
             .map(|path| env.paths.home().join(path))
             .chain(windows_places(env.paths.as_ref(), provider.meta().id))
             .any(|path| env.files.exists(&path))
+    }
+    fn claude_desktop_available(&self) -> bool {
+        Host::claude_desktop_available(self)
     }
     fn has_console(&self, account: &AccountKey) -> bool {
         self.console(account).is_some()

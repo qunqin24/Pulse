@@ -308,12 +308,18 @@ impl Host {
             .cloned()
             .unwrap_or_else(|| Account::new(&account));
         let site = self.site(&account);
-        let credential = match self.credential(&account, site, &mut saved).await {
+        let chosen = source.unwrap_or_else(|| saved.source());
+        let found = if account == AccountKey::primary(ProviderId::GrokBot) {
+            self.grok_bot(&account, chosen, &mut saved).await
+        } else {
+            self.credential(&account, site, &mut saved).await
+        };
+        let credential = match found {
             Ok(credential) => credential,
             Err(reason) => return ProviderUsage::unavailable(account, reason),
         };
         let borrowed = saved.options.remove(app_logins::BORROWED).is_some();
-        let source = source.unwrap_or_else(|| saved.source());
+        let source = chosen;
         let credential = match credential {
             None if account == AccountKey::primary(ProviderId::ClaudeCode) => {
                 self.claude_desktop(source, &mut saved).await

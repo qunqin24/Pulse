@@ -1,7 +1,6 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 mod accounts;
-mod antigravity;
 mod antigravity_folders;
 mod balance;
 mod browsers;
@@ -13,6 +12,7 @@ mod integrations;
 mod rates;
 mod recap;
 mod robot;
+mod source;
 mod spend;
 mod star;
 mod starter;
@@ -965,7 +965,7 @@ impl Core {
                 options::move_account(settings, &account.id(), value == "up");
             }),
             "browser" => self.choose_browser(account, value),
-            antigravity::ROW => self.choose_source(account, value),
+            source::ROW => self.choose_source(account, value),
             "readBrowser" => return self.read_browser(account),
             credits::REFRESH => return self.credits.forget(),
             consoles::REMOVE => self.keep_console(account, None),
@@ -1418,7 +1418,7 @@ impl Core {
             rows.extend(self.balance_rows(account, entry, readings));
             rows.push(self.low_balance_row(account, entry));
         }
-        rows.extend(self.antigravity_source(account, settings));
+        rows.extend(self.source_row(meta, account, settings));
         rows.extend(self.antigravity_folder_rows(account));
         if meta.sites.len() > 1 {
             rows.push(OptionView {
@@ -1442,7 +1442,10 @@ impl Core {
                 )
             });
         }
-        rows.extend(self.line_row(account));
+        // The status line is a backup no route but the endpoint leaves out.
+        if Self::chosen_source(account, settings) != UsageSource::Endpoint {
+            rows.extend(self.line_row(account));
+        }
         rows.extend(self.usage_page_row(account));
         rows
     }
