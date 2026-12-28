@@ -262,6 +262,9 @@ internal sealed class Rail : Window
 
     private bool MayTuck => Tucks && open == "" && !pressed && !dragging && menu() is not { Visible: true };
 
+    /// <summary>The rings are being pressed or dragged.</summary>
+    public bool Held => pressed || dragging;
+
     /// <summary>What the core was last told about the robots here.</summary>
     private string robots = " False";
 

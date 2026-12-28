@@ -25,6 +25,8 @@ internal sealed class Shell : IDisposable
     private readonly MessageWindow message;
     private readonly Shortcuts shortcuts;
     private readonly string? shots;
+    /// <summary>Runs while a downloaded update waits for Pulse to be idle, as on the Mac.</summary>
+    private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(20) };
     private Picture? picture;
     private (string Language, string? Year) menu = ("", null);
     private bool posing;
@@ -71,6 +73,13 @@ internal sealed class Shell : IDisposable
                 core.ShowRail(!told.Rail.Shown);
             }
         });
+        idle.Tick += (_, _) =>
+        {
+            if (!Busy())
+            {
+                core.Idle();
+            }
+        };
         SystemEvents.UserPreferenceChanged += PreferenceChanged;
         SystemEvents.DisplaySettingsChanged += ScreensChanged;
     }
@@ -123,6 +132,15 @@ internal sealed class Shell : IDisposable
             }
             return;
         }
+        // Starting a running timer again would put off its next tick.
+        if (!told.InstallWaits)
+        {
+            idle.Stop();
+        }
+        else if (!idle.IsEnabled)
+        {
+            idle.Start();
+        }
         panel.Tell(told);
         rail.Tell(told);
         shortcuts.Tell(told.Shortcuts);
@@ -138,6 +156,15 @@ internal sealed class Shell : IDisposable
             panel.Open();
         }
     }
+
+    /// <summary>Something a restart would cut off. The core sees to what only it knows.</summary>
+    private bool Busy() =>
+        settings.Running
+        || message.IsOpen
+        || panel.IsVisible
+        || rail.Held
+        || tray.ContextMenuStrip is { Visible: true }
+        || Native.MouseButtonDown();
 
     private void ShowMenu(Picture told)
     {
@@ -328,6 +355,7 @@ internal sealed class Shell : IDisposable
     {
         SystemEvents.UserPreferenceChanged -= PreferenceChanged;
         SystemEvents.DisplaySettingsChanged -= ScreensChanged;
+        idle.Stop();
         rail.Stop();
         shortcuts.Dispose();
         core.Dispose();

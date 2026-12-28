@@ -4,6 +4,7 @@
 use crate::{
     card_parts::Part,
     credits::CreditsView,
+    documentation,
     metrics::MetricsView,
     options::{ChoiceView, OptionView},
     usage_now::UsageNow,
@@ -677,14 +678,6 @@ pub struct Checked<'a> {
     pub signs_in: bool,
 }
 
-pub fn help_address(account: &AccountKey) -> String {
-    const DOCS: &str = "https://github.com/qunqin24/Pulse/blob/main/Docs";
-    match pulse_providers::registry::lookup(account.provider) {
-        Some(provider) => format!("{DOCS}/setup/{}.md", provider.meta().setup_slug),
-        None => format!("{DOCS}/extensions.md"),
-    }
-}
-
 fn route_title(route: UsageRoute) -> &'static str {
     match route {
         UsageRoute::Endpoint => "Usage endpoint",
@@ -859,7 +852,7 @@ impl Teller<'_> {
             ),
             copied: say("Copied"),
             help: fact("Setup help", None, say("Open")),
-            help_address: help_address(account),
+            help_address: documentation::help(account, self.words.language),
             next: self.next_step(checked),
         }
     }
@@ -888,7 +881,10 @@ impl Teller<'_> {
             value,
             after: None,
         };
-        let help = || step("Setup help", "open", help_address(account));
+        let help = || {
+            let page = documentation::help(account, self.words.language);
+            step("Setup help", "open", page)
+        };
         let sign_in = |button: &str| step(button, "signIn", String::new());
         Some(match remedy {
             ConnectionRemedy::Retry => return None,

@@ -38,7 +38,6 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Windows の設定にあるプロキシを使います。設定がなければ接続しません。";
 "Line icons by Kubai, available under the MIT License." = "線画アイコンは Kubai 氏の作品です。MIT ライセンスで提供されています。";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "通知を今すぐ1件送ります。表示されない場合は、Windows の設定で通知と応答不可を確認してください。";
-"Checks once a day." = "1 日に 1 回確認します。";
 "Font" = "フォント";
 "Everything Pulse shows. This window follows the next time it is opened." = "Pulse のすべての画面に使います。設定ウインドウには、次に開いたときに反映されます。";
 "The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "ページには %@ の名前が表示されます。Pulse が同製品のサインイン方式を使うためです。Pulse は公式の連携ではありません。";
@@ -97,3 +96,4 @@
 "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Pulse のフォルダーのパスに空白または特殊文字が含まれているため、Claude Code はそこからステータスラインを実行できません。Pulse を別のフォルダーに移してから、もう一度接続してください。";
 "Couldn't write Claude Code's settings file." = "Claude Code の設定ファイルに書き込めませんでした。";
 "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "AI ツールがこの PC に保存した使用量記録から作成します。読み取りは、あとから「トークン使用量」でオフにできます。";
+"Pulse restarts to finish, once its windows are closed." = "Pulse のウインドウがすべて閉じると、再起動して更新を完了します。";

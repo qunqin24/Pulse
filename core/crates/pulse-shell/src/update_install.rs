@@ -65,6 +65,10 @@ pub trait Updater: Send + Sync {
     /// False for a portable copy or a development build, which the installer
     /// cannot update.
     fn installs(&self) -> bool;
+    /// Whether it may download and install without being asked.
+    fn automatic(&self) -> bool {
+        self.installs()
+    }
     /// Fetches and checks. Dropping the future cancels and leaves nothing.
     fn download(
         self: Arc<Self>,

@@ -10,6 +10,7 @@ mod dates;
 mod demo;
 mod demo_insight;
 mod detail;
+mod documentation;
 mod elsewhere;
 mod extensions;
 mod ffi;

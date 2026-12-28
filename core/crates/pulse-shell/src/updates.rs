@@ -1,6 +1,8 @@
-//! Says that a newer Pulse for Windows exists, and fetches it when asked. It
-//! only ever checks by itself: downloading and installing each wait for a
-//! click (`update_install`). A portable copy is offered the release's page.
+//! Says that a newer Pulse for Windows exists, and fetches it when asked. By
+//! itself it only checks, until "Install automatically" is on: a scheduled
+//! check then downloads too, and the version is installed once the windows
+//! say Pulse is idle (`update_install`). A portable copy is offered the
+//! release's page.
 use crate::{
     backend::Read,
     update_install::{self, Failure, PageOnly, Updater},
@@ -33,9 +35,33 @@ const INSTALLING: i64 = 2 * 60;
 /// Far above twenty releases with their notes.
 const BODY_CEILING: usize = 2 * 1024 * 1024;
 pub const FILE: &str = "updates.json";
-/// Seconds after the start before the first check, and between two checks.
+/// Seconds after the start before the first check.
 const FIRST: i64 = 60;
-const DAY: i64 = 24 * 60 * 60;
+const HOUR: i64 = 60 * 60;
+/// The hours between two scheduled checks to choose from, as the Mac's
+/// `AppUpdate.CheckInterval`, and the one used until one is chosen.
+pub const EVERY: [u32; 7] = [1, 2, 6, 12, 24, 72, 168];
+const USUAL: u32 = 2;
+
+/// The nearest choice, for a figure set some other way.
+pub fn hours(saved: Option<u32>) -> u32 {
+    let saved = saved.unwrap_or(USUAL);
+    EVERY
+        .into_iter()
+        .min_by_key(|choice| choice.abs_diff(saved))
+        .unwrap_or(USUAL)
+}
+
+/// What the user lets Pulse do by itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Plan {
+    /// Ask on a schedule at all.
+    pub checks: bool,
+    /// Download and install what a scheduled check finds.
+    pub installs: bool,
+    /// Hours between two scheduled checks.
+    pub every: u32,
+}
 
 /// A version such as `1.10.0` or `1.10.0-preview.2`.
 #[derive(PartialEq, Eq)]
@@ -356,6 +382,9 @@ struct Saved {
     found: Option<Release>,
     /// The version a notification has been posted for.
     told: Option<String>,
+    /// The version Pulse has started to install by itself. It does so once:
+    /// an installer that fails must not restart Pulse over and over.
+    tried: Option<String>,
 }
 
 /// What the About page shows.
@@ -368,6 +397,10 @@ pub struct UpdateView {
     pub newer: Option<Release>,
     /// Pulse can download and install `newer` itself.
     pub installs: bool,
+    /// This copy can be updated, and so can what is newer, if anything is.
+    pub offers_automatic: bool,
+    /// The downloaded version is installed once Pulse is idle.
+    pub waits: bool,
     pub stage: Stage,
 }
 
@@ -412,6 +445,8 @@ pub struct Updates {
     stage: Stage,
     job: Option<Job>,
     installing_since: Option<Instant>,
+    /// As of the last turn. None before the first.
+    plan: Option<Plan>,
 }
 
 impl Updates {
@@ -437,6 +472,7 @@ impl Updates {
             stage: Stage::Offered,
             job: None,
             installing_since: None,
+            plan: None,
         }
     }
 
@@ -458,6 +494,13 @@ impl Updates {
                     .found
                     .as_ref()
                     .is_some_and(|found| found.files.is_some()),
+            offers_automatic: self.updater.installs()
+                && self
+                    .saved
+                    .found
+                    .as_ref()
+                    .is_none_or(|found| found.files.is_some()),
+            waits: self.waits(),
             newer: self.saved.found.clone(),
             stage: self.stage,
         }
@@ -468,8 +511,46 @@ impl Updates {
         Some((found.version.clone(), found.files.clone()?))
     }
 
-    /// The button under the newer version. Nothing else starts a download or
-    /// an installer.
+    /// Whether Pulse may download and install by itself. Not without
+    /// scheduled checks, which hide the switch.
+    fn by_itself(&self) -> bool {
+        self.updater.automatic() && self.plan.is_some_and(|plan| plan.checks && plan.installs)
+    }
+
+    /// The newer version, unless Pulse has already tried to install it.
+    fn untried(&self) -> bool {
+        self.saved
+            .found
+            .as_ref()
+            .is_some_and(|found| self.saved.tried.as_ref() != Some(&found.version))
+    }
+
+    fn waits(&self) -> bool {
+        self.stage == Stage::Ready && self.by_itself() && self.untried()
+    }
+
+    /// The windows say that Pulse is idle: nothing of it would be cut off.
+    pub fn install_when_idle(&mut self, storage: &dyn Storage, done: &Arc<Notify>, now: Instant) {
+        if !self.waits() {
+            return;
+        }
+        self.saved.tried = self.saved.found.as_ref().map(|found| found.version.clone());
+        self.save(storage);
+        self.act("install", done, now);
+    }
+
+    /// What a scheduled check found, fetched without being asked.
+    fn fetch_by_itself(&mut self, done: &Arc<Notify>, now: Instant) {
+        if self.by_itself()
+            && self.untried()
+            && matches!(self.stage, Stage::Offered | Stage::Failed(_))
+        {
+            self.act("download", done, now);
+        }
+    }
+
+    /// The button under the newer version, and what "Install automatically"
+    /// does in its place. Nothing else starts a download or an installer.
     pub fn act(&mut self, action: &str, done: &Arc<Notify>, now: Instant) {
         if !self.updater.installs() {
             return;
@@ -549,14 +630,14 @@ impl Updates {
 
     /// Whether to check by itself now. A time that lies ahead means the clock
     /// was set back, and counts as long ago.
-    fn due(&self, now: Instant) -> bool {
+    fn due(&self, now: Instant, every: u32) -> bool {
         let started = (now - self.started).num_seconds();
         if self.checking || (0..FIRST).contains(&started) {
             return false;
         }
-        self.saved
-            .checked_at
-            .is_none_or(|at| !(0..DAY).contains(&now.timestamp().saturating_sub(at)))
+        self.saved.checked_at.is_none_or(|at| {
+            !(0..i64::from(every) * HOUR).contains(&now.timestamp().saturating_sub(at))
+        })
     }
 
     fn begin(
@@ -591,17 +672,20 @@ impl Updates {
         self.begin(storage, ask, done, now, true);
     }
 
-    /// Takes in an answer, and starts the daily check when it is time. Gives
-    /// back a version to tell about, once for each. With automatic checks off
-    /// nothing is asked and nothing is told.
+    /// Takes in an answer, and starts the scheduled check when it is time.
+    /// Gives back a version to tell about, once for each. With automatic checks
+    /// off nothing is asked and nothing is told.
     pub fn turn(
         &mut self,
         storage: &dyn Storage,
         ask: Ask,
         done: &Arc<Notify>,
         now: Instant,
-        automatic: bool,
+        plan: Plan,
     ) -> Option<String> {
+        let automatic = plan.checks;
+        let could = self.by_itself();
+        let had_a_plan = self.plan.replace(plan).is_some();
         self.follow(now);
         let answer = self
             .answer
@@ -630,12 +714,17 @@ impl Updates {
                     }
                     self.saved.found = found;
                     self.save(storage);
+                    if !asked {
+                        self.fetch_by_itself(done, now);
+                    }
                 }
                 // An automatic check that fails says nothing.
                 Err(Unanswered) => self.failed = asked,
             }
         }
-        if automatic && self.due(now) {
+        // Just switched on: one already found is not left until the next check.
+        let switched_on = had_a_plan && !could && self.by_itself() && self.saved.found.is_some();
+        if automatic && (switched_on || self.due(now, plan.every)) {
             self.begin(storage, ask, done, now, false);
         }
         let version = self.saved.found.as_ref()?.version.clone();
@@ -677,6 +766,10 @@ impl Updater for Pretend {
     fn installs(&self) -> bool {
         true
     }
+    /// Sample data only changes what the page shows.
+    fn automatic(&self) -> bool {
+        false
+    }
     fn download(
         self: Arc<Self>,
         _: String,
@@ -699,6 +792,7 @@ pub fn keep_sample(storage: &dyn Storage, now: Instant) {
         answered: true,
         told: Some(release.version.clone()),
         found: Some(release),
+        tried: None,
     };
     if let Ok(bytes) = serde_json::to_vec(&saved) {
         storage.save(FILE, Some(bytes));
@@ -715,7 +809,7 @@ mod tests {
         Http, Response,
         replay::{MemoryStorage, offline},
     };
-    use std::sync::atomic::{AtomicUsize, Ordering as Count};
+    use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering as Count};
     use tokio::sync::Semaphore;
 
     fn at(seconds: i64) -> Instant {
@@ -889,6 +983,9 @@ mod tests {
         asked: AtomicUsize,
         /// None when the server can't be reached.
         version: Mutex<Option<&'static str>>,
+        /// "Install automatically", and the hours between checks.
+        installs: AtomicBool,
+        every: AtomicU32,
     }
 
     impl Desk {
@@ -899,6 +996,8 @@ mod tests {
                 gate: Arc::new(Semaphore::new(100)),
                 asked: AtomicUsize::new(0),
                 version: Mutex::new(version),
+                installs: AtomicBool::new(false),
+                every: AtomicU32::new(24),
             }
         }
         fn open(&self, now: i64) -> Updates {
@@ -916,7 +1015,12 @@ mod tests {
         }
         fn turn(&self, updates: &mut Updates, now: i64, automatic: bool) -> Option<String> {
             let ask = |current| self.answer(current);
-            updates.turn(&self.storage, &ask, &self.done, at(now), automatic)
+            let plan = Plan {
+                checks: automatic,
+                installs: self.installs.load(Count::SeqCst),
+                every: self.every.load(Count::SeqCst),
+            };
+            updates.turn(&self.storage, &ask, &self.done, at(now), plan)
         }
         fn press(&self, updates: &mut Updates, now: i64) {
             let ask = |current| self.answer(current);
@@ -935,6 +1039,47 @@ mod tests {
         fn asked(&self) -> usize {
             self.asked.load(Count::SeqCst)
         }
+    }
+
+    const DAY: i64 = 24 * HOUR;
+
+    #[test]
+    fn the_intervals_are_the_macs_and_another_figure_is_the_nearest() {
+        assert_eq!(hours(None), 2);
+        for (saved, choice) in [
+            (0, 1),
+            (1, 1),
+            (2, 2),
+            (3, 2),
+            (5, 6),
+            (24, 24),
+            (72, 72),
+            (168, 168),
+            (2000, 168),
+        ] {
+            assert_eq!(hours(Some(saved)), choice, "{saved}");
+        }
+    }
+
+    #[tokio::test]
+    async fn as_often_as_chosen_from_the_moment_it_is_chosen() {
+        let desk = Desk::new(Some("1.0.0"));
+        desk.every.store(2, Count::SeqCst);
+        let mut updates = desk.open(0);
+        desk.turn(&mut updates, FIRST, true);
+        desk.answered(&mut updates, FIRST, true).await;
+        desk.turn(&mut updates, FIRST + 2 * HOUR - 1, true);
+        assert_eq!(desk.asked(), 1);
+        desk.turn(&mut updates, FIRST + 2 * HOUR, true);
+        desk.answered(&mut updates, FIRST + 2 * HOUR, true).await;
+        assert_eq!(desk.asked(), 2);
+        desk.every.store(168, Count::SeqCst);
+        desk.turn(&mut updates, FIRST + 3 * DAY, true);
+        assert_eq!(desk.asked(), 2);
+        // A shorter one does not wait for what the longer one would have.
+        desk.every.store(1, Count::SeqCst);
+        desk.turn(&mut updates, FIRST + 3 * DAY + 1, true);
+        assert_eq!(desk.asked(), 3);
     }
 
     #[tokio::test]
@@ -1161,6 +1306,143 @@ mod tests {
         while updates.view().stage != stage {
             desk.done.notified().await;
             desk.turn(updates, now, false);
+        }
+    }
+
+    /// A desk with "Install automatically" on, and a release that is signed.
+    struct Signed(Desk);
+
+    impl Signed {
+        fn new() -> Self {
+            let desk = Desk::new(None);
+            desk.installs.store(true, Count::SeqCst);
+            Self(desk)
+        }
+        fn turn(&self, updates: &mut Updates, now: i64) {
+            let plan = Plan {
+                checks: true,
+                installs: self.0.installs.load(Count::SeqCst),
+                every: 2,
+            };
+            let ask = |_| -> Read<Answer> {
+                Box::pin(async {
+                    newest(&serde_json::to_vec(&[signed("2.0.0")]).unwrap(), "1.0.0")
+                })
+            };
+            updates.turn(&self.0.storage, &ask, &self.0.done, at(now), plan);
+        }
+        /// The first scheduled check, and its answer.
+        async fn scheduled(&self, updates: &mut Updates) {
+            self.turn(updates, FIRST);
+            self.0.done.notified().await;
+            self.turn(updates, FIRST);
+        }
+        async fn until(&self, updates: &mut Updates, stage: Stage) {
+            while updates.view().stage != stage {
+                self.0.done.notified().await;
+                self.turn(updates, FIRST);
+            }
+        }
+        fn idle(&self, updates: &mut Updates, now: i64) {
+            updates.install_when_idle(&self.0.storage, &self.0.done, at(now));
+        }
+    }
+
+    #[tokio::test]
+    async fn switched_on_a_scheduled_check_downloads_and_idleness_installs() {
+        let desk = Signed::new();
+        let hand = Arc::new(Hand::default());
+        let mut updates = desk.0.open(0).over(hand.clone());
+        desk.scheduled(&mut updates).await;
+        desk.until(&mut updates, Stage::Ready).await;
+        assert!(updates.view().waits);
+        // Busy: nobody says idle, so nothing runs however long it takes.
+        desk.turn(&mut updates, FIRST + 1);
+        assert_eq!(hand.run.load(Count::SeqCst), 0);
+        desk.idle(&mut updates, FIRST + 20);
+        desk.idle(&mut updates, FIRST + 40);
+        assert_eq!(updates.view().stage, Stage::Installing);
+        assert_eq!(hand.run.load(Count::SeqCst), 1);
+        // The installer did not get far: Pulse does not try again by itself.
+        desk.turn(&mut updates, FIRST + 40 + INSTALLING);
+        assert_eq!(updates.view().stage, Stage::Ready);
+        assert!(!updates.view().waits);
+        desk.idle(&mut updates, FIRST + 60 + INSTALLING);
+        assert_eq!(hand.run.load(Count::SeqCst), 1);
+        // Nor after a restart, though the button still does.
+        let mut again = desk.0.open(0).over(hand.clone());
+        desk.scheduled(&mut again).await;
+        desk.turn(&mut again, DAY);
+        assert_eq!(again.view().stage, Stage::Offered);
+        assert_eq!(hand.fetched.load(Count::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn the_button_downloads_nothing_until_asked() {
+        let desk = Signed::new();
+        let hand = Arc::new(Hand::default());
+        let mut updates = desk.0.open(0).over(hand.clone());
+        desk.turn(&mut updates, 1);
+        let ask = |_| -> Read<Answer> {
+            Box::pin(async { newest(&serde_json::to_vec(&[signed("2.0.0")]).unwrap(), "1.0.0") })
+        };
+        updates.check_now(&desk.0.storage, &ask, &desk.0.done, at(1));
+        desk.0.done.notified().await;
+        desk.turn(&mut updates, 2);
+        assert_eq!(hand.fetched.load(Count::SeqCst), 0);
+        assert_eq!(updates.view().stage, Stage::Offered);
+    }
+
+    #[tokio::test]
+    async fn switching_on_fetches_what_is_known_and_switching_off_waits_for_the_button() {
+        let desk = Signed::new();
+        desk.0.installs.store(false, Count::SeqCst);
+        let hand = Arc::new(Hand::default());
+        let mut updates = desk.0.open(0).over(hand.clone());
+        desk.scheduled(&mut updates).await;
+        assert_eq!(hand.fetched.load(Count::SeqCst), 0);
+        desk.0.installs.store(true, Count::SeqCst);
+        desk.turn(&mut updates, FIRST + 1);
+        assert!(updates.view().checking);
+        desk.until(&mut updates, Stage::Ready).await;
+        desk.0.installs.store(false, Count::SeqCst);
+        desk.turn(&mut updates, FIRST + 2);
+        assert!(!updates.view().waits);
+        desk.idle(&mut updates, FIRST + 20);
+        assert_eq!(hand.run.load(Count::SeqCst), 0);
+        updates.act("install", &desk.0.done, at(FIRST + 21));
+        assert_eq!(hand.run.load(Count::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn what_fails_its_check_is_never_run() {
+        let desk = Signed::new();
+        let hand = Arc::new(Hand {
+            fails: Some(Failure::Check),
+            ..Hand::default()
+        });
+        let mut updates = desk.0.open(0).over(hand.clone());
+        desk.scheduled(&mut updates).await;
+        desk.until(&mut updates, Stage::Failed(Failure::Check))
+            .await;
+        assert!(!updates.view().waits);
+        desk.idle(&mut updates, FIRST + 20);
+        assert_eq!(hand.run.load(Count::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_portable_copy_and_sample_data_fetch_nothing_by_themselves() {
+        for updater in [
+            Arc::new(PageOnly) as Arc<dyn Updater>,
+            Arc::new(Pretend) as Arc<dyn Updater>,
+        ] {
+            let desk = Signed::new();
+            let installs = updater.installs();
+            let mut updates = desk.0.open(0).over(updater);
+            desk.scheduled(&mut updates).await;
+            assert_eq!(updates.view().stage, Stage::Offered);
+            assert!(!updates.view().waits);
+            assert_eq!(updates.view().offers_automatic, installs);
         }
     }
 

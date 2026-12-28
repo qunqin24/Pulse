@@ -36,6 +36,9 @@ internal sealed class SettingsLink
         core.Spend = page => dispatcher.BeginInvoke(new Action(() => outgoing?.Writer.TryWrite(page)));
     }
 
+    /// <summary>The settings program is up: its settings, a recap, the year in review or a sign-in window.</summary>
+    public bool Running => process is not null;
+
     public void Tell(byte[] picture)
     {
         latest = picture;

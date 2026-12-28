@@ -105,6 +105,9 @@ internal sealed class Core : IDisposable
     /// <summary>The settings window is gone, whatever it was doing.</summary>
     public void NothingIsRecorded() => Send(new { @do = "recording", on = false });
 
+    /// <summary>Nothing of Pulse is in use, so a downloaded update may restart it.</summary>
+    public void Idle() => Send(new { @do = "idle" });
+
     /// <summary>The developer's message: its window was closed, "Don't show again", or one of its links.</summary>
     public void MessageClosed() => Send(new { @do = "messageClosed" });
 

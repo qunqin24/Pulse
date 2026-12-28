@@ -50,7 +50,7 @@ The year in review's pictures come from `node Prototypes/year-recap/tools/websit
 
 ## Documentation
 
-`docs/` in every language is the user's documentation, made from Markdown in the repository by `Scripts/site_docs.py`, which `build-site.py` runs. **The app's links open these pages** ([`Documentation`](../Sources/Pulse/App/Documentation.swift)): Setup help, How to write an extension, and the integrations' Installation guide, each in the language Pulse is set to. A page has to be published before a version that links to it is released.
+`docs/` in every language is the user's documentation, made from Markdown in the repository by `Scripts/site_docs.py`, which `build-site.py` runs. **The app's links open these pages** ([`Documentation`](../Sources/Pulse/App/Documentation.swift), and on Windows [`documentation.rs`](../core/crates/pulse-shell/src/documentation.rs)): Setup help, How to write an extension, and the integrations' Installation guide, each in the language Pulse is set to. A page has to be published before a version that links to it is released.
 
 | Pages | Made from |
 |---|---|
@@ -62,7 +62,7 @@ The year in review's pictures come from `node Prototypes/year-recap/tools/websit
 - The files stay where they are and keep their names: versions before the website had documentation link to `Docs/setup/<service>.md`, `Docs/extensions.md` and `Docs/integrations.md` on GitHub.
 - **The builder knows only the Markdown these pages use** and stops at anything else, at a link or an anchor that leads nowhere, at a guide missing in a language, and at a table with uneven rows. The first paragraph is the page's description.
 - A link to another document of the repository goes to GitHub. The pictures are those of `Docs/images` that a page names.
-- `DocumentationTests` checks the app's side: the address of each language, and a page for every provider.
+- `DocumentationTests` checks the Mac's side, and the tests in `documentation.rs` the Windows one: the address of each language, and a page for every provider.
 
 ## Sections
 

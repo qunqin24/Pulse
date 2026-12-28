@@ -22,6 +22,8 @@ internal sealed class MessageWindow
 
     public MessageWindow(Core core) => this.core = core;
 
+    public bool IsOpen => window is not null;
+
     public void Tell(Picture told)
     {
         if (told.Message is not { } message)

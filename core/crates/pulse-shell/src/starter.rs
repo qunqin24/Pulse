@@ -172,6 +172,11 @@ impl Primer {
             .filter(|run| armed.is_none_or(|armed| run.date.timestamp_millis() >= *armed))
     }
 
+    /// A message is on its way through the tool.
+    pub fn sending(&self) -> bool {
+        !self.attempts.is_empty()
+    }
+
     /// When the loop has to look again.
     pub fn wake(&self) -> Option<Instant> {
         self.wake

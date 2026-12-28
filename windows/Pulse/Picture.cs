@@ -21,6 +21,7 @@ public sealed record Picture(
     DeveloperMessage? Message,
     Today? Today,
     YearOffer? Year,
+    bool InstallWaits,
     List<Account> Accounts,
     List<Service> Services)
 {

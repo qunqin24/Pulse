@@ -2,14 +2,13 @@
 //! and each one's own, as on the Mac (`ExtensionsSettingsView.swift`).
 use super::{Command, Core, name_of};
 use crate::{
+    documentation,
     extensions::{self, Found},
     options::{Kind, OptionView, PageView, SectionView},
     view::{Needs, ServiceView, Teller},
 };
 use pulse_model::{AccountKey, ProviderId, ProviderUsage};
 use pulse_native::{extensions::Extension, settings::Settings};
-
-const GUIDE: &str = "https://github.com/qunqin24/Pulse/blob/main/Docs/extensions.md";
 
 impl Core {
     /// Reads the folder again. One that has gone is switched off, so that a
@@ -115,7 +114,7 @@ impl Core {
                 )
             },
             OptionView {
-                value: GUIDE.into(),
+                value: documentation::url("extensions", self.words.language),
                 choices: vec![self.says("Open")],
                 ..row(
                     "extensionGuide",

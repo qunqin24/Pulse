@@ -67,7 +67,7 @@ windows\package.ps1 -Step Pack -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"
 
 ## 自动更新
 
-安装好的 Pulse 可以自己下载并运行新版本的安装包。检查可以自动进行，下载和安装都要点击。代码在 `core/crates/pulse-shell/src/updates.rs` 和 `update_install.rs`。
+安装好的 Pulse 可以自己下载并运行新版本的安装包。检查可以自动进行；下载和安装默认要点击，用户开启「自动安装」后，定时检查发现的版本自动下载，Pulse 空闲时安装（规则见 [windows-shell.md](windows-shell.md) 的「检查和安装更新」）。两种方式使用同样的校验。代码在 `core/crates/pulse-shell/src/updates.rs` 和 `update_install.rs`。
 
 ### 信任什么
 

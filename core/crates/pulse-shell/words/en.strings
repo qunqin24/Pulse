@@ -38,7 +38,6 @@
 "Uses the proxy in Windows settings, and doesn't connect when there is none." = "Uses the proxy in Windows settings, and doesn't connect when there is none.";
 "Line icons by Kubai, available under the MIT License." = "Line icons by Kubai, available under the MIT License.";
 "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings." = "Sends one now. If nothing appears, check notifications and Do not disturb in Windows settings.";
-"Checks once a day." = "Checks once a day.";
 "Font" = "Font";
 "Everything Pulse shows. This window follows the next time it is opened." = "Everything Pulse shows. This window follows the next time it is opened.";
 "The page names %@, because Pulse signs in the way it does. Pulse is not an official integration." = "The page names %@, because Pulse signs in the way it does. Pulse is not an official integration.";
@@ -97,3 +96,4 @@
 "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again.";
 "Couldn't write Claude Code's settings file." = "Couldn't write Claude Code's settings file.";
 "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend.";
+"Pulse restarts to finish, once its windows are closed." = "Pulse restarts to finish, once its windows are closed.";

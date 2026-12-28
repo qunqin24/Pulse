@@ -79,6 +79,24 @@ internal static class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
 
+    /// <summary>Whether any mouse button is down, over whatever program.</summary>
+    public static bool MouseButtonDown()
+    {
+        // Left, right, middle and the two at the side.
+        foreach (var button in new[] { 0x01, 0x02, 0x04, 0x05, 0x06 })
+        {
+            // The top bit says that it is down now.
+            if (GetAsyncKeyState(button) < 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out Point point);
