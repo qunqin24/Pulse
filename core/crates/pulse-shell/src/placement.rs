@@ -65,7 +65,7 @@ impl Dock {
         matches!(self, Self::Top | Self::Bottom | Self::Across)
     }
 
-    const fn is_docked(self) -> bool {
+    pub(crate) const fn is_docked(self) -> bool {
         !matches!(self, Self::Across | Self::Upright)
     }
 
@@ -75,7 +75,7 @@ impl Dock {
 
     /// The side the rail has its back to: the card opens away from it. Free, it
     /// is that of the half of the screen the rail is in.
-    fn edge(self, across: f64, down: f64) -> Self {
+    pub(crate) fn edge(self, across: f64, down: f64) -> Self {
         match self {
             Self::Across if down < 0.5 => Self::Top,
             Self::Across => Self::Bottom,

@@ -185,7 +185,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo
 windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 ```
 
-`--demo` 使用示例数据，不读取、不联网、不保存；每次读取故意用 0.6 秒，以便看到刷新时的动画。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
+`--demo` 使用示例数据，不读取、不联网、不保存；每次读取故意用 0.6 秒，以便看到刷新时的动画。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片，以及首次运行窗口的两步（`setup-choose-*.png`、`setup-done-*.png`）保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
 **检查和安装更新。** 检查可以自动进行；下载和安装默认要用户点击，开启「自动安装」后由 Pulse 完成。检查在 `pulse-shell/src/updates.rs`，下载、校验和运行安装包在 `update_install.rs`，规则和签名格式见 [windows-packaging.md](windows-packaging.md#自动更新)。
 
@@ -201,6 +201,14 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - 同一个版本 Pulse 只自动安装一次（记在 `updates.json`）。安装程序没有完成时不再自动重试，避免反复重启；按钮仍可使用。
 - `--demo` 显示一个虚构的新版本和说明，按钮只改变界面状态，不下载、不运行任何程序。
 - 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。正式版不会被提示更新到预览版，与 Mac 相同。
+
+**首次运行和新服务商。** 与 Mac 相同（[architecture.md](architecture.md)、`ProviderSetupView.swift`）。规则、文字和顺序在 `pulse-shell/src/service/setup.rs`，窗口是设置程序的 `SetupWindow.cs`，只打开这个窗口时不显示设置。
+
+- 没有任何服务商开启时，启动后打开选择窗口：按订阅和 API 分组，本机检测到的排在前面，每个服务商写明读取什么。点「完成」之前不读取任何服务商。「暂不」不保存，下次启动再问；在设置里开启服务商后窗口自动关闭。
+- 完成首次选择后，窗口说明面板在屏幕哪一侧、设置在任务栏通知区域的图标菜单里。
+- 没有服务商开启时，托盘面板的「选择服务商」按钮和托盘菜单中的同名项重新打开该窗口。
+- 更新后，新版本支持、并在本机检测到的服务商提示一次。`settings.json` 的 `offeredProviders` 记录上次运行的版本有哪些服务商；旧文件没有这一项时视为全部已知。已经开启过服务商的用户不会看到首次运行窗口，设置文件读不出来时也不打开。
+- `--demo` 不自动打开。C# 部分还没有编译，也没有在 Windows 上看过。
 
 **更新后的开发者留言。** 规则与 Mac 相同（[update-message.md](update-message.md)）：更新后的每次启动都显示，直到点「不再显示」；首次安装不显示；没有留言或取不到时什么都不显示。代码在 `pulse-shell/src/message.rs`，窗口在 `windows/Pulse/MessageWindow.cs`（440 × 360 的普通窗口）。记录在数据文件夹的 `update-message.json`；「是否运行过旧版本」看 `settings.json`、`updates.json`、`last-readings.json` 是否存在，在本次启动写入任何文件之前判断。留言是远程文字，只识别粗体、斜体、代码和 `https` 链接，其余原样显示，不解释 HTML；链接由核心打开，并且只能打开当前留言里的链接。`--demo` 显示一段示例留言，`--shots` 保存为 `message.png`。
 

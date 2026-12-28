@@ -101,6 +101,13 @@ public partial class App : Application
                 queue.TryEnqueue(() => Trouble.Watch("drawing the year in review", () => window?.Tell(page.Year)));
             }
         }
+        else if (line.StartsWith(SetupMessage.Start, StringComparison.Ordinal))
+        {
+            if (JsonSerializer.Deserialize<SetupMessage>(line, Json) is { } page)
+            {
+                queue.TryEnqueue(() => Trouble.Watch("drawing the first-run window", () => window?.Tell(page.Setup)));
+            }
+        }
         else if (JsonSerializer.Deserialize<Picture>(line, Json) is { } told)
         {
             queue.TryEnqueue(() => Trouble.Watch("drawing", () => window?.Tell(told)));

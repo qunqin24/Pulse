@@ -12,6 +12,7 @@ mod integrations;
 mod rates;
 mod recap;
 mod robot;
+mod setup;
 mod source;
 mod spend;
 mod star;
@@ -192,6 +193,13 @@ pub enum Command {
     /// The animated year in review: "open", "close", "dismiss" for its place
     /// on the settings pages, "keep" a line to oneself, or "retry".
     YearRecap {
+        id: String,
+        #[serde(default)]
+        value: String,
+    },
+    /// The first-run window: "open" when it is due, "sample" for its picture,
+    /// "finish" with the chosen services separated by commas, or "close".
+    Setup {
         id: String,
         #[serde(default)]
         value: String,
@@ -442,6 +450,7 @@ struct Core {
     starter: starter::Starting,
     recap: recap::Desk,
     year: year_recap::Show,
+    setup: setup::Setup,
     star: star::Star,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
@@ -523,6 +532,7 @@ impl Core {
             starter: starter::Starting::new(storage.as_ref()),
             recap: recap::Desk::default(),
             year: year_recap::Show::default(),
+            setup: setup::Setup::default(),
             star: star::Star::default(),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
@@ -533,6 +543,7 @@ impl Core {
             line.mend();
         }
         core.detect();
+        core.begin_setup(options.demo);
         core
     }
 
@@ -994,6 +1005,9 @@ impl Core {
         let Some(command) = self.obey_about_the_year(command) else {
             return;
         };
+        let Some(command) = self.obey_about_setup(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_accounts(command) else {
             return;
         };
@@ -1135,6 +1149,7 @@ impl Core {
             | Command::Spend { .. }
             | Command::Recap { .. }
             | Command::YearRecap { .. }
+            | Command::Setup { .. }
             | Command::Star { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. }
@@ -1752,6 +1767,9 @@ async fn run(
             tell(&text);
         }
         if let Some(text) = core.turn_year() {
+            tell(&text);
+        }
+        if let Some(text) = core.turn_setup() {
             tell(&text);
         }
         tokio::select! {

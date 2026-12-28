@@ -39,7 +39,11 @@ internal sealed class Core : IDisposable
     /// <summary>Plays the year in review, in a window of the settings program.</summary>
     public void YearRecap() => Send(new { @do = "yearRecap", id = "open", value = "" });
 
-    /// <summary>Given the Token spend page as JSON, or a recap's window, which come beside the picture while open.
+    /// <summary>Asks for the first-run window, which the settings program shows when there is something to
+    /// choose.</summary>
+    public void Setup() => Send(new { @do = "setup", id = "open", value = "" });
+
+    /// <summary>Given the Token spend page as JSON, or a recap's or the first-run window, which come beside the picture while open.
     /// Called on the core's thread.</summary>
     public Action<byte[]>? Spend { get; set; }
 
@@ -145,7 +149,7 @@ internal sealed class Core : IDisposable
                 return;
             }
             if (bytes.AsSpan().StartsWith("{\"spend\":"u8) || bytes.AsSpan().StartsWith("{\"recap\":"u8)
-                || bytes.AsSpan().StartsWith("{\"year\":"u8))
+                || bytes.AsSpan().StartsWith("{\"year\":"u8) || bytes.AsSpan().StartsWith("{\"setup\":"u8))
             {
                 Spend?.Invoke(bytes);
                 return;

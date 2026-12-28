@@ -28,7 +28,7 @@ internal sealed class Shell : IDisposable
     /// <summary>Runs while a downloaded update waits for Pulse to be idle, as on the Mac.</summary>
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(20) };
     private Picture? picture;
-    private (string Language, string? Year) menu = ("", null);
+    private (string Language, string? Year, bool Begins) menu = ("", null, false);
     private bool posing;
     private bool taken;
 
@@ -43,7 +43,7 @@ internal sealed class Shell : IDisposable
         })), detail => app.Dispatcher.BeginInvoke(new Action(() => settings?.Pass(detail))));
         core.Robot = frame => Robots.Hear(frame, app.Dispatcher);
         settings = new SettingsLink(core, app.Dispatcher, SettingsFailed);
-        panel = new Panel(core, settings.Open) { StaysOpen = shots is not null };
+        panel = new Panel(core, settings.Open, settings.Setup) { StaysOpen = shots is not null };
         tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(Theme.TaskbarIsDark()) };
         tray.MouseClick += (_, click) =>
         {
@@ -118,9 +118,10 @@ internal sealed class Shell : IDisposable
         picture = told;
         // The notification area allows 127 characters.
         tray.Text = told.Tooltip.Length <= 127 ? told.Tooltip : told.Tooltip[..127];
-        if (menu != (told.Language, told.Year?.Title))
+        var begins = told.Accounts.Count == 0;
+        if (menu != (told.Language, told.Year?.Title, begins))
         {
-            menu = (told.Language, told.Year?.Title);
+            menu = (told.Language, told.Year?.Title, begins);
             ShowMenu(told);
         }
         if (shots is not null)
@@ -146,11 +147,16 @@ internal sealed class Shell : IDisposable
         shortcuts.Tell(told.Shortcuts);
         notices.Add(told.Notices);
         message.Tell(told);
-        if (told.Open is not null)
+        // The first-run window, or the offer of what a newer version brought. The core asks once a launch.
+        if (told.Open == "setup")
+        {
+            settings.Setup();
+        }
+        else if (told.Open is not null)
         {
             settings.Open();
         }
-        if (first && told.Accounts.Count == 0)
+        if (first && told.Accounts.Count == 0 && told.Open != "setup")
         {
             // Nothing is switched on yet, so there is something to do.
             panel.Open();
@@ -172,6 +178,12 @@ internal sealed class Shell : IDisposable
         if (told.Year is { } year)
         {
             menu.Items.Add(year.Title, null, (_, _) => settings.Play());
+            menu.Items.Add(new Forms.ToolStripSeparator());
+        }
+        // Nothing on screen says why there is no rail, so the menu leads with the way back.
+        if (told.Accounts.Count == 0)
+        {
+            menu.Items.Add(told.Label("Choose providers"), null, (_, _) => settings.Setup());
             menu.Items.Add(new Forms.ToolStripSeparator());
         }
         menu.Items.Add(told.Label("Open Pulse"), null, (_, _) => panel.Open());

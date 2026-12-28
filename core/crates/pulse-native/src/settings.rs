@@ -273,6 +273,9 @@ pub struct Settings {
     pub currency: Option<String>,
     /// Rates the user typed, by currency: units to one US dollar.
     pub own_rates: BTreeMap<String, f64>,
+    /// The services the version that last ran had, so that a newer one can be
+    /// offered once. None before it was kept.
+    pub offered_providers: Option<Vec<String>>,
     /// The status line Claude Code had before Pulse became it, to put back.
     pub status_line_before: Option<Value>,
     #[serde(flatten)]
