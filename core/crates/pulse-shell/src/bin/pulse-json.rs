@@ -23,7 +23,7 @@ fn main() -> ExitCode {
             let mut input = Vec::new();
             // Whatever goes wrong, the user's terminal shows no error.
             let _ = std::io::stdin().lock().read_to_end(&mut input);
-            print(&pulse_shell::status_line(&input));
+            let _ = print(&pulse_shell::status_line(&input));
             return ExitCode::SUCCESS;
         }
         Some("--disconnect-statusline") => {
