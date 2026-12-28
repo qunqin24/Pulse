@@ -18,6 +18,8 @@ import Testing
 /// - `menu-bar.png`: three menu bar readings on a drawn strip (a mock-up) and
 ///   the menu dashboard open under them.
 /// - `placement.png`: the rail docked across the top and the sliver it folds to.
+/// - `utilities.png`: this Mac's figures after the services on a rail lying
+///   across, and the cards of the processor, the memory and the network.
 /// - `recap.png`: the week, month and year recap posters.
 /// - `status-diagnostics.png`: Settings' Service status and Connection
 ///   diagnostics groups, from made-up rows.
@@ -53,6 +55,10 @@ struct ReadmeScreenshotRenderTests {
         if wanted("placement") {
             try await writeHosted(placementShot(), to: folder.appendingPathComponent("placement.png"), scale: 2,
                                   settle: 0.6)
+        }
+        if wanted("utilities") {
+            try await writeHosted(utilitiesShot(), to: folder.appendingPathComponent("utilities.png"), scale: 2,
+                                  settle: 1.0, live: true)
         }
         if wanted("recap") { try recapShot(to: folder.appendingPathComponent("recap.png")) }
         if wanted("menu-bar") { try await menuBarShot(to: folder.appendingPathComponent("menu-bar.png")) }
@@ -617,6 +623,40 @@ struct ReadmeScreenshotRenderTests {
         .padding(.horizontal, 48)
         .padding(.top, 44)
         .padding(.bottom, 36)
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Self.backdrop))
+    }
+
+    /// Apps every Mac or developer has, not the ones running here.
+    private func utilitiesShot() -> some View {
+        func monitor(_ apps: [AppLoad], for tool: SystemTool) -> SystemMonitor {
+            let monitor = SystemToolsTests.sample()
+            monitor.memory = .init(used: 21 << 30, total: 32 << 30, pressure: .normal)
+            monitor.show(apps, for: tool)
+            return monitor
+        }
+        let xcode = "/Applications/Xcode.app", safari = "/System/Cryptexes/App/System/Applications/Safari.app"
+        let music = "/System/Applications/Music.app", finder = "/System/Library/CoreServices/Finder.app"
+        let cpu = monitor([.init(name: "Xcode", amount: 0.18, app: xcode), .init(name: "Safari", amount: 0.07, app: safari),
+                           .init(name: "node", amount: 0.04), .init(name: "Music", amount: 0.01, app: music)], for: .cpu)
+        let memory = monitor([.init(name: "Xcode", amount: 5.2e9, app: xcode), .init(name: "Safari", amount: 2.9e9, app: safari),
+                              .init(name: "node", amount: 1.1e9), .init(name: "Finder", amount: 3.1e8, app: finder)], for: .memory)
+        return VStack(spacing: 34) {
+            UsageDockView(entries: Array(railEntries.prefix(3)), tools: SystemTool.allCases, monitor: cpu, selectedSlot: nil,
+                          edge: .top, isDocked: false, onEnter: { _ in })
+                .fixedSize()
+            HStack(alignment: .top, spacing: 16) {
+                ForEach([(SystemTool.cpu, cpu), (.memory, memory), (.network, cpu)], id: \.0) { tool, monitor in
+                    DetailCardShell(edge: .top, pointerCenter: DetailCardLayout.width / 2) {
+                        SystemToolCard(tool: tool, monitor: monitor)
+                    }
+                    .fixedSize()
+                }
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 48)
+        .padding(.vertical, 40)
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Self.backdrop))
     }
 

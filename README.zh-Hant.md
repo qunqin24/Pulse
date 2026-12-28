@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/qunqin24/Pulse/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BC%89-000000?style=for-the-badge&logo=apple&logoColor=white" alt="下載 macOS 版 Pulse"></a>
+  <a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue"><img src="https://img.shields.io/badge/Windows%20%E9%A0%90%E8%A6%BD%E7%89%88-0067C0?style=for-the-badge" alt="下載 Windows 預覽版 Pulse"></a>
 </p>
 
 <p align="center">
@@ -21,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub><b>macOS 14 Sonoma 或更新版本</b> · Apple 晶片與 Intel 通用 · <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md"><b>简体中文</b></a> · <b>繁體中文</b> · <a href="README.ja.md"><b>日本語</b></a> · <a href="README.ko.md"><b>한국어</b></a> · <a href="README.ru.md"><b>Русский</b></a></sub>
+  <sub><b>macOS 14 Sonoma 或更新版本</b> · Apple 晶片與 Intel 通用 · <b>Windows 10 與 11</b>（64 位元，預覽版） · <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md"><b>简体中文</b></a> · <b>繁體中文</b> · <a href="README.ja.md"><b>日本語</b></a> · <a href="README.ko.md"><b>한국어</b></a> · <a href="README.ru.md"><b>Русский</b></a></sub>
 </p>
 
 <p align="center">
@@ -37,7 +38,7 @@
 - **只顯示真實數字**——每個用量百分比都是服務商自己回報的。少數估算會明確標示；服務商沒有提供數字時，Pulse 會直接說明，不去猜測。
 - **原生、安靜**——以 Swift 與 SwiftUI 撰寫，macOS 26 上是 Liquid Glass。可以停靠在左側、右側、頂端，或底部 Dock 旁邊，閒置時收成一條細線，也可以只待在選單列裡。
 
-**最近新增：** 在選單列顯示用量，並附上每個帳號的面板；額度重置後自動開始新視窗。[更新說明](https://github.com/qunqin24/Pulse/releases/latest)。
+**最近新增：** [Windows 預覽版](#windows-預覽版)；在浮動面板上顯示[電量、CPU、GPU、記憶體和網路速度](#這部-mac-的狀態)。[更新說明](https://github.com/qunqin24/Pulse/releases/latest)。
 
 <p align="center">
   <sub>如果 Pulse 幫你躲過了一次突如其來的限額，按個 ⭐ 能讓更多人發現它。</sub>
@@ -61,6 +62,18 @@
 >   xattr -cr /Applications/Pulse.app
 >   ```
 >   *更新透過應用程式內的 Sparkle 提供。更新後，macOS 可能再次要求瀏覽器鑰匙圈存取權。*
+
+### Windows 預覽版
+
+<p align="center">
+  <a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue"><img src="Sources/Pulse/Resources/windows-poster-zh-Hant.webp" width="620" alt="Windows 上的 Pulse：螢幕邊緣的用量圓環和一張開啟的卡片"></a>
+</p>
+
+同樣的用量圓環、各服務商的額度、Token 消耗和用量報告，支援 64 位元的 Windows 10（1809 或更新版本）與 Windows 11。
+
+1. 在[預覽版下載頁面](https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue)下載 **`Pulse-Windows-…-x64-Setup.exe`** 並執行，不需要系統管理員權限；也提供免安裝的可攜版。
+2. 安裝程式沒有程式碼簽章，Windows 會顯示「Windows 已保護您的電腦」：按一下 **其他資訊**，再按一下 **仍要執行**。如果 Windows 11 開啟了「智慧型應用程式控制」，Pulse 會被封鎖。
+3. 遇到問題請在 [#98](https://github.com/qunqin24/Pulse/issues/98) 中回報。
 
 ---
 
@@ -90,7 +103,6 @@
 </p>
 
 ### 不打擾你
-- **電量、CPU、GPU、記憶體和網路速度**——可以在服務商圓環之後顯示這台 Mac 的資料，停留即可查看詳細資訊；預設關閉。
 - **停在哪都行**——左、右、頂部、Dock 旁邊，或任意位置；閒置時收成一條細線。
 - **自己選的通知**——額度越線、用盡、重設、週額度快重設時還沒用完、重設券快到期、連續讀取失敗、餘額不足、服務商故障。
 - **六種介面語言**——英文、簡體中文、繁體中文、日文、韓文與俄文。
@@ -98,6 +110,15 @@
 
 <p align="center">
   <img src="Docs/images/placement.png" width="620" alt="膠囊停靠在螢幕頂端，以及閒置時收起成的細條">
+</p>
+
+### 這部 Mac 的狀態
+- **電量、CPU、GPU、記憶體和網路速度**——在 **設定 › 實用工具** 中選擇要顯示的項目，排在浮動面板的服務商之後。
+- **停留查看詳細資訊**——電池剩餘使用時間、使用最多的 App，以及最近一分鐘的下載與上傳速度。
+- **更新間隔可選**——每 1 到 10 秒更新一次。目前僅支援 macOS。
+
+<p align="center">
+  <img src="Docs/images/utilities.png" width="620" alt="服務商之後顯示的電量、CPU、GPU、記憶體和網路速度，以及 CPU、記憶體和網路速度的卡片">
 </p>
 
 ### 消耗、狀態及其他

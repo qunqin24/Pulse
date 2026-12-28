@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/qunqin24/Pulse/releases/latest"><img src="https://img.shields.io/badge/%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-000000?style=for-the-badge&logo=apple&logoColor=white" alt="macOS용 Pulse 다운로드"></a>
+  <a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue"><img src="https://img.shields.io/badge/Windows%20%EB%AF%B8%EB%A6%AC%EB%B3%B4%EA%B8%B0-0067C0?style=for-the-badge" alt="Windows용 Pulse 미리보기 다운로드"></a>
 </p>
 
 <p align="center">
@@ -21,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub><b>macOS 14 Sonoma 이상</b> · Apple 실리콘과 Intel 모두 지원 · <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="README.zh-Hant.md"><b>繁體中文</b></a> · <a href="README.ja.md"><b>日本語</b></a> · <b>한국어</b> · <a href="README.ru.md"><b>Русский</b></a></sub>
+  <sub><b>macOS 14 Sonoma 이상</b> · Apple 실리콘과 Intel 모두 지원 · <b>Windows 10 및 11</b>(64비트, 미리보기) · <a href="README.md"><b>English</b></a> · <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="README.zh-Hant.md"><b>繁體中文</b></a> · <a href="README.ja.md"><b>日本語</b></a> · <b>한국어</b> · <a href="README.ru.md"><b>Русский</b></a></sub>
 </p>
 
 <p align="center">
@@ -37,7 +38,7 @@
 - **실제 숫자만 보여 줍니다**——사용률은 모두 서비스가 직접 보고한 값입니다. 몇 안 되는 추정치는 추정이라고 표시하고, 서비스가 숫자를 주지 않으면 짐작하지 않고 그렇다고 알려 줍니다.
 - **네이티브하고 조용합니다**——Swift와 SwiftUI로 만들었고, macOS 26에서는 Liquid Glass로 그려집니다. 화면 왼쪽·오른쪽·위쪽, 또는 아래쪽 Dock 옆에 붙일 수 있고, 쓰지 않을 때는 가는 선으로 접히며, 메뉴 막대에만 둘 수도 있습니다.
 
-**최근 추가:** 메뉴 막대 사용량 표시와 계정별 대시보드, 한도 초기화 후 사용 창 자동 시작. [새 소식](https://github.com/qunqin24/Pulse/releases/latest).
+**최근 추가:** [Windows 미리보기](#windows-미리보기), 플로팅 패널의 [배터리, CPU, GPU, 메모리, 네트워크 속도](#이-mac의-상태) 표시. [새 소식](https://github.com/qunqin24/Pulse/releases/latest).
 
 <p align="center">
   <sub>Pulse 덕분에 갑작스러운 한도를 피했다면, ⭐ 하나가 다른 사람들이 Pulse를 찾는 데 도움이 됩니다.</sub>
@@ -61,6 +62,18 @@
 >   xattr -cr /Applications/Pulse.app
 >   ```
 >   *업데이트는 앱 안에서 Sparkle로 제공됩니다. 업데이트 후 macOS가 브라우저 키체인 접근을 다시 요청할 수 있습니다.*
+
+### Windows 미리보기
+
+<p align="center">
+  <a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue"><img src="Sources/Pulse/Resources/windows-poster-ko.webp" width="620" alt="Windows의 Pulse: 화면 가장자리의 사용량 링과 열린 카드"></a>
+</p>
+
+같은 사용량 링, 서비스별 한도, 토큰 소비와 리포트를 64비트 Windows 10(버전 1809 이상)과 Windows 11에서 사용할 수 있습니다.
+
+1. [미리보기 다운로드 페이지](https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue)에서 **`Pulse-Windows-…-x64-Setup.exe`**를 내려받아 실행합니다. 관리자 권한은 필요 없습니다. 설치가 필요 없는 휴대용 버전도 있습니다.
+2. 설치 프로그램에 코드 서명이 없어 "Windows의 PC 보호" 화면이 표시됩니다. **추가 정보**를 누른 다음 **실행**을 누르세요. Windows 11에서 스마트 앱 컨트롤이 켜져 있으면 Pulse가 차단됩니다.
+3. 문제는 [#98](https://github.com/qunqin24/Pulse/issues/98)에 알려 주세요.
 
 ---
 
@@ -90,7 +103,6 @@
 </p>
 
 ### 방해하지 않는
-- **배터리, CPU, GPU, 메모리, 네트워크 속도**——서비스 링 뒤에 이 Mac의 상태를 표시할 수 있습니다. 포인터를 올리면 자세한 내용이 나오며, 기본값은 꺼짐입니다.
 - **어디에나**——왼쪽, 오른쪽, 위, Dock 옆, 원하는 곳 어디든. 쓰지 않을 때는 가는 선으로 접힙니다.
 - **고르는 알림**——한도가 선을 넘을 때, 다 썼을 때, 초기화, 주간 한도가 남은 채 초기화되기 직전, 초기화 쿠폰 만료 직전, 연달아 실패한 검사, 잔액 부족, 제공업체 장애.
 - **여섯 가지 언어**——영어, 중국어 간체, 중국어 번체, 일본어, 한국어, 러시아어.
@@ -98,6 +110,15 @@
 
 <p align="center">
   <img src="Docs/images/placement.png" width="620" alt="화면 위쪽에 붙은 레일과, 사용하지 않을 때 접힌 가는 띠">
+</p>
+
+### 이 Mac의 상태
+- **배터리, CPU, GPU, 메모리, 네트워크 속도**——**설정 › 유틸리티**에서 고른 항목이 플로팅 패널의 서비스 뒤에 표시됩니다.
+- **포인터를 올려 자세히 보기**——배터리 남은 시간, 가장 많이 사용하는 앱, 최근 1분간의 다운로드와 업로드 속도.
+- **업데이트 간격 선택**——1~10초마다 업데이트합니다. 현재는 macOS만 지원합니다.
+
+<p align="center">
+  <img src="Docs/images/utilities.png" width="620" alt="서비스 뒤에 표시되는 배터리, CPU, GPU, 메모리, 네트워크 속도와 CPU·메모리·네트워크 속도 카드">
 </p>
 
 ### 사용량, 상태와 그 밖의 것

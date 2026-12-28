@@ -462,11 +462,14 @@ private struct AppMark: View {
 
     private static let icons = NSCache<NSString, NSImage>()
 
-    /// From the running app, like its name, never from its file
-    /// (`SystemProbe.processes`). Kept, since the list is drawn every 3 s.
+    /// From the running app, like its name (`SystemProbe.processes`), and from its
+    /// file only where reading one never makes macOS ask. Kept, since the list is
+    /// drawn again with every reading.
     private static func icon(of app: String) -> NSImage {
         if let known = icons.object(forKey: app as NSString) { return known }
-        guard let icon = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.path == app })?.icon else {
+        let running = NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == app }?.icon
+        let isOpenToAll = app.hasPrefix("/Applications/") || app.hasPrefix("/System/")
+        guard let icon = running ?? (isOpenToAll ? NSWorkspace.shared.icon(forFile: app) : nil) else {
             return NSWorkspace.shared.icon(for: .applicationBundle)
         }
         icons.setObject(icon, forKey: app as NSString)

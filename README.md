@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/qunqin24/Pulse/releases/latest"><img src="https://img.shields.io/badge/Download-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download Pulse for macOS"></a>
+  <a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue"><img src="https://img.shields.io/badge/Windows%20preview-0067C0?style=for-the-badge" alt="Download the Pulse preview for Windows"></a>
 </p>
 
 <p align="center">
@@ -21,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub><b>macOS 14 Sonoma or newer</b> · Apple Silicon & Intel · <b>English</b> · <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="README.zh-Hant.md"><b>繁體中文</b></a> · <a href="README.ja.md"><b>日本語</b></a> · <a href="README.ko.md"><b>한국어</b></a> · <a href="README.ru.md"><b>Русский</b></a></sub>
+  <sub><b>macOS 14 Sonoma or newer</b> · Apple Silicon & Intel · <b>Windows 10 and 11</b> (64-bit, preview) · <b>English</b> · <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="README.zh-Hant.md"><b>繁體中文</b></a> · <a href="README.ja.md"><b>日本語</b></a> · <a href="README.ko.md"><b>한국어</b></a> · <a href="README.ru.md"><b>Русский</b></a></sub>
 </p>
 
 <p align="center">
@@ -37,7 +38,7 @@
 - **Real numbers only** — every usage percentage is the one the service itself reported. The few estimates are marked as such, and where a service reports nothing, Pulse says so instead of guessing.
 - **Native and quiet** — Swift and SwiftUI, Liquid Glass on macOS 26. Dock it left, right, along the top or along the bottom beside the Dock, let it fold to a sliver when idle, or keep it in the menu bar.
 
-**Recently added:** usage in the menu bar with a dashboard for each account and starting usage windows after a reset. [What's new](https://github.com/qunqin24/Pulse/releases/latest).
+**Recently added:** a [preview for Windows](#windows-preview), and [battery, CPU, GPU, memory and network speed](#your-mac-at-a-glance) on the floating panel. [What's new](https://github.com/qunqin24/Pulse/releases/latest).
 
 <p align="center">
   <sub>If Pulse has saved you from a surprise rate limit, a ⭐ helps other people find it.</sub>
@@ -61,6 +62,18 @@
 >   xattr -cr /Applications/Pulse.app
 >   ```
 >   *Updates are offered in-app through Sparkle. macOS may request browser keychain access again after an update.*
+
+### Windows (preview)
+
+<p align="center">
+  <a href="https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue"><img src="Sources/Pulse/Resources/windows-poster-en.webp" width="620" alt="Pulse on Windows: the usage rings at the edge of the screen and one card open"></a>
+</p>
+
+The same rings, every service's limits, token spend and recaps, for 64-bit Windows 10 (version 1809 or later) and Windows 11.
+
+1. Download **`Pulse-Windows-…-x64-Setup.exe`** from the [preview releases](https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue) and run it; it needs no administrator rights. There is a portable zip as well.
+2. The installer has no code signature, so Windows shows "Windows protected your PC": select **More info**, then **Run anyway**. With Smart App Control on, Windows 11 blocks Pulse.
+3. Please report problems in [#98](https://github.com/qunqin24/Pulse/issues/98).
 
 ---
 
@@ -90,7 +103,6 @@
 </p>
 
 ### Stays out of the way
-- **Battery, CPU, GPU, memory and network speed** — optional figures about your Mac after the services, with the details on hover. Off by default.
 - **Any edge** — left, right, top, beside the Dock, or anywhere at all; it folds to a sliver when idle.
 - **Notifications you choose** — a limit crossing a line, spent, reset, a weekly limit about to reset unused, a reset credit about to expire, failing checks, a low balance, a provider outage.
 - **Six languages** — English, Simplified and Traditional Chinese, Japanese, Korean and Russian.
@@ -98,6 +110,15 @@
 
 <p align="center">
   <img src="Docs/images/placement.png" width="620" alt="The rail docked across the top of a screen, and the sliver it folds to when idle">
+</p>
+
+### Your Mac at a glance
+- **Battery, CPU, GPU, memory and network speed** — switch on the ones you want in **Settings › Utilities**; they follow the services on the floating panel.
+- **Details on hover** — time left on battery, the apps using the most, and the last minute's download and upload.
+- **Your own pace** — updated every 1 to 10 seconds. macOS only for now.
+
+<p align="center">
+  <img src="Docs/images/utilities.png" width="620" alt="Battery, CPU, GPU, memory and network speed after the services, and the cards for CPU, memory and network speed">
 </p>
 
 ### Spend, status and the rest
