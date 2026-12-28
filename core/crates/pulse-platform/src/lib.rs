@@ -51,28 +51,6 @@ pub fn has_drive(text: &str) -> bool {
         && bytes.get(2).is_none_or(|byte| *byte == b'/')
 }
 
-#[cfg(test)]
-mod path_tests {
-    use super::*;
-
-    #[test]
-    fn windows_paths_have_one_spelling() {
-        for text in [
-            r"C:\Users\me\Code",
-            r"c:\Users/me\Code",
-            "/c:/Users/me/Code",
-            r"\\?\C:\Users\me\Code",
-        ] {
-            assert_eq!(slashed(text, true), "C:/Users/me/Code", "{text}");
-        }
-        assert_eq!(slashed(r"\\host\share\a", true), "//host/share/a");
-        assert_eq!(slashed(r"\\?\UNC\host\share\a", true), "//host/share/a");
-        assert_eq!(slashed("/home/me", true), "/home/me");
-        assert_eq!(slashed(r"C:\a", false), r"C:\a");
-        assert!(!has_drive("vscode-remote://host"));
-    }
-}
-
 pub type Headers = BTreeMap<String, String>;
 // Never derive Debug for requests, responses, command lines or secret storage.
 #[derive(Clone)]
@@ -351,4 +329,26 @@ pub struct Env {
     pub notifier: Arc<dyn Notifier>,
     pub storage: Arc<dyn Storage>,
     pub memo: Arc<dyn LaunchMemo>,
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    #[test]
+    fn windows_paths_have_one_spelling() {
+        for text in [
+            r"C:\Users\me\Code",
+            r"c:\Users/me\Code",
+            "/c:/Users/me/Code",
+            r"\\?\C:\Users\me\Code",
+        ] {
+            assert_eq!(slashed(text, true), "C:/Users/me/Code", "{text}");
+        }
+        assert_eq!(slashed(r"\\host\share\a", true), "//host/share/a");
+        assert_eq!(slashed(r"\\?\UNC\host\share\a", true), "//host/share/a");
+        assert_eq!(slashed("/home/me", true), "/home/me");
+        assert_eq!(slashed(r"C:\a", false), r"C:\a");
+        assert!(!has_drive("vscode-remote://host"));
+    }
 }

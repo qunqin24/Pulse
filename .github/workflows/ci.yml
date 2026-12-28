@@ -79,7 +79,7 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
       - run: cargo fmt --check
       - run: cargo build --locked
-      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --keep-going -- -D warnings
       - run: cargo test --locked
 
   parity:
