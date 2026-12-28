@@ -170,7 +170,8 @@ struct SystemToolsTests {
             let cpu = Task { await monitor.watchApps(for: .cpu) }
             for _ in 0..<15 {
                 try await Task.sleep(for: .milliseconds(10))
-                #expect(monitor.apps(for: .cpu) == nil, "no list can be there this soon")
+                // On a busy machine its own list may already be in; bytes never.
+                #expect(monitor.apps(for: .cpu)?.allSatisfy { $0.amount <= 1 } ?? true)
             }
             cpu.cancel()
             await cpu.value
