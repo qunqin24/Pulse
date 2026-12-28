@@ -1,5 +1,6 @@
 //! One ring per model group, for the one provider with more than one budget,
-//! and the rows of its page (`RailSlot` and `AccountPanelGroup` on the Mac).
+//! and Qoder's three parts: the rows of an account's page that change what its
+//! rings show (`RailSlot` and `AccountPanelGroup` on the Mac).
 use super::Core;
 use crate::{
     options::{Kind, OptionView},
@@ -7,10 +8,15 @@ use crate::{
 };
 use pulse_model::{AccountKey, ProviderId, ProviderUsage};
 use pulse_native::settings::{Account, Settings};
+use serde_json::Value;
 
 pub const SPLIT: &str = "split";
 /// Followed by the group's name.
 pub const GROUP: &str = "ringFor:";
+pub const PARTS: &str = "showsParts";
+/// The total, which a pin from before the parts existed points at.
+const QODER_TOTAL: &str = "qoder.credits";
+
 /// How many rings a split account can have. Fixed, so that a reading with one
 /// group more stays one ring and hides no limit.
 const MOST: usize = 3;
@@ -87,6 +93,10 @@ pub fn choose(entry: &mut Account, known: &[String], group: &str, on: bool) {
     entry.shown_groups = (!every).then_some(chosen);
 }
 
+fn shows_parts(entry: Option<&Account>) -> bool {
+    entry.is_some_and(|entry| entry.options.get(PARTS).and_then(Value::as_bool) == Some(true))
+}
+
 pub fn rows(
     words: &Words,
     account: &AccountKey,
@@ -136,6 +146,15 @@ pub fn rows(
             }));
         }
     }
+    if account.provider == ProviderId::Qoder && account.is_primary() {
+        rows.push(row(
+            PARTS.into(),
+            "chart-donut",
+            words.say("Show each part of the credits"),
+            "Plan credits, a top-up pack and dedicated credits are spent separately. The total can look ample while one of them is nearly gone.",
+            shows_parts(entry),
+        ));
+    }
     rows
 }
 
@@ -163,7 +182,27 @@ impl Core {
             let known = groups(&self.reading(account));
             return Some(backend.change(account, &|entry| choose(entry, &known, group, on)));
         }
-        None
+        if id != PARTS || account.provider != ProviderId::Qoder {
+            return None;
+        }
+        // Turning the parts on frees a ring pinned to the total, which would
+        // otherwise hold it away from the part closest to spent.
+        let done = backend.change(account, &|entry| {
+            entry.options.insert(PARTS.into(), on.into());
+            if on && entry.pinned_window.as_deref() == Some(QODER_TOTAL) {
+                entry.pinned_window = None;
+            }
+        });
+        if done {
+            let pin = backend
+                .settings()
+                .account(account)
+                .and_then(|entry| entry.pinned_window.clone());
+            self.store.set_pinned_window(account, pin.as_deref());
+            self.forget_answer(account);
+            self.store.reset_reading(account);
+        }
+        Some(done)
     }
 }
 
@@ -295,6 +334,55 @@ mod tests {
 
         set("split", "off");
         until(&|picture| picture["rings"].is_null() && picture["accounts"].is_array());
+    }
+
+    #[test]
+    fn the_parts_are_asked_for_and_free_a_ring_pinned_to_the_total() {
+        use crate::{Command, Options, backend::Backend, demo::Demo, service::Service};
+        use std::{
+            sync::{Arc, mpsc::channel},
+            time::{Duration, Instant},
+        };
+
+        let (send, told) = channel::<String>();
+        let demo = Arc::new(Demo::new());
+        let qoder = AccountKey::primary(ProviderId::Qoder);
+        demo.change(&qoder, &|entry| {
+            entry.enabled = true;
+            entry.pinned_window = Some(QODER_TOTAL.into());
+        });
+        let kept = demo.clone();
+        let service = Service::over(
+            move || Some(kept.clone() as Arc<dyn Backend>),
+            Options {
+                culture: "en-US".into(),
+                clock24: true,
+                first_weekday: None,
+                demo: true,
+            },
+            move |text: &str| {
+                let _ = send.send(text.to_owned());
+            },
+        );
+        let Some(service) = service else {
+            panic!("the service did not start");
+        };
+        service.send(Command::Set {
+            id: PARTS.into(),
+            account: Some("qoder".into()),
+            value: "on".into(),
+        });
+        let end = Instant::now() + Duration::from_secs(30);
+        loop {
+            let wait = end.saturating_duration_since(Instant::now());
+            told.recv_timeout(wait).expect("the picture");
+            let settings = demo.settings();
+            let entry = settings.account(&qoder);
+            if shows_parts(entry) {
+                assert_eq!(entry.and_then(|entry| entry.pinned_window.as_deref()), None);
+                break;
+            }
+        }
     }
 
     #[test]

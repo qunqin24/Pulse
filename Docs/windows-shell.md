@@ -156,6 +156,8 @@
 
 **分组圆环。** 与 Mac 相同：Antigravity 的服务商页面可以打开「每个模型分组一个圆环」，每个分组一个圆环（最多三个），各有自己的数字、颜色和机器人，悬停时打开这一组的卡片，点击任一个都刷新整个账号；不需要的分组可以逐个关闭，最后一个显示中的分组不能关闭。规则在 `pulse-shell/src/service/split.rs`，只有圆环按分组排列（JSON 的 `rings`），托盘面板、设置和通知仍按账号。与 Mac 不同，Windows 的圆环窗口按实际显示的圆环数量调整大小，不预留位置。`--shots` 另存 `rail-split*.png`。
 
+**Qoder 积分分项。** Qoder 页面的「分别显示积分的各个部分」与 Mac 相同（[providers/qoder.md](providers/qoder.md)），默认关闭；打开后重新读取，原本固定在总额上的圆环改回自动选择。
+
 **Antigravity。** 桌面版运行时，读它写在 `%USERPROFILE%\.gemini\antigravity\daemon` 里的本机服务端口和令牌；也可以在服务商页面把来源改成命令行 `agy`。自动模式在 Windows 上不运行 `agy`。见 [providers/antigravity.md](providers/antigravity.md)，尚未在 Windows 上实测。
 
 **通知。** 规则与 Mac 相同（[notifications.md](notifications.md)），全部默认关闭，在设置的「通知」页开启；余额提醒在各服务商自己的页面填写金额。「回顾已生成」的通知在每月初发一次，需要先开启读取 Token 消耗。窗口启动器发送失败时会通知一次，与该开关一起开启。
