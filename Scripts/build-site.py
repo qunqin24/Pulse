@@ -28,6 +28,8 @@ OUTPUT = ROOT / "build.noindex/site"
 URL = "https://qunqin24.github.io/Pulse/"
 REPO = "https://github.com/qunqin24/Pulse"
 MIRROR = "https://update.qunqin.org/download"
+# The Windows version is out as pre-releases, which "latest" never shows.
+WINDOWS = f"{REPO}/releases?q=prerelease%3Atrue"
 
 
 def version() -> str:
@@ -194,6 +196,11 @@ def main() -> int:
         (OUTPUT / name).write_text(re.sub(r'((?:from|import) "\./\w+\.js)"', rf'\1?{stamp}"', text))
     shutil.copytree(SITE / "recap", OUTPUT / "recap", ignore=shutil.ignore_patterns(".*"))
     shutil.copytree(SITE / "review", OUTPUT / "review", ignore=shutil.ignore_patterns(".*"))
+    shutil.copytree(SITE / "utilities", OUTPUT / "utilities", ignore=shutil.ignore_patterns(".*"))
+    # The app's own poster for the Windows version.
+    (OUTPUT / "windows").mkdir()
+    for lang in languages:
+        shutil.copy(ROOT / f"Sources/Pulse/Resources/windows-poster-{lang}.webp", OUTPUT / f"windows/{lang}.webp")
     odds = egg_odds()
 
     (OUTPUT / "open-bot-avatar.js").write_text(robot_script())
@@ -224,6 +231,7 @@ def main() -> int:
             "version": offered,
             "count": str(len(listed)),
             "clients": client_count(),
+            "windows_url": WINDOWS,
             "download": f"{REPO}/releases/download/{asset}",
             "mirror": f"{MIRROR}/{asset}",
             "left_before": before[:1].upper() + before[1:],

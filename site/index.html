@@ -70,7 +70,7 @@
     <a class="button" id="download" href="{{download}}">{{download_label}}</a>
     <a class="link" href="{{repo}}">{{source_label}}</a>
   </p>
-  <p class="fine">{{requirements}}<br><b>{{windows}}</b></p>
+  <p class="fine">{{requirements}}<br><b><a href="{{windows_url}}">{{windows}}</a></b></p>
   <p class="fine sample">{{sample}}</p>
   <div class="panel" id="panel" role="group" aria-label="{{panel_label}}"></div>
 </section>
@@ -168,6 +168,14 @@
       </ul>
     </div></div>
   </div>
+</section>
+
+<section class="mac" id="mac" data-panel='{"folds": true}'>
+  <div class="words">
+    <h2>{{mac_title}}</h2>
+    <p>{{mac_text}}</p>
+  </div>
+  <img src="{{root}}utilities/{{lang}}.webp" width="1572" height="714" alt="" loading="lazy">
 </section>
 
 <section class="place" data-panel='{"dock": "top"}'>
@@ -402,10 +410,20 @@ echo '{"schemaVersion": 1, "limits": [
   </dl>
 </section>
 
+<section class="windows" id="windows" data-panel='{"folds": true}'>
+  <div class="words">
+    <h2>{{windows_title}}</h2>
+    <p>{{windows_text}}</p>
+    <p class="actions"><a class="button" href="{{windows_url}}">{{windows_label}}</a><a class="link" href="{{repo}}/issues/98">{{issues}}</a></p>
+    <p class="note">{{windows_note}}</p>
+  </div>
+  <a href="{{windows_url}}" tabindex="-1" aria-hidden="true"><img src="{{root}}windows/{{lang}}.webp" width="1200" height="675" alt="" loading="lazy"></a>
+</section>
+
 <section class="get" id="get" data-panel='{}'>
   <div class="words">
     <h2>{{get_title}}</h2>
-    <p class="actions"><a class="button" href="{{download}}">{{download_label}}</a><span class="soon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 0h7.5v7.5H0zM8.5 0H16v7.5H8.5zM0 8.5h7.5V16H0zM8.5 8.5H16V16H8.5z"/></svg>{{windows}}</span></p>
+    <p class="actions"><a class="button" href="{{download}}">{{download_label}}</a><a class="soon" href="{{windows_url}}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 0h7.5v7.5H0zM8.5 0H16v7.5H8.5zM0 8.5h7.5V16H0zM8.5 8.5H16V16H8.5z"/></svg>{{windows}}</a></p>
     <p class="fine">{{requirements}}</p>
   </div>
   <div class="first">

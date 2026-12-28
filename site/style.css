@@ -595,6 +595,24 @@ dd { margin: 0; font-size: 16px; line-height: 1.55; color: var(--soft); align-se
 
 /* Download */
 
+/* This Mac's figures, and the Windows version */
+
+section.mac { display: grid; align-content: center; justify-items: center; gap: clamp(36px, 6svh, 72px); text-align: center; color: #fff; background: #007a4c; }
+.mac h2, .windows h2 { font-size: clamp(34px, 4.6vw, 76px); }
+:lang(ja) .mac h2, :lang(ru) .mac h2, :lang(ja) .windows h2, :lang(ru) .windows h2 { font-size: clamp(30px, 3.8vw, 60px); }
+.mac .words > p { max-width: 46em; margin-inline: auto; color: #fff; }
+.mac img { display: block; width: min(100%, 786px, 118svh); height: auto; }
+[data-theme=dark] section.mac { background: #0d3a2c; }
+
+section.windows { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: clamp(32px, 4vw, 72px); color: #fff; background: var(--night); }
+.windows .words > p { color: rgb(255 255 255 / .72); }
+.windows .words > .actions { color: #fff; }
+.windows .words > .note { font-size: 14px; color: rgb(255 255 255 / .6); }
+.windows .button { color: var(--on-lime); background: var(--lime); }
+.windows .button:hover { background: #d9fa66; }
+.windows img { display: block; width: 100%; height: auto; border-radius: clamp(14px, 1.6vw, 26px); }
+.windows :focus-visible { outline-color: #fff; }
+
 section.get { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; gap: 56px clamp(40px, 6vw, 110px); background: var(--lime); }
 .get h2 { font-size: clamp(52px, 7.4vw, 124px); }
 :lang(ja) .get h2, :lang(ru) .get h2 { font-size: clamp(38px, 5vw, 84px); }
@@ -673,7 +691,7 @@ dialog form { margin-top: 22px; }
   #flags { display: flex; flex-wrap: wrap; font-size: 14px; gap: 10px 14px; margin: 24px calc(.6 * var(--margin)) 0; }
   #flags li { position: static; height: auto; margin: 0; padding-bottom: 12px; } #flags li::after, #flags .again { display: none; }
   #flags a, #flags [data-side=left] a { position: static; padding: 7px 14px 8px 12px; border-radius: 0 7px 7px 0; }
-  .alerts .notices { margin-top: 36px; }
+  .alerts .notices, .mac img, .windows img { margin-top: 36px; }
   .choices { margin-top: 28px; }
   .choices button { padding: 10px 15px; }
   .choices :not([data-toggle]) + [data-toggle] { margin-left: 0; }

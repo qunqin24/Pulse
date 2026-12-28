@@ -27,6 +27,7 @@ It writes `build.noindex/site`. Serve that folder to look at it (`python3 -m htt
 | `site/world.json` | The dotted map behind the languages, drawn by `Scripts/world-dots.py`, which holds its coastlines. Run it after changing them |
 | `site/recap/<language>/` | The month's recap cards |
 | `site/review/<language>/` | Pages of the year in review |
+| `site/utilities/<language>.webp` | This Mac's figures on the panel, with their cards |
 
 The style sheet and the scripts are linked with a stamp of their contents, because GitHub Pages lets a browser keep a file for ten minutes and a new page must not run an old script.
 
@@ -43,6 +44,8 @@ Read from the app, never written by hand:
 The sentences follow [development.md](development.md#writing-users-can-read) like the rest of what users read.
 
 The recap cards are `RecapRenderTests`' month deck ([testing.md](testing.md#rendered-for-review)). After the cards change, render them again and convert each language's `month-<n>-<card>.png` with `cwebp -q 84 -resize 720 0` into `site/recap/<language>/<n>-<card>.webp`.
+
+The utilities' pictures are drawn in all six languages at once: `PULSE_README_SHOTS=<folder> PULSE_README_ONLY=utilities-site swift test --filter ReadmeScreenshotRenderTests`, then `cwebp -q 86 utilities-<language>.png -o site/utilities/<language>.webp`. The Windows section uses the app's own posters (`windows-poster-<language>.webp`) and links to the pre-releases, which "latest" never shows.
 
 The year in review's pictures come from `node Prototypes/year-recap/tools/website.mjs`, with the prototype's server and hidden browser running ([year-recap-prototype.md](year-recap-prototype.md)). It writes all six languages. Run it again after those pages change, or the odds, which are printed on them.
 

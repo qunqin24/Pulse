@@ -13,7 +13,7 @@
     "download_label": "Download for macOS",
     "source_label": "View on GitHub",
     "requirements": "Version {{version}} · macOS 14 or later · Apple silicon and Intel",
-    "windows": "Windows version coming soon",
+    "windows": "Pulse for Windows: preview available",
     "sample": "Choose any ring in the panel to see its limits. The figures here are examples.",
     "panel_label": "Example Pulse panel",
     "alerts_title": "Know before you run out.",
@@ -73,6 +73,8 @@
     "robots_credit": "Robot figures and motion: <a href=\"https://github.com/DominikScholz/open-bot-avatar\">Open Bot Avatar</a> by Dominik Scholz, MIT License.",
     "menu_title": "Or keep it in the menu bar.",
     "menu_text": "Show usage beside the menu bar icon as a figure, a small ring or separate limits. Click it for an overview of every account, with a tab for each.",
+    "mac_title": "Your Mac, on the same panel.",
+    "mac_text": "Battery, CPU, GPU, memory and network speed can follow the services on the panel. Point at one to see the time left on battery, the apps using the most, or the last minute's network speed. Choose what to show and how often it updates in Settings. The figures shown are examples.",
     "spend_title": "See where your tokens go.",
     "spend_text": "Pulse can read the records of {{clients}} local clients and split them by agent, model, project and session. Choose an agent to see its figures alone. Amounts are estimated at public API prices, and you can set your own price for a model. This is off until you turn it on.",
     "spend_note": "Example data. Amounts are estimates, not what you are charged.",
@@ -123,7 +125,11 @@
     "more_proxy_text": "Follow the system proxy, set one for Pulse alone, or use none.",
     "more_updates": "Updates",
     "more_updates_text": "Pulse checks for new versions, and uses a mirror when GitHub cannot be reached.",
-    "more_login_text": "Start Pulse when you log in to your Mac."
+    "more_login_text": "Start Pulse when you log in to your Mac.",
+    "windows_title": "Now on Windows, too.",
+    "windows_text": "The preview has the usage rings at the edge of the screen, every service's limits, token spend and recaps. It runs on 64-bit Windows 10 and Windows 11.",
+    "windows_label": "Download the preview",
+    "windows_note": "The installer has no code signature, so Windows shows a warning the first time. Select <b>More info</b>, then <b>Run anyway</b>. Windows and the icons on its taskbar are trademarks of Microsoft."
   },
   "zh-Hans": {
     "path": "zh/",
@@ -139,7 +145,7 @@
     "download_label": "下载 macOS 版",
     "source_label": "在 GitHub 上查看",
     "requirements": "版本 {{version}} · macOS 14 或更高版本 · Apple 芯片与 Intel 通用",
-    "windows": "Windows 版即将推出",
+    "windows": "Windows 预览版已推出",
     "sample": "选择面板上的任意圆环，可以查看它的各项额度。图中为示例数据。",
     "panel_label": "Pulse 面板示例",
     "alerts_title": "额度用完之前，先收到提醒。",
@@ -199,6 +205,8 @@
     "robots_credit": "小机器人的形象和动作来自 Dominik Scholz 的 <a href=\"https://github.com/DominikScholz/open-bot-avatar\">Open Bot Avatar</a>，采用 MIT 许可证。",
     "menu_title": "也可以放在菜单栏。",
     "menu_text": "用量可以显示在菜单栏图标旁，样式有数字、圆环和分项三种。点击后可以查看所有账号的概览，每个账号也有单独的标签页。",
+    "mac_title": "这台 Mac 的状态，也在同一个面板上。",
+    "mac_text": "电量、CPU、GPU、内存和网速可以显示在服务商之后。指向其中一项，可以查看电池剩余使用时间、占用最多的应用，或最近一分钟的网速。要显示哪些、多久更新一次，都可以在设置中选择。图中为示例数据。",
     "spend_title": "看清 Token 用在哪里。",
     "spend_text": "Pulse 可以读取 {{clients}} 种本机客户端的记录，按 Agent、模型、项目和会话分别统计。选择一个 Agent，可以只看它的数据。金额按公开 API 价格估算，你也可以为模型设置自己的价格。这项功能默认关闭。",
     "spend_note": "图中为示例数据。金额为估算值，不是实际扣费。",
@@ -249,7 +257,11 @@
     "more_proxy_text": "可以跟随系统代理、为 Pulse 单独设置代理，或不使用代理。",
     "more_updates": "检查更新",
     "more_updates_text": "Pulse 会自动检查新版本，无法连接 GitHub 时改用镜像。",
-    "more_login_text": "登录 Mac 时自动启动 Pulse。"
+    "more_login_text": "登录 Mac 时自动启动 Pulse。",
+    "windows_title": "现在也有 Windows 版。",
+    "windows_text": "预览版支持屏幕边缘的用量圆环、各服务商的额度、Token 消耗和用量报告，适用于 64 位的 Windows 10 和 Windows 11。",
+    "windows_label": "下载预览版",
+    "windows_note": "安装包没有代码签名，首次运行时 Windows 会显示警告：点击<b>「更多信息」</b>，再点击<b>「仍要运行」</b>。Windows 和任务栏上的图标是 Microsoft 的商标。"
   },
   "zh-Hant": {
     "path": "zh-hant/",
@@ -265,7 +277,7 @@
     "download_label": "下載 macOS 版",
     "source_label": "在 GitHub 上查看",
     "requirements": "版本 {{version}} · macOS 14 或以上版本 · Apple 晶片與 Intel 通用",
-    "windows": "Windows 版即將推出",
+    "windows": "Windows 預覽版已推出",
     "sample": "選擇面板上的任一圓環，可以查看它的各項額度。圖中為範例資料。",
     "panel_label": "Pulse 面板範例",
     "alerts_title": "額度用完之前，先收到提醒。",
@@ -325,6 +337,8 @@
     "robots_credit": "小機器人的形象和動作來自 Dominik Scholz 的 <a href=\"https://github.com/DominikScholz/open-bot-avatar\">Open Bot Avatar</a>，採用 MIT 授權條款。",
     "menu_title": "也可以放在選單列。",
     "menu_text": "用量可以顯示在選單列圖示旁，樣式有數字、圓環和分項三種。點一下即可查看所有帳號的概覽，每個帳號也有單獨的分頁。",
+    "mac_title": "這部 Mac 的狀態，也在同一個面板上。",
+    "mac_text": "電量、CPU、GPU、記憶體和網路速度可以顯示在服務商之後。指向其中一項，可以查看電池剩餘使用時間、使用最多的 App，或最近一分鐘的網路速度。要顯示哪些、多久更新一次，都可以在設定中選擇。圖中為範例資料。",
     "spend_title": "看清 Token 用在哪裡。",
     "spend_text": "Pulse 可以讀取 {{clients}} 種本機用戶端的紀錄，依 Agent、模型、專案和工作階段分別統計。選擇一個 Agent，可以只看它的資料。金額依公開 API 價格估算，你也可以為模型設定自己的價格。這項功能預設為關閉。",
     "spend_note": "圖中為範例資料。金額為估算值，不是實際扣款。",
@@ -375,7 +389,11 @@
     "more_proxy_text": "可以跟隨系統代理、為 Pulse 單獨設定代理，或不使用代理。",
     "more_updates": "檢查更新",
     "more_updates_text": "Pulse 會自動檢查新版本，無法連線到 GitHub 時改用鏡像。",
-    "more_login_text": "登入 Mac 時自動啟動 Pulse。"
+    "more_login_text": "登入 Mac 時自動啟動 Pulse。",
+    "windows_title": "現在也有 Windows 版。",
+    "windows_text": "預覽版支援螢幕邊緣的用量圓環、各服務商的額度、Token 消耗和用量報告，適用於 64 位元的 Windows 10 與 Windows 11。",
+    "windows_label": "下載預覽版",
+    "windows_note": "安裝程式沒有程式碼簽章，首次執行時 Windows 會顯示警告：按一下<b>「其他資訊」</b>，再按一下<b>「仍要執行」</b>。Windows 和工作列上的圖示是 Microsoft 的商標。"
   },
   "ja": {
     "path": "ja/",
@@ -391,7 +409,7 @@
     "download_label": "macOS 版をダウンロード",
     "source_label": "GitHub で見る",
     "requirements": "バージョン {{version}} · macOS 14 以降 · Apple シリコンと Intel に対応",
-    "windows": "Windows 版は近日公開予定",
+    "windows": "Windows プレビュー版を公開中",
     "sample": "パネルのリングを選ぶと、それぞれの上限を確認できます。表示しているのはサンプルデータです。",
     "panel_label": "Pulse パネルのサンプル",
     "alerts_title": "使い切る前に、通知でわかる。",
@@ -451,6 +469,8 @@
     "robots_credit": "ロボットの姿と動きは Dominik Scholz 氏の <a href=\"https://github.com/DominikScholz/open-bot-avatar\">Open Bot Avatar</a>（MIT ライセンス）によるものです。",
     "menu_title": "メニューバーにも表示できる。",
     "menu_text": "メニューバーのアイコンの横に、数値、リング、上限ごとの分割表示のいずれかで使用量を表示できます。クリックすると全アカウントの概要が開き、アカウントごとのタブも使えます。",
+    "mac_title": "Mac の状態も、同じパネルに。",
+    "mac_text": "バッテリー、CPU、GPU、メモリ、通信速度を、サービスの後ろに表示できます。ポインタを合わせると、バッテリーの残り時間、使用量の多いアプリ、直近 1 分間の通信速度を確認できます。表示する項目と更新間隔は設定で選べます。画像の数値はサンプルです。",
     "spend_title": "トークンの使い道を確かめる。",
     "spend_text": "{{clients}} のローカルクライアントの記録を読み取り、エージェント、モデル、プロジェクト、セッションごとに集計できます。エージェントを選ぶと、そのデータだけを表示します。金額は公開 API 価格による推定で、モデルごとに自分で価格を設定することもできます。この機能は初期設定でオフです。",
     "spend_note": "表示しているのはサンプルデータです。金額は推定値で、実際の請求額ではありません。",
@@ -501,7 +521,11 @@
     "more_proxy_text": "システムのプロキシに従うか、Pulse 専用のプロキシを設定するか、プロキシを使わないかを選べます。",
     "more_updates": "アップデート",
     "more_updates_text": "新しいバージョンを自動で確認します。GitHub に接続できないときはミラーを使います。",
-    "more_login_text": "Mac にログインすると、Pulse が自動で起動します。"
+    "more_login_text": "Mac にログインすると、Pulse が自動で起動します。",
+    "windows_title": "Windows でも使えます。",
+    "windows_text": "プレビュー版は、画面の端の使用量リング、各サービスの上限、トークン消費、レポートに対応しています。64 ビット版の Windows 10 と Windows 11 で動作します。",
+    "windows_label": "プレビュー版をダウンロード",
+    "windows_note": "インストーラにはコード署名がないため、初回の実行時に Windows の警告が表示されます。<b>「詳細情報」</b>、<b>「実行」</b>の順にクリックしてください。Windows とタスクバーのアイコンは Microsoft の商標です。"
   },
   "ko": {
     "path": "ko/",
@@ -517,7 +541,7 @@
     "download_label": "macOS용 다운로드",
     "source_label": "GitHub에서 보기",
     "requirements": "버전 {{version}} · macOS 14 이상 · Apple Silicon 및 Intel 지원",
-    "windows": "Windows 버전 출시 예정",
+    "windows": "Windows 미리보기 공개",
     "sample": "패널의 링을 선택하면 해당 서비스의 한도를 볼 수 있습니다. 표시된 수치는 예시입니다.",
     "panel_label": "Pulse 패널 예시",
     "alerts_title": "한도를 다 쓰기 전에 알려 드립니다.",
@@ -577,6 +601,8 @@
     "robots_credit": "로봇의 모양과 동작은 Dominik Scholz의 <a href=\"https://github.com/DominikScholz/open-bot-avatar\">Open Bot Avatar</a>(MIT 라이선스)입니다.",
     "menu_title": "메뉴 막대에도 표시됩니다.",
     "menu_text": "메뉴 막대 아이콘 옆에 숫자, 링 또는 한도별 분할 형식으로 사용량을 표시할 수 있습니다. 클릭하면 모든 계정의 개요가 열리며, 계정별 탭도 있습니다.",
+    "mac_title": "Mac의 상태도 같은 패널에서.",
+    "mac_text": "배터리, CPU, GPU, 메모리, 네트워크 속도를 서비스 뒤에 표시할 수 있습니다. 포인터를 올리면 배터리 남은 시간, 가장 많이 사용하는 앱, 최근 1분간의 네트워크 속도를 볼 수 있습니다. 표시할 항목과 업데이트 간격은 설정에서 고릅니다. 그림의 수치는 예시입니다.",
     "spend_title": "토큰을 어디에 썼는지 확인하세요.",
     "spend_text": "로컬 클라이언트 {{clients}}개의 기록을 읽어 에이전트, 모델, 프로젝트, 세션별로 집계할 수 있습니다. 에이전트를 선택하면 해당 데이터만 표시됩니다. 금액은 공개 API 가격으로 추정하며, 모델 가격을 직접 설정할 수도 있습니다. 이 기능은 기본적으로 꺼져 있습니다.",
     "spend_note": "표시된 데이터는 예시입니다. 금액은 추정치이며 실제 청구액이 아닙니다.",
@@ -627,7 +653,11 @@
     "more_proxy_text": "시스템 프록시를 따르거나, Pulse 전용 프록시를 설정하거나, 프록시를 사용하지 않을 수 있습니다.",
     "more_updates": "업데이트",
     "more_updates_text": "새 버전을 자동으로 확인하며, GitHub에 연결할 수 없으면 미러를 사용합니다.",
-    "more_login_text": "Mac에 로그인하면 Pulse가 자동으로 시작됩니다."
+    "more_login_text": "Mac에 로그인하면 Pulse가 자동으로 시작됩니다.",
+    "windows_title": "이제 Windows에서도.",
+    "windows_text": "미리보기는 화면 가장자리의 사용량 링, 서비스별 한도, 토큰 소비, 리포트를 지원합니다. 64비트 Windows 10과 Windows 11에서 실행됩니다.",
+    "windows_label": "미리보기 다운로드",
+    "windows_note": "설치 프로그램에 코드 서명이 없어 처음 실행할 때 Windows 경고가 표시됩니다. <b>추가 정보</b>를 누른 다음 <b>실행</b>을 누르세요. Windows와 작업 표시줄의 아이콘은 Microsoft의 상표입니다."
   },
   "ru": {
     "path": "ru/",
@@ -643,7 +673,7 @@
     "download_label": "Скачать для macOS",
     "source_label": "Открыть на GitHub",
     "requirements": "Версия {{version}} · macOS 14 или новее · Apple Silicon и Intel",
-    "windows": "Версия для Windows скоро выйдет",
+    "windows": "Доступна предварительная версия для Windows",
     "sample": "Выберите любое кольцо на панели, чтобы увидеть его лимиты. Показаны примерные данные.",
     "panel_label": "Пример панели Pulse",
     "alerts_title": "Узнайте заранее, что лимит на исходе.",
@@ -703,6 +733,8 @@
     "robots_credit": "Фигуры и анимация роботов: <a href=\"https://github.com/DominikScholz/open-bot-avatar\">Open Bot Avatar</a>, автор Dominik Scholz, лицензия MIT.",
     "menu_title": "Или в строке меню.",
     "menu_text": "Рядом со значком в строке меню можно показывать расход: числом, кольцом или отдельно по лимитам. По щелчку открывается обзор всех аккаунтов, а для каждого аккаунта есть своя вкладка.",
+    "mac_title": "Состояние Mac — на той же панели.",
+    "mac_text": "Заряд, процессор, графика, память и скорость сети могут стоять на панели после сервисов. Наведите указатель, чтобы увидеть оставшееся время работы от аккумулятора, самые нагружающие приложения или скорость сети за последнюю минуту. Что показывать и как часто обновлять, выбирается в настройках. Показанные цифры — пример.",
     "spend_title": "На что уходят токены.",
     "spend_text": "Pulse умеет читать записи локальных клиентов (поддерживается {{clients}}) и показывать расход по агентам, моделям, проектам и сессиям. Выберите агента, чтобы увидеть только его данные. Стоимость оценивается по публичным ценам API, но цену модели можно задать и вручную. Эта функция изначально выключена.",
     "spend_note": "Показаны примерные данные. Суммы оценочные и не равны фактическим списаниям.",
@@ -753,6 +785,10 @@
     "more_proxy_text": "Используйте системный прокси, задайте отдельный для Pulse или отключите его.",
     "more_updates": "Обновления",
     "more_updates_text": "Pulse сам проверяет новые версии, а если GitHub недоступен, обращается к зеркалу.",
-    "more_login_text": "Pulse запускается при входе в систему."
+    "more_login_text": "Pulse запускается при входе в систему.",
+    "windows_title": "Теперь и для Windows.",
+    "windows_text": "В предварительной версии есть кольца расхода у края экрана, лимиты всех сервисов, расход токенов и отчёты. Она работает в 64-разрядных Windows 10 и Windows 11.",
+    "windows_label": "Скачать предварительную версию",
+    "windows_note": "У установщика нет цифровой подписи, поэтому при первом запуске Windows покажет предупреждение: нажмите <b>«Подробнее»</b>, затем <b>«Выполнить в любом случае»</b>. Windows и значки на панели задач — товарные знаки Microsoft."
   }
 }

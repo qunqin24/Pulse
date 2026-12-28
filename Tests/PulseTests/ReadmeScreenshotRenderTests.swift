@@ -60,6 +60,16 @@ struct ReadmeScreenshotRenderTests {
             try await writeHosted(utilitiesShot(), to: folder.appendingPathComponent("utilities.png"), scale: 2,
                                   settle: 1.0, live: true)
         }
+        // The website's, on its own colour and in its reader's language.
+        if only?.contains("utilities-site") == true {
+            for (language, folderName) in [(AppLanguage.english, "en"), (.chineseSimplified, "zh-Hans"), (.chineseTraditional, "zh-Hant"),
+                                           (.japanese, "ja"), (.korean, "ko"), (.russian, "ru")] {
+                LocalizationSource.use(language)
+                try await writeHosted(utilitiesShot(bare: true), to: folder.appendingPathComponent("utilities-\(folderName).png"),
+                                      scale: 2, settle: 1.0, live: true)
+            }
+            LocalizationSource.use(WindowCapture.language)
+        }
         if wanted("recap") { try recapShot(to: folder.appendingPathComponent("recap.png")) }
         if wanted("menu-bar") { try await menuBarShot(to: folder.appendingPathComponent("menu-bar.png")) }
         if wanted("status-diagnostics") {
@@ -627,7 +637,7 @@ struct ReadmeScreenshotRenderTests {
     }
 
     /// Apps every Mac or developer has, not the ones running here.
-    private func utilitiesShot() -> some View {
+    private func utilitiesShot(bare: Bool = false) -> some View {
         func monitor(_ apps: [AppLoad], for tool: SystemTool) -> SystemMonitor {
             let monitor = SystemToolsTests.sample()
             monitor.memory = .init(used: 21 << 30, total: 32 << 30, pressure: .normal)
@@ -655,9 +665,9 @@ struct ReadmeScreenshotRenderTests {
         }
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.primary)
-        .padding(.horizontal, 48)
-        .padding(.vertical, 40)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Self.backdrop))
+        .padding(.horizontal, bare ? 2 : 48)
+        .padding(.vertical, bare ? 2 : 40)
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(bare ? Color.clear : Self.backdrop))
     }
 
     /// The month, the week and the year as the poster card, from the sample
