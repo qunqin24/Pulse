@@ -80,7 +80,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo build --locked
       - run: cargo clippy --locked --all-targets --keep-going -- -D warnings
-      - run: cargo test --locked
+      - run: cargo test --locked --no-fail-fast
 
   parity:
     needs: changes

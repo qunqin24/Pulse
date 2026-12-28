@@ -47,13 +47,14 @@ impl Computer {
         let state = serde_json::json!({"os_crypt": {"encrypted_key": key}}).to_string();
         std::fs::write(self.path(&format!("{folder}/Local State")), state).unwrap();
     }
-    /// Stays open, as the editor's does while it runs.
+    /// Stays open, as the editor's does while it runs. Written anew in place:
+    /// Windows does not delete a file that is open.
     fn cursor(&self, value: impl Into<Value>) -> Connection {
         let store = self.path("Roaming/Cursor/User/globalStorage/state.vscdb");
-        let _ = std::fs::remove_file(&store);
         let db = Connection::open(store).unwrap();
         db.execute_batch(
-            "PRAGMA journal_mode=WAL; CREATE TABLE ItemTable (key TEXT UNIQUE, value BLOB);",
+            "PRAGMA journal_mode=WAL; DROP TABLE IF EXISTS ItemTable;
+             CREATE TABLE ItemTable (key TEXT UNIQUE, value BLOB);",
         )
         .unwrap();
         db.execute(
