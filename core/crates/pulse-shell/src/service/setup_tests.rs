@@ -119,6 +119,7 @@ fn launch(backend: &Arc<Fresh>) -> Core {
         culture: "en-US".into(),
         clock24: true,
         demo: false,
+        first_weekday: Some(0),
     };
     Core::new(backend.clone(), &options, Arc::new(Notify::new()))
 }

@@ -47,7 +47,6 @@ impl Host {
         }
     }
 
-    /// The session of the Claude desktop app, for the readings that use it.
     /// Whether the Claude desktop app keeps cookies here. Nothing is opened.
     pub fn claude_desktop_available(&self) -> bool {
         let paths = self.env.paths.as_ref();
@@ -55,6 +54,7 @@ impl Host {
         claude_store(roaming, paths.local_data()).is_some()
     }
 
+    /// The session of the Claude desktop app, for the readings that use it.
     pub(crate) async fn claude_desktop(
         &self,
         source: UsageSource,
