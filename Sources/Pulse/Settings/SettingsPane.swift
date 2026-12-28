@@ -18,6 +18,8 @@ enum SettingsPane: Hashable {
     case appearance
     case rings
     case placement
+    /// Figures about this Mac on the panel.
+    case utilities
     /// Pulse as an app: launch, menu bar, shortcuts, language.
     case general
     case notifications
@@ -37,7 +39,7 @@ enum SettingsPane: Hashable {
 
     /// The sidebar's fixed rows, section by section. `panel` and
     /// `application` sit above the accounts; `trailing` below them.
-    static let panel: [SettingsPane] = [.appearance, .rings, .placement]
+    static let panel: [SettingsPane] = [.appearance, .rings, .placement, .utilities]
     static let application: [SettingsPane] = [.general, .notifications, .network, .experimental]
     static let trailing: [SettingsPane] = [.integrations, .about]
 
@@ -46,6 +48,7 @@ enum SettingsPane: Hashable {
         case .appearance: .localized("Appearance")
         case .rings: .localized("Rings and figures")
         case .placement: .localized("Position and behavior")
+        case .utilities: .localized("Utilities")
         case .general: .localized("General")
         case .notifications: .localized("Notifications")
         case .network: .localized("Network and refresh")
@@ -69,6 +72,7 @@ enum SettingsPane: Hashable {
         case .appearance: .palette
         case .rings: .circleDashed
         case .placement: .splitView
+        case .utilities: .toolbox
         case .general: .sliders
         case .notifications: .bell
         case .network: .network
@@ -98,6 +102,8 @@ enum SettingsPane: Hashable {
             [.localized("Show floating panel"), .localized("Hide in full screen"),
              .localized("Hide until pointed at"), .localized("Position"),
              .localized("Snap to screen edges"), .localized("Follow the active display"), .localized("Order")]
+        case .utilities:
+            SystemTool.allCases.filter(\.isAvailable).map(\.title)
         case .general:
             [.localized("Open at login"), .localized("Hide menu bar icon"), .localized("Shortcuts"),
              .localized("Interface language")]

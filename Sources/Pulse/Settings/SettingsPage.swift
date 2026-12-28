@@ -63,6 +63,7 @@ struct SettingsPage: View {
         case .appearance: AppearancePane(settings: settings)
         case .rings: RingsPane(settings: settings)
         case .placement: PlacementPane(settings: settings, placement: placement)
+        case .utilities: UtilitiesPane(settings: settings)
         case .general: GeneralPane(settings: settings, shortcuts: shortcuts)
         case .notifications: NotificationsPane(store: store, settings: settings, alerts: alerts)
         case .network: NetworkPane(store: store, settings: settings)

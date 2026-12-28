@@ -232,6 +232,11 @@ final class AppSettings {
         didSet { liquidDockingChanged(from: oldValue) }
     }
 
+    /// The figures about this Mac at the end of the rail (Settings → Utilities).
+    var systemTools: Set<SystemTool> = [] {
+        didSet { systemToolsChanged(from: oldValue) }
+    }
+
     /// How big the floating panel is drawn.
     var panelSize: PanelSize {
         didSet { panelSizeChanged(from: oldValue) }

@@ -191,7 +191,7 @@ struct UsageDetailCard: View {
 
     var body: some View {
         bounded
-        .padding(Self.pointerSide(for: edge), pointerLength)
+        .padding(edge.pointerSide, pointerLength)
         // **Inside the card, never ahead of it.** Switching between cards of different
         // heights keeps this one view and swaps its rows: the outline grows on the
         // panel's spring but a row the new card adds is laid out at its final place at
@@ -483,15 +483,6 @@ struct UsageDetailCard: View {
             pointerWidth: pointerLength,
             pointerHeight: DetailCardLayout.pointerHeight
         )
-    }
-
-    private static func pointerSide(for edge: PanelEdge) -> Edge.Set {
-        switch edge {
-        case .left: .leading
-        case .right: .trailing
-        case .top: .top
-        case .bottom: .bottom
-        }
     }
 
     private var trendedMetrics: Set<String> {
@@ -1220,7 +1211,7 @@ private struct LegendFlow: Layout {
     }
 }
 
-private struct ValueRow: View {
+struct ValueRow: View {
     let title: String
     let value: String
 
@@ -1543,7 +1534,7 @@ private struct PulseProgressStyle: ProgressViewStyle {
 /// content is masked to the whole outline. The spacing is what the pieces fuse
 /// across; the tail already overlaps, so it only has to be small (40 rippled the
 /// body's edge beside the tail).
-private struct LiquidBubbleSurface: View {
+struct LiquidBubbleSurface: View {
     let bubble: UsageBubbleShape
     let usesGlass: Bool
 

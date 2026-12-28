@@ -28,6 +28,7 @@ struct FloatingUsagePanelContent: View {
 
     /// This Mac's records for the detailed card, read as its cards open.
     @State private var cardLedgers = CardLedgers()
+    @State private var monitor = SystemMonitor()
 
 
     var body: some View {
@@ -64,6 +65,8 @@ struct FloatingUsagePanelContent: View {
                 // back.
                 UsageDockView(
                     entries: entries,
+                    tools: settings.shownTools,
+                    monitor: monitor,
                     selectedSlot: selectedSlot,
                     edge: placement.edge,
                     isDocked: placement.isDocked,
@@ -78,14 +81,15 @@ struct FloatingUsagePanelContent: View {
                     alert: alertTint,
                     usesGlass: settings.usesGlass,
                     animatesActivity: settings.animatesRingActivity,
-                    onEnter: select,
+                    onEnter: { select($0.id) },
+                    onEnterTool: { select($0.slotID) },
                     onRefresh: store.refresh,
                     onOpen: show
                 )
                 .fixedSize()
                 .overlay(alignment: placement.edge.cardAlignment) {
                     if let selected = selectedUsage, let index = selectedIndex {
-                        UsageDetailCard(
+                        hung(UsageDetailCard(
                             usesGlass: settings.usesGlass,
                             usage: selected,
                             title: selectedTitle ?? "",
@@ -110,18 +114,12 @@ struct FloatingUsagePanelContent: View {
                             valueModels: BudgetEstimator.modelFilters(for: store.usage(for: selected.account)),
                             pointerCenter: pointerCentre(for: index),
                             maxHeight: placement.cardRoom
-                        )
-                        .fixedSize()
-                        .background(
-                            GeometryReader { proxy in
-                                Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in
-                                    cardHeight = height
-                                }
-                            }
-                        )
-                        .padding(alongEdge, cardPadding(for: index))
-                        .transition(cardReveal(for: index))
-                        .offset(cardOffset)
+                        ), at: index)
+                    } else if let tool = selectedTool, let index = selectedIndex {
+                        hung(SystemToolCard(
+                            tool: tool, monitor: monitor, edge: placement.edge,
+                            usesGlass: settings.usesGlass, pointerCenter: pointerCentre(for: index)
+                        ), at: index)
                     }
                 }
                 // **Inside the card's animation, before the rail is moved.**
@@ -147,6 +145,9 @@ struct FloatingUsagePanelContent: View {
             // asked. A reading that splits an account into two rings changes the length with
             // no setting behind it, so it has to ask.
             .onChange(of: entries.count) { placement.railLengthChanged() }
+            // Read only where somebody can see it: not folded, not hidden.
+            .task(id: watchedTools) { await monitor.watch(watchedTools) }
+            .task(id: selectedTool) { await monitor.watchApps(for: selectedTool) }
             // The window owns the drag, so this is where the content hears of it: how much
             // of the panel can be grabbed depends on whether the rail is drawn out.
             .onChange(of: isExpanded, initial: true) { _, expanded in
@@ -264,7 +265,7 @@ struct FloatingUsagePanelContent: View {
     /// The rail's size for what is actually being shown. The panel window
     /// stays at its maximum regardless, so this is what the card's placement
     /// and the pointer test have to measure against — not the window.
-    private var railSize: CGSize { DockLayout.size(for: entries.count, on: placement.edge.axis, docked: placement.isDocked) }
+    private var railSize: CGSize { DockLayout.size(for: entries.count + settings.shownTools.count, on: placement.edge.axis, docked: placement.isDocked) }
 
     private var alongEdge: Edge.Set { placement.edge.isVertical ? .top : .leading }
 
@@ -357,6 +358,31 @@ struct FloatingUsagePanelContent: View {
     private var selectedIndex: Int? {
         guard let selectedSlot else { return nil }
         return entries.firstIndex { $0.id == selectedSlot }
+            ?? settings.shownTools.firstIndex { $0.slotID == selectedSlot }.map { entries.count + $0 }
+    }
+
+    private var selectedTool: SystemTool? {
+        settings.shownTools.first { $0.slotID == selectedSlot }
+    }
+
+    private var watchedTools: [SystemTool] {
+        settings.isPanelVisible && isExpanded ? settings.shownTools : []
+    }
+
+    /// How either kind of card is measured, placed beside its ring and shown.
+    private func hung(_ card: some View, at index: Int) -> some View {
+        card
+            .fixedSize()
+            .background(
+                GeometryReader { proxy in
+                    Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in
+                        cardHeight = height
+                    }
+                }
+            )
+            .padding(alongEdge, cardPadding(for: index))
+            .transition(cardReveal(for: index))
+            .offset(cardOffset)
     }
 
     /// Where a ring's centre sits **along** the rail, in the space the rail and card
@@ -447,10 +473,10 @@ struct FloatingUsagePanelContent: View {
     /// the pointer is read **now**. Refusing to open closes nothing, so this cannot
     /// start the open/close loop the enter-only rule prevents. A card that does open
     /// asks the sampler for a fresh report (`PointerProbe.reportAgain`).
-    private func select(_ entry: RailEntry) {
-        guard !placement.isDragging, selectedSlot != entry.id else { return }
+    private func select(_ slot: String) {
+        guard !placement.isDragging, selectedSlot != slot else { return }
         guard let point = pointerProbe.current(), isOverContent(point) else { return }
-        selectedSlot = entry.id
+        selectedSlot = slot
         pointerProbe.reportAgain()
 
         // Opening a card is the clearest sign these numbers are being read,

@@ -1,0 +1,211 @@
+import AppKit
+import IOKit.ps
+import SwiftUI
+import Testing
+@testable import Pulse
+
+/// The battery, processor and memory rings. See `Docs/ui/utilities.md`.
+@Suite("Utilities", .serialized)
+struct SystemToolsTests {
+    // MARK: What the figures mean
+
+    @Test("The processor's share is what was busy between two samples, across the counters' wrap")
+    func ticks() throws {
+        let old = CPUTicks(user: .max - 9, system: 100, idle: 1000, nice: 0)
+        let new = CPUTicks(user: 10, system: 110, idle: 1070, nice: 0)
+        #expect(try #require(new.busyShare(since: old)) == 0.3)
+        #expect(old.busyShare(since: old) == nil)
+    }
+
+    @Test("A battery's charge, what it is doing and the time macOS gives for it")
+    func battery() throws {
+        func read(_ changes: [String: Any]) -> BatteryReading? {
+            SystemProbe.battery(from: [
+                kIOPSTypeKey: kIOPSInternalBatteryType, kIOPSCurrentCapacityKey: 41, kIOPSMaxCapacityKey: 50,
+                kIOPSPowerSourceStateKey: kIOPSBatteryPowerValue, kIOPSTimeToEmptyKey: 90, kIOPSTimeToFullChargeKey: 30,
+            ].merging(changes) { $1 })
+        }
+        #expect(read([:]) == BatteryReading(charge: 0.82, power: .onBattery, secondsLeft: 5400))
+        #expect(read([kIOPSTimeToEmptyKey: -1])?.secondsLeft == nil)
+        let ac: [String: Any] = [kIOPSPowerSourceStateKey: kIOPSACPowerValue]
+        #expect(read(ac)?.power == .pluggedIn)
+        #expect(read(ac.merging([kIOPSIsChargingKey: true]) { $1 })
+                == BatteryReading(charge: 0.82, power: .charging, secondsLeft: 1800))
+        #expect(read(ac.merging([kIOPSIsChargedKey: true]) { $1 })?.power == .full)
+        #expect(read([kIOPSTypeKey: "UPS"]) == nil)
+        #expect(BatteryReading(charge: 0.2, power: .onBattery).isLow)
+        #expect(!BatteryReading(charge: 0.21, power: .onBattery).isLow)
+        #expect(!BatteryReading(charge: 0.05, power: .charging).isLow)
+    }
+
+    @Test("Apps are the sum of their processes; new and replaced processes are left out")
+    func apps() {
+        let old = ProcessSample(taken: 100, cores: 10, entries: [
+            1: .init(name: "Browser", seconds: 5, bytes: 10), 2: .init(name: "Browser", seconds: 1, bytes: 5),
+            3: .init(name: "Editor", seconds: 9, bytes: 40), 4: .init(name: "Gone", seconds: 9, bytes: 1),
+            6: .init(name: "Still", seconds: 3, bytes: 2),
+        ])
+        let new = ProcessSample(taken: 102, cores: 10, entries: [
+            1: .init(name: "Browser", seconds: 7, bytes: 10), 2: .init(name: "Browser", seconds: 2, bytes: 5),
+            3: .init(name: "Editor", seconds: 10, bytes: 40), 4: .init(name: "Reused", seconds: 90, bytes: 1),
+            5: .init(name: "New", seconds: 50, bytes: 3), 6: .init(name: "Still", seconds: 3, bytes: 2),
+        ])
+        let busy = new.processor(since: old, limit: 4)
+        #expect(busy.map(\.name) == ["Browser", "Editor"])
+        #expect(zip(busy, [0.15, 0.05]).allSatisfy { abs($0.amount - $1) < 1e-9 })
+        #expect(new.processor(since: new, limit: 4).isEmpty)
+        #expect(new.memory(limit: 2) == [.init(name: "Editor", amount: 40), .init(name: "Browser", amount: 15)])
+        #expect(SystemProbe.app(in: "/Applications/A.app/Contents/Helpers/B.app/Contents/MacOS/B") == "/Applications/A.app")
+        #expect(SystemProbe.app(in: "/usr/bin/swift") == nil)
+    }
+
+    @MainActor @Test("Only trouble is coloured, and memory by pressure rather than share")
+    func levels() {
+        let monitor = SystemMonitor()
+        #expect(SystemToolFigure(.cpu, in: monitor).text == "—")
+        monitor.cpu = 0.899
+        #expect(SystemToolFigure(.cpu, in: monitor).level == .calm)
+        monitor.cpu = 0.9
+        #expect(SystemToolFigure(.cpu, in: monitor).level == .warning)
+        monitor.memory = .init(used: 97, total: 100, pressure: .normal)
+        #expect(SystemToolFigure(.memory, in: monitor) == .init(fraction: 0.97, level: .calm, symbol: .memoryStick))
+        monitor.memory = .init(used: 60, total: 100, pressure: .high)
+        #expect(SystemToolFigure(.memory, in: monitor).level == .caution)
+        monitor.battery = .init(charge: 0.1, power: .charging)
+        #expect(SystemToolFigure(.battery, in: monitor) == .init(fraction: 0.1, level: .calm, symbol: .batteryCharging))
+    }
+
+    // MARK: This Mac
+
+    @Test("This Mac answers, and a thread kept busy shows up at about one core")
+    func live() async throws {
+        let memory = try #require(SystemProbe.memory())
+        #expect(memory.fraction > 0.05 && memory.fraction <= 1)
+        let ticks = try #require(SystemProbe.cpuTicks())
+        let before = SystemProbe.processes()
+        let mine = ProcessInfo.processInfo.processIdentifier
+        let start = Date()
+        var sum = 0.0
+        while Date().timeIntervalSince(start) < 1 { sum += sin(sum) + 1 }
+        #expect(sum != 0)
+        let after = SystemProbe.processes()
+        let share = try #require(SystemProbe.cpuTicks()?.busyShare(since: ticks))
+        #expect(share > 0 && share <= 1)
+        let used = try #require(after.entries[mine]).seconds - #require(before.entries[mine]).seconds
+        // At least this thread's second; other tests may be running beside it.
+        #expect(used > 0.7 && used < Double(after.cores) * (after.taken - before.taken) * 1.1, "\(used) s")
+        #expect(try #require(after.entries[mine]).bytes > 1_000_000)
+    }
+
+    @MainActor @Test("Watching fills the figures and stops with its task")
+    func watching() async throws {
+        let monitor = SystemMonitor()
+        let task = Task { await monitor.watch([.cpu, .memory]) }
+        for _ in 0..<60 where monitor.cpu == nil { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(monitor.cpu != nil && monitor.memory != nil)
+        #expect(monitor.battery == nil, "a tool that is off is not read")
+        task.cancel()
+        await task.value
+        await monitor.watch([])
+    }
+
+    // MARK: The rail
+
+    @MainActor @Test("The rail and its budget have room for the tools switched on")
+    func room() {
+        let (defaults, cleanup) = TestDefaults.make("SystemTools")
+        defer { cleanup() }
+        let settings = AppSettings(enabledAccounts: ["codex"], defaults: defaults)
+        let before = settings.railSlotCount
+        let loading: (AccountKey) -> ProviderUsage = { .unavailable($0, reason: .loading) }
+        settings.systemTools = [.memory, .cpu]
+        #expect(settings.shownTools == [.cpu, .memory])
+        #expect(settings.railSlotCount == before + 2)
+        #expect(FloatingPanelController.shownSlotCount(settings, usage: loading) == before + 2)
+        #expect(defaults.stringArray(forKey: "settings.systemTools") == ["cpu", "memory"])
+        let restored = AppSettings(enabledAccounts: ["codex"], defaults: defaults)
+        restored.restorePanel(from: defaults)
+        #expect(restored.systemTools == [.cpu, .memory])
+    }
+
+    @MainActor @Test("A card fits the room every card has, in every language")
+    func cards() {
+        defer { LocalizationSource.use(.system) }
+        let monitor = Self.sample()
+        for language in AppLanguage.allCases {
+            LocalizationSource.use(language)
+            for tool in SystemTool.allCases {
+                let size = NSHostingView(rootView: SystemToolCard(tool: tool, monitor: monitor, edge: .right,
+                                                                  pointerCenter: 40)).fittingSize
+                #expect(size.height > 60 && size.height <= DetailCardLayout.maximumHeight, "\(tool) \(language)")
+            }
+        }
+    }
+
+    @MainActor static func sample() -> SystemMonitor {
+        let monitor = SystemMonitor()
+        monitor.battery = .init(charge: 0.82, power: .charging, secondsLeft: 40 * 60)
+        monitor.cpu = 0.34
+        monitor.memory = .init(used: 21 << 30, total: 32 << 30, pressure: .high)
+        return monitor
+    }
+
+    /// `PULSE_UTILITIES_SHOT=<folder>` writes the rail and the three cards, down
+    /// a side and lying across, on glass and on black. Nothing here checks a pixel.
+    @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["PULSE_UTILITIES_SHOT"] != nil))
+    func render() async throws {
+        let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["PULSE_UTILITIES_SHOT"]))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        LocalizationSource.use(WindowCapture.language)
+        defer { LocalizationSource.use(.system) }
+        _ = NSApplication.shared
+        for glass in [true, false] {
+            let size = CGSize(width: 1240, height: 720)
+            let window = WindowCapture.ActiveWindow(
+                contentRect: NSRect(origin: WindowCapture.offscreen, size: size),
+                styleMask: [.borderless], backing: .buffered, defer: false
+            )
+            window.isReleasedWhenClosed = false
+            window.contentView = NSHostingView(rootView: Self.board(glass: glass).frame(width: size.width, height: size.height))
+            window.setFrameOrigin(WindowCapture.offscreen)
+            window.orderFrontRegardless()
+            try await Task.sleep(for: .seconds(1.2))
+            let image = try #require(WindowCapture.image(of: window), "the window could not be read back")
+            try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                .write(to: folder.appendingPathComponent("utilities-\(glass ? "glass" : "black").png"))
+            window.close()
+        }
+    }
+
+    @MainActor private static func board(glass: Bool) -> some View {
+        let monitor = sample(), cpu = sample()
+        monitor.apps = [.init(name: "Google Chrome", amount: 5.2e9), .init(name: "Xcode", amount: 3.9e9),
+                        .init(name: "微信", amount: 1.4e9), .init(name: "Finder", amount: 3.1e8)]
+        cpu.apps = [.init(name: "Xcode", amount: 0.18), .init(name: "Google Chrome", amount: 0.07), .init(name: "node", amount: 0.03)]
+        let entries = [(Provider.claudeCode, 0.38), (.codex, 0.62), (.cursor, 0.21)].map { provider, used in
+            let window = UsageWindow(id: "w", kind: .weekly, scope: nil, usedFraction: used, windowSeconds: 604_800, resetsAt: nil)
+            return RailEntry(
+                usage: ProviderUsage(account: AccountKey(provider), windows: [window], observedAt: Date(), state: .live,
+                                     plan: nil, creditBalance: nil),
+                headline: window, slot: RailSlot(AccountKey(provider)), title: provider.displayName)
+        }
+        func rail(_ edge: PanelEdge, docked: Bool) -> some View {
+            UsageDockView(entries: entries, tools: SystemTool.allCases, monitor: monitor, selectedSlot: nil, edge: edge,
+                          isDocked: docked, usesGlass: glass, onEnter: { _ in })
+        }
+        return ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color(red: 0.16, green: 0.2, blue: 0.42), Color(red: 0.5, green: 0.32, blue: 0.6),
+                                    Color(red: 0.95, green: 0.6, blue: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            rail(.right, docked: true).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 30)
+            rail(.top, docked: false).padding(.leading, 60).padding(.top, 50)
+            HStack(alignment: .top, spacing: 24) {
+                SystemToolCard(tool: .battery, monitor: monitor, edge: .right, usesGlass: glass, pointerCenter: 50)
+                SystemToolCard(tool: .cpu, monitor: cpu, edge: .right, usesGlass: glass, pointerCenter: 50)
+                SystemToolCard(tool: .memory, monitor: monitor, edge: .right, usesGlass: glass, pointerCenter: 50)
+            }
+            .padding(.leading, 60).padding(.top, 260)
+        }
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
+    }
+}

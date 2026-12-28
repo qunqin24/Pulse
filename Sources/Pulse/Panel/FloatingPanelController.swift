@@ -334,7 +334,7 @@ final class FloatingPanelController {
             isSplit: settings.isSplit,
             groups: { RailSlot.modelGroups(of: usage($0)) },
             shown: settings.shownModelGroups(for:)
-        ).count
+        ).count + settings.shownTools.count
     }
 
     /// Parks the panel where it was last left. The rail's size is passed in because

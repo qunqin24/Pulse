@@ -1,0 +1,297 @@
+// Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
+import Darwin
+import Foundation
+import IOKit.ps
+import Observation
+
+/// A figure about this Mac, drawn at the end of the rail. Off until switched on
+/// in Settings → Utilities. See `Docs/ui/utilities.md`.
+enum SystemTool: String, CaseIterable, Identifiable, Sendable {
+    case battery, cpu, memory
+
+    var id: String { rawValue }
+    /// Its place among the rail's rings. No account's id has a colon first.
+    var slotID: String { ":tool.\(rawValue)" }
+
+    var title: String {
+        switch self {
+        case .battery: .localized("Battery")
+        case .cpu: .localized("CPU")
+        case .memory: .localized("Memory")
+        }
+    }
+
+    /// A Mac without a battery is offered no battery ring.
+    var isAvailable: Bool { self != .battery || Self.hasBattery }
+
+    private static let hasBattery = SystemProbe.battery() != nil
+}
+
+struct BatteryReading: Equatable, Sendable {
+    enum Power: Equatable, Sendable { case onBattery, charging, full, pluggedIn }
+
+    let charge: Double
+    let power: Power
+    /// Until full while charging, until empty on battery. Nil while macOS is
+    /// still working it out.
+    var secondsLeft: TimeInterval?
+
+    static let low = 0.2
+    var isLow: Bool { power == .onBattery && charge <= Self.low }
+}
+
+struct MemoryReading: Equatable, Sendable {
+    /// The kernel's own verdict, which is what the ring is coloured by: macOS
+    /// keeps most of the memory in use on purpose, so a high share is not a fault.
+    enum Pressure: Equatable, Sendable { case normal, high, critical }
+
+    let used: UInt64
+    let total: UInt64
+    let pressure: Pressure
+
+    var fraction: Double { total > 0 ? min(Double(used) / Double(total), 1) : 0 }
+}
+
+/// What one app takes: a share of the whole processor, or bytes of memory.
+struct AppLoad: Equatable, Sendable, Identifiable {
+    let name: String
+    let amount: Double
+    var id: String { name }
+}
+
+/// Reads the figures while the rail is drawn out, and the apps behind them only
+/// while their card is open. Nothing is kept and nothing is sent anywhere.
+@MainActor
+@Observable
+final class SystemMonitor {
+    static let interval: Duration = .seconds(3)
+    /// The first processor figure needs two samples; this far apart, it is
+    /// there about when the rail has finished opening.
+    static let firstInterval: Duration = .milliseconds(500)
+    static let shownApps = 4
+    static let busy = 0.9
+
+    var battery: BatteryReading?
+    var cpu: Double?
+    var memory: MemoryReading?
+    /// Nil until the open card's first list is in.
+    var apps: [AppLoad]?
+
+    /// Runs until its task is cancelled.
+    func watch(_ tools: [SystemTool]) async {
+        guard !tools.isEmpty else { return }
+        var ticks = tools.contains(.cpu) ? SystemProbe.cpuTicks() : nil
+        var wait = Self.firstInterval
+        while !Task.isCancelled {
+            if tools.contains(.battery) { set(\.battery, SystemProbe.battery()) }
+            if tools.contains(.memory) { set(\.memory, SystemProbe.memory()) }
+            do { try await Task.sleep(for: wait) } catch { return }
+            wait = Self.interval
+            if tools.contains(.cpu) {
+                let next = SystemProbe.cpuTicks()
+                if let ticks, let next { set(\.cpu, next.busyShare(since: ticks)) }
+                ticks = next
+            }
+        }
+    }
+
+    /// The apps behind the open card's figure.
+    func watchApps(for tool: SystemTool?) async {
+        apps = nil
+        guard let tool, tool != .battery else { return }
+        var before = await Task.detached { SystemProbe.processes() }.value
+        if tool == .memory { set(\.apps, before.memory(limit: Self.shownApps)) }
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: tool == .cpu && apps == nil ? .seconds(1) : Self.interval) } catch { return }
+            let now = await Task.detached { SystemProbe.processes() }.value
+            guard !Task.isCancelled else { return }
+            set(\.apps, tool == .cpu ? now.processor(since: before, limit: Self.shownApps)
+                                     : now.memory(limit: Self.shownApps))
+            before = now
+        }
+    }
+
+    /// Announces only what moved, so a still figure redraws nothing.
+    private func set<Value: Equatable>(_ path: ReferenceWritableKeyPath<SystemMonitor, Value>, _ value: Value) {
+        if self[keyPath: path] != value { self[keyPath: path] = value }
+    }
+}
+
+/// The processor's time so far, in the kernel's ticks, which wrap.
+struct CPUTicks: Equatable, Sendable {
+    var user: UInt32
+    var system: UInt32
+    var idle: UInt32
+    var nice: UInt32
+
+    func busyShare(since old: CPUTicks) -> Double? {
+        let busy = UInt64(user &- old.user) + UInt64(system &- old.system) + UInt64(nice &- old.nice)
+        let all = busy + UInt64(idle &- old.idle)
+        return all > 0 ? Double(busy) / Double(all) : nil
+    }
+}
+
+/// Every process this user may ask about, at one moment.
+struct ProcessSample: Sendable {
+    struct Entry: Sendable {
+        /// The app it belongs to, or its own name for a command.
+        let name: String
+        let seconds: Double
+        let bytes: UInt64
+    }
+
+    let taken: TimeInterval
+    let cores: Int
+    let entries: [Int32: Entry]
+
+    /// Shares of the whole processor, as the ring's figure is, not of one core.
+    func processor(since old: ProcessSample, limit: Int) -> [AppLoad] {
+        let room = (taken - old.taken) * Double(max(cores, 1))
+        guard room > 0 else { return [] }
+        return top(limit, atLeast: 0.005) { pid, entry in
+            // A process that has just started has no earlier figure, and a
+            // number reused by another process would give a wrong one.
+            guard let before = old.entries[pid], before.name == entry.name, entry.seconds >= before.seconds else { return 0 }
+            return (entry.seconds - before.seconds) / room
+        }
+    }
+
+    func memory(limit: Int) -> [AppLoad] {
+        top(limit, atLeast: 1) { _, entry in Double(entry.bytes) }
+    }
+
+    private func top(_ limit: Int, atLeast least: Double, _ amount: (Int32, Entry) -> Double) -> [AppLoad] {
+        var sums: [String: Double] = [:]
+        for (pid, entry) in entries { sums[entry.name, default: 0] += amount(pid, entry) }
+        return sums.filter { $0.value >= least }
+            .sorted { ($0.value, $1.key) > ($1.value, $0.key) }
+            .prefix(limit)
+            .map { AppLoad(name: $0.key, amount: $0.value) }
+    }
+}
+
+enum SystemProbe {
+    /// Asked for once: every call hands out another reference to the port.
+    private static let host = mach_host_self()
+
+    static func battery() -> BatteryReading? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for source in sources {
+            if let values = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+               let reading = battery(from: values) { return reading }
+        }
+        return nil
+    }
+
+    static func battery(from values: [String: Any]) -> BatteryReading? {
+        // A UPS or a mouse is a power source too.
+        guard values[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+              let current = number(values[kIOPSCurrentCapacityKey]),
+              let maximum = number(values[kIOPSMaxCapacityKey]), maximum > 0 else { return nil }
+        let power: BatteryReading.Power = if values[kIOPSPowerSourceStateKey] as? String != kIOPSACPowerValue {
+            .onBattery
+        } else if values[kIOPSIsChargingKey] as? Bool == true {
+            .charging
+        } else if values[kIOPSIsChargedKey] as? Bool == true {
+            .full
+        } else {
+            .pluggedIn
+        }
+        let minutes: Double? = switch power {
+        case .onBattery: number(values[kIOPSTimeToEmptyKey])
+        case .charging: number(values[kIOPSTimeToFullChargeKey])
+        case .full, .pluggedIn: nil
+        }
+        return BatteryReading(charge: min(max(current / maximum, 0), 1), power: power,
+                              secondsLeft: minutes.flatMap { $0 > 0 ? $0 * 60 : nil })
+    }
+
+    private static func number(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }
+
+    static func cpuTicks() -> CPUTicks? {
+        var load = host_cpu_load_info()
+        var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &load) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics(host, HOST_CPU_LOAD_INFO, $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        // In the order of CPU_STATE_USER, _SYSTEM, _IDLE and _NICE.
+        return CPUTicks(user: load.cpu_ticks.0, system: load.cpu_ticks.1, idle: load.cpu_ticks.2, nice: load.cpu_ticks.3)
+    }
+
+    /// Used as Activity Monitor counts it: what apps hold, what the system has
+    /// wired down and what is compressed. Cached files can go at once and are
+    /// not counted.
+    static func memory() -> MemoryReading? {
+        var pages = vm_statistics64()
+        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &pages) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(host, HOST_VM_INFO64, $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        let apps = UInt64(pages.internal_page_count) - min(UInt64(pages.purgeable_count), UInt64(pages.internal_page_count))
+        let used = (apps + UInt64(pages.wire_count) + UInt64(pages.compressor_page_count)) * UInt64(getpagesize())
+        return MemoryReading(used: used, total: ProcessInfo.processInfo.physicalMemory, pressure: pressure())
+    }
+
+    private static func pressure() -> MemoryReading.Pressure {
+        var level: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        guard sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, nil, 0) == 0 else { return .normal }
+        return switch level {
+        case 4: .critical
+        case 2: .high
+        default: .normal
+        }
+    }
+
+    /// Only the names, processor time and memory of this user's processes: the
+    /// system refuses the others.
+    static func processes() -> ProcessSample {
+        var pids = [pid_t](repeating: 0, count: Int(max(proc_listallpids(nil, 0), 0)) + 64)
+        let found = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+        var clock = mach_timebase_info_data_t()
+        mach_timebase_info(&clock)
+        let second = 1e9 * Double(max(clock.denom, 1)) / Double(max(clock.numer, 1))
+        var entries: [Int32: ProcessSample.Entry] = [:]
+        var names: [String: String] = [:]
+        for pid in pids.prefix(Int(max(found, 0))) where pid > 0 {
+            var usage = rusage_info_v4()
+            let result = withUnsafeMutablePointer(to: &usage) {
+                $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
+            }
+            guard result == 0, let name = name(of: pid, known: &names) else { continue }
+            entries[pid] = .init(name: name, seconds: Double(usage.ri_user_time + usage.ri_system_time) / second,
+                                 bytes: usage.ri_phys_footprint)
+        }
+        return ProcessSample(taken: ProcessInfo.processInfo.systemUptime,
+                             cores: ProcessInfo.processInfo.activeProcessorCount, entries: entries)
+    }
+
+    private static func name(of pid: pid_t, known: inout [String: String]) -> String? {
+        var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        if proc_pidpath(pid, &path, UInt32(path.count)) > 0,
+           let app = app(in: String(decoding: path.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)) {
+            if let name = known[app] { return name }
+            let shown = FileManager.default.displayName(atPath: app)
+            let name = shown.hasSuffix(".app") ? String(shown.dropLast(4)) : shown
+            known[app] = name
+            return name
+        }
+        var short = [CChar](repeating: 0, count: 2 * Int(MAXCOMLEN) + 1)
+        guard proc_name(pid, &short, UInt32(short.count)) > 0 else { return nil }
+        return String(decoding: short.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+    }
+
+    /// The outermost app a program lies in, so a browser's many helpers count
+    /// as the browser.
+    static func app(in path: String) -> String? {
+        guard let end = path.range(of: ".app/") else { return nil }
+        return String(path[..<end.lowerBound]) + ".app"
+    }
+}

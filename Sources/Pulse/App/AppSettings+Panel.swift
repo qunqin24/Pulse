@@ -24,6 +24,7 @@ extension AppSettings.Key {
     static let followsActiveDisplay = "settings.followsActiveDisplay"
     static let snapsToEdges = "settings.snapsToEdges"
     static let liquidDocking = "settings.liquidDocking"
+    static let systemTools = "settings.systemTools"
     static let panelSize = "settings.panelSize"
     static let railSpacing = "settings.railSpacing"
     static let topRailShowsPercentages = "settings.topRailShowsPercentages"
@@ -112,6 +113,18 @@ extension AppSettings {
         guard liquidDocking != old else { return }
         defaults.set(liquidDocking, forKey: Key.liquidDocking)
         onLayoutChange?()
+    }
+
+    func systemToolsChanged(from old: Set<SystemTool>) {
+        guard systemTools != old else { return }
+        resizeRail()
+        defaults.set(systemTools.map(\.rawValue).sorted(), forKey: Key.systemTools)
+        onLayoutChange?()
+    }
+
+    /// The ones the rail draws, in the order it draws them.
+    var shownTools: [SystemTool] {
+        SystemTool.allCases.filter { systemTools.contains($0) && $0.isAvailable }
     }
 
     func panelSizeChanged(from old: PanelSize) {
@@ -470,7 +483,7 @@ extension AppSettings {
     var railSlotCount: Int {
         shownAccounts.reduce(0) { total, account in
             total + (isSplit(account) ? modelGroupBudget(for: account) : 1)
-        }
+        } + shownTools.count
     }
 
     /// The rings a split account reserves: the groups chosen to show, or as
@@ -497,6 +510,7 @@ extension AppSettings {
 
     /// The settings `init` has no parameter for.
     func restorePanel(from defaults: UserDefaults) {
+        systemTools = Set((defaults.stringArray(forKey: Key.systemTools) ?? []).compactMap(SystemTool.init(rawValue:)))
         detailedCards = Set(defaults.stringArray(forKey: Key.detailedCards) ?? [])
         cardParts = defaults.dictionary(forKey: Key.cardParts) as? [String: [String]] ?? [:]
         quotaCurveWindows = defaults.dictionary(forKey: Key.quotaCurveWindows) as? [String: String] ?? [:]

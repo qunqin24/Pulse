@@ -54,6 +54,7 @@ struct AppSettingsLayoutTests {
         ("followsActiveDisplay", { $0.followsActiveDisplay = true }),
         ("snapsToEdges", { $0.snapsToEdges = false }),
         ("liquidDocking", { $0.liquidDocking = true }),
+        ("systemTools", { $0.systemTools = [.cpu] }),
         ("showsSecondRing", { $0.showsSecondRing = true })
     ]
 

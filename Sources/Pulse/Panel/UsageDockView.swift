@@ -343,6 +343,9 @@ struct RailEntry: Identifiable, Equatable {
 /// enough to hold them.
 struct UsageDockView: View {
     let entries: [RailEntry]
+    /// Figures about this Mac, after the services (`SystemTool`).
+    var tools: [SystemTool] = []
+    var monitor: SystemMonitor?
     let selectedSlot: String?
     let edge: PanelEdge
     /// Fused to a screen edge, or free. Only the silhouette changes: docked it
@@ -369,11 +372,12 @@ struct UsageDockView: View {
     let onEnter: (RailEntry) -> Void
     /// The accessibility/default action for a provider ring. Physical clicks
     /// are resolved by `FloatingPanel`, which owns mouse input ahead of SwiftUI.
+    var onEnterTool: (SystemTool) -> Void = { _ in }
     var onRefresh: (AccountKey) -> Void = { _ in }
     /// Called as the pointer arrives on the collapsed sliver.
     var onOpen: () -> Void = {}
 
-    private var railSize: CGSize { DockLayout.size(for: entries.count, on: edge.axis, docked: isDocked) }
+    private var railSize: CGSize { DockLayout.size(for: entries.count + tools.count, on: edge.axis, docked: isDocked) }
 
     private var shownPull: CGFloat { isDocked && isExpanded ? max(pull, 0) : 0 }
 
@@ -535,6 +539,29 @@ struct UsageDockView: View {
                     width: edge.isVertical ? nil : DockLayout.itemLength(on: .horizontal, docked: isDocked),
                     height: edge.isVertical ? DockLayout.itemLength(on: .vertical) : nil
                 )
+            }
+            if let monitor {
+                ForEach(tools) { tool in
+                    SystemToolItem(
+                        tool: tool, monitor: monitor,
+                        isSelected: selectedSlot == tool.slotID,
+                        isInteractive: isExpanded,
+                        showsPercentage: DockLayout.showsPercentages(on: edge.axis),
+                        labelBeside: DockLayout.labelsBeside(on: edge.axis, docked: isDocked),
+                        onEnter: { onEnterTool(tool) }
+                    )
+                    .frame(
+                        width: edge.isVertical ? nil : DockLayout.itemLength(on: .horizontal, docked: isDocked),
+                        height: edge.isVertical ? DockLayout.itemLength(on: .vertical) : nil
+                    )
+                    .overlay(alignment: edge.isVertical ? .top : .leading) {
+                        if tool == tools.first, !entries.isEmpty {
+                            // In the middle of the gap, which it takes nothing from.
+                            SystemToolDivider(isVertical: edge.isVertical)
+                                .offset(x: edge.isVertical ? 0 : -spacing / 2, y: edge.isVertical ? -spacing / 2 : 0)
+                        }
+                    }
+                }
             }
         }
         // End padding follows the run: the flare needs it at the rail's ends whichever
