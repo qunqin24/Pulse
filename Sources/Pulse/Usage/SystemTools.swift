@@ -2,13 +2,14 @@
 import AppKit
 import Darwin
 import Foundation
+import IOKit
 import IOKit.ps
 import Observation
 
 /// A figure about this Mac, drawn at the end of the rail. Off until switched on
 /// in Settings → Utilities. See `Docs/ui/utilities.md`.
 enum SystemTool: String, CaseIterable, Identifiable, Sendable {
-    case battery, cpu, memory
+    case battery, cpu, gpu, memory, network
 
     var id: String { rawValue }
     /// Its place among the rail's rings. No account's id has a colon first.
@@ -18,14 +19,29 @@ enum SystemTool: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .battery: .localized("Battery")
         case .cpu: .localized("CPU")
+        case .gpu: .localized("GPU")
         case .memory: .localized("Memory")
+        case .network: .localized("Network speed")
         }
     }
 
-    /// A Mac without a battery is offered no battery ring.
-    var isAvailable: Bool { self != .battery || Self.hasBattery }
+    /// Whether its card lists the apps behind the figure. For the graphics
+    /// processor macOS does not say, and for the network only a tool that would
+    /// have to run all the while.
+    var listsApps: Bool { self == .cpu || self == .memory }
+
+    /// A Mac without a battery is offered no battery ring, and one whose graphics
+    /// driver gives no figure no GPU ring.
+    var isAvailable: Bool {
+        switch self {
+        case .battery: Self.hasBattery
+        case .gpu: Self.hasGPU
+        case .cpu, .memory, .network: true
+        }
+    }
 
     private static let hasBattery = SystemProbe.battery() != nil
+    private static let hasGPU = SystemProbe.gpu() != nil
 }
 
 struct BatteryReading: Equatable, Sendable {
@@ -53,6 +69,32 @@ struct MemoryReading: Equatable, Sendable {
     var fraction: Double { total > 0 ? min(Double(used) / Double(total), 1) : 0 }
 }
 
+struct GPUReading: Equatable, Sendable {
+    let busy: Double
+    /// Left out where the driver does not say, as on most Intel Macs.
+    var memory: UInt64?
+}
+
+/// Bytes a second, in and out of this Mac.
+struct NetworkReading: Equatable, Sendable {
+    let down: Double
+    let up: Double
+}
+
+/// How often the figures are read (Settings → Utilities).
+enum SystemToolInterval: Int, CaseIterable, Identifiable, Sendable {
+    case second = 1, twoSeconds = 2, threeSeconds = 3, fiveSeconds = 5, tenSeconds = 10
+
+    static let `default` = SystemToolInterval.threeSeconds
+
+    var id: Int { rawValue }
+    var duration: Duration { .seconds(rawValue) }
+
+    var title: String {
+        self == .second ? .localized("1 second") : .localized("\("\(rawValue)") seconds")
+    }
+}
+
 /// What one app takes: a share of the whole processor, or bytes of memory.
 struct AppLoad: Equatable, Sendable, Identifiable {
     let name: String
@@ -67,17 +109,24 @@ struct AppLoad: Equatable, Sendable, Identifiable {
 @MainActor
 @Observable
 final class SystemMonitor {
-    static let interval: Duration = .seconds(3)
+    var interval = SystemToolInterval.default
     /// The first processor figure needs two samples; this far apart, it is
     /// there about when the rail has finished opening.
     static let firstInterval: Duration = .milliseconds(500)
     static let firstAppsInterval: Duration = .milliseconds(350)
     static let shownApps = 4
+    /// A minute's worth, for the card's curve.
+    var shownSpeeds: Int { 60 / interval.rawValue }
     static let busy = 0.9
 
     var battery: BatteryReading?
     var cpu: Double?
+    var gpu: GPUReading?
     var memory: MemoryReading?
+    /// The last minute, newest last. It starts over when the panel has been out
+    /// of sight, or the curve would close the gap.
+    var speeds: [NetworkReading] = []
+    var network: NetworkReading? { speeds.last }
     /// The open card's list. Kept with the tool it is for: one is shares and the
     /// other bytes, and the pointer goes from one card straight to the next.
     private var loads: (tool: SystemTool, apps: [AppLoad])?
@@ -96,22 +145,34 @@ final class SystemMonitor {
     func watch(_ tools: [SystemTool], isSeen: () -> Bool = { true }) async {
         guard !tools.isEmpty else { return }
         var ticks = tools.contains(.cpu) ? SystemProbe.cpuTicks() : nil
+        var traffic = tools.contains(.network) ? SystemProbe.traffic() : nil
+        set(\.speeds, [])
         var wait = Self.firstInterval
         while !Task.isCancelled {
             if tools.contains(.battery) { set(\.battery, SystemProbe.battery()) }
+            if tools.contains(.gpu) { set(\.gpu, SystemProbe.gpu()) }
             if tools.contains(.memory) { set(\.memory, SystemProbe.memory()) }
             do { try await Task.sleep(for: wait) } catch { return }
-            wait = Self.interval
+            wait = interval.duration
             // Nothing is read for nobody, and the processor's share starts
             // over rather than be an average of the time away.
             while !isSeen() {
                 ticks = nil
-                do { try await Task.sleep(for: Self.interval) } catch { return }
+                traffic = nil
+                set(\.speeds, [])
+                do { try await Task.sleep(for: interval.duration) } catch { return }
             }
             if tools.contains(.cpu) {
                 let next = SystemProbe.cpuTicks()
                 if let ticks, let next { set(\.cpu, next.busyShare(since: ticks)) }
                 ticks = next
+            }
+            if tools.contains(.network) {
+                let next = SystemProbe.traffic()
+                if let speed = traffic.flatMap({ next?.speed(since: $0) }) {
+                    speeds = (speeds + [speed]).suffix(shownSpeeds)
+                }
+                traffic = next
             }
         }
     }
@@ -119,12 +180,12 @@ final class SystemMonitor {
     /// The apps behind the open card's figure.
     func watchApps(for tool: SystemTool?) async {
         loads = nil
-        guard let tool, tool != .battery else { return }
+        guard let tool, tool.listsApps else { return }
         var before = await Task.detached { SystemProbe.processes() }.value
         guard !Task.isCancelled else { return }
         if tool == .memory { show(before.memory(limit: Self.shownApps), for: tool) }
         while !Task.isCancelled {
-            do { try await Task.sleep(for: tool == .cpu && loads == nil ? Self.firstAppsInterval : Self.interval) } catch { return }
+            do { try await Task.sleep(for: tool == .cpu && loads == nil ? Self.firstAppsInterval : interval.duration) } catch { return }
             let now = await Task.detached { SystemProbe.processes() }.value
             guard !Task.isCancelled else { return }
             show(tool == .cpu ? now.processor(since: before, limit: Self.shownApps)
@@ -197,6 +258,33 @@ struct ProcessSample: Sendable {
     }
 }
 
+/// What each interface has carried so far.
+struct NetworkTraffic: Sendable {
+    /// **32 bits, and they wrap.** The kernel's fields are 64 wide, but macOS cuts
+    /// them for everybody except its own tools, so a big download goes back to
+    /// zero every 4 GB.
+    struct Count: Sendable {
+        var down: UInt32
+        var up: UInt32
+    }
+
+    let taken: TimeInterval
+    let interfaces: [String: Count]
+
+    /// An interface that has just come has no earlier figure to go by.
+    func speed(since old: NetworkTraffic) -> NetworkReading? {
+        let time = taken - old.taken
+        guard time > 0 else { return nil }
+        var down = 0.0, up = 0.0
+        for (name, now) in interfaces {
+            guard let before = old.interfaces[name] else { continue }
+            down += Double(now.down &- before.down)
+            up += Double(now.up &- before.up)
+        }
+        return NetworkReading(down: down / time, up: up / time)
+    }
+}
+
 enum SystemProbe {
     /// Asked for once: every call hands out another reference to the port.
     private static let host = mach_host_self()
@@ -264,6 +352,62 @@ enum SystemProbe {
         let apps = UInt64(pages.internal_page_count) - min(UInt64(pages.purgeable_count), UInt64(pages.internal_page_count))
         let used = (apps + UInt64(pages.wire_count) + UInt64(pages.compressor_page_count)) * UInt64(getpagesize())
         return MemoryReading(used: used, total: ProcessInfo.processInfo.physicalMemory, pressure: pressure())
+    }
+
+    /// The driver's own figure, which Activity Monitor's GPU history follows. Its
+    /// names are not in Apple's documentation, so a Mac without them is offered
+    /// no GPU ring instead of a zero. With two processors, the busier one.
+    static func gpu() -> GPUReading? {
+        var services: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &services) == KERN_SUCCESS
+        else { return nil }
+        defer { IOObjectRelease(services) }
+        var readings: [GPUReading] = []
+        while case let service = IOIteratorNext(services), service != 0 {
+            defer { IOObjectRelease(service) }
+            if let values = IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? [String: Any], let reading = gpu(from: values) { readings.append(reading) }
+        }
+        return readings.max { $0.busy < $1.busy }
+    }
+
+    static func gpu(from values: [String: Any]) -> GPUReading? {
+        guard let share = number(values["Device Utilization %"]) else { return nil }
+        return GPUReading(busy: min(max(share / 100, 0), 1),
+                          memory: number(values["In use system memory"]).flatMap { $0 > 0 ? UInt64($0) : nil })
+    }
+
+    /// Wi-Fi and cable (`en…`) only. A VPN's traffic goes out through one of them
+    /// too and would count twice, and what stays inside this Mac is not network.
+    static func traffic() -> NetworkTraffic? {
+        var query: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
+        var size = 0
+        guard sysctl(&query, 6, nil, &size, nil, 0) == 0 else { return nil }
+        // An interface may come between the two calls.
+        size += 4096
+        var buffer = [UInt8](repeating: 0, count: size)
+        guard sysctl(&query, 6, &buffer, &size, nil, 0) == 0 else { return nil }
+        var interfaces: [String: NetworkTraffic.Count] = [:]
+        buffer.withUnsafeBytes { bytes in
+            var at = 0
+            while at + MemoryLayout<if_msghdr>.size <= size {
+                let head = bytes.loadUnaligned(fromByteOffset: at, as: if_msghdr.self)
+                guard head.ifm_msglen > 0 else { break }
+                if Int32(head.ifm_type) == RTM_IFINFO2, at + MemoryLayout<if_msghdr2>.size <= size {
+                    let message = bytes.loadUnaligned(fromByteOffset: at, as: if_msghdr2.self)
+                    var name = [CChar](repeating: 0, count: Int(IF_NAMESIZE))
+                    if if_indextoname(UInt32(message.ifm_index), &name) != nil {
+                        let name = String(decoding: name.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+                        if name.hasPrefix("en") {
+                            interfaces[name] = .init(down: UInt32(truncatingIfNeeded: message.ifm_data.ifi_ibytes),
+                                                     up: UInt32(truncatingIfNeeded: message.ifm_data.ifi_obytes))
+                        }
+                    }
+                }
+                at += Int(head.ifm_msglen)
+            }
+        }
+        return NetworkTraffic(taken: ProcessInfo.processInfo.systemUptime, interfaces: interfaces)
     }
 
     private static func pressure() -> MemoryReading.Pressure {

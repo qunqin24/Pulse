@@ -25,6 +25,9 @@ struct SystemToolFigure: Equatable {
         case .cpu:
             let busy = (monitor.cpu ?? 0) >= SystemMonitor.busy
             self.init(fraction: monitor.cpu, level: busy ? .warning : .calm, symbol: .cpu)
+        case .gpu:
+            let busy = (monitor.gpu?.busy ?? 0) >= SystemMonitor.busy
+            self.init(fraction: monitor.gpu?.busy, level: busy ? .warning : .calm, symbol: .circuitBoard)
         case .memory:
             let level: Level = switch monitor.memory?.pressure {
             case .critical: .warning
@@ -32,6 +35,9 @@ struct SystemToolFigure: Equatable {
             case .normal, nil: .calm
             }
             self.init(fraction: monitor.memory?.fraction, level: level, symbol: .memoryStick)
+        case .network:
+            // A speed is a share of nothing, so there is no ring to fill.
+            self.init(fraction: nil, level: .calm, symbol: .arrowUpDown)
         }
     }
 
@@ -66,6 +72,23 @@ struct SystemToolItem: View {
     let onEnter: () -> Void
 
     var body: some View {
+        if tool == .network {
+            NetworkSpeedItem(speed: monitor.network, labelled: showsPercentage, labelBeside: labelBeside)
+                .scaleEffect(isSelected ? 1.06 : 1)
+                .contentShape(.rect)
+                .background {
+                    if isInteractive { PointerEntryReporter(onEnter: onEnter) }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(tool.title)
+                .accessibilityValue(NetworkSpeed.spoken(monitor.network))
+        } else {
+            gauge
+        }
+    }
+
+    @ViewBuilder
+    private var gauge: some View {
         let figure = SystemToolFigure(tool, in: monitor)
         let layout = labelBeside
             ? AnyLayout(HStackLayout(spacing: DockLayout.ringToTextSpacing))
@@ -122,6 +145,131 @@ struct SystemToolItem: View {
     }
 }
 
+enum NetworkSpeed {
+    /// For the rail, where three figures and a letter have to do: "85K", "1.2M".
+    /// The kernel counts in kilobytes, so nothing smaller is said.
+    static func short(_ speed: Double) -> String {
+        var value = max(speed, 0) / 1000, unit = 0
+        while value >= 999.5, unit < 2 { value /= 1000; unit += 1 }
+        let digits = unit > 0 && value < 9.95 ? 1 : 0
+        return value.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(LocalizationSource.locale))
+            + ["K", "M", "G"][unit]
+    }
+
+    static func full(_ speed: Double) -> String {
+        let style = ByteCountFormatStyle(style: .decimal, allowedUnits: [.kb, .mb, .gb], spellsOutZero: false,
+                                         locale: LocalizationSource.locale)
+        return .localized("\(Int64(max(speed, 0)).formatted(style))/s")
+    }
+
+    static func spoken(_ speed: NetworkReading?) -> String {
+        guard let speed else { return .localized("No reading") }
+        return .localized("Download \(full(speed.down)), upload \(full(speed.up))")
+    }
+}
+
+/// The network's place on the rail: two speeds, in the room a ring and its
+/// figure take. **No ring**, which would have to be a share of something.
+private struct NetworkSpeedItem: View {
+    let speed: NetworkReading?
+    let labelled: Bool
+    let labelBeside: Bool
+
+    var body: some View {
+        if labelled, labelBeside {
+            HStack(spacing: DockLayout.ringToTextSpacing) {
+                mark(0.6).frame(width: DockLayout.ringDiameter)
+                lines(DockLayout.percentTextWidth)
+            }
+        } else if labelled {
+            VStack(spacing: 4 * PanelMetrics.scale) {
+                mark(0.5)
+                lines(DockLayout.width - DockLayout.horizontalPadding * 2)
+            }
+        } else {
+            lines(DockLayout.ringDiameter).frame(height: DockLayout.ringDiameter)
+        }
+    }
+
+    private func mark(_ share: CGFloat) -> some View {
+        SystemToolMark(figure: .init(fraction: nil, level: .calm, symbol: .arrowUpDown), size: DockLayout.ringDiameter * share)
+            .opacity(speed == nil ? 0.35 : 1)
+    }
+
+    private func lines(_ width: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            line("↑", speed?.up)
+            line("↓", speed?.down)
+        }
+        .frame(width: width)
+        .opacity(speed == nil ? 0.4 : 1)
+    }
+
+    private func line(_ arrow: String, _ speed: Double?) -> some View {
+        HStack(spacing: 1) {
+            Text(verbatim: arrow).foregroundStyle(.primary.opacity(0.55))
+            Text(verbatim: speed.map(NetworkSpeed.short) ?? "—").monospacedDigit()
+        }
+        .font(.system(size: DockLayout.percentFontSize * 0.9, weight: .medium, design: .rounded))
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .frame(height: DockLayout.percentTextHeight)
+    }
+}
+
+/// The last minute, up to the highest speed in it. New samples come in at the right.
+private struct NetworkSpeedCurve: View {
+    let speeds: [NetworkReading]
+    /// How many samples the whole width holds.
+    let slots: Int
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Rectangle().fill(Color.primary.opacity(0.18)).frame(height: 1)
+            line(\.down, closed: true).fill(Color.primary.opacity(0.16))
+            line(\.up, closed: false).stroke(Color.primary.opacity(0.45), style: Self.stroke)
+            line(\.down, closed: false).stroke(Color.primary, style: Self.stroke)
+        }
+        .frame(height: 40 * PanelMetrics.scale)
+        .accessibilityHidden(true)
+    }
+
+    private static var stroke: StrokeStyle {
+        StrokeStyle(lineWidth: 1.5 * PanelMetrics.scale, lineCap: .round, lineJoin: .round)
+    }
+
+    static func highest(_ speeds: [NetworkReading]) -> Double { speeds.map { max($0.down, $0.up) }.max() ?? 0 }
+
+    private func line(_ value: KeyPath<NetworkReading, Double>, closed: Bool) -> SpeedLine {
+        SpeedLine(values: speeds.map { $0[keyPath: value] }, top: Self.highest(speeds), slots: slots, closed: closed)
+    }
+
+    private struct SpeedLine: Shape {
+        let values: [Double]
+        let top: Double
+        let slots: Int
+        let closed: Bool
+
+        func path(in rect: CGRect) -> Path {
+            guard values.count > 1, slots > 1 else { return Path() }
+            let step = rect.width / CGFloat(slots - 1)
+            let start = rect.maxX - step * CGFloat(values.count - 1)
+            // An idle line lies flat instead of being blown up to the top.
+            let scale = max(top, 10_000)
+            var path = Path()
+            path.addLines(values.enumerated().map { index, value in
+                CGPoint(x: start + step * CGFloat(index), y: rect.maxY - 1 - (rect.height - 2) * CGFloat(value / scale))
+            })
+            if closed {
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+                path.addLine(to: CGPoint(x: start, y: rect.maxY))
+                path.closeSubpath()
+            }
+            return path
+        }
+    }
+}
+
 /// The icon in the ink around it. `PulseIcon` takes a colour, and on glass the
 /// panel's ink is not one of the scheme's.
 private struct SystemToolMark: View {
@@ -164,25 +312,17 @@ struct SystemToolCard: View {
                 Text(verbatim: tool.title)
                     .font(.system(size: DetailCardLayout.titleFontSize, weight: .semibold, design: .rounded))
                 Spacer(minLength: 0)
-                Text(verbatim: figure.text)
-                    .font(.system(size: DetailCardLayout.titleFontSize, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(figure.ink)
+                if tool != .network {
+                    Text(verbatim: figure.text)
+                        .font(.system(size: DetailCardLayout.titleFontSize, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(figure.ink)
+                }
             }
             .lineLimit(1)
             .frame(height: DetailCardLayout.headerHeight)
 
-            Capsule(style: .continuous)
-                .fill(Color.primary.opacity(0.18))
-                .overlay(alignment: .leading) {
-                    GeometryReader { proxy in
-                        Capsule(style: .continuous)
-                            .fill(figure.ink)
-                            .frame(width: proxy.size.width * min(max(figure.fraction ?? 0, 0), 1))
-                            .animation(.easeOut(duration: 0.35), value: figure.fraction)
-                    }
-                }
-                .frame(height: UsageBar.continuousHeight * PanelMetrics.scale)
+            if tool == .network { curve } else { bar(figure) }
 
             let rows = rows
             if !rows.isEmpty {
@@ -191,7 +331,7 @@ struct SystemToolCard: View {
                 }
             }
 
-            if tool != .battery { apps }
+            if tool.listsApps { apps }
         }
         .padding(DetailCardLayout.padding)
         .frame(width: DetailCardLayout.width)
@@ -199,11 +339,44 @@ struct SystemToolCard: View {
         .accessibilityLabel(tool.title)
     }
 
+    private func bar(_ figure: SystemToolFigure) -> some View {
+        Capsule(style: .continuous)
+            .fill(Color.primary.opacity(0.18))
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule(style: .continuous)
+                        .fill(figure.ink)
+                        .frame(width: proxy.size.width * min(max(figure.fraction ?? 0, 0), 1))
+                        .animation(.easeOut(duration: 0.35), value: figure.fraction)
+                }
+            }
+            .frame(height: UsageBar.continuousHeight * PanelMetrics.scale)
+    }
+
+    private var curve: some View {
+        VStack(spacing: DetailCardLayout.rowInternalSpacing) {
+            NetworkSpeedCurve(speeds: monitor.speeds, slots: monitor.shownSpeeds)
+            HStack {
+                Text(localized: "Last minute")
+                Spacer(minLength: 8)
+                if !monitor.speeds.isEmpty {
+                    Text(localized: "Highest \(NetworkSpeed.full(NetworkSpeedCurve.highest(monitor.speeds)))")
+                }
+            }
+            .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
+            .foregroundStyle(.primary.opacity(0.5))
+            .lineLimit(1)
+            .frame(height: DetailCardLayout.footnoteHeight)
+        }
+    }
+
     private var rows: [(title: String, value: String)] {
         switch tool {
         case .battery: Self.batteryRows(monitor.battery)
         case .cpu: []
+        case .gpu: monitor.gpu?.memory.map { [(.localized("Memory in use"), Self.bytes($0))] } ?? []
         case .memory: Self.memoryRows(monitor.memory)
+        case .network: Self.networkRows(monitor.network)
         }
     }
 
@@ -221,6 +394,11 @@ struct SystemToolCard: View {
                          PromptCacheLapse.duration(left)))
         }
         return rows
+    }
+
+    static func networkRows(_ speed: NetworkReading?) -> [(title: String, value: String)] {
+        [(.localized("Download"), speed.map { NetworkSpeed.full($0.down) } ?? "—"),
+         (.localized("Upload"), speed.map { NetworkSpeed.full($0.up) } ?? "—")]
     }
 
     static func memoryRows(_ memory: MemoryReading?) -> [(title: String, value: String)] {

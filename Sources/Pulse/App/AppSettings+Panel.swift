@@ -25,6 +25,7 @@ extension AppSettings.Key {
     static let snapsToEdges = "settings.snapsToEdges"
     static let liquidDocking = "settings.liquidDocking"
     static let systemTools = "settings.systemTools"
+    static let systemToolInterval = "settings.systemToolInterval"
     static let panelSize = "settings.panelSize"
     static let railSpacing = "settings.railSpacing"
     static let topRailShowsPercentages = "settings.topRailShowsPercentages"
@@ -511,6 +512,7 @@ extension AppSettings {
     /// The settings `init` has no parameter for.
     func restorePanel(from defaults: UserDefaults) {
         systemTools = Set((defaults.stringArray(forKey: Key.systemTools) ?? []).compactMap(SystemTool.init(rawValue:)))
+        systemToolInterval = SystemToolInterval(rawValue: defaults.integer(forKey: Key.systemToolInterval)) ?? .default
         detailedCards = Set(defaults.stringArray(forKey: Key.detailedCards) ?? [])
         cardParts = defaults.dictionary(forKey: Key.cardParts) as? [String: [String]] ?? [:]
         quotaCurveWindows = defaults.dictionary(forKey: Key.quotaCurveWindows) as? [String: String] ?? [:]

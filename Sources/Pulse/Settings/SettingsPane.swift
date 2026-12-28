@@ -103,7 +103,7 @@ enum SettingsPane: Hashable {
              .localized("Hide until pointed at"), .localized("Position"),
              .localized("Snap to screen edges"), .localized("Follow the active display"), .localized("Order")]
         case .utilities:
-            SystemTool.allCases.filter(\.isAvailable).map(\.title)
+            SystemTool.allCases.filter(\.isAvailable).map(\.title) + [.localized("Update every")]
         case .general:
             [.localized("Open at login"), .localized("Hide menu bar icon"), .localized("Shortcuts"),
              .localized("Interface language")]

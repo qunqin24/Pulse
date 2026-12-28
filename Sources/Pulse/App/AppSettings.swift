@@ -237,6 +237,13 @@ final class AppSettings {
         didSet { systemToolsChanged(from: oldValue) }
     }
 
+    /// How often they are read.
+    var systemToolInterval = SystemToolInterval.default {
+        didSet {
+            if systemToolInterval != oldValue { defaults.set(systemToolInterval.rawValue, forKey: Key.systemToolInterval) }
+        }
+    }
+
     /// How big the floating panel is drawn.
     var panelSize: PanelSize {
         didSet { panelSizeChanged(from: oldValue) }

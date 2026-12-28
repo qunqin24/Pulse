@@ -166,7 +166,10 @@ struct FloatingUsagePanelContent: View {
             // no setting behind it, so it has to ask.
             .onChange(of: entries.count) { placement.railLengthChanged() }
             // Read only where somebody can see it: not folded, not hidden.
-            .task(id: watchedTools) { await monitor.watch(watchedTools) { pointerProbe.isOnScreen } }
+            .task(id: ToolWatch(tools: watchedTools, interval: settings.systemToolInterval)) {
+                monitor.interval = settings.systemToolInterval
+                await monitor.watch(watchedTools) { pointerProbe.isOnScreen }
+            }
             .task(id: selectedTool) { await monitor.watchApps(for: selectedTool) }
             // The window owns the drag, so this is where the content hears of it: how much
             // of the panel can be grabbed depends on whether the rail is drawn out.
@@ -383,6 +386,12 @@ struct FloatingUsagePanelContent: View {
 
     private var selectedTool: SystemTool? {
         settings.shownTools.first { $0.slotID == selectedSlot }
+    }
+
+    /// Starts the readings over when either changes.
+    private struct ToolWatch: Equatable {
+        let tools: [SystemTool]
+        let interval: SystemToolInterval
     }
 
     private var watchedTools: [SystemTool] {

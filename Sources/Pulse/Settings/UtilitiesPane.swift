@@ -30,6 +30,22 @@ struct UtilitiesPane: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 4)
+
+            SettingsGroup {
+                SettingsRow(String.localized("Update every"), subtitle: .localized("A shorter time follows changes sooner and uses a little more power."),
+                            symbol: .rotateCw) {
+                    Picker("", selection: Binding(
+                        get: { settings.systemToolInterval },
+                        set: { settings.systemToolInterval = $0 }
+                    )) {
+                        ForEach(SystemToolInterval.allCases) { Text(verbatim: $0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
+                    .disabled(!settings.isPanelVisible || settings.shownTools.isEmpty)
+                }
+            }
+            .padding(.top, 14)
         }
     }
 
@@ -37,7 +53,9 @@ struct UtilitiesPane: View {
         switch tool {
         case .battery: .localized("The charge that is left. Turns red at 20% while on battery.")
         case .cpu: .localized("How much of the processor is in use. Turns red at 90%.")
+        case .gpu: .localized("How much of the graphics processor is in use. Turns red at 90%.")
         case .memory: .localized("How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead.")
+        case .network: .localized("The current download and upload speed over Wi-Fi and cable, the local network included.")
         }
     }
 
@@ -45,7 +63,9 @@ struct UtilitiesPane: View {
         switch tool {
         case .battery: .battery
         case .cpu: .cpu
+        case .gpu: .circuitBoard
         case .memory: .memoryStick
+        case .network: .arrowUpDown
         }
     }
 }

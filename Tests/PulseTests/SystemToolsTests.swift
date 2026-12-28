@@ -60,6 +60,39 @@ struct SystemToolsTests {
         #expect(SystemProbe.app(in: "/usr/bin/swift") == nil)
     }
 
+    @Test("Speed is what moved, over a counter that wraps and interfaces that come and go")
+    func speed() throws {
+        let old = NetworkTraffic(taken: 10, interfaces: ["en0": .init(down: .max - 999, up: 500), "en5": .init(down: 9, up: 9)])
+        let new = NetworkTraffic(taken: 12, interfaces: ["en0": .init(down: 5000, up: 2500), "en6": .init(down: 4_000_000, up: 7)])
+        #expect(new.speed(since: old) == .init(down: 3000, up: 1000))
+        #expect(new.speed(since: new) == nil)
+        #expect(NetworkTraffic(taken: 14, interfaces: [:]).speed(since: new) == .init(down: 0, up: 0))
+    }
+
+    @Test("Speeds on the rail take three figures at most", arguments: [
+        (0.0, "0K"), (400, "0K"), (85_300, "85K"), (999_400, "999K"), (999_600, "1.0M"), (1_240_000, "1.2M"),
+        (9_960_000, "10M"), (125_000_000, "125M"), (1_200_000_000, "1.2G"),
+    ])
+    func shortSpeeds(speed: Double, text: String) {
+        #expect(NetworkSpeed.short(speed).replacingOccurrences(of: ",", with: ".") == text)
+    }
+
+    @Test("A graphics driver without the figure gives no reading, not a zero")
+    func graphics() {
+        #expect(SystemProbe.gpu(from: ["Device Utilization %": 29, "In use system memory": 4096]) == .init(busy: 0.29, memory: 4096))
+        #expect(SystemProbe.gpu(from: ["Device Utilization %": 104]) == .init(busy: 1, memory: nil))
+        #expect(SystemProbe.gpu(from: ["Renderer Utilization %": 29]) == nil)
+    }
+
+    @MainActor @Test("The curve holds a minute at every interval")
+    func minute() {
+        let monitor = SystemMonitor()
+        for interval in SystemToolInterval.allCases {
+            monitor.interval = interval
+            #expect(monitor.shownSpeeds * interval.rawValue == 60)
+        }
+    }
+
     @MainActor @Test("Only trouble is coloured, and memory by pressure rather than share")
     func levels() {
         let monitor = SystemMonitor()
@@ -82,6 +115,7 @@ struct SystemToolsTests {
     func live() async throws {
         let memory = try #require(SystemProbe.memory())
         #expect(memory.fraction > 0.05 && memory.fraction <= 1)
+        #expect(SystemProbe.traffic() != nil)
         let ticks = try #require(SystemProbe.cpuTicks())
         let before = SystemProbe.processes()
         let mine = ProcessInfo.processInfo.processIdentifier
@@ -101,9 +135,11 @@ struct SystemToolsTests {
     @MainActor @Test("Watching fills the figures and stops with its task")
     func watching() async throws {
         let monitor = SystemMonitor()
-        let task = Task { await monitor.watch([.cpu, .memory]) }
+        let task = Task { await monitor.watch([.cpu, .memory, .network]) }
         for _ in 0..<60 where monitor.cpu == nil { try await Task.sleep(for: .milliseconds(100)) }
         #expect(monitor.cpu != nil && monitor.memory != nil)
+        for _ in 0..<20 where monitor.network == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(monitor.network != nil)
         #expect(monitor.battery == nil, "a tool that is off is not read")
         task.cancel()
         await task.value
@@ -214,6 +250,10 @@ struct SystemToolsTests {
         let restored = AppSettings(enabledAccounts: ["codex"], defaults: defaults)
         restored.restorePanel(from: defaults)
         #expect(restored.systemTools == [.cpu, .memory])
+        #expect(restored.systemToolInterval == .threeSeconds)
+        settings.systemToolInterval = .tenSeconds
+        restored.restorePanel(from: defaults)
+        #expect(restored.systemToolInterval == .tenSeconds)
     }
 
     @MainActor @Test("A card fits the room every card has, in every language")
@@ -236,10 +276,15 @@ struct SystemToolsTests {
         monitor.battery = .init(charge: 0.82, power: .charging, secondsLeft: 40 * 60)
         monitor.cpu = 0.34
         monitor.memory = .init(used: 21 << 30, total: 32 << 30, pressure: .high)
+        monitor.gpu = .init(busy: 0.27, memory: 1_130_000_000)
+        monitor.speeds = (0..<20).map { step in
+            let step = Double(step)
+            return NetworkReading(down: 1.2e6 + 9e5 * sin(step / 2) + step * 3e4, up: 2.4e5 + 1.5e5 * cos(step / 1.7))
+        }
         return monitor
     }
 
-    /// `PULSE_UTILITIES_SHOT=<folder>` writes the rail and the three cards, down
+    /// `PULSE_UTILITIES_SHOT=<folder>` writes the rail and the cards, down
     /// a side and lying across, on glass and on black. Nothing here checks a pixel.
     @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["PULSE_UTILITIES_SHOT"] != nil))
     func render() async throws {
@@ -249,7 +294,7 @@ struct SystemToolsTests {
         defer { LocalizationSource.use(.system) }
         _ = NSApplication.shared
         for glass in [true, false] {
-            let size = CGSize(width: 1240, height: 720)
+            let size = CGSize(width: 1700, height: 860)
             let window = WindowCapture.ActiveWindow(
                 contentRect: NSRect(origin: WindowCapture.offscreen, size: size),
                 styleMask: [.borderless], backing: .buffered, defer: false
@@ -293,7 +338,9 @@ struct SystemToolsTests {
             HStack(alignment: .top, spacing: 24) {
                 DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .battery, monitor: monitor) }
                 DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .cpu, monitor: cpu) }
+                DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .gpu, monitor: monitor) }
                 DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .memory, monitor: monitor) }
+                DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .network, monitor: monitor) }
             }
             .padding(.leading, 60).padding(.top, 260)
         }
