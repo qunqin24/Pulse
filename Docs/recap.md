@@ -256,7 +256,8 @@ links go to Windows under the Mac's rules. `YearRecap.cs` gives the page the
 message handler it expects of the Mac's web view, so the pages know no
 difference. It is offered on the same days, from the tray menu, the rings' menu
 and a banner above every settings page. From the menu it opens without the
-settings window. Sample data offers it all year, and `--shots` saves some of its
+settings window. The letter is set in Noto Serif where Windows has it, and otherwise in the
+plain face of its script. Sample data offers it all year, and `--shots` saves some of its
 pages as `year-*.png`.
 
 The notification follows `recap_notice.rs`. Its switch, "When a recap is
