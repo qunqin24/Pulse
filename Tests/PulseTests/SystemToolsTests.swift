@@ -46,15 +46,16 @@ struct SystemToolsTests {
             6: .init(name: "Still", seconds: 3, bytes: 2),
         ])
         let new = ProcessSample(taken: 102, cores: 10, entries: [
-            1: .init(name: "Browser", seconds: 7, bytes: 10), 2: .init(name: "Browser", seconds: 2, bytes: 5),
+            1: .init(name: "Browser", seconds: 7, bytes: 10, app: "/Applications/Browser.app"), 2: .init(name: "Browser", seconds: 2, bytes: 5),
             3: .init(name: "Editor", seconds: 10, bytes: 40), 4: .init(name: "Reused", seconds: 90, bytes: 1),
             5: .init(name: "New", seconds: 50, bytes: 3), 6: .init(name: "Still", seconds: 3, bytes: 2),
         ])
         let busy = new.processor(since: old, limit: 4)
         #expect(busy.map(\.name) == ["Browser", "Editor"])
+        #expect(busy.map(\.app) == ["/Applications/Browser.app", nil])
         #expect(zip(busy, [0.15, 0.05]).allSatisfy { abs($0.amount - $1) < 1e-9 })
         #expect(new.processor(since: new, limit: 4).isEmpty)
-        #expect(new.memory(limit: 2) == [.init(name: "Editor", amount: 40), .init(name: "Browser", amount: 15)])
+        #expect(new.memory(limit: 2) == [.init(name: "Editor", amount: 40), .init(name: "Browser", amount: 15, app: "/Applications/Browser.app")])
         #expect(SystemProbe.app(in: "/Applications/A.app/Contents/Helpers/B.app/Contents/MacOS/B") == "/Applications/A.app")
         #expect(SystemProbe.app(in: "/usr/bin/swift") == nil)
     }
@@ -267,9 +268,12 @@ struct SystemToolsTests {
 
     @MainActor private static func board(glass: Bool) -> some View {
         let monitor = sample(), cpu = sample()
-        monitor.show([.init(name: "Google Chrome", amount: 5.2e9), .init(name: "Xcode", amount: 3.9e9),
-                        .init(name: "微信", amount: 1.4e9), .init(name: "Finder", amount: 3.1e8)], for: .memory)
-        cpu.show([.init(name: "Xcode", amount: 0.18), .init(name: "Google Chrome", amount: 0.07), .init(name: "node", amount: 0.03)], for: .cpu)
+        // This Mac's own running apps, so that the icons are real ones.
+        let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.prefix(4)
+            .compactMap { app in app.bundleURL.map { (app.localizedName ?? "", $0.path) } }
+        monitor.show(zip(running, [5.2e9, 3.9e9, 1.4e9, 3.1e8]).map { .init(name: $0.0, amount: $1, app: $0.1) }, for: .memory)
+        cpu.show(zip(running.prefix(3), [0.18, 0.07, 0.03]).map { .init(name: $0.0, amount: $1, app: $0.1) }
+            + [.init(name: "node", amount: 0.01)], for: .cpu)
         let entries = [(Provider.claudeCode, 0.38), (.codex, 0.62), (.cursor, 0.21)].map { provider, used in
             let window = UsageWindow(id: "w", kind: .weekly, scope: nil, usedFraction: used, windowSeconds: 604_800, resetsAt: nil)
             return RailEntry(

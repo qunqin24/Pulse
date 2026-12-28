@@ -57,6 +57,8 @@ struct MemoryReading: Equatable, Sendable {
 struct AppLoad: Equatable, Sendable, Identifiable {
     let name: String
     let amount: Double
+    /// Where the app is, for its icon. Nil for a command.
+    var app: String?
     var id: String { name }
 }
 
@@ -158,6 +160,7 @@ struct ProcessSample: Sendable {
         let name: String
         let seconds: Double
         let bytes: UInt64
+        var app: String?
     }
 
     let taken: TimeInterval
@@ -182,11 +185,15 @@ struct ProcessSample: Sendable {
 
     private func top(_ limit: Int, atLeast least: Double, _ amount: (Int32, Entry) -> Double) -> [AppLoad] {
         var sums: [String: Double] = [:]
-        for (pid, entry) in entries { sums[entry.name, default: 0] += amount(pid, entry) }
+        var places: [String: String] = [:]
+        for (pid, entry) in entries {
+            sums[entry.name, default: 0] += amount(pid, entry)
+            if let app = entry.app { places[entry.name] = app }
+        }
         return sums.filter { $0.value >= least }
             .sorted { ($0.value, $1.key) > ($1.value, $0.key) }
             .prefix(limit)
-            .map { AppLoad(name: $0.key, amount: $0.value) }
+            .map { AppLoad(name: $0.key, amount: $0.value, app: places[$0.key]) }
     }
 }
 
@@ -290,23 +297,23 @@ enum SystemProbe {
             let result = withUnsafeMutablePointer(to: &usage) {
                 $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
             }
-            guard result == 0, let name = name(of: pid, known: names) else { continue }
+            guard result == 0, let (name, app) = name(of: pid, known: names) else { continue }
             entries[pid] = .init(name: name, seconds: Double(usage.ri_user_time + usage.ri_system_time) / second,
-                                 bytes: usage.ri_phys_footprint)
+                                 bytes: usage.ri_phys_footprint, app: app)
         }
         return ProcessSample(taken: ProcessInfo.processInfo.systemUptime,
                              cores: ProcessInfo.processInfo.activeProcessorCount, entries: entries)
     }
 
-    private static func name(of pid: pid_t, known: [String: String]) -> String? {
+    private static func name(of pid: pid_t, known: [String: String]) -> (String, app: String?)? {
         var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         if proc_pidpath(pid, &path, UInt32(path.count)) > 0,
            let app = app(in: String(decoding: path.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)) {
-            return known[app] ?? String((app as NSString).lastPathComponent.dropLast(4))
+            return (known[app] ?? String((app as NSString).lastPathComponent.dropLast(4)), app)
         }
         var short = [CChar](repeating: 0, count: 2 * Int(MAXCOMLEN) + 1)
         guard proc_name(pid, &short, UInt32(short.count)) > 0 else { return nil }
-        return String(decoding: short.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+        return (String(decoding: short.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self), nil)
     }
 
     /// The outermost app a program lies in, so a browser's many helpers count

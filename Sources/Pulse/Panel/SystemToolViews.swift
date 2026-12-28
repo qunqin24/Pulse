@@ -251,14 +251,48 @@ struct SystemToolCard: View {
                 .frame(height: DetailCardLayout.footnoteHeight)
             if let apps = monitor.apps(for: tool) {
                 ForEach(apps) { app in
-                    ValueRow(title: app.name, value: tool == .cpu ? SystemToolFigure.percent(app.amount)
-                        : Self.bytes(UInt64(app.amount)))
-                        .frame(height: DetailCardLayout.rowTextLineHeight)
+                    HStack(spacing: 6) {
+                        AppMark(app: app.app)
+                        ValueRow(title: app.name, value: tool == .cpu ? SystemToolFigure.percent(app.amount)
+                            : Self.bytes(UInt64(app.amount)))
+                    }
+                    .frame(height: DetailCardLayout.rowTextLineHeight)
                 }
             }
         }
         .frame(height: DetailCardLayout.footnoteHeight + CGFloat(SystemMonitor.shownApps)
             * (DetailCardLayout.rowTextLineHeight + DetailCardLayout.rowInternalSpacing), alignment: .top)
+    }
+}
+
+/// An app's own icon; a command has none and gets a terminal, so the names line up.
+private struct AppMark: View {
+    let app: String?
+
+    var body: some View {
+        Group {
+            if let app {
+                Image(nsImage: Self.icon(of: app)).resizable()
+            } else {
+                Image(systemName: "terminal").resizable().scaledToFit().padding(1)
+                    .foregroundStyle(.primary.opacity(0.6))
+            }
+        }
+        .frame(width: DetailCardLayout.rowTextLineHeight, height: DetailCardLayout.rowTextLineHeight)
+        .accessibilityHidden(true)
+    }
+
+    private static let icons = NSCache<NSString, NSImage>()
+
+    /// From the running app, like its name, never from its file
+    /// (`SystemProbe.processes`). Kept, since the list is drawn every 3 s.
+    private static func icon(of app: String) -> NSImage {
+        if let known = icons.object(forKey: app as NSString) { return known }
+        guard let icon = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.path == app })?.icon else {
+            return NSWorkspace.shared.icon(for: .applicationBundle)
+        }
+        icons.setObject(icon, forKey: app as NSString)
+        return icon
     }
 }
 
