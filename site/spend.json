@@ -1,0 +1,40 @@
+{
+  "agents": [
+    {"name": "Claude Code", "icon": "claude", "tokens": 62, "rate": 0.46, "cache": 91, "model": "Claude Opus"},
+    {"name": "Codex", "icon": "openai", "tokens": 41, "rate": 0.42, "cache": 89, "model": "GPT-5.6 Sol"},
+    {"name": "OpenCode", "icon": "opencode", "tokens": 17, "rate": 0.2, "cache": 84, "model": "GLM-5"},
+    {"name": "Gemini CLI", "icon": "geminicli", "tokens": 11, "rate": 0.18, "cache": 72, "model": "Gemini Pro"},
+    {"name": "Cline", "icon": "cline", "tokens": 6, "rate": 0.5, "cache": 77, "model": "Claude Sonnet"}
+  ],
+  "models": [
+    {"name": "Claude Opus", "agent": "Claude Code", "share": 0.74, "icon": "claude"},
+    {"name": "Claude Sonnet", "agent": "Claude Code", "share": 0.26, "icon": "claude"},
+    {"name": "GPT-5.6 Sol", "agent": "Codex", "share": 0.81, "icon": "openai"},
+    {"name": "GPT-5.6 mini", "agent": "Codex", "share": 0.19, "icon": "openai"},
+    {"name": "GLM-5", "agent": "OpenCode", "share": 1, "icon": "zai"},
+    {"name": "Gemini Pro", "agent": "Gemini CLI", "share": 1, "icon": "gemini"},
+    {"name": "Claude Sonnet", "agent": "Cline", "share": 1, "icon": "claude"}
+  ],
+  "projects": [
+    {"name": "storefront", "agent": "Claude Code", "share": 0.46, "sessions": 38, "last": 0},
+    {"name": "storefront", "agent": "Codex", "share": 0.22, "sessions": 11, "last": 1},
+    {"name": "mobile-app", "agent": "Codex", "share": 0.53, "sessions": 24, "last": 0},
+    {"name": "mobile-app", "agent": "Gemini CLI", "share": 0.4, "sessions": 9, "last": 3},
+    {"name": "api-server", "agent": "Claude Code", "share": 0.31, "sessions": 21, "last": 1},
+    {"name": "api-server", "agent": "OpenCode", "share": 0.58, "sessions": 13, "last": 2},
+    {"name": "design-system", "agent": "Cline", "share": 0.72, "sessions": 10, "last": 2},
+    {"name": "design-system", "agent": "Claude Code", "share": 0.12, "sessions": 7, "last": 4},
+    {"name": "docs", "agent": "Gemini CLI", "share": 0.45, "sessions": 12, "last": 1},
+    {"name": "docs", "agent": "OpenCode", "share": 0.25, "sessions": 6, "last": 5}
+  ],
+  "sessions": [
+    {"agent": "Claude Code", "project": "storefront", "tokens": 21.4, "hours": 2},
+    {"agent": "Codex", "project": "mobile-app", "tokens": 12.8, "hours": 5},
+    {"agent": "OpenCode", "project": "api-server", "tokens": 6.3, "hours": 26},
+    {"agent": "Claude Code", "project": "api-server", "tokens": 17.9, "hours": 29},
+    {"agent": "Gemini CLI", "project": "docs", "tokens": 3.6, "hours": 31},
+    {"agent": "Codex", "project": "storefront", "tokens": 9.2, "hours": 50},
+    {"agent": "Cline", "project": "design-system", "tokens": 2.7, "hours": 53}
+  ],
+  "hours": [3, 1, 0, 0, 0, 0, 0, 2, 14, 46, 61, 58, 34, 29, 55, 72, 68, 51, 30, 18, 26, 33, 24, 10]
+}

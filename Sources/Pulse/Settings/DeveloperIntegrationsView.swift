@@ -31,7 +31,7 @@ struct DeveloperIntegrationsView: View {
                 }
                 SettingsRowDivider()
                 SettingsRow(String.localized("Installation guide"), symbol: .bookOpen) {
-                    Link(destination: URL(string: "https://github.com/qunqin24/Pulse/blob/main/Docs/integrations.md")!) {
+                    Link(destination: Documentation.url("integrations")) {
                         Text(localized: "Open")
                     }
                 }
@@ -71,6 +71,7 @@ struct DeveloperIntegrationsView: View {
                 Text(message).font(.system(size: 12)).foregroundStyle(.secondary)
             }
         }
+        .onPageLeft { message = nil }
         .onChange(of: settings.orderedAccounts, initial: true) { _, accounts in
             if !accounts.contains(selectedAccount), let first = accounts.first { selectedAccount = first }
         }

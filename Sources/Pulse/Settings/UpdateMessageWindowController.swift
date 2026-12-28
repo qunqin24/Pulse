@@ -6,7 +6,7 @@ import SwiftUI
 /// be read at leisure and closed like any other.
 @MainActor
 final class UpdateMessageWindowController {
-    private let window: NSWindow
+    let window: NSWindow
 
     /// `dismiss` is "Don't show again"; closing the window any other way
     /// leaves the message to come back on the next launch.
@@ -18,7 +18,7 @@ final class UpdateMessageWindowController {
         )
         self.window = window
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: UpdateMessageView(
+        window.contentView = FirstClickHostingView(rootView: UpdateMessageView(
             version: version,
             paragraphs: paragraphs,
             close: { [weak window] in window?.close() },
@@ -30,10 +30,16 @@ final class UpdateMessageWindowController {
         refreshTitle()
     }
 
+    /// In front of the other windows, **without taking the keyboard from the app in use**: this comes by itself, seconds
+    /// after a launch that may be a login or an update installed while the person was typing elsewhere. Only a Pulse that
+    /// is already the active app makes it key.
     func show() {
-        NSApp.activate(ignoringOtherApps: true)
         window.center()
-        window.makeKeyAndOrderFront(nil)
+        if NSApp.isActive {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            window.orderFrontRegardless()
+        }
     }
 
     func close() { window.close() }
@@ -41,6 +47,11 @@ final class UpdateMessageWindowController {
     func refreshTitle() {
         window.title = .localized("A note from the developer")
     }
+}
+
+/// The window opens without focus, so its buttons answer the first click rather than spending it on activation.
+private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 struct UpdateMessageView: View {

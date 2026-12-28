@@ -163,22 +163,41 @@ enum BrowserCookies {
         var cookies: [Cookie] = []
     }
 
+    /// Cookies a site keeps on its parent domain and a browser sends along:
+    /// Xiaomi's `userId` is on `.mi.com`, not on `mimo.mi.com`.
+    ///
+    /// Only the named ones, and only those the domain shares with its
+    /// subdomains: the leading dot leaves out a host-only row and every other
+    /// subdomain's.
+    struct Shared: Sendable {
+        let domain: String
+        let names: Set<String>
+
+        func rows(_ read: (String) -> [Cookie]) -> [Cookie] {
+            read(".\(domain)").filter { names.contains($0.name) }
+        }
+    }
+
     /// Every cookie found for `host`, browser by browser, quietest first.
+    ///
+    /// `shared` adds named cookies of a parent domain, from the same store the
+    /// host's were found in, so two profiles' sign-ins are never mixed.
     ///
     /// `keep` is the caller's filter: it is handed a `name=value; …` header and
     /// returns what is worth keeping, or nil. Anything it does not keep is
     /// discarded here and never leaves the process.
     static func session(
         forHost host: String,
+        sharing shared: Shared? = nil,
         allowing browsers: [Browser] = Browser.allCases,
         keep: (String) -> String?
     ) -> Found? {
         for browser in browsers {
             let rows: [Cookie]
             switch browser {
-            case .firefox: rows = firefox(host: host)
-            case .safari: rows = safari(host: host)
-            default: rows = chromium(browser, host: host)
+            case .firefox: rows = firefox(host: host, shared: shared)
+            case .safari: rows = safari(host: host, shared: shared)
+            default: rows = chromium(browser, host: host, shared: shared)
             }
 
             guard !rows.isEmpty else { continue }
@@ -341,33 +360,39 @@ enum BrowserCookies {
             .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    private static func firefox(host: String) -> [Cookie] {
+    private static func firefox(host: String, shared: Shared?) -> [Cookie] {
         for store in firefoxStores() {
-            let rows = query(
-                store,
-                "SELECT name, value, host, path, isSecure FROM moz_cookies WHERE host = ? OR host = ? OR host LIKE ?",
-                [host, ".\(host)", "%.\(host)"]
-            ) { statement -> Cookie? in
-                guard
-                    let name = sqlite3_column_text(statement, 0),
-                    let value = sqlite3_column_text(statement, 1),
-                    let rowHost = sqlite3_column_text(statement, 2)
-                else { return nil }
-                return Cookie(
-                    name: String(cString: name),
-                    value: String(cString: value),
-                    host: String(cString: rowHost),
-                    path: sqlite3_column_text(statement, 3).map { String(cString: $0) } ?? "/",
-                    secure: sqlite3_column_int(statement, 4) != 0
-                )
+            let rows = firefoxCookieRows(at: store, host: host)
+            if !rows.isEmpty {
+                return rows + (shared?.rows { firefoxCookieRows(at: store, host: $0) } ?? [])
             }
-            if !rows.isEmpty { return rows }
         }
 
         return []
     }
 
-    private static func chromium(_ browser: Browser, host: String) -> [Cookie] {
+    static func firefoxCookieRows(at store: URL, host: String) -> [Cookie] {
+        query(
+            store,
+            "SELECT name, value, host, path, isSecure FROM moz_cookies WHERE host = ? OR host = ? OR host LIKE ?",
+            [host, ".\(host)", "%.\(host)"]
+        ) { statement -> Cookie? in
+            guard
+                let name = sqlite3_column_text(statement, 0),
+                let value = sqlite3_column_text(statement, 1),
+                let rowHost = sqlite3_column_text(statement, 2)
+            else { return nil }
+            return Cookie(
+                name: String(cString: name),
+                value: String(cString: value),
+                host: String(cString: rowHost),
+                path: sqlite3_column_text(statement, 3).map { String(cString: $0) } ?? "/",
+                secure: sqlite3_column_int(statement, 4) != 0
+            )
+        }
+    }
+
+    private static func chromium(_ browser: Browser, host: String, shared: Shared?) -> [Cookie] {
         guard
             let service = browser.keychainService,
             let key = safeStorageKey(service: service)
@@ -375,7 +400,9 @@ enum BrowserCookies {
 
         for store in chromiumStores(browser) {
             let rows = chromiumCookieRows(at: store, host: host, key: key)
-            if !rows.isEmpty { return rows }
+            if !rows.isEmpty {
+                return rows + (shared?.rows { chromiumCookieRows(at: store, host: $0, key: key) } ?? [])
+            }
         }
 
         return []
@@ -510,11 +537,13 @@ enum BrowserCookies {
 
     /// Apple's `binarycookies` format: a header, then pages, then cookies with
     /// their strings at offsets from each record's own start.
-    private static func safari(host: String) -> [Cookie] {
+    private static func safari(host: String, shared: Shared?) -> [Cookie] {
         for store in safariStores() {
             guard let data = try? Data(contentsOf: store) else { continue }
             let found = binaryCookies(data, host: host)
-            if !found.isEmpty { return found }
+            if !found.isEmpty {
+                return found + (shared?.rows { binaryCookies(data, host: $0) } ?? [])
+            }
         }
 
         return []

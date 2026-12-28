@@ -1,0 +1,22 @@
+// Plays a story with real clicks and keys in a headless window, and reports what it did.
+const [path] = process.argv.slice(2), port = 9377;
+const page = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json(), ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => ws.onopen = r);
+let id = 0; const wait = new Map(), errors = [];
+ws.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.id) { wait.get(m.id)(m); wait.delete(m.id); } if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(JSON.stringify(m.params.args)); };
+const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+const run = async (expression) => { const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); return r.result.exceptionDetails?.exception.description ?? r.result.result.value; }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }), click = async (x, y) => { await mouse("mousePressed", x, y); await sleep(40); await mouse("mouseReleased", x, y); };
+const key = async (k, code) => { for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: k, code: k === " " ? "Space" : k, windowsVirtualKeyCode: code }); };
+const state = async () => { const s = await run("JSON.stringify([demo.state.index, +demo.state.t.toFixed(1), demo.state.playing, window.ac?.state])"); return s; };
+const say = async (what) => console.log(" ", what.padEnd(26), await state());
+await send("Runtime.enable"); await send("Page.enable"); await send("Network.enable"); await send("Network.setCacheDisabled", { cacheDisabled: true }); await send("Emulation.setDeviceMetricsOverride", { width: 784, height: 983, deviceScaleFactor: 1, mobile: false });
+await send("Page.addScriptToEvaluateOnNewDocument", { source: `const c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode){window.ac=this.context;window.an=this.context.createAnalyser();an.fftSize=32768;c.call(this,an)}return c.call(this,d,...a)};window.level=()=>{const f=new Float32Array(32768);an.getFloatTimeDomainData(f);let p=0;for(const v of f)p=Math.max(p,Math.abs(v));return p.toFixed(2)}` });
+await send("Page.navigate", { url: `http://127.0.0.1:8123/${path}/` }); await sleep(2000); console.log(path); await say("before start");
+await click(392, 455); await sleep(1500); await say("start clicked, 1.5 s"); console.log("  level", await run("level()"));
+await click(560, 600); await sleep(900); await say("click right"); await key("ArrowRight", 39); await sleep(700); await say("arrow right"); await key("ArrowLeft", 37); await sleep(500); await say("arrow left, early");
+await key(" ", 32); await sleep(700); const a = await state(); await sleep(600); console.log("  space holds still".padEnd(28), a === await state(), a); await key(" ", 32); await sleep(400); await say("space again");
+await mouse("mousePressed", 500, 500); await sleep(900); const b = await state(); await sleep(400); console.log("  press holds still".padEnd(28), b === await state(), b); await mouse("mouseReleased", 500, 500); await sleep(500); await say("released, same page");
+await run("document.getElementById('sound').click()"); await sleep(400); await say("muted"); await run("document.getElementById('sound').click()"); await sleep(400); await say("sound on");
+await run("demo.seek(10, 9.6); demo.play()"); await sleep(1500); await say("turns by itself"); await run("demo.seek(demo.last, 9); demo.play()"); await sleep(900); await run("document.querySelector('[data-act=share]').click()"); console.log("  share says", await run("document.getElementById('toast').textContent")); await run("document.querySelector('[data-act=replay]').click()"); await sleep(500); await say("replay");
+console.log("  errors", errors.length ? errors.slice(0, 3) : "none"); ws.close(); await fetch(`http://127.0.0.1:${port}/json/close/${page.id}`);

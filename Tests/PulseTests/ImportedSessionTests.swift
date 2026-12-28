@@ -157,6 +157,50 @@ struct ImportedSessionTests {
         ])
     }
 
+    /// Xiaomi's `userId`: only that name, and only the row the parent domain
+    /// shares with its subdomains.
+    @Test("A parent domain gives up only the named cookies it shares")
+    func sharedRows() {
+        let file = Self.binaryCookies([
+            (domain: "mi.com", name: "userId", path: "/", value: "host-only", flags: 1),
+            (domain: "store.mi.com", name: "userId", path: "/", value: "store", flags: 1),
+            (domain: ".store.mi.com", name: "userId", path: "/", value: "stores", flags: 1),
+            (domain: ".kimi.com", name: "userId", path: "/", value: "other-site", flags: 1),
+            (domain: ".mi.com", name: "passToken", path: "/", value: "secret", flags: 1),
+            (domain: ".mi.com", name: "userId", path: "/", value: "42", flags: 1),
+        ])
+        let rows = XiaomiMiMoCookie.shared.rows { BrowserCookies.binaryCookies(file, host: $0) }
+        #expect(rows.map(\.value) == ["42"])
+        #expect(rows.allSatisfy { $0.isSent(to: XiaomiMiMoClient.base) })
+    }
+
+    @Test("Chromium's and Firefox's stores give up the same shared row")
+    func sharedRowsFromDatabases() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "pulse-cookies-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = folder.appending(path: "Cookies")
+
+        var handle: OpaquePointer?
+        #expect(sqlite3_open(store.path, &handle) == SQLITE_OK)
+        let sql = """
+        CREATE TABLE cookies (host_key TEXT, name TEXT, encrypted_value BLOB, path TEXT, is_secure INTEGER);
+        INSERT INTO cookies VALUES ('mi.com', 'userId', CAST('host' AS BLOB), '/', 1);
+        INSERT INTO cookies VALUES ('.store.mi.com', 'userId', CAST('store' AS BLOB), '/', 1);
+        INSERT INTO cookies VALUES ('.mi.com', 'passToken', CAST('secret' AS BLOB), '/', 1);
+        INSERT INTO cookies VALUES ('.mi.com', 'userId', CAST('4242' AS BLOB), '/', 1);
+        CREATE TABLE moz_cookies (host TEXT, name TEXT, value TEXT, path TEXT, isSecure INTEGER);
+        INSERT INTO moz_cookies SELECT host_key, name, CAST(encrypted_value AS TEXT), path, is_secure FROM cookies;
+        """
+        #expect(sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(handle)
+
+        let shared = XiaomiMiMoCookie.shared
+        #expect(shared.rows { BrowserCookies.chromiumCookieRows(at: store, host: $0, key: Data(count: 16)) }
+            .map(\.value) == ["4242"])
+        #expect(shared.rows { BrowserCookies.firefoxCookieRows(at: store, host: $0) }.map(\.value) == ["4242"])
+    }
+
     /// A `Cookies.binarycookies` file with one page: the big-endian page
     /// table, then little-endian records whose strings follow at offsets
     /// from each record's start.

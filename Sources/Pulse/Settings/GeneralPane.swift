@@ -37,7 +37,7 @@ struct GeneralPane: View {
                     // Not a guess while the system has not answered yet.
                     .disabled(login == nil)
                 }
-                .task { login = await LoginItem.refreshState() }
+                .pageTask { login = await LoginItem.refreshState() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     Task { login = await LoginItem.refreshState() }
                 }

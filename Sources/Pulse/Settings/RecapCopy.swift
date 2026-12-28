@@ -15,7 +15,8 @@ extension Recap.Persona {
         case .dayShift: .localized("Day shift")
         // Not "all day": it is only that no band holds most of the work, and
         // August 2026 — nothing at all from 07:00 to 12:59 — was called it.
-        case .allDay: .localized("No set hours")
+        // Nor "no set hours", printed beside the hours most of it fell in.
+        case .allDay: .localized("Mixed hours")
         }
     }
 }

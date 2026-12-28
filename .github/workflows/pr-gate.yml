@@ -1,7 +1,8 @@
 name: PR guidance
 
 # Advisory only: all contributions may be submitted directly.
-# A busy review queue receives a reminder, never an automatic closure.
+# A missing AI assistance statement or a busy review queue receives a reminder,
+# never an automatic closure.
 # pull_request_target supplies a token for commenting on fork PRs. Read metadata
 # only: never check out or execute the contributor's code in this workflow.
 on:
@@ -20,17 +21,28 @@ jobs:
   guidance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: |
             const pr = context.payload.pull_request;
-            const exempt = ['OWNER', 'MEMBER', 'COLLABORATOR'];
-            if (exempt.includes(pr.author_association) || pr.user.type === 'Bot') return;
+            if (pr.user.type === 'Bot') return;
+            const maintainer = ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(pr.author_association);
 
             const { owner, repo } = context.repo;
             const chinese = /\p{Script=Han}/u.test(pr.body || '');
             const reminders = [];
-            const open = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+
+            // The template's "- Harness:" and "- Model:" lines, each with
+            // something after the colon ("None" counts). Maintainers included.
+            const body = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '');
+            const states = field => new RegExp('^[ \\t>*+-]*' + field + '[ \\t*]*[:：][ \\t*]*[^\\s*]', 'im').test(body);
+            if (!states('Harness') || !states('Model')) {
+              reminders.push(chinese
+                ? '请编辑 PR 描述，补上 AI 辅助声明：用 `- Harness:` 和 `- Model:` 两行写明所用的 harness（运行模型的工具，例如 Claude Code、Codex CLI、Cursor）和具体的模型版本。没有使用 AI 时，两行都写 `None`。'
+                : 'Please edit the PR description to add the AI assistance statement: a `- Harness:` line naming the tool the model ran in (such as Claude Code, Codex CLI or Cursor) and a `- Model:` line naming the exact model version. If you used no AI, write `None` on both lines.');
+            }
+
+            const open = maintainer ? [] : await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
             if (open.filter(p => p.user.login === pr.user.login).length > 2) {
               reminders.push(chinese
                 ? '你已有超过两个待审 PR，建议等现有 PR 审完再提交更多，方便维护者逐个处理。这个 PR 会保持开放。'

@@ -6,16 +6,18 @@ Chrome and why it is AppKit-owned: [../architecture.md](../architecture.md). Loc
 
 ## Where the code lives
 
-All of it is in `Sources/Pulse/Settings`. `SettingsView.swift` is the shell only: the split view, the window's title and back/forward toolbar (the pane's name is the title — no heading is drawn in the pane), the switch that picks a pane, the search text, and the three models below. A pane is a view that draws rows; what a pane edits through a button is in a model.
+All of it is in `Sources/Pulse/Settings`. `SettingsView.swift` is the shell only: the split view, the window's title and back/forward toolbar (the pane's name is the title — no heading is drawn in the pane), the deck that shows a pane, the search text, and the three models below. A pane is a view that draws rows; what a pane edits through a button is in a model.
 
 | File | Holds |
 |---|---|
 | `SettingsView.swift` | Shell. Owns `search`, `SpendPaneModel`, `AccountHistoryModel`, `AccountFlows`; sets the sidebar column's width and search field (properties of that column); runs the three tasks below. |
+| `SettingsPage.swift` | One page: the pane in its own scroll view, under the banners, and the switch that picks the pane's view. |
+| `PageDeck.swift`, `PageActivity.swift` | The pages kept once built, and what a page follows instead of appearing and disappearing. [Below](#pages-are-kept). |
 | `SettingsSidebar.swift` | The source list: sections, the search match, the "No matches" line. |
 | `SettingsPane.swift` | `SettingsPane` (title, symbol, search terms, the sidebar's fixed sections) and `Provider.Billing.sectionTitle`. |
 | `AppearancePane.swift`, `RingsPane.swift`, `PlacementPane.swift`, `GeneralPane.swift`, `NotificationsPane.swift`, `NetworkPane.swift`, `AboutPane.swift` | One fixed pane each, with its own state (the order list's drag target, the login item's last state, the proxy text fields). |
 | `TokenSpendPane.swift`, `SpendPaneModel.swift` | The Token spend pane (switch, recap buttons, `TokenSpendView`) and its reading: combined and per-agent figures, scan progress, the drilled-in agent and model. |
-| `AccountPane.swift`, `AntigravityFolderRows.swift` | One account's pane: the cards in order, and the seed of the typed fields when the account or its switch changes. |
+| `AccountPane.swift`, `AntigravityFolderRows.swift` | One account's pane: the cards in order, and the seed of the typed fields when the page is shown or the account's switch changes. |
 | `AccountPanelGroup.swift` | Panel card: show in panel, name, ring window, split, Codex reset credits, detailed card (`detailedCardSubtitle`), ring colour, robot in the ring. |
 | `WindowStarterGroup.swift` | Claude Code / Codex window starter and its risk confirmation. |
 | `AccountConnectionGroup.swift`, `AccountConnectionRows.swift` | Connection card: route picker, Copilot sign-in, the primary Grok Bot account's **Grok Build account** row and JetBrains AI's **JetBrains account** row (one `primarySignInRow`: sign in, sign in again once the stored login is refused or expired, sign out; JetBrains AI's sits above its route row), key field, browser read, and the single rows it draws (site, server address, balance basis, full tank, warn below). Scrolls and focuses itself when a remedy names a field. |
@@ -28,13 +30,24 @@ All of it is in `Sources/Pulse/Settings`. `SettingsView.swift` is the shell only
 | `ConnectionRepairModel.swift` | What each diagnostics remedy does, the line it leaves, the scroll-and-focus requests, the status-line nudge. |
 | `AccountEntryFields.swift` | Server address, full-tank figure and warn-below figure, as text committed on Save; `hasBalanceRing` / `reportsBalance`. |
 
-**A model is the shell's when its state must outlive the pane** — a device-code sign-in polls for fifteen minutes, a browser read may wait on a keychain dialog, the ledgers are kept while the window is open — so switching panes neither discards it nor orphans the task writing to it. A pane's own state stays in the pane and resets with it.
+**A model is the shell's when its state must outlive the pane** — a device-code sign-in polls for fifteen minutes, a browser read may wait on a keychain dialog, the ledgers are kept while the window is open — so switching panes neither discards it nor orphans the task writing to it. A pane's own state stays in the pane, for as long as its page is kept.
 
-**Three tasks stay on the shell's scroll view** — history (`AccountHistoryModel.key`), Token spend reading (`SpendPaneModel.loadKey`) and its summary (`summaryRequest`). Their keys include the selected pane and the window's visibility, and the release path (leave the pane, switch reading off, close the window) runs only if a task is still alive to see the key change. Moving one into a pane view would silently drop that path.
+**Three tasks stay on the shell's deck** — history (`AccountHistoryModel.key`), Token spend reading (`SpendPaneModel.loadKey`) and its summary (`summaryRequest`). Their keys include the selected pane and the window's visibility, and the release path (leave the pane, switch reading off, close the window) runs only if a task is still alive to see the key change. Moving one into a pane view would silently drop that path.
 
-**A new pane** is a view in its own file, a `SettingsPane` case (`title`, `symbol`, `searchTerms`), and one line in the shell's `switch`.
+**A new pane** is a view in its own file, a `SettingsPane` case (`title`, `symbol`, `searchTerms`), and one line in `SettingsPage`'s `switch`. Its lifecycle hooks are the page ones ([below](#pages-are-kept)).
 
-**No system calls or disk reads in a pane's `body`.** A pane is built anew on every sidebar click and its body runs again on every reading the store publishes, so anything slow there holds the main thread and sidebar clicks go unanswered. Read it off the main thread in a `.task` and keep the result in `@State`: the login item's state (`LoginItem.refreshState`, a round trip to `smd`, about 200 ms per visit to General when it was read in the body) and the browser menu's entries (`BrowserChoices`, 60–110 ms per account pane that reads a browser). Measured 2026-12-19 by switching panes in a loop: what remains, 15–65 ms per switch, is SwiftUI and AppKit building the pane's controls.
+**No system calls or disk reads in a pane's `body`.** A pane's body runs when it is first opened and again on every reading the store publishes, for the pages kept out of sight too, so anything slow there holds the main thread and sidebar clicks go unanswered. Read it off the main thread in a `.pageTask` and keep the result in `@State`: the login item's state (`LoginItem.refreshState`, a round trip to `smd`, about 200 ms per visit to General when it was read in the body) and the browser menu's entries (`BrowserChoices`, 60–110 ms per account pane that reads a browser). Measured 2026-12-19 by switching panes in a loop: what remained, 15–65 ms per switch, was SwiftUI and AppKit building the pane's controls, which a page now pays once.
+
+### Pages are kept
+
+`PageDeck` builds a page on its first visit, one `NSHostingView` each, and going to another hides it (`isHidden`) rather than taking it down. Measured 2026-12-26 in a release build, whole window, selecting sidebar rows across five fixed panes: a second visit took about 10 ms, against about 39 ms when every visit built the page; a first visit is no quicker. What is left is mostly the split view, title and toolbar updating. Holding the pages in SwiftUI, at no height in a `ZStack`, gained nothing: they were all laid out again on every click.
+
+- **What is kept.** Every fixed pane, the account showing and the five shown before it (`PageDeckView.keptAccounts`). Closing the window keeps only the page showing, a removed account's page goes with it, and changing the language builds everything again. Ten pages cost about 40 MB.
+- **A kept page never disappears.** `.task`, `.onAppear` and `.onDisappear` in a pane would run once and never stop. Use `.pageTask`, `.onPageShown` and `.onPageLeft` (`PageActivity.swift`): the task is cancelled when the page is left and starts again when it is back. Outside this window they behave as the originals do.
+- **What must not wait on a page out of sight:** a loop, a recording that holds the keyboard, a button that answers Return, a field still being edited, and one-time messages ("Copied", a test's result), which are cleared as the page is left.
+- **Account pages share one set of typed fields** (`AccountFlows`), filled again each time a page is shown. A remedy's request for the cursor is answered only by the page showing.
+- **A page comes back where it was scrolled to.** A link and the back and forward buttons go to its top (`SettingsNavigation.requestID`).
+- `PageDeckTests`.
 
 **Search.** The sidebar is `.searchable(placement: .sidebar)`, **not** `.automatic`: the field belongs at the top of the list, under the traffic lights, as in System Settings; automatic would put it in the window's toolbar, which carries only the title. Accounts match on the provider's name *as well as* the user's label (a second Claude subscription called "工作" is found by typing "claude"); a pane matches by its title **or** any of its rows' titles (`SettingsPane.searchTerms` — keep it in step when a row moves or is added). Matching is `localizedStandardContains` (case- and accent-insensitive, as Finder searches). A section with no matches is omitted; nothing matching leaves a "No matches" line. A search that hides the current selection does not clear it.
 
@@ -42,11 +55,13 @@ All of it is in `Sources/Pulse/Settings`. `SettingsView.swift` is the shell only
 
 ## Provider chooser
 
-`ProviderSetupView` is shared by initial setup and upgrade suggestions. Each provider is a native checkbox with its name, a presence-only **Detected on this Mac** hint, and its access description (`Provider.monitoringAccessDescription`, in `ProviderAccess.swift`). Providers are listed in the sidebar's two groups, subscriptions first, each group detected-first then by name; every checkbox starts off, and **Select detected services** is an explicit action. The list scrolls while the explanation and buttons stay visible. Access descriptions may wrap: they must be readable before a service is selected.
+`ProviderSetupView` is shared by initial setup and upgrade suggestions. Each provider is a native checkbox with its name, a presence-only **Detected on this Mac** hint, and its access description (`Provider.monitoringAccessDescription`, in `ProviderAccess.swift`). Providers are listed in the sidebar's two groups, subscriptions first, each group detected-first then by name; every checkbox starts off, and **Select services ready to use** is an explicit action. It checks the detected ones that need nothing entered first; the others (`Provider.needsSetupInSettings`: a key, a browser session or a sign-in) say so beside **Detected on this Mac**. Checking them all left a first rail of mostly empty rings. The list scrolls while the explanation and buttons stay visible. Access descriptions may wrap: they must be readable before a service is selected.
 
 On initial setup, **Done** is disabled until at least one is selected; closing the window leaves monitoring stopped. On an upgrade, the chooser lists only newly supported detected providers and may be completed with none selected; existing choices keep running. Restoration and dismissal: [../architecture.md](../architecture.md#provider-choice-before-monitoring).
 
 Settings stays reachable after dismissing the initial chooser; Appearance points to the provider panes. A disabled primary provider's pane shows the same access description above **Show in panel**; enabling it starts monitoring. Its connection, sign-in, diagnostics and usage controls appear after the initial choice, but Current usage says **Not shown** and Retry is unavailable while it is off. Opening a disabled pane does not preload its saved key, read its history, or start any provider request or Codex's app server.
+
+A page starts 12 pt under the title bar, 24 pt from its sides and its foot (`SettingsPage`); the anchor its links scroll to stands outside the stack, whose spacing once left a gap there.
 
 ## Copy
 
@@ -168,6 +183,8 @@ Two groups. The first is the app: version and update state, where the usage figu
 
 **Opening the pane checks for an update** (`AppUpdate.probe`, Sparkle's `checkForUpdateInformation`), unless a check or update is already running: no Sparkle window, only the Version subtitle changes ("Checking…", then the answer), so "up to date" is current. It runs **even with Check automatically off** — that switch covers Pulse's own schedule; opening About is the reader asking. **Check now** still puts up Sparkle's window.
 
+Under it, **Check automatically**; while that is on, **Check for updates every** (an hour to a week) and **Install automatically**, off by default, whose subtitle says that Pulse restarts and that macOS may ask for the keychain again. A version downloaded that way waits until this window is closed too, and the Version row says so; its button installs it at once. With installing turned off since, the row says that it is installed when Pulse quits, or now with the button. All three are Sparkle's own settings ([releasing.md](../releasing.md)).
+
 The **Credits** group acknowledges Vinz for the panel design inspiration, Kubai Icons for the monochrome line icons and hover animations, Lobe Icons for provider marks, and Dominik Scholz for Open Bot Avatar. The Kubai row links to the [icon library](https://icons.kubai.design/) and names its MIT license.
 
 ## Star request
@@ -178,6 +195,10 @@ The **Credits** group acknowledges Vinz for the panel design inspiration, Kubai 
 - **Counted from the first launch of a version that counts**, for existing users too, so nobody is asked on the day they update.
 - **Spent when shown.** It is claimed as the settings window opens (not on a window already in front), stays for as long as that window is open, and is gone after the window closes, the button is pressed or it is closed. Pulse cannot tell whether a star was given and does not try to.
 - `StarRequestTests`.
+
+## Year in Review banner
+
+From 1 December to 30 January a lime banner (`YearRecapBanner`) sits at the top of every pane: the year, one sentence, **Play** and a close button. Closing it puts it away for that year; the menus keep their item. When it appears and what it opens: [recap.md](../recap.md#the-year-in-review). Its colors: [brand-colors.md](../brand-colors.md).
 
 ## Provider panes
 
@@ -213,4 +234,4 @@ Per-account choices about *one ring* live here rather than on the Panel panes ([
 
 - **Usage history** appears exactly where the detailed card has one (`Provider.providesHistory` is `cardHistory != nil`) and is read from the same source (`AccountHistoryModel.load` switches on `cardHistory`): Claude Code's and Codex's transcripts, Z.ai's and Zhipu's statistics, OpenCode Go's and DeepSeek's consoles once their sign-in is kept, and the Token spend agents that borrow a provider's mark — MiniMax Code for MiniMax, the Kimi CLI for Kimi Code and the rest ([panel-geometry.md](panel-geometry.md#detailed-card)), added up by `UsageLedger.reading`, which the card shares. The agents' records wait for Token spend reading, as the card's do. While it is off the group says **Token spend reading is off** and offers **Open Token spend**, rather than "No history yet", which would claim the agent had logged nothing. Until 2026-10-15 the pane asked a narrower question of its own, so MiniMax's card showed MiniMax Code's history and its pane showed none (`CardHistoryTests`). Every branch — statistics, agents, transcripts, Codex's account totals and reading progress — commits only while its `historyReadID`, task cancellation and history key still match; changing source or login clears the previous figures immediately, while a reread for the same source keeps them under the reading indicator (`AccountHistoryModelTests`).
 - **OpenCode Go's history** shows saved figures while updating and progressively fills an initial read, with a small **Reading…** indicator in the history header. Partial counts are labelled; its request ids and the pane's history key fence older progress just as the shared read-id, cancellation and key fence does across every source. Console paging, shared warm-up and cache: [../providers/opencode-go.md](../providers/opencode-go.md#console-routes).
-- **Prompt cache** (Claude Code only, ahead of the estimate and history, while the account is on): every conversation still holding a cache, soonest to lapse first, each with its time left ([panel-geometry.md](panel-geometry.md#detailed-card)). **Its read is keyed by provider** (`.task(id: provider)`, and a reading from another provider dropped): SwiftUI keeps the group in place across panes, and with a bare `.task` Codex's pane listed Claude Code's conversations.
+- **Prompt cache** (Claude Code only, ahead of the estimate and history, while the account is on): every conversation still holding a cache, soonest to lapse first, each with its time left ([panel-geometry.md](panel-geometry.md#detailed-card)). **Its read is keyed by provider** (`.pageTask(id: provider)`, and a reading from another provider dropped): SwiftUI keeps the group in place across panes, and with a bare `.task` Codex's pane listed Claude Code's conversations.

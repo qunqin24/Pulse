@@ -20,7 +20,8 @@ struct AntigravityFolderRows: View {
                 Button(String.localized("Add Folder…")) { choose() }
                     .fixedSize()
             }
-            .task { await update() }
+            .pageTask { await update() }
+            .onPageLeft { message = nil }
             if let message {
                 Text(verbatim: message)
                     .font(.callout)

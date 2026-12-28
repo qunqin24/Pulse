@@ -22,6 +22,7 @@ struct AccountConnectionGroup: View {
     /// field further down.
     let scroll: ScrollViewProxy
 
+    @Environment(\.pageActivity) private var activity
     @FocusState private var credentialFocused: Bool
     @FocusState private var addressFocused: Bool
     /// The browser menu's entries, found off the main thread (`BrowserChoices`).
@@ -39,16 +40,19 @@ struct AccountConnectionGroup: View {
         if hasConnectionControls {
             group
                 // A remedy that names the key or the address brings the reader
-                // to it and puts the cursor there.
+                // to it and puts the cursor there. The pages kept behind this
+                // one share `repairs`, and must not take the cursor.
                 .onChange(of: repairs.connectionFocusRequest) {
+                    guard activity?.isShowing ?? true else { return }
                     scroll.scrollTo("connection", anchor: .top)
                     credentialFocused = true
                 }
                 .onChange(of: repairs.addressFocusRequest) {
+                    guard activity?.isShowing ?? true else { return }
                     scroll.scrollTo("connection", anchor: .top)
                     addressFocused = true
                 }
-                .task(id: settings.isEnabled(account) ? account.provider : nil) {
+                .pageTask(id: settings.isEnabled(account) ? account.provider : nil) {
                     guard settings.isEnabled(account), account.provider.readsBrowserStorage else { return }
                     browsers = await BrowserChoices.read(sessionCookie: account.provider.usesSessionCookie)
                 }

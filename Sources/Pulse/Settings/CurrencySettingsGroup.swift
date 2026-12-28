@@ -63,7 +63,7 @@ struct CurrencySettingsGroup: View {
                 }
             }
         }
-        .onAppear { rateText = Self.text(settings.manualExchangeRates[currency.code]) }
+        .onPageShown { rateText = Self.text(settings.manualExchangeRates[currency.code]) }
         .onChange(of: settings.displayCurrency) {
             rateText = Self.text(settings.manualExchangeRates[currency.code])
         }

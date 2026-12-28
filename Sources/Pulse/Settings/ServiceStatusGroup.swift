@@ -76,7 +76,7 @@ struct ServiceStatusGroup: View {
         // open; leaving the pane cancels it. A later read that fails replaces
         // the rows with "couldn't read" and why, rather than leaving old ones
         // to pass for current.
-        .task(id: Trigger(page: page, refreshes: refreshes)) {
+        .pageTask(id: Trigger(page: page, refreshes: refreshes)) {
             while sample == nil, !Task.isCancelled {
                 isReading = true
                 let (read, replies) = await ResponseLog.capturing { await ServiceStatus.read(page) }
@@ -88,10 +88,15 @@ struct ServiceStatusGroup: View {
             }
         }
         // Another provider's pane: its own rows, never this one's.
-        .onChange(of: page) {
-            status = nil
-            failure = nil
-        }
+        .onChange(of: page) { forget() }
+        // Back on this one later, a reading from before would pass for current.
+        .onPageLeft { forget() }
+    }
+
+    private func forget() {
+        status = sample
+        failure = nil
+        isReading = sample == nil
     }
 
     /// The folded group's one row: the worst state among the components, in

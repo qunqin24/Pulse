@@ -69,7 +69,7 @@ struct ShortcutField: View {
         .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
         // Recording holds the keyboard for the whole app, so it must not
         // survive the pane it was started in.
-        .onDisappear(perform: stop)
+        .onPageLeft(stop)
     }
 
     private var label: String {

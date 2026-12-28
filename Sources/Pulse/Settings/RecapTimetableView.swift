@@ -58,7 +58,8 @@ struct RecapTimetableView: View {
             }
             if let latest = recap.latestMinute {
                 stat(
-                    label: .localized("Finishes latest"),
+                    // Past midnight it is a clock time of the next day: 08:00 read as an early finish beside a 07:00 start.
+                    label: latest > 24 * 60 ? .localized("Finishes latest, the next day") : .localized("Finishes latest"),
                     value: RecapFormat.clockTime(minutes: latest),
                     note: recap.lateNights > 0 ? RecapWords.nightsPastMidnight(recap.lateNights) : nil
                 )

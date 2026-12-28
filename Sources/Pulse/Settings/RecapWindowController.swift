@@ -16,15 +16,13 @@ import SwiftUI
 final class RecapWindowController {
     private let settings: AppSettings
     private let dock: DockPresence
-    private let openTokenSpend: @MainActor () -> Void
     private let model: RecapWindowModel
     private var window: RecapWindow?
     private var titleGeneration = 0
 
-    init(settings: AppSettings, dock: DockPresence, openTokenSpend: @escaping @MainActor () -> Void) {
+    init(settings: AppSettings, dock: DockPresence) {
         self.settings = settings
         self.dock = dock
-        self.openTokenSpend = openTokenSpend
         model = RecapWindowModel(settings: settings)
     }
 
@@ -94,7 +92,9 @@ final class RecapWindowController {
         }
         dock.track(window)
         window.contentView = NSHostingView(
-            rootView: RecapWindowView(model: model, settings: settings, openTokenSpend: openTokenSpend)
+            rootView: RecapWindowView(
+                model: model, settings: settings
+            )
         )
         return window
     }

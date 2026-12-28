@@ -21,6 +21,8 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [token-spend.md](token-spend.md) | Token spend pane: agents read, model drill-down, pricing, what may be said about the figures |
 | [token-spend-sources.md](token-spend-sources.md) | The complete agent/source catalog: default macOS location, format, counters reported, evidence level |
 | [recap.md](recap.md) | The shareable month and year recap cards: which cards a recap gets, nil means left out, language rules, the review render |
+| [brand-colors.md](brand-colors.md) | Pulse's own colours: the icon's three, the shades beside them, what each is for, and the website's dark ones (Chinese) |
+| [year-recap-prototype.md](year-recap-prototype.md) | The animated year in review's pages: what each one is for, the letter, the robots, the sound, and how to preview and check them; how they run in the app is in recap.md (Chinese) |
 | [notifications.md](notifications.md) | When Pulse posts a notification, and what it refuses to say |
 | [development.md](development.md) | Localization, resources, layout budgets, how to add UI |
 | [testing.md](testing.md) | What `swift test` covers, fixtures, why the gaps are gaps |
@@ -32,6 +34,8 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [releasing.md](releasing.md) | Tag, bundle, Sparkle, DMG, CI |
 | [update-message.md](update-message.md) | The maintainer's note shown after an update: when, from where, the window |
 | [update-mirror.md](update-mirror.md) | update.qunqin.org: the Cloudflare mirror of the feed and downloads, deploying it, how the app picks GitHub or the mirror |
+| [website.md](website.md) | The website in `site/`: how it is built, what it reads from the app, publishing it on GitHub Pages |
+| [windows-film](../Prototypes/windows-film/README.md) | The film for Windows users, as a web page that plays by itself and as MP4: how to build, change and export it (Chinese) |
 | [ollama-cloud.md](ollama-cloud.md) | The current contract for Ollama Cloud: how usage is read from a signed-in page (no quota API); [providers/ollama-cloud.md](providers/ollama-cloud.md) only places it in the matrix |
 
 ## Folders
@@ -40,10 +44,11 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 |---|---|
 | [ui/](ui/README.md) | Panel geometry, input, rail menu, shortcuts, glass/rings, settings window |
 | [providers/](providers/README.md) | Per-provider routes, auth, cookies, extra accounts, service status pages. Current routes and sign-in behaviour live here; do not duplicate them in architecture or UI docs |
-| [setup/](setup/) | One page per provider, for users: where the key or login comes from and where it goes in Pulse. **Setup help** in the app opens these (`ConnectionRemedy.helpURL`), so a new provider needs one, and a changed settings label or failure message means updating its page. English only; no internals |
+| [guide/](guide/) | The user's guides, one folder per language, published on the website ([website.md](website.md#documentation)). A change a user can see changes its guide in all six languages |
+| [setup/](setup/) | One page per provider, for users: where the key or login comes from and where it goes in Pulse. Published on the website, and opened by **Setup help** in the app (`ConnectionRemedy.helpURL`), so a new provider needs one, and a changed settings label or failure message means updating its page, in English and in `setup/zh-Hans/`; no internals |
 | [decisions/](decisions/README.md) | Why / failure lessons |
 | [history/](history/) | Investigation notes and snapshots kept as evidence, not contracts; where one disagrees with a topic doc or the code, the doc and the code win. [grok-bot-usage.md](history/grok-bot-usage.md): the Grok Bot / Cursor “Sand” investigation. [entropy-audit.md](history/entropy-audit.md): 2026-09-26 snapshot of structural debt |
-| [images/](images/) | Screenshots and animations used by the READMEs, [features.md](features.md), [token-spend.md](token-spend.md) and [ui/rings-and-surface.md](ui/rings-and-surface.md). `panel.png`, `glass.webp`, `detailed-card.png`, `rings.png`, `menu-bar.png`, `placement.png`, `recap.png` and `status-diagnostics.png` are drawn from the code by `ReadmeScreenshotRenderTests`; to make them again, see [testing.md](testing.md#rendered-for-review) |
+| [images/](images/) | Screenshots and animations used by the READMEs, [features.md](features.md), [token-spend.md](token-spend.md) and [ui/rings-and-surface.md](ui/rings-and-surface.md). `panel.png`, `glass.webp`, `detailed-card.png`, `rings.png`, `menu-bar.png`, `placement.png`, `recap.png` and `status-diagnostics.png` are drawn from the code by `ReadmeScreenshotRenderTests`, `settings.webp` by `SettingsScreenshotRenderTests`, and the `spend*.webp` and `account-*.webp` ones by `SpendScreenshotRenderTests`; to make them again, see [testing.md](testing.md#rendered-for-review) |
 | [icons/](icons/) | The provider and agent marks (SVG) drawn in the tables of [supported-services.md](supported-services.md); generated by `Scripts/readme-icons.py`, see [development.md](development.md) |
 
 ## Outside this folder

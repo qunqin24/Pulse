@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.23.0</title>
+            <pubDate>Sat, 26 Dec 2026 13:38:01 -0000</pubDate>
+            <sparkle:version>1.23.0</sparkle:version>
+            <sparkle:shortVersionString>1.23.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.23.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.23.0</h2><p><strong>New</strong></p><ul><li><strong>2026 Year in Review.</strong> An animated story made from the usage records on this Mac, ending with a letter from the developer; play it from the top of Settings or the menu bar&#x27;s menu between December 1 and January 30. <a href="https://qunqin24.github.io/Pulse/docs/recap/">Guide</a></li><li><strong>Automatic installation of updates.</strong> Turn on <strong>Install automatically</strong> in Settings → About, and Pulse downloads a new version and restarts to finish once its windows are closed; off by default.</li><li><strong>A choice of how often to check for updates.</strong> Choose from every hour to every 7 days in Settings → About.</li><li><strong>Muse support.</strong> Select Muse in the Settings sidebar to turn it on. Thanks to <a href="https://github.com/qunqin24/Pulse/pull/144">@tyler4400</a> for the contribution. <a href="https://github.com/qunqin24/Pulse/pull/144">#144</a></li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Fixed usage not loading for Xiaomi Coding Plan.</strong> The console moved to mimo.mi.com, and Pulse now reads from there; sign in at the new address first. Thanks to <a href="https://github.com/qunqin24/Pulse/pull/145">@mondary</a> for the contribution. <a href="https://github.com/qunqin24/Pulse/pull/145">#145</a></li><li><strong>Fixed service status for MiniMax, Augment and AIXY.</strong> Pulse now reads the status pages these three moved to.</li><li><strong>Faster switching in Settings.</strong> Pages you have already opened appear right away, where you last scrolled to.</li><li><strong>A clearer first setup.</strong> The list of services shows which still need a key or a sign-in, and a last page explains where the panel is and how to use it.</li><li><strong>The note after an update no longer interrupts typing.</strong> Its window still comes to the front, but the app you are using keeps the keyboard.</li><li><strong>Help links open the documentation on the website.</strong> Links in the app open the page in the language Pulse is using.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.23.0">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.23.0/Pulse-1.23.0.zip"
+                       length="22253586"
+                       type="application/octet-stream"
+                       sparkle:edSignature="JGclrSBwrRcBRosZi5aTtwNgGO2yr8YWW3V25YENMS9VTIQZLtfZcxZ412o/FGbH4+p0tH2uCDZ3TP2c3jNWAQ==" />
+        </item>
+        <item>
             <title>1.22.3</title>
             <pubDate>Wed, 23 Dec 2026 04:13:02 -0000</pubDate>
             <sparkle:version>1.22.3</sparkle:version>

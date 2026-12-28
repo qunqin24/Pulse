@@ -1,0 +1,26 @@
+// The questions, the scrub and the taps of a story, with a real mouse: reports each and pictures it in build.noindex/year-recap/touch/.
+import { mkdirSync, writeFileSync } from "node:fs";
+const [path] = process.argv.slice(2), port = 9377;
+const page = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json(), ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => ws.onopen = r);
+let id = 0; const wait = new Map(), errors = [];
+ws.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.id) { wait.get(m.id)(m); wait.delete(m.id); } if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(JSON.stringify(m.params.args)); };
+const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+const run = async (expression) => { const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }); return r.result.exceptionDetails?.exception.description ?? r.result.result.value; }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mouse = (type, x, y) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }), click = async (x, y) => { await mouse("mousePressed", x, y); await sleep(40); await mouse("mouseReleased", x, y); };
+const key = async (k, code) => { for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: k, code: k === " " ? "Space" : k, windowsVirtualKeyCode: code }); };
+const state = async () => { const s = await run("JSON.stringify([demo.state.index, +demo.state.t.toFixed(1), demo.state.playing, window.ac?.state])"); return s; };
+const say = async (what) => console.log(" ", what.padEnd(26), await state());
+await send("Runtime.enable"); await send("Page.enable"); await send("Network.enable"); await send("Network.setCacheDisabled", { cacheDisabled: true }); await send("Emulation.setDeviceMetricsOverride", { width: 784, height: 983, deviceScaleFactor: 1, mobile: false });
+await send("Page.addScriptToEvaluateOnNewDocument", { source: `const c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode){window.ac=this.context;window.an=this.context.createAnalyser();an.fftSize=32768;c.call(this,an)}return c.call(this,d,...a)};window.level=()=>{const f=new Float32Array(32768);an.getFloatTimeDomainData(f);let p=0;for(const v of f)p=Math.max(p,Math.abs(v));return p.toFixed(2)}` });
+const dir = new URL("../../../build.noindex/year-recap/touch/", import.meta.url).pathname, K = 983 / 1920, X = (784 - 1080 * K) / 2; mkdirSync(dir, { recursive: true });
+const at = (x, y) => [X + x * K, y * K], tap = (x, y) => click(...at(x, y)), get = (e) => run(`JSON.stringify(${e})`), said = async (what, e = "demo.state") => console.log(" ", what.padEnd(30), await get(e));
+let n = 0; const shot = async () => { const { result } = await send("Page.captureScreenshot", { format: "png", clip: { x: X, y: 0, width: 1080 * K, height: 983, scale: 1 } }); writeFileSync(`${dir}${String(n++).padStart(4, "0")}.png`, Buffer.from(result.data, "base64")); };
+await send("Page.navigate", { url: `http://127.0.0.1:8123/${path}` }); await sleep(2000); console.log(path); await click(392, 455); await sleep(300);
+await run("demo.seek(5, .5); demo.play()"); await sleep(900); await said("asked"); await shot(); await tap(540, 1540); await sleep(250); await said("picked the second"); await shot(); await sleep(3400); await said("verdict"); await shot();
+await run("demo.seek(10, .8); demo.play()"); await sleep(900); await said("asked"); await shot(); await key("1", 49); await sleep(4700); await said("picked the first, verdict"); await shot();
+await run("demo.seek(demo.last, 5); demo.play()"); await sleep(500); await shot(); await said("last page"); for (let i = 0; i < 3; i++) { await tap(540, 520); await sleep(180); await shot(); await sleep(500); await shot(); } await sleep(1600); await shot(); await said("after 3 taps");
+await run("demo.seek(2, 7.4); demo.play()"); await sleep(200); await shot(); await mouse("mousePressed", ...at(300, 900)); await sleep(700); await said("held on the bars"); await shot(); for (const x of [420, 560, 760]) { await mouse("mouseMoved", ...at(x, 900)); await sleep(150); } await sleep(300); await shot(); await mouse("mouseMoved", ...at(1050, 900)); await sleep(300); await shot(); await mouse("mouseReleased", ...at(1050, 900)); await sleep(500); await said("released, same page"); await shot();
+await tap(700, 900); await sleep(300); await said("a short tap still turns");
+await run("document.querySelector('[data-act=replay]').click()"); await sleep(200); await said("replay forgets the picks"); await run("demo.seek(5, .5); demo.play()"); await sleep(900); await tap(700, 600); await sleep(300); await said("tap elsewhere skips"); await run("demo.seek(10, .8); demo.play()"); await sleep(700); await said("asked"); await sleep(5200); await said("left alone, goes on");
+console.log("  errors", errors.length ? errors.slice(0, 3) : "none"); ws.close(); await fetch(`http://127.0.0.1:${port}/json/close/${page.id}`);

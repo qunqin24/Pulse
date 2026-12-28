@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.23.0</title>
+            <pubDate>Sat, 26 Dec 2026 13:38:01 -0000</pubDate>
+            <sparkle:version>1.23.0</sparkle:version>
+            <sparkle:shortVersionString>1.23.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.23.0</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.23.0</h2><p><strong>新功能</strong></p><ul><li><strong>2026 年度回顾。</strong> 用本机用量记录生成的动画故事，最后还有一封开发者写给你的信；12 月 1 日至次年 1 月 30 日，可从设置窗口顶部或菜单栏菜单播放。<a href="https://qunqin24.github.io/Pulse/zh/docs/recap/">使用指南</a></li><li><strong>自动安装更新。</strong> 在「设置 → 关于」中开启「自动安装」后，Pulse 会下载新版本，并在窗口都关闭后重启完成更新；默认关闭。</li><li><strong>可选的更新检查间隔。</strong> 在「设置 → 关于」中选择每 1 小时到每 7 天检查一次。</li><li><strong>支持 Muse。</strong> 在设置侧栏中选择 Muse 即可开启。感谢 <a href="https://github.com/qunqin24/Pulse/pull/144">@tyler4400</a> 贡献。<a href="https://github.com/qunqin24/Pulse/pull/144">#144</a></li></ul><p><strong>改进与修复</strong></p><ul><li><strong>修复小米 Coding Plan 无法读取用量。</strong> 控制台迁移到 mimo.mi.com 后，Pulse 改从新地址读取，需要先在新地址登录。感谢 <a href="https://github.com/qunqin24/Pulse/pull/145">@mondary</a> 贡献。<a href="https://github.com/qunqin24/Pulse/pull/145">#145</a></li><li><strong>修复 MiniMax、Augment 和 AIXY 的服务状态。</strong> Pulse 改为读取这三家迁移后的状态页。</li><li><strong>设置页面切换更快。</strong> 再次打开看过的设置页面时会立即显示，并停在上次滚动的位置。</li><li><strong>首次设置更清楚。</strong> 选择服务商时会标明哪些还需要密钥或登录，完成后会说明面板的位置和用法。</li><li><strong>更新后的开发者留言不再打断输入。</strong> 留言窗口仍会显示在最前面，但不会再抢走正在使用的应用的键盘焦点。</li><li><strong>说明链接改为打开官网文档。</strong> 应用内的说明链接会打开与界面语言一致的文档页面。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.23.0">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.23.0/Pulse-1.23.0.zip"
+                       length="22253586"
+                       type="application/octet-stream"
+                       sparkle:edSignature="JGclrSBwrRcBRosZi5aTtwNgGO2yr8YWW3V25YENMS9VTIQZLtfZcxZ412o/FGbH4+p0tH2uCDZ3TP2c3jNWAQ==" />
+        </item>
+        <item>
             <title>1.22.3</title>
             <pubDate>Wed, 23 Dec 2026 04:13:02 -0000</pubDate>
             <sparkle:version>1.22.3</sparkle:version>

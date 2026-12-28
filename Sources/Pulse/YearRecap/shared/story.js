@@ -1,0 +1,61 @@
+// The shell of a full-screen story: pages that turn by themselves, a tap to go on, a hold to stop, and the band.
+// A page may also stop to ask something, be scrubbed by a hold and a drag, or answer a tap. None of it is needed to reach the end.
+import { Player } from "./sound.js";
+import { T } from "./words.js";
+export class Score {
+  constructor({ cues, bpm, thick, bar }) { Object.assign(this, { cues, thick, bar, quarter: 15 / bpm, page: 0, next: 0, step: 0, at: null }); }
+  turn(page, t) { this.page = page; this.next = this.cues[page].findIndex(([at]) => at >= t - .001); if (this.next < 0) this.next = this.cues[page].length; if (page === 0 && t < .1) this.at = null; }
+  /** Plays what falls due next. A cue without a sound marks a downbeat. */
+  run(b, page, t, now, ahead = .12) { const list = this.cues[page]; while (this.next < list.length && list[this.next][0] < t + ahead) { const [at, play] = list[this.next++], w = now + Math.max(0, at - t); if (!play) { this.at = w; this.step = 0; } else if (b && at > t - .1) play(b, w); }
+    if (!b) { this.at = null; return; } if (this.at === null || this.at < now - .2) this.at = now + .05; while (this.at < now + ahead) { const L = this.thick(page, t + this.at - now); if (L) this.bar(b, this.at, this.step % 16, (this.step >> 4) % 4, L); this.step++; this.at += this.quarter; } }
+}
+const ICON = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h8l11-9v30l-11-9H7z" fill="currentColor"/><g class="waves"><path d="M33 17a10 10 0 0 1 0 14"/><path d="M39 11a19 19 0 0 1 0 26"/></g><path class="cross" d="m34 18 11 12m0-12L34 30"/></svg>`;
+class Switch extends Player { show() { this.button.classList.toggle("off", !this.on); this.button.setAttribute("aria-pressed", this.on); } }
+/** How long a question waits before the story goes on without an answer, and how long a choice is shown. */
+const PATIENCE = 5, CHOSEN = .55;
+/** `asks` by page: { at, top, question, options }, answers go to `picks`. `scrubs` by page: { from, hit(x, y), step(x) }.
+    `tap(page, x, y, t)` may take a tap for itself by returning a sound. `sounds`: ask, wait, pick, scan.
+    `encore: { after, settle }` makes the last of `times` a hidden page: it opens when the page before it has been left alone for `after` seconds,
+    once in a playing: whoever has come back from it is left in peace until a replay.
+    `paint` is told `came`, the page the new one covers while it comes in, and `left`, the second that page was left at.
+    Returns `{ stage, hold(on), sound(name, after) }` for something that opens in front of the story and stops it meanwhile. */
+export function tell({ times, bars, plates = [], paint, score, settle, asks = {}, picks = {}, scrubs = {}, tap, sounds = {}, encore, share }) {
+  const $ = (id) => document.getElementById(id), stage = $("stage"), end = times.length - 1, last = encore ? end - 1 : end, still = matchMedia("(prefers-reduced-motion: reduce)").matches, sound = new Switch($("sound"));
+  stage.insertAdjacentHTML("beforeend", `<nav id="progress">${times.slice(0, last + 1).map(() => "<i></i>").join("")}</nav><div id="start"><button>${T.start}</button><p>${T.sound}</p></div><button id="back">${T.summary}</button><div id="actions"><button data-act="share">${T.share}</button><button data-act="theme">${T.theme}</button><button data-act="replay">${T.replay}</button></div><div id="ask" role="group" aria-labelledby="question"><p id="question"></p><div></div><i></i><small>${T.goesOn}</small></div><div id="toast" role="status"></div>`);
+  $("sound").innerHTML = ICON; $("sound").setAttribute("aria-label", T.soundLabel); sound.show(); stage.append($("sound"));
+  let away = false, linger = 0, met = false, index = 0, came = -1, t = 0, left = 0, idle = 0, playing = true, waiting = false, held = false, pressed = 0, before = 0, theme = 0, hush; const mouse = { x: 540, y: 960, near: 0, over: false };
+  // ---- A question: the page's own time stands still while it is up.
+  const waits = {}, answered = new Set(), box = $("ask"); let asking = null, waited = 0, chosen = false;
+  const play = (f, ...rest) => { const b = sound.live; if (b && f) f(b, index, b.now + .01, ...rest); };
+  const drop = () => { asking = null; box.classList.remove("on"); }, skip = () => { answered.add(index); drop(); };
+  const pick = (k) => { if (!asking || chosen || !asking.options[k]) return; chosen = true; waited = 0; picks[index] = k; box.querySelectorAll("button")[k].classList.add("picked"); play(sounds.pick); };
+  const ask = () => { asking = asks[index]; waited = 0; chosen = false; box.style.top = `${asking.top}px`; $("question").textContent = asking.question; box.children[1].replaceChildren(...asking.options.map((s) => Object.assign(document.createElement("button"), { textContent: s }))); box.classList.add("on"); play(sounds.ask); };
+  const wait = (dt) => { const s = Math.floor(waited); waited += dt; waits[index] = (waits[index] ?? 0) + dt; if (!chosen) { box.style.setProperty("--left", 1 - waited / PATIENCE); if (Math.floor(waited) > s) play(sounds.wait); } if (waited > (chosen ? CHOSEN : PATIENCE)) skip(); };
+  box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { pick([...b.parentNode.children].indexOf(b)); b.blur(); } });
+  // ---- A scrub: held and dragged, the page answers to the finger instead of the clock.
+  const scrub = { on: false, near: 0, x: 540 }; let from = null, notch;
+  const go = (i, at = 0, over) => { drop(); scrub.on = false; from = null; linger = 0; const to = Math.min(end, Math.max(0, i)); waits[to] = 0; came = over ?? to - 1; left = over !== undefined || to === index + 1 ? t : times[to - 1] ?? 0; index = to; if (index > last) met = true; t = still ? times[to] - .5 : at; if (still) playing = false; score.turn(index, t); }, replay = () => { playing = true; for (const k in picks) delete picks[k]; answered.clear(); met = false; go(0); };
+  // A press on the band goes to the page under it, and the page that was up is the one it covers. It plays on from there, also after a stop.
+  const jump = (i) => { playing = true; go(i, 0, index); }, mark = (e) => e.target.closest("#progress i"); let band = null;
+  const frame = () => { paint(index, t, { left, came, idle, theme, mouse, waits, scrub, linger }); [...$("progress").children].forEach((el, i) => el.style.setProperty("--v", i < index ? 1 : i > index ? 0 : Math.min(1, t / times[i]))); const old = t < .2 && index > 0, k = old ? came : index, bar = bars[k]; stage.style.setProperty("--bar", typeof bar === "function" ? bar(old ? left : t, theme) : bar); stage.classList.toggle("plate", !!plates[k]); const over = index > last; stage.classList.toggle("encore", over); $("back").classList.toggle("on", over && t > encore.settle); $("actions").classList.toggle("on", over ? t > encore.settle : index === last && t > settle); };
+  const fit = () => { const { clientWidth: w, clientHeight: h } = document.documentElement; stage.style.transform = `scale(${Math.min(w / 1080, h / 1920) * (w > h ? .965 : 1)}) translate(-50%,-50%)`; }; addEventListener("resize", fit); fit();
+  const tick = (now) => { requestAnimationFrame(tick); const dt = Math.min(.05, (now - before) / 1000); before = now; mouse.near += ((mouse.over ? 1 : 0) - mouse.near) * Math.min(1, dt * 6); scrub.near += ((scrub.on ? 1 : 0) - scrub.near) * Math.min(1, dt * 11); if (!scrub.on && scrub.near < .004) scrub.near = 0;
+    if (from && held && now - pressed > 260) scrub.on = true; if (scrub.on) { const k = scrubs[index].step(scrub.x); if (k !== notch) { notch = k; play(sounds.scan, scrub.x); } }
+    const quiet = !away && !scrub.on && (!playing || held && now - pressed > 260);
+    if (sound.on && sound.band && !document.hidden) { const { state } = sound.band.c; if (quiet && state === "running") sound.band.c.suspend(); if (!quiet && state === "suspended") sound.band.c.resume(); }
+    if (waiting) idle += dt; if (playing && !held && !away) { const b = sound.live; score.run(b, index, t, b?.now ?? 0); const stop = asks[index]?.at; if (asking) wait(dt); else if (stop > t && t + dt >= stop && !answered.has(index)) { t = stop - 1e-4; ask(); } else t += dt; if (t >= times[index] && index < last) go(index + 1); if (encore && !met && index === last && t > settle && (linger += dt) > encore.after) go(end); } frame(); };
+  // `?page=12` starts there, to look at one page again and again; 重播 still goes back to the first.
+  const first = Math.max(0, (+new URLSearchParams(location.search).get("page") || 1) - 1);
+  const begin = () => { if (!waiting) return; waiting = false; $("start").classList.remove("on"); $("start").firstElementChild.blur(); replay(); if (first) go(first); }, local = (e) => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1080, (e.clientY - r.top) / r.height * 1920]; };
+  const next = () => index < last && go(index + 1), previous = () => go(t > 1.2 ? index : index - 1), leave = () => go(last, left), say = (s) => { $("toast").textContent = s; $("toast").classList.add("on"); clearTimeout(hush); hush = setTimeout(() => $("toast").classList.remove("on"), 2200); };
+  $("start").addEventListener("click", begin); $("sound").addEventListener("click", () => $("sound").blur());
+  stage.addEventListener("pointermove", (e) => { [mouse.x, mouse.y] = local(e); mouse.over = e.pointerType === "mouse"; if (from && held) { scrub.x = mouse.x; if (Math.abs(mouse.x - from[0]) > 14) scrub.on = true; } }); stage.addEventListener("pointerleave", () => { mouse.over = held = scrub.on = false; from = null; }); stage.addEventListener("pointercancel", () => { held = scrub.on = false; from = null; });
+  stage.addEventListener("pointerdown", (e) => { linger = 0; if (waiting || e.target.closest("button")) return; pressed = performance.now(); held = true; if (band = mark(e)) return; const s = scrubs[index], at = local(e); if (s && t >= s.from && s.hit(...at)) { from = at; scrub.x = at[0]; stage.setPointerCapture(e.pointerId); } }); stage.addEventListener("pointerup", (e) => { if (!held) return; held = false; from = null; if (band) { const to = mark(e); if (to) jump([...to.parentNode.children].indexOf(to)); return; } if (scrub.on) { scrub.on = false; return; } if (performance.now() - pressed > 260) return; const [x, y] = local(e), own = !asking && tap?.(index, x, y, t); if (own) play(own); else if (index > last) leave(); else if (x < 324) previous(); else if (asking) skip(); else next(); });
+  $("back").addEventListener("click", () => { $("back").blur(); leave(); });
+  $("actions").addEventListener("click", ({ target }) => { const { act } = target.dataset; if (act === "replay") replay(); if (act === "share") share?.(theme, say); if (act === "theme") stage.dataset.theme = theme = (theme + 1) % 3; });
+  addEventListener("keydown", (e) => { if (away) return; if (waiting) { if (["ArrowRight", " ", "Enter"].includes(e.key)) { e.preventDefault(); begin(); } return; } if ([" ", "Enter"].includes(e.key) && e.target.closest?.("button")) return; linger = 0; if (index > last && ["ArrowLeft", "ArrowRight", "Escape"].includes(e.key)) { leave(); return; } if (asking && "123".includes(e.key)) { pick(e.key - 1); return; } if (e.key === "ArrowRight") asking ? skip() : next(); else if (e.key === "ArrowLeft") previous(); else if (e.key === " ") { e.preventDefault(); playing = !playing; } else if (e.key === "r") replay(); });
+  window.demo = { times, score, seek(i, at) { playing = false; waiting = false; $("start").classList.remove("on"); go(i); came = i - 1; left = times[i - 1] ?? 0; t = at; frame(); }, play() { playing = true; score.turn(index, t); }, get state() { return { index, t, playing, asking: !!asking, scrubbing: scrub.on, picks: { ...picks }, linger }; } };
+  const control = { stage, say, hold(on) { away = on; linger = 0; }, sound(name, after, ...rest) { const b = sound.live, f = sounds[name]; if (b && f) f(b, index, b.now + .01 + after, ...rest); }, get theme() { return theme; } };
+  go(0); if (!still) { playing = false; waiting = true; $("start").classList.add("on"); } requestAnimationFrame((now) => { before = now; tick(now); });
+  return control;
+}

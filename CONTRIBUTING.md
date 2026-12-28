@@ -25,9 +25,10 @@ Focused contributions are welcome. Discussion in an issue is optional; you can d
 - **Aim for at most two open PRs per person.** If you have more, consider waiting for existing reviews before opening another. This is review guidance, not an automatic closure rule.
 - **Show the problem and the evidence for a bug fix.** Describe what happened and what should happen. A small fix found while reading code is welcome with a reproducible example or a regression test that fails before the fix and passes after it. State whether the evidence comes from real use or a synthetic test; UI and input claims still need the appropriate evidence described below.
 - **One PR does one thing.** Do not carry another PR's commits, and do not bundle a refactor with a fix.
+- **State the AI assistance in every PR.** Fill in the template's “AI assistance” section: the harness (the tool the model ran in, such as Claude Code, Codex CLI or Cursor), the exact model with its version, and what they were used for. List all of them if you used several, and write “None” if you used no AI. This applies to maintainers too, and to PRs opened by an agent, which must name its own harness and model. The statement belongs in the PR description; commit messages need no attribution lines. You remain responsible for everything in the PR.
 - **Screenshots for the review go in the PR description**, not in the repository (the pictures the docs use sit in `Docs/images/`).
 
-`.github/workflows/pr-gate.yml` posts a reminder only when an outside contributor has more than two open PRs. It leaves the PR open and does not require an issue link or prior approval. Maintainers and bots are exempt. All PRs still receive human review.
+`.github/workflows/pr-gate.yml` posts a reminder when a new PR does not name its harness and model, or when an outside contributor has more than two open PRs. It leaves the PR open and does not require an issue link or prior approval. Bots are exempt from both reminders, and maintainers from the second. All PRs still receive human review.
 
 ## Authoritative docs vs this file
 

@@ -18,6 +18,7 @@ on:
     paths-ignore: &prose
       - '**/*.md'
       - 'Docs/**'
+      - 'site/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/FUNDING.yml'
       - 'LICENSE'
@@ -43,7 +44,7 @@ jobs:
       core: ${{ steps.paths.outputs.core }}
       parity: ${{ steps.paths.outputs.parity }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: paths
@@ -74,7 +75,7 @@ jobs:
       RUSTFLAGS: -D warnings
       RUSTUP_TOOLCHAIN: stable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
       - run: cargo fmt --check
       - run: cargo build --locked
@@ -91,7 +92,7 @@ jobs:
       RUSTFLAGS: -D warnings
       RUSTUP_TOOLCHAIN: stable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal
       - run: bash Scripts/build-rust.sh
       - run: PULSE_PARITY=check swift test --filter ParityExport
@@ -107,9 +108,9 @@ jobs:
     runs-on: macos-26
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -163,6 +164,11 @@ jobs:
       # tested outside swift test. Run both here so a regression cannot ship.
       - name: Integration and mirror tests
         run: node --experimental-strip-types --test Integrations/raycast/tests/report.mjs Scripts/update-mirror/worker.test.mjs
+
+      # Stops at a guide missing in a language or a link that leads nowhere,
+      # which publishing the website would otherwise find after the merge.
+      - name: Build the website
+        run: python3 Scripts/build-site.py
 
       - name: Offline release tests
         run: python3 Scripts/test-release.py

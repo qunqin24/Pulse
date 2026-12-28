@@ -234,13 +234,15 @@ enum StatusLineHook {
     /// program's* configuration and changes what it prints. Selecting Claude
     /// permits reading its login, not editing its configuration.
     ///
-    /// Asked after Claude Code is selected and never again: the reply is
-    /// recorded before the alert is shown, so a crash mid-question cannot turn
-    /// into a second one. Declining is not a dead end: the row in Settings
+    /// Asked when Settings is opened after a read that found the login expired
+    /// (`loginHadExpired`), and never again: the reply is recorded before the
+    /// alert is shown, so a crash mid-question cannot turn into a second one.
+    /// It used to follow the first choice of services at once, before any
+    /// usage had been shown, asking to edit a file for a reason nobody had met. Declining is not a dead end: the row in Settings
     /// stays, and an expired login says where to find it.
     @MainActor
-    static func offerOnFirstRun(willBeUsed: Bool) {
-        guard willBeUsed else { return }
+    static func offerIfNeeded(after usage: ProviderUsage) {
+        guard loginHadExpired(usage) else { return }
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: Key.offered) else { return }
 
@@ -271,6 +273,14 @@ enum StatusLineHook {
             failed.runModal()
             return
         }
+    }
+
+    /// Whether the last read met an expired login and nothing live answered instead. A reading kept from before the
+    /// failure is still a failure, so the attempts are looked at and not only what is shown.
+    static func loginHadExpired(_ usage: ProviderUsage) -> Bool {
+        if case .live = usage.state { return false }
+        return usage.state == .unavailable(.claudeLoginExpired)
+            || usage.attempts.contains { $0.state == .unavailable(.claudeLoginExpired) }
     }
 
     private enum Key {

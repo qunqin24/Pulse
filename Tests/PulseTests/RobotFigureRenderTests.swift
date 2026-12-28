@@ -24,6 +24,8 @@ struct RobotFigureRenderTests {
                                                    time: 0, now: 0, reducedMotion: false, size: 27, colour: "#ffffff")
         }
         BotAvatarEngine.shared.forget(key: "render-warm")
+        LocalizationSource.use(WindowCapture.language)
+        defer { LocalizationSource.use(.system) }
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["PULSE_ROBOT_PREVIEW"]))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 

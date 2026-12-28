@@ -50,7 +50,7 @@ struct AccountUsageCard: View {
                     if let credits, credits.lifetimeTokens > ledger.allTime.tokens {
                         Divider()
                         line(
-                            String.localized("Account total"),
+                            String.localized("Account total, from the service"),
                             String.localized("\(TokenCount.short(credits.lifetimeTokens)) tokens")
                         )
                         .font(.system(size: 11))
@@ -157,7 +157,7 @@ struct AccountUsageCard: View {
                 // printed twice, under a label claiming a lifetime Pulse does
                 // not have. A shorter span is something the window can answer.
                 if ledger.origin == .localTranscripts {
-                    figure(String.localized("All time"),
+                    figure(String.localized("All time on this Mac"),
                            cost: UsageLedger.shownCost(all.cost, tokens: all.tokens, unpriced: all.unpriced),
                            tokens: all.tokens)
                 } else {

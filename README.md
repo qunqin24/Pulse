@@ -103,6 +103,7 @@
 - **Token spend** — what 54 local clients have used, priced at public API rates, by day, model and agent, over any span you choose; any model's price can be set by hand.
 - **Estimates in your currency** — dollars, yuan, Hong Kong or New Taiwan dollars, yen, won or roubles.
 - **Usage recaps** — shareable cards for a day, a week, a month or a year, built from the same records.
+- **Year in Review** — your year with AI as an animated story, from December 1 to January 30.
 - **Service status** — 44 providers' own status pages, and a notification when one reports an outage.
 - **Connection diagnostics** — where each figure came from, and the servers' own replies.
 - **For power users** — several accounts per provider, extensions for your own sources, `Pulse --json` for scripts.
@@ -134,7 +135,7 @@
 ## Privacy & Security
 
 - **No Pulse account, no Pulse server** — your Mac talks to the services you use, under your own logins.
-- **Five kinds of connection, all listed** — those services, their public status pages, [models.dev](https://models.dev) for model prices, [ExchangeRate-API](https://www.exchangerate-api.com) only when you pick a currency other than the dollar, and GitHub/Sparkle for updates.
+- **Six kinds of connection, all listed** — those services, their public status pages, [models.dev](https://models.dev) for model prices, [ExchangeRate-API](https://www.exchangerate-api.com) only when you pick a currency other than the dollar, GitHub/Sparkle for updates and the developer's note after one, and [`update.qunqin.org`](Docs/update-mirror.md), the developer's mirror for updates, only when GitHub cannot be reached.
 - **Your keys stay on your Mac**, encrypted, and the usage records Pulse reads never leave it.
 
 [In detail](Docs/features.md#privacy-and-security).

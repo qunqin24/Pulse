@@ -293,7 +293,7 @@ private struct DailyGrid: View {
             }
         }
         .onChange(of: activity) { _, _ in hovered = nil }
-        .onDisappear { hovered = nil }
+        .onPageLeft { hovered = nil }
     }
 
     private func day(at cell: Cell) -> TokenActivity.Day? {

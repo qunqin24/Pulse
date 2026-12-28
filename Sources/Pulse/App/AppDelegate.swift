@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Which tab the menu bar's menu last had open, kept between openings.
     private let dashboard = MenuDashboardModel()
     private lazy var primer = WindowPrimer(store: store, settings: settings, alerts: alerts)
+    /// A window was open when Pulse was last hidden.
+    private var hidWindow = false
     /// Bumped on every redraw of the status item. A tracking closure re-arms
     /// only while it still holds the latest, so the chain started by each
     /// settings change replaces the one before instead of running beside it.
@@ -46,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var settingsWindow: SettingsWindowController?
     private var recapWindow: RecapWindowController?
+    private var yearRecapWindow: YearRecapWindowController?
     private var updateMessageWindow: UpdateMessageWindowController?
     /// One owner of the Dock icon for every window Pulse opens.
     private lazy var dock = DockPresence(settings: settings)
@@ -86,6 +89,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // So Settings opens on the real state rather than waiting for it.
         Task { await LoginItem.refreshState() }
 
+        // An update installs itself only when Pulse has no window open, is not
+        // being dragged and is not sending a window's first message.
+        update.isBusy = { [weak self] in
+            guard let self else { return true }
+            return self.placement.isDragging || self.primer.isStarting || NSEvent.pressedMouseButtons != 0
+                || DockPresence.holdsWindow(NSApp.windows, hidden: NSApp.isHidden, before: self.hidWindow)
+        }
         update.checkIfDue()
         rateKeeper.start()
 
@@ -129,6 +139,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 showProviderSelection(providers: settings.suggestedProviders, isInitial: false)
             }
         }
+    }
+
+    /// Asked before the windows go: once Pulse is hidden none of them says it is open.
+    func applicationWillHide(_ notification: Notification) {
+        hidWindow = DockPresence.holdsWindow(NSApp.windows, hidden: false, before: false)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -175,7 +190,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showProviderSelection(providers: Set<Provider>, isInitial: Bool) {
-        let window = ProviderSetupWindowController(settings: settings, providers: providers, isInitial: isInitial)
+        let window = ProviderSetupWindowController(
+            settings: settings, placement: placement, providers: providers, isInitial: isInitial,
+            closed: { [weak self] in self?.prepareClaudeIfSelected() }
+        )
         providerSetupWindow = window
         window.show()
     }
@@ -197,8 +215,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         if panelController == nil {
-            // Enabling a service in Settings is also an initial choice.
-            providerSetupWindow?.close()
+            // Enabling a service in Settings is also an initial choice. One
+            // made in the chooser leaves it open, to say where the panel is.
+            if providerSetupWindow?.saysWhere != true { providerSetupWindow?.close() }
             startMonitoring()
         } else {
             panelController?.settingsChanged()
@@ -233,9 +252,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func prepareClaudeIfSelected() {
         let claude = AccountKey(.claudeCode)
+        // Not over the chooser while it says where the panel is: its closing asks again.
+        guard panelController != nil, providerSetupWindow?.saysWhere != true else { return }
         guard settings.isEnabled(claude), !preparedClaude else { return }
         preparedClaude = true
-        // Let the selection window close before either system prompt appears.
+        // Let the selection window close before the system prompt appears.
         Task { [weak self] in
             guard let self else { return }
             guard self.settings.isEnabled(claude) else {
@@ -249,7 +270,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self, self.settings.isEnabled(claude) else { return }
                 self.store.refresh(claude)
             }
-            StatusLineHook.offerOnFirstRun(willBeUsed: self.settings.isEnabled(claude))
         }
     }
 
@@ -432,6 +452,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.refresh()
     }
 
+    @objc private func openYearRecap(_ sender: NSMenuItem) { showYearRecap(sender.tag) }
+
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
         populateMenu(menu)
@@ -448,6 +470,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 keyEquivalent: ""
             )
             item.target = self
+            menu.addItem(item)
+            menu.addItem(.separator())
+        }
+
+        // From December to the end of January, first in both menus (`YearRecapPage.year`).
+        if !settings.needsProviderSelection, let year = YearRecapPage.year() {
+            let item = NSMenuItem(title: .localized("\(String(year)) Year in Review"), action: #selector(openYearRecap(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = year
+            item.image = PulseIcon.template(.play)
             menu.addItem(item)
             menu.addItem(.separator())
         }
@@ -544,19 +576,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let window = settingsWindow ?? SettingsWindowController(
             store: store, settings: settings, placement: placement, update: update, alerts: alerts,
             shortcuts: shortcuts, dock: dock,
-            openRecap: { [weak self] period in self?.showRecap(period: period) }
+            openRecap: { [weak self] period in self?.showRecap(period: period) },
+            openYearRecap: { [weak self] year in self?.showYearRecap(year) }
         )
         settingsWindow = window
         window.show(link: link, pane: pane)
+        // Asked where the person has come to Pulse, never over other work, and
+        // only once there is something it would mend.
+        let claude = AccountKey(.claudeCode)
+        guard link == nil, settings.isEnabled(claude) else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            StatusLineHook.offerIfNeeded(after: self.store.usage(for: claude))
+        }
+    }
+
+    private func showYearRecap(_ year: Int) {
+        let window = yearRecapWindow ?? YearRecapWindowController(settings: settings, dock: dock)
+        yearRecapWindow = window
+        window.open(year: year)
     }
 
     /// The recap window, on a period if one is named: the Token spend pane's
     /// button and a clicked "recap is ready" notification name one.
     private func showRecap(period: Recap.Period?) {
-        let window = recapWindow ?? RecapWindowController(
-            settings: settings, dock: dock,
-            openTokenSpend: { [weak self] in self?.showSettings(link: nil, pane: .spend) }
-        )
+        let window = recapWindow ?? RecapWindowController(settings: settings, dock: dock)
         recapWindow = window
         window.show(period: period)
     }

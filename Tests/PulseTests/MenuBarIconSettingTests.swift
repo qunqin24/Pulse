@@ -69,6 +69,12 @@ struct MenuBarIconSettingTests {
         // only the menu bar turns the rail off from here.
         var rest = Array(menu.items.dropFirst(lead))
         if !delegate.settings.needsProviderSelection {
+            // In its season the year in review stands before it.
+            if let year = YearRecapPage.year() {
+                #expect(rest.first?.title == String.localized("\(String(year)) Year in Review"))
+                rest.removeFirst()
+                if rest.first?.isSeparatorItem == true { rest.removeFirst() }
+            }
             #expect(rest.first?.title == String.localized("Show floating panel"))
             #expect(rest.first?.state == (delegate.settings.isPanelVisible ? .on : .off))
             rest.removeFirst()

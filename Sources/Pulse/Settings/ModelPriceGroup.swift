@@ -91,7 +91,9 @@ struct ModelPriceGroup: View {
                 }
             }
         }
-        .task { published = await ModelPrices.shared.publishedPrices() }
+        // Save answers Return, which it must not from a page out of sight.
+        .onPageLeft { editing = false }
+        .pageTask { published = await ModelPrices.shared.publishedPrices() }
         .onReceive(NotificationCenter.default.publisher(for: CustomModelPrices.changed)) { _ in
             custom = CustomModelPrices.load()
         }

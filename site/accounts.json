@@ -1,0 +1,12 @@
+[
+  {"icon": "claude", "name": "Claude Code", "plan": "Max", "robot": {"figure": "mug", "color": "#D97757"}, "agent": "Claude Code", "cache": [60, 42], "share": [["Claude Code", 91], ["Chats", 9]],
+   "limits": [{"title": "5-hour limit", "used": 38, "hours": 3, "window": 5, "worth": 74}, {"title": "Weekly limit", "used": 21, "hours": 82, "window": 168, "worth": 910}]},
+  {"icon": "openai", "name": "Codex", "plan": "Pro", "robot": {"figure": "ghost", "color": "#A98BFF"}, "agent": "Codex", "credits": {"count": 2, "hours": 460},
+   "limits": [{"title": "Weekly limit", "used": 89, "hours": 29, "window": 168, "worth": 176}, {"title": "5-hour limit", "used": 46, "hours": 2, "window": 5, "worth": 20}]},
+  {"icon": "cursor", "name": "Grok Build", "robot": {"figure": "cat", "color": "#5E9BFF"},
+   "limits": [{"title": "Weekly limit", "used": 27, "hours": 106, "window": 168}]},
+  {"icon": "github", "name": "GitHub Copilot", "robot": {"figure": "lightbulb", "color": "#F07BD8"},
+   "limits": [{"title": "Monthly limit", "used": 58, "hours": 340, "window": 730}]},
+  {"icon": "antigravity", "name": "Antigravity", "robot": {"figure": "rocket", "color": "#4285F4"},
+   "limits": [{"title": "5-hour limit", "scope": "Gemini", "used": 9, "hours": 4, "window": 5}, {"title": "Weekly limit", "scope": "Gemini", "used": 6, "hours": 130, "window": 168}]}
+]

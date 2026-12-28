@@ -103,6 +103,7 @@
 - **Token 消耗**——54 种本机客户端用了多少，按公开 API 价格估算，可按天、模型和 agent 查看，统计区间可以自己选；每个模型的价格都可以自己设置。
 - **用你的货币显示估算**——美元、人民币、港元、新台币、日元、韩元或卢布。
 - **用量报告**——用同一份记录生成、适合分享的日报、周报、月报和年报卡片。
+- **年度回顾**——把你和 AI 的这一年做成动画故事，12 月 1 日至次年 1 月 30 日开放。
 - **服务状态**——44 个服务商的官方状态页，出故障时可以通知你。
 - **连接诊断**——每个数字从哪来，以及服务器的原始回应。
 - **进阶**——同一服务商多个账号、接入自己数据源的扩展、供脚本使用的 `Pulse --json`。
@@ -134,7 +135,7 @@
 ## 隐私与安全性
 
 - **没有 Pulse 账号，也没有 Pulse 服务器**——你的 Mac 用你自己的登录态连接你在用的服务。
-- **只有五类连接，全列在这里**——这些服务、它们的公开状态页、取模型价格的 [models.dev](https://models.dev)、仅在你选了美元以外的货币时才用的 [ExchangeRate-API](https://www.exchangerate-api.com)，以及检查更新的 GitHub/Sparkle。
+- **只有六类连接，全列在这里**——这些服务、它们的公开状态页、取模型价格的 [models.dev](https://models.dev)、仅在你选了美元以外的货币时才用的 [ExchangeRate-API](https://www.exchangerate-api.com)、用于更新和获取开发者留言的 GitHub/Sparkle，以及仅在无法连接 GitHub 时才用的更新镜像 [`update.qunqin.org`](Docs/update-mirror.md)（由开发者维护）。
 - **你的 key 加密保存在本机**，Pulse 读取的本机用量记录也不会离开你的 Mac。
 
 [详细说明](Docs/features.md#privacy-and-security)（英文）。

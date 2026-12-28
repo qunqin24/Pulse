@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Pulse
@@ -60,5 +61,20 @@ struct UpdateMessageTests {
     func paragraphs() {
         #expect(UpdateMessage.paragraphs("\n第一段\n第二行\r\n\r\n第二段\n\n\n") == ["第一段\n第二行", "第二段"])
         #expect(UpdateMessage.paragraphs(" \n\n ").isEmpty)
+    }
+
+    /// It comes by itself after a launch, which may be an update that installed itself while someone was typing elsewhere.
+    @Test("The window comes to the front without taking the keyboard from the app in use")
+    @MainActor
+    func keepsFocus() {
+        let app = NSApplication.shared, active = app.isActive
+        let controller = UpdateMessageWindowController(version: "0.0.0", paragraphs: ["…"], dismiss: {})
+        controller.window.alphaValue = 0
+        controller.show()
+        defer { controller.close() }
+        #expect(controller.window.isVisible)
+        #expect(app.isActive == active)
+        #expect(active || !controller.window.isKeyWindow)
+        #expect(controller.window.contentView?.acceptsFirstMouse(for: nil) == true)
     }
 }
