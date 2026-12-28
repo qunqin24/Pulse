@@ -17,7 +17,8 @@ struct FloatingUsagePanelContent: View {
     /// The card's real laid-out height. Providers report different numbers of
     /// limits, so the card's height isn't knowable up front — and both the
     /// card's placement and the pointer's aim depend on it.
-    @State private var cardHeights = CardHeights()
+    @State private var cardHeight: CGFloat = DetailCardLayout.estimatedHeight
+    private static let cardSpring = Animation.spring(response: 0.28, dampingFraction: 0.84)
     @State private var isHovered = false
     /// A moment's grace before hiding, so clipping a corner does not make it flinch.
     @State private var hideAfterDelay: Task<Void, Never>?
@@ -88,45 +89,64 @@ struct FloatingUsagePanelContent: View {
                 )
                 .fixedSize()
                 .overlay(alignment: placement.edge.cardAlignment) {
-                    if let selected = selectedUsage, let index = selectedIndex {
-                        hung(UsageDetailCard(
-                            usesGlass: settings.usesGlass,
-                            usage: selected,
-                            title: selectedTitle ?? "",
-                            edge: placement.edge,
-                            showsRemaining: settings.showsRemaining,
-                            showsForecast: settings.cardParts(for: selected.account).contains(.forecast),
-                            showsAmounts: settings.cardParts(for: selected.account).contains(.amounts),
-                            resetCredits: selected.account == AccountKey(.codex) ? store.codexResetCredits : nil,
-                            parts: settings.cardParts(for: selected.account),
-                            quotaCurve: selectedQuotaCurve,
-                            spend: showsSpend(for: selected.account)
-                                ? cardLedgers.spend(for: selected.account.provider) : nil,
-                            qoderCredits: selected.provider == .qoder ? cardLedgers.qoderCredits : nil,
-                            promptCache: showsSpend(for: selected.account)
-                                ? cardLedgers.promptCache[selected.account.provider] : nil,
-                            // `~/.codex` is the first account's.
-                            lastStep: selected.account == AccountKey(.codex) && showsSpend(for: selected.account)
-                                ? store.activity.lastStep[.codex] : nil,
-                            usedElsewhere: Set(selected.windows.filter {
-                                store.usedElsewhere($0, account: selected.account)
-                            }.map(\.id)),
-                            valueModels: BudgetEstimator.modelFilters(for: store.usage(for: selected.account)),
-                            pointerCenter: pointerCentre(for: index),
-                            maxHeight: placement.cardRoom
-                        ), as: .account, at: index)
-                    } else if let tool = selectedTool, let index = selectedIndex {
-                        hung(SystemToolCard(
-                            tool: tool, monitor: monitor, edge: placement.edge,
-                            usesGlass: settings.usesGlass, pointerCenter: pointerCentre(for: index)
-                        ), as: .tool, at: index)
+                    if let index = selectedIndex {
+                        DetailCardShell(edge: placement.edge, pointerCenter: pointerCentre(for: index),
+                                        maxHeight: placement.cardRoom, usesGlass: settings.usesGlass) {
+                            if let selected = selectedUsage {
+                                UsageDetailCard(
+                                    usage: selected,
+                                    title: selectedTitle ?? "",
+                                    edge: placement.edge,
+                                    showsRemaining: settings.showsRemaining,
+                                    showsForecast: settings.cardParts(for: selected.account).contains(.forecast),
+                                    showsAmounts: settings.cardParts(for: selected.account).contains(.amounts),
+                                    resetCredits: selected.account == AccountKey(.codex) ? store.codexResetCredits : nil,
+                                    parts: settings.cardParts(for: selected.account),
+                                    quotaCurve: selectedQuotaCurve,
+                                    spend: showsSpend(for: selected.account)
+                                        ? cardLedgers.spend(for: selected.account.provider) : nil,
+                                    qoderCredits: selected.provider == .qoder ? cardLedgers.qoderCredits : nil,
+                                    promptCache: showsSpend(for: selected.account)
+                                        ? cardLedgers.promptCache[selected.account.provider] : nil,
+                                    // `~/.codex` is the first account's.
+                                    lastStep: selected.account == AccountKey(.codex) && showsSpend(for: selected.account)
+                                        ? store.activity.lastStep[.codex] : nil,
+                                    usedElsewhere: Set(selected.windows.filter {
+                                        store.usedElsewhere($0, account: selected.account)
+                                    }.map(\.id)),
+                                    valueModels: BudgetEstimator.modelFilters(for: store.usage(for: selected.account)),
+                                    pointerCenter: pointerCentre(for: index),
+                                    maxHeight: placement.cardRoom,
+                                    drawsSurface: false
+                                )
+                                .transition(UsageDetailCard.headerTransition)
+                            } else if let tool = selectedTool {
+                                SystemToolCard(tool: tool, monitor: monitor)
+                                    .id(tool)
+                                    .transition(UsageDetailCard.headerTransition)
+                            }
+                        }
+                        .fixedSize()
+                        .background(
+                            GeometryReader { proxy in
+                                Color.clear.onChange(of: proxy.size.height, initial: true) { old, height in
+                                    // Opening, it is placed at once. Going on to another ring, on
+                                    // the same spring: the height comes a step after the ring, and
+                                    // set bare it threw the card half the difference in one frame.
+                                    withAnimation(old == height ? nil : Self.cardSpring) { cardHeight = height }
+                                }
+                            }
+                        )
+                        .padding(alongEdge, cardPadding(for: index))
+                        .transition(cardReveal(for: index))
+                        .offset(cardOffset)
                     }
                 }
                 // **Inside the card's animation, before the rail is moved.**
                 // `.animation(_:value:)` animates everything animatable in its subtree, so with
                 // the offsets below inside it, closing a card sprang the rail's *position* too:
                 // on the first frame of a drag the rail chased the pointer on a spring.
-                .animation(.spring(response: 0.28, dampingFraction: 0.84), value: selectedSlot)
+                .animation(Self.cardSpring, value: selectedSlot)
                 // The berth growing out of the sliver and back. **Here, on the thing that
                 // changes size**, not on the container outside, which also holds the offsets:
                 // `isExpanded` flips mid-drag (the rail comes off its edge, or the pointer
@@ -369,16 +389,6 @@ struct FloatingUsagePanelContent: View {
         settings.isPanelVisible && isExpanded ? settings.shownTools : []
     }
 
-    /// How either kind of card is measured, placed beside its ring and shown.
-    private func hung(_ card: some View, as kind: CardHeights.Kind, at index: Int) -> some View {
-        card
-            .fixedSize()
-            .measured(as: kind, in: $cardHeights)
-            .padding(alongEdge, cardPadding(for: index))
-            .transition(cardReveal(for: index))
-            .offset(cardOffset)
-    }
-
     /// Where a ring's centre sits **along** the rail, in the space the rail and card
     /// share: from the first-ring offset, one item plus one gap each time.
     private func ringCentre(for index: Int) -> CGFloat {
@@ -387,7 +397,7 @@ struct FloatingUsagePanelContent: View {
     }
 
     private var cardAlong: CGFloat {
-        placement.edge.isVertical ? cardHeights[selectedTool == nil ? .account : .tool] : DetailCardLayout.width
+        placement.edge.isVertical ? cardHeight : DetailCardLayout.width
     }
 
     /// Clamp in the visible part of the actual panel, retaining its origin

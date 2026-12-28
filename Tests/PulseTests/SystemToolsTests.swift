@@ -142,47 +142,60 @@ struct SystemToolsTests {
     // MARK: The rail
 
     @MainActor @Observable final class Sweep {
-        var selected = CardHeights.Kind.account
-        var heights = CardHeights()
+        var tool: SystemTool?
+        var height: CGFloat = 0
+        /// How often a whole card came, rather than its contents.
+        var shells = 0
     }
 
-    /// Two cards of the panel's kind, coming and going as its do.
+    /// The panel's card, between a service's content and a tool's.
     private struct SweepView: View {
         @Bindable var sweep: Sweep
+        let monitor: SystemMonitor
 
         var body: some View {
-            ZStack {
-                if sweep.selected == .account {
-                    Color.red.frame(width: 100, height: 340).measured(as: .account, in: $sweep.heights).transition(.opacity)
+            DetailCardShell(edge: .right, pointerCenter: 60) {
+                if let tool = sweep.tool {
+                    SystemToolCard(tool: tool, monitor: monitor).id(tool).transition(UsageDetailCard.headerTransition)
                 } else {
-                    Color.blue.frame(width: 100, height: 84).measured(as: .tool, in: $sweep.heights).transition(.opacity)
+                    Color.red.frame(width: DetailCardLayout.width, height: 340)
+                        .transition(UsageDetailCard.headerTransition)
                 }
             }
-            .frame(width: 300, height: 400)
-            .animation(.spring(response: 0.28, dampingFraction: 0.84), value: sweep.selected)
+            .fixedSize()
+            .background(GeometryReader { proxy in
+                Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in sweep.height = height }
+            })
+            .onAppear { sweep.shells += 1 }
+            .frame(width: 400, height: 500)
+            .animation(.spring(response: 0.28, dampingFraction: 0.84), value: sweep.tool)
         }
     }
 
-    @MainActor @Test("A card come back to while it fades out is still placed by its own height")
+    @MainActor @Test("Swept back and forth, one card stays and is as high as what it holds")
     func sweptAcross() async throws {
         _ = NSApplication.shared
-        let sweep = Sweep()
-        let window = NSWindow(contentRect: NSRect(origin: WindowCapture.offscreen, size: CGSize(width: 300, height: 400)),
+        let sweep = Sweep(), monitor = Self.sample()
+        func natural(_ tool: SystemTool) -> CGFloat {
+            NSHostingView(rootView: SystemToolCard(tool: tool, monitor: monitor)).fittingSize.height
+        }
+        let window = NSWindow(contentRect: NSRect(origin: WindowCapture.offscreen, size: CGSize(width: 400, height: 500)),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: SweepView(sweep: sweep))
+        window.contentView = NSHostingView(rootView: SweepView(sweep: sweep, monitor: monitor))
         window.orderFrontRegardless()
         defer { window.close() }
         for gap in [30, 120, 250] {
-            for (kind, wait) in [(CardHeights.Kind.tool, 700), (.account, gap), (.tool, 400)] {
-                sweep.selected = kind
+            for (tool, wait) in [(SystemTool.battery, 600), (nil, gap), (.battery, 400), (.memory, gap), (.battery, 400)] {
+                sweep.tool = tool
                 try await Task.sleep(for: .milliseconds(wait))
             }
-            #expect(sweep.heights[.tool] == 84, "\(gap) ms")
-            #expect(sweep.heights[.account] == 340, "\(gap) ms")
-            sweep.selected = .account
+            #expect(abs(sweep.height - natural(.battery)) < 1, "\(gap) ms: \(sweep.height)")
+            sweep.tool = nil
             try await Task.sleep(for: .milliseconds(500))
+            #expect(abs(sweep.height - 340) < 1, "\(gap) ms: \(sweep.height)")
         }
+        #expect(sweep.shells == 1)
     }
 
     @MainActor @Test("The rail and its budget have room for the tools switched on")
@@ -209,8 +222,9 @@ struct SystemToolsTests {
         for language in AppLanguage.allCases {
             LocalizationSource.use(language)
             for tool in SystemTool.allCases {
-                let size = NSHostingView(rootView: SystemToolCard(tool: tool, monitor: monitor, edge: .right,
-                                                                  pointerCenter: 40)).fittingSize
+                let size = NSHostingView(rootView: DetailCardShell(edge: .right, pointerCenter: 40) {
+                    SystemToolCard(tool: tool, monitor: monitor)
+                }).fittingSize
                 #expect(size.height > 60 && size.height <= DetailCardLayout.maximumHeight, "\(tool) \(language)")
             }
         }
@@ -273,9 +287,9 @@ struct SystemToolsTests {
             rail(.right, docked: true).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 30)
             rail(.top, docked: false).padding(.leading, 60).padding(.top, 50)
             HStack(alignment: .top, spacing: 24) {
-                SystemToolCard(tool: .battery, monitor: monitor, edge: .right, usesGlass: glass, pointerCenter: 50)
-                SystemToolCard(tool: .cpu, monitor: cpu, edge: .right, usesGlass: glass, pointerCenter: 50)
-                SystemToolCard(tool: .memory, monitor: monitor, edge: .right, usesGlass: glass, pointerCenter: 50)
+                DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .battery, monitor: monitor) }
+                DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .cpu, monitor: cpu) }
+                DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .memory, monitor: monitor) }
             }
             .padding(.leading, 60).padding(.top, 260)
         }

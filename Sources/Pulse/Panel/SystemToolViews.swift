@@ -150,42 +150,11 @@ struct SystemToolDivider: View {
     }
 }
 
-/// How high each kind of card was last laid out, a service's and a tool's.
-///
-/// **Kept apart.** Coming back to a card that is still fading out, SwiftUI takes
-/// the leaving view up again and does not report its height a second time. With
-/// one height for both, a tool's short card was placed by the service's tall one
-/// and hung by the rail's top, away from its ring (2026-12-28).
-struct CardHeights: Equatable {
-    enum Kind { case account, tool }
-
-    private var measured: [Kind: CGFloat] = [:]
-
-    subscript(kind: Kind) -> CGFloat {
-        get { measured[kind] ?? DetailCardLayout.estimatedHeight }
-        set { measured[kind] = newValue }
-    }
-}
-
-extension View {
-    func measured(as kind: CardHeights.Kind, in heights: Binding<CardHeights>) -> some View {
-        background(
-            GeometryReader { proxy in
-                Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in
-                    heights.wrappedValue[kind] = height
-                }
-            }
-        )
-    }
-}
-
-/// A tool's card: the figure again, and what is behind it.
+/// What a tool's card holds: the figure again, and what is behind it. The outline
+/// is `DetailCardShell`.
 struct SystemToolCard: View {
     let tool: SystemTool
     let monitor: SystemMonitor
-    let edge: PanelEdge
-    var usesGlass = false
-    let pointerCenter: CGFloat
 
     var body: some View {
         let figure = SystemToolFigure(tool, in: monitor)
@@ -226,9 +195,6 @@ struct SystemToolCard: View {
         }
         .padding(DetailCardLayout.padding)
         .frame(width: DetailCardLayout.width)
-        .padding(edge.pointerSide, DetailCardLayout.pointerWidth)
-        .mask { bubble }
-        .background(LiquidBubbleSurface(bubble: bubble, usesGlass: usesGlass))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tool.title)
     }
@@ -275,7 +241,8 @@ struct SystemToolCard: View {
     }
 
     /// The room for a full list from the start, so the card does not grow
-    /// under the pointer as the names come in.
+    /// under the pointer as the names come in. Empty until then: that is a third
+    /// of a second, in which a word would only flash.
     private var apps: some View {
         VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
             Text(localized: "Using the most")
@@ -288,19 +255,10 @@ struct SystemToolCard: View {
                         : Self.bytes(UInt64(app.amount)))
                         .frame(height: DetailCardLayout.rowTextLineHeight)
                 }
-            } else {
-                Text(localized: "Reading…")
-                    .font(.system(size: DetailCardLayout.rowFontSize, design: .rounded))
-                    .foregroundStyle(.primary.opacity(0.5))
             }
         }
         .frame(height: DetailCardLayout.footnoteHeight + CGFloat(SystemMonitor.shownApps)
             * (DetailCardLayout.rowTextLineHeight + DetailCardLayout.rowInternalSpacing), alignment: .top)
-    }
-
-    private var bubble: UsageBubbleShape {
-        UsageBubbleShape(edge: edge, pointerCenter: pointerCenter, cornerRadius: DetailCardLayout.cornerRadius,
-                         pointerWidth: DetailCardLayout.pointerWidth, pointerHeight: DetailCardLayout.pointerHeight)
     }
 }
 
@@ -324,7 +282,7 @@ extension PanelEdge {
     monitor.show([.init(name: "Xcode", amount: 0.18), .init(name: "Safari", amount: 0.07)], for: .cpu)
     return HStack(alignment: .top, spacing: 24) {
         ForEach(SystemTool.allCases) { tool in
-            SystemToolCard(tool: tool, monitor: monitor, edge: .right, pointerCenter: 60)
+            DetailCardShell(edge: .right, pointerCenter: 60) { SystemToolCard(tool: tool, monitor: monitor) }
         }
     }
     .padding(40)

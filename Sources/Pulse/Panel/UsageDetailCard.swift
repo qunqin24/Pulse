@@ -124,6 +124,56 @@ enum DetailCardLayout {
     static var footnoteHeight: CGFloat { 13 * PanelMetrics.scale }
 }
 
+/// A card's outline, pointer and surface, around whichever content it holds.
+///
+/// **One for every ring.** Services and tools have different contents, and with a
+/// shell each, going from one kind to the other shrank one card away while
+/// another grew beside it; between two services the card itself moves.
+struct DetailCardShell<Content: View>: View {
+    let edge: PanelEdge
+    let pointerCenter: CGFloat
+    /// Available height across a rail lying down, pointer included.
+    var maxHeight: CGFloat?
+    var usesGlass = false
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        // Stacked, so content on its way out keeps no room.
+        ZStack(alignment: .topLeading) { content }
+        // Content that has just come in rides with the card. Without it, it is drawn
+        // where the card will end up, and the card's edge cuts the title on the way.
+        .geometryGroup()
+        .padding(edge.pointerSide, pointerLength)
+        // **Inside the card, never ahead of it.** Switching between cards of different
+        // heights keeps this one view and swaps its rows: the outline grows on the
+        // panel's spring but a row the new card adds is laid out at its final place at
+        // once, outside a card that has not reached it (the text arriving before the
+        // card). Masked to the same outline, the card uncovers it as it grows. The
+        // content only: the surface keeps its own edge, where glass draws a rim this
+        // would cut.
+        .mask { bubble }
+        // The card follows the rail's surface: a glass capsule beside a black card reads
+        // as two components.
+        .background(LiquidBubbleSurface(bubble: bubble, usesGlass: usesGlass))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var pointerLength: CGFloat {
+        edge.isVertical ? DetailCardLayout.pointerWidth
+            : min(DetailCardLayout.pointerWidth, max(maxHeight ?? DetailCardLayout.pointerWidth, 0))
+    }
+
+    private var bubble: UsageBubbleShape {
+        UsageBubbleShape(
+            edge: edge,
+            pointerCenter: pointerCenter,
+            cornerRadius: DetailCardLayout.cornerRadius,
+            pointerWidth: pointerLength,
+            pointerHeight: DetailCardLayout.pointerHeight
+        )
+    }
+}
+
 struct UsageDetailCard: View {
     struct QuotaCurve: Equatable {
         let window: UsageWindow
@@ -189,22 +239,21 @@ struct UsageDetailCard: View {
     /// height measured on the last one must not lay out the next.
     @State private var measured = MeasuredHeights()
 
+    /// Off on the panel, where one shell is shared with the tools' cards.
+    var drawsSurface = true
+
     var body: some View {
+        if drawsSurface {
+            DetailCardShell(edge: edge, pointerCenter: pointerCenter, maxHeight: maxHeight, usesGlass: usesGlass) { content }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         bounded
-        .padding(edge.pointerSide, pointerLength)
-        // **Inside the card, never ahead of it.** Switching between cards of different
-        // heights keeps this one view and swaps its rows: the outline grows on the
-        // panel's spring but a row the new card adds is laid out at its final place at
-        // once, outside a card that has not reached it (the text arriving before the
-        // card). Masked to the same outline, the card uncovers it as it grows. The
-        // content only: the surface keeps its own edge, where glass draws a rim this
-        // would cut.
-        .mask { bubble }
-        // The card follows the rail's surface: a glass capsule beside a black card reads
-        // as two components.
-        .background(LiquidBubbleSurface(bubble: bubble, usesGlass: usesGlass))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(String.localized("\(title ?? usage.provider.displayName) usage details"))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(String.localized("\(title ?? usage.provider.displayName) usage details"))
     }
 
     private struct MeasuredHeights {
@@ -470,21 +519,6 @@ struct UsageDetailCard: View {
         )
     }
 
-    private var pointerLength: CGFloat {
-        edge.isVertical ? DetailCardLayout.pointerWidth
-            : min(DetailCardLayout.pointerWidth, max(maxHeight ?? DetailCardLayout.pointerWidth, 0))
-    }
-
-    private var bubble: UsageBubbleShape {
-        UsageBubbleShape(
-            edge: edge,
-            pointerCenter: pointerCenter,
-            cornerRadius: DetailCardLayout.cornerRadius,
-            pointerWidth: pointerLength,
-            pointerHeight: DetailCardLayout.pointerHeight
-        )
-    }
-
     private var trendedMetrics: Set<String> {
         Set(usage.metrics.filter(\.hasTrend).prefix(DetailCardLayout.metricTrendLimit).map(\.id))
     }
@@ -687,7 +721,7 @@ struct UsageDetailCard: View {
     /// The old one gone almost at once, the new one in straight away. Waiting left the
     /// header blank for most of a sweep (see `rowTransition`); the few hundredths of
     /// overlap are not the two-titles smudge of a plain cross-fade.
-    private static var headerTransition: AnyTransition {
+    static var headerTransition: AnyTransition {
         .asymmetric(
             insertion: .opacity.animation(.easeOut(duration: 0.1)),
             removal: .opacity.animation(.easeOut(duration: 0.06))

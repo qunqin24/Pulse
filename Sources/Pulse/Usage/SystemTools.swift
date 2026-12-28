@@ -69,6 +69,7 @@ final class SystemMonitor {
     /// The first processor figure needs two samples; this far apart, it is
     /// there about when the rail has finished opening.
     static let firstInterval: Duration = .milliseconds(500)
+    static let firstAppsInterval: Duration = .milliseconds(350)
     static let shownApps = 4
     static let busy = 0.9
 
@@ -121,7 +122,7 @@ final class SystemMonitor {
         guard !Task.isCancelled else { return }
         if tool == .memory { show(before.memory(limit: Self.shownApps), for: tool) }
         while !Task.isCancelled {
-            do { try await Task.sleep(for: tool == .cpu && loads == nil ? .seconds(1) : Self.interval) } catch { return }
+            do { try await Task.sleep(for: tool == .cpu && loads == nil ? Self.firstAppsInterval : Self.interval) } catch { return }
             let now = await Task.detached { SystemProbe.processes() }.value
             guard !Task.isCancelled else { return }
             show(tool == .cpu ? now.processor(since: before, limit: Self.shownApps)
