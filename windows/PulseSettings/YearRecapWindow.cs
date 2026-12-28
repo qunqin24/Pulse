@@ -88,7 +88,7 @@ internal sealed class YearRecapWindow
             if (!finished)
             {
                 closing.Cancel = true;
-                _ = Finish();
+                Close();
             }
         };
         Place();
