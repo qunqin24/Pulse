@@ -39,6 +39,7 @@ internal sealed class YearRecapWindow
     private string state = "";
     private CoreWebView2? core;
     private bool begun;
+    private bool broken;
     private bool gone;
     private bool finished;
 
@@ -125,7 +126,7 @@ internal sealed class YearRecapWindow
         {
             begun = true;
             Say("loading", "", "", "", "", null);
-            _ = Play(YearRecapPage.Script(story, now.Language, now.Kept), now.Missing);
+            _ = Play(YearRecapPage.Script(story, now.Language, now.Kept), now);
         }
         else if (!begun)
         {
@@ -148,7 +149,7 @@ internal sealed class YearRecapWindow
         button.Visibility = action == "" ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private async Task Play(string script, string missing)
+    private async Task Play(string script, YearView words)
     {
         CoreWebView2Environment environment;
         try
@@ -167,7 +168,7 @@ internal sealed class YearRecapWindow
             // No WebView2 on this PC, or it would not start.
             if (!gone)
             {
-                Say("failed", missing, "", "", "", null);
+                Say("failed", words.Missing, "", "", "", null);
             }
             return;
         }
@@ -210,10 +211,21 @@ internal sealed class YearRecapWindow
         };
         ready.DownloadStarting += (_, download) => download.Cancel = true;
         ready.PermissionRequested += (_, asked) => asked.State = CoreWebView2PermissionState.Deny;
+        ready.ProcessFailed += (_, failed) =>
+        {
+            if (Trouble.Ended(failed) && !gone)
+            {
+                broken = true;
+                Plays = false;
+                web.Visibility = Visibility.Collapsed;
+                wait.Visibility = Visibility.Visible;
+                Say("failed", words.Stopped, "", "", "", null);
+            }
+        };
         ready.WebMessageReceived += async (_, told) => await Hear(ready, told);
         ready.NavigationCompleted += (_, end) =>
         {
-            if (gone || Plays)
+            if (gone || Plays || broken)
             {
                 // A link that was handed to Windows ends here too, as a page that did not load.
                 return;

@@ -9,11 +9,37 @@ use crate::{
     service::{Options, Service},
 };
 use std::{
-    panic::catch_unwind,
-    sync::{Mutex, PoisonError},
+    io::Write,
+    panic::{self, catch_unwind},
+    sync::{Mutex, Once, PoisonError},
 };
 
 static OPEN: Mutex<Option<Service>> = Mutex::new(None);
+
+/// Notes where a thread of the core gave up, in the file that the window
+/// program writes of itself (windows/Pulse/Trouble.cs). Only the place: what was
+/// being worked on can be somebody's account.
+fn note_panics() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        panic::set_hook(Box::new(|gone| {
+            let place = gone.location().map(ToString::to_string);
+            let file = std::env::temp_dir().join("Pulse-error.txt");
+            let file = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(file);
+            if let Ok(mut file) = file {
+                let _ = writeln!(
+                    file,
+                    "Pulse {} core: {}",
+                    crate::updates::VERSION,
+                    place.unwrap_or_default()
+                );
+            }
+        }));
+    });
+}
 
 /// Receives the picture as JSON. The text is only valid during the call, which
 /// comes on Pulse's own thread, or for a frame of a robot (`{"robot":`) on the
@@ -51,6 +77,7 @@ pub unsafe extern "C" fn pulse_open(options: *const u8, length: usize, tell: Opt
         if open.is_some() {
             return false;
         }
+        note_panics();
         *open = Service::start(options, move |text| {
             // SAFETY: the text outlives the call, and the caller promised that
             // `tell` can be called until the service has been closed.

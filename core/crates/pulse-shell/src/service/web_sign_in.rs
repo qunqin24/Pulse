@@ -56,6 +56,8 @@ pub struct WebSignInView {
     pub cancel: String,
     /// Said when this PC has no WebView2.
     pub missing: String,
+    /// Said when the page has crashed.
+    pub stopped: String,
     pub turn: u64,
     pub saved: bool,
     pub said: Option<String>,
@@ -104,6 +106,7 @@ impl Core {
             } else {
                 "Microsoft Edge WebView2 Runtime isn't installed on this PC. Paste the cookie instead."
             }),
+            stopped: say(super::year_recap::STOPPED),
             turn: answer.map_or(0, |answer| answer.turn),
             saved: answer.is_some_and(|answer| answer.saved),
             said: answer.and_then(|answer| answer.said.clone()),

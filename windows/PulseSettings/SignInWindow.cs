@@ -209,11 +209,24 @@ internal sealed class SignInWindow
         ready.Settings.IsPasswordAutosaveEnabled = false;
         ready.Settings.IsGeneralAutofillEnabled = false;
         ready.Settings.AreDevToolsEnabled = false;
+        // The page is the provider's. It has nothing to say to Pulse and nothing to ask of this PC.
+        ready.Settings.IsWebMessageEnabled = false;
+        ready.Settings.AreHostObjectsAllowed = false;
+        ready.PermissionRequested += (_, asked) => asked.State = CoreWebView2PermissionState.Deny;
         ready.NavigationStarting += (_, going) => going.Cancel = !Allowed(going.Uri);
         ready.SourceChanged += (_, _) => address.Text = Shown(ready.Source);
         ready.NewWindowRequested += (_, wanted) => wanted.Handled = !Allowed(wanted.Uri);
         ready.LaunchingExternalUriScheme += (_, launching) => launching.Cancel = true;
         ready.DownloadStarting += (_, download) => download.Cancel = true;
+        ready.ProcessFailed += (_, failed) =>
+        {
+            if (Trouble.Ended(failed) && !finishing)
+            {
+                save.IsEnabled = false;
+                web.Visibility = Visibility.Collapsed;
+                status.Text = offer.Stopped;
+            }
+        };
         ready.Navigate(offer.Url);
         save.IsEnabled = true;
     }

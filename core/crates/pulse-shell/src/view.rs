@@ -1189,6 +1189,7 @@ pub mod tests {
                     save: String::new(),
                     cancel: String::new(),
                     missing: String::new(),
+                    stopped: String::new(),
                     turn: 0,
                     saved: false,
                     said: None,

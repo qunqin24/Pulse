@@ -21,6 +21,7 @@ internal sealed record YearView(
     double? Progress,
     string Step,
     string Missing,
+    string Stopped,
     string Language,
     string? Kept,
     JsonElement? Story);

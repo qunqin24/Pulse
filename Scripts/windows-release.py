@@ -32,9 +32,11 @@ WORDS = {
         "install": (
             "下载 **{setup}** 并运行，不需要管理员权限。安装包没有代码签名，"
             "Windows 会显示「Windows 已保护你的电脑」：点击 **更多信息**，再点击 **仍要运行**。"
+            "如果 Windows 11 开启了「智能应用控制」，Pulse 会被直接阻止，系统不提供单独放行，目前无法在这样的电脑上使用。"
             "不想安装时，可以下载 **{portable}**，解压后运行 `Pulse.exe`；便携版不会自动更新。"
             "\n\n需要 64 位的 Windows 10（1809 或更高版本）或 Windows 11。"
-            "\n\n遇到问题请在 [#98]({problems}) 中反馈。"
+            "\n\n遇到问题请在 [#98]({problems}) 中反馈。如果 Pulse 意外退出，请附上临时文件夹（`%TEMP%`）中的 "
+            "`Pulse-error.txt` 或 `PulseSettings-error.txt`；发送前请先查看，删去不想公开的内容，例如文件路径中的用户名。"
         ),
     },
     "en": {
@@ -46,10 +48,14 @@ WORDS = {
         "install": (
             "Download and run **{setup}**; it needs no administrator rights. The installer has no code "
             "signature, so Windows shows “Windows protected your PC”: select **More info**, then **Run anyway**. "
+            "With Smart App Control on, Windows 11 blocks Pulse and offers no exception for one app, so it can't be "
+            "used on such a PC for now. "
             "To use Pulse without installing it, download **{portable}**, unpack it and run `Pulse.exe`; "
             "the portable copy does not update itself."
             "\n\nRequires 64-bit Windows 10 (version 1809 or later) or Windows 11."
-            "\n\nPlease report problems in [#98]({problems})."
+            "\n\nPlease report problems in [#98]({problems}). If Pulse quit by itself, attach `Pulse-error.txt` or "
+            "`PulseSettings-error.txt` from the temporary folder (`%TEMP%`); read it first and remove what you would "
+            "rather not publish, such as your user name in a file path."
         ),
     },
 }

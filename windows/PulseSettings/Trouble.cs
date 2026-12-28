@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Microsoft.Web.WebView2.Core;
 
 namespace Pulse.Settings;
 
@@ -25,6 +26,10 @@ internal static class Trouble
             End(step, problem);
         }
     }
+
+    /// <summary>Whether a web page is gone for good. WebView2 starts its other helpers again by itself.</summary>
+    public static bool Ended(CoreWebView2ProcessFailedEventArgs failed) => failed.ProcessFailedKind
+        is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited;
 
     public static void End(string step, Exception problem)
     {

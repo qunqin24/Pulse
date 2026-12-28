@@ -1,4 +1,4 @@
-# Builds Pulse for Windows and packs it. Needs the .NET 10 SDK, Rust, and for -Step Pack Inno Setup 7.
+# Builds Pulse for Windows and packs it. Needs the .NET 10 SDK, Rust, Python 3, and for -Step Pack Inno Setup 7.
 # See Docs/windows-packaging.md.
 #
 #   windows\package.ps1 -Step Stage          the program's files, in dist\stage\Pulse
@@ -70,7 +70,14 @@ if ($Step -eq 'Stage') {
         Remove-Item -Recurse -Force
     Get-ChildItem $app -Recurse -File -Filter *.pdb | Remove-Item -Force
 
-    foreach ($needed in 'Pulse.exe', 'pulse_shell.dll', 'pulse-json.exe', 'Settings\PulseSettings.exe', 'Settings\resources.pri') {
+    # What Pulse is made of asks for its notice in every copy, installed or portable.
+    $root = Split-Path $PSScriptRoot
+    Copy-Item (Join-Path $root 'LICENSE') (Join-Path $app 'LICENSE.txt')
+    Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.md') $app
+    Invoke-Checked python @((Join-Path $root 'Scripts\windows-licences.py'), (Join-Path $app 'THIRD_PARTY_LICENSES.txt'),
+        '--nuget', (Join-Path $PSScriptRoot 'PulseSettings\obj\project.assets.json'))
+
+    foreach ($needed in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.txt', 'Pulse.exe', 'pulse_shell.dll', 'pulse-json.exe', 'Settings\PulseSettings.exe', 'Settings\resources.pri') {
         if (-not (Test-Path (Join-Path $app $needed))) { throw "$needed is missing" }
     }
     $core = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes((Join-Path $app 'pulse_shell.dll')))

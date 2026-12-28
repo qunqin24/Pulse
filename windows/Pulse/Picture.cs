@@ -172,6 +172,7 @@ public sealed record WebSignIn(
     string Save,
     string Cancel,
     string Missing,
+    string Stopped,
     long Turn,
     bool Saved,
     string? Said);

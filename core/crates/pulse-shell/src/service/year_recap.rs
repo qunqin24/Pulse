@@ -37,6 +37,8 @@ pub struct Show {
 }
 
 /// What its window shows until it has the year, and then the year.
+pub(super) const STOPPED: &str = "The page stopped working. Close this window and open it again.";
+
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct YearView {
@@ -52,6 +54,8 @@ pub struct YearView {
     pub step: String,
     /// Said when this PC has no WebView2.
     pub missing: String,
+    /// Said when the page has crashed.
+    pub stopped: String,
     pub language: &'static str,
     /// The line to oneself that was kept for this year.
     pub kept: Option<String>,
@@ -247,6 +251,7 @@ impl Core {
             missing: self
                 .words
                 .say("Microsoft Edge WebView2 Runtime isn't installed on this PC."),
+            stopped: self.words.say(STOPPED),
             ..YearView::default()
         };
         if self.year.played {

@@ -130,3 +130,4 @@
 "Uses only the API key you enter in Settings." = "설정에 입력한 API 키만 씁니다.";
 "Report a problem" = "문제 신고";
 "Problems with Pulse for Windows are collected in one GitHub issue." = "Windows용 Pulse의 문제는 하나의 GitHub 이슈에서 받습니다.";
+"The page stopped working. Close this window and open it again." = "페이지가 작동을 멈췄습니다. 이 창을 닫고 다시 열어 주세요.";

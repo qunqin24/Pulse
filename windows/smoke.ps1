@@ -112,6 +112,10 @@ try {
     $opens = (Get-Item "$link\shell\open\command").GetValue('')
     if ($opens -ne "`"$app\Pulse.exe`" --link `"%1`"") { throw "A pulse:// link opens $opens" }
 
+    foreach ($notice in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.txt') {
+        if (-not (Test-Path (Join-Path $app $notice))) { throw "$notice was not installed" }
+    }
+
     $report = (& (Join-Path $app 'pulse-json.exe') --json) -join "`n"
     if ($LASTEXITCODE -ne 0) { throw "pulse-json ended with $LASTEXITCODE" }
     if (($report | ConvertFrom-Json).PSObject.Properties.Name -notcontains 'accounts') {
@@ -167,7 +171,9 @@ try {
 }
 finally {
     Get-Pulse | Stop-Process -Force -ErrorAction SilentlyContinue
-    $trouble = Join-Path $env:TEMP 'PulseSettings-error.txt'
-    if (Test-Path $trouble) { Copy-Item $trouble (Join-Path $Pictures 'PulseSettings-error-temp.txt') }
-    Get-ChildItem $Pictures -Filter 'PulseSettings-error*.txt' | ForEach-Object { Get-Content $_.FullName | Write-Host }
+    foreach ($name in 'PulseSettings-error', 'Pulse-error') {
+        $trouble = Join-Path $env:TEMP "$name.txt"
+        if (Test-Path $trouble) { Copy-Item $trouble (Join-Path $Pictures "$name-temp.txt") }
+    }
+    Get-ChildItem $Pictures -Filter 'Pulse*-error*.txt' | ForEach-Object { Get-Content $_.FullName | Write-Host }
 }

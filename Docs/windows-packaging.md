@@ -30,12 +30,15 @@ Pulse\
   Pulse.exe、pulse_shell.dll
   Settings\PulseSettings.exe     设置窗口和它用的 Windows App SDK
   dotnet\                        两个程序共用的 .NET 10
+  LICENSE.txt、THIRD_PARTY_*     许可证
 ```
 
 - **.NET 只带一份。** 两个程序按依赖框架发布，并用 .NET SDK 的 [`AppHostRelativeDotNet`](https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#apphostrelativedotnet)（.NET 9 起）让启动器只在 `dotnet` 文件夹里找运行库，不使用电脑上已装的 .NET。`package.ps1` 从 SDK 自己的安装目录复制 `host\fxr`、`Microsoft.NETCore.App` 和 `Microsoft.WindowsDesktop.App`。相比两个程序各自自带运行库，大约少一份基础运行库。
 - 这个设置只在**发布**时生效，且只有传入 `-p:PulsePrivateRuntime=true` 才设置。`dotnet build` 和不带这个属性的 `dotnet publish` 得到的程序仍使用电脑上安装的 .NET。
 - **C 运行库静态链接**（`crt-static`），所以 `pulse_shell.dll` 不需要 Visual C++ 可再发行组件；脚本会检查这一点。Windows App SDK 自身的库按微软的 Hybrid CRT 方式编译。是否在干净的 Windows 10 上能直接运行，尚未实测。
 - **设置窗口只引用 `Microsoft.WindowsAppSDK.WinUI`**（它带上 Foundation），不引用整个 `Microsoft.WindowsAppSDK`，AI、机器学习、搜索、小组件等库因此不再复制。[单独引用组件包时](https://learn.microsoft.com/windows/apps/windows-app-sdk/stable-channel)还要引用 `Microsoft.Windows.SDK.BuildTools.MSIX`，否则生成不了资源文件。
+- **许可证随程序一起发布。** `package.ps1` 复制 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`，并运行 `Scripts/windows-licences.py` 生成 `THIRD_PARTY_LICENSES.txt`：`pulse_shell.dll` 链接的 Rust 库和设置窗口的 NuGet 包，文字取自这次构建实际使用的包，因此升级依赖后不用手工维护。某个库没有附带许可证文字时构建失败，需要在脚本里说明它的来源。.NET 自己的许可证在 `dotnet` 文件夹。
+- **.NET 的安全更新要靠重新发版。** 自带的运行库不随 Windows 更新；构建时使用 SDK 中最新的 10.x，所以微软发布 .NET 安全更新后要重新发布一次 Pulse。
 - WinUI 自带的界面文字只保留英、简中、繁中、日、韩、俄六个语言文件夹，其他语言回落到英文。影响的只是系统控件自带的少量文字，Pulse 自己的文字来自核心。
 
 ## 安装包
@@ -51,13 +54,13 @@ Pulse\
 
 ## 冒烟测试
 
-`windows/smoke.ps1` 静默安装，让装好的程序运行 `--demo --shots`，在它运行时覆盖安装一次，最后卸载。以下任一情况都会让任务失败：超时、退出码不为 0、缺少概览、圆环或设置窗口的图片、更新后旧进程还在或没有重新启动、旧文件残留、卸载不干净、用户数据被删。图片、安装日志和 `PulseSettings-error.txt` 作为 `pulse-windows-smoke` 附件上传。
+`windows/smoke.ps1` 静默安装，让装好的程序运行 `--demo --shots`，在它运行时覆盖安装一次，最后卸载。以下任一情况都会让任务失败：超时、退出码不为 0、缺少概览、圆环或设置窗口的图片、更新后旧进程还在或没有重新启动、旧文件残留、缺少许可证文件、卸载不干净、用户数据被删。图片、安装日志、`Pulse-error.txt` 和 `PulseSettings-error.txt` 作为 `pulse-windows-smoke` 附件上传。
 
 `--shots` 时设置窗口出错，Pulse 以退出码 1 结束。脚本会改动当前用户的 Pulse 安装，只在 CI 或测试机上运行。
 
 ## 在 Windows 上本地打包
 
-需要 .NET 10 SDK（`windows/global.json`）、Rust 和 Inno Setup 7。
+需要 .NET 10 SDK（`windows/global.json`）、Rust、Python 3 和 Inno Setup 7。
 
 ```powershell
 windows\package.ps1 -Step Stage

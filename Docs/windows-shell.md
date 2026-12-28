@@ -100,6 +100,10 @@
 
 多显示器、不同缩放、自动隐藏的任务栏和全屏程序都需要实机检查。
 
+**唤醒和断网之后。** 与 Mac 相同（[refresh-and-data.md](refresh-and-data.md)）：电脑唤醒时刷新；网络断开后恢复时也刷新，因为唤醒通常早于 Wi-Fi 连上，而下一次定时刷新可能在半小时后。规则在 `windows/Pulse/Reach.cs`：有网关的连接才算能上网，虚拟机之间的网络不算；恢复后等 2 秒再读取。`--demo` 和 `--shots` 不监听。**尚未在真机上试过唤醒。**
+
+**意外退出的记录。** 主程序遇到未处理的异常时，把版本、系统版本、时间和异常写入临时文件夹的 `Pulse-error.txt`（`windows/Pulse/Trouble.cs`）。核心的线程出错时在同一个文件追加一行，只写代码位置，不写内容，因为内容可能与账号有关。设置窗口写自己的 `PulseSettings-error.txt`。这些文件只留在本机，由用户自己决定是否附在反馈里。
+
 **按 agent 活动调整刷新。** 自动刷新与 Mac 一样，在 agent 工作时更快（2 到 30 分钟，单次定时器；选了固定间隔时不受影响）。只看已启用的服务商：Claude Code 的 `%USERPROFILE%\.claude\projects` 和 Codex 的 `%USERPROFILE%\.codex\sessions`。调整刷新只用会话文件的修改时间（`pulse-engine/src/agent_activity.rs`），与 Mac 一样，结果在安排下一次刷新时使用，不会打断已经排好的定时器。Kiro、ZCode、Command Code 和 Antigravity 在 Windows 上的文件夹尚未确认（[rust-core/windows-paths.md](rust-core/windows-paths.md)），没有包括在内。用 `CLAUDE_CONFIG_DIR` 或 `CODEX_HOME` 改过位置时，会跟随新的位置。
 
 **圆环上的「正在工作」标记。** agent 回答期间，圆环和图标之间有一小段弧线绕圈，每秒一圈，规则与 Mac 相同（[refresh-and-data.md](refresh-and-data.md)）：只读最近 5 分钟内写过的会话文件的末尾（最多 128 KB），从最后一条有意义的记录判断这一轮是否结束（`pulse-engine/src/agent_turn.rs`），只在内存里记下「在等工具」「在等模型」或「已结束」，不保存也不发送任何内容；等工具最多算 5 分钟，等模型最多算 90 秒。同一服务商的所有账号一起显示。
@@ -161,6 +165,7 @@
 - 用户登录后按「保存登录」，只把该服务商的 cookie 或指定的 `localStorage` 值交给核心，按粘贴的 cookie 保存；内容不写日志，也不发回任何窗口。
 - Google 不允许在内嵌浏览器里登录，界面上直接说明。T3 Chat 目前只确认到 Google 登录，Devin 每次刷新都要重新读取，这两个没有这个按钮。Muse（muse.ai，保存整个会话并记录每个 cookie 的范围）也有这个按钮；Meta 是否允许在内嵌浏览器里登录，还没有试过。
 - `--shots` 另外保存一张这个窗口的上下两栏（`settings-sign-in-window-dark.png`，打开的是空白页；网页内容拍不进图片）。
+- 登录页不能向 Pulse 发消息，也不能使用摄像头、位置、通知等权限。网页崩溃时窗口说明页面已停止运行，请用户关闭后重新打开；年度回顾的窗口也一样。WebView2 其他辅助进程出错会自行恢复，不提示。
 - 不需要新的 NuGet 包；电脑上要有 WebView2 Runtime。**还没有在 Windows 上试过任何一个服务商的登录。**
 
 **网页控制台（DeepSeek、OpenCode Go）。** 与 Mac 的两个「控制台」分组相同：服务商页面多一组，可以从浏览器读取控制台登录信息，也可以按「登录…」在 Pulse 的窗口里登录，还可以移除。登录信息与密钥分开保存（`pulse-host/src/consoles.rs`，`console` 槽位），路线选「浏览器会话」或没有密钥时用它读取余额和限额。保存后，卡片下半部分改为显示整个账号的记录，标题为「整个账号」（`pulse-engine/src/console_history.rs`）：DeepSeek 按天取 30 天；OpenCode 翻页读取 31 天的请求记录，结果缓存在数据文件夹的 `opencode-console-log.json`，每次只补读新的部分。这部分不计入概览里的本机合计。与 Mac 的差别：读取完成后一次显示，不边读边更新；控制台拒绝时卡片只说读取失败；OpenCode 读取登录信息后不显示工作区名称；设置页没有单独的用量历史图。DeepSeek 只有从浏览器读到的登录信息会在被拒绝时自动向同一浏览器重读一次。

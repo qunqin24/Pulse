@@ -17,6 +17,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] arguments)
     {
+        Trouble.Watch();
         // A link comes from any web page. With it, nothing else on the command line is read, and it
         // counts only when it is the whole of the rest.
         var linked = arguments.Length > 0 && arguments[0] == "--link";

@@ -24,6 +24,7 @@ internal sealed class Shell : IDisposable
     private readonly Notices notices;
     private readonly MessageWindow message;
     private readonly Shortcuts shortcuts;
+    private Reach? reach;
     private readonly string? shots;
     /// <summary>Runs while a downloaded update waits for Pulse to be idle, as on the Mac.</summary>
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(20) };
@@ -91,6 +92,11 @@ internal sealed class Shell : IDisposable
             if (core.Open(culture, clock24, firstWeekday, demo))
             {
                 tray.Visible = true;
+                // The pictures and the sample data ask nobody.
+                if (!demo && shots is null)
+                {
+                    reach = new Reach(core.Refresh);
+                }
                 // Looking through every font takes a moment, and only the settings need them.
                 _ = Task.Run(() => core.Fonts(Parts.Fonts(culture)));
                 return true;
@@ -423,6 +429,7 @@ internal sealed class Shell : IDisposable
     {
         SystemEvents.UserPreferenceChanged -= PreferenceChanged;
         SystemEvents.DisplaySettingsChanged -= ScreensChanged;
+        reach?.Dispose();
         idle.Stop();
         rail.Stop();
         shortcuts.Dispose();
