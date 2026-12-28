@@ -17,21 +17,31 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Given each frame as JSON, `{"robot":{...}}`, on the stage's thread.
+/// Given the frames of one moment as JSON, `{"robot":[...]}`, on the stage's
+/// thread.
 pub type Sink = Arc<dyn Fn(&str) + Send + Sync>;
+
+/// The moments a frame can be due at. Every rate is made of whole ones, so that
+/// the robots of a rail move together: the window is transparent, which means
+/// that Windows is handed all of it again for each change in it.
+const TICK: Duration = Duration::from_nanos(1_000_000_000 / 30);
 
 /// Thirty frames a second while the figure is busy, fifteen for the calm
 /// states, whose motion is a slow breath. A coat is drawn on the processor,
-/// so a fluffy figure gets twenty and ten.
+/// so a fluffy figure gets fifteen and ten.
 fn interval(state: &str, fluffy: bool) -> Duration {
     let busy = matches!(state, "working" | "thinking" | "done");
-    let rate = match (busy, fluffy) {
-        (true, false) => 30,
-        (true, true) => 20,
-        (false, false) => 15,
-        (false, true) => 10,
-    };
-    Duration::from_nanos(1_000_000_000 / rate)
+    TICK * match (busy, fluffy) {
+        (true, false) => 1,
+        (true, true) | (false, false) => 2,
+        (false, true) => 3,
+    }
+}
+
+/// The next moment of this interval after `now`. What was missed is not made up.
+fn next_due(started: Instant, now: Instant, interval: Duration) -> Instant {
+    let gone = now.saturating_duration_since(started).as_nanos() / interval.as_nanos();
+    started + interval * u32::try_from(gone + 1).unwrap_or(u32::MAX)
 }
 
 /// What a still picture was made of: another is made only when it differs.
@@ -53,6 +63,8 @@ struct Drawn {
     playing: Option<(Gesture, Instant)>,
     due: Option<Instant>,
     made: Option<Made>,
+    /// The last frame sent: the same one again would only be painted again.
+    sent: String,
     coat: Coat,
 }
 
@@ -85,7 +97,7 @@ struct Play {
     broken: bool,
 }
 
-const GONE: &str = r#"{"robot":{"gone":true}}"#;
+const GONE: &str = r#"{"robot":[{"gone":true}]}"#;
 
 impl Play {
     fn new(started: Instant) -> Self {
@@ -143,6 +155,7 @@ impl Play {
         for drawn in self.drawn.values_mut() {
             drawn.due = None;
             drawn.made = None;
+            drawn.sent.clear();
             drawn.coat.forget();
         }
         if let Some(wardrobe) = &mut self.wardrobe {
@@ -165,6 +178,8 @@ impl Play {
                 }
             }
         }
+        let mut frames: Vec<String> = Vec::new();
+        let mut fresh = false;
         for role in &self.roles {
             if !self.view.contains(&role.id) {
                 continue;
@@ -216,6 +231,7 @@ impl Play {
                     .and_then(|frame| {
                         // The window forgets its images with its paths.
                         if self.paths.turn() {
+                            fresh = true;
                             drawn.coat.forget();
                             if let Some(wardrobe) = &mut self.wardrobe {
                                 wardrobe.forget_sent();
@@ -244,7 +260,11 @@ impl Play {
                         serde_json::to_string(&drawing).map_err(|error| error.to_string())
                     });
                 match frame {
-                    Ok(frame) => tell(&format!("{{\"robot\":{frame}}}")),
+                    Ok(frame) if frame == drawn.sent => {}
+                    Ok(frame) => {
+                        drawn.sent.clone_from(&frame);
+                        frames.push(frame);
+                    }
                     Err(error) => {
                         eprintln!("Pulse: Open Bot Avatar failed: {error}");
                         self.broken = true;
@@ -254,16 +274,7 @@ impl Play {
                     }
                 }
                 drawn.made = Some(wanted);
-                // From when it was due, so that the rate holds; from now when
-                // it has fallen behind, so that frames are not made up.
-                let step = interval(state, role.fluffy);
-                drawn.due = Some(
-                    drawn
-                        .due
-                        .map(|due| due + step)
-                        .filter(|due| *due > now)
-                        .unwrap_or(now + step),
-                );
+                drawn.due = Some(next_due(self.started, now, interval(state, role.fluffy)));
             }
             // A still picture of a cheer or a nod gives way to the mood's own.
             let wake = if self.still {
@@ -275,6 +286,15 @@ impl Play {
                 drawn.due
             };
             next = next.into_iter().chain(wake).min();
+        }
+        // The window has let go of what the others last showed.
+        if fresh {
+            for drawn in self.drawn.values_mut() {
+                drawn.sent.clear();
+            }
+        }
+        if !frames.is_empty() {
+            tell(&format!("{{\"robot\":[{}]}}", frames.join(",")));
         }
         if self.wardrobe.as_ref().is_some_and(Wardrobe::waiting) {
             next = next
@@ -421,6 +441,12 @@ mod tests {
         (said.into_inner().unwrap(), next)
     }
 
+    fn frames(said: &[String]) -> usize {
+        said.iter()
+            .map(|said| said.matches(r#"{"id":"#).count())
+            .sum()
+    }
+
     #[test]
     fn nothing_is_made_for_a_robot_nobody_sees() {
         let now = Instant::now();
@@ -441,7 +467,7 @@ mod tests {
         let (said, next) = step(&mut play, now);
         assert_eq!(said.len(), 1);
         assert!(
-            said[0].starts_with(r#"{"robot":{"id":"codex""#),
+            said[0].starts_with(r#"{"robot":[{"id":"codex""#),
             "{}",
             said[0]
         );
@@ -451,6 +477,45 @@ mod tests {
             step(&mut play, now).1,
             Some(now + Duration::from_nanos(66_666_666))
         );
+    }
+
+    /// However the robots came in, the window has one change to show a tick.
+    #[test]
+    fn a_rail_of_robots_moves_together() {
+        let start = Instant::now();
+        let mut play = Play::new(start);
+        let moods = [Mood::Working, Mood::Idle, Mood::Working, Mood::Idle];
+        let roles: Vec<Role> = ["mug", "cat", "egg", "star"]
+            .into_iter()
+            .zip(moods)
+            .map(|(figure, mood)| Role {
+                id: figure.into(),
+                figure,
+                ..role(mood, None)
+            })
+            .collect();
+        play.view(
+            roles.iter().map(|role| role.id.clone()).collect(),
+            false,
+            1.0,
+        );
+        for count in 1..=roles.len() {
+            play.cast(
+                roles[..count].to_vec(),
+                start + Duration::from_millis(7) * count as u32,
+            );
+            step(&mut play, start + Duration::from_millis(7) * count as u32);
+        }
+        let mut now = start + Duration::from_millis(28);
+        let (mut told, mut made) = (0, 0);
+        while now < start + Duration::from_secs(1) {
+            let (said, next) = step(&mut play, now);
+            told += said.len();
+            made += frames(&said);
+            now = next.unwrap();
+        }
+        assert!((28..=30).contains(&told), "{told} messages in a second");
+        assert!(made > 80, "{made} frames in a second");
     }
 
     #[test]
@@ -549,7 +614,7 @@ mod tests {
                     let (said, _) = step(&mut play, now);
                     now += Duration::from_millis(100);
                     let waiting = play.wardrobe.as_ref().is_none_or(Wardrobe::waiting);
-                    if !waiting && said.len() == count {
+                    if !waiting && frames(&said) == count {
                         break;
                     }
                     std::thread::sleep(Duration::from_millis(20));
@@ -561,7 +626,7 @@ mod tests {
                 let mut made = 0;
                 while now < from + Duration::from_secs(10) {
                     let (said, next) = step(&mut play, now);
-                    made += said.len();
+                    made += frames(&said);
                     bytes += said.iter().map(String::len).sum::<usize>();
                     now = next.unwrap();
                 }

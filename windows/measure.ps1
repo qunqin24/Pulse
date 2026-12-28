@@ -8,6 +8,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -Namespace Pulse -Name Threads -MemberDefinition @'
+[DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint size, IntPtr value, uint keep);
+// SPI_SETCLIENTAREAANIMATION, for this session only.
+public static bool Animate(bool on) { return SystemParametersInfo(0x1043, 0, (IntPtr)(on ? 1 : 0), 2); }
 [DllImport("kernel32.dll")] static extern IntPtr OpenThread(uint access, bool inherit, uint id);
 [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
 [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
@@ -32,6 +35,8 @@ function Get-Time([Diagnostics.Process] $Process) {
     $times
 }
 
+# Windows Server comes with animations switched off, and then the robots stand still.
+if (-not [Pulse.Threads]::Animate($true)) { Write-Warning 'Animations could not be switched on' }
 $report = @('### Processor time of the sample rail', '', '| Rail | Whole | Private memory | Threads |', '|---|---|---|---|')
 foreach ($robots in 'as it comes', 'off', 'flat', 'fluffy') {
     $arguments = @('--demo') + $(if ($robots -ne 'as it comes') { '--robots', $robots })

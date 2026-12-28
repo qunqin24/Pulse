@@ -25,7 +25,8 @@ internal sealed record RobotFrame(
     string? Id, bool Gone, bool Fresh, double Room, List<JsonElement[]>? Paths, List<JsonElement[]>? Images,
     List<RobotShape>? Shapes);
 
-internal sealed record RobotMessage(RobotFrame Robot);
+/// <summary>The frames of one moment, which are painted together.</summary>
+internal sealed record RobotMessage(List<RobotFrame> Robot);
 
 /// <summary>
 /// The last frame of each robot and the paths and images the frames name. Frames come on a thread of
@@ -43,9 +44,15 @@ internal static class Robots
     /// <summary>Called on the core's thread.</summary>
     public static void Hear(byte[] text, Dispatcher window)
     {
-        if (JsonSerializer.Deserialize<RobotMessage>(text, Json)?.Robot is { } frame)
+        if (JsonSerializer.Deserialize<RobotMessage>(text, Json)?.Robot is { } frames)
         {
-            window.BeginInvoke(DispatcherPriority.Render, new Action(() => Take(frame)));
+            window.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+            {
+                foreach (var frame in frames)
+                {
+                    Take(frame);
+                }
+            }));
         }
     }
 
