@@ -260,7 +260,8 @@ fn version_17_preserves_mixed_days_for_agents_whose_rows_did_not_change() {
 
 #[test]
 fn the_readers_answer_to_the_mac_s_number() {
-    let swift = include_str!("../../../../Sources/Pulse/Usage/AgentCache.swift");
+    let swift =
+        include_str!("../../../../Sources/Pulse/Usage/AgentCache.swift").replace("\r\n", "\n");
     assert!(swift.contains(&format!("static let version = {READINGS}\n")));
 }
 

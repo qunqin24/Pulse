@@ -30,3 +30,9 @@ sha2 = "0.10"
 base64 = "0.22"
 regex = "1"
 rusqlite = { version = "0.38", features = ["bundled", "serialize"] }
+
+# QuickJS is C code compiled once; unoptimized (`/Od` on Windows MSVC) makes
+# heavy first-frame and mesh calls exceed `pulse-robot`'s 10 s interrupt limit
+# under parallel `cargo test`.
+[profile.dev.package.rquickjs-sys]
+opt-level = 2

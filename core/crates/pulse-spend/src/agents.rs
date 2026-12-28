@@ -227,7 +227,8 @@ mod tests {
 
     #[test]
     fn every_agent_is_as_the_mac_names_it() {
-        let swift = include_str!("../../../../Sources/Pulse/Usage/SpendAgent.swift");
+        let swift =
+            include_str!("../../../../Sources/Pulse/Usage/SpendAgent.swift").replace("\r\n", "\n");
         let after = |start: &str| swift.split_once(start).unwrap().1;
         let sources = after("var sourceID: String {")
             .split_once("var displayName")
