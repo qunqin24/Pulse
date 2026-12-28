@@ -312,7 +312,7 @@ internal sealed class Shell : IDisposable
             core.Card(told.Accounts[1].Id);
         }
         // One still picture of every robot, for the pictures of the rail.
-        core.RobotsOnView(told.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true, scale: 2);
+        core.RobotsOnView(told.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true, slow: false, scale: 2);
         var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         wait.Tick += (_, _) =>
         {
@@ -391,7 +391,7 @@ internal sealed class Shell : IDisposable
         After(3, () =>
         {
             var split = picture!;
-            core.RobotsOnView(split.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true, scale: 2);
+            core.RobotsOnView(split.Ringed.Where(account => account.Robot).Select(account => account.Id), still: true, slow: false, scale: 2);
             After(2, () =>
             {
                 var rings = picture!;
