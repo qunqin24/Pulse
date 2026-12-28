@@ -10,6 +10,8 @@ The odd one out. Extra accounts are not supported, and cannot be without breakin
 
 ## On Windows
 
+A ring for each model group works as on the Mac (`pulse-shell/src/service/split.rs`): up to three rings, one where a limit belongs to no group, and the last group shown cannot be switched off. Only the rail is drawn by group; the tray panel, the settings and notifications stay per account.
+
 `pulse-native/src/win_servers.rs` lists the `language_server` processes of this user with their ports and command lines; `antigravity_servers.rs` keeps the ones under an `antigravity` or `Antigravity IDE` folder.
 
 **The token** is taken from `--csrf_token` where the command line has it (the IDE, older apps). The desktop app's hub server has none there (2.34 on): it gets it in the environment, which Pulse does not read on Windows. The server also writes it to `%USERPROFILE%\.gemini\antigravity\daemon\hub_<httpPort>.json` (`pid`, `httpsPort`, `httpPort`, `lsVersion`, `csrfToken`). A file counts only when its `pid` is the running server's and at least one of its ports is one that process is listening on, and the token is sent to those ports only, on `127.0.0.1`. Files of earlier runs stay in the folder. Sources: [Win-CodexBar issue 1134](https://github.com/Finesssee/Win-CodexBar/issues/1134) (2.38 on Windows 11: the file's keys, and HTTP 200 for both methods with its token) and its `hub_daemon.rs`, [codex-tools](https://github.com/170-carry/codex-tools) `native_status.rs` and [Token Monitor](https://github.com/Javis603/token-monitor/blob/main/docs/providers/antigravity.md) (all MIT). The Mac does not read this file; it has the environment.

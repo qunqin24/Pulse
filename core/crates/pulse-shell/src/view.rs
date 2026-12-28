@@ -168,6 +168,9 @@ pub struct Balance {
 #[serde(rename_all = "camelCase")]
 pub struct AccountView {
     pub id: String,
+    /// The account a ring of one model group belongs to, whose `id` is then
+    /// the account's and the group. None for a whole account.
+    pub owner: Option<String>,
     pub name: String,
     /// An icon's name, or "file:" and an extension's own picture.
     pub icon: String,
@@ -283,6 +286,9 @@ pub struct Picture {
     /// A downloaded update waits for Pulse to be idle: the windows say when.
     pub install_waits: bool,
     pub accounts: Vec<AccountView>,
+    /// The rings of the rail, where an account has one per model group. None
+    /// while they are the accounts themselves.
+    pub rings: Option<Vec<AccountView>>,
     pub services: Vec<ServiceView>,
 }
 
@@ -674,6 +680,7 @@ impl Teller<'_> {
         };
         AccountView {
             id: usage.id(),
+            owner: None,
             title: self.words.fill("%@ usage", &[&name]),
             name,
             icon: icon.to_owned(),
@@ -1073,6 +1080,7 @@ pub mod tests {
         let settings = Settings::default();
         let picture = Picture {
             install_waits: false,
+            rings: None,
             open: Some("appearance".into()),
             language: "en",
             font: None,

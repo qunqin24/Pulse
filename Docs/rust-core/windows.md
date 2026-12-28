@@ -247,7 +247,6 @@ Tested with made-up data only, never on a Windows PC with either app.
 
 ## Not there yet
 
-- The robot's fluffy material, which the Mac draws with a Metal renderer.
 - Local files whose Windows place no source confirms, and none of the places
   has been checked on a Windows machine: see [windows-paths.md](windows-paths.md).
 - The reason shown when System Proxy Only holds a request back

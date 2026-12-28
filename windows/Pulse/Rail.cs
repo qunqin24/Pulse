@@ -136,7 +136,7 @@ internal sealed class Rail : Window
         {
             return;
         }
-        if (!told.Rail.Shown || told.Accounts.Count == 0)
+        if (!told.Rail.Shown || told.Ringed.Count == 0)
         {
             CloseCard();
             watching.Stop();
@@ -278,11 +278,13 @@ internal sealed class Rail : Window
         var seen = IsVisible && !tucked && !covered && !SystemParameters.HighContrast;
         var ids = seen ? shown.Where(account => account.Robot).Select(account => account.Id).ToList() : new();
         var still = Motion.Still || picture is not { Rail.Moves: true } || !SystemParameters.ClientAreaAnimation;
-        var say = $"{string.Join(' ', ids)} {still}";
+        // Screen pixels a point of the rail, which a fluffy coat is drawn at.
+        var scale = dpi * (picture?.Rail.Size ?? 1);
+        var say = $"{string.Join(' ', ids)} {still} {scale}";
         if (say != robots)
         {
             robots = say;
-            core.RobotsOnView(ids, still);
+            core.RobotsOnView(ids, still, scale);
         }
     }
 
@@ -336,7 +338,7 @@ internal sealed class Rail : Window
     /// <param name="pointer">Where it is being carried.</param>
     private Laid? Find(Picture told, Native.Point? pointer = null) => Placement.Rail(
         told.Rail with { Dock = dock, Across = across, Down = down, Screen = followed ?? screen },
-        told.Accounts.Count,
+        told.Ringed.Count,
         pointer,
         grip);
 
@@ -353,7 +355,7 @@ internal sealed class Rail : Window
         }
         laid = found;
         dpi = found.Scale / told.Rail.Size;
-        shown = told.Accounts.Take(found.Count).ToList();
+        shown = told.Ringed.Take(found.Count).ToList();
         Draw(told, found);
         Native.Place(this, found.Place.Pixels());
     }
@@ -556,7 +558,7 @@ internal sealed class Rail : Window
         var index = Under(along);
         if (index >= 0 && shown[index].Id != open)
         {
-            core.Card(shown[index].Id);
+            core.Card(shown[index].Whole);
             OpenCard(shown[index].Id);
         }
     }
@@ -582,7 +584,7 @@ internal sealed class Rail : Window
             && Math.Abs(at.X - now.Rings[index].X) <= now.Click.X
             && Math.Abs(at.Y - now.Rings[index].Y) <= now.Click.Y)
         {
-            core.Refresh(shown[index].Id);
+            core.Refresh(shown[index].Whole);
         }
     }
 

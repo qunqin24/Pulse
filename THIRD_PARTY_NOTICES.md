@@ -152,8 +152,10 @@ shaders (`dist/dom/fluffy/shaders.js`) are ported to Metal Shading Language in
 level of detail, fibre and root textures and eye-socket distance tiles
 (`renderer.js`, `socket.js`, `marks.js`, `dom/paint.js`) are ported to Swift in
 `FluffyRenderer.swift`, `FluffyTextures.swift`, `BotAvatarEngine.swift` and
-`BotAvatarFrame.swift`. The fur's mesh and dye are still the bundled package's
-own code. These ports are covered by the same licence.
+`BotAvatarFrame.swift`. On Windows the same shaders and passes are ported to
+Rust, which runs them on the processor (`core/crates/pulse-robot/src/fluffy.rs`,
+`fluffy/` and `wardrobe.rs`). The fur's mesh and dye are still the bundled
+package's own code. These ports are covered by the same licence.
 
 The figures are Dominik Scholz's and the gallery's contributors' designs, not
 Pulse's, and Pulse does not present them as its own character or brand.

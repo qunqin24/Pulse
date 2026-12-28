@@ -76,6 +76,11 @@ internal sealed class Core : IDisposable
 
     public void Refresh() => Send(new { @do = "refresh" });
 
+    public void Enable(string id, bool on) => Send(new { @do = "enable", id, on });
+
+    /// <summary>Changes one of an account's settings.</summary>
+    public void Set(string id, string account, string value) => Send(new { @do = "set", id, account, value });
+
     /// <summary>Opens the provider's own page in the browser.</summary>
     public void UsagePage(string id) => Send(new { @do = "usagePage", id });
 
@@ -86,7 +91,8 @@ internal sealed class Core : IDisposable
     public void Card(string id) => Send(new { @do = "card", id });
 
     /// <summary>The robots the rail is showing, and whether they hold still.</summary>
-    public void RobotsOnView(IEnumerable<string> ids, bool still) => Send(new { @do = "robots", ids, still });
+    public void RobotsOnView(IEnumerable<string> ids, bool still, double scale) =>
+        Send(new { @do = "robots", ids, still, scale });
 
     /// <summary>The fonts to choose from: the name each is known by, and the one to show.</summary>
     public void Fonts(IEnumerable<KeyValuePair<string, string>> fonts) =>

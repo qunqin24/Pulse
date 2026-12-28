@@ -66,6 +66,8 @@ Each field is accepted in either spelling. Other readers recorded all-camelCase;
 
 **Off by default** (`AppSettings.qoderShowsParts`, Panel group: "Show each part of the credits"). The total mixes three things spent and lapsing on their own, so it can read 57% left while a resource pack is at 95% — the same failure as summing the team pool, inside the account's own credits. On, each part with a positive limit gets a row **after** the total, which stays:
 
+Windows has the same switch on Qoder's page (`pulse-shell/src/service/split.rs`), saved as the account's `showsParts` option; changing it reads the account again, and switching it on frees a ring pinned to the total.
+
 - `qoder.plan`, `kind: .planCredits` ("Plan credits"): `plan_quota`. Carries `nextResetAt` (when ahead), the only part that refreshes.
 - `qoder.pack`, `kind: .topUp` ("Top-up pack", the term Pulse already uses for Warp's and V2EX's): `resource_package_quota`. No reset.
 - `qoder.dedicated`, `kind: .dedicatedCredits` ("Dedicated credits"): `dedicated_resource_package_quota` — on the mainland site the credits tied to Qwen, but the reply does not name the model family, so neither does Pulse. No reset.
