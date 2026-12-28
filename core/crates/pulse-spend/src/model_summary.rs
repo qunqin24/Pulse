@@ -124,7 +124,7 @@ pub fn first_token(timing: Option<&ReplyTiming>, fewest: i64) -> Option<f64> {
 pub fn cache_hit_rate(tally: Option<&TokenTally>) -> Option<f64> {
     let tally = tally.filter(|tally| !tally.reports_no_cache())?;
     let input = TokenTally::checked_sum(&[tally.input, tally.cache_write, tally.cache_read])?;
-    (input > 0).then(|| tally.cache_read as f64 / input as f64)
+    (input > 0).then_some(tally.cache_read as f64 / input as f64)
 }
 
 fn time(sums: &mut BTreeMap<Instant, ReplyTiming>, at: Instant, timing: &ReplyTiming) {

@@ -578,7 +578,7 @@ fn before(recap: &Recap) -> Option<Before> {
     let days = recap.previous_days.filter(|days| *days > 0)?;
     let observed = recap.observed_days();
     let average = tokens as f64 / days as f64;
-    (observed > 0).then(|| Before {
+    (observed > 0).then_some(Before {
         tokens,
         days,
         change: recap.tokens as f64 / observed as f64 / average - 1.,

@@ -546,7 +546,7 @@ impl Recap {
             .saturating_add(cache_tally.cache_write)
             .saturating_add(cache_tally.cache_read);
         let cache_hit_rate =
-            (cache_input != 0).then(|| cache_tally.cache_read as f64 / cache_input as f64);
+            (cache_input != 0).then_some(cache_tally.cache_read as f64 / cache_input as f64);
 
         let tokens = summary.tokens;
         let share = |part: i64| {
