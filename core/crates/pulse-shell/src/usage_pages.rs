@@ -21,7 +21,7 @@ const PAGES: [(ProviderId, &str); 21] = [
     (ProviderId::OllamaCloud, "https://ollama.com/settings"),
     (
         ProviderId::XiaomiMiMo,
-        "https://platform.xiaomimimo.com/#/console/balance",
+        "https://mimo.mi.com/platform/console/plan-manage",
     ),
     (
         ProviderId::Replicate,

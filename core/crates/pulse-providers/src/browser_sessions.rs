@@ -45,6 +45,13 @@ pub fn session(provider: ProviderId, site: Option<&Site>) -> Option<Session> {
     }
 }
 
+/// Cookies a site keeps on its parent domain, which a browser sends along: the
+/// domain, and the only names taken from it. Xiaomi's account cookie is on
+/// `.mi.com`, not on the console's own host.
+pub fn shared(provider: ProviderId) -> Option<(&'static str, &'static [&'static str])> {
+    (provider == ProviderId::XiaomiMiMo).then_some(("mi.com", &["userId"]))
+}
+
 /// The second sign-in a provider's web console takes, kept beside its key and
 /// never instead of it (`DeepSeekConsole`, `OpenCodeConsole`).
 pub fn console(provider: ProviderId) -> Option<Session> {
@@ -137,7 +144,7 @@ pub fn sign_in_page(provider: ProviderId, site: Option<&Site>) -> Option<&'stati
         ProviderId::StepFun => site.map_or("https://platform.stepfun.com", |site| site.sign_in),
         ProviderId::Windsurf => "https://windsurf.com",
         ProviderId::WorkBuddy => "https://www.workbuddy.cn/profile/plans-usage",
-        ProviderId::XiaomiMiMo => "https://platform.xiaomimimo.com/#/console/balance",
+        ProviderId::XiaomiMiMo => xiaomi_mimo::CONSOLE,
         ProviderId::Zed => "https://zed.dev",
         ProviderId::ZoomMate => "https://zoommate.zoom.us",
         _ => return None,

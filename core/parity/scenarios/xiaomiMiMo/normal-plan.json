@@ -2,7 +2,7 @@
   "description" : "有套餐和余额时按日界读取套餐与余额",
   "input" : {
     "account" : "xiaomiMiMo",
-    "credential" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>; _ga=<<TOKEN>>; sensorsdata=<<TOKEN>>",
+    "credential" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>; _ga=<<TOKEN>>; sensorsdata=<<TOKEN>>",
     "files" : {
 
     },
@@ -24,12 +24,44 @@
           "request" : {
             "headers" : {
               "Accept" : "application/json, text/plain, */*",
-              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
-              "Origin" : "https://platform.xiaomimimo.com",
-              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage"
             },
             "method" : "GET",
-            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/detail"
+            "url" : "https://mimo.mi.com/platform/api/v1/user/sign-key"
+          },
+          "response" : {
+            "body" : {
+              "json" : {
+                "code" : 0,
+                "data" : {
+                  "epoch" : 7,
+                  "expiresAt" : 1790323200,
+                  "signKey" : "<<KEY2>>"
+                }
+              }
+            },
+            "headers" : {
+              "Content-Type" : "application/json",
+              "x-server-time" : "1790240400000"
+            },
+            "status" : 200
+          }
+        },
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage",
+              "X-Key-Epoch" : "7",
+              "X-Sign" : "6754f4898d71f8b47f276dbef9241ff60f8efef6898b6d82f4b0ace632063612",
+              "X-Timestamp" : "1790240400"
+            },
+            "method" : "GET",
+            "url" : "https://mimo.mi.com/platform/api/v1/tokenPlan/detail"
           },
           "response" : {
             "body" : {
@@ -45,12 +77,15 @@
           "request" : {
             "headers" : {
               "Accept" : "application/json, text/plain, */*",
-              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
-              "Origin" : "https://platform.xiaomimimo.com",
-              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage",
+              "X-Key-Epoch" : "7",
+              "X-Sign" : "03b42ee4431b12d3ff52b9a766b8069303317b4da4b304548291556dff2102f3",
+              "X-Timestamp" : "1790240400"
             },
             "method" : "GET",
-            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/usage"
+            "url" : "https://mimo.mi.com/platform/api/v1/tokenPlan/usage"
           },
           "response" : {
             "body" : {
@@ -66,12 +101,15 @@
           "request" : {
             "headers" : {
               "Accept" : "application/json, text/plain, */*",
-              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
-              "Origin" : "https://platform.xiaomimimo.com",
-              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage",
+              "X-Key-Epoch" : "7",
+              "X-Sign" : "0caa8b10cd3527682c8a4d290a8959117edd3e51c7101cf0febcf2b18007cde0",
+              "X-Timestamp" : "1790240400"
             },
             "method" : "GET",
-            "url" : "https://platform.xiaomimimo.com/api/v1/balance"
+            "url" : "https://mimo.mi.com/platform/api/v1/balance"
           },
           "response" : {
             "body" : {
@@ -96,34 +134,54 @@
             "body" : null,
             "headers" : {
               "Accept" : "application/json, text/plain, */*",
-              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
-              "Origin" : "https://platform.xiaomimimo.com",
-              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage"
             },
             "method" : "GET",
-            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/detail"
+            "url" : "https://mimo.mi.com/platform/api/v1/user/sign-key"
           },
           {
             "body" : null,
             "headers" : {
               "Accept" : "application/json, text/plain, */*",
-              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
-              "Origin" : "https://platform.xiaomimimo.com",
-              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage",
+              "X-Key-Epoch" : "7",
+              "X-Sign" : "6754f4898d71f8b47f276dbef9241ff60f8efef6898b6d82f4b0ace632063612",
+              "X-Timestamp" : "1790240400"
             },
             "method" : "GET",
-            "url" : "https://platform.xiaomimimo.com/api/v1/tokenPlan/usage"
+            "url" : "https://mimo.mi.com/platform/api/v1/tokenPlan/detail"
           },
           {
             "body" : null,
             "headers" : {
               "Accept" : "application/json, text/plain, */*",
-              "Cookie" : "api-platform_serviceToken=<<COOKIE>>; userId=<<USER>>; api-platform_ph=<<KEY>>",
-              "Origin" : "https://platform.xiaomimimo.com",
-              "Referer" : "https://platform.xiaomimimo.com/#/console/balance"
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage",
+              "X-Key-Epoch" : "7",
+              "X-Sign" : "03b42ee4431b12d3ff52b9a766b8069303317b4da4b304548291556dff2102f3",
+              "X-Timestamp" : "1790240400"
             },
             "method" : "GET",
-            "url" : "https://platform.xiaomimimo.com/api/v1/balance"
+            "url" : "https://mimo.mi.com/platform/api/v1/tokenPlan/usage"
+          },
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json, text/plain, */*",
+              "Cookie" : "mimo-mi-st_serviceToken=<<COOKIE>>; userId=<<USER>>; mimo-mi-st_ph=<<KEY>>",
+              "Origin" : "https://mimo.mi.com",
+              "Referer" : "https://mimo.mi.com/platform/console/plan-manage",
+              "X-Key-Epoch" : "7",
+              "X-Sign" : "0caa8b10cd3527682c8a4d290a8959117edd3e51c7101cf0febcf2b18007cde0",
+              "X-Timestamp" : "1790240400"
+            },
+            "method" : "GET",
+            "url" : "https://mimo.mi.com/platform/api/v1/balance"
           }
         ],
         "usage" : {

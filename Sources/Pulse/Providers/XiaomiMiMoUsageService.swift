@@ -442,7 +442,7 @@ struct XiaomiMiMoClient: Sendable {
         ) async throws -> (headers: [String: String], key: XiaomiMiMoSignKey) {
             let key = try await currentKey()
             let clockOffset: TimeInterval = lock.withLock { () -> TimeInterval in self.offset }
-            let timestamp = String(Int((Date().timeIntervalSince1970 + clockOffset).rounded(.down)))
+            let timestamp = String(Int((ProviderInputs.current.now().timeIntervalSince1970 + clockOffset).rounded(.down)))
             let canonical = XiaomiMiMoClient.signingString(
                 method: method, url: url, body: body, timestamp: timestamp)
             return ([
@@ -458,7 +458,7 @@ struct XiaomiMiMoClient: Sendable {
         func note(serverTime raw: String?) {
             guard let raw, let value = Double(raw), value.isFinite, value > 0 else { return }
             let serverSeconds = (value > 1_000_000_000_000 ? value : value * 1000) / 1000
-            let offset = serverSeconds - Date().timeIntervalSince1970
+            let offset = serverSeconds - ProviderInputs.current.now().timeIntervalSince1970
             lock.withLock { () -> Void in self.offset = offset }
         }
 
@@ -478,7 +478,7 @@ struct XiaomiMiMoClient: Sendable {
             // route waiting on the same key load.
             let decision = lock.withLock { () -> Decision in
                 // By the server's clock, which is the one that expires it.
-                if let key, key.expiresAt.timeIntervalSinceNow - offset > 60 { return .ready(key) }
+                if let key, key.expiresAt.timeIntervalSince(ProviderInputs.current.now()) - offset > 60 { return .ready(key) }
                 if let loading { return .wait(id: loading.id, task: loading.task) }
                 let cookie = cookie
                 let transport = transport

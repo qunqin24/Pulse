@@ -2,7 +2,7 @@
   "description" : "缺少必需 Cookie 时不发请求",
   "input" : {
     "account" : "xiaomiMiMo",
-    "credential" : "api-platform_serviceToken=<<COOKIE>>; _ga=<<TOKEN>>",
+    "credential" : "mimo-mi-st_ph=<<COOKIE>>; _ga=<<TOKEN>>",
     "files" : {
 
     },

@@ -1,3 +1,4 @@
+use super::volcengine::hmac_sha256;
 use crate::{Billing, Credential, FetchContext, ProviderMeta, UsageProvider};
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDateTime, Utc};
@@ -5,8 +6,9 @@ use pulse_model::{
     AccountKey, CreditAmount, Instant, Kind, ProviderId, ProviderUsage, State, Unavailability,
     UsageSource, UsageWindow,
 };
-use pulse_platform::Request;
+use pulse_platform::{Headers, Request, Response};
 use serde::Deserialize;
+use serde_json::Value;
 use std::collections::HashSet;
 
 pub struct XiaomiMiMo;
@@ -17,12 +19,12 @@ static META: ProviderMeta = ProviderMeta {
     billing: Billing::Subscription,
     icon_resource: "xiaomimimo",
     credential: Credential::SessionCookie {
-        host: "platform.xiaomimimo.com",
+        host: "mimo.mi.com",
         cookies: &[
-            "api-platform_serviceToken",
+            "mimo-mi-st_serviceToken",
+            "mimo-mi-st_ph",
+            "mimo-mi-st_slh",
             "userId",
-            "api-platform_ph",
-            "api-platform_slh",
         ],
     },
     brand_colour: Some(0xFF6900),
@@ -38,9 +40,13 @@ static META: ProviderMeta = ProviderMeta {
     formats_unit_balance: false,
 };
 
-const BASE: &str = "https://platform.xiaomimimo.com/api/v1";
-const ORIGIN: &str = "https://platform.xiaomimimo.com";
-const REFERER: &str = "https://platform.xiaomimimo.com/#/console/balance";
+const BASE: &str = "https://mimo.mi.com/platform/api/v1";
+/// The site is served under `/platform`; the console strips this prefix from
+/// the path before signing.
+const DEPLOYMENT_PREFIX: &str = "/platform";
+const ORIGIN: &str = "https://mimo.mi.com";
+/// Also the page the console fetches from, so the `Referer` is true.
+pub(crate) const CONSOLE: &str = "https://mimo.mi.com/platform/console/plan-manage";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Failure {
@@ -88,8 +94,10 @@ struct Snapshot {
     balance: Option<(f64, String)>,
 }
 
-const REQUIRED: [&str; 2] = ["api-platform_serviceToken", "userId"];
-const OPTIONAL: [&str; 2] = ["api-platform_ph", "api-platform_slh"];
+const REQUIRED: [&str; 1] = ["mimo-mi-st_serviceToken"];
+/// Carried, not required. Whether the API answers without `userId` is
+/// unverified, so its absence is left for the server to refuse.
+const OPTIONAL: [&str; 3] = ["mimo-mi-st_ph", "mimo-mi-st_slh", "userId"];
 
 fn is_space(c: char) -> bool {
     c == '\t'
@@ -318,23 +326,207 @@ fn worst<'a>(errors: impl IntoIterator<Item = &'a Failure>) -> Failure {
     chosen.unwrap_or(Failure::Unreachable)
 }
 
-async fn outcome(ctx: &FetchContext<'_>, path: &str, cookie: &str) -> Result<Vec<u8>, Failure> {
-    let mut request = Request::get(format!("{BASE}/{path}"));
-    request.timeout = std::time::Duration::from_secs(15);
-    request
-        .headers
-        .insert("Accept".into(), "application/json, text/plain, */*".into());
-    request.headers.insert("Cookie".into(), cookie.into());
-    request.headers.insert("Origin".into(), ORIGIN.into());
-    request.headers.insert("Referer".into(), REFERER.into());
-    let reply = ctx
-        .env
-        .http
-        .send(request)
-        .await
-        .map_err(|_| Failure::Unreachable)?;
-    match reply.status {
-        200 => Ok(reply.body),
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The signature covers the path the API sees, without the site's prefix.
+fn signed_path(path: &str) -> &str {
+    match path.strip_prefix(DEPLOYMENT_PREFIX) {
+        Some("") => "/",
+        Some(rest) if rest.starts_with('/') => rest,
+        _ => path,
+    }
+}
+
+/// `[METHOD, path, sorted query, body hash, timestamp]` on lines of their own:
+/// what the console puts under `X-Sign`. The query is sorted as whole
+/// `name=value` items. Nothing Pulse sends has a body, so its line is empty.
+fn signing_string(url: &str, timestamp: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let path = rest.find('/').map_or("/", |at| &rest[at..]);
+    let (path, query) = path.split_once('?').unwrap_or((path, ""));
+    let mut items: Vec<&str> = query.split('&').filter(|item| !item.is_empty()).collect();
+    items.sort_unstable();
+    format!(
+        "GET\n{}\n{}\n\n{timestamp}",
+        signed_path(path),
+        items.join("&")
+    )
+}
+
+fn signature(canonical: &str, key: &str) -> String {
+    hex(&hmac_sha256(key.as_bytes(), canonical.as_bytes()))
+}
+
+/// The refusals the console's API sends in the body when a signature is not
+/// accepted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SignRefusal {
+    KeyMissing,
+    SignMissing,
+    SignInvalid,
+    TimestampInvalid,
+}
+
+/// `code` first, then `message`, as the console's own client reads them. A
+/// numeric `code` must not keep the message from being read.
+fn sign_refusal(data: &[u8]) -> Option<SignRefusal> {
+    let body: Value = serde_json::from_slice(data).ok()?;
+    let text = |name: &str| body.get(name).and_then(Value::as_str);
+    match text("code") {
+        Some("SIGN_KEY_MISSING") => return Some(SignRefusal::KeyMissing),
+        Some("SIGN_MISSING") => return Some(SignRefusal::SignMissing),
+        Some("SIGN_INVALID") => return Some(SignRefusal::SignInvalid),
+        Some("TIMESTAMP_INVALID") => return Some(SignRefusal::TimestampInvalid),
+        _ => {}
+    }
+    match trim_space(text("message")?) {
+        "签名密钥不存在或已过期" => Some(SignRefusal::KeyMissing),
+        "缺少签名请求头" => Some(SignRefusal::SignMissing),
+        "签名校验失败" => Some(SignRefusal::SignInvalid),
+        "时间戳超出有效窗口" => Some(SignRefusal::TimestampInvalid),
+        _ => None,
+    }
+}
+
+/// What `/user/sign-key` hands out. Both numbers are seconds since 1970.
+// No Debug: this signs for the session.
+#[derive(Clone)]
+struct SignKey {
+    key: String,
+    epoch: i64,
+    expires_at: f64,
+}
+
+/// `{data: {signKey, epoch, expiresAt}}`, or the same body unwrapped, with
+/// numbers or numeric strings.
+fn parse_sign_key(data: &[u8]) -> Option<SignKey> {
+    let envelope: Value = serde_json::from_slice(data).ok()?;
+    let body = envelope
+        .get("data")
+        .filter(|data| data.is_object())
+        .unwrap_or(&envelope);
+    let number = |name: &str| {
+        let value = body.get(name)?;
+        value
+            .as_f64()
+            .or_else(|| value.as_str()?.parse().ok())
+            .filter(|number: &f64| number.is_finite())
+    };
+    let key = body
+        .get("signKey")?
+        .as_str()
+        .filter(|key| !key.is_empty())?;
+    let epoch = number("epoch").filter(|epoch| *epoch > 0.)?;
+    Some(SignKey {
+        key: key.to_owned(),
+        epoch: epoch as i64,
+        expires_at: number("expiresAt").unwrap_or(epoch + 86_400.),
+    })
+}
+
+/// Signs the console's requests the way its own frontend does. One key serves
+/// the routes of a fetch, and the clock follows `x-server-time`.
+struct Signer<'a> {
+    ctx: &'a FetchContext<'a>,
+    cookie: &'a str,
+    key: Option<SignKey>,
+    offset: f64,
+}
+
+impl Signer<'_> {
+    fn now(&self) -> f64 {
+        self.ctx.env.clock.now().timestamp_millis() as f64 / 1_000.
+    }
+
+    /// Milliseconds since 1970, or seconds from a server that answers those.
+    fn note(&mut self, reply: &Response) {
+        if let Some(value) = reply
+            .headers
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("x-server-time"))
+            .and_then(|(_, raw)| raw.parse::<f64>().ok())
+            .filter(|value| value.is_finite() && *value > 0.)
+        {
+            let seconds = if value > 1e12 { value / 1_000. } else { value };
+            self.offset = seconds - self.now();
+        }
+    }
+
+    async fn send(&self, url: String, signed: Headers) -> Result<Response, Failure> {
+        let mut request = Request::get(url);
+        request.timeout = std::time::Duration::from_secs(15);
+        for (name, value) in [
+            ("Accept", "application/json, text/plain, */*"),
+            ("Cookie", self.cookie),
+            ("Origin", ORIGIN),
+            ("Referer", CONSOLE),
+        ] {
+            request.headers.insert(name.into(), value.into());
+        }
+        request.headers.extend(signed);
+        let http = &self.ctx.env.http;
+        http.send(request).await.map_err(|_| Failure::Unreachable)
+    }
+
+    async fn key(&mut self) -> Result<SignKey, Failure> {
+        // By the server's clock, which is the one that expires it.
+        if let Some(key) = &self.key
+            && key.expires_at - self.now() - self.offset > 60.
+        {
+            return Ok(key.clone());
+        }
+        let reply = self
+            .send(format!("{BASE}/user/sign-key"), Headers::new())
+            .await?;
+        answered(reply.status)?;
+        // A session refused inside an HTTP 200, as on any other route.
+        if let Some(refusal) = refusal(&reply.body) {
+            return Err(refusal);
+        }
+        let key = parse_sign_key(&reply.body).ok_or(Failure::UnreadableReply)?;
+        self.note(&reply);
+        self.key = Some(key.clone());
+        Ok(key)
+    }
+
+    /// A refused signature comes back in the body, under any status, so the
+    /// body is read first. One retry re-reads the key or the clock.
+    async fn get(&mut self, path: &str) -> Result<Vec<u8>, Failure> {
+        let url = format!("{BASE}/{path}");
+        let mut again = true;
+        loop {
+            let key = self.key().await?;
+            let timestamp = ((self.now() + self.offset).floor() as i64).to_string();
+            let signed = Headers::from([
+                (
+                    "X-Sign".into(),
+                    signature(&signing_string(&url, &timestamp), &key.key),
+                ),
+                ("X-Timestamp".into(), timestamp),
+                ("X-Key-Epoch".into(), key.epoch.to_string()),
+            ]);
+            let reply = self.send(url.clone(), signed).await?;
+            self.note(&reply);
+            match sign_refusal(&reply.body) {
+                None => return answered(reply.status).map(|()| reply.body),
+                // Not a sign-in problem, whatever the status says.
+                Some(SignRefusal::SignInvalid) => return Err(Failure::UnreadableReply),
+                Some(_) if !again => return Err(Failure::UnreadableReply),
+                // `note` just moved the clock onto the server's.
+                Some(SignRefusal::TimestampInvalid) => {}
+                Some(_) => self.key = None,
+            }
+            again = false;
+        }
+    }
+}
+
+fn answered(status: u16) -> Result<(), Failure> {
+    match status {
+        200 => Ok(()),
+        // An expired session redirects to the sign-in page.
         300..=399 | 401 | 403 => Err(Failure::SessionExpired),
         429 => Err(Failure::RateLimited),
         500..=599 => Err(Failure::ServerError),
@@ -344,9 +536,17 @@ async fn outcome(ctx: &FetchContext<'_>, path: &str, cookie: &str) -> Result<Vec
 
 async fn fetch_snapshot(ctx: &FetchContext<'_>, cookie: &str) -> Result<Snapshot, Failure> {
     let header = normalize(cookie)?;
-    let detail = outcome(ctx, "tokenPlan/detail", &header).await;
-    let usage = outcome(ctx, "tokenPlan/usage", &header).await;
-    let balance = outcome(ctx, "balance", &header).await;
+    let mut signer = Signer {
+        ctx,
+        cookie: &header,
+        key: None,
+        offset: 0.,
+    };
+    // Without a key no route can be asked, so its failure is all of theirs.
+    signer.key().await?;
+    let detail = signer.get("tokenPlan/detail").await;
+    let usage = signer.get("tokenPlan/usage").await;
+    let balance = signer.get("balance").await;
     let [detail_route, usage_route, balance_route] = [detail, usage, balance];
     let detail_data = detail_route.as_ref().ok().map(Vec::as_slice);
     let usage_data = usage_route.as_ref().ok().map(Vec::as_slice);
@@ -435,6 +635,7 @@ impl UsageProvider for XiaomiMiMo {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pulse_platform::replay::{Exchange, ReplayHttp, offline};
 
     const DETAIL: &str =
         include_str!("../../../../../Tests/PulseTests/Fixtures/xiaomi-plan-detail.json");
@@ -454,38 +655,45 @@ mod tests {
     // XiaomiMiMoTests.normalizeKeepsOnlyWhatIsNeeded
     #[test]
     fn normalize_keeps_only_what_is_needed() {
-        let header = "_ga=GA1.1.99; api-platform_serviceToken=abc123; \
-            userId=42; sensorsdata=xyz; api-platform_ph=ph1";
+        let header = "_ga=GA1.1.99; mimo-mi-st_serviceToken=abc123; \
+            userId=42; sensorsdata=xyz; mimo-mi-st_ph=ph1";
         let kept = normalize(header).unwrap();
-        assert!(kept.contains("api-platform_serviceToken=abc123"));
+        assert!(kept.contains("mimo-mi-st_serviceToken=abc123"));
         assert!(kept.contains("userId=42"));
-        assert!(kept.contains("api-platform_ph=ph1"));
+        assert!(kept.contains("mimo-mi-st_ph=ph1"));
         assert!(!kept.contains("_ga"));
         assert!(!kept.contains("sensorsdata"));
     }
 
-    // XiaomiMiMoTests.normalizeNeedsBothRequiredNames
+    // XiaomiMiMoTests.normalizeDoesNotNeedUserId
     #[test]
-    fn normalize_needs_both_required_names() {
+    fn normalize_does_not_need_the_user_id() {
         assert_eq!(
-            normalize("api-platform_serviceToken=abc123; _ga=1"),
-            Err(Failure::InvalidCookie)
+            normalize("mimo-mi-st_serviceToken=t").as_deref(),
+            Ok("mimo-mi-st_serviceToken=t")
         );
-        assert_eq!(normalize("userId=42; _ga=1"), Err(Failure::InvalidCookie));
+    }
+
+    // XiaomiMiMoTests.normalizeNeedsTheServiceToken
+    #[test]
+    fn normalize_needs_the_service_token() {
+        for header in ["mimo-mi-st_ph=abc123; _ga=1", "userId=42; _ga=1"] {
+            assert_eq!(normalize(header), Err(Failure::InvalidCookie));
+        }
     }
 
     // XiaomiMiMoTests.normalizeAcceptsAPastedHeader
     #[test]
     fn normalize_accepts_a_pasted_header() {
-        let kept = normalize("Cookie: api-platform_serviceToken=t; userId=1").unwrap();
-        assert_eq!(kept, "api-platform_serviceToken=t; userId=1");
+        let kept = normalize("Cookie: mimo-mi-st_serviceToken=t; userId=1").unwrap();
+        assert_eq!(kept, "mimo-mi-st_serviceToken=t; userId=1");
     }
 
     // XiaomiMiMoTests.normalizeRefusesInjection
     #[test]
     fn normalize_refuses_injection() {
         assert_eq!(
-            normalize("api-platform_serviceToken=a\r\nX-Evil: 1; userId=1"),
+            normalize("mimo-mi-st_serviceToken=a\r\nX-Evil: 1; userId=1"),
             Err(Failure::InvalidCookie)
         );
     }
@@ -493,12 +701,168 @@ mod tests {
     // XiaomiMiMoTests.normalizeTakesTheFirstOfADuplicate
     #[test]
     fn normalize_takes_the_first_of_a_duplicate() {
-        let kept = normalize(
-            "api-platform_serviceToken=first; userId=1; api-platform_serviceToken=second",
-        )
-        .unwrap();
-        assert!(kept.contains("api-platform_serviceToken=first"));
+        let kept =
+            normalize("mimo-mi-st_serviceToken=first; userId=1; mimo-mi-st_serviceToken=second")
+                .unwrap();
+        assert!(kept.contains("mimo-mi-st_serviceToken=first"));
         assert!(!kept.contains("second"));
+    }
+
+    // XiaomiMiMoTests.signingStringStripsTheDeploymentPrefix, signingStringSortsQuery
+    #[test]
+    fn what_is_signed_is_the_api_s_path_and_a_sorted_query() {
+        assert_eq!(
+            signing_string(&format!("{BASE}/tokenPlan/detail"), "1766500000"),
+            "GET\n/api/v1/tokenPlan/detail\n\n\n1766500000"
+        );
+        assert_eq!(
+            signing_string("https://mimo.mi.com/platform/api/v1/x?b=2&a=1&b=0", "1"),
+            "GET\n/api/v1/x\na=1&b=0&b=2\n\n1"
+        );
+    }
+
+    // XiaomiMiMoTests.signatureMatchesTheConsole
+    #[test]
+    fn the_signature_matches_the_console() {
+        assert_eq!(
+            signature("GET\n/api/v1/tokenPlan/detail\n\n\n1766500000", "test-key"),
+            "6e5563da7eb19b4eb718c0667b19a34905b06e3f78cdc2db0ae61c5562fedb91"
+        );
+    }
+
+    // XiaomiMiMoTests.signKeyIsReadFromBothShapes, brokenSignKeyThrows
+    #[test]
+    fn a_sign_key_is_read_wrapped_or_bare() {
+        for body in [
+            r#"{"code":200,"data":{"signKey":"k","epoch":1766500000,"expiresAt":1766586400}}"#,
+            r#"{"signKey":"k","epoch":"1766500000"}"#,
+        ] {
+            let key = parse_sign_key(body.as_bytes()).unwrap();
+            assert_eq!(key.key, "k");
+            assert_eq!(key.epoch, 1_766_500_000);
+            assert_eq!(key.expires_at, 1_766_586_400.);
+        }
+        assert!(parse_sign_key(br#"{"code":500}"#).is_none());
+    }
+
+    // XiaomiMiMoTests.signRefusalIsRead
+    #[test]
+    fn a_refused_signature_is_read_from_the_code_or_the_message() {
+        for (body, refusal) in [
+            (
+                r#"{"code":"SIGN_KEY_MISSING"}"#,
+                Some(SignRefusal::KeyMissing),
+            ),
+            (
+                r#"{"code":"TIMESTAMP_INVALID","message":"x"}"#,
+                Some(SignRefusal::TimestampInvalid),
+            ),
+            (
+                r#"{"message":"签名校验失败"}"#,
+                Some(SignRefusal::SignInvalid),
+            ),
+            (r#"{"code":401,"loginUrl":"x"}"#, None),
+            (
+                r#"{"code":401,"message":"签名密钥不存在或已过期"}"#,
+                Some(SignRefusal::KeyMissing),
+            ),
+        ] {
+            assert_eq!(sign_refusal(body.as_bytes()), refusal, "{body}");
+        }
+    }
+
+    fn answer(path: &str, sent: Headers, server_time: i64, body: &str) -> Exchange {
+        let mut request = Request::get(format!("{BASE}/{path}"));
+        request.headers = sent;
+        let headers = Headers::from([("X-Server-Time".into(), server_time.to_string())]);
+        let reply = Response {
+            status: 200,
+            headers,
+            body: body.as_bytes().to_vec(),
+        };
+        (request, Ok(reply))
+    }
+
+    fn signed(path: &str, epoch: i64, timestamp: &str) -> Headers {
+        let canonical = signing_string(&format!("{BASE}/{path}"), timestamp);
+        Headers::from([
+            ("Cookie".into(), "mimo-mi-st_serviceToken=tok".into()),
+            (
+                "X-Sign".into(),
+                signature(&canonical, &format!("key-{epoch}")),
+            ),
+            ("X-Timestamp".into(), timestamp.into()),
+            ("X-Key-Epoch".into(), epoch.to_string()),
+        ])
+    }
+
+    async fn fetched(exchanges: Vec<Exchange>) -> ProviderUsage {
+        let now = "2026-09-24T08:00:00Z".parse::<Instant>().unwrap();
+        let mut env = offline("/home/user".into(), now);
+        let http = std::sync::Arc::new(ReplayHttp::new(exchanges));
+        env.http = http.clone();
+        let usage = XiaomiMiMo
+            .fetch(FetchContext {
+                account: account(),
+                credential: Some("mimo-mi-st_serviceToken=tok".into()),
+                server_address: None,
+                site: None,
+                source: UsageSource::Automatic,
+                settings: &serde_json::Map::new(),
+                env: &env,
+            })
+            .await;
+        assert_eq!(http.finish().err(), None);
+        usage
+    }
+
+    // XiaomiMiMoSigningTests.signedFetch
+    #[tokio::test]
+    async fn a_refused_key_or_clock_is_read_again_once() {
+        // The server's clock is what is signed with, not this computer's.
+        let at = 1_766_500_000_000;
+        let key = |epoch: i64| {
+            let body = format!(
+                r#"{{"code":200,"data":{{"signKey":"key-{epoch}","epoch":{epoch},"expiresAt":1766586400}}}}"#
+            );
+            answer("user/sign-key", Headers::new(), at, &body)
+        };
+        let (detail, usage) = ("tokenPlan/detail", "tokenPlan/usage");
+        let reading = fetched(vec![
+            key(1),
+            answer(
+                detail,
+                signed(detail, 1, "1766500000"),
+                at,
+                r#"{"code":"SIGN_KEY_MISSING"}"#,
+            ),
+            key(2),
+            answer(detail, signed(detail, 2, "1766500000"), at, DETAIL),
+            answer(
+                usage,
+                signed(usage, 2, "1766500000"),
+                at + 9_000,
+                r#"{"code":"TIMESTAMP_INVALID"}"#,
+            ),
+            answer(usage, signed(usage, 2, "1766500009"), at, USAGE),
+            answer("balance", signed("balance", 2, "1766500000"), at, BALANCE),
+        ])
+        .await;
+        assert_eq!(reading.state, State::Live);
+        assert_eq!(reading.windows[0].used_fraction, 0.375);
+        assert!(reading.has_balance);
+    }
+
+    // XiaomiMiMoSigningTests.signedOutKeyRoute
+    #[tokio::test]
+    async fn a_session_refused_by_the_key_route_is_an_expired_one() {
+        let reading = fetched(vec![answer("user/sign-key", Headers::new(), 0, SIGNED_OUT)]).await;
+        assert_eq!(
+            reading.state,
+            State::Unavailable {
+                reason: Unavailability::XiaomiSessionExpired
+            }
+        );
     }
 
     // XiaomiMiMoTests.planIsReadFromBothRoutes

@@ -178,7 +178,8 @@ impl Browsers<'_> {
         match session {
             Session::Cookies { host } => {
                 let whole = browser_sessions::keeps_scope(provider, site);
-                self.cookies(browser, host, whole, |rows| {
+                let shared = browser_sessions::shared(provider);
+                self.cookies(browser, host, shared, whole, |rows| {
                     keep(browser.id(), provider, site, whole, rows)
                 })
             }
@@ -199,7 +200,7 @@ impl Browsers<'_> {
             return Outcome::NoBrowser;
         };
         match session {
-            Session::Cookies { host } => self.cookies(browser, host, false, console_header),
+            Session::Cookies { host } => self.cookies(browser, host, None, false, console_header),
             Session::Stored { origin } => self.stored(browser, &[origin], |values| {
                 let token = browser_sessions::console_token(values)?;
                 Some(crate::consoles::kept_token(&token, Some(browser.id())))
@@ -227,6 +228,7 @@ impl Browsers<'_> {
         &self,
         browser: Browser,
         host: &str,
+        shared: Option<Shared>,
         whole: bool,
         keep: impl Fn(&[Cookie]) -> Option<String>,
     ) -> Outcome<String> {
@@ -235,10 +237,22 @@ impl Browsers<'_> {
             .and_then(|folder| cookies::key(&folder, self.keys));
         let mut failed = Outcome::Nothing;
         for store in self.cookie_stores(browser) {
-            let rows = match browser {
+            let read = |host: &str| match browser {
                 Browser::Firefox => cookies::firefox(&store, host),
                 _ => cookies::chromium(&store, host, key.as_deref(), self.keys),
             };
+            // From the same store, so two profiles' sign-ins are never mixed.
+            let rows = read(host).and_then(|mut rows| {
+                if let Some((domain, names)) = shared.filter(|_| !rows.is_empty()) {
+                    rows.extend(
+                        read(domain)?
+                            .into_iter()
+                            .filter(|row| is_shared(&row.host, &row.name, (domain, names)))
+                            .filter(|row| row.value.is_some()),
+                    );
+                }
+                Ok(rows)
+            });
             let Ok(rows) = rows.map_err(|Locked| failed = Outcome::Locked(browser)) else {
                 continue;
             };
@@ -427,6 +441,15 @@ pub struct WindowCookie {
     pub secure: bool,
 }
 
+/// A parent domain and the cookies taken from it (`browser_sessions::shared`).
+type Shared = (&'static str, &'static [&'static str]);
+
+/// The leading dot leaves out what the domain keeps to itself, and every other
+/// subdomain's.
+fn is_shared(host: &str, name: &str, (domain, names): Shared) -> bool {
+    host.strip_prefix('.') == Some(domain) && names.contains(&name)
+}
+
 /// What Pulse's sign-in window was left holding, as it is saved: the same part
 /// of it that a read from a browser keeps, by the same rules. None when nobody
 /// signed in.
@@ -442,7 +465,12 @@ pub fn signed_in(
             let under = format!(".{host}");
             let rows: Vec<Cookie> = cookies
                 .into_iter()
-                .filter(|cookie| cookie.host == host || cookie.host.ends_with(&under))
+                .filter(|cookie| {
+                    cookie.host == host
+                        || cookie.host.ends_with(&under)
+                        || browser_sessions::shared(provider)
+                            .is_some_and(|shared| is_shared(&cookie.host, &cookie.name, shared))
+                })
                 .filter(|cookie| !cookie.value.is_empty())
                 .map(|cookie| Cookie {
                     name: cookie.name,

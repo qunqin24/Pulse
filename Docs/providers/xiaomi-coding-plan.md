@@ -10,6 +10,7 @@ Xiaomi's MiMo open platform, read through the console's own account routes.
 - First run: offered unchecked in the chooser, with no detected hint. A browser on this Mac is no evidence of an account. After choosing it, import a session in Settings. It participates in the enabled-account refresh pass, including the first pass after selection.
 - `usesAPIKey` is true so Settings draws a credential row; `usesSessionCookie` is true so that row is a **browser session** rather than an API-key paste. The second one is the point: the platform *does* issue API keys, and they buy inference. None of them answers the console routes below.
 - Service: [`XiaomiMiMoUsageService.swift`](../../Sources/Pulse/Providers/XiaomiMiMoUsageService.swift). Tests: `XiaomiMiMoTests`, fixtures `Tests/PulseTests/Fixtures/xiaomi-*.json`.
+- Rust core (the Windows app): `core/crates/pulse-providers/src/providers/xiaomi_mimo.rs`, the same signing and the same retry; the three routes are asked one after another.
 
 ## The name
 

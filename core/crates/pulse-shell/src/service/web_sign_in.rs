@@ -41,6 +41,8 @@ pub struct WebSignInView {
     pub url: &'static str,
     /// Cookies of this host and the ones under it are handed over.
     pub host: Option<&'static str>,
+    /// With them, what this parent domain shares; only named cookies are kept.
+    pub shared: Option<&'static str>,
     /// Or these values, which a page of this origin keeps.
     pub origin: Option<&'static str>,
     pub keys: &'static [&'static str],
@@ -83,6 +85,9 @@ impl Core {
         Some(WebSignInView {
             url,
             host,
+            shared: host
+                .and(browser_sessions::shared(account.provider))
+                .map(|(domain, _)| domain),
             origin,
             keys,
             folder: self.backend.sign_in_folder(),

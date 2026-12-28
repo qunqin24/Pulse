@@ -112,7 +112,7 @@ fn hex(bytes: &[u8]) -> String {
     out
 }
 
-fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
+pub(super) fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
     let mut block = [0u8; 64];
     if key.len() > 64 {
         let digest = Sha256::digest(key);

@@ -158,7 +158,7 @@ import Testing
                 case .volcengine: 0..<2
                 case .newAPI: 0..<3
                 case .abacus, .sakana, .codebuff: 0..<2
-                case .xiaomiMiMo: 0..<3
+                case .xiaomiMiMo: 1..<4 // after the sign key
                 default: 0..<0
                 }
                 let chunks = exchanges.indices.filter {

@@ -222,6 +222,40 @@ fn chromium_values_open_with_the_user_s_own_key() {
     }
 }
 
+/// Xiaomi's account cookie is on the parent domain: only that one is taken from
+/// it, only from the profile that is signed in.
+#[test]
+fn a_named_cookie_of_the_parent_domain_comes_along() {
+    let computer = Computer::new("FirefoxURL");
+    let _visited = computer.firefox(&format!("{FIREFOX}/a"), &[(".mi.com", "userId", "other")]);
+    let _signed_in = computer.firefox(
+        &format!("{FIREFOX}/b"),
+        &[
+            ("mimo.mi.com", "mimo-mi-st_serviceToken", "made-up"),
+            (".mi.com", "userId", "42"),
+            (".mi.com", "passToken", "theirs"),
+            ("shop.mi.com", "userId", "43"),
+        ],
+    );
+    assert_eq!(
+        found(computer.sign_in(ProviderId::XiaomiMiMo, None)),
+        Some((
+            Browser::Firefox,
+            "mimo-mi-st_serviceToken=made-up; userId=42".to_owned()
+        ))
+    );
+    let cookies = vec![
+        window_cookie("mimo.mi.com", "mimo-mi-st_serviceToken", "made-up"),
+        window_cookie("mi.com", "userId", "43"),
+        window_cookie(".mi.com", "userId", "42"),
+        window_cookie(".mi.com", "passToken", "theirs"),
+    ];
+    assert_eq!(
+        signed_in(ProviderId::XiaomiMiMo, None, cookies, &BTreeMap::new()).as_deref(),
+        Some("mimo-mi-st_serviceToken=made-up; userId=42")
+    );
+}
+
 /// App-bound values are said to be closed, and never handed to anything.
 #[test]
 fn app_bound_cookies_stay_closed() {

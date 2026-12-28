@@ -251,7 +251,7 @@ internal sealed class SignInWindow
                 // With no address, every cookie of this profile.
                 foreach (var cookie in await page.CookieManager.GetCookiesAsync(""))
                 {
-                    if (Under(cookie.Domain, host))
+                    if (Under(cookie.Domain, host) || cookie.Domain == "." + offer.Shared)
                     {
                         cookies.Add(new
                         {

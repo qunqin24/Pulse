@@ -1140,6 +1140,7 @@ pub mod tests {
                 web: Some(crate::service::WebSignInView {
                     url: "https://example.com",
                     host: Some("example.com"),
+                    shared: None,
                     origin: None,
                     keys: &[],
                     folder: String::new(),

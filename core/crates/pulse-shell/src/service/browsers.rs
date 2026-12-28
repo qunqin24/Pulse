@@ -207,7 +207,7 @@ impl Core {
                 .say("No Ollama session found. Sign in at ollama.com first."),
             ProviderId::XiaomiMiMo => self
                 .words
-                .say("No Xiaomi session found. Sign in at platform.xiaomimimo.com first."),
+                .say("No Xiaomi session found. Sign in at mimo.mi.com first."),
             ProviderId::Qoder => self
                 .words
                 .fill("No Qoder session found. Sign in at %@ first.", &[host]),

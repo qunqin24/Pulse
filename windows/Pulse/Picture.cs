@@ -143,6 +143,7 @@ public sealed record Balance(string Title, string Text);
 public sealed record WebSignIn(
     string Url,
     string? Host,
+    string? Shared,
     string? Origin,
     List<string> Keys,
     string Folder,
