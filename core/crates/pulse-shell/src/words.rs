@@ -156,6 +156,53 @@ mod tests {
         );
     }
 
+    /// A text the Mac no longer has would be shown by its key.
+    #[test]
+    fn every_text_named_in_the_code_is_in_the_tables() {
+        fn sources(folder: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    sources(&path, found);
+                } else if path.extension().is_some_and(|kind| kind == "rs")
+                    && !path.ends_with("words.rs")
+                {
+                    found.push(path);
+                }
+            }
+        }
+        let mut files = Vec::new();
+        sources(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut files,
+        );
+        let words = Words::new("en");
+        let mut seen = 0;
+        let mut missing = Vec::new();
+        for file in files {
+            let source = std::fs::read_to_string(&file).unwrap();
+            for call in ["say(", "fill("] {
+                for (at, _) in source.match_indices(call) {
+                    let Some(rest) = source[at + call.len()..].trim_start().strip_prefix('"')
+                    else {
+                        continue;
+                    };
+                    let key = rest.split('"').next().unwrap();
+                    // What a test names, or a key with a quotation mark in it.
+                    if key.ends_with('\\') {
+                        continue;
+                    }
+                    seen += 1;
+                    if !words.has(key) {
+                        missing.push(format!("{}: {key}", file.display()));
+                    }
+                }
+            }
+        }
+        assert!(seen > 250);
+        assert!(missing.is_empty(), "{missing:#?}");
+    }
+
     #[test]
     fn every_windows_text_is_in_every_language() {
         let keys = |own: &str| own.lines().filter_map(entry).collect::<Vec<_>>();

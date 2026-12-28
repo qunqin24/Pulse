@@ -96,3 +96,4 @@
 "Usage page" = "Страница расхода";
 "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Claude Code не может запустить строку состояния из папки Pulse: в пути к ней есть пробел или специальный символ. Переместите Pulse в другую папку и подключите строку состояния снова.";
 "Couldn't write Claude Code's settings file." = "Не удалось записать файл настроек Claude Code.";
+"Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "Итоги составляются по записям о расходе, которые ИИ-инструменты хранят на этом ПК. Чтение можно снова отключить в разделе «Расход токенов».";

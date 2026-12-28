@@ -78,7 +78,6 @@ internal sealed class RecapWindow
     private readonly Button copy = Wide();
 
     private readonly Action<object> send;
-    private readonly Action openSpend;
     private RecapView? told;
     private string drawn = "";
     private string chosen = "";
@@ -89,12 +88,10 @@ internal sealed class RecapWindow
     private int saying;
 
     /// <param name="send">Takes a command for the core.</param>
-    /// <param name="openSpend">Shows the Token spend page of the settings.</param>
     /// <param name="closed">Called when the window is closed.</param>
-    public RecapWindow(Action<object> send, Action openSpend, Action closed)
+    public RecapWindow(Action<object> send, Action closed)
     {
         this.send = send;
-        this.openSpend = openSpend;
         if (MicaController.IsSupported())
         {
             window.SystemBackdrop = new MicaBackdrop();
@@ -301,14 +298,7 @@ internal sealed class RecapWindow
         };
         stateButton.Click += (_, _) =>
         {
-            if (told?.State == "failed")
-            {
-                Command("retry", "");
-            }
-            else
-            {
-                openSpend();
-            }
+            Command(told?.State == "failed" ? "retry" : "turnOn", "");
         };
         root.KeyDown += (_, key) =>
         {

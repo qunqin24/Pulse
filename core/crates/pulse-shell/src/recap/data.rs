@@ -14,6 +14,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Work before this hour, after midnight, belongs to the night before.
 pub const NIGHT_ENDS_AT: u32 = 5;
+/// A stretch that begins at this hour or later and is still going when the
+/// night ends is a morning's start.
+const MORNING_BEGINS_AT: u32 = 3;
 /// The quiet that ends a stretch of work, in minutes.
 const WORK_BREAK: i64 = 3 * 60;
 /// A longer stretch is a program left running, not a day of work.
@@ -267,9 +270,35 @@ fn without_cache(tally: &TokenTally) -> TokenTally {
     copy
 }
 
-/// The stretches of work: where each ended, as minutes after the midnight of
-/// the day it belongs to, and whether it ran past that midnight.
-fn workdays(mut instants: Vec<Instant>, calendar: LedgerCalendar) -> Vec<(i64, bool)> {
+/// A stretch of work.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stretch {
+    pub first: Instant,
+    pub last: Instant,
+    /// Where it ended, in minutes after the midnight of the day it belongs to.
+    pub end_minute: i64,
+    /// Whether it ran past that midnight.
+    pub late: bool,
+}
+
+/// When this ledger has work inside the period: each quarter-hour's start and
+/// each session's last record. None from a store without a time of day.
+pub fn instants(ledger: &UsageLedger, inside: impl Fn(Instant) -> bool) -> Vec<Instant> {
+    if ledger.has_aggregate_timing {
+        return Vec::new();
+    }
+    let slots = ledger.slots.iter().filter(|slot| slot.tokens > 0);
+    let sessions = ledger.sessions.iter().filter(|one| !one.slots.is_empty());
+    slots
+        .map(|slot| slot.start)
+        .chain(sessions.map(|session| session.end))
+        .filter(|at| inside(*at))
+        .collect()
+}
+
+/// One that begins before 05:00 belongs to the evening before, unless it is a
+/// morning's start: from 03:00 and on past 05:00, or on past noon.
+pub fn stretches(mut instants: Vec<Instant>, calendar: LedgerCalendar) -> Vec<Stretch> {
     instants.sort();
     let mut result = Vec::new();
     let mut held: Option<(Instant, Instant)> = None;
@@ -277,10 +306,29 @@ fn workdays(mut instants: Vec<Instant>, calendar: LedgerCalendar) -> Vec<(i64, b
         if last - first > TimeDelta::minutes(LONGEST_WORKDAY) {
             return;
         }
-        let owner = first - TimeDelta::hours(i64::from(NIGHT_ENDS_AT));
-        let midnight = calendar.start_of_day(owner);
+        let start = calendar.hour(first);
+        let today = calendar.local(first).date();
+        let passed = |hour| {
+            today
+                .and_hms_opt(hour, 0, 0)
+                .is_some_and(|at| calendar.local(last) >= at)
+        };
+        let night = start < NIGHT_ENDS_AT
+            && !(start >= MORNING_BEGINS_AT && passed(NIGHT_ENDS_AT))
+            && !passed(12);
+        let today = calendar.start_of_day(first);
+        let midnight = if night {
+            calendar.add_days(today, -1).unwrap_or(today)
+        } else {
+            today
+        };
         let next = calendar.add_days(midnight, 1).unwrap_or(midnight);
-        result.push(((last - midnight).num_minutes(), last >= next));
+        result.push(Stretch {
+            first,
+            last,
+            end_minute: (last - midnight).num_minutes(),
+            late: last >= next,
+        });
     };
     for instant in instants {
         held = Some(match held {
@@ -416,7 +464,7 @@ impl Recap {
         });
 
         let mut lookup = ModelPriceLookup::new(prices);
-        let mut instants = Vec::new();
+        let mut worked = Vec::new();
         let mut cache_tally = TokenTally::default();
         let mut cache_unmeasured = 0;
         let mut savings = 0.;
@@ -426,22 +474,7 @@ impl Recap {
             let Some(ledger) = ledgers.get(&own.agent) else {
                 continue;
             };
-            if !ledger.has_aggregate_timing {
-                instants.extend(
-                    ledger
-                        .slots
-                        .iter()
-                        .filter(|slot| slot.tokens > 0 && inside(date_of(slot.start)))
-                        .map(|slot| slot.start),
-                );
-                instants.extend(
-                    ledger
-                        .sessions
-                        .iter()
-                        .filter(|session| !session.slots.is_empty() && inside(date_of(session.end)))
-                        .map(|session| session.end),
-                );
-            }
+            worked.extend(instants(ledger, |at| inside(date_of(at))));
             let span: Vec<LedgerDay> = ledger
                 .days
                 .iter()
@@ -516,7 +549,7 @@ impl Recap {
             })
             .collect();
 
-        let stretches = workdays(instants, calendar);
+        let stretches = stretches(worked, calendar);
         let (current_streak, longest_streak) = streaks(&days, in_progress);
 
         Some(Self {
@@ -536,8 +569,8 @@ impl Recap {
             persona: hours.as_deref().and_then(Persona::of),
             hours,
             peak_hour,
-            latest_minute: stretches.iter().map(|(end, _)| *end).max(),
-            late_nights: stretches.iter().filter(|(_, late)| *late).count(),
+            latest_minute: stretches.iter().map(|one| one.end_minute).max(),
+            late_nights: stretches.iter().filter(|one| one.late).count(),
             models: summary
                 .models
                 .iter()

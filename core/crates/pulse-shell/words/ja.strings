@@ -96,3 +96,4 @@
 "Usage page" = "使用量ページ";
 "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Pulse のフォルダーのパスに空白または特殊文字が含まれているため、Claude Code はそこからステータスラインを実行できません。Pulse を別のフォルダーに移してから、もう一度接続してください。";
 "Couldn't write Claude Code's settings file." = "Claude Code の設定ファイルに書き込めませんでした。";
+"Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "AI ツールがこの PC に保存した使用量記録から作成します。読み取りは、あとから「トークン使用量」でオフにできます。";

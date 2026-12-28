@@ -218,6 +218,10 @@ pub struct RecapChoices {
     pub hides_projects: bool,
     /// The last month whose recap was announced, as `2026-11`.
     pub announced: Option<String>,
+    /// The line to oneself in the animated year in review, by its year.
+    pub year_lines: BTreeMap<String, String>,
+    /// The year whose place on the settings pages was closed.
+    pub year_banner_closed: Option<i32>,
     #[serde(flatten)]
     pub unknown: Map<String, Value>,
 }

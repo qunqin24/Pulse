@@ -98,6 +98,8 @@ pub struct Spend {
     worked: Arc<Mutex<Option<Worked>>>,
     /// The recap window wants the records as well.
     pub(super) watched: bool,
+    /// And the year in review's, until it has its year.
+    pub(super) awaited: bool,
 }
 
 /// What is sent beside the picture. The name comes first, so that the window
@@ -132,6 +134,7 @@ impl Spend {
             working: None,
             worked: Arc::default(),
             watched: false,
+            awaited: false,
         }
     }
 
@@ -172,7 +175,7 @@ impl Spend {
     }
 
     fn is_watched(&self) -> bool {
-        self.open.is_some() || self.watched
+        self.open.is_some() || self.watched || self.awaited
     }
 
     /// What was last read, for the recap.

@@ -276,8 +276,23 @@ pub struct Picture {
     pub message: Option<MessageView>,
     /// What every tool on this computer used today, over the overview.
     pub today: Option<Today>,
+    /// The animated year in review, in the weeks it can be played.
+    pub year: Option<YearOffer>,
     pub accounts: Vec<AccountView>,
     pub services: Vec<ServiceView>,
+}
+
+/// In the picture while there is a year to play.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YearOffer {
+    /// "2026 Year in Review", the menu item's words too.
+    pub title: String,
+    pub text: String,
+    pub play: String,
+    pub close: String,
+    /// Its place on the settings pages was not closed.
+    pub banner: bool,
 }
 
 /// What the words around a reading depend on.
@@ -1085,6 +1100,7 @@ pub mod tests {
                 tokens: String::new(),
                 note: String::new(),
             }),
+            year: Some(YearOffer::default()),
             accounts: vec![AccountView {
                 balance: Some(Balance {
                     title: String::new(),

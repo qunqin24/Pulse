@@ -3,11 +3,12 @@
 //! and the window only draws. See `Docs/recap.md`.
 mod cards;
 pub mod data;
-mod deck;
+pub mod deck;
 mod format;
 pub mod periods;
 #[cfg(test)]
 mod tests;
+pub mod year_story;
 
 pub use cards::Card;
 
@@ -187,9 +188,7 @@ pub fn frame(words: &Words, kind: Kind) -> RecapView {
             earlier: say("Earlier"),
             later: say("Later"),
             price: say("Monthly price"),
-            price_note: say(
-                "Only used for the payback card. Leave it empty to leave that card out.",
-            ),
+            price_note: say("Only used to work out payback. Leave it empty to leave payback out."),
             privacy: say("Privacy"),
             hide_projects: say("Hide project names"),
             save: say("Save image"),

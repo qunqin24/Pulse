@@ -118,12 +118,13 @@ impl Core {
                     .backend
                     .choose(&|settings| settings.recap.hides_projects = on);
             }
+            "turnOn" => self.turn_on_reading(),
             "retry" => self.spend.read_again(),
             _ => {}
         }
     }
 
-    fn recap_today(&self) -> chrono::NaiveDate {
+    pub(super) fn recap_today(&self) -> chrono::NaiveDate {
         LedgerCalendar::in_zone(self.clock.zone())
             .local(self.clock.now())
             .date()
@@ -249,34 +250,16 @@ impl Core {
         view.raised = self.recap.raised;
         recap::choose(&mut view, language, period, earliest, today);
 
-        let say = |key: &str| teller.words.say(key);
-        if !on {
-            view.state = "needsReading".into();
-            view.heading = say("The recap needs Token spend");
-            view.detail = say("Turn on Token spend reading to build it.");
-            view.button = say("Open Token spend");
+        if let Some(waiting) = self.waits_for_records(&settings) {
+            view.state = waiting.state.into();
+            view.heading = waiting.heading;
+            view.detail = waiting.detail;
+            view.button = waiting.button;
+            view.progress = waiting.progress;
+            view.step = waiting.step;
             return view;
         }
-        if self.spend.read().is_none() {
-            if self.spend.has_failed() {
-                view.state = "failed".into();
-                view.heading = say("The records could not be read.");
-                view.button = say("Retry");
-            } else {
-                view.state = "loading".into();
-                view.detail = say("The first read of a long history can take a minute or two.");
-                let step = self.spend.step();
-                view.heading = step.map_or_else(
-                    || say("Reading…"),
-                    |step| teller.words.fill("Reading %@…", &[step.agent.name()]),
-                );
-                if let Some(step) = step {
-                    view.progress = Some(step.index as f64 / step.total.max(1) as f64);
-                    view.step = format!("{}/{}", step.index + 1, step.total);
-                }
-            }
-            return view;
-        };
+        let say = |key: &str| teller.words.say(key);
 
         // The last one of this period does for the moment the next takes.
         let Some((_, built)) = self

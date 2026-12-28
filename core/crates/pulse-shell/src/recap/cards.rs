@@ -404,7 +404,7 @@ impl Deck<'_> {
                 Persona::NightOwl => "Night owl",
                 Persona::EarlyBird => "Early bird",
                 Persona::DayShift => "Day shift",
-                Persona::AllDay => "No set hours",
+                Persona::AllDay => "Mixed hours",
             })
         })
     }
@@ -1062,7 +1062,12 @@ impl Deck<'_> {
         }
         if let Some(latest) = recap.latest_minute {
             stats.push(stat(
-                format.say("Finishes latest"),
+                // A clock time of the next day, beside an earlier start.
+                format.say(if latest > 24 * 60 {
+                    "Finishes latest, the next day"
+                } else {
+                    "Finishes latest"
+                }),
                 format.clock_time(latest),
                 if recap.late_nights > 0 {
                     format.nights_past_midnight(recap.late_nights)

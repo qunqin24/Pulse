@@ -96,3 +96,4 @@
 "Usage page" = "用量页面";
 "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Pulse 所在文件夹的路径含有空格或特殊字符，Claude Code 无法从那里运行状态栏命令。请将 Pulse 移到其他文件夹后再连接。";
 "Couldn't write Claude Code's settings file." = "无法写入 Claude Code 的设置文件。";
+"Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "内容根据 AI 工具保存在本机的用量记录生成。之后可以在「Token 消耗」中关闭读取。";

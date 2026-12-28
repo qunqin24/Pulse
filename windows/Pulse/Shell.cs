@@ -26,7 +26,7 @@ internal sealed class Shell : IDisposable
     private readonly Shortcuts shortcuts;
     private readonly string? shots;
     private Picture? picture;
-    private string menuLanguage = "";
+    private (string Language, string? Year) menu = ("", null);
     private bool posing;
     private bool taken;
 
@@ -109,9 +109,9 @@ internal sealed class Shell : IDisposable
         picture = told;
         // The notification area allows 127 characters.
         tray.Text = told.Tooltip.Length <= 127 ? told.Tooltip : told.Tooltip[..127];
-        if (menuLanguage != told.Language)
+        if (menu != (told.Language, told.Year?.Title))
         {
-            menuLanguage = told.Language;
+            menu = (told.Language, told.Year?.Title);
             ShowMenu(told);
         }
         if (shots is not null)
@@ -142,6 +142,11 @@ internal sealed class Shell : IDisposable
     private void ShowMenu(Picture told)
     {
         var menu = new Forms.ContextMenuStrip();
+        if (told.Year is { } year)
+        {
+            menu.Items.Add(year.Title, null, (_, _) => settings.Play());
+            menu.Items.Add(new Forms.ToolStripSeparator());
+        }
         menu.Items.Add(told.Label("Open Pulse"), null, (_, _) => panel.Open());
         menu.Items.Add(told.Label("Refresh"), null, (_, _) =>
         {

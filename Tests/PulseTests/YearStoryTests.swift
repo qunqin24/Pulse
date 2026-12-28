@@ -159,4 +159,44 @@ struct YearStoryTests {
         #expect(eve(2026, "en") == nil)
         #expect(YearStory.holidays(year: 2028, calendar: Self.calendar, language: "en").map(\.at) == [0, 359])
     }
+
+    /// One invented year both versions tell: core/parity/year-story.json holds its records and the story, and
+    /// `core/crates/pulse-shell/src/recap/year_story_tests.rs` is held to the same file.
+    /// `PULSE_PARITY=export` writes the stories again, after a rule changed.
+    @Test("The Windows version tells the same story of the same year")
+    func shared() throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../core/parity/year-story.json").standardizedFileURL
+        let text = try String(contentsOf: file, encoding: .utf8)
+        let sample = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        let prices = try JSONDecoder().decode([String: ModelPrice].self, from: JSONSerialization.data(withJSONObject: try #require(sample["prices"])))
+        var records: [SpendAgent: [AgentUsageRecord]] = [:]
+        for row in try #require(sample["records"] as? [[Any]]) {
+            let time = try #require(row[0] as? String), agent = try #require((row[1] as? String).flatMap(SpendAgent.init(rawValue:)))
+            func count(_ column: Int) -> Int { (row[column] as? Int) ?? 0 }
+            records[agent, default: []].append(AgentUsageRecord(
+                timestamp: try Date(time, strategy: .iso8601), model: try #require(row[2] as? String),
+                tally: TokenTally(input: count(3), cacheWrite: count(6), cacheRead: count(5), output: count(4)),
+                sessionID: row[7] as? String, project: row[8] as? String
+            ))
+        }
+        var cases = try #require(sample["cases"] as? [[String: Any]])
+        for (at, one) in cases.enumerated() {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try #require((one["zone"] as? String).flatMap(TimeZone.init(identifier:)))
+            let now = try Date(try #require(one["now"] as? String), strategy: .iso8601)
+            let ledgers = records.mapValues { AgentUsageLedger.build($0, prices: prices, namespace: "sample", calendar: calendar) }
+            let recap = try #require(Recap.build(.year(2026), from: ledgers, prices: prices, now: now, calendar: calendar))
+            let story = try #require(YearStory.build(recap, from: ledgers, paid: one["paid"] as? Double, now: now))
+            var told = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(story)) as? [String: Any])
+            // This depends on the language of the machine.
+            told["holidays"] = (told["holidays"] as? [[String: Any]])?.filter { $0["name"] as? String != "lunarNewYearsEve" }
+            if ProcessInfo.processInfo.environment["PULSE_PARITY"] == "export" { cases[at]["story"] = told; continue }
+            let kept = try #require(one["story"] as? [String: Any])
+            for key in Set(told.keys).union(kept.keys) { #expect((told[key] as? NSObject) == (kept[key] as? NSObject), "\(key)") }
+        }
+        guard ProcessInfo.processInfo.environment["PULSE_PARITY"] == "export" else { return }
+        let head = try JSONSerialization.data(withJSONObject: cases, options: [.sortedKeys, .withoutEscapingSlashes])
+        let start = try #require(text.range(of: "\"cases\": ")), end = try #require(text.range(of: ",\n\"records\""))
+        try text.replacingCharacters(in: start.upperBound..<end.lowerBound, with: String(decoding: head, as: UTF8.self)).write(to: file, atomically: true, encoding: .utf8)
+    }
 }

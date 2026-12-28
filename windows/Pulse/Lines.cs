@@ -15,6 +15,9 @@ internal static class Lines
     /// <summary>Asks a settings window that is already open to come forward.</summary>
     public const string Front = "front";
 
+    /// <summary>Starts the program for the year in review alone: the settings stay hidden until asked for.</summary>
+    public const string Quiet = "--quiet";
+
     /// <summary>
     /// How a message about the open page begins, which is not the picture (core/crates/pulse-shell/src/detail.rs).
     /// </summary>

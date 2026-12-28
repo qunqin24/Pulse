@@ -228,7 +228,7 @@ rule or a sentence here needs the same change there.
 is read twice — and sends it as a line of its own (`{"recap":…}`) while the
 window is open. The window sends `{"do":"recap","id":…}`: `open` (with a
 period such as `2026-11`, or empty), `close`, `kind`, `period`, `price`,
-`hide`, `retry`.
+`hide`, `turnOn`, `retry`.
 
 The window is `windows/PulseSettings/RecapWindow.cs`. It opens from the Open
 button on the Token spend page, or from the monthly notification. The cards are
@@ -240,6 +240,24 @@ The cards are paper in light and in dark.
 `RecapPictures.cs` saves one card, saves all of them into a folder, and copies
 one to the clipboard, at 1080 × 1920. A picture holds the card and nothing else.
 `--shots` saves every card of the sample month and year as `recap-*.png`.
+
+**The year in review plays there too**, from the same files: the build copies
+`Sources/Pulse/YearRecap/`, the marks and the robots into `Settings/YearRecap/`,
+so a change to a page reaches both. `recap/year_story.rs` is `YearStory` and
+`service/year_recap.rs` its window's states, sent as `{"year":…}`; the window
+sends `{"do":"yearRecap","id":…}` with `open`, `close`, `dismiss`, `keep`,
+`turnOn` or `retry`. `core/parity/year-story.json` holds one made-up year with the Mac's
+story of it, and both sides are tested against it
+([testing.md](testing.md#recap)).
+
+`YearRecapWindow.cs` plays it in a WebView2 with a profile made for that window
+and removed with it. Every request is answered from that folder or refused, and
+links go to Windows under the Mac's rules. `YearRecap.cs` gives the page the
+message handler it expects of the Mac's web view, so the pages know no
+difference. It is offered on the same days, from the tray menu, the rings' menu
+and a banner above every settings page. From the menu it opens without the
+settings window. Sample data offers it all year, and `--shots` saves some of its
+pages as `year-*.png`.
 
 The notification follows `recap_notice.rs`. Its switch, "When a recap is
 ready", is on the Notifications page and is off by default. Pressing the

@@ -93,11 +93,22 @@ internal static class RecapPictures
         return await picker.PickSingleFolderAsync();
     }
 
-    public static async Task Copy(RecapPicture picture)
+    public static Task Copy(RecapPicture picture) => Copy(stream => Encode(picture, stream));
+
+    /// <summary>A picture that is a PNG already.</summary>
+    public static Task Copy(byte[] png) => Copy(async stream =>
+    {
+        await stream.WriteAsync(png.AsBuffer());
+        stream.Seek(0);
+        // Refuses what is not a picture before the clipboard is emptied for it.
+        await BitmapDecoder.CreateAsync(stream);
+    });
+
+    private static async Task Copy(Func<IRandomAccessStream, Task> write)
     {
         // Not closed here: the clipboard reads it when it takes the content over.
         var stream = new InMemoryRandomAccessStream();
-        await Encode(picture, stream);
+        await write(stream);
         stream.Seek(0);
         var content = new DataPackage();
         content.SetBitmap(RandomAccessStreamReference.CreateFromStream(stream));

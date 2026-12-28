@@ -45,6 +45,7 @@ public partial class App : Application
         window = new SettingsWindow(
             command => outgoing.Writer.TryWrite(JsonSerializer.SerializeToUtf8Bytes(command, command.GetType())),
             After("--shots"),
+            Array.IndexOf(Environment.GetCommandLineArgs(), Lines.Quiet) >= 0,
             // The program goes on for a moment, in which Pulse may still send a picture. WinUI throws when a
             // closed window is changed.
             () => window = null);
@@ -91,6 +92,13 @@ public partial class App : Application
             if (JsonSerializer.Deserialize<RecapMessage>(line, Json) is { } page)
             {
                 queue.TryEnqueue(() => Trouble.Watch("drawing the recap", () => window?.Tell(page.Recap)));
+            }
+        }
+        else if (line.StartsWith(YearMessage.Start, StringComparison.Ordinal))
+        {
+            if (JsonSerializer.Deserialize<YearMessage>(line, Json) is { } page)
+            {
+                queue.TryEnqueue(() => Trouble.Watch("drawing the year in review", () => window?.Tell(page.Year)));
             }
         }
         else if (JsonSerializer.Deserialize<Picture>(line, Json) is { } told)

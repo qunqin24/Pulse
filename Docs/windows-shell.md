@@ -80,7 +80,9 @@
 
 历史记录只用虚构的数据测试过，没有在 Windows 上读过真实记录。
 
-**用量回顾。** 月度和年度回顾，内容和措辞照 Mac（[recap.md](recap.md#windows)）。数字、句子、卡片顺序和名次都在 `pulse-shell` 的 `recap` 模块里算好，沿用「Token 消耗」读到的记录，不另外读取；窗口打开期间另发一行以 `{"recap":` 开头的 JSON，C# 只负责画。需要先开启「读取本机用量记录」。回顾窗口属于设置程序（`RecapWindow.cs`），从「Token 消耗」页的按钮或月度通知打开；卡片按 1080 × 1920 绘制（`RecapPoster.cs`、`RecapStory.cs`、`RecapCalendar.cs`、`RecapNumbers.cs`），可以保存单张、保存全部或拷贝为图片（`RecapPictures.cs`）。`--shots` 会把样例的月度和年度卡片存为 `recap-*.png`。
+**用量回顾。** 月度和年度回顾，内容和措辞照 Mac（[recap.md](recap.md#windows)）。数字、句子、卡片顺序和名次都在 `pulse-shell` 的 `recap` 模块里算好，沿用「Token 消耗」读到的记录，不另外读取；窗口打开期间另发一行以 `{"recap":` 开头的 JSON，C# 只负责画。需要先开启「读取本机用量记录」，未开启时窗口里有「开启并继续」按钮。回顾窗口属于设置程序（`RecapWindow.cs`），从「Token 消耗」页的按钮或月度通知打开；卡片按 1080 × 1920 绘制（`RecapPoster.cs`、`RecapStory.cs`、`RecapCalendar.cs`、`RecapNumbers.cs`），可以保存单张、保存全部或拷贝为图片（`RecapPictures.cs`）。`--shots` 会把样例的月度和年度卡片存为 `recap-*.png`。
+
+**年度回顾。** 与 Mac 播放同一份页面，规则也相同（[recap.md](recap.md#the-year-in-review)、[Windows 部分](recap.md#windows)）。每年 12 月 1 日到次年 1 月 30 日，托盘菜单、圆环右键菜单和设置页顶部的横幅都可以打开；示例数据全年可以打开。窗口属于设置程序（`YearRecapWindow.cs`），需要 WebView2 Runtime，没有时在窗口里说明。从菜单打开时，设置程序以 `--quiet` 启动，不显示设置窗口；播放期间关闭设置窗口只是把它隐藏，关闭回顾后设置程序才退出。
 
 **位置。** 与 Mac 相同，有左、上、下、右四条边和「自由（横向）」「自由（竖向）」六种，在「位置与行为」页选择，或直接拖动；「自动吸附到屏幕边缘」默认开启。尺寸、间距、数字的位置、拖动时落在哪里、卡片往哪边打开，都由 `pulse-shell/src/placement.rs` 计算并有测试；窗口在拖动的每一步同步询问（`Placement.cs`、`pulse_place`），只负责绘制。保存的是圆环在可移动范围内的横向和竖向比例，换屏幕或改变缩放后仍在相应的位置。早期测试版保存的左右位置不再读取，会回到右侧。与 Mac 不同的地方：
 

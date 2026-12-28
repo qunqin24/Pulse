@@ -527,6 +527,9 @@ impl Backend for Demo {
     fn notice(&self) -> Option<&'static str> {
         Some("Sample data")
     }
+    fn offers_a_year(&self, today: chrono::NaiveDate) -> Option<i32> {
+        Some(chrono::Datelike::year(&today))
+    }
     fn change(&self, account: &AccountKey, change: &dyn Fn(&mut Account)) -> bool {
         change(locked(&self.settings).entry(account));
         true

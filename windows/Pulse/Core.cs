@@ -36,7 +36,10 @@ internal sealed class Core : IDisposable
     private readonly Action<byte[]> detail;
     private bool open;
 
-    /// <summary>Given the Token spend page as JSON, which comes beside the picture while that page is open.
+    /// <summary>Plays the year in review, in a window of the settings program.</summary>
+    public void YearRecap() => Send(new { @do = "yearRecap", id = "open", value = "" });
+
+    /// <summary>Given the Token spend page as JSON, or a recap's window, which come beside the picture while open.
     /// Called on the core's thread.</summary>
     public Action<byte[]>? Spend { get; set; }
 
@@ -138,7 +141,8 @@ internal sealed class Core : IDisposable
                 Robot?.Invoke(bytes);
                 return;
             }
-            if (bytes.AsSpan().StartsWith("{\"spend\":"u8) || bytes.AsSpan().StartsWith("{\"recap\":"u8))
+            if (bytes.AsSpan().StartsWith("{\"spend\":"u8) || bytes.AsSpan().StartsWith("{\"recap\":"u8)
+                || bytes.AsSpan().StartsWith("{\"year\":"u8))
             {
                 Spend?.Invoke(bytes);
                 return;

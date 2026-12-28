@@ -57,11 +57,28 @@ internal sealed class SettingsLink
         Start(null, null);
     }
 
+    /// <summary>Plays the year in review, without the settings when they are not open.</summary>
+    public void Play()
+    {
+        if (process is { } running)
+        {
+            Native.LetForward(running.Id);
+        }
+        else
+        {
+            Start(null, null, quiet: true);
+        }
+        if (process is not null)
+        {
+            core.YearRecap();
+        }
+    }
+
     /// <summary>Saves pictures of the settings pages, for checking the design.</summary>
     /// <param name="ended">Told whether the window ran and ended without trouble.</param>
     public void Shoot(string folder, Action<bool> ended) => Start(folder, ended);
 
-    private void Start(string? shots, Action<bool>? ended)
+    private void Start(string? shots, Action<bool>? ended, bool quiet = false)
     {
         var name = "Pulse.Settings." + Guid.NewGuid().ToString("N");
         var pipe = new NamedPipeServerStream(
@@ -76,6 +93,10 @@ internal sealed class SettingsLink
         {
             start.ArgumentList.Add("--shots");
             start.ArgumentList.Add(shots);
+        }
+        if (quiet)
+        {
+            start.ArgumentList.Add(Lines.Quiet);
         }
         Process? started = null;
         try
@@ -139,6 +160,7 @@ internal sealed class SettingsLink
         core.NothingIsRecorded();
         core.Send("""{"do":"spend","id":"close"}""");
         core.Send("""{"do":"recap","id":"close"}""");
+        core.Send("""{"do":"yearRecap","id":"close"}""");
         var broke = started.ExitCode != 0;
         started.Dispose();
         if (ended is null && !broke && asked != 0 && Environment.TickCount64 - asked < 1500)

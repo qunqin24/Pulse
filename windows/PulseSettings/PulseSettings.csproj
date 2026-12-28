@@ -44,6 +44,11 @@
     <Compile Include="..\Pulse\Lines.cs" Link="Lines.cs" />
     <EmbeddedResource Include="..\Pulse\icons.txt" LogicalName="icons.txt" />
     <EmbeddedResource Include="lines.txt" LogicalName="lines.txt" />
+    <!-- The pages of the year in review are the Mac's own, laid out as they ask for each other. -->
+    <None Include="..\..\Sources\Pulse\YearRecap\**\*" LinkBase="YearRecap" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Sources\Pulse\Resources\*.svg" LinkBase="YearRecap\marks" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Sources\Pulse\Resources\open-bot-avatar.js;..\..\Sources\Pulse\Resources\open-bot-avatars.json"
+          LinkBase="YearRecap\robots" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Pulse\Pulse.ico" Link="Pulse.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

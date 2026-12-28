@@ -19,16 +19,16 @@ use pulse_model::Instant;
 use pulse_spend::{AgentUsageRecord, Ledgers, SpendAgent};
 use std::sync::Arc;
 
-fn at(month: u32, day: u32, hour: u32) -> Instant {
+pub fn at(month: u32, day: u32, hour: u32) -> Instant {
     Utc.with_ymd_and_hms(2026, month, day, hour, 0, 0).unwrap()
 }
 
-fn date(month: u32, day: u32) -> NaiveDate {
+pub fn date(month: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, month, day).unwrap()
 }
 
 /// Dollars per million tokens, chosen so each kind is visible.
-fn prices() -> PriceTable {
+pub fn prices() -> PriceTable {
     let price = |name: &str, input, output, cache_read| {
         (
             name.to_owned(),
@@ -49,7 +49,7 @@ fn prices() -> PriceTable {
     .collect()
 }
 
-fn record(at: Instant, model: &str, tally: TokenTally) -> AgentUsageRecord {
+pub fn record(at: Instant, model: &str, tally: TokenTally) -> AgentUsageRecord {
     AgentUsageRecord {
         timestamp: at,
         model: model.into(),
@@ -61,14 +61,14 @@ fn record(at: Instant, model: &str, tally: TokenTally) -> AgentUsageRecord {
     }
 }
 
-fn input(tokens: i64) -> TokenTally {
+pub fn input(tokens: i64) -> TokenTally {
     TokenTally {
         input: tokens,
         ..TokenTally::default()
     }
 }
 
-fn ledgers_of(agents: &[(SpendAgent, Vec<AgentUsageRecord>)]) -> Ledgers {
+pub fn ledgers_of(agents: &[(SpendAgent, Vec<AgentUsageRecord>)]) -> Ledgers {
     agents
         .iter()
         .map(|(agent, records)| {
@@ -85,7 +85,7 @@ fn ledgers_of(agents: &[(SpendAgent, Vec<AgentUsageRecord>)]) -> Ledgers {
         .collect()
 }
 
-fn claude(events: &[(Instant, i64)]) -> Ledgers {
+pub fn claude(events: &[(Instant, i64)]) -> Ledgers {
     let records = events
         .iter()
         .map(|(at, tokens)| record(*at, "claude", input(*tokens)))
@@ -581,5 +581,21 @@ fn walk<'a>(
                 _ => {}
             }
         }
+    }
+}
+
+#[test]
+fn a_morning_that_runs_on_is_not_the_night_before() {
+    for (from, to, latest, nights) in [
+        (4, 8, 480, 0),
+        (3, 5, 300, 0),
+        (4, 4, 1680, 1),
+        (2, 6, 1800, 1),
+        (1, 13, 780, 0),
+    ] {
+        let hours: Vec<_> = (from..=to).map(|hour| (at(10, 3, hour), 100)).collect();
+        let recap = build(OCTOBER, &claude(&hours), at(10, 20, 12));
+        assert_eq!(recap.latest_minute, Some(latest), "{from} to {to}");
+        assert_eq!(recap.late_nights, nights, "{from} to {to}");
     }
 }

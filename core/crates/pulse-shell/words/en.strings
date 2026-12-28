@@ -96,3 +96,4 @@
 "Usage page" = "Usage page";
 "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again." = "Claude Code can't run a status line from Pulse's folder, because its path has a space or a special character. Move Pulse to another folder, then connect again.";
 "Couldn't write Claude Code's settings file." = "Couldn't write Claude Code's settings file.";
+"Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend." = "Pulse makes this from the usage records your AI tools keep on this PC. Reading them can be turned off again under Token spend.";

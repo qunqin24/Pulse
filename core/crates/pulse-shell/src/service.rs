@@ -17,6 +17,7 @@ mod spend;
 mod starter;
 mod status_line;
 mod web_sign_in;
+mod year_recap;
 pub use web_sign_in::WebSignInView;
 
 use crate::{
@@ -179,6 +180,13 @@ pub enum Command {
     /// Something in the recap window, which is told only between "open" and
     /// "close". "open" may name the period, as `2026-11`.
     Recap {
+        id: String,
+        #[serde(default)]
+        value: String,
+    },
+    /// The animated year in review: "open", "close", "dismiss" for its place
+    /// on the settings pages, "keep" a line to oneself, or "retry".
+    YearRecap {
         id: String,
         #[serde(default)]
         value: String,
@@ -425,6 +433,7 @@ struct Core {
     spend: spend::Spend,
     starter: starter::Starting,
     recap: recap::Desk,
+    year: year_recap::Show,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
@@ -504,6 +513,7 @@ impl Core {
             spend: spend::Spend::new(started, &settings),
             starter: starter::Starting::new(storage.as_ref()),
             recap: recap::Desk::default(),
+            year: year_recap::Show::default(),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
@@ -964,6 +974,9 @@ impl Core {
         let Some(command) = self.obey_about_recap(command) else {
             return;
         };
+        let Some(command) = self.obey_about_the_year(command) else {
+            return;
+        };
         let Some(command) = self.obey_about_accounts(command) else {
             return;
         };
@@ -1094,6 +1107,7 @@ impl Core {
             | Command::RemoveAccount { .. }
             | Command::Spend { .. }
             | Command::Recap { .. }
+            | Command::YearRecap { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. }
             | Command::Link { .. } => return,
@@ -1255,6 +1269,7 @@ impl Core {
             tooltip,
             message: self.letter.view(&self.words),
             today,
+            year: self.year_offer(&settings),
             accounts,
             services: self.services(&settings, &teller, &readings),
         }
@@ -1627,6 +1642,7 @@ fn closed(words: &Words) -> Picture {
         tooltip: "Pulse".into(),
         message: None,
         today: None,
+        year: None,
         accounts: Vec::new(),
         services: Vec::new(),
     }
@@ -1695,6 +1711,9 @@ async fn run(
         }
         // After Token spend, whose read it is built from.
         if let Some(text) = core.turn_recap() {
+            tell(&text);
+        }
+        if let Some(text) = core.turn_year() {
             tell(&text);
         }
         tokio::select! {

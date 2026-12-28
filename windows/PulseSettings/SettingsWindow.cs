@@ -90,6 +90,13 @@ internal sealed class SettingsWindow
     private RecapWindow? recap;
     /// <summary>The wish for the recap window that has been answered, see <see cref="Tell(RecapView)"/>.</summary>
     private int raised;
+    private YearRecapWindow? year;
+    private int yearRaised;
+    /// <summary>What is above every page. The year's banner is made with the chosen font, so not before that.</summary>
+    private readonly StackPanel above = new();
+    private YearBanner? banner;
+    /// <summary>Hidden, while the year in review plays by itself.</summary>
+    private bool quiet;
     private SpendPage? spend;
     private bool spending;
 
@@ -103,11 +110,13 @@ internal sealed class SettingsWindow
 
     /// <param name="send">Takes a command for the core.</param>
     /// <param name="shots">A folder for pictures of the pages, instead of a window to use.</param>
+    /// <param name="quiet">Not shown until it is asked for: only the year in review was.</param>
     /// <param name="gone">Called when the window is closed. It must not be told anything after that.</param>
-    public SettingsWindow(Action<object> send, string? shots, Action gone)
+    public SettingsWindow(Action<object> send, string? shots, bool quiet, Action gone)
     {
         this.send = command => Send(command, send);
         this.shots = shots;
+        this.quiet = quiet;
         OptionRow.Owner = WinRT.Interop.WindowNative.GetWindowHandle(window);
 
         if (shots is null && MicaController.IsSupported())
@@ -139,7 +148,8 @@ internal sealed class SettingsWindow
         };
         var content = Rows();
         Grid.SetRow(body, 1);
-        content.Children.Add(notice);
+        above.Children.Add(notice);
+        content.Children.Add(above);
         content.Children.Add(body);
         pages.Content = content;
 
@@ -164,6 +174,16 @@ internal sealed class SettingsWindow
             gone();
             SignInWindow.Shut();
             recap?.Close();
+            year?.Close();
+        };
+        window.AppWindow.Closing += (_, closing) =>
+        {
+            if (year is not null)
+            {
+                // The year in review plays on, and ends this program when it is closed.
+                closing.Cancel = true;
+                Withdraw();
+            }
         };
         window.Content = root;
         window.ExtendsContentIntoTitleBar = true;
@@ -215,6 +235,12 @@ internal sealed class SettingsWindow
         Name(now);
         notice.Message = now.Notice ?? "";
         notice.IsOpen = now.Notice is not null;
+        if (banner is null)
+        {
+            banner = new YearBanner(send);
+            above.Children.Insert(0, banner.Element);
+        }
+        banner.Tell(now.Year);
         Arrange(now);
         Filter();
         // Not only the page on show: the person may have moved on while they were signing in.
@@ -241,6 +267,10 @@ internal sealed class SettingsWindow
         // With nothing switched on yet, the first thing to do is to choose a provider.
         var begin = now.Accounts.Count == 0 ? now.Services.FirstOrDefault()?.Id : null;
         Select(asked ?? (begin is null ? now.Pages[0].Id : $"provider {begin}"));
+        if (quiet)
+        {
+            return;
+        }
         window.Activate();
         if (shots is null)
         {
@@ -523,7 +553,7 @@ internal sealed class SettingsWindow
         if (wanted)
         {
             raised = now.Raised;
-            recap ??= new RecapWindow(send, ShowSpend, () =>
+            recap ??= new RecapWindow(send, () =>
             {
                 recap = null;
                 send(new { @do = "recap", id = "close", value = "" });
@@ -536,10 +566,44 @@ internal sealed class SettingsWindow
         }
     }
 
-    private void ShowSpend()
+    /// <summary>The same for the window that plays the year in review.</summary>
+    public void Tell(YearView now)
     {
-        Select("spend");
-        ComeForward();
+        var wanted = now.Raised > yearRaised;
+        if (wanted)
+        {
+            yearRaised = now.Raised;
+            year ??= new YearRecapWindow(send, () =>
+            {
+                year = null;
+                send(new { @do = "yearRecap", id = "close", value = "" });
+            }, () =>
+            {
+                if (quiet && year is null)
+                {
+                    window.Close();
+                    window.DispatcherQueue.TryEnqueue(() => Application.Current.Exit());
+                }
+            });
+        }
+        year?.Tell(now);
+        if (wanted)
+        {
+            year?.Show();
+        }
+    }
+
+    private void Withdraw()
+    {
+        quiet = true;
+        SignInWindow.Shut();
+        recap?.Close();
+        if (spending)
+        {
+            spending = false;
+            spend?.Close();
+        }
+        window.AppWindow.Hide();
     }
 
     /// <summary>What is on the Token spend page, which comes beside the picture.</summary>
@@ -588,10 +652,23 @@ internal sealed class SettingsWindow
 
     public void ComeForward()
     {
+        var hidden = quiet;
+        quiet = false;
         if (!shown)
         {
             return;
         }
+        if (hidden)
+        {
+            Turn();
+        }
+        Bring(window);
+    }
+
+    /// <summary>In front of the other windows, also those of other programs.</summary>
+    internal static void Bring(Window window)
+    {
+        window.AppWindow.Show();
         if (window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
         {
             presenter.Restore();
@@ -685,6 +762,7 @@ internal sealed class SettingsWindow
             await ShootStarter(folder, now);
             await ShootSignIn(folder, now);
             await ShootRecap(folder);
+            await ShootYear(folder);
             find.Text = "code";
             await Task.Delay(600);
             await Save(Path.Combine(folder, "settings-search-dark.png"));
@@ -766,6 +844,21 @@ internal sealed class SettingsWindow
             await drawn.Shoot(folder);
         }
         recap?.Close();
+    }
+
+    private async Task ShootYear(string folder)
+    {
+        send(new { @do = "yearRecap", id = "open", value = "" });
+        for (var wait = 0; wait < 150 && year is not { Plays: true }; wait++)
+        {
+            await Task.Delay(200);
+        }
+        if (year is not { Plays: true } playing)
+        {
+            throw new InvalidOperationException("The year in review did not come.");
+        }
+        await playing.Shoot(folder);
+        playing.Close();
     }
 
     /// <summary>Every agent, one of them and one model, each from its top to its end.</summary>

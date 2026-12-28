@@ -128,7 +128,9 @@ fn without_token_spend_it_asks_for_it() {
     window.act("open", "");
     let view = window.until(|_| true);
     assert_eq!(view["state"], "needsReading");
-    assert_eq!(view["button"], "Open Token spend");
+    assert_eq!(view["button"], "Turn on and continue");
+    window.act("turnOn", "");
+    window.until(|view| view["state"] == "ready");
 }
 
 /// The notification of a finished month, in the first days of the next.

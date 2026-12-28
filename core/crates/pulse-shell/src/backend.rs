@@ -159,8 +159,10 @@ pub trait Backend: Send + Sync {
     fn storage(&self) -> Arc<dyn Storage>;
     fn clock(&self) -> Arc<dyn Clock>;
     fn read(self: Arc<Self>, account: AccountKey) -> BoxFetch;
-    /// The window starter's one message. None when nothing was run, which is
-    /// all that sample data ever does.
+    /// The year in review out of its season. None but for sample data.
+    fn offers_a_year(&self, _today: chrono::NaiveDate) -> Option<i32> {
+        None
+    }
     /// Claude Code's status line on this computer. None for sample data.
     fn status_line(&self) -> Option<StatusLine> {
         None
@@ -169,6 +171,8 @@ pub trait Backend: Send + Sync {
     fn writes_files(&self) -> bool {
         false
     }
+    /// The window starter's one message. None when nothing was run, which is
+    /// all that sample data ever does.
     fn start_window(self: Arc<Self>, _: ProviderId, _: MayStart) -> Read<Option<PrimerOutcome>> {
         Box::pin(async { None })
     }
