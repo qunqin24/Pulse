@@ -83,7 +83,7 @@
 "Counted from this PC's local records · money estimated at API prices" = "По локальным записям этого ПК · суммы оценены по ценам API";
 "Counted from this PC's local records" = "По локальным записям этого ПК";
 "Nothing in this PC's usage records falls in this period." = "В записях о расходе на этом ПК нет ничего за этот период.";
-"Shareable cards for a month or a year, from this PC's records." = "Карточки с итогами за месяц или год по записям этого ПК, которыми можно поделиться.";
+"Shareable cards for a day, a week, a month or a year, from this PC's records." = "Карточки за день, неделю, месяц или год по записям этого ПК — ими можно поделиться.";
 "Show in Explorer" = "Показать в проводнике";
 "Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "Программы нет на месте, или это не файл .exe, .cmd, .bat, .ps1, .py, .js или .mjs.";
 "Kept. The detailed card reads the whole account with it." = "Сохранено. С ним подробная карточка читает данные всего аккаунта.";

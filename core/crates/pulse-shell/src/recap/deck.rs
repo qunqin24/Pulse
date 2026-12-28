@@ -4,7 +4,7 @@ use super::{
     data::{self, Kind, Recap},
     format::{Figure, Format},
 };
-use chrono::Datelike;
+use chrono::{Datelike, NaiveDate};
 use pulse_engine::recap_notice::RecapPeriod;
 use serde::Serialize;
 
@@ -60,6 +60,13 @@ impl Payback {
 
 fn paid_months(recap: &Recap) -> f64 {
     let whole = match data::kind(recap.period) {
+        // Each day seen is its own month's share of the price.
+        Kind::Day | Kind::Week => {
+            return recap
+                .observed()
+                .map(|day| 1. / f64::from(data::days_in_month(day.date)))
+                .sum();
+        }
         Kind::Year => 12.,
         Kind::Month => 1.,
     };
@@ -97,6 +104,9 @@ pub fn cards(recap: &Recap, has_payback: bool) -> Vec<CardKind> {
         cards.push(CardKind::Opener);
     }
     match data::kind(recap.period) {
+        // No calendar: a day is one cell and a week one row, which the
+        // poster's strip and the scorecard's bars already draw.
+        Kind::Day | Kind::Week => {}
         Kind::Month => {
             if worked {
                 cards.push(CardKind::Calendar);
@@ -199,8 +209,19 @@ impl<'a> Deck<'a> {
         }
     }
 
+    pub fn kind(&self) -> Kind {
+        data::kind(self.recap.period)
+    }
+
     pub fn is_year(&self) -> bool {
-        data::kind(self.recap.period) == Kind::Year
+        self.kind() == Kind::Year
+    }
+
+    /// The period's own last day, not the last it has had so far.
+    fn period_last_day(&self) -> NaiveDate {
+        data::bounds(self.recap.period)
+            .and_then(|(_, end)| end.pred_opt())
+            .unwrap_or(self.recap.start)
     }
 
     /// "01 / 05" for a numbered card: every one but the poster.
@@ -232,9 +253,16 @@ impl<'a> Deck<'a> {
             .filter(|saved| *saved >= MINIMUM_SAVINGS)
     }
 
-    /// "September", or "2026年".
+    /// "September", "2026年", a day's date, or a week's first and last. The
+    /// sentences that name a day or a week are keys of their own, since "In
+    /// Oct 18" is not how a language says it.
     pub fn period_name(&self) -> String {
         match self.recap.period {
+            RecapPeriod::Day { .. } => self.format.day(self.recap.start),
+            RecapPeriod::Week { .. } => {
+                self.format
+                    .week(self.recap.start, self.period_last_day(), false)
+            }
             RecapPeriod::Year(year) => self.format.year_name(year),
             _ => self.format.month_name(self.recap.start.month()),
         }
@@ -243,8 +271,16 @@ impl<'a> Deck<'a> {
     /// The running head.
     pub fn period_label(&self) -> String {
         match self.recap.period {
+            RecapPeriod::Day { .. } => self
+                .format
+                .day_with_weekday(self.recap.start)
+                .to_uppercase(),
+            RecapPeriod::Week { .. } => self
+                .format
+                .week(self.recap.start, self.period_last_day(), true)
+                .to_uppercase(),
             RecapPeriod::Year(year) => year.to_string(),
-            _ => self.format.month_year(self.recap.start).to_uppercase(),
+            RecapPeriod::Month { .. } => self.format.month_year(self.recap.start).to_uppercase(),
         }
     }
 
@@ -265,12 +301,44 @@ impl<'a> Deck<'a> {
     }
 
     pub fn worked_through(&self) -> String {
-        self.format
-            .fill("In %@, you and AI worked through", &[&self.period_name()])
+        let key = match self.kind() {
+            Kind::Day => "On %@, you and AI worked through",
+            Kind::Week => "Over %@, you and AI worked through",
+            Kind::Month | Kind::Year => "In %@, you and AI worked through",
+        };
+        self.format.fill(key, &[&self.period_name()])
+    }
+
+    /// The opener's first line.
+    pub fn opener_line(&self) -> String {
+        let key = match self.kind() {
+            Kind::Day => "On %@,",
+            Kind::Week => "Over %@,",
+            Kind::Month | Kind::Year => "In %@,",
+        };
+        self.format.fill(key, &[&self.period_name()])
     }
 
     pub fn closing(&self) -> String {
-        if self.recap.in_progress {
+        let running = self.recap.in_progress;
+        match self.kind() {
+            Kind::Day => {
+                return self.format.say(if running {
+                    "Check back when the day is over"
+                } else {
+                    "See you tomorrow"
+                });
+            }
+            Kind::Week => {
+                return self.format.say(if running {
+                    "Check back when the week is over"
+                } else {
+                    "See you next week"
+                });
+            }
+            Kind::Month | Kind::Year => {}
+        }
+        if running {
             self.format
                 .fill("Check back when %@ is over", &[&self.period_name()])
         } else {
@@ -289,11 +357,13 @@ impl<'a> Deck<'a> {
         })
     }
 
-    /// Daily averages, so that periods of different length compare.
+    /// Daily averages, so that periods of different length compare. A day
+    /// still running has none: the ledgers count by day and not by the hour of
+    /// one, so every morning would read as a fall.
     pub fn change(&self) -> Option<Change> {
         let recap = self.recap;
         let previous = recap.previous_tokens.filter(|tokens| *tokens > 0)?;
-        if recap.elapsed_days == 0 {
+        if recap.elapsed_days == 0 || (self.kind() == Kind::Day && recap.in_progress) {
             return None;
         }
         let days = recap
@@ -313,18 +383,35 @@ impl<'a> Deck<'a> {
         } else {
             "→"
         };
-        let key = if recap.in_progress {
-            "vs same period in %@"
-        } else {
-            "per day vs %@"
+        let versus = match self.kind() {
+            Kind::Day => self.format.say("vs the day before"),
+            Kind::Week => self.format.say(if recap.in_progress {
+                "vs the same days last week"
+            } else if days == recap.elapsed_days as i64 {
+                "vs the week before"
+            } else {
+                "per day vs the week before"
+            }),
+            Kind::Month | Kind::Year => {
+                let key = if recap.in_progress {
+                    "vs same period in %@"
+                } else {
+                    "per day vs %@"
+                };
+                self.format.fill(key, &[&self.previous_name()])
+            }
         };
         Some(Change {
             value: format!("{arrow} {}%", delta.abs()),
-            versus: self.format.fill(key, &[&self.previous_name()]),
+            versus,
         })
     }
 
+    /// None for a day, where it is the total.
     pub fn tokens_per_day(&self) -> Option<i64> {
+        if self.kind() == Kind::Day {
+            return None;
+        }
         let days = self.recap.observed_days() as i64;
         (days > 0).then(|| self.recap.tokens / days)
     }
@@ -357,7 +444,8 @@ impl<'a> Deck<'a> {
     pub fn streak(&self) -> Option<(usize, bool)> {
         let recap = self.recap;
         let going = recap.in_progress && recap.current_streak > 0;
-        (recap.longest_streak > 0).then_some(if going {
+        // A run inside one day is that day.
+        (self.kind() != Kind::Day && recap.longest_streak > 0).then_some(if going {
             (recap.current_streak, true)
         } else {
             (recap.longest_streak, false)
@@ -441,9 +529,21 @@ impl<'a> Deck<'a> {
         lines
     }
 
-    /// "NO. 2026·10".
+    /// "NO. 2026·10", "NO. 2026·10·18", "NO. 2026·09·28–10·04".
     pub fn stamp(&self) -> String {
         match self.recap.period {
+            RecapPeriod::Day { year, month, day } => {
+                format!("NO. {year}·{month:02}·{day:02}")
+            }
+            RecapPeriod::Week { year, month, day } => {
+                let last = self.period_last_day();
+                let tail = if last.month() == month {
+                    format!("{:02}", last.day())
+                } else {
+                    format!("{:02}·{:02}", last.month(), last.day())
+                };
+                format!("NO. {year}·{month:02}·{day:02}–{tail}")
+            }
             RecapPeriod::Year(year) => format!("NO. {year}"),
             _ => format!(
                 "NO. {}·{:02}",

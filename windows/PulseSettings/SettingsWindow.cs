@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -828,13 +829,22 @@ internal sealed class SettingsWindow
         }
     }
 
-    /// <summary>The recap window, and every card of a month and of a year.</summary>
+    /// <summary>The recap window, and every card of a month, a year, a day and a week.</summary>
     private async Task ShootRecap(string folder)
     {
         send(new { @do = "recap", id = "open", value = "" });
-        foreach (var kind in new[] { "month", "year" })
+        foreach (var kind in new[] { "month", "year", "day", "week" })
         {
-            send(new { @do = "recap", id = "kind", value = kind });
+            if (kind == "day")
+            {
+                // Yesterday, which the sample always has work in; the week is then the one holding it.
+                var yesterday = DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                send(new { @do = "recap", id = "open", value = yesterday });
+            }
+            else
+            {
+                send(new { @do = "recap", id = "kind", value = kind });
+            }
             for (var wait = 0; wait < 100; wait++)
             {
                 await Task.Delay(200);

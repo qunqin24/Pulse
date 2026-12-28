@@ -130,6 +130,7 @@ impl Window {
         let options = Options {
             culture: "en-US".into(),
             clock24: true,
+            first_weekday: None,
             demo: true,
         };
         let done = Arc::new(Notify::new());

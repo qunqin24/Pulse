@@ -76,6 +76,8 @@ internal sealed class RecapWindow
     private readonly Button save = Wide();
     private readonly Button saveAll = Wide();
     private readonly Button copy = Wide();
+    private readonly Button share = Wide();
+    private readonly RecapShare sharing;
 
     private readonly Action<object> send;
     private RecapView? told;
@@ -92,6 +94,7 @@ internal sealed class RecapWindow
     public RecapWindow(Action<object> send, Action closed)
     {
         this.send = send;
+        sharing = new RecapShare(window);
         if (MicaController.IsSupported())
         {
             window.SystemBackdrop = new MicaBackdrop();
@@ -105,6 +108,7 @@ internal sealed class RecapWindow
         window.Closed += (_, _) =>
         {
             gone = true;
+            RecapShare.Forget();
             closed();
         };
         window.Content = root;
@@ -222,9 +226,13 @@ internal sealed class RecapWindow
         buttons.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Grid.SetColumn(saveAll, 1);
         Grid.SetRow(copy, 1);
+        Grid.SetColumn(share, 1);
+        Grid.SetRow(share, 1);
+        share.Visibility = RecapShare.Supported ? Visibility.Visible : Visibility.Collapsed;
         buttons.Children.Add(save);
         buttons.Children.Add(saveAll);
         buttons.Children.Add(copy);
+        buttons.Children.Add(share);
         var foot = new StackPanel { Spacing = 8 };
         note.TextWrapping = TextWrapping.Wrap;
         foot.Children.Add(note);
@@ -276,9 +284,9 @@ internal sealed class RecapWindow
         };
         periods.SelectionChanged += (_, _) =>
         {
-            if (!telling && periods.SelectedItem is ComboBoxItem { Tag: string id })
+            if (!telling && told is not null && periods.SelectedIndex >= 0 && periods.SelectedIndex < told.Periods.Count)
             {
-                Command("period", id);
+                Command("period", told.Periods[periods.SelectedIndex].Id);
             }
         };
         price.KeyDown += (_, key) =>
@@ -316,6 +324,7 @@ internal sealed class RecapWindow
         save.Click += async (_, _) => await Export(SaveOne);
         saveAll.Click += async (_, _) => await Export(SaveEvery);
         copy.Click += async (_, _) => await Export(CopyOne);
+        share.Click += async (_, _) => await Export(ShareOne);
     }
 
     private void Price()
@@ -354,6 +363,7 @@ internal sealed class RecapWindow
         save.Content = words.Save;
         saveAll.Content = words.SaveAll;
         copy.Content = words.Copy;
+        share.Content = words.Share;
 
         var names = now.Kinds.Select(kind => kind.Name).ToList();
         if (!kinds.Items.OfType<string>().SequenceEqual(names))
@@ -366,16 +376,18 @@ internal sealed class RecapWindow
         }
         kinds.SelectedIndex = now.Kinds.FindIndex(kind => kind.Id == now.Kind);
 
-        var listed = periods.Items.OfType<ComboBoxItem>().Select(item => $"{item.Tag} {item.Content}");
-        if (!listed.SequenceEqual(now.Periods.Select(period => $"{period.Id} {period.Name}")))
+        // Names alone, which the list makes as they are scrolled to: a few years of days are
+        // thousands of them.
+        var listed = now.Periods.Select(period => period.Name).ToList();
+        if (!periods.Items.OfType<string>().SequenceEqual(listed))
         {
             periods.Items.Clear();
-            foreach (var period in now.Periods)
+            foreach (var name in listed)
             {
-                periods.Items.Add(new ComboBoxItem { Content = period.Name, Tag = period.Id });
+                periods.Items.Add(name);
             }
         }
-        periods.SelectedItem = periods.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == now.Period);
+        periods.SelectedIndex = now.Periods.FindIndex(period => period.Id == now.Period);
         earlier.IsEnabled = now.Earlier.Length > 0;
         later.IsEnabled = now.Later.Length > 0;
         if (price.FocusState == FocusState.Unfocused)
@@ -440,7 +452,7 @@ internal sealed class RecapWindow
             return;
         }
         var all = told?.State == "ready" ? told.Cards : new List<RecapCard>();
-        save.IsEnabled = saveAll.IsEnabled = copy.IsEnabled = all.Count > 0;
+        save.IsEnabled = saveAll.IsEnabled = copy.IsEnabled = share.IsEnabled = all.Count > 0;
         if (all.Count == 0)
         {
             shown.Child = null;
@@ -480,7 +492,7 @@ internal sealed class RecapWindow
             return;
         }
         busy = true;
-        save.IsEnabled = saveAll.IsEnabled = copy.IsEnabled = false;
+        save.IsEnabled = saveAll.IsEnabled = copy.IsEnabled = share.IsEnabled = false;
         string said;
         try
         {
@@ -532,6 +544,18 @@ internal sealed class RecapWindow
         return now.Labels.Copied;
     }
 
+    /// <summary>Opens the share sheet, which says the rest itself.</summary>
+    private async Task<string> ShareOne(RecapView now)
+    {
+        var card = now.Cards[At()];
+        var picture = await Picture(card);
+        if (!gone)
+        {
+            await sharing.Show(now.Title, card.File, picture);
+        }
+        return "";
+    }
+
     /// <summary>A card as pixels. It is drawn at its own size and not at that of the stage, which would
     /// enlarge a small picture. Only what is in a window can be drawn.</summary>
     private async Task<RecapPicture> Picture(RecapCard card)
@@ -564,6 +588,11 @@ internal sealed class RecapWindow
         {
             var picture = await Picture(card);
             var name = card.File.StartsWith("pulse-", StringComparison.Ordinal) ? card.File[6..] : card.File;
+            // A day's files are named by its date alone, which says nothing here.
+            if (now.Kind == "day")
+            {
+                name = name.Replace("recap-", "recap-day-", StringComparison.Ordinal);
+            }
             await RecapPictures.Write(Path.Combine(folder, name), picture);
         }
         busy = false;

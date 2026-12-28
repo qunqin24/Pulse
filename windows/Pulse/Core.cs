@@ -55,9 +55,9 @@ internal sealed class Core : IDisposable
         tell = Told;
     }
 
-    public bool Open(string culture, bool clock24, bool demo)
+    public bool Open(string culture, bool clock24, int firstWeekday, bool demo)
     {
-        var options = JsonSerializer.SerializeToUtf8Bytes(new { culture, clock24, demo });
+        var options = JsonSerializer.SerializeToUtf8Bytes(new { culture, clock24, firstWeekday, demo });
         open = pulse_open(options, (nuint)options.Length, tell);
         return open;
     }

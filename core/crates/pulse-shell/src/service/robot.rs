@@ -260,6 +260,7 @@ mod tests {
             Options {
                 culture: "en-US".into(),
                 clock24: true,
+                first_weekday: None,
                 demo: true,
             },
             move |text: &str| {

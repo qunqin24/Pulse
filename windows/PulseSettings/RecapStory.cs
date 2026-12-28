@@ -128,11 +128,16 @@ internal static partial class RecapCards
 
     private static List<(UIElement?, double)> Opener(RecapOpener opener)
     {
-        var size = opener.Year.Length > 0 ? 340 : 300;
+        // A week's first and last day are wider than a month's number.
+        var size = opener.Year.Length == 0 ? 300 : opener.Big.Contains('–') ? 230 : 340;
         var big = Kit.Figure(new RecapNumber(opener.Big, ""), size, 0, weight: Kit.Bold, tracking: -70);
         var square = Kit.Block(60, 60, Kit.Lime, 8);
         square.HorizontalAlignment = HorizontalAlignment.Left;
         var beside = Kit.Down(10, square);
+        if (opener.Weekday.Length > 0)
+        {
+            beside.Children.Add(Kit.Text(opener.Weekday, 20, Quiet, mono: true));
+        }
         if (opener.Year.Length > 0)
         {
             beside.Children.Add(Kit.Text(opener.Year, 20, Quiet, mono: true));

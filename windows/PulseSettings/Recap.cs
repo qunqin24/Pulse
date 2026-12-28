@@ -43,6 +43,7 @@ internal sealed record RecapLabels(
     string Save,
     string SaveAll,
     string Copy,
+    string Share,
     string Saved,
     string Copied,
     string Failed,
@@ -113,6 +114,7 @@ internal sealed record RecapPoster(
     RecapTile? Payback,
     double PaidShare,
     RecapGrid? Calendar,
+    RecapGrid? Week,
     RecapChart? Months,
     RecapRhythm? Rhythm,
     RecapBlock? Models,
@@ -125,6 +127,7 @@ internal sealed record RecapPoster(
 internal sealed record RecapOpener(
     string Big,
     string Year,
+    string Weekday,
     string Line,
     string Headline,
     RecapRow? Lead,

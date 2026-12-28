@@ -1074,7 +1074,7 @@ impl Pages<'_> {
                     "openRecap",
                     "calendar",
                     "Usage recaps",
-                    "Shareable cards for a month or a year, from this PC's records.",
+                    "Shareable cards for a day, a week, a month or a year, from this PC's records.",
                 )
             });
         }

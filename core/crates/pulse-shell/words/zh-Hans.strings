@@ -83,7 +83,7 @@
 "Counted from this PC's local records · money estimated at API prices" = "数据来自本机记录 · 金额按 API 价格估算";
 "Counted from this PC's local records" = "数据来自本机记录";
 "Nothing in this PC's usage records falls in this period." = "本机的用量记录里，没有这段时间的内容。";
-"Shareable cards for a month or a year, from this PC's records." = "用本机记录生成月度或年度回顾卡片，可以分享。";
+"Shareable cards for a day, a week, a month or a year, from this PC's records." = "根据本机记录，按日、周、月、年生成可分享的用量报告卡片。";
 "Show in Explorer" = "在资源管理器中显示";
 "Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "找不到它的程序，或者该程序不是 .exe、.cmd、.bat、.ps1、.py、.js 或 .mjs 文件。";
 "Kept. The detailed card reads the whole account with it." = "已保存。详细卡片用它读取整个账号的数据。";

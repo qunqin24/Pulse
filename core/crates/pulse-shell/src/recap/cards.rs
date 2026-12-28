@@ -132,6 +132,8 @@ pub struct Poster {
     pub payback: Option<Tile>,
     pub paid_share: f64,
     pub calendar: Option<Grid>,
+    /// A week's seven days in its own order: a heading and a cell for each.
+    pub week: Option<Grid>,
     pub months: Option<Chart>,
     pub rhythm: Option<Rhythm>,
     pub models: Option<Block>,
@@ -145,7 +147,10 @@ pub struct Poster {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Opener {
     pub big: String,
+    /// The year, or for a day or a week the year and month.
     pub year: String,
+    /// A day's, else "".
+    pub weekday: String,
     pub line: String,
     pub headline: String,
     pub lead: Option<Row>,
@@ -485,6 +490,46 @@ impl Deck<'_> {
             .collect()
     }
 
+    /// A week's days as the poster draws them in a row.
+    fn week_grid(&self) -> Grid {
+        let recap = self.recap;
+        let format = self.format;
+        let maximum = self.maximum();
+        let busiest = recap.busiest_day.as_ref().map(|day| day.date);
+        let names = format.weekday_headings();
+        let dates = (0..7).filter_map(|index| recap.start.checked_add_days(Days::new(index)));
+        let (headings, cells) = dates
+            .map(|date| {
+                let day = recap.days.iter().find(|day| day.date == date);
+                let tokens = day.map_or(0, |day| day.tokens);
+                let kind = match day {
+                    // Still to come in a running week: not a quiet day.
+                    None => "toCome",
+                    Some(_) if recap.is_before_records(date) => "before",
+                    Some(_) if tokens > 0 => "used",
+                    Some(_) => "quiet",
+                };
+                let used = kind == "used";
+                (
+                    names.get(weekday_index(date)).cloned().unwrap_or_default(),
+                    Cell {
+                        day: date.day(),
+                        kind: kind.into(),
+                        heat: if used { heat(tokens, maximum) } else { 0 },
+                        busiest: used && Some(date) == busiest,
+                        text: String::new(),
+                    },
+                )
+            })
+            .unzip();
+        Grid {
+            title: format.say("Every day"),
+            note: format.say("Darker days used more"),
+            headings,
+            cells,
+        }
+    }
+
     /// Up to two tools by name and the others together, or three.
     fn leading_tools(&self) -> Vec<(String, f64)> {
         let agents = &self.recap.agents;
@@ -506,13 +551,17 @@ impl Deck<'_> {
         let format = self.format;
         let kind = data::kind(recap.period);
 
-        let mut summary = vec![
-            self.active_days_line()
-                .into_iter()
-                .map(|part| part.text)
-                .collect::<String>(),
-            format.sessions(recap.sessions as i64),
-        ];
+        // A day is its own one active day: only the sessions are said.
+        let mut summary = Vec::new();
+        if kind != Kind::Day {
+            summary.push(
+                self.active_days_line()
+                    .into_iter()
+                    .map(|part| part.text)
+                    .collect::<String>(),
+            );
+        }
+        summary.push(format.sessions(recap.sessions as i64));
         if let Some(per_day) = self.tokens_per_day().filter(|n| *n > 0) {
             summary.push(format.fill("%@ a day on average", &[&format.tokens(per_day).text()]));
         }
@@ -544,6 +593,7 @@ impl Deck<'_> {
                 cells: self.month_cells(recap.start),
             }
         });
+        let week = (kind == Kind::Week).then(|| self.week_grid());
         let months = (kind == Kind::Year).then(|| Chart {
             title: format.say("Month by month"),
             bars: self.months_bars(),
@@ -645,7 +695,9 @@ impl Deck<'_> {
             },
             ..Tile::default()
         });
-        let busiest = recap.busiest_day.as_ref().map(|day| {
+        // A day's busiest day is the day itself.
+        let shown = recap.busiest_day.as_ref().filter(|_| kind != Kind::Day);
+        let busiest = shown.map(|day| {
             let observed: Vec<_> = recap.observed().collect();
             let at = observed
                 .iter()
@@ -702,6 +754,7 @@ impl Deck<'_> {
                 .map_or(0., |payback| (payback.paid() / payback.used).min(1.)),
             payback,
             calendar,
+            week,
             months,
             rhythm,
             models,
@@ -718,11 +771,17 @@ impl Deck<'_> {
         let format = self.format;
         let kind = data::kind(recap.period);
         let count = recap.agents.len();
+        // In one day "used 1 day" says nothing.
+        let is_day = kind == Kind::Day;
         let lead = recap.agents.first().map(|agent| Row {
-            note: format.fill(
-                "Used %@ · top tool",
-                &[&format.days(agent.active_dates.len())],
-            ),
+            note: if is_day {
+                format.say("Top tool")
+            } else {
+                format.fill(
+                    "Used %@ · top tool",
+                    &[&format.days(agent.active_dates.len())],
+                )
+            },
             fraction: agent.share,
             text: percent_figure(agent.share).number,
             ..tool(agent.agent)
@@ -745,7 +804,12 @@ impl Deck<'_> {
             .take(5)
             .enumerate()
             .map(|(index, agent)| Row {
-                text: format.days(agent.active_dates.len()),
+                // A day has no count of days: each tool's tokens instead.
+                text: if is_day {
+                    format.tokens(agent.tokens).text()
+                } else {
+                    format.days(agent.active_dates.len())
+                },
                 note: percent(agent.share),
                 tone: if index == 0 { "lead" } else { "" }.into(),
                 marks: if agent.active_dates.is_empty() {
@@ -780,17 +844,32 @@ impl Deck<'_> {
                 percent(rest.iter().map(|agent| agent.share).sum()),
             )
         });
+        let (year_number, month) = (recap.start.year(), recap.start.month());
+        let dotted = format!("{year_number}·{month:02}");
         let (big, year) = match kind {
-            Kind::Month => (
-                format!("{:02}", recap.start.month()),
-                recap.start.year().to_string(),
-            ),
-            Kind::Year => (recap.start.year().to_string(), String::new()),
+            Kind::Day => (format!("{:02}", recap.start.day()), dotted),
+            Kind::Week => {
+                let last = recap
+                    .start
+                    .checked_add_days(Days::new(6))
+                    .unwrap_or(recap.start);
+                (
+                    format!("{:02}–{:02}", recap.start.day(), last.day()),
+                    dotted,
+                )
+            }
+            Kind::Month => (format!("{month:02}"), year_number.to_string()),
+            Kind::Year => (year_number.to_string(), String::new()),
         };
         Opener {
             big,
             year,
-            line: format.fill("In %@,", &[&self.period_name()]),
+            weekday: if is_day {
+                format.weekday_name(weekday_index(recap.start))
+            } else {
+                String::new()
+            },
+            line: self.opener_line(),
             headline: if count == 1 {
                 format.say("One AI tool coded with you.")
             } else {
@@ -803,13 +882,18 @@ impl Deck<'_> {
                 label: format.say("In all"),
                 value: count.to_string(),
                 unit: format.tools_unit(count),
-                note: format.active_days(recap.active_days),
+                note: if is_day {
+                    format.sessions(recap.sessions as i64)
+                } else {
+                    format.active_days(recap.active_days)
+                },
             },
             roster: Block {
                 title: format.say("Worked beside you"),
                 note: format.say(match kind {
                     Kind::Year => "Which months · days used · token share",
-                    Kind::Month => "Which days · days used · token share",
+                    Kind::Day => "Tokens · token share",
+                    Kind::Week | Kind::Month => "Which days · days used · token share",
                 }),
                 rows,
             },
@@ -1143,33 +1227,12 @@ impl Deck<'_> {
             axis: Vec::new(),
         };
 
-        // Each weekday's bar is its average day.
-        let averages = recap.weekday_averages();
-        let most = averages.iter().flatten().copied().max().unwrap_or(0);
-        let best = first_top(averages.iter().map(|n| n.unwrap_or(0)));
-        let week = best.map(|best| Chart {
-            title: format.say("Seven days of the week"),
-            note: format.fill("Busiest on average: %@", &[&format.weekday_name(best)]),
-            bars: averages
-                .iter()
-                .enumerate()
-                .map(|(index, tokens)| Bar {
-                    label: format.weekday_name(index),
-                    fraction: tokens.filter(|n| *n > 0).map(|n| of(n, most)),
-                    tone: if index == best { "best" } else { "lime" }.into(),
-                })
-                .collect(),
-            axis: averages
-                .iter()
-                .map(|tokens| {
-                    label(
-                        tokens
-                            .filter(|n| *n > 0)
-                            .map_or_else(|| "—".into(), |n| format.tokens(n).text()),
-                    )
-                })
-                .collect(),
-        });
+        let week = match self.kind() {
+            // One day is one weekday: nothing to set beside it.
+            Kind::Day => None,
+            Kind::Week => self.week_days(),
+            Kind::Month | Kind::Year => self.weekday_averages(),
+        };
 
         Some(Timetable {
             peak: format.hour(peak),
@@ -1181,6 +1244,77 @@ impl Deck<'_> {
             quarters,
             bars,
             week,
+        })
+    }
+
+    /// A week's own seven days in its order, each day's tokens and not an
+    /// average of one. A day to come, or before the records, has none.
+    fn week_days(&self) -> Option<Chart> {
+        let recap = self.recap;
+        let format = self.format;
+        let dates: Vec<NaiveDate> = (0..7)
+            .filter_map(|index| recap.start.checked_add_days(Days::new(index)))
+            .collect();
+        let tokens: Vec<Option<i64>> = dates
+            .iter()
+            .map(|date| {
+                recap
+                    .observed()
+                    .find(|day| day.date == *date)
+                    .map(|day| day.tokens)
+            })
+            .collect();
+        let best = recap.busiest_day.as_ref()?.date;
+        let names = dates
+            .iter()
+            .map(|date| format.weekday_name(weekday_index(*date)))
+            .collect();
+        let note = format.fill("Busiest: %@", &[&format.weekday_name(weekday_index(best))]);
+        self.weekdays(note, names, &tokens, dates.iter().position(|d| *d == best)?)
+    }
+
+    /// Each weekday's bar is its average day.
+    fn weekday_averages(&self) -> Option<Chart> {
+        let format = self.format;
+        let averages = self.recap.weekday_averages();
+        let best = first_top(averages.iter().map(|n| n.unwrap_or(0)))?;
+        let names = (0..7).map(|index| format.weekday_name(index)).collect();
+        let note = format.fill("Busiest on average: %@", &[&format.weekday_name(best)]);
+        self.weekdays(note, names, &averages, best)
+    }
+
+    fn weekdays(
+        &self,
+        note: String,
+        names: Vec<String>,
+        tokens: &[Option<i64>],
+        best: usize,
+    ) -> Option<Chart> {
+        let format = self.format;
+        let most = tokens.iter().flatten().copied().max().unwrap_or(0);
+        (most > 0).then(|| Chart {
+            title: format.say("Seven days of the week"),
+            note,
+            bars: names
+                .into_iter()
+                .zip(tokens)
+                .enumerate()
+                .map(|(index, (label, tokens))| Bar {
+                    label,
+                    fraction: tokens.filter(|n| *n > 0).map(|n| of(n, most)),
+                    tone: if index == best { "best" } else { "lime" }.into(),
+                })
+                .collect(),
+            axis: tokens
+                .iter()
+                .map(|tokens| {
+                    label(
+                        tokens
+                            .filter(|n| *n > 0)
+                            .map_or_else(|| "—".into(), |n| format.tokens(n).text()),
+                    )
+                })
+                .collect(),
         })
     }
 
@@ -1256,7 +1390,9 @@ impl Deck<'_> {
             unit: String::new(),
             note,
         };
-        if let Some(day) = recap.costliest_day()
+        // A day's dearest day, and its average per day, are the day.
+        let is_day = self.kind() == Kind::Day;
+        if let Some(day) = recap.costliest_day().filter(|_| !is_day)
             && let Some(cost) = day.cost
         {
             tiles.push(white(
@@ -1269,9 +1405,12 @@ impl Deck<'_> {
             tiles.push(white(
                 format.say("Per million tokens"),
                 format.money(per_million),
-                recap.cost_per_active_day().map_or_else(String::new, |day| {
-                    format.fill("Average per active day: %@", &[&format.money(day)])
-                }),
+                recap
+                    .cost_per_active_day()
+                    .filter(|_| !is_day)
+                    .map_or_else(String::new, |day| {
+                        format.fill("Average per active day: %@", &[&format.money(day)])
+                    }),
             ));
         }
 
@@ -1326,6 +1465,13 @@ impl Deck<'_> {
                     .into_iter()
                     .map(|index| at(index, format.short_month(index as u32 + 1)))
                     .collect()
+            } else if self.kind() == Kind::Week {
+                recap
+                    .days
+                    .iter()
+                    .enumerate()
+                    .map(|(index, day)| at(index, format.weekday_name(weekday_index(day.date))))
+                    .collect()
             } else {
                 let mut held: Vec<usize> = Vec::new();
                 for index in [0, 9, 19, count.saturating_sub(1)] {
@@ -1372,6 +1518,13 @@ impl Deck<'_> {
                 .push(format.say(
                     "Figures are to date, and the plan price is prorated by the days so far.",
                 ));
+        } else if matches!(self.kind(), Kind::Day | Kind::Week) {
+            // A finished day or week is still a share of a monthly price.
+            notes.push(
+                format.say(
+                    "The plan price is the monthly price prorated by the days of this period.",
+                ),
+            );
         }
         if let Some(begin) = recap.records_begin {
             notes.push(format.fill(
@@ -1426,15 +1579,33 @@ impl Deck<'_> {
                 strong: false,
             }]
         };
-        let headline = vec![
-            plain(format.say(if recap.in_progress {
-                "So far, this is"
-            } else {
-                "That was"
-            })),
-            marked(&format.fill("your %@.", &[&mark(&name)])),
-        ];
+        let kind = self.kind();
+        // "That was your Oct 18." is not how a day is talked about, and two
+        // lines would have to agree in gender: a day's and a week's headline
+        // is one sentence, which a translation may break itself.
+        let sentence = |running: &str, over: &str| -> Vec<Vec<Segment>> {
+            format
+                .say(if recap.in_progress { running } else { over })
+                .lines()
+                .map(|line| plain(line.to_owned()))
+                .collect()
+        };
+        let headline = match kind {
+            Kind::Day => sentence("So far, this is your day.", "That was your day."),
+            Kind::Week => sentence("So far, this is your week.", "That was your week."),
+            Kind::Month | Kind::Year => vec![
+                plain(format.say(if recap.in_progress {
+                    "So far, this is"
+                } else {
+                    "That was"
+                })),
+                marked(&format.fill("your %@.", &[&mark(&name)])),
+            ],
+        };
         let total_label = match recap.days.last() {
+            Some(_) if recap.in_progress && kind == Kind::Day => {
+                format.say("Tokens · so far today")
+            }
             Some(day) if recap.in_progress => {
                 format.fill("Tokens · to %@", &[&format.day(day.date)])
             }
@@ -1457,18 +1628,22 @@ impl Deck<'_> {
         let slots: Vec<Bar> = strip
             .as_ref()
             .map_or_else(Vec::new, |strip| strip.bars.clone());
-        let mut cells = vec![ScoreCell {
-            figure: Figure::new(
-                recap.active_days.to_string(),
-                format.days_unit(recap.active_days),
-            ),
-            word: true,
-            label: format.say("Active days"),
-            picture: if slots.is_empty() { "" } else { "pips" }.into(),
-            bars: slots,
-            ..ScoreCell::default()
-        }];
-        let per_day = self.sessions_per_active_day();
+        // A day is its one active day, and its average per day is its own count.
+        let mut cells = Vec::new();
+        if kind != Kind::Day {
+            cells.push(ScoreCell {
+                figure: Figure::new(
+                    recap.active_days.to_string(),
+                    format.days_unit(recap.active_days),
+                ),
+                word: true,
+                label: format.say("Active days"),
+                picture: if slots.is_empty() { "" } else { "pips" }.into(),
+                bars: slots,
+                ..ScoreCell::default()
+            });
+        }
+        let per_day = self.sessions_per_active_day().filter(|_| kind != Kind::Day);
         cells.push(ScoreCell {
             figure: Figure::new(super::format::grouped(&recap.sessions.to_string()), ""),
             label: format.say("Sessions"),
@@ -1562,7 +1737,8 @@ impl Deck<'_> {
         }
     }
 
-    /// Every day of the month, or month of the year, as a bar.
+    /// Every day of the week or month, or month of the year, as a bar. A day
+    /// has no strip: one bar is the total.
     fn strip(&self) -> Option<Chart> {
         let recap = self.recap;
         let format = self.format;
@@ -1576,6 +1752,16 @@ impl Deck<'_> {
         let future = || Bar {
             tone: "future".into(),
             ..Bar::default()
+        };
+        if self.kind() == Kind::Day {
+            return None;
+        }
+        let busiest_note = || {
+            recap
+                .busiest_day
+                .as_ref()
+                .filter(|day| day.tokens > 0)
+                .map(|day| (format.day(day.date), format.tokens(day.tokens).text()))
         };
         let (bars, axis, note) = if self.is_year() {
             let top = recap.months.iter().map(|m| m.tokens).max().unwrap_or(0);
@@ -1610,7 +1796,12 @@ impl Deck<'_> {
             });
             (bars, axis, note)
         } else {
-            let count = data::days_in_month(recap.start) as usize;
+            let week = self.kind() == Kind::Week;
+            let count = if week {
+                7
+            } else {
+                data::days_in_month(recap.start) as usize
+            };
             let top = self.maximum();
             let busiest = recap.busiest_day.as_ref();
             let bars: Vec<Bar> = (0..count)
@@ -1625,20 +1816,29 @@ impl Deck<'_> {
                     })
                 })
                 .collect();
-            let mut at = vec![0, 9, 19, count - 1];
-            at.dedup();
-            let axis = at
+            // A week names every day by its weekday, in its own order.
+            let named: Vec<(usize, String)> = if week {
+                (0..7)
+                    .filter_map(|index| {
+                        let date = recap.start.checked_add_days(Days::new(index as u64))?;
+                        Some((index, format.weekday_name(weekday_index(date))))
+                    })
+                    .collect()
+            } else {
+                [0, 9, 19, count - 1]
+                    .into_iter()
+                    .map(|index| (index, (index + 1).to_string()))
+                    .collect()
+            };
+            let axis = named
                 .into_iter()
-                .map(|index| Bar {
-                    label: (index + 1).to_string(),
+                .map(|(index, label)| Bar {
+                    label,
                     fraction: Some(index as f64),
                     tone: String::new(),
                 })
                 .collect();
-            let note = busiest
-                .filter(|day| day.tokens > 0)
-                .map(|day| (format.day(day.date), format.tokens(day.tokens).text()));
-            (bars, axis, note)
+            (bars, axis, busiest_note())
         };
         bars.iter()
             .any(|bar| matches!(bar.tone.as_str(), "lime" | "best"))

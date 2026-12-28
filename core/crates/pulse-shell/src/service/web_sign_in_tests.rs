@@ -20,6 +20,7 @@ impl Window {
         let options = Options {
             culture: "en-US".into(),
             clock24: true,
+            first_weekday: None,
             demo: true,
         };
         let core = Core::new(demo.clone(), &options, Arc::new(Notify::new()));

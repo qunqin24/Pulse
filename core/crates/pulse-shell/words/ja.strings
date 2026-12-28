@@ -83,7 +83,7 @@
 "Counted from this PC's local records · money estimated at API prices" = "この PC のローカル記録から集計 · 金額は API 料金で概算";
 "Counted from this PC's local records" = "この PC のローカル記録から集計";
 "Nothing in this PC's usage records falls in this period." = "この PC の使用量記録に、この期間の分はありません。";
-"Shareable cards for a month or a year, from this PC's records." = "この PC の記録から、月や年の振り返りカードを作ります。共有できます。";
+"Shareable cards for a day, a week, a month or a year, from this PC's records." = "この PC の記録から、1 日・1 週間・1 か月・1 年分の共有用カードを作ります。";
 "Show in Explorer" = "エクスプローラーで表示";
 "Its program isn't there, or isn't an .exe, .cmd, .bat, .ps1, .py, .js or .mjs file." = "プログラムが見つからないか、.exe、.cmd、.bat、.ps1、.py、.js、.mjs のいずれのファイルでもありません。";
 "Kept. The detailed card reads the whole account with it." = "保存しました。詳細カードはこれでアカウント全体を読み取ります。";

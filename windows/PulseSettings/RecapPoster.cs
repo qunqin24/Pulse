@@ -214,6 +214,7 @@ internal static partial class RecapCards
     {
         var wide = poster.Calendar is not null && poster.Rhythm is null;
         FrameworkElement? shape = poster.Calendar is { } calendar ? PosterCalendar(calendar, wide)
+            : poster.Week is { } week ? PosterWeek(week, poster.Rhythm is null)
             : poster.Months is { } months ? PosterMonths(months)
             : null;
         var rhythm = poster.Rhythm is { } hours ? PosterRhythm(hours) : null;
@@ -236,6 +237,49 @@ internal static partial class RecapCards
         var days = CalendarCells(calendar, height, gap, 9, false);
         var inside = Kit.Column((PosterTitle(calendar.Title, calendar.Note), 0), (null, 8), (days, 0));
         return PosterBox(inside);
+    }
+
+    /// <summary>A week's seven days in a row, in the week's own order, each under its weekday and over its
+    /// date.</summary>
+    private static Border PosterWeek(RecapGrid week, bool wide)
+    {
+        double side = wide ? 104 : 52;
+        double text = wide ? 18 : 13;
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = wide ? 18 : 6,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        for (var at = 0; at < week.Cells.Count; at++)
+        {
+            var day = week.Cells[at];
+            var heading = Kit.Fit(
+                Kit.Text(at < week.Headings.Count ? week.Headings[at] : "", text, Kit.Secondary),
+                HorizontalAlignment.Center);
+            var square = new Grid { Width = side, Height = side };
+            if (day.Kind is "toCome" or "before")
+            {
+                square.Children.Add(Kit.Dashed(side, 9));
+            }
+            else
+            {
+                square.Children.Add(Kit.Strip(side, day.Kind == "quiet" ? Kit.HeatZero : Kit.HeatColor(day.Heat), 9));
+            }
+            if (day.Busiest)
+            {
+                var ring = Kit.Box(null, Kit.Paper, 11, stroke: Kit.Ink, line: 2);
+                ring.Background = null;
+                ring.Margin = new Thickness(-4);
+                square.Children.Add(ring);
+            }
+            var number = Kit.Text(day.Day.ToString(CultureInfo.InvariantCulture), text, Kit.Tertiary, mono: true);
+            number.HorizontalAlignment = HorizontalAlignment.Center;
+            var column = Kit.Down(10, heading, square, number);
+            column.Width = side;
+            row.Children.Add(column);
+        }
+        return PosterBox(Kit.Column((PosterTitle(week.Title, week.Note), 0), (null, 8), (row, 0), (null, 0)));
     }
 
     private static Border PosterMonths(RecapChart months)

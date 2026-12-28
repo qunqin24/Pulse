@@ -69,7 +69,9 @@ internal static class Program
             var culture = After(arguments, "--language") ?? CultureInfo.CurrentUICulture.Name;
             // The clock follows the regional format, as the taskbar's does.
             var clock24 = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H');
-            if (!shell.Start(culture, clock24, demo))
+            // So does the day a week starts on, which the recap's weeks follow; 0 is Sunday.
+            var firstWeekday = (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+            if (!shell.Start(culture, clock24, firstWeekday, demo))
             {
                 return 1;
             }
