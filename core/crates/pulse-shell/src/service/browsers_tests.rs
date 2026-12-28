@@ -427,3 +427,22 @@ async fn nothing_about_browsers_is_left_in_english() {
         }
     }
 }
+
+#[tokio::test]
+async fn a_read_is_offered_as_a_remedy_until_the_browser_proves_closed() {
+    let mut window = Window::new(&ALL, Some(Browser::Edge), &["ollamaCloud"]).await;
+    let account: AccountKey = "ollamaCloud".parse().unwrap();
+    assert_eq!(window.core.browser_repair(&account), (true, None));
+    window
+        .after("ollamaCloud", Outcome::Closed(Browser::Edge))
+        .await;
+    let (possible, said) = window.core.browser_repair(&account);
+    assert!(!possible && said.unwrap().contains("Edge doesn't let other apps"));
+    // Another browser may well be read.
+    window.set("ollamaCloud", BROWSER, "firefox");
+    window.picture();
+    assert_eq!(window.core.browser_repair(&account), (true, None));
+
+    let other = Window::new(&ALL, None, &["ollamaCloud"]).await;
+    assert!(!other.core.browser_repair(&account).0);
+}

@@ -257,6 +257,7 @@ impl Core {
             Command::Spend { .. }
             | Command::Recap { .. }
             | Command::YearRecap { .. }
+            | Command::Setup { .. }
             | Command::Star { .. }
             | Command::Looked
             | Command::Refresh

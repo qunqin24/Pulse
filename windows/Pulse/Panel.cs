@@ -31,6 +31,7 @@ internal sealed class Panel : Window
 
     private readonly Core core;
     private readonly Action settings;
+    private readonly Action choose;
     private readonly Border card = new() { CornerRadius = new CornerRadius(Corner), BorderThickness = new Thickness(1) };
     private readonly Border shade = new() { CornerRadius = new CornerRadius(Corner) };
     private readonly StackPanel top = new();
@@ -53,10 +54,12 @@ internal sealed class Panel : Window
     public bool StaysOpen { get; init; }
 
     /// <param name="settings">Opens the settings window.</param>
-    public Panel(Core core, Action settings)
+    /// <param name="choose">Opens the window that chooses the providers, with none switched on.</param>
+    public Panel(Core core, Action settings, Action choose)
     {
         this.core = core;
         this.settings = settings;
+        this.choose = choose;
         Title = "Pulse";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -593,10 +596,10 @@ internal sealed class Panel : Window
         // Without a list there is nothing to choose from.
         if (shown.Services.Count > 0)
         {
-            var choose = Pill(shown.Label("Choose providers"), prominent: true);
-            choose.Margin = new Thickness(0, 12, 0, 0);
-            choose.Click += (_, _) => settings();
-            parts.Children.Add(choose);
+            var button = Pill(shown.Label("Choose providers"), prominent: true);
+            button.Margin = new Thickness(0, 12, 0, 0);
+            button.Click += (_, _) => choose();
+            parts.Children.Add(button);
         }
         return parts;
     }

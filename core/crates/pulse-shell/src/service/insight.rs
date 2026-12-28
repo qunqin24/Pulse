@@ -352,6 +352,7 @@ impl Core {
             .source
             .as_ref()
             .map(|source| teller.status(source, look.found.as_ref(), look.reading));
+        let (browser, said) = self.browser_repair(&account);
         detail.diagnostics = Some(teller.diagnostics(&detail::Checked {
             account: &account,
             shown: &usage,
@@ -360,6 +361,11 @@ impl Core {
             replies: self.insight.replies,
             takes_key: self.takes_key(&account),
             signs_in: logins::signs_in_here(&account),
+            repairs: detail::Repairs {
+                line: self.line_repair(&account),
+                browser,
+                said,
+            },
         }));
         detail.copy = asked.and_then(|what| {
             let (what, text) = match what.as_str() {

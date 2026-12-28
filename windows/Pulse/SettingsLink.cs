@@ -60,8 +60,28 @@ internal sealed class SettingsLink
         Start(null, null);
     }
 
+    /// <summary>The first-run window, without the settings when they are not open.</summary>
+    public void Setup()
+    {
+        Alone();
+        if (process is not null)
+        {
+            core.Setup();
+        }
+    }
+
     /// <summary>Plays the year in review, without the settings when they are not open.</summary>
     public void Play()
+    {
+        Alone();
+        if (process is not null)
+        {
+            core.YearRecap();
+        }
+    }
+
+    /// <summary>The program running, for a window of its own beside the settings.</summary>
+    private void Alone()
     {
         if (process is { } running)
         {
@@ -70,10 +90,6 @@ internal sealed class SettingsLink
         else
         {
             Start(null, null, quiet: true);
-        }
-        if (process is not null)
-        {
-            core.YearRecap();
         }
     }
 
@@ -164,6 +180,7 @@ internal sealed class SettingsLink
         core.Send("""{"do":"spend","id":"close"}""");
         core.Send("""{"do":"recap","id":"close"}""");
         core.Send("""{"do":"yearRecap","id":"close"}""");
+        core.Send("""{"do":"setup","id":"close"}""");
         core.Send("""{"do":"star","id":"close"}""");
         var broke = started.ExitCode != 0;
         started.Dispose();

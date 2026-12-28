@@ -548,6 +548,15 @@ fn next_step() -> Value {
 
 /// What is suggested to an account whose check failed.
 fn checked(provider: ProviderId, reason: Unavailability, takes_key: bool) -> Value {
+    mended(provider, reason, takes_key, Default::default())
+}
+
+fn mended(
+    provider: ProviderId,
+    reason: Unavailability,
+    takes_key: bool,
+    repairs: crate::detail::Repairs,
+) -> Value {
     let words = crate::words::Words::new("en");
     let teller = crate::view::Teller {
         words: &words,
@@ -572,6 +581,7 @@ fn checked(provider: ProviderId, reason: Unavailability, takes_key: bool) -> Val
         replies: false,
         takes_key,
         signs_in: pulse_native::logins::signs_in_here(&account),
+        repairs,
     });
     serde_json::to_value(view.next).unwrap()
 }
@@ -604,6 +614,63 @@ fn a_failed_check_suggests_what_can_be_done_from_here() {
     );
     // Only trying again helps, and that button is always there.
     assert!(checked(ProviderId::KimiCode, Unreachable, true).is_null());
+}
+
+fn line(value: &str) -> crate::options::OptionView {
+    crate::options::OptionView {
+        id: "statusLine".into(),
+        account: Some("claudeCode".into()),
+        kind: crate::options::Kind::Confirm,
+        icon: String::new(),
+        name: String::new(),
+        note: None,
+        value: value.into(),
+        choices: Vec::new(),
+        enabled: true,
+    }
+}
+
+#[test]
+fn the_status_line_and_the_browser_are_put_right_from_the_page() {
+    use crate::detail::Repairs;
+    use Unavailability::*;
+    let claude = |repairs| mended(ProviderId::ClaudeCode, NotConnected, false, repairs);
+    let step = claude(Repairs {
+        line: Some((line("off"), None)),
+        ..Default::default()
+    });
+    assert_eq!(step["button"], "Connect status line");
+    assert_eq!(step["action"], "confirm");
+    assert_eq!(step["confirm"]["id"], "statusLine");
+    // Once it is connected there is nothing left to press.
+    let step = claude(Repairs {
+        line: Some((line("on"), None)),
+        ..Default::default()
+    });
+    assert_eq!(step["button"], "");
+    assert_eq!(
+        step["text"],
+        "Connected. Use Claude Code to send a new reading."
+    );
+    assert!(step["confirm"].is_null());
+
+    let ollama = |repairs| mended(ProviderId::OllamaCloud, OllamaSessionExpired, true, repairs);
+    let step = ollama(Repairs {
+        browser: true,
+        ..Default::default()
+    });
+    assert_eq!(
+        (step["button"].as_str(), step["action"].as_str()),
+        (Some("Read from browser"), Some("readBrowser"))
+    );
+    // A browser that cannot be read leaves what was there, under what it said.
+    let step = ollama(Repairs {
+        said: Some("It is closed.".into()),
+        ..Default::default()
+    });
+    assert_eq!(step["action"], "editKey");
+    assert_eq!(step["text"], "It is closed.");
+    assert_eq!(ollama(Repairs::default())["action"], "editKey");
 }
 
 /// Every text in these files that could be shown is in every language. A text

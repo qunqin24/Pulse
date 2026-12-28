@@ -93,6 +93,8 @@ internal sealed class SettingsWindow
     private int raised;
     private YearRecapWindow? year;
     private int yearRaised;
+    private SetupWindow? setup;
+    private int setupRaised;
     /// <summary>What is above every page. The year's banner is made with the chosen font, so not before that.</summary>
     private readonly StackPanel above = new();
     private YearBanner? banner;
@@ -177,12 +179,14 @@ internal sealed class SettingsWindow
             SignInWindow.Shut();
             recap?.Close();
             year?.Close();
+            setup?.Close();
         };
         window.AppWindow.Closing += (_, closing) =>
         {
-            if (year is not null)
+            if (year is not null || setup is not null)
             {
-                // The year in review plays on, and ends this program when it is closed.
+                // The year in review and the first-run window stay, and the last of them closed ends this
+                // program.
                 closing.Cancel = true;
                 Withdraw();
             }
@@ -227,8 +231,9 @@ internal sealed class SettingsWindow
         var before = told;
         // Whether Pulse opens at login is for Windows to say.
         now = now with { Pages = now.Pages.Select(Local).ToList() };
-        // A link's page is gone to once, not each time this picture is shown again.
-        var asked = now.Open;
+        // A link's page is gone to once, not each time this picture is shown again. "setup" is for Pulse,
+        // which opens the first-run window.
+        var asked = now.Open == "setup" ? null : now.Open;
         told = now with { Open = null };
         if (!shown && now.Font is { } font)
         {
@@ -585,19 +590,45 @@ internal sealed class SettingsWindow
             {
                 year = null;
                 send(new { @do = "yearRecap", id = "close", value = "" });
-            }, () =>
-            {
-                if (quiet && year is null)
-                {
-                    window.Close();
-                    window.DispatcherQueue.TryEnqueue(() => Application.Current.Exit());
-                }
-            });
+            }, EndIfAlone);
         }
         year?.Tell(now);
         if (wanted)
         {
             year?.Show();
+        }
+    }
+
+    /// <summary>The same for the first-run window. No view closes it: a service was switched on here.</summary>
+    public void Tell(SetupView? now)
+    {
+        if (now is null)
+        {
+            setup?.Close();
+            return;
+        }
+        if (now.Raised <= setupRaised)
+        {
+            return;
+        }
+        setupRaised = now.Raised;
+        setup ??= new SetupWindow(send, shots is not null, () =>
+        {
+            setup = null;
+            send(new { @do = "setup", id = "close", value = "" });
+            window.DispatcherQueue.TryEnqueue(EndIfAlone);
+        });
+        setup.Tell(now);
+        setup.Show();
+    }
+
+    /// <summary>With the settings never shown, the last window closed ends the program.</summary>
+    private void EndIfAlone()
+    {
+        if (quiet && year is null && setup is null)
+        {
+            window.Close();
+            window.DispatcherQueue.TryEnqueue(() => Application.Current.Exit());
         }
     }
 
@@ -772,6 +803,7 @@ internal sealed class SettingsWindow
             await ShootSignIn(folder, now);
             await ShootRecap(folder);
             await ShootYear(folder);
+            await ShootSetup(folder);
             find.Text = "code";
             await Task.Delay(600);
             await Save(Path.Combine(folder, "settings-search-dark.png"));
@@ -877,6 +909,22 @@ internal sealed class SettingsWindow
         }
         await playing.Shoot(folder);
         playing.Close();
+    }
+
+    private async Task ShootSetup(string folder)
+    {
+        send(new { @do = "setup", id = "sample", value = "" });
+        for (var wait = 0; wait < 100 && setup is null; wait++)
+        {
+            await Task.Delay(200);
+        }
+        if (setup is not { } drawn)
+        {
+            throw new InvalidOperationException("The first-run window did not come.");
+        }
+        await Task.Delay(600);
+        await drawn.Shoot(folder);
+        drawn.Close();
     }
 
     /// <summary>Every agent, one of them and one model, each from its top to its end.</summary>

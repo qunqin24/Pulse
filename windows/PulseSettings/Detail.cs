@@ -154,4 +154,5 @@ public sealed record Replies(string Title, string Note, List<Reply> Rows, string
 public sealed record Reply(string Status, string Tone, string Address, string Detail, string Body);
 
 /// <summary><c>Button</c> is empty when there is nothing to press.</summary>
-public sealed record NextStep(string Title, string Text, string Button, string Action, string Value, string? After);
+public sealed record NextStep(
+    string Title, string Text, string Button, string Action, string Value, string? After, Option? Confirm);

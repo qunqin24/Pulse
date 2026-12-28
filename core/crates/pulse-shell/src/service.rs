@@ -1,7 +1,6 @@
 //! Keeps the readings current on a thread of its own and tells the window
 //! whenever what it shows has changed.
 mod accounts;
-mod antigravity;
 mod antigravity_folders;
 mod balance;
 mod browsers;
@@ -13,6 +12,8 @@ mod integrations;
 mod rates;
 mod recap;
 mod robot;
+mod setup;
+mod source;
 mod spend;
 mod star;
 mod starter;
@@ -207,6 +208,13 @@ pub enum Command {
     /// The animated year in review: "open", "close", "dismiss" for its place
     /// on the settings pages, "keep" a line to oneself, or "retry".
     YearRecap {
+        id: String,
+        #[serde(default)]
+        value: String,
+    },
+    /// The first-run window: "open" when it is due, "sample" for its picture,
+    /// "finish" with the chosen services separated by commas, or "close".
+    Setup {
         id: String,
         #[serde(default)]
         value: String,
@@ -459,6 +467,7 @@ struct Core {
     starter: starter::Starting,
     recap: recap::Desk,
     year: year_recap::Show,
+    setup: setup::Setup,
     star: star::Star,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
@@ -541,6 +550,7 @@ impl Core {
             starter: starter::Starting::new(storage.as_ref()),
             recap: recap::Desk::default(),
             year: year_recap::Show::default(),
+            setup: setup::Setup::default(),
             star: star::Star::default(),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
@@ -551,6 +561,7 @@ impl Core {
             line.mend();
         }
         core.detect();
+        core.begin_setup(options.demo);
         core
     }
 
@@ -983,7 +994,7 @@ impl Core {
                 options::move_account(settings, &account.id(), value == "up");
             }),
             "browser" => self.choose_browser(account, value),
-            antigravity::ROW => self.choose_source(account, value),
+            source::ROW => self.choose_source(account, value),
             "readBrowser" => return self.read_browser(account),
             credits::REFRESH => return self.credits.forget(),
             consoles::REMOVE => self.keep_console(account, None),
@@ -1010,6 +1021,9 @@ impl Core {
             return;
         };
         let Some(command) = self.obey_about_the_year(command) else {
+            return;
+        };
+        let Some(command) = self.obey_about_setup(command) else {
             return;
         };
         let Some(command) = self.obey_about_accounts(command) else {
@@ -1153,6 +1167,7 @@ impl Core {
             | Command::Spend { .. }
             | Command::Recap { .. }
             | Command::YearRecap { .. }
+            | Command::Setup { .. }
             | Command::Star { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. }
@@ -1436,7 +1451,7 @@ impl Core {
             rows.extend(self.balance_rows(account, entry, readings));
             rows.push(self.low_balance_row(account, entry));
         }
-        rows.extend(self.antigravity_source(account, settings));
+        rows.extend(self.source_row(meta, account, settings));
         rows.extend(self.antigravity_folder_rows(account));
         if meta.sites.len() > 1 {
             rows.push(OptionView {
@@ -1460,7 +1475,10 @@ impl Core {
                 )
             });
         }
-        rows.extend(self.line_row(account));
+        // The status line is a backup no route but the endpoint leaves out.
+        if Self::chosen_source(account, settings) != UsageSource::Endpoint {
+            rows.extend(self.line_row(account));
+        }
         rows.extend(self.usage_page_row(account));
         rows
     }
@@ -1767,6 +1785,9 @@ async fn run(
             tell(&text);
         }
         if let Some(text) = core.turn_year() {
+            tell(&text);
+        }
+        if let Some(text) = core.turn_setup() {
             tell(&text);
         }
         tokio::select! {

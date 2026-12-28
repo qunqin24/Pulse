@@ -59,6 +59,15 @@ impl Core {
         })
     }
 
+    /// The row, and why the last try at it was refused.
+    pub(super) fn line_repair(
+        &self,
+        account: &AccountKey,
+    ) -> Option<(OptionView, Option<&'static str>)> {
+        let row = self.line_row(account)?;
+        Some((row, self.line.refused.map(Refused::says)))
+    }
+
     /// Connects only for the answer to the question, not for a plain "on".
     pub(super) fn set_line(&mut self, account: &AccountKey, value: &str) {
         let Some(line) = self

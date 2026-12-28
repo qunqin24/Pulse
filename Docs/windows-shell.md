@@ -113,6 +113,15 @@
 
 **文字。** 默认使用系统字体（Segoe UI 加各语言的系统中日韩字体）；设置「外观」页的「字体」可以改用电脑上已安装的任何字体，缺少的字仍由系统字体补上。字体列表由 `Parts.cs` 在启动后列出，交给核心保存选择。设置窗口在下次打开时换用新字体。圆环、卡片和面板的文字在 150% 缩放以下对齐像素（`Display`），否则笔画多的小号汉字会发虚；2026-12-24 试过不对齐像素（`Ideal` 加 `TextHintingMode.Animated`），截图对比后改回。汉字在 11、12 号时像素太少，看上去有颗粒感，所以卡片和面板的小字比 Mac 大一号，卡片也相应加宽到 288。这些窗口是透明的，用不了 ClearType。设置窗口由 WinUI 绘制，没有对应的开关。
 
+**读取来源。** 与 Mac 一样，服务商页面第一个账号的「连接」部分以「用量来源」开头（`pulse-shell/src/service/source.rs`）：有多条读取通道时可以选择，只有一条时写出它的名称。选择保存在 `settings.json`，改动后立即重新读取。只列出在 Windows 上可用的通道：
+
+- **WorkBuddy** 只能用浏览器会话。Pulse 在 Windows 上无法向 WorkBuddy 应用查询，所以没有「桌面应用」。
+- **Antigravity** 提供「桌面应用」和「命令行」两项。自动模式在 Windows 上不运行 `agy`，与只读桌面应用相同。
+- **Claude Code** 的「桌面应用」在这台电脑上有 Claude 桌面应用的 cookie 时列出，已经选中时也保留。
+- **Grok Bot** 选「Grok Build 应用的登录」时只用该应用保存的登录信息，选「Grok Build 账号」时只用在 Pulse 中登录的账号（`pulse-host/src/accounts.rs`）。
+
+选「用量接口」时，Claude Code 的页面与 Mac 一样不显示状态栏开关。
+
 **登录和额外账号。** Claude Code、Codex、Grok 和 Grok Bot 可以再登录其他账号，sub2api 和 New API 可以按地址和 key 添加其他网关；Copilot（GitHub 设备登录）和 Grok Bot 的首个账号也在设置窗口里登录。各服务商的登录参数见 [providers/authentication.md](providers/authentication.md)，规则与 Mac 相同；核心部分见 [rust-core/windows.md](rust-core/windows.md#signing-in)。
 
 - 同一时间只有一个登录，由 `pulse-shell/src/service/accounts.rs` 管理。设置窗口在按下按钮的那个账号下显示正在等待、要输入的验证码或失败原因；取消、关闭该账号或移除它都会立即结束登录。
@@ -131,7 +140,7 @@
 - **用量曲线。** 每次新读数由核心记到数据文件夹的 `quota-history.json`，格式与 Mac 相同，保留 8 天；更换 key、登录或移除账号时一并清除。设置里可以选择限额和时间范围（当前窗口、24 小时、7 天），卡片使用同样的选择。
 - **服务状态。** 由 `pulse-engine/src/service_history.rs` 读取状态页，包括每天的记录和页面自己公布的可用率，只在页面打开时读取，之后每 5 分钟一次。读不到时说明原因，不保留旧的结果。它与「服务商故障」通知分开读取。
 - **提示缓存。** Claude Code 第一个账号的页面列出仍持有提示缓存的每个对话，最先过期的在前，剩余不到 5 分钟时用红色；与 Mac 的 `PromptCacheSessionsGroup` 相同。页面打开期间每 30 秒读取一次最近一小时写过的会话文件，关闭「本机用量」后不读取。界面在 `CachesGroup.cs`。
-- **连接诊断。** 显示最近一次检查的结果、来源和尝试过的读取通道，以及能在这里完成的下一步。服务器的回复由 `pulse-engine/src/recorded_http.rs` 在请求经过时记录，凭据由 `response_log` 隐藏，只留在内存里；用户展开「服务器回复」后才发给设置窗口，收起或离开页面后清除。Pulse 续期自己的登录时，回复不会记录。与 Mac 不同，需要打开某个应用时只有说明，没有按钮，因为无法可靠地找到它在 Windows 上的安装位置；从浏览器读取 cookie 换成「编辑凭据」；连接状态栏没有单独的按钮，显示「配置帮助」（开关在 Claude Code 的页面上）。「配置帮助」、扩展页的编写说明和开发者集成页的安装指南打开网站上与 Pulse 所选语言对应的页面，地址规则在 `pulse-shell/src/documentation.rs`，与 Mac 的 `Documentation.swift` 相同（[website.md](website.md#documentation)）。
+- **连接诊断。** 显示最近一次检查的结果、来源和尝试过的读取通道，以及能在这里完成的下一步。服务器的回复由 `pulse-engine/src/recorded_http.rs` 在请求经过时记录，凭据由 `response_log` 隐藏，只留在内存里；用户展开「服务器回复」后才发给设置窗口，收起或离开页面后清除。Pulse 续期自己的登录时，回复不会记录。需要连接状态栏时，按钮「连接状态栏」先弹出与开关相同的确认框，连接后这里改为提示产生新数据的方法。需要重新读取浏览器时，按钮「从浏览器读取」用页面上选定的浏览器读取；默认浏览器 Pulse 读不了时，或读过后发现浏览器不允许其他程序读取时，改为「编辑凭据」或「配置帮助」，并写出原因。与 Mac 不同，需要打开某个应用时只有说明，没有按钮：现有代码只查找应用的数据文件夹或正在运行的进程，不知道它的程序装在哪里，Pulse 不猜测路径。「配置帮助」、扩展页的编写说明和开发者集成页的安装指南打开网站上与 Pulse 所选语言对应的页面，地址规则在 `pulse-shell/src/documentation.rs`，与 Mac 的 `Documentation.swift` 相同（[website.md](website.md#documentation)）。
 
 这些内容不在整份 JSON 里（卡片上的部分除外，曲线只随最近打开的那张卡片发送）。设置窗口打开某个账号的页面时发送 `watch` 命令，核心才计算并另外发送一份以 `{"detail":` 开头的 JSON（`pulse-shell/src/detail.rs`，C# 对应 `Detail.cs`）；切换页面、最小化或关闭窗口后停止。界面在 `ContentsSection.cs`、`CurveSection.cs`、`DiagnosticsSection.cs`、`StatusSection.cs` 和卡片的 `CardCharts.cs`，图表都是直接画的，没有引入其他包。规则和发送内容用虚构的数据在 Mac 上测试过，**C# 部分还没有编译，也没有在 Windows 上看过**；真实服务器的回复也没有试过。
 
@@ -176,7 +185,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo
 windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 ```
 
-`--demo` 使用示例数据，不读取、不联网、不保存；每次读取故意用 0.6 秒，以便看到刷新时的动画。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
+`--demo` 使用示例数据，不读取、不联网、不保存；每次读取故意用 0.6 秒，以便看到刷新时的动画。`--shots` 把面板和设置窗口每个页面的浅色和深色样式、圆环和每张卡片，以及首次运行窗口的两步（`setup-choose-*.png`、`setup-done-*.png`）保存成图片后退出。编译前先退出正在运行的 Pulse，否则文件被占用。`--language zh-CN` 指定界面语言。Pulse 同时只能运行一个，再次启动会打开已有的面板。
 
 **检查和安装更新。** 检查可以自动进行；下载和安装默认要用户点击，开启「自动安装」后由 Pulse 完成。检查在 `pulse-shell/src/updates.rs`，下载、校验和运行安装包在 `update_install.rs`，规则和签名格式见 [windows-packaging.md](windows-packaging.md#自动更新)。
 
@@ -192,6 +201,14 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - 同一个版本 Pulse 只自动安装一次（记在 `updates.json`）。安装程序没有完成时不再自动重试，避免反复重启；按钮仍可使用。
 - `--demo` 显示一个虚构的新版本和说明，按钮只改变界面状态，不下载、不运行任何程序。
 - 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。正式版不会被提示更新到预览版，与 Mac 相同。
+
+**首次运行和新服务商。** 与 Mac 相同（[architecture.md](architecture.md)、`ProviderSetupView.swift`）。规则、文字和顺序在 `pulse-shell/src/service/setup.rs`，窗口是设置程序的 `SetupWindow.cs`，只打开这个窗口时不显示设置。
+
+- 没有任何服务商开启时，启动后打开选择窗口：按订阅和 API 分组，本机检测到的排在前面，每个服务商写明读取什么。点「完成」之前不读取任何服务商。「暂不」不保存，下次启动再问；在设置里开启服务商后窗口自动关闭。
+- 完成首次选择后，窗口说明面板在屏幕哪一侧、设置在任务栏通知区域的图标菜单里。
+- 没有服务商开启时，托盘面板的「选择服务商」按钮和托盘菜单中的同名项重新打开该窗口。
+- 更新后，新版本支持、并在本机检测到的服务商提示一次。`settings.json` 的 `offeredProviders` 记录上次运行的版本有哪些服务商；旧文件没有这一项时视为全部已知。已经开启过服务商的用户不会看到首次运行窗口，设置文件读不出来时也不打开。
+- `--demo` 不自动打开。C# 部分还没有编译，也没有在 Windows 上看过。
 
 **更新后的开发者留言。** 规则与 Mac 相同（[update-message.md](update-message.md)）：更新后的每次启动都显示，直到点「不再显示」；首次安装不显示；没有留言或取不到时什么都不显示。代码在 `pulse-shell/src/message.rs`，窗口在 `windows/Pulse/MessageWindow.cs`（440 × 360 的普通窗口）。记录在数据文件夹的 `update-message.json`；「是否运行过旧版本」看 `settings.json`、`updates.json`、`last-readings.json` 是否存在，在本次启动写入任何文件之前判断。留言是远程文字，只识别粗体、斜体、代码和 `https` 链接，其余原样显示，不解释 HTML；链接由核心打开，并且只能打开当前留言里的链接。`--demo` 显示一段示例留言，`--shots` 保存为 `message.png`。
 
