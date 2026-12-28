@@ -66,6 +66,9 @@ struct SystemToolsTests {
         let new = NetworkTraffic(taken: 12, interfaces: ["en0": .init(down: 5000, up: 2500), "en6": .init(down: 4_000_000, up: 7)])
         #expect(new.speed(since: old) == .init(down: 3000, up: 1000))
         #expect(new.speed(since: new) == nil)
+        let busy = NetworkTraffic(taken: 10, interfaces: ["en0": .init(down: 700_000_000, up: 0)])
+        let reconnected = NetworkTraffic(taken: 12, interfaces: ["en0": .init(down: 2000, up: 0)])
+        #expect(reconnected.speed(since: busy) == .init(down: 0, up: 0), "set back, not wrapped")
         #expect(NetworkTraffic(taken: 14, interfaces: [:]).speed(since: new) == .init(down: 0, up: 0))
     }
 
@@ -81,6 +84,7 @@ struct SystemToolsTests {
     func graphics() {
         #expect(SystemProbe.gpu(from: ["Device Utilization %": 29, "In use system memory": 4096]) == .init(busy: 0.29, memory: 4096))
         #expect(SystemProbe.gpu(from: ["Device Utilization %": 104]) == .init(busy: 1, memory: nil))
+        #expect(SystemProbe.gpu(from: ["GPU Activity(%)": 40]) == .init(busy: 0.4, memory: nil))
         #expect(SystemProbe.gpu(from: ["Renderer Utilization %": 29]) == nil)
     }
 

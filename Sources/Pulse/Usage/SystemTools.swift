@@ -278,10 +278,18 @@ struct NetworkTraffic: Sendable {
         var down = 0.0, up = 0.0
         for (name, now) in interfaces {
             guard let before = old.interfaces[name] else { continue }
-            down += Double(now.down &- before.down)
-            up += Double(now.up &- before.up)
+            down += Self.moved(now.down, before.down, in: time)
+            up += Self.moved(now.up, before.up, in: time)
         }
         return NetworkReading(down: down / time, up: up / time)
+    }
+
+    /// A counter that went back has wrapped, unless that would be faster than
+    /// 10 Gbit/s: then the interface was set back, as on reconnecting, and
+    /// nothing is known about this step.
+    private static func moved(_ now: UInt32, _ before: UInt32, in time: TimeInterval) -> Double {
+        let moved = Double(now &- before)
+        return now < before && moved > 1.25e9 * time ? 0 : moved
     }
 }
 
@@ -372,7 +380,8 @@ enum SystemProbe {
     }
 
     static func gpu(from values: [String: Any]) -> GPUReading? {
-        guard let share = number(values["Device Utilization %"]) else { return nil }
+        // The second is what some AMD drivers call it.
+        guard let share = number(values["Device Utilization %"]) ?? number(values["GPU Activity(%)"]) else { return nil }
         return GPUReading(busy: min(max(share / 100, 0), 1),
                           memory: number(values["In use system memory"]).flatMap { $0 > 0 ? UInt64($0) : nil })
     }
