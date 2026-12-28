@@ -1,4 +1,5 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
+import AppKit
 import Darwin
 import Foundation
 import IOKit.ps
@@ -74,11 +75,22 @@ final class SystemMonitor {
     var battery: BatteryReading?
     var cpu: Double?
     var memory: MemoryReading?
-    /// Nil until the open card's first list is in.
-    var apps: [AppLoad]?
+    /// The open card's list. Kept with the tool it is for: one is shares and the
+    /// other bytes, and the pointer goes from one card straight to the next.
+    private var loads: (tool: SystemTool, apps: [AppLoad])?
 
-    /// Runs until its task is cancelled.
-    func watch(_ tools: [SystemTool]) async {
+    /// Nil until the first list for this tool is in.
+    func apps(for tool: SystemTool) -> [AppLoad]? {
+        loads.flatMap { $0.tool == tool ? $0.apps : nil }
+    }
+
+    func show(_ apps: [AppLoad], for tool: SystemTool) {
+        if self.apps(for: tool) != apps { loads = (tool, apps) }
+    }
+
+    /// Runs until its task is cancelled. `isSeen` is false while the panel is
+    /// open but covered, on another Space or on a sleeping display.
+    func watch(_ tools: [SystemTool], isSeen: () -> Bool = { true }) async {
         guard !tools.isEmpty else { return }
         var ticks = tools.contains(.cpu) ? SystemProbe.cpuTicks() : nil
         var wait = Self.firstInterval
@@ -87,6 +99,12 @@ final class SystemMonitor {
             if tools.contains(.memory) { set(\.memory, SystemProbe.memory()) }
             do { try await Task.sleep(for: wait) } catch { return }
             wait = Self.interval
+            // Nothing is read for nobody, and the processor's share starts
+            // over rather than be an average of the time away.
+            while !isSeen() {
+                ticks = nil
+                do { try await Task.sleep(for: Self.interval) } catch { return }
+            }
             if tools.contains(.cpu) {
                 let next = SystemProbe.cpuTicks()
                 if let ticks, let next { set(\.cpu, next.busyShare(since: ticks)) }
@@ -97,16 +115,17 @@ final class SystemMonitor {
 
     /// The apps behind the open card's figure.
     func watchApps(for tool: SystemTool?) async {
-        apps = nil
+        loads = nil
         guard let tool, tool != .battery else { return }
         var before = await Task.detached { SystemProbe.processes() }.value
-        if tool == .memory { set(\.apps, before.memory(limit: Self.shownApps)) }
+        guard !Task.isCancelled else { return }
+        if tool == .memory { show(before.memory(limit: Self.shownApps), for: tool) }
         while !Task.isCancelled {
-            do { try await Task.sleep(for: tool == .cpu && apps == nil ? .seconds(1) : Self.interval) } catch { return }
+            do { try await Task.sleep(for: tool == .cpu && loads == nil ? .seconds(1) : Self.interval) } catch { return }
             let now = await Task.detached { SystemProbe.processes() }.value
             guard !Task.isCancelled else { return }
-            set(\.apps, tool == .cpu ? now.processor(since: before, limit: Self.shownApps)
-                                     : now.memory(limit: Self.shownApps))
+            show(tool == .cpu ? now.processor(since: before, limit: Self.shownApps)
+                              : now.memory(limit: Self.shownApps), for: tool)
             before = now
         }
     }
@@ -259,13 +278,18 @@ enum SystemProbe {
         mach_timebase_info(&clock)
         let second = 1e9 * Double(max(clock.denom, 1)) / Double(max(clock.numer, 1))
         var entries: [Int32: ProcessSample.Entry] = [:]
+        // As the Finder names them. Asked of the running apps and not of the
+        // files: an app run from Documents would have macOS ask for access.
         var names: [String: String] = [:]
+        for app in NSWorkspace.shared.runningApplications {
+            if let path = app.bundleURL?.path, let name = app.localizedName { names[path] = name }
+        }
         for pid in pids.prefix(Int(max(found, 0))) where pid > 0 {
             var usage = rusage_info_v4()
             let result = withUnsafeMutablePointer(to: &usage) {
                 $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
             }
-            guard result == 0, let name = name(of: pid, known: &names) else { continue }
+            guard result == 0, let name = name(of: pid, known: names) else { continue }
             entries[pid] = .init(name: name, seconds: Double(usage.ri_user_time + usage.ri_system_time) / second,
                                  bytes: usage.ri_phys_footprint)
         }
@@ -273,15 +297,11 @@ enum SystemProbe {
                              cores: ProcessInfo.processInfo.activeProcessorCount, entries: entries)
     }
 
-    private static func name(of pid: pid_t, known: inout [String: String]) -> String? {
+    private static func name(of pid: pid_t, known: [String: String]) -> String? {
         var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         if proc_pidpath(pid, &path, UInt32(path.count)) > 0,
            let app = app(in: String(decoding: path.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)) {
-            if let name = known[app] { return name }
-            let shown = FileManager.default.displayName(atPath: app)
-            let name = shown.hasSuffix(".app") ? String(shown.dropLast(4)) : shown
-            known[app] = name
-            return name
+            return known[app] ?? String((app as NSString).lastPathComponent.dropLast(4))
         }
         var short = [CChar](repeating: 0, count: 2 * Int(MAXCOMLEN) + 1)
         guard proc_name(pid, &short, UInt32(short.count)) > 0 else { return nil }

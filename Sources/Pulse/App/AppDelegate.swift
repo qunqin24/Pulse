@@ -148,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        settings.coreFinishedPass()
+        settings.coreSettled()
         store.quotaHistory.flush(
             alongside: [UsageAlerts.writeQueue, BalanceBaselines.writeQueue],
             until: .now() + .seconds(1)

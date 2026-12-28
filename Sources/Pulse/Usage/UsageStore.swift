@@ -111,6 +111,7 @@ final class UsageStore {
     private var generation = 0
     private var currentPass = 0
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var coreSettling: Task<Void, Never>?
     /// Slots whose credential or site changed after this pass captured its fetches.
     private var invalidatedAccounts = Set<AccountKey>()
     /// When hovering last forced a refresh, and how long before it may again.
@@ -647,7 +648,7 @@ final class UsageStore {
             self.isRefreshing = false
             self.refreshStartedAt = nil
             self.refreshingAccount = nil
-            self.settings.coreFinishedPass()
+            self.settleCore()
 
             // Compare the windows only. `observedAt` moves on every successful
             // fetch, so including it would report a change every single time
@@ -848,6 +849,17 @@ final class UsageStore {
                 return .unavailable(account, reason: .loading)
             }
             return await ResponseLog.capture(fetch)
+        }
+    }
+
+    /// This start of the Rust core was a good one (`CoreStarts`). Not said at
+    /// once: the transcripts and the cards are read after the first pass.
+    private func settleCore() {
+        guard usesRustCore, coreSettling == nil else { return }
+        coreSettling = Task { [weak self] in
+            try? await Task.sleep(for: CoreStarts.settling)
+            self?.settings.coreSettled()
+            self?.coreSettling = nil
         }
     }
 

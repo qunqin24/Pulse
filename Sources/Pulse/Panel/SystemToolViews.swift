@@ -150,6 +150,35 @@ struct SystemToolDivider: View {
     }
 }
 
+/// How high each kind of card was last laid out, a service's and a tool's.
+///
+/// **Kept apart.** Coming back to a card that is still fading out, SwiftUI takes
+/// the leaving view up again and does not report its height a second time. With
+/// one height for both, a tool's short card was placed by the service's tall one
+/// and hung by the rail's top, away from its ring (2026-12-28).
+struct CardHeights: Equatable {
+    enum Kind { case account, tool }
+
+    private var measured: [Kind: CGFloat] = [:]
+
+    subscript(kind: Kind) -> CGFloat {
+        get { measured[kind] ?? DetailCardLayout.estimatedHeight }
+        set { measured[kind] = newValue }
+    }
+}
+
+extension View {
+    func measured(as kind: CardHeights.Kind, in heights: Binding<CardHeights>) -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in
+                    heights.wrappedValue[kind] = height
+                }
+            }
+        )
+    }
+}
+
 /// A tool's card: the figure again, and what is behind it.
 struct SystemToolCard: View {
     let tool: SystemTool
@@ -253,7 +282,7 @@ struct SystemToolCard: View {
                 .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
                 .foregroundStyle(.primary.opacity(0.5))
                 .frame(height: DetailCardLayout.footnoteHeight)
-            if let apps = monitor.apps {
+            if let apps = monitor.apps(for: tool) {
                 ForEach(apps) { app in
                     ValueRow(title: app.name, value: tool == .cpu ? SystemToolFigure.percent(app.amount)
                         : Self.bytes(UInt64(app.amount)))
@@ -292,7 +321,7 @@ extension PanelEdge {
     monitor.battery = .init(charge: 0.82, power: .charging, secondsLeft: 2400)
     monitor.cpu = 0.34
     monitor.memory = .init(used: 18 << 30, total: 32 << 30, pressure: .normal)
-    monitor.apps = [.init(name: "Xcode", amount: 0.18), .init(name: "Safari", amount: 0.07)]
+    monitor.show([.init(name: "Xcode", amount: 0.18), .init(name: "Safari", amount: 0.07)], for: .cpu)
     return HStack(alignment: .top, spacing: 24) {
         ForEach(SystemTool.allCases) { tool in
             SystemToolCard(tool: tool, monitor: monitor, edge: .right, pointerCenter: 60)

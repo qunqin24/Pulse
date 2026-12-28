@@ -16,7 +16,7 @@ Rust 计算自动刷新间隔和下一次唤醒时间。Swift 管理系统定时
 
 浏览器导入沿用 Pulse 的浏览器选择、Cookie 作用域、密钥解封和保存入口。Devin 的本地存储、Cursor 登录和 Claude Desktop 的账号匹配留在 Swift。Claude Desktop 与 Antigravity 由 Swift 发现并连接，Rust 解析成功回复。WorkBuddy 由 Swift 打开已认证连接，只允许四个固定用量路径，Rust 处理企业和个人额度。额外账号按原 slot 获取登录或网关密钥；续期仍须通过原登录存储的并发检查。Codex 额外账号带自己的账号标识。用户安装的扩展程序仍由 Swift 启动，输出由 Rust 解析。
 
-**Rust 内部出错会使应用退出**，而开关会被记住，所以 Pulse 记录 Rust 核心启动后还没有完成一次完整刷新的次数（`CoreStarts`，`settings.rustCoreStarts`）。连续两次如此，下次启动时关闭开关，改用 Swift。完成一次刷新、正常退出或改动开关都会清零。
+**Rust 内部出错会使应用退出**，而开关会被记住，所以 Pulse 记录 Rust 核心启动后没有撑过第一次刷新及之后 20 秒的次数（`CoreStarts`，`settings.rustCoreStarts`）。连续三次如此，下次启动时关闭开关，改用 Swift。撑过这段时间、正常退出或改动开关都会清零。
 
 切换只取消结果的保存，不中断已经发出的请求（`UsageStore.toItsEnd`）：额外账号可能正在续期，服务器已经换了新的登录凭据，丢掉回复会使这个账号退出登录。
 

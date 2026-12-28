@@ -54,9 +54,9 @@ final class AppSettings {
         RustMode.enabled = usesRustCore
     }
 
-    /// A pass came back, or Pulse is quitting in good order: this start was
-    /// not one of those that ended the app.
-    func coreFinishedPass() {
+    /// Pulse is quitting in good order, or has kept running a while after its
+    /// first pass: this start was not one of those that end the app.
+    func coreSettled() {
         if ownsCore { CoreStarts.clear(in: defaults) }
     }
 

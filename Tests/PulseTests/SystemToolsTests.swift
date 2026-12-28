@@ -109,7 +109,81 @@ struct SystemToolsTests {
         await monitor.watch([])
     }
 
+    @MainActor @Test("A panel nobody can see is not read for")
+    func unseen() async throws {
+        let monitor = SystemMonitor()
+        let task = Task { await monitor.watch([.cpu], isSeen: { false }) }
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(monitor.cpu == nil)
+        task.cancel()
+        await task.value
+    }
+
+    @MainActor @Test("Going straight from memory to CPU never shows bytes as shares")
+    func quickChange() async throws {
+        let monitor = SystemMonitor()
+        for gap in [0, 2, 5, 10, 20, 60] {
+            let memory = Task { await monitor.watchApps(for: .memory) }
+            try await Task.sleep(for: .milliseconds(gap))
+            memory.cancel()
+            let cpu = Task { await monitor.watchApps(for: .cpu) }
+            for _ in 0..<15 {
+                try await Task.sleep(for: .milliseconds(10))
+                #expect(monitor.apps(for: .cpu) == nil, "no list can be there this soon")
+            }
+            cpu.cancel()
+            await cpu.value
+            await memory.value
+        }
+        monitor.show([.init(name: "A", amount: 5e9)], for: .memory)
+        #expect(monitor.apps(for: .cpu) == nil && monitor.apps(for: .memory)?.count == 1)
+    }
+
     // MARK: The rail
+
+    @MainActor @Observable final class Sweep {
+        var selected = CardHeights.Kind.account
+        var heights = CardHeights()
+    }
+
+    /// Two cards of the panel's kind, coming and going as its do.
+    private struct SweepView: View {
+        @Bindable var sweep: Sweep
+
+        var body: some View {
+            ZStack {
+                if sweep.selected == .account {
+                    Color.red.frame(width: 100, height: 340).measured(as: .account, in: $sweep.heights).transition(.opacity)
+                } else {
+                    Color.blue.frame(width: 100, height: 84).measured(as: .tool, in: $sweep.heights).transition(.opacity)
+                }
+            }
+            .frame(width: 300, height: 400)
+            .animation(.spring(response: 0.28, dampingFraction: 0.84), value: sweep.selected)
+        }
+    }
+
+    @MainActor @Test("A card come back to while it fades out is still placed by its own height")
+    func sweptAcross() async throws {
+        _ = NSApplication.shared
+        let sweep = Sweep()
+        let window = NSWindow(contentRect: NSRect(origin: WindowCapture.offscreen, size: CGSize(width: 300, height: 400)),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: SweepView(sweep: sweep))
+        window.orderFrontRegardless()
+        defer { window.close() }
+        for gap in [30, 120, 250] {
+            for (kind, wait) in [(CardHeights.Kind.tool, 700), (.account, gap), (.tool, 400)] {
+                sweep.selected = kind
+                try await Task.sleep(for: .milliseconds(wait))
+            }
+            #expect(sweep.heights[.tool] == 84, "\(gap) ms")
+            #expect(sweep.heights[.account] == 340, "\(gap) ms")
+            sweep.selected = .account
+            try await Task.sleep(for: .milliseconds(500))
+        }
+    }
 
     @MainActor @Test("The rail and its budget have room for the tools switched on")
     func room() {
@@ -179,9 +253,9 @@ struct SystemToolsTests {
 
     @MainActor private static func board(glass: Bool) -> some View {
         let monitor = sample(), cpu = sample()
-        monitor.apps = [.init(name: "Google Chrome", amount: 5.2e9), .init(name: "Xcode", amount: 3.9e9),
-                        .init(name: "微信", amount: 1.4e9), .init(name: "Finder", amount: 3.1e8)]
-        cpu.apps = [.init(name: "Xcode", amount: 0.18), .init(name: "Google Chrome", amount: 0.07), .init(name: "node", amount: 0.03)]
+        monitor.show([.init(name: "Google Chrome", amount: 5.2e9), .init(name: "Xcode", amount: 3.9e9),
+                        .init(name: "微信", amount: 1.4e9), .init(name: "Finder", amount: 3.1e8)], for: .memory)
+        cpu.show([.init(name: "Xcode", amount: 0.18), .init(name: "Google Chrome", amount: 0.07), .init(name: "node", amount: 0.03)], for: .cpu)
         let entries = [(Provider.claudeCode, 0.38), (.codex, 0.62), (.cursor, 0.21)].map { provider, used in
             let window = UsageWindow(id: "w", kind: .weekly, scope: nil, usedFraction: used, windowSeconds: 604_800, resetsAt: nil)
             return RailEntry(

@@ -120,7 +120,7 @@ struct PanelPointerWatcher: NSViewRepresentable {
             syncSampling()
         }
 
-        private var isWindowVisible: Bool {
+        fileprivate var isWindowVisible: Bool {
             guard let window else { return false }
             return Self.shouldSample(
                 orderedIn: window.isVisible,
@@ -219,6 +219,9 @@ final class PointerProbe {
     fileprivate weak var view: PanelPointerWatcher.WatcherView?
 
     func current() -> CGPoint? { view?.currentPoint() }
+
+    /// Whether anybody can see the panel, by the rule the sampling itself keeps.
+    var isOnScreen: Bool { view?.isWindowVisible ?? false }
 
     /// Has the next sample report the pointer even if it has not moved.
     ///

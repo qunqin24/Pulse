@@ -16,8 +16,12 @@ Settings → **Utilities** puts up to three rings about this Mac after the servi
 - Battery: `IOPSCopyPowerSourcesInfo`, the internal battery only. The time left is macOS's, and left out while it is still working it out.
 - CPU: `HOST_CPU_LOAD_INFO`, busy over all ticks between two samples 3 s apart.
 - Memory: `HOST_VM_INFO64`, app + wired + compressed, as Activity Monitor's "Memory Used"; cached files are not counted.
-- The apps on a card: `proc_pid_rusage`, summed by the outermost `.app` a program lies in, so a browser's helpers count as the browser. Shares are of the whole processor, as the ring's figure is. The system refuses other users' processes, so `WindowServer` and `kernel_task` are never listed and the list need not add up to the figure.
+- The apps on a card: `proc_pid_rusage`, summed by the outermost `.app` a program lies in, so a browser's helpers count as the browser. Shares are of the whole processor, as the ring's figure is. Names are those of the running apps, not read from their files: for an app in Documents macOS would ask for access. The system refuses other users' processes, so `WindowServer` and `kernel_task` are never listed and the list need not add up to the figure.
 
-**When.** `SystemMonitor.watch` runs only while the rail is drawn out and the panel is shown; the process list only while a CPU or memory card is open. Nothing is written, logged or sent. The monitor is read by each ring and card themselves, so a new figure does not redraw the rail.
+**The cards.** A service's card and a tool's are two views, and each keeps its own height (`CardHeights`). Sharing one put a tool's card beside the wrong ring after a quick sweep: SwiftUI takes a card that is still fading out up again without reporting its height. The apps are kept with the tool they are for, or bytes were drawn as shares for a moment.
+
+**Rosetta.** The Intel build under Rosetta gets wrong page sizes and processor times; an Intel Mac does not.
+
+**When.** `SystemMonitor.watch` runs only while the rail is drawn out, and reads nothing while the window cannot be seen (`PointerProbe.isOnScreen`: covered, another Space, a sleeping display); the process list only while a CPU or memory card is open. Nothing is written, logged or sent. The monitor is read by each ring and card themselves, so a new figure does not redraw the rail.
 
 `SystemToolsTests`; `PULSE_UTILITIES_SHOT=<folder> swift test --filter SystemToolsTests` writes pictures. Not on Windows yet.

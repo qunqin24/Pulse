@@ -11,20 +11,19 @@ struct CoreStartsTests {
         return settings
     }
 
-    @Test("Two starts without a refresh turn the core off on the third, and it stays off")
+    @Test("Three starts that did not last turn the core off on the fourth, and it stays off")
     func givesUp() {
         let (defaults, cleanup) = TestDefaults.make("CoreStarts-fails")
         let before = RustMode.enabled
         defer { RustMode.enabled = before; cleanup() }
         defaults.set(true, forKey: AppSettings.Key.usesRustCore)
-        #expect(launch(defaults).usesRustCore)
-        #expect(launch(defaults).usesRustCore)
+        for _ in 0..<3 { #expect(launch(defaults).usesRustCore) }
         #expect(!launch(defaults).usesRustCore)
         #expect(!RustMode.enabled)
         #expect(!launch(defaults).usesRustCore)
     }
 
-    @Test("A refresh that came back starts the count again, and so does turning the core on by hand")
+    @Test("A start that lasted starts the count again, and so does turning the core on by hand")
     func startsAgain() {
         let (defaults, cleanup) = TestDefaults.make("CoreStarts-works")
         let before = RustMode.enabled
@@ -33,9 +32,9 @@ struct CoreStartsTests {
         for _ in 0..<5 {
             let settings = launch(defaults)
             #expect(settings.usesRustCore)
-            settings.coreFinishedPass()
+            settings.coreSettled()
         }
-        _ = launch(defaults)
+        for _ in 0..<2 { _ = launch(defaults) }
         let settings = launch(defaults)
         settings.usesRustCore = false
         #expect(defaults.object(forKey: AppSettings.Key.rustCoreStarts) == nil)

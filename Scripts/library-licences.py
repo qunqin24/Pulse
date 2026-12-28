@@ -119,7 +119,7 @@ def main() -> None:
     parts = [f"{program} includes the libraries below. Each is under the licence that follows its name.\n"
              "The source of each Rust library, unchanged, is at https://crates.io/crates/<name>/<version>."]
     parts += ["\n".join(names) + "\n\n" + text for text, names in sorted(shared.items(), key=lambda pair: pair[1])]
-    Path(arguments[1]).write_text(("\n\n" + "=" * 80 + "\n\n").join(parts) + "\n", encoding="utf-8", newline="\n")
+    Path(arguments[1]).write_bytes((("\n\n" + "=" * 80 + "\n\n").join(parts) + "\n").encode("utf-8"))
     print(f"{len(libraries)} libraries, {len(shared)} licence texts")
 
 

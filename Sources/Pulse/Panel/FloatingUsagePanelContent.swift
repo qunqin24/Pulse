@@ -17,7 +17,7 @@ struct FloatingUsagePanelContent: View {
     /// The card's real laid-out height. Providers report different numbers of
     /// limits, so the card's height isn't knowable up front — and both the
     /// card's placement and the pointer's aim depend on it.
-    @State private var cardHeight: CGFloat = DetailCardLayout.estimatedHeight
+    @State private var cardHeights = CardHeights()
     @State private var isHovered = false
     /// A moment's grace before hiding, so clipping a corner does not make it flinch.
     @State private var hideAfterDelay: Task<Void, Never>?
@@ -114,12 +114,12 @@ struct FloatingUsagePanelContent: View {
                             valueModels: BudgetEstimator.modelFilters(for: store.usage(for: selected.account)),
                             pointerCenter: pointerCentre(for: index),
                             maxHeight: placement.cardRoom
-                        ), at: index)
+                        ), as: .account, at: index)
                     } else if let tool = selectedTool, let index = selectedIndex {
                         hung(SystemToolCard(
                             tool: tool, monitor: monitor, edge: placement.edge,
                             usesGlass: settings.usesGlass, pointerCenter: pointerCentre(for: index)
-                        ), at: index)
+                        ), as: .tool, at: index)
                     }
                 }
                 // **Inside the card's animation, before the rail is moved.**
@@ -146,7 +146,7 @@ struct FloatingUsagePanelContent: View {
             // no setting behind it, so it has to ask.
             .onChange(of: entries.count) { placement.railLengthChanged() }
             // Read only where somebody can see it: not folded, not hidden.
-            .task(id: watchedTools) { await monitor.watch(watchedTools) }
+            .task(id: watchedTools) { await monitor.watch(watchedTools) { pointerProbe.isOnScreen } }
             .task(id: selectedTool) { await monitor.watchApps(for: selectedTool) }
             // The window owns the drag, so this is where the content hears of it: how much
             // of the panel can be grabbed depends on whether the rail is drawn out.
@@ -370,16 +370,10 @@ struct FloatingUsagePanelContent: View {
     }
 
     /// How either kind of card is measured, placed beside its ring and shown.
-    private func hung(_ card: some View, at index: Int) -> some View {
+    private func hung(_ card: some View, as kind: CardHeights.Kind, at index: Int) -> some View {
         card
             .fixedSize()
-            .background(
-                GeometryReader { proxy in
-                    Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in
-                        cardHeight = height
-                    }
-                }
-            )
+            .measured(as: kind, in: $cardHeights)
             .padding(alongEdge, cardPadding(for: index))
             .transition(cardReveal(for: index))
             .offset(cardOffset)
@@ -393,7 +387,7 @@ struct FloatingUsagePanelContent: View {
     }
 
     private var cardAlong: CGFloat {
-        placement.edge.isVertical ? cardHeight : DetailCardLayout.width
+        placement.edge.isVertical ? cardHeights[selectedTool == nil ? .account : .tool] : DetailCardLayout.width
     }
 
     /// Clamp in the visible part of the actual panel, retaining its origin
