@@ -226,7 +226,7 @@ impl WindowState {
         offset: impl TimeZone + Copy,
     ) -> Option<Instant> {
         let allowed = |date: Instant| hours.next(now.max(date), offset);
-        let idle = self.idle_start(last, now).map(&allowed);
+        let idle = self.idle_start(last, now).map(allowed);
         let Some(reset) = self.reset else {
             return idle;
         };
