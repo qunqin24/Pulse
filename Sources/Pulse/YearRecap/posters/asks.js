@@ -3,9 +3,9 @@ import { late, multiple } from "../shared/data.js";
 import { T, clock, trim } from "../shared/words.js";
 /** The answer among two that could be true, in the order of their size. */
 const among = (truth, others, say) => { const list = [truth, ...others].sort((a, b) => a - b); return { options: list.map(say), right: list.indexOf(truth) }; };
-/** Two wrong answers: both below the right one, one on either side, or both above. Which of the three is drawn anew for each playing, so its place gives nothing away. */
+/** Two wrong answers: both below the right one, one on either side, or both above. Which of the three is drawn anew for each playing, so its place gives nothing away. Two below are always possible, also for an answer beyond `most`. */
 const around = (step, far, near, most = Infinity) => {
-  const pairs = [[step(-far), step(-near)], [step(-far), step(near)], [step(near), step(far)]].filter((pair) => pair.every((v) => v <= most));
+  const pairs = [[step(-far), step(-near)], [step(-far), step(near)], [step(near), step(far)]].filter((pair, i) => i === 0 || pair.every((v) => v <= most));
   return pairs[Math.floor(Math.random() * pairs.length)];
 };
 const minute = late?.top[0].minute, times = multiple && +trim(multiple, 1);

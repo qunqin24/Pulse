@@ -51,6 +51,26 @@ struct YearRecapPageTests {
         #expect(seen > 20)
     }
 
+    /// A night that ended after 7:03 left no two wrong answers to choose from, and the pages never started.
+    @Test("Every latest night and every payback has three different answers to choose from")
+    func questions() throws {
+        let page = try #require(JSContext())
+        let source = try Self.text("/posters/asks.js").replacing(try Regex(#"(?m)^import .*$"#), with: "").replacing("export ", with: "")
+        let wrong = page.evaluateScript("""
+        const trim = (v) => String(Math.round(v * 10) / 10), clock = String, T = { multiple: String };
+        const made = new Function("late", "multiple", "trim", "clock", "T", \(String(decoding: try JSONEncoder().encode(source + "\ndeal(); return asks;"), as: UTF8.self)));
+        const wrong = [];
+        for (let k = 0; k <= 13 * 60; k++) for (const again of [0, 1, 2]) {
+          const minute = 23 * 60 + k, times = 1.5 + k / 10, asks = made({ top: [{ minute }] }, times, trim, clock, T);
+          const good = (ask, truth) => new Set(ask.options).size === 3 && ask.options[ask.right] === truth;
+          if (!good(asks[5], String(minute)) || !good(asks[10], String(+trim(times)))) wrong.push(minute);
+        }
+        wrong.join()
+        """)
+        if let problem = page.exception { Issue.record("\(problem)") }
+        #expect(wrong?.toString() == "")
+    }
+
     @Test("Every mark a model or tool can have is served, as an outline")
     func marks() throws {
         for mark in RecapVendorMark.resources.union(SpendAgent.allCases.compactMap(\.iconResource)) {
