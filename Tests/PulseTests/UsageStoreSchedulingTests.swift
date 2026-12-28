@@ -36,7 +36,7 @@ struct UsageStoreSchedulingTests {
 
     /// Holds a fetch until the test lets it go.
     actor Gate {
-        private var isOpen = false
+        private(set) var isOpen = false
         private var waiting: [CheckedContinuation<Void, Never>] = []
         func wait() async {
             if isOpen { return }
@@ -804,6 +804,34 @@ struct UsageStoreSchedulingTests {
         #expect(store.usage(for: Self.kiro).windows.first?.usedFraction == 0.1)
         let cached = await cache.lastReading(for: Self.kiro)
         #expect(cached?.windows.first?.usedFraction == 0.1)
+    }
+
+    @Test("Switching cores does not cut off a request already sent: a login may be being renewed")
+    func coreSwitchLetsRequestsFinish() async {
+        let (defaults, cleanup) = TestDefaults.make("SwitchFinishes")
+        defer { cleanup() }
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let gate = Gate(), cutOff = Gate(), finished = Gate()
+        let services = FakeServices { account, count in
+            if count == 1 {
+                await gate.wait()
+                if Task.isCancelled { await cutOff.open() }
+                await finished.open()
+            }
+            return Self.reading(account, used: 0.1)
+        }
+        let settings = AppSettings(isPanelVisible: false, enabledAccounts: [Self.kiro.id], defaults: defaults)
+        let store = UsageStore(settings: settings, services: services, cache: UsageCache(file: file, prepare: {}))
+        defer { store.stop() }
+        settings.onChange = { [weak store] in store?.settingsChanged($0) }
+        store.refresh()
+        await until("initial fetch") { services.asks.all.count == 1 }
+        settings.usesRustCore = true
+        await until("second fetch") { services.asks.all.count == 2 && !store.isRefreshing }
+        await gate.open()
+        await finished.wait()
+        #expect(await !cutOff.isOpen)
     }
 
     @Test("A pass past the ceiling is given up on, the next runs, and the ghost's late answer is not written")

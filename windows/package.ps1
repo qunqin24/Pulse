@@ -74,7 +74,7 @@ if ($Step -eq 'Stage') {
     $root = Split-Path $PSScriptRoot
     Copy-Item (Join-Path $root 'LICENSE') (Join-Path $app 'LICENSE.txt')
     Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.md') $app
-    Invoke-Checked python @((Join-Path $root 'Scripts\windows-licences.py'), (Join-Path $app 'THIRD_PARTY_LICENSES.txt'),
+    Invoke-Checked python @((Join-Path $root 'Scripts\library-licences.py'), 'windows', (Join-Path $app 'THIRD_PARTY_LICENSES.txt'),
         '--nuget', (Join-Path $PSScriptRoot 'PulseSettings\obj\project.assets.json'))
 
     foreach ($needed in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.txt', 'Pulse.exe', 'pulse_shell.dll', 'pulse-json.exe', 'Settings\PulseSettings.exe', 'Settings\resources.pri') {

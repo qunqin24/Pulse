@@ -148,6 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        settings.coreFinishedPass()
         store.quotaHistory.flush(
             alongside: [UsageAlerts.writeQueue, BalanceBaselines.writeQueue],
             until: .now() + .seconds(1)
@@ -197,7 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// One window at a time: a launch with a note to show leaves this for the
     /// next one, and somebody still choosing services is left to it.
     private func showWindowsNoticeIfDue() {
-        guard WindowsNotice.isDue(), !settings.needsProviderSelection else { return }
+        guard WindowsNotice.isDue(), !settings.needsProviderSelection, settings.suggestedProviders.isEmpty else { return }
         WindowsNotice.markSeen()
         let window = WindowsNoticeWindowController()
         windowsNoticeWindow = window

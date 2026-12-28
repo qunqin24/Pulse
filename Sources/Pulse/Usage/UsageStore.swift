@@ -613,7 +613,7 @@ final class UsageStore {
             for (account, fetch) in extras {
                 guard pass == self.currentPass else { return }
                 guard self.accepts(account) else { continue }
-                let raw = await fetch()
+                let raw = await Self.toItsEnd(fetch)
                 guard pass == self.currentPass else { return }
                 guard self.accepts(account) else { continue }
                 let answer = await self.settle(raw)
@@ -647,6 +647,7 @@ final class UsageStore {
             self.isRefreshing = false
             self.refreshStartedAt = nil
             self.refreshingAccount = nil
+            self.settings.coreFinishedPass()
 
             // Compare the windows only. `observedAt` moves on every successful
             // fetch, so including it would report a change every single time
@@ -784,7 +785,7 @@ final class UsageStore {
         let fetch = fetch(for: account, liveKey: true)
 
         refreshTask = Task {
-            let raw = await fetch()
+            let raw = await Self.toItsEnd(fetch)
 
             guard pass == self.currentPass else { return }
 
@@ -850,11 +851,18 @@ final class UsageStore {
         }
     }
 
+    /// Runs one request to its end even when the pass is given up on.
+    /// Switching cores cancels the pass, and a cancelled request can throw away
+    /// a login the service had already replaced (`OAuthLogin.refresh`).
+    private nonisolated static func toItsEnd(_ fetch: @escaping UsageFetch) async -> ProviderUsage {
+        await Task { await fetch() }.value
+    }
+
     /// Asks every account at once and returns the answers in the order given.
     private nonisolated static func fetchTogether(_ fetches: [UsageFetch]) async -> [ProviderUsage] {
         await withTaskGroup(of: (Int, ProviderUsage).self) { group in
             for (index, fetch) in fetches.enumerated() {
-                group.addTask { (index, await fetch()) }
+                group.addTask { (index, await toItsEnd(fetch)) }
             }
             var readings = [ProviderUsage?](repeating: nil, count: fetches.count)
             for await (index, reading) in group { readings[index] = reading }

@@ -50,14 +50,25 @@ final class AppSettings {
 
     func activateCore() {
         ownsCore = true
+        if usesRustCore, !CoreStarts.begin(in: defaults) { usesRustCore = false }
         RustMode.enabled = usesRustCore
+    }
+
+    /// A pass came back, or Pulse is quitting in good order: this start was
+    /// not one of those that ended the app.
+    func coreFinishedPass() {
+        if ownsCore { CoreStarts.clear(in: defaults) }
     }
 
     var usesRustCore: Bool {
         didSet {
             guard usesRustCore != oldValue else { return }
             defaults.set(usesRustCore, forKey: Key.usesRustCore)
-            if ownsCore { RustMode.enabled = usesRustCore }
+            if ownsCore {
+                RustMode.enabled = usesRustCore
+                CoreStarts.clear(in: defaults)
+                if usesRustCore { _ = CoreStarts.begin(in: defaults) }
+            }
             onChange?(.all)
         }
     }

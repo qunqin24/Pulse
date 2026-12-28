@@ -86,6 +86,8 @@ done
 [ -f "$RESOURCES/THIRD_PARTY_NOTICES.md" ] || fail "missing bundled THIRD_PARTY_NOTICES.md"
 cmp -s "$ROOT/THIRD_PARTY_NOTICES.md" "$RESOURCES/THIRD_PARTY_NOTICES.md" \
     || fail "bundled THIRD_PARTY_NOTICES.md differs from the repository copy"
+grep -q '^uniffi_core ' "$RESOURCES/THIRD_PARTY_LICENSES.txt" 2>/dev/null \
+    || fail "missing the Rust libraries' licences (THIRD_PARTY_LICENSES.txt)"
 
 LOCALIZATIONS="$(plutil -extract CFBundleLocalizations json -o - "$PLIST" 2>/dev/null || true)"
 for language in en zh-Hans zh-Hant ja ko ru; do

@@ -37,7 +37,7 @@ Pulse\
 - 这个设置只在**发布**时生效，且只有传入 `-p:PulsePrivateRuntime=true` 才设置。`dotnet build` 和不带这个属性的 `dotnet publish` 得到的程序仍使用电脑上安装的 .NET。
 - **C 运行库静态链接**（`crt-static`），所以 `pulse_shell.dll` 不需要 Visual C++ 可再发行组件；脚本会检查这一点。Windows App SDK 自身的库按微软的 Hybrid CRT 方式编译。是否在干净的 Windows 10 上能直接运行，尚未实测。
 - **设置窗口只引用 `Microsoft.WindowsAppSDK.WinUI`**（它带上 Foundation），不引用整个 `Microsoft.WindowsAppSDK`，AI、机器学习、搜索、小组件等库因此不再复制。[单独引用组件包时](https://learn.microsoft.com/windows/apps/windows-app-sdk/stable-channel)还要引用 `Microsoft.Windows.SDK.BuildTools.MSIX`，否则生成不了资源文件。
-- **许可证随程序一起发布。** `package.ps1` 复制 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`，并运行 `Scripts/windows-licences.py` 生成 `THIRD_PARTY_LICENSES.txt`：`pulse_shell.dll` 链接的 Rust 库和设置窗口的 NuGet 包，文字取自这次构建实际使用的包，因此升级依赖后不用手工维护。某个库没有附带许可证文字时构建失败，需要在脚本里说明它的来源。.NET 自己的许可证在 `dotnet` 文件夹。
+- **许可证随程序一起发布。** `package.ps1` 复制 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`，并运行 `Scripts/library-licences.py windows` 生成 `THIRD_PARTY_LICENSES.txt`：`pulse_shell.dll` 链接的 Rust 库和设置窗口的 NuGet 包，文字取自这次构建实际使用的包，因此升级依赖后不用手工维护。某个库没有附带许可证文字时构建失败，需要在脚本里说明它的来源。.NET 自己的许可证在 `dotnet` 文件夹。
 - **.NET 的安全更新要靠重新发版。** 自带的运行库不随 Windows 更新；构建时使用 SDK 中最新的 10.x，所以微软发布 .NET 安全更新后要重新发布一次 Pulse。
 - WinUI 自带的界面文字只保留英、简中、繁中、日、韩、俄六个语言文件夹，其他语言回落到英文。影响的只是系统控件自带的少量文字，Pulse 自己的文字来自核心。
 

@@ -132,6 +132,8 @@ if ! grep -qF "For Zstandard software" "$NOTICES"; then
     exit 1
 fi
 cp "$NOTICES" "$APP/Contents/Resources/$NOTICES"
+# The Rust core's libraries, from the packages just linked.
+python3 Scripts/library-licences.py mac "$APP/Contents/Resources/THIRD_PARTY_LICENSES.txt"
 
 # Sparkle has to travel inside the app. SwiftPM links the executable against
 # the framework but has no app to put it in, which is why a `swift run` build
