@@ -1,5 +1,7 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -228,6 +230,15 @@ internal sealed class DiagnosticsSection
                         OptionRow.LetOthersForward();
                         send(new { @do = "signIn", id = account });
                         break;
+                    case "readBrowser":
+                        send(new { @do = "set", id = "readBrowser", account, value = "" });
+                        break;
+                    case "confirm":
+                        if (told.Confirm is { } row)
+                        {
+                            _ = Agree(row, press);
+                        }
+                        break;
                     case "copy":
                         if (OptionRow.Copy(told.Value))
                         {
@@ -243,6 +254,22 @@ internal sealed class DiagnosticsSection
         }
         next.Child = Parts.Card(
             InsightSections.Row(Parts.Text(told.Title, "BodyTextBlockStyle"), text, control), new Thickness(0));
+    }
+
+    /// <summary>The row's own question, asked beside the button that stands for it.</summary>
+    private async Task Agree(Option row, Button beside)
+    {
+        try
+        {
+            if (await OptionRow.Confirmation(row, beside).ShowAsync() == ContentDialogResult.Primary)
+            {
+                send(new { @do = "set", id = row.Id, account = row.Account, value = "confirmed" });
+            }
+        }
+        catch (COMException)
+        {
+            // Another question is already open, so this one is not agreed to.
+        }
     }
 
     /// <summary>The text asked for has come.</summary>

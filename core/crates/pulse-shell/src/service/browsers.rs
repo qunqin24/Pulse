@@ -33,11 +33,14 @@ pub(super) struct Shelf {
     count: u64,
     running: Option<(u64, AccountKey)>,
     said: Option<(AccountKey, String)>,
+    /// Accounts whose browser turned out to keep its cookies closed.
+    closed: BTreeSet<String>,
     told: Arc<Mutex<Vec<News>>>,
 }
 
 impl Shelf {
     fn drop_read(&mut self, account: &AccountKey) {
+        self.closed.remove(&account.id());
         if self.running.as_ref().is_some_and(|(_, at)| at == account) {
             self.running = None;
         }
@@ -94,6 +97,11 @@ impl Core {
                 News::Read(number, outcome) => {
                     let running = self.shelf.running.take_if(|(at, _)| *at == number);
                     if let Some((_, account)) = running {
+                        if matches!(outcome, Outcome::Closed(_)) {
+                            self.shelf.closed.insert(account.id());
+                        } else {
+                            self.shelf.closed.remove(&account.id());
+                        }
                         let said = self.came_to(&account, outcome);
                         self.shelf.said = said.map(|said| (account, said));
                     }
@@ -127,6 +135,24 @@ impl Core {
             self.store.reset_reading(account);
         }
         done
+    }
+
+    /// Whether "Read from browser" can be offered as a remedy, and what the last
+    /// read came to. Not for a browser that cannot be asked, or that turned
+    /// out to keep its cookies closed.
+    pub(super) fn browser_repair(&self, account: &AccountKey) -> (bool, Option<String>) {
+        let settings = self.backend.settings();
+        let said = self.shelf.said.as_ref().filter(|(at, _)| at == account);
+        let said = said.map(|(_, said)| said.clone());
+        let installed = self.shelf.installed.get(&account.id());
+        let possible = self.session(account).is_some()
+            && settings.is_enabled(account)
+            && !self.shelf.closed.contains(&account.id())
+            && installed.is_some_and(|installed| match chosen(&settings, account) {
+                Some(browser) => installed.browsers.contains(&browser),
+                None => installed.default.is_some(),
+            });
+        (possible, said)
     }
 
     pub(super) fn read_browser(&mut self, account: &AccountKey) {

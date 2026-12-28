@@ -257,6 +257,8 @@ pub struct NextStep {
     pub value: String,
     /// Said once the button has been pressed.
     pub after: Option<String>,
+    /// The row whose question the button asks before anything is sent.
+    pub confirm: Option<OptionView>,
 }
 
 pub const SPANS: [(QuotaCurveSpan, &str, &str); 3] = [
@@ -742,6 +744,18 @@ impl Teller<'_> {
     }
 }
 
+/// What this window can do about a connection besides signing in and editing.
+#[derive(Default)]
+pub struct Repairs {
+    /// Claude Code's status line, on the account it can be connected for: the
+    /// row with its question, and why the last try was refused.
+    pub line: Option<(OptionView, Option<&'static str>)>,
+    /// The sign-in can be looked for in the browser.
+    pub browser: bool,
+    /// What the last read of the browser came to.
+    pub said: Option<String>,
+}
+
 /// What the diagnostics are made from.
 pub struct Checked<'a> {
     pub account: &'a AccountKey,
@@ -753,6 +767,7 @@ pub struct Checked<'a> {
     /// The page has a field for a key or a cookie.
     pub takes_key: bool,
     pub signs_in: bool,
+    pub repairs: Repairs,
 }
 
 fn route_title(route: UsageRoute) -> &'static str {
@@ -957,7 +972,9 @@ impl Teller<'_> {
             action,
             value,
             after: None,
+            confirm: None,
         };
+        let repairs = &checked.repairs;
         let help = || {
             let page = documentation::help(account, self.words.language);
             step("Setup help", "open", page)
@@ -973,6 +990,25 @@ impl Teller<'_> {
             {
                 sign_in("Sign in…")
             }
+            ConnectionRemedy::ConnectStatusLine if repairs.line.is_some() => {
+                let (row, refused) = repairs.line.as_ref()?;
+                let connected = row.value == "on";
+                let text = if connected {
+                    Some("Connected. Use Claude Code to send a new reading.")
+                } else {
+                    *refused
+                };
+                NextStep {
+                    text: text
+                        .map_or_else(|| self.message(account, reason), |key| self.words.say(key)),
+                    confirm: (!connected).then(|| row.clone()),
+                    ..if connected {
+                        step("", "", String::new())
+                    } else {
+                        step("Connect status line", "confirm", String::new())
+                    }
+                }
+            }
             ConnectionRemedy::CopyCommand(command) => NextStep {
                 after: Some(
                     self.words
@@ -980,13 +1016,33 @@ impl Teller<'_> {
                 ),
                 ..step("Copy login command", "copy", command)
             },
+            ConnectionRemedy::ReadBrowser if repairs.browser => NextStep {
+                text: repairs
+                    .said
+                    .clone()
+                    .unwrap_or_else(|| self.message(account, reason)),
+                ..step("Read from browser", "readBrowser", String::new())
+            },
+            // A browser that turned out unreadable says so above what is left.
+            ConnectionRemedy::ReadBrowser if repairs.said.is_some() => {
+                let left = if checked.takes_key {
+                    step("Edit credential", "editKey", String::new())
+                } else {
+                    help()
+                };
+                NextStep {
+                    text: repairs.said.clone().unwrap_or_default(),
+                    ..left
+                }
+            }
             ConnectionRemedy::EditCredential | ConnectionRemedy::ReadBrowser
                 if checked.takes_key =>
             {
                 step("Edit credential", "editKey", String::new())
             }
             ConnectionRemedy::EditAddress => step("Edit address", "editAddress", String::new()),
-            // Where an app is installed can't be told reliably on Windows.
+            // Nothing here finds where an app's program is: the readers look for
+            // its data folder or for it running, and neither says what to start.
             ConnectionRemedy::OpenApp(_) => step("", "", String::new()),
             _ => help(),
         })
