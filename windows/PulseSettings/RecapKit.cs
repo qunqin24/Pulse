@@ -109,8 +109,20 @@ internal static class Kit
         {
             return Fit(text);
         }
+        // The narrowest that keeps to that many lines: where a line may break is up to the words, and a date
+        // breaks in few places.
+        var lines = Math.Ceiling(wide / width);
+        var tall = text.DesiredSize.Height * (lines + 0.5);
         text.TextWrapping = TextWrapping.Wrap;
-        text.MaxWidth = Math.Min(width, wide / Math.Ceiling(wide / width) * 1.08);
+        for (var most = wide / lines * 1.04; ; most *= 1.04)
+        {
+            text.MaxWidth = Math.Min(width, most);
+            text.Measure(new Size(text.MaxWidth, double.PositiveInfinity));
+            if (most >= width || text.DesiredSize.Height < tall)
+            {
+                break;
+            }
+        }
         text.HorizontalAlignment = HorizontalAlignment.Left;
         return text;
     }
