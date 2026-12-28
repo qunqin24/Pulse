@@ -5,7 +5,8 @@ name: Windows
 on:
   push:
     branches: [windows/core]
-    paths: ['windows/**', 'core/**', 'Integrations/windows/**', VERSION, .github/workflows/windows.yml]
+    # The year in review's pages, the marks and the words are the Mac's own files.
+    paths: ['windows/**', 'core/**', 'Sources/Pulse/YearRecap/**', 'Sources/Pulse/Resources/**', 'Integrations/windows/**', VERSION, .github/workflows/windows.yml]
   pull_request:
     branches: [main]
     paths: ['windows/**']
