@@ -12,9 +12,10 @@ use std::{
     sync::mpsc::{self, TryRecvError},
 };
 
-/// The meshes and pompoms kept at most.
-const MESHES: usize = 16;
-const SPRITES: usize = 12;
+/// The meshes and pompoms kept at most: more than a full rail of robots needs
+/// at once, since one that is let go and wanted again is made anew each frame.
+const MESHES: usize = 40;
+const SPRITES: usize = 64;
 /// A coat is drawn at this many pixels a unit of the figure's box at most (a
 /// figure of 27 points at 220 %), and the window scales it past that: the cost
 /// of a frame grows with the pixels, and a coat this small hides the rest.
@@ -327,12 +328,15 @@ impl Wardrobe {
                     self.renderer
                         .render(mesh, fluffy::FRONT, &look, density, ramp, &mut None)?;
                 let radius = mesh.radius;
-                let number = self.number();
+                // The one let go passes its number on, so that the window
+                // never holds more images than are kept here.
+                let number = if self.sprites.len() >= SPRITES {
+                    self.sprites.remove(0).1
+                } else {
+                    self.number()
+                };
                 self.images
                     .push((number, image.side, base64(&image.pixels)));
-                if self.sprites.len() >= SPRITES {
-                    self.sprites.remove(0);
-                }
                 self.sprites.push((name, number, radius));
                 (number, radius)
             }
