@@ -16,7 +16,7 @@ The window **may** resize when the rail is re-docked onto the other axis (side â
   - a *reading* that changes the rail's length: `PanelPlacement.railLengthChanged()` (a split account draws one ring until its first answer carries both groups). It cannot resize: the frame's size is `Layout.size(for: edge)`, a function of the edge and the shown-ring budget.
 - A card opening or the pointer arriving never resizes the window. A reading changes the **rail**, not the window (`DockLayout.maximumHeight` still); a split account is budgeted for both rings from the moment it is split. Measure with `FloatingUsagePanelContent.railSize`, not the window.
 
-**The card's content is masked to `UsageBubbleShape`.** Switching cards keeps one `UsageDetailCard` and swaps its rows; an added row appears at its final place while the outline is still growing on the spring. Only the content is masked (the surface keeps its own edge, where glass draws a rim). The mask is the safety net, not the motion:
+**The card's content is masked to `UsageBubbleShape`.** Switching cards keeps one `DetailCardShell`, for a service and a [utility](utilities.md) alike, and swaps what is in it; a whole new content rides with the card (`geometryGroup`), while within a service's card an added row appears at its final place while the outline is still growing on the spring. Only the content is masked (the surface keeps its own edge, where glass draws a rim). The mask is the safety net, not the motion:
 
 - An added row trails the outline (`rowTransition`: opacity + 6pt drop, 0.06s delay + 0.14s); a removed row leaves in 0.06s.
 - The old title leaves in 0.06s and the new one fades straight in (`headerTransition`). The header is keyed by account **and** title, so split rings swap too.
