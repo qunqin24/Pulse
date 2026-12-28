@@ -7,6 +7,34 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.24.0
+
+**中文**
+
+**新功能**
+
+- **在悬浮面板上显示电量、CPU 和内存。** 在「设置 → 实用工具」中分别开启，将指针移到圆环上可查看详情；默认关闭。
+- **Windows 预览版。** 支持 64 位的 Windows 10 和 Windows 11，可从[下载页面](https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue)安装。
+- **Rust 核心（实验性）。** 在「设置 → 实验性功能」中开启「使用 Rust 核心」，改用新的核心读取用量并计算各项数字；默认关闭，发现数字不对时关闭即可恢复。
+
+**改进与修复**
+
+- **修复年度回顾窗口空白。** 熬夜到早上七点以后的用户，现在也能正常播放年度回顾。
+- **设置窗口的后退和前进按钮。** 两个按钮合并为一组，与「系统设置」一致。
+
+**English**
+
+**New**
+
+- **Battery, CPU and memory on the floating panel.** Turn on each one in Settings → Utilities, and point at its ring for details; off by default.
+- **A preview for Windows.** Pulse now runs on 64-bit Windows 10 and Windows 11; install it from the [download page](https://github.com/qunqin24/Pulse/releases?q=prerelease%3Atrue).
+- **Rust core (experimental).** Turn on **Use the Rust core** in Settings → Experimental to read usage and work out the figures with a new core; off by default, and turning it off goes back if a figure looks wrong.
+
+**Changed and fixed**
+
+- **Fixed a blank Year in Review window.** It now also plays for people whose late nights went on past seven in the morning.
+- **Back and forward in Settings.** The two buttons are now one group, as in System Settings.
+
 ## 1.23.0
 
 **中文**
