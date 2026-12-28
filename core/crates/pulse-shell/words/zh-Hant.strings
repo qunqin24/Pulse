@@ -128,3 +128,5 @@
 "Sends the key you enter only to the server address you enter." = "填寫的金鑰只傳送到你填寫的伺服器位址。";
 "Uses a browser session that you add in Settings." = "使用你在設定中加入的瀏覽器工作階段。";
 "Uses only the API key you enter in Settings." = "只使用你在設定中填寫的 API 金鑰。";
+"Report a problem" = "回報問題";
+"Problems with Pulse for Windows are collected in one GitHub issue." = "Windows 版的問題統一在一個 GitHub issue 中回報。";

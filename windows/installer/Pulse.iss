@@ -4,6 +4,9 @@
 #ifndef Version
   #error Pass /DVersion=x.y.z
 #endif
+#ifndef Numbers
+  #error Pass /DNumbers=x.y.z, the version without a preview's suffix
+#endif
 #ifndef Source
   #error Pass /DSource=folder
 #endif
@@ -20,7 +23,7 @@ AppVersion={#Version}
 AppVerName=Pulse {#Version}
 AppPublisher=Pulse
 AppPublisherURL=https://github.com/qunqin24/Pulse
-VersionInfoVersion={#Version}
+VersionInfoVersion={#Numbers}
 DefaultDirName={localappdata}\Programs\Pulse
 ; One place only: updating removes folders inside it.
 DisableDirPage=yes

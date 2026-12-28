@@ -1,12 +1,13 @@
 # Windows 打包与 CI
 
-`.github/workflows/windows.yml` 在 `windows-latest` 上编译整个 Windows 版，打成安装包和便携版，再实际安装运行一遍。它用来在没有 Windows 电脑时检查 C# 代码。它**不发布任何版本**：产物只作为这次运行的附件保存 7 天。原型本身见 [windows-shell.md](windows-shell.md)。
+`.github/workflows/windows.yml` 在 `windows-latest` 上编译整个 Windows 版，打成安装包和便携版，再实际安装运行一遍。它用来在没有 Windows 电脑时检查 C# 代码。平时**不发布任何版本**，产物只作为这次运行的附件保存 7 天；只有推送 `windows-v` 开头的标签时才生成发布草稿，见下文「发布预览版」。原型本身见 [windows-shell.md](windows-shell.md)。
 
 **状态（2026-12-24）：** 第一次 CI 就完成了编译和打包，静默安装、`--shots` 和运行中的覆盖更新也通过。安装包 73.6 MB，便携版 110.9 MB，安装后 281.9 MB（其中 .NET 171.2 MB，设置窗口 92.3 MB，此前是 158 MB）。还没有在干净的 Windows 10 上装过。
 
 ## 何时运行
 
 - 推送到 `windows/core`，且改动了 `windows/**`、`core/**`、`VERSION` 或工作流本身；
+- 推送 `windows-v*` 标签（发布预览版）；
 - 向 `main` 提交的、改动了 `windows/**` 的 pull request；
 - 手动触发（`workflow_dispatch`，工作流合入默认分支后才能在网页上点）。
 
@@ -18,7 +19,7 @@
 | `Pulse-Windows-<版本>-x64-Portable.zip` | 便携版：解压后运行 `Pulse\Pulse.exe`。数据仍在 `%LOCALAPPDATA%\Pulse` |
 | `SHA256SUMS.txt` | 上面两个文件的 SHA-256 |
 
-版本号取自根目录的 `VERSION`。两种产物的大小和最大的文件列在这次运行的摘要里。
+发布预览版时，版本号取自标签。其他构建使用 `VERSION` 加上 `-build.<运行编号>`，排在同号正式版之前，因此从附件安装的测试版也能收到之后的预览版。本机运行 `package.ps1` 时默认用 `VERSION`，可以用 `-Version` 指定；两个步骤要一致。安装包的文件版本只写数字部分。两种产物的大小和最大的文件列在这次运行的摘要里。
 
 ## 目录结构
 
@@ -96,20 +97,24 @@ sha256 <小写十六进制>
 - 启动时和发现另一个版本时清空 `Updates`。安装程序仍在运行时删不掉它自己，下一次启动再删。
 - **只有安装包装出来的那一份能自动更新**：程序位于 `%LOCALAPPDATA%\Programs\Pulse` 且旁边有 `unins000.exe`。便携版和其他位置只打开发布页。
 
-### 发版时要做的事
+### 签名文件
 
-发布工作流还没有 Windows 部分。加上时，在打包之后、上传之前签名（任何有 Python 3 的机器都可以，不下载任何东西）：
+安装包旁边的 `.ed25519` 由 `Scripts/windows-update-sign.py` 生成，只需要 Python 3，不下载任何东西；文件名与版本不符、或私钥与公钥不配对时失败。以后如果给安装包加代码签名，必须先做代码签名，再做这一步。替换安装包时，签名文件要一起替换。
 
-```yaml
-- name: Sign the Windows installer
-  env:
-    SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-  run: python Scripts/windows-update-sign.py "$VERSION" "windows/dist/Pulse-Windows-$VERSION-x64-Setup.exe"
-```
+## 发布预览版
 
-然后把安装包和 `.ed25519` **在同一步**上传到 `v$VERSION` 这个发布。脚本在文件名与版本不符、或私钥与公钥不配对时失败。以后如果给安装包加代码签名，必须先做代码签名，再做这一步。替换已发布的安装包时，签名文件要一起替换。
+预览版使用自己的标签 `windows-v<版本>`，例如 `windows-v1.24.0-preview.1`。Mac 的发布工作流只响应 `v*`，所以两者互不触发。预览版在 GitHub 上标为预发布，不会成为 “Latest”，也不写入 Sparkle 的更新源，Mac 用户不会收到它。
+
+1. 在 `windows/CHANGELOG.md` 顶部写这个版本的说明，格式与 `CHANGELOG.md` 相同，中英文都要有。它与 Mac 的更新日志分开，因为后者会进入每台 Mac 的更新窗口。
+2. 检查：`python3 Scripts/windows-release.py check <版本>`，用 `notes` 代替 `check` 可以看到整个发布页。版本必须形如 `1.24.0-preview.1`，数字部分大于 `VERSION`：同号的正式版一旦发布，预览版就比它旧了。
+3. 推送标签：`git tag windows-v<版本> && git push origin windows-v<版本>`。工作流编译、打包、实际安装运行，全部通过后核对 SHA-256、签名，并生成一个**草稿**。草稿只有仓库成员能看到，已安装的 Pulse 也不会收到。
+4. 从草稿下载安装包试过之后再公开：`gh release edit windows-v<版本> --draft=false`。从这一刻起，已安装的预览版会收到更新。
+
+草稿可以重做：重新运行工作流会替换它。已经公开的版本不再改动，工作流会拒绝；有问题时发布下一个预览版。
+
+正式版以后与 Mac 共用版本号和 `v*` 标签，那部分还没有做。预览版会收到正式版，正式版不会收到预览版。
 
 ## 尚未做
 
 - **代码签名。** 已决定不做，原因见 [windows-shell.md](windows-shell.md) 的「签名」。以后要改时，工作流里留了两处关闭的步骤：打包前签程序本身，打包后、计算 SHA-256 前签安装包。卸载程序要在 `Pulse.iss` 里用 `SignTool` 设置。未签名的安装包会被 SmartScreen 拦截。
-- 发布到 GitHub Releases、ARM64 原生版本（ARM64 的 Windows 11 可以模拟运行 x64 版）。
+- 正式版的发布（与 Mac 同一个 `v*` 标签）、ARM64 原生版本（ARM64 的 Windows 11 可以模拟运行 x64 版）。

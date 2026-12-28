@@ -128,3 +128,5 @@
 "Sends the key you enter only to the server address you enter." = "入力したキーは、入力したサーバーのアドレスにのみ送信します。";
 "Uses a browser session that you add in Settings." = "設定で追加したブラウザのセッションを使います。";
 "Uses only the API key you enter in Settings." = "設定で入力した API キーだけを使います。";
+"Report a problem" = "問題を報告";
+"Problems with Pulse for Windows are collected in one GitHub issue." = "Windows 版の問題は 1 つの GitHub issue にまとめています。";

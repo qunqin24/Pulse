@@ -1,12 +1,15 @@
 name: Windows
 
-# Builds the Windows app, which nobody on a Mac can compile, packs it and tries the result. It publishes
-# nothing: the files are kept with the run for a few days. See Docs/windows-packaging.md.
+# Builds the Windows app, which nobody on a Mac can compile, packs it and tries the result. The files are
+# kept with the run for a few days. Only a tag such as windows-v1.24.0-preview.1 goes further: it makes a
+# draft release, which a person looks at and publishes. See Docs/windows-packaging.md.
 on:
   push:
     branches: [windows/core]
+    # Not v*, which releases the Mac app.
+    tags: ['windows-v*']
     # The year in review's pages, the marks and the words are the Mac's own files.
-    paths: ['windows/**', 'core/**', 'Sources/Pulse/YearRecap/**', 'Sources/Pulse/Resources/**', 'Integrations/windows/**', VERSION, .github/workflows/windows.yml]
+    paths: ['windows/**', 'core/**', 'Sources/Pulse/YearRecap/**', 'Sources/Pulse/Resources/**', 'Integrations/windows/**', 'Scripts/windows-*.py', VERSION, .github/workflows/windows.yml]
   pull_request:
     branches: [main]
     paths: ['windows/**']
@@ -30,6 +33,21 @@ jobs:
       INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
     steps:
       - uses: actions/checkout@v7
+
+      # A build that is not a release comes before the version it is on the way to, so that a preview
+      # installed from here is still offered the next one.
+      - name: Version
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/windows-v*') {
+            $version = $env:GITHUB_REF_NAME.Substring('windows-v'.Length)
+            python Scripts/test-windows-release.py
+            if ($LASTEXITCODE -ne 0) { throw 'The checks of the release page failed' }
+            python Scripts/windows-release.py check $version
+            if ($LASTEXITCODE -ne 0) { throw "$version can't be released" }
+          } else {
+            $version = (Get-Content VERSION -Raw).Trim() + "-build.$env:GITHUB_RUN_NUMBER"
+          }
+          "PULSE_VERSION=$version" >> $env:GITHUB_ENV
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -60,7 +78,7 @@ jobs:
           "ISCC=$into\ISCC.exe" >> $env:GITHUB_ENV
 
       - name: Build
-        run: ./windows/package.ps1 -Step Stage
+        run: ./windows/package.ps1 -Step Stage -Version $env:PULSE_VERSION
 
       # ---- Code signing, first part: not set up. -----------------------------------------------
       # Sign our own programs here, before they are packed: Pulse.exe, Pulse.dll, pulse_shell.dll,
@@ -70,7 +88,7 @@ jobs:
         run: throw 'Code signing is not set up'
 
       - name: Pack
-        run: ./windows/package.ps1 -Step Pack -Iscc $env:ISCC
+        run: ./windows/package.ps1 -Step Pack -Iscc $env:ISCC -Version $env:PULSE_VERSION
 
       # ---- Code signing, second part: not set up. ----------------------------------------------
       # Sign Setup.exe here, before its SHA-256 is written. The uninstaller inside it needs Inno
@@ -108,3 +126,56 @@ jobs:
           path: windows/dist/pictures
           if-no-files-found: ignore
           retention-days: 7
+
+  # Needs the smoke run to have passed. A draft is seen by nobody else, and no installed Pulse is offered it.
+  draft:
+    if: startsWith(github.ref, 'refs/tags/windows-v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pulse-windows
+          path: dist
+
+      - name: The files are the ones that were tried
+        run: |
+          VERSION="${TAG#windows-v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cd dist
+          sed -i 's/\r$//' SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          test -f "Pulse-Windows-$VERSION-x64-Setup.exe"
+          test -f "Pulse-Windows-$VERSION-x64-Portable.zip"
+
+      - name: Sign the installer for Pulse's own updates
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: python3 Scripts/windows-update-sign.py "$VERSION" "dist/Pulse-Windows-$VERSION-x64-Setup.exe"
+
+      - name: Make the draft
+        run: |
+          python3 Scripts/windows-release.py notes "$VERSION" > notes.md
+          # What is published stays as it is: ship the next preview instead.
+          if DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [ "$DRAFT" != true ]; then
+              echo "::error::$TAG is already published."
+              exit 1
+            fi
+            gh release delete "$TAG" --yes
+          fi
+          gh release create "$TAG" --verify-tag --draft --prerelease --latest=false \
+            --title "Pulse $VERSION for Windows" --notes-file notes.md \
+            "dist/Pulse-Windows-$VERSION-x64-Setup.exe" \
+            "dist/Pulse-Windows-$VERSION-x64-Setup.exe.ed25519" \
+            "dist/Pulse-Windows-$VERSION-x64-Portable.zip" \
+            dist/SHA256SUMS.txt
+          echo "Look at the draft on the releases page. To publish it: gh release edit $TAG --draft=false" >> "$GITHUB_STEP_SUMMARY"

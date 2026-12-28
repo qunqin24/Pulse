@@ -17,6 +17,8 @@
     <RootNamespace>Pulse.Settings</RootNamespace>
     <AssemblyName>PulseSettings</AssemblyName>
     <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\VERSION').Trim())</Version>
+    <!-- Set by windows/package.ps1, which can name a preview. -->
+    <Version Condition="'$(PULSE_WINDOWS_VERSION)' != ''">$(PULSE_WINDOWS_VERSION)</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>

@@ -21,6 +21,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 pub(crate) const REPOSITORY: &str = "https://github.com/qunqin24/Pulse";
+/// The one issue that everything about the Windows app is reported in.
+const PROBLEMS: &str = "https://github.com/qunqin24/Pulse/issues/98";
 /// The author's page there, the same one the README links to.
 const AFDIAN: &str = "https://afdian.com/a/qunqin";
 
@@ -1353,6 +1355,12 @@ impl Pages<'_> {
                         note: Some(REPOSITORY.trim_start_matches("https://").into()),
                         ..self.link("code", "Source code", "", REPOSITORY)
                     },
+                    self.link(
+                        "triangle-alert",
+                        "Report a problem",
+                        "Problems with Pulse for Windows are collected in one GitHub issue.",
+                        PROBLEMS,
+                    ),
                     self.link(
                         "star",
                         "Star on GitHub",

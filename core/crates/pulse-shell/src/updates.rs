@@ -837,6 +837,28 @@ mod tests {
         newest(&body, current).ok().unwrap().map(|r| r.version)
     }
 
+    /// The tag of a preview (Docs/windows-packaging.md), which is not the Mac's.
+    #[test]
+    fn a_preview_is_offered_from_its_own_tag() {
+        let version = "1.24.0-preview.2";
+        let tag = format!("windows-v{version}");
+        let setup = setup_name(version);
+        let mut preview = release(&tag, false, &[&setup, &format!("{setup}.ed25519")]);
+        for asset in preview["assets"].as_array_mut().unwrap() {
+            let name = asset["name"].as_str().unwrap();
+            asset["browser_download_url"] =
+                format!("{}{tag}/{name}", update_install::DOWNLOADS).into();
+            asset["size"] = 70_000_000.into();
+        }
+        let body = serde_json::to_vec(&[preview]).unwrap();
+        for current in ["1.24.0-preview.1", "1.23.0-build.142"] {
+            let found = newest(&body, current).ok().unwrap().unwrap();
+            assert_eq!(found.version, version);
+            assert!(found.files.is_some(), "it can be installed");
+        }
+        assert!(newest(&body, "1.23.0").ok().unwrap().is_none());
+    }
+
     #[test]
     fn versions_are_compared_number_by_number() {
         let order = [

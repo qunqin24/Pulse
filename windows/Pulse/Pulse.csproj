@@ -11,6 +11,8 @@
     <RootNamespace>Pulse</RootNamespace>
     <AssemblyName>Pulse</AssemblyName>
     <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\VERSION').Trim())</Version>
+    <!-- Set by windows/package.ps1, which can name a preview. -->
+    <Version Condition="'$(PULSE_WINDOWS_VERSION)' != ''">$(PULSE_WINDOWS_VERSION)</Version>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <!-- WPF and Windows Forms share many type names, so every file says which it means. -->

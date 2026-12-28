@@ -3,14 +3,17 @@
 #
 #   windows\package.ps1 -Step Stage          the program's files, in dist\stage\Pulse
 #   windows\package.ps1 -Step Pack -Iscc ... Setup.exe and Portable.zip from those files
+#
+# The version is the one in VERSION unless -Version names another, the same for both steps.
 param(
     [ValidateSet('Stage', 'Pack')] [string] $Step = 'Stage',
     [string] $Output = (Join-Path $PSScriptRoot 'dist'),
-    [string] $Iscc = 'ISCC.exe'
+    [string] $Iscc = 'ISCC.exe',
+    [string] $Version
 )
 
 $ErrorActionPreference = 'Stop'
-$version = (Get-Content (Join-Path $PSScriptRoot '..\VERSION') -Raw).Trim()
+if (-not $Version) { $Version = (Get-Content (Join-Path $PSScriptRoot '..\VERSION') -Raw).Trim() }
 $app = Join-Path $Output 'stage\Pulse'
 
 function Invoke-Checked([string] $Program, [string[]] $Arguments) {
@@ -25,7 +28,7 @@ function Get-Megabytes($Files) {
 if ($Step -eq 'Stage') {
     # The C runtime goes into our own library, so nothing has to be installed first.
     $env:RUSTFLAGS = "$env:RUSTFLAGS -C target-feature=+crt-static".Trim()
-    # What Pulse compares with the version in a newer installer's name.
+    # What Pulse compares with the version in a newer installer's name. The project files read it too.
     $env:PULSE_WINDOWS_VERSION = $version
 
     # From this folder, so that global.json picks the SDK.
@@ -77,7 +80,7 @@ if ($Step -eq 'Stage') {
 
 $setup = "Pulse-Windows-$version-x64-Setup"
 $portable = Join-Path $Output "Pulse-Windows-$version-x64-Portable.zip"
-Invoke-Checked $Iscc @("/DVersion=$version", "/DSource=$app", "/O$Output", "/F$setup",
+Invoke-Checked $Iscc @("/DVersion=$version", "/DNumbers=$($version.Split('-')[0])", "/DSource=$app", "/O$Output", "/F$setup",
     (Join-Path $PSScriptRoot 'installer\Pulse.iss'))
 if (Test-Path $portable) { Remove-Item $portable }
 Compress-Archive -Path $app -DestinationPath $portable -CompressionLevel Optimal

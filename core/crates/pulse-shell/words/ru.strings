@@ -128,3 +128,5 @@
 "Sends the key you enter only to the server address you enter." = "Введённый ключ отправляется только по указанному вами адресу сервера.";
 "Uses a browser session that you add in Settings." = "Использует сеанс браузера, добавленный в настройках.";
 "Uses only the API key you enter in Settings." = "Использует только API-ключ, введённый в настройках.";
+"Report a problem" = "Сообщить о проблеме";
+"Problems with Pulse for Windows are collected in one GitHub issue." = "Проблемы Pulse для Windows собираются в одном обсуждении на GitHub.";

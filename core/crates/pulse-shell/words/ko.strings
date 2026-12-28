@@ -128,3 +128,5 @@
 "Sends the key you enter only to the server address you enter." = "입력한 키는 입력한 서버 주소로만 보냅니다.";
 "Uses a browser session that you add in Settings." = "설정에서 추가한 브라우저 세션을 씁니다.";
 "Uses only the API key you enter in Settings." = "설정에 입력한 API 키만 씁니다.";
+"Report a problem" = "문제 신고";
+"Problems with Pulse for Windows are collected in one GitHub issue." = "Windows용 Pulse의 문제는 하나의 GitHub 이슈에서 받습니다.";

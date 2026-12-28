@@ -206,7 +206,7 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 - 版本等待期间按钮「安装并重新启动」随时可用。开关关闭后，只有这个按钮能安装它。与 Mac 不同，退出 Pulse 时不会安装：安装程序会在结束后重新启动 Pulse，与用户退出的意图相反。重新启动 Pulse 会清除已下载的安装包，下一次定时检查时重新下载。
 - 同一个版本 Pulse 只自动安装一次（记在 `updates.json`）。安装程序没有完成时不再自动重试，避免反复重启；按钮仍可使用。
 - `--demo` 显示一个虚构的新版本和说明，按钮只改变界面状态，不下载、不运行任何程序。
-- 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，带后缀的预览版因此也能收到下一个预览版。正式版不会被提示更新到预览版，与 Mac 相同。
+- 本机版本取自 `VERSION`。`windows/package.ps1` 用环境变量 `PULSE_WINDOWS_VERSION` 写入与安装包文件名相同的版本号，三个程序都使用它，带后缀的预览版因此也能收到下一个预览版。正式版不会被提示更新到预览版，与 Mac 相同。
 
 **首次运行和新服务商。** 与 Mac 相同（[architecture.md](architecture.md)、`ProviderSetupView.swift`）。规则、文字和顺序在 `pulse-shell/src/service/setup.rs`，窗口是设置程序的 `SetupWindow.cs`，只打开这个窗口时不显示设置。
 
@@ -252,7 +252,7 @@ Token 消耗读的是各个 agent 在本机的记录，已经可以使用（见�
 - **开机启动。** 设置里的开关已经完成，见上文「原型」；安装包里有同样的选项，默认不勾选。
 - **自动更新。** 已经完成，见上文「检查和安装更新」。没有使用 WinSparkle，也不读 appcast：发布列表来自 GitHub，更新源镜像（[update-mirror.md](update-mirror.md)）目前只服务于 macOS。
 - **签名。** Windows 版不做代码签名（2026-12-24 决定）。[SignPath Foundation](https://signpath.org/terms) 免费，但发布者显示为该基金会，还要申请和逐次批准；其他证书要公开个人姓名或付费，新证书最初同样会有警告。安装时 SmartScreen 会提示发布者未知，下载页要写明如何继续安装。
-- **CI 与发版。** 外壳的构建和打包见 [windows-packaging.md](windows-packaging.md)；签名和发布还没有做。与 macOS 共用版本号和 CHANGELOG。
+- **CI 与发版。** 外壳的构建和打包见 [windows-packaging.md](windows-packaging.md)；预览版用 `windows-v*` 标签发布，说明写在 `windows/CHANGELOG.md`；正式版与 macOS 共用版本号和 CHANGELOG，发布还没有做。
 - **`pulse://` 链接与 `--json`。** 已实现，见下文「链接与开发者集成」。
 
 ## 待决定的问题
@@ -261,4 +261,4 @@ Token 消耗读的是各个 agent 在本机的记录，已经可以使用（见�
 2. **首版先做哪些服务商？** 建议先做 A 类里用户最多的若干个，加上 Codex 和 Claude Code（它们在 Windows 上的凭据都是文件，改动可能不大）。需要给出名单，或者从 issue 里统计。
 3. **通过什么渠道发布？** GitHub Releases 上的安装包和便携版是最低要求；winget、Scoop、Microsoft Store 各有额外的审核或打包工作。
 4. **如何对待已有的社区工作？** issue #98 评论里有一个 Go 移植和准备提交的 PR：是邀请它们改为基于 Rust 核心，还是保持各自独立。
-5. **支持级别。** Windows 版是否标为预览、是否与 macOS 同时发版、issue 模板是否加平台字段。
+5. **支持级别。** 先发布预览版，问题统一在 [#98](https://github.com/qunqin24/Pulse/issues/98) 反馈，「关于」页有链接。正式版是否与 macOS 同时发版、issue 模板是否加平台字段还没有决定。

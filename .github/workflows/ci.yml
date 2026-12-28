@@ -171,7 +171,9 @@ jobs:
         run: python3 Scripts/build-site.py
 
       - name: Offline release tests
-        run: python3 Scripts/test-release.py
+        run: |
+          python3 Scripts/test-release.py
+          python3 Scripts/test-windows-release.py
 
       # Proves the thing that actually ships can be assembled, not just that
       # the sources compile.

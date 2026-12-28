@@ -128,3 +128,5 @@
 "Sends the key you enter only to the server address you enter." = "Sends the key you enter only to the server address you enter.";
 "Uses a browser session that you add in Settings." = "Uses a browser session that you add in Settings.";
 "Uses only the API key you enter in Settings." = "Uses only the API key you enter in Settings.";
+"Report a problem" = "Report a problem";
+"Problems with Pulse for Windows are collected in one GitHub issue." = "Problems with Pulse for Windows are collected in one GitHub issue.";
