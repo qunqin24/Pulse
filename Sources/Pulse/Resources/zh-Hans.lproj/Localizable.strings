@@ -1426,3 +1426,8 @@
 "No conversations folder found. Choose a folder with local Antigravity sessions." = "未找到 conversations 文件夹。请选择存有本机 Antigravity 会话的文件夹。";
 "This folder is already on the list." = "此文件夹已在列表中。";
 "Pulse couldn’t read or save the folder list." = "Pulse 无法读取或保存文件夹列表。";
+"Pulse for Windows" = "Pulse Windows 版";
+"Pulse is now on Windows" = "Pulse 推出 Windows 版";
+"The preview has the usage rings, every service's limits, token spend and the year in review. If you also use a Windows PC, give it a try." = "预览版已经支持用量圆环、各服务商的额度、Token 消耗和年度回顾。如果你也使用 Windows 电脑，欢迎试用。";
+"Requires 64-bit Windows 10 or Windows 11. Windows and the icons on its taskbar are trademarks of Microsoft." = "需要 64 位的 Windows 10 或 Windows 11。Windows 和任务栏上的图标是 Microsoft 的商标。";
+"View the download page" = "打开下载页面";

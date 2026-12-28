@@ -49,8 +49,8 @@ final class UpdateMessageWindowController {
     }
 }
 
-/// The window opens without focus, so its buttons answer the first click rather than spending it on activation.
-private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+/// A window that opens without focus: its buttons answer the first click rather than spend it on activation.
+final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 

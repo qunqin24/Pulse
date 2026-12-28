@@ -1,0 +1,8 @@
+{
+  "en": { "cover1": "AI limits:", "cover2": "what’s left?", "cover_text": "Windows preview out now", "alert_time": "Wed 09:00" },
+  "zh-Hans": { "cover1": "AI 额度", "cover2": "还剩多少？", "cover_text": "Windows 预览版已推出", "alert_time": "周三 09:00" },
+  "zh-Hant": { "cover1": "AI 額度", "cover2": "還剩多少？", "cover_text": "Windows 預覽版已推出", "alert_time": "週三 09:00" },
+  "ja": { "cover1": "AI の上限", "cover2": "あとどれくらい？", "cover_text": "Windows プレビュー版を公開中", "alert_time": "水 09:00" },
+  "ko": { "cover1": "AI 한도", "cover2": "얼마나 남았을까?", "cover_text": "Windows 미리보기 공개", "alert_time": "수 09:00" },
+  "ru": { "cover1": "Лимиты ИИ:", "cover2": "сколько осталось?", "cover_text": "Уже на Windows", "alert_time": "ср 09:00" }
+}

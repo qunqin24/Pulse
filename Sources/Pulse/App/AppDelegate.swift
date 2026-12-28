@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var recapWindow: RecapWindowController?
     private var yearRecapWindow: YearRecapWindowController?
     private var updateMessageWindow: UpdateMessageWindowController?
+    private var windowsNoticeWindow: WindowsNoticeWindowController?
     /// One owner of the Dock icon for every window Pulse opens.
     private lazy var dock = DockPresence(settings: settings)
     /// "Your September recap is ready", when it is switched on.
@@ -178,15 +179,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The maintainer's note for this version, if it is due and there is one
     /// to fetch. Off the launch path: nothing waits for GitHub to answer.
     private func showUpdateMessageIfDue() {
-        guard let version = UpdateMessage.due() else { return }
+        guard let version = UpdateMessage.due() else { return showWindowsNoticeIfDue() }
         Task { [weak self] in
-            guard let paragraphs = await UpdateMessage.fetch(version: version), let self else { return }
+            guard let paragraphs = await UpdateMessage.fetch(version: version) else {
+                self?.showWindowsNoticeIfDue()
+                return
+            }
+            guard let self else { return }
             let window = UpdateMessageWindowController(version: version, paragraphs: paragraphs) {
                 UpdateMessage.dismiss(version)
             }
             self.updateMessageWindow = window
             window.show()
         }
+    }
+
+    /// One window at a time: a launch with a note to show leaves this for the
+    /// next one, and somebody still choosing services is left to it.
+    private func showWindowsNoticeIfDue() {
+        guard WindowsNotice.isDue(), !settings.needsProviderSelection else { return }
+        WindowsNotice.markSeen()
+        let window = WindowsNoticeWindowController()
+        windowsNoticeWindow = window
+        window.show()
     }
 
     private func showProviderSelection(providers: Set<Provider>, isInitial: Bool) {
@@ -208,6 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // SwiftUI's, and the view is rebuilt in the new language.
         recapWindow?.refreshTitle()
         updateMessageWindow?.refreshTitle()
+        windowsNoticeWindow?.refreshTitle()
         providerSetupWindow?.refreshTitle()
         guard !settings.needsProviderSelection else {
             // Removing the sole extension from disk can empty a running rail.

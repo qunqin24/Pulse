@@ -43,7 +43,11 @@ def main() -> None:
     for name, code in shared.items():
         script = script.replace(f"/*{{{{{name}}}}}*/", code)
     words = json.loads((HERE / "words.json").read_text())
-    for lang, sentences in words.items():
+    # The app's posters are the film's wide cover with words of their own; nothing else of the film is seen in them.
+    posters = json.loads((HERE / "posters.json").read_text())
+    pages = [(lang, sentences, f"pulse-windows-{'zh' if lang == 'zh-Hans' else lang}") for lang, sentences in words.items()]
+    pages += [(lang, {**words["zh-Hans"], **sentences}, f"poster-{lang}") for lang, sentences in posters.items()]
+    for lang, sentences, name in pages:
         app = site.app_strings(lang)
         data = {
             "words": sentences, "accounts": accounts, "services": listed, "clients": site.client_count(),
@@ -55,15 +59,15 @@ def main() -> None:
             "figures": json.loads((ROOT / "Sources/Pulse/Resources/open-bot-avatars.json").read_text()),
         }
         page = (HERE / "film.html").read_text()
-        for name, text in {
+        for slot, text in {
             "lang": lang, "title": sentences["title"], "play": sentences["play"], "sprite": "".join(map(site.symbol, marks)),
             "icon": "data:image/png;base64," + base64.b64encode(icon.read_bytes()).decode(),
             "sound": "data:audio/mp4;base64," + base64.b64encode(sound.read_bytes()).decode(),
             "style": (HERE / "film.css").read_text(), "data": json.dumps(data, ensure_ascii=False).replace("</", "<\\/"),
             "robot": site.robot_script(), "script": script,
         }.items():
-            page = page.replace(f"{{{{{name}}}}}", text)
-        file = OUTPUT / f"pulse-windows-{'zh' if lang == 'zh-Hans' else lang}.html"
+            page = page.replace(f"{{{{{slot}}}}}", text)
+        file = OUTPUT / f"{name}.html"
         file.write_text(page)
         print(file.relative_to(ROOT), f"{file.stat().st_size // 1024} KB")
 

@@ -1426,3 +1426,8 @@
 "No conversations folder found. Choose a folder with local Antigravity sessions." = "conversations 폴더를 찾을 수 없습니다. 이 Mac에 저장된 Antigravity 세션 폴더를 선택하세요.";
 "This folder is already on the list." = "이미 목록에 있는 폴더입니다.";
 "Pulse couldn’t read or save the folder list." = "Pulse가 폴더 목록을 읽거나 저장할 수 없습니다.";
+"Pulse for Windows" = "Windows용 Pulse";
+"Pulse is now on Windows" = "Pulse를 이제 Windows에서도";
+"The preview has the usage rings, every service's limits, token spend and the year in review. If you also use a Windows PC, give it a try." = "미리보기 버전에서 사용량 링, 각 서비스의 한도, 토큰 사용량, 올해 돌아보기를 사용할 수 있습니다. Windows PC도 사용하신다면 한번 써 보세요.";
+"Requires 64-bit Windows 10 or Windows 11. Windows and the icons on its taskbar are trademarks of Microsoft." = "64비트 Windows 10 또는 Windows 11이 필요합니다. Windows와 작업 표시줄 아이콘은 Microsoft의 상표입니다.";
+"View the download page" = "다운로드 페이지 열기";

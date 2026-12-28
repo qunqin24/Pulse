@@ -1426,3 +1426,8 @@
 "No conversations folder found. Choose a folder with local Antigravity sessions." = "Папка conversations не найдена. Выберите папку с локальными сеансами Antigravity.";
 "This folder is already on the list." = "Эта папка уже есть в списке.";
 "Pulse couldn’t read or save the folder list." = "Pulse не удалось прочитать или сохранить список папок.";
+"Pulse for Windows" = "Pulse для Windows";
+"Pulse is now on Windows" = "Pulse теперь и для Windows";
+"The preview has the usage rings, every service's limits, token spend and the year in review. If you also use a Windows PC, give it a try." = "В предварительной версии есть кольца использования, лимиты всех сервисов, расход токенов и «Год в обзоре». Если вы пользуетесь и компьютером с Windows, попробуйте.";
+"Requires 64-bit Windows 10 or Windows 11. Windows and the icons on its taskbar are trademarks of Microsoft." = "Требуется 64-разрядная Windows 10 или Windows 11. Windows и значки на её панели задач являются товарными знаками Microsoft.";
+"View the download page" = "Страница загрузки";

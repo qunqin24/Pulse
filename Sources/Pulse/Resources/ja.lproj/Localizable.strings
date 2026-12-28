@@ -1426,3 +1426,8 @@
 "No conversations folder found. Choose a folder with local Antigravity sessions." = "conversations フォルダが見つかりません。この Mac にある Antigravity セッションの保存先を選択してください。";
 "This folder is already on the list." = "このフォルダはすでに追加されています。";
 "Pulse couldn’t read or save the folder list." = "フォルダの一覧を読み込むか保存することができませんでした。";
+"Pulse for Windows" = "Windows 版 Pulse";
+"Pulse is now on Windows" = "Pulse に Windows 版が登場";
+"The preview has the usage rings, every service's limits, token spend and the year in review. If you also use a Windows PC, give it a try." = "プレビュー版では、使用量リング、各サービスの上限、トークン使用量、1年の振り返りを利用できます。Windows PC もお使いなら、ぜひお試しください。";
+"Requires 64-bit Windows 10 or Windows 11. Windows and the icons on its taskbar are trademarks of Microsoft." = "64 ビット版の Windows 10 または Windows 11 が必要です。Windows とタスクバーのアイコンは Microsoft の商標です。";
+"View the download page" = "ダウンロードページを開く";

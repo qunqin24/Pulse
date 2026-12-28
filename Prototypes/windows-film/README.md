@@ -14,6 +14,7 @@ python3 Prototypes/windows-film/build.py
 | `words.json` | 全部文案 |
 | `film.js` | 分镜和播放控制 |
 | `sound.py` | 配乐和音效的混音，每个声音的时间、来源和音量都在开头的表里 |
+| `posters.json` | Mac 版弹窗中海报的文案，六种语言 |
 | `film.css`、`film.html` | 样式和页面结构 |
 | `build.py` | 合成一个文件 |
 | `render.mjs` | 截图拼图，导出 MP4 或 4:3、16:9、3:4 封面 |
@@ -40,6 +41,8 @@ node Prototypes/windows-film/render.mjs cover zh tall
 node Prototypes/windows-film/render.mjs sheet zh 7 24 63
 Prototypes/year-recap/tools/browser.sh stop
 ```
+
+`node Prototypes/windows-film/render.mjs posters` 用 16:9 封面的画面生成 Mac 版弹窗中的海报（六种语言），直接写入 `Sources/Pulse/Resources/windows-poster-<语言>.webp`，需要 `cwebp`。文案过长时会自动缩小字号。
 
 ## 约定
 
