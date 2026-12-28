@@ -21,6 +21,21 @@ struct ExperimentalPane: View {
                     .toggleStyle(.switch)
                     .disabled(!settings.isPanelVisible)
                 }
+
+                SettingsRowDivider()
+
+                SettingsRow(
+                    String.localized("Use the Rust core"),
+                    subtitle: String.localized("Reads usage and works out the figures with a new core. If a figure looks wrong, turn this off to go back."),
+                    symbol: .cpu
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.usesRustCore },
+                        set: { settings.usesRustCore = $0 }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
             }
 
             Text(localized: "These features are still being tuned and may change or be removed.")

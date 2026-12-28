@@ -289,6 +289,7 @@
 /* Launch at login */
 "Open at login" = "登入時啟動";
 "Use the Rust core" = "使用 Rust 核心";
+"Reads usage and works out the figures with a new core. If a figure looks wrong, turn this off to go back." = "以新的核心讀取用量並計算各項數字。發現數字不對時，關閉即可恢復原來的方式。";
 "Start Pulse automatically when you log in." = "登入 macOS 後自動啟動 Pulse。";
 "Waiting for approval in System Settings › General › Login Items." = "等待在「系統設定 › 一般 › 登入項目」中允許。";
 

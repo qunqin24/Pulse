@@ -110,7 +110,7 @@ enum SettingsPane: Hashable {
         case .extensions:
             [.localized("Extensions"), .localized("Look again")]
         case .experimental:
-            [.localized("Liquid docking")]
+            [.localized("Liquid docking"), .localized("Use the Rust core")]
         case .spend:
             [.localized("Read local usage records"), .localized("Usage recaps")]
         case .account(let account) where account.provider == .antigravity && account.isPrimary:

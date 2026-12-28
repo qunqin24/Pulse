@@ -289,6 +289,7 @@
 /* Launch at login */
 "Open at login" = "Open at login";
 "Use the Rust core" = "Use the Rust core";
+"Reads usage and works out the figures with a new core. If a figure looks wrong, turn this off to go back." = "Reads usage and works out the figures with a new core. If a figure looks wrong, turn this off to go back.";
 "Start Pulse automatically when you log in." = "Start Pulse automatically when you log in.";
 "Waiting for approval in System Settings › General › Login Items." = "Waiting for approval in System Settings › General › Login Items.";
 

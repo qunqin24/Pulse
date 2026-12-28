@@ -161,26 +161,34 @@ struct SettingsView: View {
                 // stops under the title bar instead of running up behind the
                 // traffic lights (`SettingsWindowController`). Back and
                 // forward are what System Settings puts there.
-                ToolbarItemGroup(placement: .navigation) {
-                    Button {
-                        navigation.goBack(where: exists)
-                    } label: {
-                        PulseIcon(symbol: .chevronLeft, size: 18)
-                    }
-                    .accessibilityLabel(String.localized("Back"))
-                    .help(String.localized("Back"))
-                    .keyboardShortcut("[", modifiers: .command)
-                    .disabled(navigation.back.isEmpty)
+                //
+                // **One item holding a control group**, not two items: each
+                // item gets a circle of glass of its own, while a group is the
+                // one capsule with a line down the middle that System Settings
+                // draws. It is AppKit's segmented control underneath and takes
+                // an image alone, so the arrows are the system's: a drawn view
+                // such as `PulseIcon` leaves the capsule empty.
+                ToolbarItem(placement: .navigation) {
+                    ControlGroup {
+                        Button {
+                            navigation.goBack(where: exists)
+                        } label: {
+                            Label(String.localized("Back"), systemImage: "chevron.left")
+                        }
+                        .help(String.localized("Back"))
+                        .keyboardShortcut("[", modifiers: .command)
+                        .disabled(navigation.back.isEmpty)
 
-                    Button {
-                        navigation.goForward(where: exists)
-                    } label: {
-                        PulseIcon(symbol: .chevronRight, size: 18)
+                        Button {
+                            navigation.goForward(where: exists)
+                        } label: {
+                            Label(String.localized("Forward"), systemImage: "chevron.right")
+                        }
+                        .help(String.localized("Forward"))
+                        .keyboardShortcut("]", modifiers: .command)
+                        .disabled(navigation.forward.isEmpty)
                     }
-                    .accessibilityLabel(String.localized("Forward"))
-                    .help(String.localized("Forward"))
-                    .keyboardShortcut("]", modifiers: .command)
-                    .disabled(navigation.forward.isEmpty)
+                    .controlGroupStyle(.navigation)
                 }
             }
         }

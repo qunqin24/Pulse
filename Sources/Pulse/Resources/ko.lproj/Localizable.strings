@@ -289,6 +289,7 @@
 /* Launch at login */
 "Open at login" = "로그인 시 실행";
 "Use the Rust core" = "Rust 코어 사용";
+"Reads usage and works out the figures with a new core. If a figure looks wrong, turn this off to go back." = "새 코어로 사용량을 읽고 수치를 계산합니다. 수치가 이상하면 이 설정을 꺼서 이전 방식으로 되돌릴 수 있습니다.";
 "Start Pulse automatically when you log in." = "macOS에 로그인하면 Pulse를 자동으로 실행합니다.";
 "Waiting for approval in System Settings › General › Login Items." = "시스템 설정 › 일반 › 로그인 항목에서 허용하기를 기다리는 중입니다.";
 

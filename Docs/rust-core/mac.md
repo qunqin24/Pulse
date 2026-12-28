@@ -1,6 +1,6 @@
 # Mac 接入
 
-「设置 → 通用 → 使用 Rust 核心」默认为关，开关值单独保存在 `settings.usesRustCore`。切换会取消旧批次，保留已有数据，立即按新选择刷新。缓存写入前检查取消状态，Rust 读取的 Claude 主账号身份也要等该批次通过检查后才保存。
+「设置 → 实验性功能 → 使用 Rust 核心」默认为关，开关值单独保存在 `settings.usesRustCore`。切换会取消旧批次，保留已有数据，立即按新选择刷新。缓存写入前检查取消状态，Rust 读取的 Claude 主账号身份也要等该批次通过检查后才保存。
 
 打包后执行 `build.noindex/Pulse.app/Contents/MacOS/Pulse --rust-switch-check`。它用独立偏好、临时缓存和模拟网络检查三次刷新（Swift → Rust → Swift）。两条请求途径使用不同的模拟读数，以确认开关实际改变了读取途径。检查不改当前设置，不启动常驻应用。
 

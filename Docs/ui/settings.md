@@ -71,7 +71,7 @@ A page starts 12 pt under the title bar, 24 pt from its sides and its foot (`Set
 
 ## Panes
 
-**General → Use the Rust core** switches the running monitor and refreshes enabled accounts. It defaults to off. Turning it off restores Swift without clearing credentials, history or cached readings.
+**Experimental → Use the Rust core** switches the running monitor and refreshes enabled accounts. It defaults to off. Turning it off restores Swift without clearing credentials, history or cached readings.
 
 The former single General pane is split by subject (`SettingsPane`). Panel and Application sit **above** the accounts because they are what Settings is opened for (under twenty-odd provider rows they were below the fold); Integrations and About are rarely visited and stay below. The window opens on **Appearance**, the first row (`SettingsNavigation.pane`, and the `pulse://settings` link).
 
@@ -164,6 +164,8 @@ In the sidebar's last, untitled section. It copies the actual executable's `--js
 **Card borders are decorative and ignore hit testing**, so they cannot cover the controls or the charts' full-height hover targets. Chart readouts: [../token-spend.md](../token-spend.md), [../refresh-and-data.md](../refresh-and-data.md).
 
 **SwiftUI `Picker` / `Menu` on macOS cannot be given a width.** `.frame`, min/max, `fixedSize` and a fixed-width custom label were measured (historical) and none moved the control. Right-align at `SettingsLayout.controlWidth` (180) as a *ceiling*; long labels truncate. An `NSPopUpButton` wrapper gave a true 180pt box and was removed because short labels floated in empty chrome; do not rebuild it without checking that first.
+
+**Back and forward are one `ControlGroup`** in a single toolbar item, which is the capsule with a line down the middle that System Settings draws; two items get a circle of glass each. It is AppKit's segmented control, which takes an image only, so the arrows are SF Symbols and not `PulseIcon`: a drawn view leaves the capsule empty.
 
 **The sidebar cannot be hidden** (`NavigationSplitView(columnVisibility: .constant(.all))`, `.toolbar(removing: .sidebarToggle)`). With SwiftUI's toggle, collapsing it and drawing it back at a width that could not hold sidebar and pane side by side overflowed both ways — the list past the left edge, the pane past the right — and the title bar showed an overflow "»". The sidebar is how the window is navigated, as in System Settings.
 
