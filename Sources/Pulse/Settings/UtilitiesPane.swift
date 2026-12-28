@@ -25,7 +25,7 @@ struct UtilitiesPane: View {
                 }
             }
 
-            Text(localized: "Shown at the end of the floating panel; point at one for details. Pulse reads these figures only while the panel is open, and they never leave this Mac.")
+            Text(localized: "Shown at the end of the floating panel; point at one for details.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

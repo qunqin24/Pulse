@@ -1451,4 +1451,4 @@
 "The charge that is left. Turns red at 20% while on battery." = "Оставшийся заряд. При работе от аккумулятора становится красным на уровне 20% и ниже.";
 "How much of the processor is in use. Turns red at 90%." = "Загрузка процессора. Становится красной при 90% и выше.";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "Объём используемой памяти. macOS обычно занимает большую её часть, поэтому цвет зависит от нагрузки на память, а не от доли.";
-"Shown at the end of the floating panel; point at one for details. Pulse reads these figures only while the panel is open, and they never leave this Mac." = "Показываются в конце плавающей панели; наведите указатель, чтобы увидеть подробности. Pulse считывает эти данные, только пока панель раскрыта, и они не покидают этот Mac.";
+"Shown at the end of the floating panel; point at one for details." = "Показываются в конце плавающей панели; наведите указатель, чтобы увидеть подробности.";

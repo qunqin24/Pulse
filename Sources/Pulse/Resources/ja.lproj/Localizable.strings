@@ -1451,4 +1451,4 @@
 "The charge that is left. Turns red at 20% while on battery." = "バッテリー残量を表示します。バッテリー使用中に 20% 以下になると赤になります。";
 "How much of the processor is in use. Turns red at 90%." = "CPU の使用率を表示します。90% 以上になると赤になります。";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "使用中のメモリを表示します。macOS は通常メモリの大部分を使用するため、色は使用率ではなくメモリプレッシャーに応じて変わります。";
-"Shown at the end of the floating panel; point at one for details. Pulse reads these figures only while the panel is open, and they never leave this Mac." = "フローティングパネルの末尾に表示され、ポインタを合わせると詳細を確認できます。Pulse はパネルが開いている間だけこれらの値を読み取り、値がこの Mac の外に送られることはありません。";
+"Shown at the end of the floating panel; point at one for details." = "フローティングパネルの末尾に表示され、ポインタを合わせると詳細を確認できます。";

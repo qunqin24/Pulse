@@ -1451,4 +1451,4 @@
 "The charge that is left. Turns red at 20% while on battery." = "顯示剩餘電量。使用電池且電量不高於 20% 時變為紅色。";
 "How much of the processor is in use. Turns red at 90%." = "顯示處理器的佔用比例。達到 90% 時變為紅色。";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "顯示已使用的記憶體。macOS 平時就會使用大部分記憶體，因此顏色依記憶體壓力變化，不依佔用比例。";
-"Shown at the end of the floating panel; point at one for details. Pulse reads these figures only while the panel is open, and they never leave this Mac." = "顯示在浮動面板的末尾，將指標移到圓環上可查看詳細資訊。Pulse 只在面板展開時讀取這些資料，資料不會離開這台 Mac。";
+"Shown at the end of the floating panel; point at one for details." = "顯示在浮動面板的末尾，將指標移到圓環上可查看詳細資訊。";

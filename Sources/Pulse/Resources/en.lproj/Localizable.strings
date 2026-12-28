@@ -1451,4 +1451,4 @@
 "The charge that is left. Turns red at 20% while on battery." = "The charge that is left. Turns red at 20% while on battery.";
 "How much of the processor is in use. Turns red at 90%." = "How much of the processor is in use. Turns red at 90%.";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead.";
-"Shown at the end of the floating panel; point at one for details. Pulse reads these figures only while the panel is open, and they never leave this Mac." = "Shown at the end of the floating panel; point at one for details. Pulse reads these figures only while the panel is open, and they never leave this Mac.";
+"Shown at the end of the floating panel; point at one for details." = "Shown at the end of the floating panel; point at one for details.";
