@@ -36,9 +36,9 @@ struct SystemToolsTests {
             AccessoryBattery(name: "Mouse", category: "Mouse", charge: 0.15),
             AccessoryBattery(name: "Keyboard", category: "Keyboard", charge: 0.9, isCharging: true),
         ])
-        #expect(read.map(\.isLow) == [true, false])
-        #expect(!AccessoryBattery(name: "m", charge: 0.1, isCharging: true).isLow)
-        #expect(!read[0].tellsParts)
+        #expect(read.map { $0.isLow($0.charge) } == [true, false])
+        #expect(!AccessoryBattery(name: "m", charge: 0.1, isCharging: true).isLow(0.1))
+        #expect(read[0].sides.isEmpty && read[0].caseCharge == nil && !read[0].isCaseAlone)
         #expect(SystemProbe.accessories(from: []).isEmpty)
     }
 
@@ -52,19 +52,20 @@ struct SystemToolsTests {
         }
         let even = SystemProbe.accessories(from: [whole(80, [half("Left", 80), half("Right", 80)])])
         #expect(even.map(\.charge) == [0.8])
-        #expect(even.map(\.tellsParts) == [false], "one figure says it")
+        #expect(even.first?.sides.map(\.part) == [.left, .right], "the same two bars when they are as full")
 
         let cased = try #require(SystemProbe.accessories(from: [half("Case", 40), whole(70, [half("Right", 90), half("Left", 70)])]).first)
         #expect(cased.charge == 0.7)
         #expect(cased.parts == [.init(part: .left, charge: 0.7), .init(part: .right, charge: 0.9), .init(part: .case, charge: 0.4)])
-        #expect(cased.tellsParts)
+        #expect(cased.sides.map(\.charge) == [0.7, 0.9] && cased.caseCharge?.charge == 0.4 && !cased.isCaseAlone)
 
         let alone = SystemProbe.accessories(from: [half("Left", 60), half("Right", 50), half("Case", 10)])
         #expect(alone.map(\.charge) == [0.5], "the case is not what runs out first")
-        #expect(SystemProbe.accessories(from: [half("Case", 10)]).map(\.charge) == [0.1])
+        let away = SystemProbe.accessories(from: [half("Case", 10)])
+        #expect(away.map(\.charge) == [0.1] && away.map(\.isCaseAlone) == [true])
 
         let charging = half("Case", 90).merging([kIOPSIsChargingKey: true]) { $1 }
-        #expect(SystemProbe.accessories(from: [charging, half("Left", 10)]).map(\.isLow) == [true], "the case charges, they do not")
+        #expect(SystemProbe.accessories(from: [charging, half("Left", 10)]).map { $0.isLow($0.charge) } == [true], "the case charges, they do not")
     }
 
     @MainActor @Test("Every kind of device has a symbol that exists")
@@ -241,30 +242,40 @@ struct SystemToolsTests {
         let monitor = SystemMonitor()
         let task = Task { await monitor.watch([.cpu], isSeen: { false }) }
         try await Task.sleep(for: .seconds(1.5))
-        #expect(monitor.cpu == nil)
+        #expect(monitor.cpu == nil && monitor.apps(for: .cpu) == nil)
         task.cancel()
         await task.value
     }
 
-    @MainActor @Test("Going straight from memory to CPU never shows bytes as shares")
-    func quickChange() async throws {
+    @MainActor @Test("The processors' lists are there before a card is open, and go with the rail")
+    func listsAreReady() async throws {
         let monitor = SystemMonitor()
-        for gap in [0, 2, 5, 10, 20, 60] {
-            let memory = Task { await monitor.watchApps(for: .memory) }
-            try await Task.sleep(for: .milliseconds(gap))
-            memory.cancel()
-            let cpu = Task { await monitor.watchApps(for: .cpu) }
-            for _ in 0..<15 {
-                try await Task.sleep(for: .milliseconds(10))
-                // On a busy machine its own list may already be in; bytes never.
-                #expect(monitor.apps(for: .cpu)?.allSatisfy { $0.amount <= 1 } ?? true)
-            }
-            cpu.cancel()
-            await cpu.value
-            await memory.value
+        monitor.show([.init(name: "Old", amount: 1)], for: .cpu)
+        let task = Task { await monitor.watch([.cpu, .gpu]) }
+        for _ in 0..<200 where monitor.apps(for: .cpu)?.contains(where: { $0.name == "Old" }) ?? true {
+            try await Task.sleep(for: .milliseconds(50))
         }
-        monitor.show([.init(name: "A", amount: 5e9)], for: .memory)
-        #expect(monitor.apps(for: .cpu) == nil && monitor.apps(for: .memory)?.count == 1)
+        let apps = try #require(monitor.apps(for: .cpu))
+        #expect(!apps.contains { $0.name == "Old" } && apps.count <= SystemMonitor.shownApps)
+        #expect(apps.allSatisfy { $0.amount <= 1 })
+        #expect((monitor.apps(for: .gpu) != nil) == SystemTool.gpu.listsApps)
+        // Nobody asked for the memory's.
+        #expect(monitor.apps(for: .memory) == nil)
+        task.cancel()
+        await task.value
+    }
+
+    @MainActor @Test("The memory's list is read while its card is open, and each tool keeps its own")
+    func memoryList() async throws {
+        let monitor = SystemMonitor()
+        let task = Task { await monitor.watchApps(for: .memory) }
+        for _ in 0..<200 where monitor.apps(for: .memory) == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(monitor.apps(for: .memory)?.isEmpty == false)
+        #expect(monitor.apps(for: .cpu) == nil, "bytes are never shown as shares")
+        task.cancel()
+        await task.value
+        monitor.show([.init(name: "A", amount: 0.5)], for: .cpu)
+        #expect(monitor.apps(for: .cpu)?.count == 1 && monitor.apps(for: .memory)?.isEmpty == false)
     }
 
     // MARK: The rail

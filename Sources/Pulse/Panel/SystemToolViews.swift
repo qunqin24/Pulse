@@ -343,17 +343,7 @@ struct SystemToolCard: View {
     }
 
     private func bar(_ figure: SystemToolFigure) -> some View {
-        Capsule(style: .continuous)
-            .fill(Color.primary.opacity(0.18))
-            .overlay(alignment: .leading) {
-                GeometryReader { proxy in
-                    Capsule(style: .continuous)
-                        .fill(figure.ink)
-                        .frame(width: proxy.size.width * min(max(figure.fraction ?? 0, 0), 1))
-                        .animation(.easeOut(duration: 0.35), value: figure.fraction)
-                }
-            }
-            .frame(height: UsageBar.continuousHeight * PanelMetrics.scale)
+        ChargeBar(fraction: figure.fraction ?? 0, ink: figure.ink)
     }
 
     private var curve: some View {
@@ -424,8 +414,11 @@ struct SystemToolCard: View {
     private var accessories: some View {
         VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
             Self.caption(.localized("Connected devices"))
-            ForEach(Array(monitor.accessories.enumerated()), id: \.offset) { _, device in
-                AccessoryRow(device: device)
+            // Further apart than a name and its bar.
+            VStack(alignment: .leading, spacing: 10 * PanelMetrics.scale) {
+                ForEach(Array(monitor.accessories.enumerated()), id: \.offset) { _, device in
+                    AccessoryRow(device: device)
+                }
             }
         }
     }
@@ -438,8 +431,8 @@ struct SystemToolCard: View {
     }
 
     /// The room for a full list from the start, so the card does not grow
-    /// under the pointer as the names come in. Empty until then: that is a third
-    /// of a second, in which a word would only flash.
+    /// under the pointer as the names come in. Empty until then: that is only in
+    /// the first half second of an open rail, in which a word would only flash.
     private var apps: some View {
         VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
             Self.caption(.localized("Using the most"))
@@ -459,12 +452,33 @@ struct SystemToolCard: View {
     }
 }
 
-/// A device's name and charge, and under them its halves where they differ.
+/// A share of a whole, as wide as it is given.
+private struct ChargeBar: View {
+    let fraction: Double
+    let ink: AnyShapeStyle
+
+    var body: some View {
+        Capsule(style: .continuous)
+            .fill(Color.primary.opacity(0.18))
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule(style: .continuous)
+                        .fill(ink)
+                        .frame(width: proxy.size.width * min(max(fraction, 0), 1))
+                        .animation(.easeOut(duration: 0.35), value: fraction)
+                }
+            }
+            .frame(height: UsageBar.continuousHeight * PanelMetrics.scale)
+    }
+}
+
+/// A device's name and charge over a bar of it. Earphones have a bar for each side
+/// in the same line, with the figure at its end, and only the case beside the name.
 struct AccessoryRow: View {
     let device: AccessoryBattery
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Self.barSpacing) {
             HStack(spacing: 6) {
                 Image(systemName: Self.symbol(device.category)).resizable().scaledToFit().padding(1)
                     .foregroundStyle(.primary.opacity(0.6))
@@ -478,31 +492,63 @@ struct AccessoryRow: View {
                         .font(.system(size: DetailCardLayout.footnoteFontSize))
                         .foregroundStyle(.primary.opacity(0.6))
                 }
-                Text(verbatim: SystemToolFigure.percent(device.charge))
-                    .font(.system(size: DetailCardLayout.rowFontSize, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(device.isLow ? AnyShapeStyle(Color.pulseWarning) : AnyShapeStyle(.primary.opacity(0.9)))
-                    .layoutPriority(1)
+                Group {
+                    if let caseCharge = device.caseCharge {
+                        Text(verbatim: Self.parts([caseCharge]))
+                            .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
+                            .foregroundStyle(.primary.opacity(0.5))
+                    }
+                    if device.sides.isEmpty, !device.isCaseAlone { figure(device.charge) }
+                }
+                .monospacedDigit()
+                .layoutPriority(1)
             }
             .frame(height: DetailCardLayout.rowTextLineHeight)
-            if device.tellsParts {
-                Text(verbatim: Self.parts(device.parts))
-                    .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary.opacity(0.5))
-                    .minimumScaleFactor(0.8)
-                    .frame(height: DetailCardLayout.footnoteHeight)
+            if device.sides.isEmpty {
+                ChargeBar(fraction: device.charge, ink: ink(device.charge))
                     .padding(.leading, Self.markSize + 6)
+            } else {
+                HStack(spacing: 10 * PanelMetrics.scale) {
+                    ForEach(device.sides, id: \.part) { side($0) }
+                }
+                .frame(height: DetailCardLayout.rowTextLineHeight)
+                .padding(.leading, Self.markSize + 6)
             }
         }
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(device.name)
-        .accessibilityValue(([SystemToolFigure.percent(device.charge)]
-            + (device.isCharging ? [.localized("Charging")] : [])
-            + (device.tellsParts ? [Self.parts(device.parts)] : [])).joined(separator: ", "))
+        .accessibilityValue(((device.parts.isEmpty ? [SystemToolFigure.percent(device.charge)] : [Self.parts(device.parts)])
+            + (device.isCharging ? [.localized("Charging")] : [])).joined(separator: ", "))
     }
 
+    /// L and R as on the earphones themselves, whatever the language.
+    private func side(_ side: AccessoryBattery.PartCharge) -> some View {
+        HStack(spacing: 4 * PanelMetrics.scale) {
+            Text(verbatim: side.part == .left ? "L" : "R")
+                .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
+                .foregroundStyle(.primary.opacity(0.5))
+            ChargeBar(fraction: side.charge, ink: ink(side.charge))
+            // The width of the longest figure, so that both bars are as long.
+            figure(1, size: DetailCardLayout.footnoteFontSize).hidden()
+                .overlay(alignment: .trailing) { figure(side.charge, size: DetailCardLayout.footnoteFontSize) }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func figure(_ charge: Double, size: CGFloat = DetailCardLayout.rowFontSize) -> some View {
+        Text(verbatim: SystemToolFigure.percent(charge))
+            .font(.system(size: size, weight: .medium, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(ink(charge))
+            .fixedSize()
+    }
+
+    private func ink(_ charge: Double) -> AnyShapeStyle {
+        device.isLow(charge) ? AnyShapeStyle(Color.pulseWarning) : AnyShapeStyle(.primary.opacity(0.9))
+    }
+
+    private static var barSpacing: CGFloat { 4 * PanelMetrics.scale }
     private static var markSize: CGFloat { DetailCardLayout.rowTextLineHeight }
 
     static func parts(_ parts: [AccessoryBattery.PartCharge]) -> String {

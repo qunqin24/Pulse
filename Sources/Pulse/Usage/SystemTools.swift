@@ -83,9 +83,12 @@ struct AccessoryBattery: Equatable, Sendable {
     /// Each earphone and the case, as far as macOS knows them.
     var parts: [PartCharge] = []
 
-    var isLow: Bool { !isCharging && charge <= low }
-    /// Two earphones as full as each other are one figure.
-    var tellsParts: Bool { parts.contains { $0.part == .case || $0.charge != charge } }
+    func isLow(_ charge: Double) -> Bool { !isCharging && charge <= low }
+    /// The earphones macOS gives a figure of their own.
+    var sides: [PartCharge] { parts.filter { $0.part != .case } }
+    var caseCharge: PartCharge? { parts.first { $0.part == .case } }
+    /// The earphones are away, and the figure is the case's.
+    var isCaseAlone: Bool { sides.isEmpty && caseCharge?.charge == charge }
 }
 
 struct MemoryReading: Equatable, Sendable {
@@ -147,8 +150,9 @@ struct AppLoad: Equatable, Sendable, Identifiable {
     }
 }
 
-/// Reads the figures while the rail is drawn out, and the apps behind them only
-/// while their card is open. Nothing is kept and nothing is sent anywhere.
+/// Reads the figures while the rail is drawn out, and with them the apps behind the
+/// processors' shares; the ones behind the memory only while its card is open.
+/// Nothing is kept and nothing is sent anywhere.
 @MainActor
 @Observable
 final class SystemMonitor {
@@ -156,7 +160,6 @@ final class SystemMonitor {
     /// The first processor figure needs two samples; this far apart, it is
     /// there about when the rail has finished opening.
     static let firstInterval: Duration = .milliseconds(500)
-    static let firstAppsInterval: Duration = .milliseconds(350)
     nonisolated static let shownApps = 4
     static let shownAccessories = 5
     /// A minute's worth, for the card's curve.
@@ -173,17 +176,42 @@ final class SystemMonitor {
     /// of sight, or the curve would close the gap.
     var speeds: [NetworkReading] = []
     var network: NetworkReading? { speeds.last }
-    /// The open card's list. Kept with the tool it is for: one is shares and the
-    /// other bytes, and the pointer goes from one card straight to the next.
-    private var loads: (tool: SystemTool, apps: [AppLoad])?
+    /// Each tool's own list: some are shares and one is bytes, and the pointer goes
+    /// from one card straight to the next.
+    private var loads: [SystemTool: [AppLoad]] = [:]
 
     /// Nil until the first list for this tool is in.
-    func apps(for tool: SystemTool) -> [AppLoad]? {
-        loads.flatMap { $0.tool == tool ? $0.apps : nil }
-    }
+    func apps(for tool: SystemTool) -> [AppLoad]? { loads[tool] }
 
     func show(_ apps: [AppLoad], for tool: SystemTool) {
-        if self.apps(for: tool) != apps { loads = (tool, apps) }
+        if loads[tool] != apps { loads[tool] = apps }
+    }
+
+    /// What the processors' lists are measured from. A share takes two readings: made
+    /// only once a card was open, its list came a third of a second after it.
+    private struct AppSample: Sendable {
+        var processes: ProcessSample?
+        var gpu: GPUTimes?
+
+        static func read(_ tools: [SystemTool]) async -> AppSample {
+            await Task.detached {
+                AppSample(processes: tools.contains(.cpu) ? SystemProbe.processes() : nil,
+                          gpu: tools.contains(.gpu) && SystemTool.gpu.listsApps ? SystemProbe.gpuTimes() : nil)
+            }.value
+        }
+
+        func lists(since old: AppSample) async -> [SystemTool: [AppLoad]] {
+            await Task.detached {
+                var lists: [SystemTool: [AppLoad]] = [:]
+                if let processes, let before = old.processes {
+                    lists[.cpu] = processes.processor(since: before, limit: SystemMonitor.shownApps)
+                }
+                if let gpu, let before = old.gpu {
+                    lists[.gpu] = SystemProbe.apps(behind: gpu.shares(since: before), limit: SystemMonitor.shownApps)
+                }
+                return lists
+            }.value
+        }
     }
 
     /// Runs until its task is cancelled. `isSeen` is false while the panel is
@@ -193,6 +221,10 @@ final class SystemMonitor {
         var ticks = tools.contains(.cpu) ? SystemProbe.cpuTicks() : nil
         var traffic = tools.contains(.network) ? SystemProbe.traffic() : nil
         set(\.speeds, [])
+        // Of when the rail was last out.
+        set(\.loads, [:])
+        let listed = tools.filter { $0 == .cpu || $0 == .gpu }
+        var sample = listed.isEmpty ? nil : await AppSample.read(listed)
         var wait = Self.firstInterval
         while !Task.isCancelled {
             if tools.contains(.battery) {
@@ -208,7 +240,9 @@ final class SystemMonitor {
             while !isSeen() {
                 ticks = nil
                 traffic = nil
+                sample = nil
                 set(\.speeds, [])
+                set(\.loads, [:])
                 do { try await Task.sleep(for: interval.duration) } catch { return }
             }
             if tools.contains(.cpu) {
@@ -223,40 +257,25 @@ final class SystemMonitor {
                 }
                 traffic = next
             }
+            if !listed.isEmpty {
+                let next = await AppSample.read(listed)
+                let lists = if let sample { await next.lists(since: sample) } else { [SystemTool: [AppLoad]]() }
+                guard !Task.isCancelled else { return }
+                for (tool, apps) in lists { show(apps, for: tool) }
+                sample = next
+            }
         }
     }
 
-    /// The apps behind the open card's figure.
+    /// The apps behind the memory's figure, which one reading tells: read while its
+    /// card is open.
     func watchApps(for tool: SystemTool?) async {
-        loads = nil
-        guard let tool, tool.listsApps else { return }
-        guard tool != .gpu else { return await watchGPUApps() }
-        var before = await Task.detached { SystemProbe.processes() }.value
-        guard !Task.isCancelled else { return }
-        if tool == .memory { show(before.memory(limit: Self.shownApps), for: tool) }
+        guard tool == .memory else { return }
         while !Task.isCancelled {
-            do { try await Task.sleep(for: tool == .cpu && loads == nil ? Self.firstAppsInterval : interval.duration) } catch { return }
             let now = await Task.detached { SystemProbe.processes() }.value
             guard !Task.isCancelled else { return }
-            show(tool == .cpu ? now.processor(since: before, limit: Self.shownApps)
-                              : now.memory(limit: Self.shownApps), for: tool)
-            before = now
-        }
-    }
-
-    private func watchGPUApps() async {
-        var before = await Task.detached { SystemProbe.gpuTimes() }.value
-        while !Task.isCancelled {
-            do { try await Task.sleep(for: loads == nil ? Self.firstAppsInterval : interval.duration) } catch { return }
-            let old = before
-            let (now, apps) = await Task.detached {
-                let now = SystemProbe.gpuTimes()
-                let shares = now.flatMap { now in old.map { now.shares(since: $0) } } ?? [:]
-                return (now, SystemProbe.apps(behind: shares, limit: Self.shownApps))
-            }.value
-            guard !Task.isCancelled else { return }
-            if now != nil, old != nil { show(apps, for: .gpu) }
-            before = now ?? old
+            show(now.memory(limit: Self.shownApps), for: .memory)
+            do { try await Task.sleep(for: interval.duration) } catch { return }
         }
     }
 
