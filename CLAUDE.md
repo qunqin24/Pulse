@@ -28,11 +28,11 @@ swift test
 swift build
 ```
 
-剩余的警告一律按失败处理。macOS 14+，Swift tools 6.0，没有 linter。**`swift test` 是有的**：覆盖规则、缓存合并和服务商样例；要运行它，改动规则时要补测试。见 [Docs/testing.md](Docs/testing.md)。CI 和发版需要 macOS 26 SDK（`glassEffect`）。**写进二进制的 SDK 版本决定 macOS 用哪种控件样式绘制**：SwiftPM 写入的是部署目标，所以 `Package.swift` 在 `linkerSettings` 里设置它，`bundle.sh` 会从每个架构切片读回来核对。低于 26 时，app 会在没有任何提示的情况下按旧样式绘制。见 [Docs/decisions/sdk-stamp-and-appearance.md](Docs/decisions/sdk-stamp-and-appearance.md)。
+剩余的警告一律按失败处理。macOS 14+，Swift tools 6.0，没有 linter。**`swift test` 是有的**：覆盖规则、缓存合并和服务商样例；只运行与改动有关的测试，改动规则时要补测试。见 [Docs/testing.md](Docs/testing.md)。CI 和发版需要 macOS 26 SDK（`glassEffect`）。**写进二进制的 SDK 版本决定 macOS 用哪种控件样式绘制**：SwiftPM 写入的是部署目标，所以 `Package.swift` 在 `linkerSettings` 里设置它，`bundle.sh` 会从每个架构切片读回来核对。低于 26 时，app 会在没有任何提示的情况下按旧样式绘制。见 [Docs/decisions/sdk-stamp-and-appearance.md](Docs/decisions/sdk-stamp-and-appearance.md)。
 
 ## 不可违反
 
-- **卡片打开时的面板窗口：** 不要改变窗口尺寸，也不要把卡片和胶囊放进同一个 stack。只有方向变化（侧边 ↔ 顶部）*可以*改变尺寸。见 [Docs/ui/panel-geometry.md](Docs/ui/panel-geometry.md)。
+- **面板窗口：** 卡片打开时，不要改变内容的尺寸和它在屏幕上的位置，也不要把卡片和胶囊放进同一个 stack。只有方向变化（侧边 ↔ 顶部）*可以*改变内容尺寸；没有卡片时，窗口只裁到胶囊大小，内容不动。见 [Docs/ui/panel-geometry.md](Docs/ui/panel-geometry.md)。
 - **悬停：** SwiftUI 的 `.onHover` 在这个 accessory、非 key 的面板上不起作用。进入靠 tracking area，离开靠采样指针位置，绝不依赖 exit 事件。拖动和圆环点击归 `FloatingPanel.sendEvent` 处理。`hitTest` 和合成事件不能证明真实输入可用。见 [Docs/ui/input.md](Docs/ui/input.md)。
 - **百分比：** Pulse 不编造用量百分比。服务商没有报告，就如实说明。例外只有以下几种，每一种都在界面上标明是推算的（按 API 价格估算的本机金额，在设置的「Token 消耗」页说明，卡片上不重复，以保持简洁；用户 2026-10-23 决定），并且在输入缺失时**什么都不画**，而不是画成 0：金额估算；Command Code 的月度套餐额度（报告了剩余量，没有报告套餐大小）；以及所有只报告金额、不报告额度的 API 账号或扩展（`BalanceRing`，最早是 DeepSeek 的规则）——它的分母要么是 Pulse 观察到的，要么是用户自己填的，要么没有；只有服务商自己的标记才能判定用完。见 [Docs/refresh-and-data.md](Docs/refresh-and-data.md)、[Docs/providers/command-code.md](Docs/providers/command-code.md)、[Docs/providers/deepseek.md](Docs/providers/deepseek.md)。
 - **用户看到的文字只有一个标准，处处适用。** 用户会读到的一切——各语言的界面文案、通知、Sparkle 窗口、CHANGELOG 和发布页、README、设置指南、issue 回复——都要写得平实、正式，不逐词转换，也不刻意用「大白话」口吻：主语是含糊的「它」的句子，或者把修复写成「削平」，都是文字上的 bug。列表的加粗引导语要能独立成句；一个概念只用一个词（简体中文：服务商 / 账号）；**本项目所有更新日志**（CHANGELOG，以及由它生成的 GitHub 发布页和 Sparkle 更新窗口）参考 [Open WebUI](https://github.com/open-webui/open-webui/blob/main/CHANGELOG.md) 的格式（不用 emoji）：每条一个加粗短标题，再用一句话写是什么、在哪开启，末尾附 issue / PR 链接；不写背景、原理和注意事项，细节链接到文档。遵循 `Scripts/changelog.py` 的语法。2026-10-07 为此重写了所有发布页，不要让它退回去。见 [Docs/development.md](Docs/development.md#writing-users-can-read)。

@@ -44,7 +44,7 @@ struct AppUpdateSettingsTests {
     @Test("A window hidden with Pulse still holds an update back")
     func hidden() {
         _ = NSApplication.shared
-        let window = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: 80, height: 80), styleMask: .titled, backing: .buffered, defer: false)
+        let window = WindowCapture.ActiveWindow(contentRect: NSRect(origin: WindowCapture.offscreen, size: CGSize(width: 80, height: 80)), styleMask: .titled, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         #expect(!DockPresence.holdsWindow([window], hidden: false, before: false))
         window.orderBack(nil)

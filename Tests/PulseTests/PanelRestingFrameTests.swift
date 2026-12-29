@@ -55,13 +55,18 @@ extension PanelGlobalsSuite {
             let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).json")
             let store = UsageStore(settings: settings, cache: UsageCache(file: scratch))
             let placement = PanelPlacement(dock: .edge(edge), horizontalRatio: 0.5, verticalRatio: 0.5)
-            let before = Set(NSApp?.windows.map(ObjectIdentifier.init) ?? [])
+            let before = Set(NSApplication.shared.windows.map(ObjectIdentifier.init))
             let controller = FloatingPanelController(store: store, settings: settings, placement: placement)
+            // A test's windows do reach the screen: this one is made clear, and lets
+            // the pointer through, before it is shown.
+            let window = try #require(NSApplication.shared.windows.first {
+                !before.contains(ObjectIdentifier($0)) && $0 is NSPanel
+            })
+            window.alphaValue = 0
+            window.ignoresMouseEvents = true
             controller.show()
             defer { controller.toggle() }
-            let window = try #require(NSApplication.shared.windows.first {
-                !before.contains(ObjectIdentifier($0)) && $0 is NSPanel && $0.isVisible
-            })
+            #expect(window.isVisible)
             let content = try #require(window.contentView?.subviews.first)
             func contentOnScreen() -> CGRect { window.convertToScreen(content.convert(content.bounds, to: nil)) }
             let whole = window.frame

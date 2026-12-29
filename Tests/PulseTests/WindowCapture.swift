@@ -25,6 +25,9 @@ enum WindowCapture {
         override var isMainWindow: Bool { true }
         /// Always drawn at 2×, whatever display is attached; see `image(of:)`.
         override var backingScaleFactor: CGFloat { WindowCapture.scale }
+        /// Where it is put, and not pulled back onto a display as macOS does with a
+        /// titled window: it would turn up on the screen of whoever runs the tests.
+        override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
         @objc(_hasActiveAppearance) func hasActiveAppearance() -> Bool { true }
         @objc(_hasActiveAppearanceIgnoringKeyFocus) func hasActiveAppearanceIgnoringKeyFocus() -> Bool { true }
     }

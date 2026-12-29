@@ -45,6 +45,7 @@ struct PageDeckTests {
                 try? FileManager.default.removeItem(at: folder)
             }
             window.orderFrontRegardless()
+            #expect(!NSScreen.screens.contains { $0.frame.intersects(window.frame) })
         }
 
         func close() {

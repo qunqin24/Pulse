@@ -8,6 +8,18 @@ swift test
 
 The test target dates from 2026-09-07. It followed two faults found by reading code — Antigravity giving up when the helper that answers was second, and `.stale` treated as a failed fetch although a successful one produces it too — and notification rules that had shipped unproven.
 
+## Which tests to run
+
+Run the suites a change touches, not all of them:
+
+```bash
+swift test --filter OmpPassTests
+```
+
+- **Documents, text or comments only:** no tests. `./Scripts/check-localization.sh` when a string changed.
+- **Code:** the suites that cover it, found in the tables below.
+- **The whole suite:** once, before a commit that reaches across several parts, and before a release. Code that has passed is not run again to be sure; CI runs everything on each push that changes code.
+
 ## What is covered
 
 After assembling `Pulse.app`, CI runs `python3 Scripts/test-report.py`. Each language gets a separate `--json` process with a temporary home, four synthetic balances and no user settings. The test compares the numeric values and localized labels, checks that no usage window was inferred, and verifies that the cache bytes did not change.
@@ -72,7 +84,8 @@ Geometry checks, not real input; see [ui/panel-geometry.md](ui/panel-geometry.md
 | `SecondWindowTests` | The second ring shows the fullest limit in the headline's own model group, with a fallback when that group holds nothing more. |
 | `UsageWindowTests`, `WindowClockDirectionPreferenceTests` | The reported figure at both ends, when the window clock may divide, clock boundaries, and the stored clock direction (default elapsed, invalid values fall back). |
 | `BotAvatarTests` | The bundled Open Bot Avatar engine runs and offers exactly the figures Pulse lists, each with a name of its own; every figure draws in all six of the original's states (eyes on the body states, none on `thinking`'s and `blocked`'s marks); an unknown figure draws nothing; a frame after the figure is built stays within a few milliseconds; SVG path data (compact numbers, exponents, relative commands, implicit lines, arcs with flags run together, smooth curves, garbage ending the path); facts to moods in order and moods to the original's states; a reset winning over a finished turn; Automatic figures differing from their neighbours and keeping a chosen one; each account's own phase; colours as lowercase hex. **Fluffy:** the bundled shaders are the ones the Metal port follows (a SHA-256 of the original's GLSL, `FluffyShaders.upstreamDigest`, so a new version whose shaders changed fails until the port follows); the ported level of detail, `rootsIn` and constants agree with the bundled original's; a figure's mesh comes out of JavaScriptCore whole (counts, ranges, indices in bounds, unit normals); an eye's socket tile is low inside the eye and high outside; a fluffy frame carries an opaque coat with clear corners, reuses it when the view has not moved, and turns `thinking`'s dots into three pompoms, while flat asks for none; eight fluffy rings at rail size are timed and printed (first mesh, wall and CPU per frame, flat beside them). Skipped without a Metal device. Removal and persistence of the four robot stores are in `AppSettingsRemoveAccountTests` / `AppSettingsPersistenceTests`. [ui/rings-and-surface.md](ui/rings-and-surface.md#robot) |
-| `RobotPictureTests` | A robot's frames as pictures: one for each moment asked for, at the ring's pixel size, moving; the body and eyes in their colours, the right way up, nothing outside the circle; an outline sent once serves another drawing of the figure; a gesture shows over the mood and gives way (#149) |
+| `RobotPictureTests` | A robot's frames as pictures: one for each moment asked for, at the ring's pixel size, moving; the body and eyes in their colours, the right way up, nothing outside the circle; an outline sent once serves another drawing of the figure; a gesture shows over the mood and gives way (#149); under Reduce Motion the one picture is of the mood it is in, not the one before; a panel hidden since Pulse was opened gets one picture and no more until it is shown |
+| `WindowCaptureTests` | A test's window reaches the real screen, so it is put off every display (`WindowCapture.offscreen`) and stays there: macOS pulls a titled one back unless it is a `WindowCapture.ActiveWindow` |
 | `UsageTintTests` | The configurable amber→red boundary at exact equality, the fixed green boundary, spent overriding the setting. [ui/rings-and-surface.md](ui/rings-and-surface.md) |
 | `MoneyTests`, `ExchangeRatesTests` | "$" and never "US$" in every language, "HK$"/"NT$" kept; no rate leaves an estimate in dollars; a typed rate wins, and is read whole — a sign, a letter or a stray separator refuses it; yen and won whole; the open access reply parsed (offered currencies, the source's own update times; an error or another base is nothing); not asked before the next update nor twice in an hour. Each test converts with its own `Money.Conversion`, never the app's. [refresh-and-data.md](refresh-and-data.md#currency) |
 | `MiniMaxSiteScopeTests` | The two MiniMax sites never stand in for each other: a failed read on one site does not fall back to the other's figures, the scope names the site and a key fingerprint and never the key, and a forgotten account's reading is gone. [providers/minimax.md](providers/minimax.md) |

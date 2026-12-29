@@ -59,6 +59,7 @@ struct WindowsNoticeTests {
         _ = NSApplication.shared
         let window = WindowsNoticeWindowController(open: { _ in }).window
         defer { window.close() }
+        window.alphaValue = 0
         window.setFrameOrigin(WindowCapture.offscreen)
         window.orderFrontRegardless()
         let content = try #require(window.contentView)
