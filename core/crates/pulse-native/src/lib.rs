@@ -10,6 +10,7 @@ pub mod extensions;
 pub mod folders;
 pub mod http;
 pub mod logins;
+pub mod machine;
 pub mod paths;
 pub mod processes;
 pub mod proxy;
@@ -18,11 +19,19 @@ pub mod settings;
 pub mod storage;
 pub mod system;
 #[cfg(windows)]
+mod win_apps;
+#[cfg(windows)]
+mod win_bluetooth;
+#[cfg(windows)]
 mod win_browser;
 #[cfg(windows)]
 mod win_folder;
 #[cfg(windows)]
+mod win_gpu;
+#[cfg(windows)]
 mod win_job;
+#[cfg(windows)]
+mod win_machine;
 #[cfg(windows)]
 mod win_open;
 #[cfg(windows)]

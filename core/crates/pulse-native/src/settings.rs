@@ -258,6 +258,11 @@ pub struct Settings {
     pub refresh_interval: u64,
     pub rail: Rail,
     pub look: Look,
+    /// The utilities switched on, by the Mac's names. Everything is off until
+    /// chosen.
+    pub system_tools: Vec<String>,
+    /// Seconds between two readings of them. Zero for the usual three.
+    pub system_tool_interval: u64,
     pub notifications: Notifications,
     pub window_starter: WindowStarter,
     pub shortcuts: Shortcuts,
