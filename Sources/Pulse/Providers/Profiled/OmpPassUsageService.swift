@@ -40,6 +40,16 @@ enum OmpPassUsageService {
         struct Plan: Decodable {
             let name: String?
             let status: String?
+            let exempt: Flag?
+        }
+
+        /// True only where the service says so; a shape nobody has seen is not a reason
+        /// to refuse the whole reply.
+        struct Flag: Decodable {
+            let isSet: Bool
+            init(from decoder: any Decoder) throws {
+                isSet = (try? decoder.singleValueContainer().decode(Bool.self)) ?? false
+            }
         }
 
         struct Window: Decodable {
@@ -67,7 +77,11 @@ enum OmpPassUsageService {
             window("omppass.five_hour", .fiveHour, 5 * 3_600, reply.windows?.rolling5h),
             window("omppass.weekly", .weekly, 7 * 86_400, reply.windows?.weekly7d),
         ].compactMap { $0 }
-        guard !windows.isEmpty else { return context.unavailable(.noLimitsReported) }
+        guard !windows.isEmpty else {
+            // An unmetered account has no limits, and those it had before are over: only
+            // `.noPlan` takes the kept ones away (`UsageCache.confirmsNoPlan`).
+            return context.unavailable(reply.plan?.exempt?.isSet == true ? .noPlan : .noLimitsReported)
+        }
         let plan = reply.plan?.name?.trimmingCharacters(in: .whitespacesAndNewlines)
         return context.reading(windows, plan: plan?.isEmpty == false ? plan : nil, at: now)
     }

@@ -44,10 +44,31 @@ struct OmpPassTests {
 
     @Test("A figure that isn't one is left off, and nothing left is no limits", arguments: [
         #"{"windows":{"rolling5h":{"usedFraction":-1},"weekly7d":{"state":"ok"}}}"#,
-        #"{"plan":{"status":"active","exempt":true}}"#,
+        #"{"plan":{"status":"active"}}"#,
+        #"{"plan":{"status":"active","exempt":false}}"#,
+        #"{"plan":{"status":"active","exempt":"later"}}"#,
     ])
     func noFigures(json: String) {
         #expect(reading(json).state == .unavailable(.noLimitsReported))
+    }
+
+    @Test("An unmetered account has no limits, and the ones kept from before go, for good")
+    func exempt() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("omp-exempt-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = UsageCache(file: file)
+        let spent = OmpPassUsageService.reading(
+            from: Data(#"{"windows":{"weekly7d":{"usedFraction":1,"state":"exhausted"}}}"#.utf8), context: context, now: Date())
+        #expect(await cache.reconciled(spent, rust: false).windows.map(\.usedFraction) == [1])
+        // A reply with nothing in it says nothing about the limits: the kept ones stay.
+        #expect(await cache.reconciled(reading(#"{"plan":{"status":"active"}}"#), rust: false).windows.count == 1)
+
+        let exempt = reading(#"{"plan":{"status":"active","exempt":true},"windows":{}}"#)
+        #expect(exempt.state == .unavailable(.noPlan))
+        #expect(await cache.reconciled(exempt, rust: false).windows.isEmpty)
+        #expect(await UsageCache(file: file).lastReading(for: AccountKey(.ompPass), rust: false) == nil)
+        // One with windows all the same shows them.
+        #expect(reading(#"{"plan":{"exempt":true},"windows":{"weekly7d":{"usedFraction":0.2}}}"#).windows.count == 1)
     }
 
     @Test("A reply of another shape can't be read", arguments: ["not json", "{}", #"{"windows":{"rolling5h":{"usedFraction":"0.4"}}}"#])

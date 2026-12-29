@@ -36,6 +36,9 @@ struct Reply {
 struct Plan {
     name: Option<String>,
     status: Option<String>,
+    /// True only where the service says so; another shape is not a reason to
+    /// refuse the whole reply.
+    exempt: Option<serde_json::Value>,
 }
 #[derive(Deserialize)]
 struct Windows {
@@ -84,7 +87,15 @@ fn reading(body: &[u8], account: AccountKey, now: Instant) -> ProviderUsage {
     .flatten()
     .collect();
     if windows.is_empty() {
-        return ProviderUsage::unavailable(account, Unavailability::NoLimitsReported);
+        // An unmetered account has no limits, and those it had before are over:
+        // only `NoPlan` takes the kept ones away.
+        let exempt = reply.plan.as_ref().and_then(|plan| plan.exempt.as_ref());
+        let reason = if exempt == Some(&serde_json::Value::Bool(true)) {
+            Unavailability::NoPlan
+        } else {
+            Unavailability::NoLimitsReported
+        };
+        return ProviderUsage::unavailable(account, reason);
     }
     let mut usage = ProviderUsage::new(account, State::Live, Some(now));
     usage.windows = windows;

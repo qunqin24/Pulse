@@ -8,7 +8,7 @@ The subscription Oh My Pi (`omp`) sells for its models: Core, Pro or Max, served
 - **Route:** `GET https://cloud.stencil.so/v1/usage`, bearer token. 401 and 403 → `.apiKeyRefused` (a request with no key answers 401 and asks for "a Stencil access token or an inference API key"; checked 2026-12-29).
 - **Reply:** `{ plan: { status, tier, name, interval, exempt }, windows: { rolling5h, weekly7d }, pollAfter, … }`, each window `{ usedFraction, resetsAt, state }`.
 - **Windows:** `rolling5h` (5 h) and `weekly7d` (7 d), as reported. `resetsAt` is in seconds; milliseconds are taken too, as omp does. `state: "exhausted"` or a full window is spent.
-- **No plan:** `plan.status` of `none` or `canceled`. An unmetered account (`plan.exempt`) without windows is "No limits reported".
+- **No plan:** `plan.status` of `none` or `canceled`. An unmetered account (`plan.exempt`) without windows is the same: it has no limits, and the ones kept from before must go, which "No limits reported" would leave on the ring.
 - **History:** the records in omp's own transcripts that name `stencil` as their provider ([card history](../ui/panel-geometry.md)), with Token spend on.
 - **Left out:** `resets` (banked limit resets) and `pollAfter`, which Pulse's own interval is always longer than.
 - **Evidence:** second-hand, from omp's own reader and tests ([can1357/oh-my-pi](https://github.com/can1357/oh-my-pi), `packages/ai/src/usage/stencil.ts`, MIT); no live account has been read. The fixture is `Tests/PulseTests/Fixtures/omp-pass-usage.json`.

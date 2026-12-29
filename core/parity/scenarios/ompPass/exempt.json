@@ -83,7 +83,7 @@
           "sourceScope" : null,
           "state" : {
             "case" : "unavailable",
-            "reason" : "noLimitsReported"
+            "reason" : "noPlan"
           },
           "unitBalance" : null,
           "windows" : [
@@ -94,6 +94,6 @@
     }
   ],
   "swiftTests" : [
-    "OmpPassTests.noFigures"
+    "OmpPassTests.exempt"
   ]
 }
