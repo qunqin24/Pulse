@@ -391,6 +391,36 @@ pub fn agent(
     .map_or_else(UsageLedger::empty, |read| Arc::unwrap_or_clone(read.ledger))
 }
 
+/// The records an agent's store routes to one provider, as a ledger of their
+/// own: omp pass is a login of Oh My Pi's, which records it as `stencil`.
+/// Swift's `AgentLedgers.ledger(for:provider:)`. A view of the store, not
+/// another one: nothing is kept for it, and the history Pulse keeps of the
+/// agent's whole ledger does not apply. Only for the agents read record by
+/// record, which keep the provider.
+pub fn slice(
+    env: &Env,
+    vars: &Environment,
+    agent: SpendAgent,
+    provider: &str,
+    prices: &PriceTable,
+) -> UsageLedger {
+    let stores = agent.stores(env, vars);
+    if agent.provider().is_some() || stores.is_empty() {
+        return UsageLedger::empty();
+    }
+    let mut read = read_for_ledger(env, agent.source(), &stores);
+    read.records
+        .retain(|record| record.provider.as_deref() == Some(provider));
+    ledger::build(
+        &read.records,
+        prices,
+        agent.id(),
+        agent.price_vendor(),
+        LedgerCalendar::from_clock(env.clock.as_ref()),
+        LedgerOrigin::LocalTranscripts,
+    )
+}
+
 /// None once `goes_on` says no. It is told each agent before it is read.
 /// `afresh` reads every store again, whatever is kept.
 pub fn scan(

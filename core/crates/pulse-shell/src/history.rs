@@ -26,6 +26,8 @@ enum Records {
     Transcripts,
     /// The agents that use this provider, added up.
     Agents(&'static [SpendAgent]),
+    /// What one agent's records name this provider for.
+    Slice(SpendAgent, &'static str),
 }
 
 /// Swift's `Provider.cardHistory`, without the sources that need a sign-in to
@@ -44,6 +46,8 @@ fn records(provider: ProviderId) -> Option<Records> {
         ]),
         ProviderId::CommandCode => Records::Agents(&[SpendAgent::CommandCode]),
         ProviderId::Minimax => Records::Agents(&[SpendAgent::MCode]),
+        // The pass is a login of Oh My Pi's, which records it as `stencil`.
+        ProviderId::OmpPass => Records::Slice(SpendAgent::Omp, "stencil"),
         _ => return None,
     })
 }
@@ -75,6 +79,7 @@ pub fn ledger(env: &Env, provider: ProviderId, prices: &PriceTable) -> UsageLedg
             let calendar = LedgerCalendar::from_clock(env.clock.as_ref());
             UsageLedger::adding(&ledgers, calendar)
         }
+        Records::Slice(agent, backend) => scan::slice(env, &variables(), agent, backend, prices),
     }
 }
 

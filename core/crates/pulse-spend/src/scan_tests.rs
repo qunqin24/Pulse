@@ -386,3 +386,34 @@ fn a_scan_stopped_after_reading_writes_neither_the_history_nor_the_last_read() {
     assert!(scanned.is_none() && kept.0.is_empty());
     assert!(env.storage.load(KEPT).is_none() && env.storage.load(LAST).is_none());
 }
+
+#[test]
+fn a_slice_holds_only_what_an_agent_recorded_for_one_provider() {
+    let message = |id: &str, provider: &str, input: i64| {
+        format!(
+            r#"{{"type":"message","id":"{id}","timestamp":"2026-09-13T10:00:00Z","message":{{"role":"assistant","provider":"{provider}","model":"m","usage":{{"input":{input}}}}}}}"#
+        )
+    };
+    let text = [
+        r#"{"type":"session","id":"s"}"#.to_owned(),
+        message("a", "stencil", 100),
+        message("b", "devin", 7),
+    ]
+    .join("\n");
+    let path = format!("{HOME}/.omp/agent/sessions/p/s.jsonl");
+    let env = holding(&[(&path, &text)]);
+    let read = |provider: &str| {
+        slice(
+            &env,
+            &Environment::new(),
+            SpendAgent::Omp,
+            provider,
+            &PriceTable::new(),
+        )
+        .all_time()
+        .0
+    };
+    assert_eq!(read("stencil"), 100);
+    assert_eq!(read("devin"), 7);
+    assert_eq!(read("nobody"), 0);
+}
