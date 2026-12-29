@@ -498,14 +498,14 @@ struct AccessoryRow: View {
                             .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
                             .foregroundStyle(.primary.opacity(0.5))
                     }
-                    if device.sides.isEmpty, !device.isCaseAlone { figure(device.charge) }
+                    if let own = device.ownCharge { figure(own, isLow: device.isLow) }
                 }
                 .monospacedDigit()
                 .layoutPriority(1)
             }
             .frame(height: DetailCardLayout.rowTextLineHeight)
             if device.sides.isEmpty {
-                ChargeBar(fraction: device.charge, ink: ink(device.charge))
+                ChargeBar(fraction: device.charge, ink: ink(isLow: device.isLow))
                     .padding(.leading, Self.markSize + 6)
             } else {
                 HStack(spacing: 10 * PanelMetrics.scale) {
@@ -518,8 +518,13 @@ struct AccessoryRow: View {
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(device.name)
-        .accessibilityValue(((device.parts.isEmpty ? [SystemToolFigure.percent(device.charge)] : [Self.parts(device.parts)])
-            + (device.isCharging ? [.localized("Charging")] : [])).joined(separator: ", "))
+        .accessibilityValue(Self.spoken(device))
+    }
+
+    /// Every figure the row shows, in words.
+    static func spoken(_ device: AccessoryBattery) -> String {
+        ([device.ownCharge.map(SystemToolFigure.percent), device.parts.isEmpty ? nil : parts(device.parts),
+          device.isCharging ? .localized("Charging") : nil] as [String?]).compactMap { $0 }.joined(separator: ", ")
     }
 
     /// L and R as on the earphones themselves, whatever the language.
@@ -528,24 +533,24 @@ struct AccessoryRow: View {
             Text(verbatim: side.part == .left ? "L" : "R")
                 .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
                 .foregroundStyle(.primary.opacity(0.5))
-            ChargeBar(fraction: side.charge, ink: ink(side.charge))
+            ChargeBar(fraction: side.charge, ink: ink(isLow: side.isLow))
             // The width of the longest figure, so that both bars are as long.
-            figure(1, size: DetailCardLayout.footnoteFontSize).hidden()
-                .overlay(alignment: .trailing) { figure(side.charge, size: DetailCardLayout.footnoteFontSize) }
+            figure(1, isLow: false, size: DetailCardLayout.footnoteFontSize).hidden()
+                .overlay(alignment: .trailing) { figure(side.charge, isLow: side.isLow, size: DetailCardLayout.footnoteFontSize) }
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func figure(_ charge: Double, size: CGFloat = DetailCardLayout.rowFontSize) -> some View {
+    private func figure(_ charge: Double, isLow: Bool, size: CGFloat = DetailCardLayout.rowFontSize) -> some View {
         Text(verbatim: SystemToolFigure.percent(charge))
             .font(.system(size: size, weight: .medium, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(ink(charge))
+            .foregroundStyle(ink(isLow: isLow))
             .fixedSize()
     }
 
-    private func ink(_ charge: Double) -> AnyShapeStyle {
-        device.isLow(charge) ? AnyShapeStyle(Color.pulseWarning) : AnyShapeStyle(.primary.opacity(0.9))
+    private func ink(isLow: Bool) -> AnyShapeStyle {
+        isLow ? AnyShapeStyle(Color.pulseWarning) : AnyShapeStyle(.primary.opacity(0.9))
     }
 
     private static var barSpacing: CGFloat { 4 * PanelMetrics.scale }

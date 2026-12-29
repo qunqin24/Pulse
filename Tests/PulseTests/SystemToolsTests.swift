@@ -36,8 +36,8 @@ struct SystemToolsTests {
             AccessoryBattery(name: "Mouse", category: "Mouse", charge: 0.15),
             AccessoryBattery(name: "Keyboard", category: "Keyboard", charge: 0.9, isCharging: true),
         ])
-        #expect(read.map { $0.isLow($0.charge) } == [true, false])
-        #expect(!AccessoryBattery(name: "m", charge: 0.1, isCharging: true).isLow(0.1))
+        #expect(read.map(\.isLow) == [true, false])
+        #expect(!AccessoryBattery(name: "m", charge: 0.1, isCharging: true).isLow)
         #expect(read[0].sides.isEmpty && read[0].caseCharge == nil && !read[0].isCaseAlone)
         #expect(SystemProbe.accessories(from: []).isEmpty)
     }
@@ -65,7 +65,42 @@ struct SystemToolsTests {
         #expect(away.map(\.charge) == [0.1] && away.map(\.isCaseAlone) == [true])
 
         let charging = half("Case", 90).merging([kIOPSIsChargingKey: true]) { $1 }
-        #expect(SystemProbe.accessories(from: [charging, half("Left", 10)]).map { $0.isLow($0.charge) } == [true], "the case charges, they do not")
+        #expect(SystemProbe.accessories(from: [charging, half("Left", 10)]).map(\.isLow) == [true], "the case charges, they do not")
+    }
+
+    @Test("Each earphone is low or charging by its own word, in whatever order they come")
+    func earphonesApart() throws {
+        func half(_ part: String, _ charge: Int, _ more: [String: Any] = [:]) -> [String: Any] {
+            Self.source("Buds", charge, ["Part Identifier": part, "Group Identifier": "g"].merging(more) { $1 })
+        }
+        let left = half("Left", 80, [kIOPSIsChargingKey: true]), right = half("Right", 10, [kIOPSIsChargingKey: false])
+        for order in [[left, right], [right, left]] {
+            let read = try #require(SystemProbe.accessories(from: order).first)
+            #expect(read.sides.map(\.isLow) == [false, true])
+            #expect(read.isCharging)
+        }
+        // Its own level for low, and the device's word where a side has none.
+        let own = try #require(SystemProbe.accessories(from: [half("Left", 25, ["Low Warn Level": 30]), half("Right", 25)]).first)
+        #expect(own.sides.map(\.isLow) == [true, false])
+        var silent = half("Left", 10)
+        silent["Low Warn Level"] = nil
+        let whole = Self.source("Buds", 10, ["Part Identifier": "Combined", "Group Identifier": "g",
+                                             kIOPSIsChargingKey: true, "Combined Parts": [silent]])
+        #expect(SystemProbe.accessories(from: [whole]).first?.sides.map(\.isLow) == [false])
+    }
+
+    @MainActor @Test("VoiceOver hears every figure the row shows")
+    func accessorySpoken() {
+        let parts = { (parts: [(AccessoryBattery.Part, Double)]) in parts.map { AccessoryBattery.PartCharge(part: $0.0, charge: $0.1) } }
+        let one = AccessoryBattery(name: "a", charge: 0.7, isCharging: true)
+        #expect(AccessoryRow.spoken(one).hasPrefix(SystemToolFigure.percent(0.7) + ", "))
+        // Earphones with one figure for both, and their case.
+        let cased = AccessoryRow.spoken(.init(name: "a", charge: 0.7, parts: parts([(.case, 0.4)])))
+        #expect(cased == "\(SystemToolFigure.percent(0.7)), \(AccessoryRow.parts(parts([(.case, 0.4)])))")
+        let away = AccessoryRow.spoken(.init(name: "a", charge: 0.4, parts: parts([(.case, 0.4)])))
+        #expect(away == AccessoryRow.parts(parts([(.case, 0.4)])))
+        let both = parts([(.left, 0.7), (.right, 0.9), (.case, 0.4)])
+        #expect(AccessoryRow.spoken(.init(name: "a", charge: 0.7, parts: both)) == AccessoryRow.parts(both))
     }
 
     @MainActor @Test("Every kind of device has a symbol that exists")

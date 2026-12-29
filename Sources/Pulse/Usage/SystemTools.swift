@@ -71,6 +71,10 @@ struct AccessoryBattery: Equatable, Sendable {
     struct PartCharge: Equatable, Sendable {
         let part: Part
         let charge: Double
+        /// Its own: one earphone can charge in the case while the other is worn.
+        var isCharging = false
+        var low = BatteryReading.low
+        var isLow: Bool { !isCharging && charge <= low }
     }
 
     let name: String
@@ -83,12 +87,15 @@ struct AccessoryBattery: Equatable, Sendable {
     /// Each earphone and the case, as far as macOS knows them.
     var parts: [PartCharge] = []
 
-    func isLow(_ charge: Double) -> Bool { !isCharging && charge <= low }
+    var isLow: Bool { !isCharging && charge <= low }
     /// The earphones macOS gives a figure of their own.
     var sides: [PartCharge] { parts.filter { $0.part != .case } }
     var caseCharge: PartCharge? { parts.first { $0.part == .case } }
     /// The earphones are away, and the figure is the case's.
     var isCaseAlone: Bool { sides.isEmpty && caseCharge?.charge == charge }
+    /// The device's own figure, where it is shown: not beside its two sides', nor when
+    /// it is the case's.
+    var ownCharge: Double? { sides.isEmpty && !isCaseAlone ? charge : nil }
 }
 
 struct MemoryReading: Equatable, Sendable {
@@ -471,10 +478,14 @@ enum SystemProbe {
                 (values["Part Identifier"] as? String).flatMap(AccessoryBattery.Part.init(rawValue:))
             }
             let whole = group.members.first { part($0) == nil }
+            func isCharging(_ values: [String: Any]?) -> Bool? { values?[kIOPSIsChargingKey] as? Bool }
+            func low(_ values: [String: Any]?) -> Double? { number(values?["Low Warn Level"]).map { $0 / 100 } }
             var parts: [AccessoryBattery.PartCharge] = []
             for values in group.members.flatMap({ [$0] + ($0["Combined Parts"] as? [[String: Any]] ?? []) }) {
                 if let part = part(values), let charge = charge(values), !parts.contains(where: { $0.part == part }) {
-                    parts.append(.init(part: part, charge: charge))
+                    // What it does not say itself, the device says for it.
+                    parts.append(.init(part: part, charge: charge, isCharging: isCharging(values) ?? isCharging(whole) ?? false,
+                                       low: low(values) ?? low(whole) ?? BatteryReading.low))
                 }
             }
             let order: [AccessoryBattery.Part] = [.left, .right, .case]
@@ -486,8 +497,10 @@ enum SystemProbe {
                   let name = shown[kIOPSNameKey] as? String, !name.isEmpty else { return nil }
             return AccessoryBattery(
                 name: name, category: shown["Accessory Category"] as? String ?? "", charge: charge,
-                isCharging: shown[kIOPSIsChargingKey] as? Bool == true,
-                low: number(shown["Low Warn Level"]).map { $0 / 100 } ?? BatteryReading.low, parts: parts
+                // With no word for the whole, either side's, whichever macOS lists first.
+                isCharging: isCharging(whole) ?? (parts.contains { $0.part != .case }
+                    ? parts.contains { $0.part != .case && $0.isCharging } : isCharging(shown) == true),
+                low: low(shown) ?? BatteryReading.low, parts: parts
             )
         }
         .sorted { ($0.charge, $0.name) < ($1.charge, $1.name) }
