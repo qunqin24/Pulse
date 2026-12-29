@@ -50,6 +50,7 @@ Geometry checks, not real input; see [ui/panel-geometry.md](ui/panel-geometry.md
 | Suite | Pins |
 |---|---|
 | `RailGeometryTests` | Every ring is reachable on every edge, docked or floating: centre inside the rail, last ring whole, each ring hit-testing to its own slot. `shownSlotCount` gets a reading that really splits, so a window counting accounts instead of rings fails (verified by reintroducing the bug). |
+| `PanelRestingFrameTests` | With no card open the window is cut down to the rail on every edge and leaves the middle of the screen alone; it is whole before a card is drawn, and its content never moves on the screen (#148) |
 | `FreeLyingRailProportionTests` | A free-lying rail's spacing with figures under or beside it, docked rails untouched, and extra edge room for the time arc. |
 | `NotchGeometryTests` | Notch docking: public screen area on offset displays, physical-top placement with controls below the housing, the warning edge inside it, minimum housing width, and padding/card/window budgets across every scale, top-label setting and end style; non-notch placement unchanged. |
 | `FreeAcrossTests` | The rail lying across: its card opens down in the top half and up in the bottom (`PanelEdge.bottom`), the frame stays on screen for both ratios, and free placements are distinct docks. |

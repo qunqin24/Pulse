@@ -1,8 +1,14 @@
 # Panel geometry
 
-**The panel window does not change size while a details card opens.** `FloatingPanelController.Layout.size(for:)` is card + pointer + gap + rail (or the top-axis equivalent). The card is an **overlay** on the rail, never a stack sibling: anything that changes the geometry the rail is laid out in animates the rail sideways although it never moves on screen.
+**The panel's content does not change size or place while a details card opens.** `FloatingPanelController.Layout.size(for:)` is card + pointer + gap + rail (or the top-axis equivalent). The card is an **overlay** on the rail, never a stack sibling: anything that changes the geometry the rail is laid out in animates the rail sideways although it never moves on screen.
 
 The window **may** resize when the rail is re-docked onto the other axis (side ↔ top), under the pointer with no card open. Why: [../decisions/panel-frame.md](../decisions/panel-frame.md).
+
+**With no card open, the window is cut down to the rail** (`FloatingPanel.rest`, `Layout.restingFrame`; `PanelRestingFrameTests`; #148). With Liquid Glass in it, macOS takes the whole window, empty part included, to cover what is under it, and the App Store's and Apple Pay's sheets then ask for neither Touch ID nor a password.
+
+- The content is a subview that keeps its full size and its place on the screen; only the window's frame shrinks round the rail, with a margin of `flareWidth`. Nothing is laid out again.
+- **Measure against `FloatingPanel.fullFrame`, never `frame`.** `setFullFrame` is the only way to place the window.
+- The window is whole **before** a card is drawn (`PanelPlacement.isCardOpen`, set in `select` ahead of the card) and from mouse-down until a drag has settled. It is cut down 0.6 s after the last of these.
 
 ## Overlay and height
 
@@ -14,7 +20,7 @@ The window **may** resize when the rail is re-docked onto the other axis (side �
   - a provider switched on or off, or the shown accounts changing: `settingsChanged()`. This **does** resize the window.
   - panel size, spacing or another layout setting: `AppSettings.onLayoutChange` → `AppDelegate.layoutChanged`, which does not refresh providers ([../architecture.md](../architecture.md#settings-and-persistence)).
   - a *reading* that changes the rail's length: `PanelPlacement.railLengthChanged()` (a split account draws one ring until its first answer carries both groups). It cannot resize: the frame's size is `Layout.size(for: edge)`, a function of the edge and the shown-ring budget.
-- A card opening or the pointer arriving never resizes the window. A reading changes the **rail**, not the window (`DockLayout.maximumHeight` still); a split account is budgeted for both rings from the moment it is split. Measure with `FloatingUsagePanelContent.railSize`, not the window.
+- A card opening or the pointer arriving never resizes the panel (`fullFrame`). A reading changes the **rail**, not the window (`DockLayout.maximumHeight` still); a split account is budgeted for both rings from the moment it is split. Measure with `FloatingUsagePanelContent.railSize`, not the window.
 
 **The card's content is masked to `UsageBubbleShape`.** Switching cards keeps one `DetailCardShell`, for a service and a [utility](utilities.md) alike, and swaps what is in it; a whole new content rides with the card (`geometryGroup`), while within a service's card an added row appears at its final place while the outline is still growing on the spring. Only the content is masked (the surface keeps its own edge, where glass draws a rim). The mask is the safety net, not the motion:
 

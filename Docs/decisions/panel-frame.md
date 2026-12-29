@@ -8,6 +8,12 @@ Widening the panel moves its left edge, which moves the coordinate space SwiftUI
 
 Re-docking **side ↔ top** *does* resize (`Layout.size(for:)`). That happens under the pointer with no card open. Inferring a “turn” from rail size was wrong once end padding started dropping off-edge (same rail 48pt shorter floating): every dock↔float counted as a turn, re-centred for one frame, snapped back (~252 then ~276pt, historical). Grab is re-measured to the rail **centre** on that size change. Historical: ring centre 332.0pt unchanged across the transition after the fix.
 
+## Cut down at rest (#148, 2026-12-29)
+
+The full-size window sat over the middle of the screen when docked to the top, and the App Store's payment sheet came up without Touch ID or a password field; PassKit logged `Payment UI is occluded: true`. Measured on macOS 27.3 with AppKit's private `NSOcclusionDetectionView`, the one PassKit asks, under the clear part of the real panel: docked to the top (folded and out), to the right, and free, it was covered every time with Liquid Glass on and never with the solid surface. The report is from 26.7.3. Other apps with a large clear window have had the same ([codealong #1300](https://github.com/codealong/codealong/pull/1300)), where a mask or a clipping view changed nothing and only a smaller window did.
+
+So the window shrinks and the content does not: the rail's place in the content's space is what the rule above protects, and it stays.
+
 ## Overlay order and height
 
 Applying `.padding(.top, railTop)` *before* the card overlay anchored every card to the panel top and sliced it. Shipped once; invisible while the rail was centred.

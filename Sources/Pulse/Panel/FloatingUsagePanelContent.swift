@@ -183,6 +183,7 @@ struct FloatingUsagePanelContent: View {
                 placement.railOpenedAt = expanded ? Date() : nil
                 if expanded { cancelNotchDwell() }
             }
+            .onChange(of: selectedSlot) { _, slot in placement.isCardOpen = slot != nil }
             // A card left open under a panel being carried across the screen
             // is noise; the pointer is sweeping the rings, not reading them.
             .onChange(of: placement.isDragging) { _, dragging in
@@ -501,6 +502,8 @@ struct FloatingUsagePanelContent: View {
     private func select(_ slot: String) {
         guard !placement.isDragging, selectedSlot != slot else { return }
         guard let point = pointerProbe.current(), isOverContent(point) else { return }
+        // First, so that the window has the card's room before there is a card.
+        placement.isCardOpen = true
         selectedSlot = slot
         pointerProbe.reportAgain()
 

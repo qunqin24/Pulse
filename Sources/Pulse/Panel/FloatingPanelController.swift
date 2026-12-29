@@ -10,12 +10,13 @@ final class FloatingPanelController {
     /// SwiftUI actually draws. Not `private` because
     /// `FloatingUsagePanelView`'s `#Preview` sizes itself from these too.
     ///
-    /// **The panel is this size always; it does not grow when the details card
+    /// **The content is this size always; it does not grow when the details card
     /// opens.** Widening it moved its left edge and the coordinate space the content
     /// is laid out in, so the rail jumped by the card's width inside the opening
     /// animation and was flung sideways and slid back. The extra width is
     /// transparent, and macOS routes clicks through transparent parts of a
-    /// non-opaque window.
+    /// non-opaque window. With no card open the window shows only the rail's part of
+    /// it (`FloatingPanel.rest`).
     enum Layout {
         /// The panel's size for a given dock and display housing. It changes when the
         /// axis or screen geometry changes, never while a card opens or the notch
@@ -74,6 +75,25 @@ final class FloatingPanelController {
             }
         }
 
+        /// What the window is cut down to while no card is open: the rail and a margin
+        /// round it, in screen coordinates. `rail` is in the full window's top-left
+        /// space, `full` the window's frame with nothing cut off.
+        ///
+        /// The margin is the flare's own width, which is the furthest anything at rest
+        /// is drawn from the rail.
+        static func restingFrame(rail: CGRect, notchSize: CGSize?, in full: CGRect) -> CGRect {
+            let drawn = notchSize.map {
+                rail.union(PanelHitArea.notchSurface(rail: rail, notchSize: $0))
+            } ?? rail
+            let shown = drawn
+                .insetBy(dx: -DockLayout.flareWidth, dy: -DockLayout.flareWidth)
+                .integral
+                .intersection(CGRect(origin: .zero, size: full.size))
+            guard !shown.isNull, !shown.isEmpty else { return full }
+            return CGRect(x: full.minX + shown.minX, y: full.maxY - shown.maxY,
+                          width: shown.width, height: shown.height)
+        }
+
         static var width: CGFloat { size(for: .right).width }
         static var height: CGFloat { size(for: .right).height }
     }
@@ -123,8 +143,7 @@ final class FloatingPanelController {
         )
         hostingView.sizingOptions = []
         hostingView.frame = NSRect(x: 0, y: 0, width: initialSize.width, height: initialSize.height)
-        hostingView.autoresizingMask = [.width, .height]
-        panel.contentView = hostingView
+        panel.hold(hostingView)
         self.hostingView = hostingView
 
         // Choosing an edge in settings only changes the placement; without this the
@@ -132,6 +151,7 @@ final class FloatingPanelController {
         placement.onChange = { [weak self] in
             self?.placePanel()
         }
+        placement.onCardChange = { [weak panel] in panel?.cardChanged() }
 
         // Displays come and go (unplugged monitor, docked laptop, rearranged
         // arrangement) and can leave the panel in a space that no longer exists, so it
@@ -381,8 +401,8 @@ final class FloatingPanelController {
             snaps: snaps, dock: placement.dock, visible: screen.visibleFrame, screen: screen.frame
         )
         let origin = CGPoint(
-            x: min(max(panel.frame.minX + rail.minX, room.minX), room.maxX - rail.width),
-            y: min(max(panel.frame.maxY - rail.maxY, room.minY), room.maxY - rail.height)
+            x: min(max(panel.fullFrame.minX + rail.minX, room.minX), room.maxX - rail.width),
+            y: min(max(panel.fullFrame.maxY - rail.maxY, room.minY), room.maxY - rail.height)
         )
         let ratios = PanelPlacement.ratios(forRailAt: origin, in: room, rail: rail.size)
         placement.record(
@@ -423,15 +443,15 @@ final class FloatingPanelController {
             for: placement.dock,
             beyond: PanelPlacement.isBeyond(screen.visibleFrame, railOrigin: layout.railOrigin, rail: railSize)
         )
-        panel.setFrame(layout.frame, display: true)
-        placement.setPanelFrame(panel.frame, visible: screen.visibleFrame)
+        panel.setFullFrame(layout.frame)
+        placement.setPanelFrame(panel.fullFrame, visible: screen.visibleFrame)
         // **Measured against the frame the window actually got**, not the one asked
         // for: the panel is taller than a laptop's usable screen and AppKit refuses a
         // frame that does not fit, so the two halves of the placement disagreed by
         // whatever it refused and the rail was drawn that far off.
         let offsets = PanelPlacement.offsets(
             forRailTopLeft: layout.railOrigin,
-            in: panel.frame,
+            in: panel.fullFrame,
             rail: railSize
         )
         placement.setRailOffset(top: offsets.top, leading: offsets.leading)
@@ -566,7 +586,8 @@ private final class FloatingPanel: NSPanel {
         // Measured against the rail even when the sliver is what was grabbed, so the
         // pointer keeps its hold on the rail. Screen coordinates run bottom-up: the
         // rail's bottom edge is the window's top minus its distance from the window's top.
-        var origin = CGPoint(x: frame.minX + rail.minX, y: frame.maxY - rail.maxY)
+        showWhole()
+        var origin = CGPoint(x: fullFrame.minX + rail.minX, y: fullFrame.maxY - rail.maxY)
         if let placement, case .edge(let edge) = placement.dock, placement.pull > 0 {
             origin = Self.moved(origin, into: edge, by: placement.pull)
         }
@@ -932,13 +953,13 @@ private final class FloatingPanel: NSPanel {
             for: target.dock,
             beyond: PanelPlacement.isBeyond(visible, railOrigin: layout.railOrigin, rail: target.rail)
         )
-        setFrame(layout.frame, display: true)
-        placement.setPanelFrame(frame, visible: visible)
+        setFullFrame(layout.frame)
+        placement.setPanelFrame(fullFrame, visible: visible)
         // Same rule as `placePanel`: the frame is a request, so the rail is measured
         // against what the window was given, or it slides out from under the pointer.
         let offsets = PanelPlacement.offsets(
             forRailTopLeft: layout.railOrigin,
-            in: frame,
+            in: fullFrame,
             rail: target.rail
         )
         placement.setRailOffset(top: offsets.top, leading: offsets.leading)
@@ -1016,11 +1037,98 @@ private final class FloatingPanel: NSPanel {
         didDrag = false
         placement?.isDragging = false
         placement?.isPressed = false
+        restSoon()
         if let click { onClick?(click) }
         return true
     }
 
+    /// In the full window's top-left space, whatever of it is showing.
     private func local(_ event: NSEvent) -> CGPoint {
-        CGPoint(x: event.locationInWindow.x, y: frame.height - event.locationInWindow.y)
+        CGPoint(
+            x: frame.minX + event.locationInWindow.x - fullFrame.minX,
+            y: fullFrame.maxY - (frame.minY + event.locationInWindow.y)
+        )
+    }
+
+    // MARK: - Cut down to the rail at rest
+
+    /// The window's frame with the card's room in it: what everything here is measured
+    /// against. `frame` is smaller while the window is cut down to the rail.
+    private(set) var fullFrame: NSRect = .zero
+    private var content: NSView?
+    private var resting: DispatchWorkItem?
+    private var isCutting = false
+
+    /// Longer than the card takes to go and the rail to fold.
+    private static let restDelay: TimeInterval = 0.6
+
+    /// Puts the panel's content in a plain view of its own, so that it can stay its full
+    /// size, where it is on the screen, while the window shows only part of it.
+    func hold(_ view: NSView) {
+        let holder = NSView(frame: view.frame)
+        holder.wantsLayer = true
+        view.autoresizingMask = []
+        holder.addSubview(view)
+        contentView = holder
+        content = view
+        fullFrame = frame
+    }
+
+    /// Asks for the whole window at `rect`. What was granted is in `fullFrame`.
+    func setFullFrame(_ rect: NSRect) {
+        setFrame(rect, display: true)
+        fullFrame = frame
+        content?.frame = NSRect(origin: .zero, size: fullFrame.size)
+        restSoon()
+    }
+
+    /// Before a card is drawn, and after it has gone.
+    func cardChanged() {
+        if placement?.isCardOpen == true { showWhole() } else { restSoon() }
+    }
+
+    private func showWhole() {
+        resting?.cancel()
+        resting = nil
+        cut(to: fullFrame)
+    }
+
+    /// **At rest the window is no bigger than the rail.** With Liquid Glass anywhere in
+    /// it, macOS takes the whole window, its empty part too, to cover what is under it,
+    /// and the App Store's and Apple Pay's sheets then ask for neither Touch ID nor a
+    /// password (issue #148). Only the window's frame counts for that.
+    private func restSoon() {
+        resting?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.rest() }
+        }
+        resting = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.restDelay, execute: work)
+    }
+
+    private func rest() {
+        resting = nil
+        guard isVisible, let placement, let rail = railFrame?(),
+              !placement.isCardOpen, !placement.isPressed, !placement.isDragging,
+              target == nil, link == nil
+        else { return }
+        cut(to: FloatingPanelController.Layout.restingFrame(
+            rail: rail, notchSize: placement.notch?.size, in: fullFrame
+        ))
+    }
+
+    /// Shows `rect` of the full window. The content keeps its size and its place on the
+    /// screen, so nothing in it is laid out again.
+    private func cut(to rect: NSRect) {
+        guard rect != frame else { return }
+        isCutting = true
+        setFrame(rect, display: false)
+        isCutting = false
+        content?.setFrameOrigin(NSPoint(x: fullFrame.minX - frame.minX, y: fullFrame.minY - frame.minY))
+    }
+
+    /// The full frame has been granted already, and a part of it needs no moving.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        isCutting ? frameRect : super.constrainFrameRect(frameRect, to: screen)
     }
 }

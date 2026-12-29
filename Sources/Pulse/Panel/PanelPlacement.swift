@@ -330,6 +330,14 @@ final class PanelPlacement {
 
     var onChange: (() -> Void)?
 
+    /// A card is up, or about to be. Set by the content **before** it draws one: the
+    /// window is cut down to the rail without one, and has to be whole first. Nothing
+    /// draws from it, so it is not observed.
+    @ObservationIgnored var isCardOpen = false {
+        didSet { if isCardOpen != oldValue { onCardChange?() } }
+    }
+    @ObservationIgnored var onCardChange: (() -> Void)?
+
     /// The rail got longer or shorter without any setting changing: a split
     /// provider draws a ring per model group, so the first reading after launch can
     /// turn one ring into two, and the rail's place inside the panel was computed
