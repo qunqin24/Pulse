@@ -7,6 +7,34 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.24.2
+
+**中文**
+
+**新功能**
+
+- **支持 omp pass。** 显示 5 小时和每周限额，在设置侧栏中选择 omp pass 即可开启，需粘贴在 cloud.stencil.so 创建的 API key。感谢 [@tyrival](https://github.com/qunqin24/Pulse/issues/147) 提议。
+- **蓝牙设备的电量进度条。** 电池卡片中，每个设备都有自己的进度条，耳机的左右耳分开显示。感谢 [@tyrival](https://github.com/qunqin24/Pulse/issues/146) 提议。
+
+**改进与修复**
+
+- **修复 App Store 购买时无法使用触控 ID。** 开启液态玻璃后，悬浮面板不再遮挡系统的付款验证窗口。[#148](https://github.com/qunqin24/Pulse/issues/148)
+- **降低小机器人的处理器占用。** 同时显示多个小机器人时，Pulse 的 CPU 占用减少一半以上，动作同样流畅。[#149](https://github.com/qunqin24/Pulse/issues/149)
+- **CPU 和 GPU 卡片打开时直接显示应用列表。** 把指针停在圆环上后，不再需要等待列表出现。
+
+**English**
+
+**New**
+
+- **omp pass.** Shows its 5-hour and weekly limits; select omp pass in the Settings sidebar and paste an API key created at cloud.stencil.so. Thanks to [@tyrival](https://github.com/qunqin24/Pulse/issues/147) for the suggestion.
+- **Charge bars for Bluetooth devices.** Each device on the battery card has a bar of its own, with the left and right earphones shown apart. Thanks to [@tyrival](https://github.com/qunqin24/Pulse/issues/146) for the suggestion.
+
+**Changed and fixed**
+
+- **Fixed Touch ID being unavailable for App Store purchases.** With Liquid Glass on, the floating panel no longer covers the system's payment window. [#148](https://github.com/qunqin24/Pulse/issues/148)
+- **The robots use less of the processor.** With several robots on show, Pulse uses less than half the CPU it did, and they move as smoothly as before. [#149](https://github.com/qunqin24/Pulse/issues/149)
+- **The CPU and GPU cards open with their app lists ready.** The list no longer appears a moment after the card.
+
 ## 1.24.1
 
 **中文**
