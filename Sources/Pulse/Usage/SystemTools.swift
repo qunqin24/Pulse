@@ -461,7 +461,9 @@ enum SystemProbe {
             let order: [AccessoryBattery.Part] = [.left, .right, .case]
             parts.sort { (order.firstIndex(of: $0.part) ?? 0) < (order.firstIndex(of: $1.part) ?? 0) }
             let worn = parts.filter { $0.part != .case }.map(\.charge).min() ?? parts.first?.charge
-            guard let shown = whole ?? group.members.first, let charge = whole.flatMap(charge) ?? worn,
+            // Not the case's, which charges on its own.
+            guard let shown = whole ?? group.members.first(where: { part($0) != .case }) ?? group.members.first,
+                  let charge = whole.flatMap(charge) ?? worn,
                   let name = shown[kIOPSNameKey] as? String, !name.isEmpty else { return nil }
             return AccessoryBattery(
                 name: name, category: shown["Accessory Category"] as? String ?? "", charge: charge,

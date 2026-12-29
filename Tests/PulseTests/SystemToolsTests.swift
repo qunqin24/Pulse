@@ -62,6 +62,9 @@ struct SystemToolsTests {
         let alone = SystemProbe.accessories(from: [half("Left", 60), half("Right", 50), half("Case", 10)])
         #expect(alone.map(\.charge) == [0.5], "the case is not what runs out first")
         #expect(SystemProbe.accessories(from: [half("Case", 10)]).map(\.charge) == [0.1])
+
+        let charging = half("Case", 90).merging([kIOPSIsChargingKey: true]) { $1 }
+        #expect(SystemProbe.accessories(from: [charging, half("Left", 10)]).map(\.isLow) == [true], "the case charges, they do not")
     }
 
     @MainActor @Test("Every kind of device has a symbol that exists")
