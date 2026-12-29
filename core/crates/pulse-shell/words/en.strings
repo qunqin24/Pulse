@@ -131,3 +131,4 @@
 "Report a problem" = "Report a problem";
 "Problems with Pulse for Windows are collected in one GitHub issue." = "Problems with Pulse for Windows are collected in one GitHub issue.";
 "The page stopped working. Close this window and open it again." = "The page stopped working. Close this window and open it again.";
+"How much memory is in use. It turns red when Windows reports that memory is low." = "How much memory is in use. It turns red when Windows reports that memory is low.";

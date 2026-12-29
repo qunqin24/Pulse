@@ -15,6 +15,7 @@ public sealed record Picture(
     string? Open,
     bool Refreshing,
     RailPlace Rail,
+    List<string> Tools,
     List<Shortcut>? Shortcuts,
     List<SettingsPage> Pages,
     string Tooltip,
@@ -71,7 +72,8 @@ public sealed record RailPlace(
     bool HidesFromCapture,
     bool Collapses,
     bool FollowsPointer,
-    string? Alert);
+    string? Alert,
+    int Tools);
 
 public sealed record Account(
     string Id,

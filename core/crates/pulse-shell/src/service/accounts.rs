@@ -275,6 +275,7 @@ impl Core {
             | Command::MessageDismissed
             | Command::MessageLink { .. }
             | Command::Robots { .. }
+            | Command::Tools { .. }
             | Command::Link { .. }
             | Command::Set { account: None, .. } => return Some(command),
         }

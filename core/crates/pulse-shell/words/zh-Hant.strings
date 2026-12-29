@@ -131,3 +131,4 @@
 "Report a problem" = "回報問題";
 "Problems with Pulse for Windows are collected in one GitHub issue." = "Windows 版的問題統一在一個 GitHub issue 中回報。";
 "The page stopped working. Close this window and open it again." = "頁面已停止運作。請關閉此視窗後重新開啟。";
+"How much memory is in use. It turns red when Windows reports that memory is low." = "記憶體的使用量。Windows 回報記憶體不足時變紅。";

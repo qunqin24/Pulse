@@ -5,6 +5,7 @@ use crate::{
     status_line::StatusLine,
     update_install::{PageOnly, Setup, Updater, installed},
     updates::{self, Release, Unanswered},
+    utilities::monitor,
 };
 use pulse_engine::{
     CustomModelPrices, ModelPrices, PriceTable, console_history,
@@ -28,6 +29,7 @@ use pulse_native::{
     browser,
     folders::{self, Tell, Watch},
     logins::{Failure, Front, Granted, Pages},
+    machine::{self, Available},
     settings::{Account, Settings},
 };
 use pulse_platform::{Clock, Files, Paths, Storage};
@@ -91,6 +93,14 @@ async fn console_ledger(host: &Host, account: &AccountKey, console: String) -> O
 
 pub trait Backend: Send + Sync {
     fn settings(&self) -> Settings;
+    /// Which utilities this PC can supply. May take a moment.
+    fn utilities_available(&self) -> Available {
+        Available::default()
+    }
+    /// Where the utilities' figures are read from.
+    fn machine(&self) -> monitor::Factory {
+        Box::new(machine::this_pc)
+    }
     /// Something the user should know from the start.
     fn notice(&self) -> Option<&'static str>;
     /// False when the change could not be saved, and so was not made.
@@ -273,6 +283,10 @@ fn windows_places(paths: &dyn Paths, provider: ProviderId) -> Vec<PathBuf> {
 }
 
 impl Backend for Host {
+    fn utilities_available(&self) -> Available {
+        machine::available()
+    }
+
     fn settings(&self) -> Settings {
         Host::settings(self)
     }

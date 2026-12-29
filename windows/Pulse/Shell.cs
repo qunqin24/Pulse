@@ -46,6 +46,7 @@ internal sealed class Shell : IDisposable
             Show(told);
         })), detail => app.Dispatcher.BeginInvoke(new Action(() => settings?.Pass(detail))));
         core.Robot = frame => Robots.Hear(frame, app.Dispatcher);
+        core.Utilities = figures => app.Dispatcher.BeginInvoke(new Action(() => rail?.Hear(figures)));
         settings = new SettingsLink(core, app.Dispatcher, SettingsFailed);
         panel = new Panel(core, settings.Open, settings.Setup) { StaysOpen = shots is not null };
         tray = new Forms.NotifyIcon { Text = "Pulse", Icon = Draw(Theme.TaskbarIsDark()) };
@@ -374,7 +375,39 @@ internal sealed class Shell : IDisposable
             };
             rail.Pose(changed, second, folder, "changed");
         }
-        ShootSplit(folder, () => ShootRest(folder, told));
+        ShootTools(folder, () => ShootSplit(folder, () => ShootRest(folder, told)));
+    }
+
+    /// <summary>
+    /// The rail with all five utilities, and each one's card. They are off by default, so they are switched
+    /// on for these and off again.
+    /// </summary>
+    private void ShootTools(string folder, Action then)
+    {
+        var ids = new[] { "memory", "battery", "cpu", "gpu", "network" };
+        foreach (var id in ids)
+        {
+            core.Choose($"tool.{id}", "on");
+        }
+        After(2, () =>
+        {
+            // Opening the first card starts the reading, with the list only it asks for.
+            rail.Pose(picture!, "tool:memory", folder, "tools");
+            After(3, () =>
+            {
+                var newest = picture!;
+                foreach (var id in ids)
+                {
+                    rail.Pose(newest, $"tool:{id}", folder, "tools");
+                }
+                rail.Pose(newest with { Rail = newest.Rail with { Dock = "top", Across = 0.5 } }, "tool:network", folder, "tools-top");
+                foreach (var id in ids)
+                {
+                    core.Choose($"tool.{id}", "off");
+                }
+                After(2, then);
+            });
+        });
     }
 
     /// <summary>

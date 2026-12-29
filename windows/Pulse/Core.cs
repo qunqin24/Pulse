@@ -50,6 +50,9 @@ internal sealed class Core : IDisposable
     /// <summary>Given a frame of a robot, as JSON. Called on a thread of the core's own.</summary>
     public Action<byte[]>? Robot { get; set; }
 
+    /// <summary>Given the utilities' figures. Called on a thread of the core's own.</summary>
+    public Action<ToolMessage>? Utilities { get; set; }
+
     /// <param name="show">Given the picture, and the JSON it came as. Called on the core's thread. It must not wait for the window.</param>
     /// <param name="detail">Given what only the settings window's open page shows, the same way.</param>
     public Core(Action<Picture, byte[]> show, Action<byte[]> detail)
@@ -93,6 +96,12 @@ internal sealed class Core : IDisposable
     /// <summary>The robots the rail is showing, whether they hold still, and whether painting is dear.</summary>
     public void RobotsOnView(IEnumerable<string> ids, bool still, bool slow, double scale) =>
         Send(new { @do = "robots", ids, still, slow, scale });
+
+    /// <summary>Whether the utilities can be seen, and the one whose card is open.</summary>
+    public void WatchTools(bool watch, string? card) => Send(new { @do = "tools", watch, card });
+
+    /// <summary>Changes a setting that belongs to no account.</summary>
+    public void Choose(string id, string value) => Send(new { @do = "set", id, value });
 
     /// <summary>The fonts to choose from: the name each is known by, and the one to show.</summary>
     public void Fonts(IEnumerable<KeyValuePair<string, string>> fonts) =>
@@ -147,6 +156,14 @@ internal sealed class Core : IDisposable
             if (bytes.AsSpan().StartsWith(Encoding.UTF8.GetBytes(Lines.Detail)))
             {
                 detail(bytes);
+                return;
+            }
+            if (bytes.AsSpan().StartsWith("{\"tools\":"u8))
+            {
+                if (JsonSerializer.Deserialize<ToolMessage>(bytes, Json) is { } figures)
+                {
+                    Utilities?.Invoke(figures);
+                }
                 return;
             }
             if (Robots.Is(bytes))

@@ -3,6 +3,24 @@
 What each preview of the Windows app brought, in the grammar of [CHANGELOG.md](../CHANGELOG.md). Add the
 entry before tagging; see [Docs/windows-packaging.md](../Docs/windows-packaging.md).
 
+## 1.25.0-preview.1
+
+**中文**
+
+**圆环旁显示这台电脑的状态**
+
+- **实用工具。** 电池、CPU、GPU、内存和网速可以显示在服务商圆环之后，在「设置 → 实用工具」中开启。
+- **设备电量。** 电池卡片显示已连接蓝牙设备的电量，只列出向 Windows 报告电量的设备。
+- **omp pass。** 新增服务商，卡片上可查看 Oh My Pi 记录的用量历史。[#147](https://github.com/qunqin24/Pulse/issues/147)
+
+**English**
+
+**This PC's figures beside the rings**
+
+- **Utilities.** Battery, CPU, GPU, memory and network speed can be shown after the providers' rings; turn them on in Settings → Utilities.
+- **Device charge.** The battery card shows the charge of connected Bluetooth devices that report it to Windows.
+- **omp pass.** A new provider, with the usage history Oh My Pi recorded on its card. [#147](https://github.com/qunqin24/Pulse/issues/147)
+
 ## 1.24.0-preview.1
 
 **中文**

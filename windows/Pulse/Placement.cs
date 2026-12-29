@@ -28,6 +28,8 @@ public sealed record Laid(
     Area Area,
     double Scale,
     int Count,
+    int Tools,
+    Spot? Divider,
     double Width,
     double Height,
     List<Spot> Rings,

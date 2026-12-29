@@ -131,3 +131,4 @@
 "Report a problem" = "問題を報告";
 "Problems with Pulse for Windows are collected in one GitHub issue." = "Windows 版の問題は 1 つの GitHub issue にまとめています。";
 "The page stopped working. Close this window and open it again." = "ページが動作を停止しました。このウインドウを閉じて、もう一度開いてください。";
+"How much memory is in use. It turns red when Windows reports that memory is low." = "メモリの使用量です。Windows がメモリ不足を通知すると赤くなります。";

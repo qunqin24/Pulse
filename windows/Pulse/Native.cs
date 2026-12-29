@@ -211,6 +211,36 @@ internal static class Native
         return new IntPtr(3);
     }
 
+    private const int PowerBroadcast = 0x0218;
+    private const int PowerSettingChange = 0x8013;
+    /// <summary>GUID_CONSOLE_DISPLAY_STATE: 0 off, 1 on, 2 dimmed.</summary>
+    private static readonly Guid DisplayState = new("6fe69556-704a-47a0-8f24-c28d936fda47");
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr RegisterPowerSettingNotification(IntPtr recipient, ref Guid setting, int flags);
+
+    /// <summary>A window keeps only a weak hold on its hooks.</summary>
+    private static HwndSourceHook? display;
+
+    /// <summary>Says when the screen is switched off and on again, while the window lasts.</summary>
+    public static void HearDisplay(Window window, Action<bool> on)
+    {
+        var handle = new WindowInteropHelper(window).EnsureHandle();
+        display = (IntPtr _, int message, IntPtr first, IntPtr second, ref bool _) =>
+            {
+                // POWERBROADCAST_SETTING: the GUID, the data's length, then the data.
+                if (message == PowerBroadcast && first.ToInt64() == PowerSettingChange
+                    && Marshal.PtrToStructure<Guid>(second) == DisplayState)
+                {
+                    on(Marshal.ReadInt32(second, 20) != 0);
+                }
+                return IntPtr.Zero;
+            };
+        HwndSource.FromHwnd(handle)?.AddHook(display);
+        var setting = DisplayState;
+        RegisterPowerSettingNotification(handle, ref setting, 0);
+    }
+
     public static void Place(Window window, Int32Rect place) =>
         SetWindowPos(new WindowInteropHelper(window).Handle, AboveAll, place.X, place.Y, place.Width, place.Height, DoNotActivate);
 

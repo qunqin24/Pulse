@@ -44,6 +44,16 @@ internal sealed class Rail : Window
 
     private Picture? picture;
     private List<Account> shown = new();
+    /// <summary>The utilities after them, by their ids.</summary>
+    private List<string> tools = new();
+    private readonly Dictionary<string, ToolDial> toolDials = new();
+    private Dictionary<string, ToolReading> readings = new();
+    /// <summary>What the core was last told about reading the utilities.</summary>
+    private string reading = "";
+    private bool locked;
+    private bool dark;
+    /// <summary>A card is named by its account's id, or by this and its utility's.</summary>
+    private const string ToolKey = "tool:";
     private string drawn = "";
     private string look = "";
     private string open = "";
@@ -103,6 +113,51 @@ internal sealed class Rail : Window
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => Arrange()));
         SystemEvents.DisplaySettingsChanged += ScreensChanged;
         IsVisibleChanged += (_, _) => TellRobots();
+        // Nothing is read for a rail that nobody can see.
+        SystemEvents.SessionSwitch += SessionChanged;
+        Native.HearDisplay(this, on =>
+        {
+            dark = !on;
+            TellTools();
+        });
+    }
+
+    private void SessionChanged(object sender, SessionSwitchEventArgs change)
+    {
+        if (change.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                locked = change.Reason == SessionSwitchReason.SessionLock;
+                TellTools();
+            }));
+        }
+    }
+
+    private void TellTools()
+    {
+        var watch = IsVisible && !tucked && !covered && !locked && !dark && tools.Count > 0;
+        var opened = watch && open.StartsWith(ToolKey, StringComparison.Ordinal) ? open[ToolKey.Length..] : null;
+        var say = $"{watch} {opened}";
+        if (say != reading)
+        {
+            reading = say;
+            core.WatchTools(watch, opened);
+        }
+    }
+
+    /// <summary>New figures for the utilities.</summary>
+    public void Hear(ToolMessage told)
+    {
+        readings = told.Tools.Readings.ToDictionary(one => one.Id);
+        foreach (var (id, dial) in toolDials)
+        {
+            dial.Tell(readings.GetValueOrDefault(id));
+        }
+        if (open.StartsWith(ToolKey, StringComparison.Ordinal))
+        {
+            OpenCard(open);
+        }
     }
 
     public void Tell(Picture told)
@@ -136,7 +191,7 @@ internal sealed class Rail : Window
         {
             return;
         }
-        if (!told.Rail.Shown || told.Ringed.Count == 0)
+        if (!told.Rail.Shown || (told.Ringed.Count == 0 && told.Tools.Count == 0))
         {
             CloseCard();
             watching.Stop();
@@ -275,6 +330,8 @@ internal sealed class Rail : Window
     /// </summary>
     private void TellRobots()
     {
+        // Seen or not is the same question for both.
+        TellTools();
         var seen = IsVisible && !tucked && !covered && !SystemParameters.HighContrast;
         var ids = seen ? shown.Where(account => account.Robot).Select(account => account.Id).ToList() : new();
         var still = Motion.Still || picture is not { Rail.Moves: true } || !SystemParameters.ClientAreaAnimation;
@@ -358,6 +415,7 @@ internal sealed class Rail : Window
         laid = found;
         dpi = found.Scale / told.Rail.Size;
         shown = told.Ringed.Take(found.Count).ToList();
+        tools = told.Tools.Take(found.Tools).ToList();
         Draw(told, found);
         Native.Place(this, found.Place.Pixels());
     }
@@ -419,12 +477,13 @@ internal sealed class Rail : Window
         // The rings are kept as long as they are the same accounts, so that a new reading can move them.
         var colours = $"{told.Rail.Light} {SystemParameters.HighContrast}";
         var wanted = $"{colours} {Form(now)} {told.Rail.Size} {told.Language} {told.Font} {dpi < 1.5} "
-            + string.Join(' ', shown.Select(account => $"{account.Id}/{account.Icon}"));
+            + string.Join(' ', shown.Select(account => $"{account.Id}/{account.Icon}").Concat(tools));
         if (wanted != drawn || colours != look)
         {
             if (colours != look)
             {
                 dials.Clear();
+                toolDials.Clear();
                 look = colours;
             }
             drawn = wanted;
@@ -472,6 +531,36 @@ internal sealed class Rail : Window
                     rings.Children.Add(dial.Label);
                 }
             }
+            foreach (var gone in toolDials.Keys.Except(tools).ToList())
+            {
+                toolDials.Remove(gone);
+            }
+            for (var index = 0; index < tools.Count; index++)
+            {
+                if (!toolDials.TryGetValue(tools[index], out var dial))
+                {
+                    toolDials[tools[index]] = dial = new ToolDial(tools[index], theme);
+                }
+                var said = readings.GetValueOrDefault(tools[index]);
+                dial.Place(rings, now, shown.Count + index, told.Rail.Size, said is null ? "" : $"{said.Card.Title} {said.Spoken}");
+                dial.Tell(said);
+            }
+            if (now.Divider is { } middle)
+            {
+                var line = new System.Windows.Shapes.Rectangle
+                {
+                    Width = now.Lies ? 1.5 : 24,
+                    Height = now.Lies ? 24 : 1.5,
+                    Fill = theme.Primary,
+                    Opacity = 0.3,
+                    RadiusX = 0.75,
+                    RadiusY = 0.75,
+                    IsHitTestVisible = false,
+                };
+                Canvas.SetLeft(line, middle.X - line.Width / 2);
+                Canvas.SetTop(line, middle.Y - line.Height / 2);
+                rings.Children.Add(line);
+            }
         }
         berth.Warn(told.Rail.Alert is { } tone ? theme.Tone(tone) : null);
         foreach (var account in shown)
@@ -494,7 +583,7 @@ internal sealed class Rail : Window
 
     private int Under(double along)
     {
-        for (var index = 0; index < shown.Count && laid is { } now; index++)
+        for (var index = 0; index < shown.Count + tools.Count && laid is { } now; index++)
         {
             if (Math.Abs(along - now.Middles[index]) <= now.Step / 2)
             {
@@ -558,7 +647,15 @@ internal sealed class Rail : Window
     private void OpenAt(double along)
     {
         var index = Under(along);
-        if (index >= 0 && shown[index].Id != open)
+        if (index >= shown.Count)
+        {
+            var tool = ToolKey + tools[index - shown.Count];
+            if (tool != open)
+            {
+                OpenCard(tool);
+            }
+        }
+        else if (index >= 0 && shown[index].Id != open)
         {
             core.Card(shown[index].Whole);
             OpenCard(shown[index].Id);
@@ -582,7 +679,8 @@ internal sealed class Rail : Window
         ReleaseMouseCapture();
         var at = release.GetPosition(surface);
         var index = Under(Along(at));
-        if (clicked && index >= 0 && laid is { } now
+        // A click on a utility does nothing.
+        if (clicked && index >= 0 && index < shown.Count && laid is { } now
             && Math.Abs(at.X - now.Rings[index].X) <= now.Click.X
             && Math.Abs(at.Y - now.Rings[index].Y) <= now.Click.Y)
         {
@@ -621,7 +719,12 @@ internal sealed class Rail : Window
 
     private void OpenCard(string id)
     {
-        var index = shown.FindIndex(account => account.Id == id);
+        var tool = id.StartsWith(ToolKey, StringComparison.Ordinal) ? id[ToolKey.Length..] : null;
+        var index = tool is null ? shown.FindIndex(account => account.Id == id) : tools.IndexOf(tool);
+        if (tool is not null && index >= 0)
+        {
+            index += shown.Count;
+        }
         if (index < 0 || picture is not { } told || laid is not { } now || covered)
         {
             CloseCard();
@@ -636,16 +739,34 @@ internal sealed class Rail : Window
         {
             dial.Light(account == id);
         }
+        foreach (var (name, dial) in toolDials)
+        {
+            dial.Light(name == tool);
+        }
         var ring = now.Lies
             ? now.Place.X + (int)Math.Round(now.Rings[index].X * now.Scale)
             : now.Place.Y + (int)Math.Round(now.Rings[index].Y * now.Scale);
-        card.Show(told, shown[index], now, ring);
+        TellTools();
+        if (tool is null)
+        {
+            card.Show(told, shown[index], now, ring);
+        }
+        else if (readings.TryGetValue(tool, out var figures))
+        {
+            card.Show(told, figures, now, ring);
+        }
+        else
+        {
+            // Its figures are on their way, and bring the card with them.
+            card.Leave();
+        }
         leaving.Start();
     }
 
     private void CloseCard()
     {
         open = "";
+        TellTools();
         arriving.Stop();
         // It also sees when the rings can go back into the edge.
         if (tucked || !Tucks)
@@ -654,6 +775,10 @@ internal sealed class Rail : Window
         }
         card.Leave();
         foreach (var dial in dials.Values)
+        {
+            dial.Light(false);
+        }
+        foreach (var dial in toolDials.Values)
         {
             dial.Light(false);
         }
@@ -696,6 +821,7 @@ internal sealed class Rail : Window
     public void Stop()
     {
         SystemEvents.DisplaySettingsChanged -= ScreensChanged;
+        SystemEvents.SessionSwitch -= SessionChanged;
         watching.Stop();
         CloseCard();
         leaving.Stop();
@@ -742,9 +868,10 @@ internal sealed class Rail : Window
             Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             Parts.Save(this, System.IO.Path.Combine(folder, $"rail-{name}-{part}.png"));
         }
-        if (account is not null)
+        // A utility's card waits for its figures.
+        if (account is not null && card.IsVisible)
         {
-            Parts.Save(card, System.IO.Path.Combine(folder, $"card-{account.Replace('#', '-')}-{name}.png"), card.Shown);
+            Parts.Save(card, System.IO.Path.Combine(folder, $"card-{account.Replace('#', '-').Replace(':', '-')}-{name}.png"), card.Shown);
         }
     }
 }

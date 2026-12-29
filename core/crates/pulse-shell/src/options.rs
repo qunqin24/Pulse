@@ -7,6 +7,7 @@ use crate::{
     shortcuts,
     update_install::Failure,
     updates::{self, Release, Stage, UpdateView},
+    utilities::{self, Tool},
     words::Words,
 };
 use pulse_engine::{
@@ -14,6 +15,7 @@ use pulse_engine::{
     usage_report::currency_symbol,
 };
 use pulse_native::{
+    machine::Available,
     proxy::{ProxyKind, ProxyMode, ProxySettings},
     settings::Settings,
 };
@@ -322,6 +324,8 @@ fn value(settings: &Settings, id: &str) -> String {
         }
         "proxyHost" => proxy.host.clone(),
         "proxyPort" => proxy.port.map_or_else(String::new, |port| port.to_string()),
+        "toolInterval" => utilities::interval(settings).to_string(),
+        _ if tool_of(id).is_some_and(|tool| utilities::is_chosen(settings, tool)) => "on".into(),
         _ => if is_on(settings, id) { "on" } else { "off" }.into(),
     }
 }
@@ -350,6 +354,11 @@ pub fn money(typed: &str) -> Option<f64> {
     (figure.is_finite() && figure > 0.).then_some(figure)
 }
 
+/// The utility a switch's id names.
+fn tool_of(id: &str) -> Option<Tool> {
+    id.strip_prefix("tool.").and_then(Tool::read)
+}
+
 /// Makes one change. False for a setting or a value that does not exist.
 pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
     if let Some((field, inverted)) = flag(settings, id) {
@@ -363,6 +372,21 @@ pub fn put(settings: &mut Settings, id: &str, value: &str) -> bool {
     }
     if shortcuts::IDS.contains(&id) {
         return shortcuts::put(settings, id, value);
+    }
+    if let Some(tool) = tool_of(id) {
+        if !matches!(value, "on" | "off") {
+            return false;
+        }
+        utilities::choose(settings, tool, value == "on");
+        return true;
+    }
+    if id == "toolInterval" {
+        let listed = |s: &u64| utilities::INTERVALS.contains(s);
+        let Some(seconds) = value.parse().ok().filter(listed) else {
+            return false;
+        };
+        settings.system_tool_interval = seconds;
+        return true;
     }
     let listed = |choices: &[(&str, &str)]| choices.iter().any(|(id, _)| *id == value);
     let look = &mut settings.look;
@@ -471,6 +495,8 @@ pub struct Pages<'a> {
     /// The day's exchange rates and the day they are from, once known.
     pub day_rates: Option<(&'a Rates, String)>,
     pub integrations: &'a integrations::Integrations,
+    /// The utilities this PC can supply.
+    pub available: Available,
 }
 
 impl Pages<'_> {
@@ -1406,6 +1432,51 @@ impl Pages<'_> {
         ]
     }
 
+    fn utilities(&self) -> Vec<SectionView> {
+        let switches: Vec<OptionView> = Tool::ALL
+            .into_iter()
+            .filter(|tool| tool.is_available(self.available))
+            .map(|tool| {
+                let icon = tool.icon().trim_start_matches("line-");
+                self.switch(
+                    &format!("tool.{}", tool.id()),
+                    icon,
+                    tool.title(),
+                    tool.subtitle(),
+                )
+            })
+            .collect();
+        let mut rows = self.with_rail(switches);
+        rows.push(OptionView {
+            name: self.say("Shown at the end of the floating panel; point at one for details."),
+            ..self.row(Kind::Fact, "toolsNote", "info", "", "")
+        });
+        let mut every = self.choice(
+            "toolInterval",
+            "rotate-cw",
+            "Update every",
+            "A shorter time follows changes sooner and uses a little more power.",
+            &[],
+        );
+        every.choices = utilities::INTERVALS
+            .iter()
+            .map(|seconds| ChoiceView {
+                id: seconds.to_string(),
+                name: if *seconds == 1 {
+                    self.say("1 second")
+                } else {
+                    self.words.fill("%@ seconds", &[&seconds.to_string()])
+                },
+            })
+            .collect();
+        // Nothing is read with no tool shown.
+        every.enabled = !utilities::shown(self.settings, self.available).is_empty();
+        vec![
+            self.section("", rows),
+            self.section("", self.with_rail(vec![every])),
+        ]
+    }
+
     pub fn all(&self) -> Vec<PageView> {
         vec![
             self.page(
@@ -1428,6 +1499,13 @@ impl Pages<'_> {
                 "line-split-view",
                 "Position and behavior",
                 self.placement(),
+            ),
+            self.page(
+                "utilities",
+                "panel",
+                "line-gauge",
+                "Utilities",
+                self.utilities(),
             ),
             self.page(
                 "spend",
@@ -1492,6 +1570,10 @@ mod tests {
             refused,
             day_rates: None,
             integrations: &Default::default(),
+            available: Available {
+                battery: true,
+                gpu: true,
+            },
         }
         .all()
     }
@@ -1567,12 +1649,49 @@ mod tests {
     }
 
     #[test]
+    fn the_utilities_page_offers_what_the_pc_has() {
+        let mut settings = Settings::default();
+        let page = |settings: &Settings| {
+            pages(settings)
+                .into_iter()
+                .find(|page| page.id == "utilities")
+                .unwrap()
+        };
+        let every = |page: &PageView| page.sections[1].rows[0].clone();
+        let off = page(&settings);
+        assert_eq!(off.sections[0].rows.len(), 6);
+        assert!(
+            off.sections[0].rows[..5]
+                .iter()
+                .all(|row| row.value == "off")
+        );
+        assert_eq!(every(&off).value, "3");
+        assert!(!every(&off).enabled);
+        assert!(put(&mut settings, "tool.gpu", "on"));
+        assert!(put(&mut settings, "toolInterval", "10"));
+        assert!(!put(&mut settings, "toolInterval", "4"));
+        assert!(!put(&mut settings, "tool.gpu", "yes"));
+        assert!(!put(&mut settings, "tool.fan", "on"));
+        let on = page(&settings);
+        assert_eq!(on.sections[0].rows[2].value, "on");
+        assert_eq!(every(&on).value, "10");
+        assert!(every(&on).enabled);
+        // With the rail hidden there is nothing to switch.
+        assert!(put(&mut settings, "showRail", "off"));
+        let hidden = page(&settings);
+        assert!(hidden.sections[0].rows[..5].iter().all(|row| !row.enabled));
+        assert!(!every(&hidden).enabled);
+    }
+
+    #[test]
     fn a_shortcut_that_was_refused_says_so() {
         let mut settings = Settings::default();
         assert!(put(&mut settings, "togglePanel", "80:3"));
         let refused = BTreeSet::from(["togglePanel".to_owned()]);
-        let general = pages_when(&settings, &refused).remove(4);
-        assert_eq!(general.id, "general");
+        let general = pages_when(&settings, &refused)
+            .into_iter()
+            .find(|page| page.id == "general")
+            .unwrap();
         let [open, toggle] = general.sections[1].rows.as_slice() else {
             panic!("two shortcuts");
         };
@@ -1677,6 +1796,7 @@ mod tests {
                 refused: &BTreeSet::new(),
                 day_rates: None,
                 integrations: &Default::default(),
+                available: Default::default(),
             };
             pages.update.offers_automatic = offers_automatic;
             pages.checking().into_iter().any(|row| row.id == id)
@@ -1746,6 +1866,7 @@ mod tests {
                 refused: &Default::default(),
                 day_rates,
                 integrations: &Default::default(),
+                available: Default::default(),
             };
             let rows = pages.currency();
             let rate = rows.into_iter().find(|row| row.id == "exchangeRate")?;

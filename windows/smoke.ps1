@@ -125,7 +125,7 @@ try {
     Test-StatusLine
 
     Invoke-Timed (Join-Path $app 'Pulse.exe') @('--demo', '--language', 'zh-CN', '--shots', "`"$Pictures`"") 180
-    foreach ($kind in 'overview-*.png', 'rail-*.png', 'settings-*.png', 'year-*.png', 'setup-choose-*.png', 'setup-done-*.png') {
+    foreach ($kind in 'overview-*.png', 'rail-*.png', 'card-tool-*.png', 'settings-*.png', 'year-*.png', 'setup-choose-*.png', 'setup-done-*.png') {
         if (-not (Get-ChildItem $Pictures -Filter $kind)) { throw "No picture like $kind was made" }
     }
 

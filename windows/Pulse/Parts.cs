@@ -14,7 +14,7 @@ using System.Windows.Media.Imaging;
 
 namespace Pulse;
 
-/// <summary>A provider's icon in one colour, from icons.txt (Scripts/windows-icons.py).</summary>
+/// <summary>An icon in one colour, from icons.txt or lines.txt (Scripts/windows-icons.py).</summary>
 internal sealed class Mark : FrameworkElement
 {
     private sealed record Shape(Rect Box, double Opacity, double Stroke, Geometry Outline);
@@ -95,8 +95,15 @@ internal sealed class Mark : FrameworkElement
     private static Dictionary<string, List<Shape>> Load()
     {
         var all = new Dictionary<string, List<Shape>>();
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("icons.txt")
-            ?? throw new InvalidOperationException("icons.txt is not in the program");
+        Load(all, "icons.txt");
+        Load(all, "lines.txt");
+        return all;
+    }
+
+    private static void Load(Dictionary<string, List<Shape>> all, string file)
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(file)
+            ?? throw new InvalidOperationException($"{file} is not in the program");
         using var reader = new StreamReader(stream);
         while (reader.ReadLine() is { } line)
         {
@@ -114,7 +121,6 @@ internal sealed class Mark : FrameworkElement
             }
             shapes.Add(new Shape(new Rect(box[0], box[1], box[2], box[3]), Number(parts[2]), Number(parts[3]), outline));
         }
-        return all;
     }
 
     private static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);

@@ -155,6 +155,10 @@ pub struct RailView {
     pub follows_pointer: bool,
     /// What the sliver is coloured with while the rings are in the edge.
     pub alert: Option<Tone>,
+    /// How many utilities stand after the accounts. The window hands it back
+    /// when it asks where everything goes.
+    #[serde(default)]
+    pub tools: usize,
 }
 
 #[derive(Clone, PartialEq, Serialize)]
@@ -270,6 +274,9 @@ pub struct Picture {
     pub open: Option<String>,
     pub refreshing: bool,
     pub rail: RailView,
+    /// The utilities on the rail, after the accounts' rings. Their figures
+    /// come by themselves, as `{"tools":…}`.
+    pub tools: Vec<crate::utilities::Tool>,
     /// To be registered with Windows. None while the settings window records
     /// one, when none of them may act.
     pub shortcuts: Option<Vec<ShortcutView>>,
@@ -1056,6 +1063,40 @@ pub mod tests {
         assert_eq!(read.iter().collect::<Vec<_>>(), sent, "{record}");
     }
 
+    const TOOLS: &str = include_str!("../../../../windows/Pulse/Tools.cs");
+
+    #[test]
+    fn the_window_reads_every_field_of_a_utility() {
+        use crate::utilities::{Tool, rules, views};
+        let state = views::State {
+            battery: Some(views::BatteryNow::default()),
+            devices: vec![rules::Device {
+                name: "Mouse".into(),
+                charge: 0.5,
+            }],
+            cpu_apps: Some(vec![rules::Load {
+                name: "App".into(),
+                amount: 0.5,
+                path: None,
+            }]),
+            speeds: vec![(1., 1.), (2., 2.)],
+            ..Default::default()
+        };
+        let message = serde_json::to_value(state.message(&Words::new("en"), &Tool::ALL)).unwrap();
+        same_fields(TOOLS, "ToolMessage", &message);
+        same_fields(TOOLS, "ToolReadings", &message["tools"]);
+        let of = |index: usize| &message["tools"]["readings"][index];
+        same_fields(TOOLS, "ToolReading", of(0));
+        same_fields(TOOLS, "ToolCard", &of(0)["card"]);
+        same_fields(TOOLS, "ToolRow", &of(0)["card"]["rows"][0]);
+        same_fields(TOOLS, "ToolDevices", &of(0)["card"]["devices"]);
+        same_fields(TOOLS, "ToolDevice", &of(0)["card"]["devices"]["rows"][0]);
+        same_fields(TOOLS, "ToolApps", &of(1)["card"]["apps"]);
+        same_fields(TOOLS, "ToolApp", &of(1)["card"]["apps"]["rows"][0]);
+        same_fields(TOOLS, "ToolSpeeds", &of(4)["speeds"]);
+        same_fields(TOOLS, "ToolCurve", &of(4)["card"]["curve"]);
+    }
+
     /// The window asks for its fixed texts by name, and a name this side does
     /// not send would be shown in English.
     #[test]
@@ -1094,6 +1135,7 @@ pub mod tests {
                 key: 0,
                 modifiers: 0,
             }]),
+            tools: Vec::new(),
             pages: Pages {
                 words: &words,
                 settings: &settings,
@@ -1106,6 +1148,7 @@ pub mod tests {
                 refused: &Default::default(),
                 day_rates: None,
                 integrations: &Default::default(),
+                available: Default::default(),
             }
             .all(),
             tooltip: String::new(),

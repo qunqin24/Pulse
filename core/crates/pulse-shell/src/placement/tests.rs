@@ -483,3 +483,71 @@ fn the_window_can_ask_in_json() {
     });
     assert!(answered(&card)["window"]["width"].is_number());
 }
+
+#[test]
+fn utilities_follow_the_accounts_with_a_line_between() {
+    let without = at(Dock::Right, 2);
+    assert_eq!(
+        (without.count, without.tools, without.divider),
+        (2, 0, None)
+    );
+    let with = lay(
+        rail(|rail| {
+            rail.dock = Dock::Right;
+            rail.tools = 3;
+        }),
+        2,
+        vec![screen("one", 0, 1.)],
+        None,
+    );
+    assert_eq!((with.count, with.tools), (2, 3));
+    assert_eq!((with.rings.len(), with.figures.len()), (5, 5));
+    assert_eq!(with.middles.len(), 5);
+    // The usual gap is wide enough for the line.
+    assert_eq!(with.rings[2].y - with.rings[1].y, with.step);
+    let line = with.divider.unwrap();
+    assert!(line.y > with.rings[1].y && line.y < with.rings[2].y);
+    assert_eq!(line.x, with.width / 2.);
+}
+
+#[test]
+fn a_tight_rail_makes_room_for_the_line() {
+    let tight = lay(
+        rail(|rail| {
+            rail.tools = 2;
+            rail.spacing = 0.6;
+        }),
+        2,
+        vec![screen("one", 0, 1.)],
+        None,
+    );
+    let ring = |index: usize| tight.rings[index].y;
+    assert_eq!(ring(1) - ring(0), tight.step);
+    assert_eq!(ring(2) - ring(1), tight.step + 10.);
+}
+
+#[test]
+fn utilities_alone_have_no_line() {
+    let alone = lay(
+        rail(|rail| rail.tools = 2),
+        0,
+        vec![screen("one", 0, 1.)],
+        None,
+    );
+    assert_eq!((alone.count, alone.tools, alone.divider), (0, 2, None));
+    assert_eq!(alone.rings.len(), 2);
+}
+
+#[test]
+fn accounts_are_left_out_before_utilities() {
+    let full = lay(
+        rail(|rail| rail.tools = 5),
+        40,
+        vec![screen("one", 0, 1.)],
+        None,
+    );
+    assert_eq!(full.tools, 5);
+    assert!(full.count < 40 && full.count > 0);
+    assert_eq!(full.rings.len(), full.count + full.tools);
+    assert!(f64::from(full.place.height) <= 1097.);
+}

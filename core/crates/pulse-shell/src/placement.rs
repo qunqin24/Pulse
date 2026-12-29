@@ -15,6 +15,9 @@ const FIGURE_WIDE: f64 = 38.;
 /// How much taller than its room a figure's box is, so that nothing is cut.
 const SPARE: f64 = 1.;
 const LEAST_GAP: f64 = 8.;
+/// The least room between the last account and the first utility, which the
+/// line between them stands in.
+const DIVIDER: f64 = 28.;
 /// How near an edge a rail has to come before it goes to it, in units that do
 /// not grow with the size of the rail.
 const NEAR: f64 = 32.;
@@ -181,6 +184,8 @@ pub enum Ask {
 
 #[derive(PartialEq, Serialize)]
 #[serde(untagged)]
+// One is made for each question and written out at once.
+#[allow(clippy::large_enum_variant)]
 pub enum Answer {
     Rail(Laid),
     Card(CardPlace),
@@ -230,8 +235,13 @@ pub struct Laid {
     pub area: Area,
     /// Pixels to a unit.
     pub scale: f64,
-    /// How many of the accounts there is room for.
+    /// How many of the accounts there is room for. The utilities' places
+    /// follow theirs.
     pub count: usize,
+    /// How many of the utilities there is room for.
+    pub tools: usize,
+    /// The middle of the line between the accounts and the utilities.
+    pub divider: Option<Spot>,
     pub width: f64,
     pub height: f64,
     /// The middle of each ring.
@@ -383,6 +393,36 @@ impl Measures {
         (count, gap.min(self.gap).max(LEAST_GAP))
     }
 
+    /// What the line adds to the gap it stands in.
+    fn divider_room(gap: f64) -> f64 {
+        (DIVIDER - gap).max(0.)
+    }
+
+    /// How far before the first utility's place the line is, so that the room
+    /// on both sides of it looks the same: a figure reaches further to the edge
+    /// of its place than a ring does (the Mac's `dividerLead`).
+    fn divider_lead(&self, rail: &RailView, gap: f64) -> f64 {
+        let half = (gap + Self::divider_room(gap)) / 2.;
+        if self.beside {
+            return half + 4.;
+        }
+        // Into the gap: past a figure's room, or short of a ring's stroke.
+        let (digits, ring) = (2.5, -2.);
+        let labelled = !self.lies && self.figure.is_some();
+        let clock = if rail.clock { 5. } else { 0. };
+        let before = if labelled && !rail.label_above {
+            digits
+        } else {
+            ring - clock
+        };
+        let after = if labelled && rail.label_above {
+            digits
+        } else {
+            ring
+        };
+        half + (before - after) / 2.
+    }
+
     fn length(&self, count: usize, gap: f64) -> f64 {
         2. * self.end + count as f64 * self.item + (count.max(1) - 1) as f64 * gap
     }
@@ -445,8 +485,28 @@ fn stand(
     } else {
         room.height
     });
-    let (count, gap) = measures.fit(count, run / scale);
-    let length = measures.length(count, gap);
+    // The utilities come after the accounts, and are kept when some of the
+    // accounts have to be left out.
+    let slots = count + rail.tools;
+    let parted = count > 0 && rail.tools > 0;
+    let (mut fitted, mut gap) = measures.fit(slots, run / scale);
+    if parted && measures.length(fitted, gap) + Measures::divider_room(gap) > run / scale {
+        (fitted, gap) = measures.fit(slots, run / scale - Measures::divider_room(LEAST_GAP));
+    }
+    let (accounts, tools) = if rail.tools == 0 {
+        (fitted, 0)
+    } else {
+        let tools = rail.tools.min(fitted);
+        (count.min(fitted - tools), tools)
+    };
+    let parted = accounts > 0 && tools > 0;
+    let room_for_line = if parted {
+        Measures::divider_room(gap)
+    } else {
+        0.
+    };
+    let count = fitted;
+    let length = measures.length(count, gap) + room_for_line;
     let (width, height) = measures.turned(length, measures.thick);
     let (wide, tall) = (pixels(width, scale), pixels(height, scale));
 
@@ -468,7 +528,15 @@ fn stand(
         Dock::Upright | Dock::Across => {}
     }
     let step = measures.item + gap;
-    let start = |index: usize| measures.end + index as f64 * step;
+    let start = |index: usize| {
+        let past = if index >= accounts { room_for_line } else { 0. };
+        measures.end + index as f64 * step + past
+    };
+    let divider = parted.then(|| {
+        let along = start(accounts) - measures.divider_lead(rail, gap);
+        let (x, y) = measures.turned(along, measures.thick / 2.);
+        Spot { x, y }
+    });
     Laid {
         screen: screen.name.clone(),
         dock,
@@ -485,7 +553,9 @@ fn stand(
         },
         area: screen.work,
         scale,
-        count,
+        count: accounts,
+        tools,
+        divider,
         width,
         height,
         rings: (0..count)

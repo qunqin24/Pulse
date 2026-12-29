@@ -36,6 +36,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="icons.txt" LogicalName="icons.txt" />
+    <!-- The settings window's line icons, for the utilities. -->
+    <EmbeddedResource Include="..\PulseSettings\lines.txt" LogicalName="lines.txt" />
     <None Include="$(CoreLibrary)" Link="pulse_shell.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(JsonProgram)" Link="pulse-json.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

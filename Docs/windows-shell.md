@@ -236,6 +236,24 @@ windows\Pulse\bin\Release\net10.0-windows\Pulse.exe --demo --shots windows\shots
 
 **余额圆环。** 规则与 Mac 相同（`BalanceRing`）。圆环按「圆环计算方式」的选择绘制；与 Mac 不同，圆环旁的数字仍是服务商报告的余额，不显示推算的百分比，卡片上那一行注明「自上次充值」或「占你的预算」。
 
+### 实用工具
+
+与 Mac 相同的五项（[ui/utilities.md](ui/utilities.md)）：电池、CPU、GPU、内存、网速，默认全部关闭，在设置的「实用工具」页开启，读取间隔 1、2、3、5、10 秒（默认 3 秒）。排在服务商圆环之后，两者之间有一条分隔线；屏幕放不下时先省去服务商的圆环。点击实用工具没有操作。这台电脑提供不了的项（没有电池、没有 GPU 计数器）不出现。规则和文字在 `pulse-shell/src/utilities`，读取在 `pulse-native` 的 `machine.rs` 与 `win_machine.rs`、`win_gpu.rs`、`win_apps.rs`、`win_bluetooth.rs`，全部不需要管理员权限，不记录也不发送任何内容。只有圆环可见时读取；收进边缘、被全屏程序遮住、锁定屏幕或关闭显示器时停止。
+
+| 项 | 来源 |
+|---|---|
+| 电池 | `GetSystemPowerStatus`。Windows 不提供充满所需时间，卡片只在使用电池时显示剩余时间 |
+| CPU | `GetSystemTimes` 两次读数之差。任务管理器显示的是「% Processor Utility」，会随主频变化，两者数字可能不同 |
+| GPU | PDH 的 `\GPU Engine(*)\Utilization Percentage` 和 `\GPU Adapter Memory(*)`，用英文计数器名。与任务管理器一样：每个引擎把各进程相加，GPU 取最忙的引擎（[微软的说明](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/)）；有多块显卡时取更忙的一块。需要 WDDM 2 驱动 |
+| 内存 | `GlobalMemoryStatusEx`。内存占比高不变红；只有低内存资源通知（`CreateMemoryResourceNotification`）发出信号时变红，卡片写「危急」。微软没有公开它的阈值 |
+| 网速 | `GetIfTable2` 的 64 位计数，只计硬件网卡中的以太网、Wi-Fi 和移动宽带，过滤驱动和 VPN 的虚拟网卡不计。计数变小时丢弃这次读数 |
+| 应用列表 | Toolhelp 快照加 `GetProcessTimes`、`GetProcessMemoryInfo`（专用工作集）和文件的版本说明。读不到的系统进程不在 CPU、内存列表里。位于父进程程序文件夹内的子进程计入父进程（浏览器的辅助进程），`msedgewebview2.exe` 计入打开它的应用 |
+| 蓝牙设备电量 | 设备节点上的 `{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2`。**微软没有公开这个属性**，是否已连接用 `{83DA6326-97A6-4088-9453-A1923F573B29} 15`。只列出已连接且报告电量的设备，每个设备一个数字（耳机不分左右耳和充电盒），没有充电状态，最多五个 |
+
+与 Mac 的其他不同：内存开关的说明文字不同；网速项与圆环占同样长的位置；设备和应用没有按类别区分的图标。
+
+**还没有在 Windows 上运行过。** C# 部分没有编译过。要在实机上核对：各项数字与任务管理器对照；GPU 计数器的实例名和进程列表（通配符计数器应自行包含新进程）；蓝牙电量属性在常见鼠标、键盘、耳机上是否存在；受 VPN 影响时网速是否只计一次；锁屏和关闭显示器后读取是否停止；应用图标（应用商店的应用可能读不到，改用通用图标）；超过 64 个逻辑处理器时 CPU 数字是否正确。
+
 **尚未包含。** 安装包和便携版由 CI 打包，见 [windows-packaging.md](windows-packaging.md)。与 Mac 一样，一轮刷新要等所有服务商都有结果才更新，某个服务商响应很慢时，其他读数会一起推迟。
 
 ## 首版能覆盖哪些服务商

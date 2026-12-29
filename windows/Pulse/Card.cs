@@ -132,10 +132,36 @@ internal sealed class Card : Window
             heading.Content = leaf.Head(wanted);
             holder.Content = leaf.Rows(wanted);
         }
-        var other = account != wanted.Id;
+        Present(told, wanted.Id, rail, ring, scale, enlarged);
+    }
+
+    /// <summary>The card of a utility.</summary>
+    public void Show(Picture told, ToolReading tool, Laid rail, int ring)
+    {
+        var scale = rail.Scale;
+        var theme = Theme.Of(!told.Rail.Light);
+        var enlarged = told.Rail.Size;
+        whole.ScaleX = whole.ScaleY = enlarged;
+        var content = $"{told.Language} {told.Font} {scale} {SystemParameters.HighContrast} {told.Rail.Light} " + JsonSerializer.Serialize(tool);
+        if (content != drawn)
+        {
+            drawn = content;
+            Parts.Write(this, told, scale / enlarged);
+            var leaf = new Leaf(theme, scale, enlarged, told.Rail.Segmented);
+            heading.Content = leaf.Head(tool);
+            holder.Content = leaf.Rows(tool);
+        }
+        Present(told, "tool:" + tool.Id, rail, ring, scale, enlarged);
+    }
+
+    /// <summary>Puts what is drawn beside its ring.</summary>
+    private void Present(Picture told, string key, Laid rail, int ring, double scale, double enlarged)
+    {
+        var theme = Theme.Of(!told.Rail.Light);
+        var other = account != key;
         if (other)
         {
-            account = wanted.Id;
+            account = key;
             scroll.ScrollToTop();
         }
 
@@ -372,6 +398,77 @@ internal sealed class Card : Window
                 }
             }
             return parts;
+        }
+
+        public UIElement Head(ToolReading tool)
+        {
+            var card = tool.Card;
+            var title = Panel.Line(
+                Text(card.Title, 15, theme.Primary, FontWeights.SemiBold),
+                card.Figure is { } figure
+                    ? Text(figure, 15, tool.Warning ? theme.Tone("warning") : theme.Primary, FontWeights.SemiBold)
+                    : null);
+            return new Border
+            {
+                Width = Wide - 2 * Inside,
+                Margin = new Thickness(Inside, Inside, Inside, 0),
+                Child = Panel.Beside(new Mark(tool.Icon, 16, theme.Primary), title),
+            };
+        }
+
+        public UIElement Rows(ToolReading tool)
+        {
+            var card = tool.Card;
+            var parts = new StackPanel { Width = Wide - 2 * Inside, Margin = new Thickness(Inside, 0, Inside, Inside) };
+            if (card.Curve is { } curve)
+            {
+                var chart = new SpeedCurve(curve, theme.Primary);
+                AutomationProperties.SetName(chart, tool.Spoken);
+                parts.Children.Add(Below(chart, 12));
+                parts.Children.Add(Below(Panel.Line(
+                    Text(curve.Caption, 12, theme.Secondary),
+                    curve.Highest is { } highest ? Text(highest, 12, theme.Secondary) : null), 3));
+            }
+            else
+            {
+                var fill = tool.Warning ? theme.Tone("warning") : theme.Primary;
+                parts.Children.Add(Below(new Bar(tool.Fraction ?? 0, fill, theme.Track) { Height = 6 }, 12));
+            }
+            foreach (var row in card.Rows)
+            {
+                parts.Children.Add(Below(Panel.Line(Quiet(row.Label), Said(row.Value)), 9));
+            }
+            if (card.Apps is { } apps)
+            {
+                parts.Children.Add(Below(Text(apps.Title, 12, theme.Secondary, FontWeights.SemiBold), 14));
+                for (var index = 0; index < Math.Max(apps.Room, apps.Rows.Count); index++)
+                {
+                    // An empty row keeps the place of one that is not in yet.
+                    var line = index < apps.Rows.Count ? Used(apps.Rows[index]) : new Grid();
+                    line.Height = 20;
+                    parts.Children.Add(Below(line, 4));
+                }
+            }
+            if (card.Devices is { } devices)
+            {
+                parts.Children.Add(Below(Text(devices.Title, 12, theme.Secondary, FontWeights.SemiBold), 14));
+                foreach (var device in devices.Rows)
+                {
+                    var named = Panel.Beside(new Mark("line-bluetooth", 14, theme.Secondary), Quiet(device.Name));
+                    parts.Children.Add(Below(Panel.Line(named, Said(device.Figure)), 8));
+                    var fill = device.Low ? theme.Tone("warning") : theme.Primary;
+                    parts.Children.Add(Below(new Bar(device.Fraction, fill, theme.Track), 3));
+                }
+            }
+            return parts;
+        }
+
+        private FrameworkElement Used(ToolApp app)
+        {
+            FrameworkElement icon = app.Path is { } path && AppIcons.Of(path) is { } picture
+                ? new Image { Source = picture, Width = 14, Height = 14 }
+                : new Mark(app.Mark, 14, theme.Secondary);
+            return Panel.Line(Panel.Beside(icon, Quiet(app.Name)), Said(app.Value));
         }
 
         private UIElement Header(Account account)

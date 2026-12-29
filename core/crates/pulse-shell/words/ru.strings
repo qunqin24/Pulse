@@ -131,3 +131,4 @@
 "Report a problem" = "Сообщить о проблеме";
 "Problems with Pulse for Windows are collected in one GitHub issue." = "Проблемы Pulse для Windows собираются в одном обсуждении на GitHub.";
 "The page stopped working. Close this window and open it again." = "Страница перестала работать. Закройте это окно и откройте его снова.";
+"How much memory is in use. It turns red when Windows reports that memory is low." = "Сколько памяти занято. Кольцо становится красным, когда Windows сообщает о нехватке памяти.";

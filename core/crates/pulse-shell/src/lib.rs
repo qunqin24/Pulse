@@ -9,6 +9,7 @@ mod credits;
 mod dates;
 mod demo;
 mod demo_insight;
+mod demo_machine;
 mod detail;
 mod documentation;
 mod elsewhere;
@@ -38,6 +39,7 @@ mod update_install;
 mod updates;
 mod usage_now;
 mod usage_pages;
+mod utilities;
 mod view;
 mod words;
 

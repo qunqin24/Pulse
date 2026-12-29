@@ -3,10 +3,11 @@
 use crate::{
     backend::{Backend, Read, SignIn, SpendJob, SpendRead},
     card_parts::Part,
-    demo_insight,
+    demo_insight, demo_machine,
     extensions::{self, Found},
     update_install::Updater,
     updates::{self, Release, Unanswered},
+    utilities::monitor,
 };
 use chrono::TimeDelta;
 use pulse_engine::{
@@ -29,6 +30,7 @@ use pulse_model::{
 };
 use pulse_native::{
     logins::{Front, Pages, Prompt, signs_in_here},
+    machine::Available,
     settings::{Account, Settings},
 };
 use pulse_platform::{
@@ -535,6 +537,17 @@ impl Backend for Demo {
     ) -> Read<Option<pulse_engine::window_primer::PrimerOutcome>> {
         Box::pin(async move { self.runner.filter(|_| may_start()).map(|run| run(provider)) })
     }
+    fn utilities_available(&self) -> Available {
+        Available {
+            battery: true,
+            gpu: true,
+        }
+    }
+
+    fn machine(&self) -> monitor::Factory {
+        Box::new(|| Box::new(demo_machine::SampleMachine::default()))
+    }
+
     fn settings(&self) -> Settings {
         locked(&self.settings).clone()
     }

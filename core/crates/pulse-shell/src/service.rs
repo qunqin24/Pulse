@@ -37,6 +37,7 @@ use crate::{
     placement::Dock,
     ring_colour, shortcuts,
     updates::{self, Updates},
+    utilities::{self, Tool, monitor},
     view::{self, Choices, Needs, Picture, RailView, ServiceView, Teller},
     words::Words,
 };
@@ -57,6 +58,7 @@ use pulse_model::{
 };
 use pulse_native::{
     logins,
+    machine::Available,
     settings::{Account, Settings},
 };
 use pulse_platform::Clock;
@@ -109,6 +111,12 @@ pub enum Command {
     /// A `pulse://` link that was opened.
     Link {
         url: String,
+    },
+    /// Whether anybody can see the utilities, and the one whose card is open.
+    Tools {
+        watch: bool,
+        #[serde(default)]
+        card: Option<String>,
     },
     /// The robots the rail is showing: none while it is hidden, in the edge
     /// or covered. `still` when Windows has animations switched off.
@@ -476,6 +484,10 @@ struct Core {
     year: year_recap::Show,
     setup: setup::Setup,
     star: star::Star,
+    available: Available,
+    /// Reads the utilities' figures, and what it was last told to read.
+    utilities: Option<monitor::Reader>,
+    reading: monitor::Config,
     robots: robot::Robots,
     /// The window shows something that was refused, so it is told again.
     tell_again: bool,
@@ -485,6 +497,7 @@ impl Core {
     fn new(backend: Arc<dyn Backend>, options: &Options, done: Arc<Notify>) -> Self {
         let answered = Answered::default();
         let clock = backend.clock();
+        let available = backend.utilities_available();
         let settings = backend.settings();
         let seen = Arc::<Mutex<Vec<Seen>>>::default();
         // Before anything of this launch is written.
@@ -559,6 +572,9 @@ impl Core {
             year: year_recap::Show::default(),
             setup: setup::Setup::default(),
             star: star::Star::default(),
+            available,
+            utilities: None,
+            reading: monitor::Config::default(),
             robots: robot::Robots::new(Arc::new(|_| {})),
             tell_again: false,
         };
@@ -1087,6 +1103,12 @@ impl Core {
                 return;
             }
             Command::Link { url } => return self.follow(&url),
+            Command::Tools { watch, card } => {
+                if let Some(reader) = &self.utilities {
+                    reader.watch(watch, card.as_deref().and_then(Tool::read));
+                }
+                return;
+            }
             other => other,
         };
         let (id, saved) = match &command {
@@ -1195,6 +1217,7 @@ impl Core {
             | Command::Star { .. }
             | Command::WebSignIn { .. }
             | Command::Robots { .. }
+            | Command::Tools { .. }
             | Command::Link { .. }
             | Command::Idle => return,
             Command::Enable { id, .. }
@@ -1268,8 +1291,24 @@ impl Core {
         usage
     }
 
+    /// Tells the reader what to read, when that has changed.
+    fn turn_utilities(&mut self, tools: &[Tool]) {
+        let config = monitor::Config {
+            tools: tools.to_vec(),
+            seconds: utilities::interval(&self.backend.settings()),
+            language: self.words.language,
+        };
+        if config != self.reading {
+            if let Some(reader) = &self.utilities {
+                reader.configure(config.clone());
+            }
+            self.reading = config;
+        }
+    }
+
     fn picture(&self) -> Picture {
         let settings = self.backend.settings();
+        let tools = utilities::shown(&settings, self.available);
         let teller = self.teller(&settings);
         let shown: Vec<AccountKey> = settings
             .enabled_accounts()
@@ -1367,8 +1406,10 @@ impl Core {
             rail: RailView {
                 alert: ring_colour::alert(rings.as_ref().unwrap_or(&accounts))
                     .filter(|_| settings.rail.collapses && !settings.look.plain_sliver),
+                tools: tools.len(),
                 ..rail(&settings)
             },
+            tools,
             shortcuts: (!self.recording).then(|| shortcuts::wanted(&settings)),
             pages: {
                 let mut pages = self.pages(&settings, &accounts, &teller).all();
@@ -1417,6 +1458,7 @@ impl Core {
             refused: &self.refused,
             day_rates: self.rates.of_the_day(teller),
             integrations: &self.integrations,
+            available: self.available,
         }
     }
 
@@ -1730,6 +1772,7 @@ pub fn rail(settings: &Settings) -> RailView {
         collapses: rail.collapses,
         follows_pointer: rail.follows_pointer,
         alert: None,
+        tools: 0,
     }
 }
 
@@ -1766,6 +1809,7 @@ fn closed(words: &Words) -> Picture {
         year: None,
         star: None,
         install_waits: false,
+        tools: Vec::new(),
         accounts: Vec::new(),
         rings: None,
         services: Vec::new(),
@@ -1788,6 +1832,7 @@ async fn run(
     let done = Arc::new(Notify::new());
     let mut core = Core::new(backend, &options, done.clone());
     core.robots = robot::Robots::new(tell.clone());
+    core.utilities = monitor::Reader::start(core.backend.machine(), tell.clone());
     core.store.refresh(false);
     let mut told = String::new();
     let mut detailed = String::new();
@@ -1802,6 +1847,7 @@ async fn run(
         core.count_this_day();
         let mut picture = core.picture();
         core.turn_robots(picture.rings.as_ref().unwrap_or(&picture.accounts));
+        core.turn_utilities(&picture.tools);
         picture.notices = std::mem::take(&mut core.notices);
         picture.open = core.open.take();
         if let Ok(text) = serde_json::to_string(&picture) {
@@ -1855,6 +1901,8 @@ async fn run(
         }
         core.store.tick();
     }
+    // Ends its thread, so that nothing is told after this.
+    core.utilities = None;
     core.store.stop();
 }
 
@@ -2599,7 +2647,7 @@ mod tests {
         assert_eq!(
             picture["rail"],
             serde_json::json!({
-                "shown": true, "dock": "right", "across": 1., "down": 0.5, "snaps": true,
+                "shown": true, "dock": "right", "across": 1., "down": 0.5, "snaps": true, "tools": 0,
                 "screen": null,
                 "size": 0.8125, "spacing": 1., "round": false, "light": false, "moves": true,
                 "segmented": true, "figures": true, "figuresAcross": false,
