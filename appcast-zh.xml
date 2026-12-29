@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.24.1</title>
+            <pubDate>Tue, 29 Dec 2026 03:44:40 -0000</pubDate>
+            <sparkle:version>1.24.1</sparkle:version>
+            <sparkle:shortVersionString>1.24.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.24.1</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.24.1</h2><p><strong>新功能</strong></p><ul><li><strong>蓝牙设备的电量。</strong> 在「设置 → 实用工具」中开启「电池」后，把指针停在电池圆环上，卡片中会列出已连接的鼠标、键盘和耳机等设备的电量。</li><li><strong>正在使用 GPU 的应用。</strong> 把指针停在 GPU 圆环上，卡片中会列出占用最多的应用。</li></ul><p><strong>改进与修复</strong></p><ul><li><strong>修复增减圆环时悬浮面板移位。</strong> 开启或关闭服务商、实用工具后，面板和收起时的横条保持在原来的位置。</li><li><strong>调整服务商与实用工具之间的分割线。</strong> 分割线不再紧贴旁边的圆环，并位于两侧内容的正中。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.24.1">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.24.1/Pulse-1.24.1.zip"
+                       length="39084998"
+                       type="application/octet-stream"
+                       sparkle:edSignature="HoOfUqH+4puwq+0O9q+hCZJoRb857V5M5rdCkFeglYZ9H8TeI+LwsB8U/oTxxlhpl3TVKnGxo1bDbAGQi9gFDQ==" />
+        </item>
+        <item>
             <title>1.24.0</title>
             <pubDate>Mon, 28 Dec 2026 13:16:36 -0000</pubDate>
             <sparkle:version>1.24.0</sparkle:version>

@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.24.1</title>
+            <pubDate>Tue, 29 Dec 2026 03:44:40 -0000</pubDate>
+            <sparkle:version>1.24.1</sparkle:version>
+            <sparkle:shortVersionString>1.24.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.24.1</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.24.1</h2><p><strong>New</strong></p><ul><li><strong>The charge of Bluetooth devices.</strong> With <strong>Battery</strong> on in Settings → Utilities, hover over its ring to see how full your connected mouse, keyboard, earphones and other devices are.</li><li><strong>The apps using the GPU.</strong> Hover over the GPU ring to see which apps use the most of it.</li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Fixed the floating panel moving when a ring is added or removed.</strong> The panel and its folded bar now stay where you put them when you switch a service or a utility on or off.</li><li><strong>The line between services and utilities.</strong> It no longer touches the ring beside it, and stands midway between its neighbours.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.24.1">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.24.1/Pulse-1.24.1.zip"
+                       length="39084998"
+                       type="application/octet-stream"
+                       sparkle:edSignature="HoOfUqH+4puwq+0O9q+hCZJoRb857V5M5rdCkFeglYZ9H8TeI+LwsB8U/oTxxlhpl3TVKnGxo1bDbAGQi9gFDQ==" />
+        </item>
+        <item>
             <title>1.24.0</title>
             <pubDate>Mon, 28 Dec 2026 13:16:36 -0000</pubDate>
             <sparkle:version>1.24.0</sparkle:version>
