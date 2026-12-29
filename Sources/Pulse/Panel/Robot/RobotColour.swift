@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A robot's colour as plain sRGB components, so its hue can be compared with
 /// its neighbours' and its lightness checked against the panel.
-struct RobotInk: Equatable {
+struct RobotInk: Equatable, Sendable {
     var red: Double
     var green: Double
     var blue: Double
@@ -44,6 +44,7 @@ struct RobotInk: Equatable {
     }
 
     var color: Color { Color(.sRGB, red: red, green: green, blue: blue) }
+    var cgColor: CGColor { CGColor(srgbRed: red, green: green, blue: blue, alpha: 1) }
 
     var hexString: String {
         func byte(_ value: Double) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }

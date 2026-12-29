@@ -1,9 +1,8 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import CoreGraphics
 import Foundation
-import SwiftUI
 
-/// SVG path data (`d`) to a `Path`: the whole command set, absolute and
+/// SVG path data (`d`) to a `CGPath`: the whole command set, absolute and
 /// relative, with the compact number forms an optimiser writes — `-.23.05` is
 /// two numbers, and an arc's flags may run together as `11`.
 ///
@@ -12,10 +11,6 @@ import SwiftUI
 /// making sense rather than throwing: a frame is redrawn a moment later, and a
 /// half-drawn shape is better than none.
 enum SVGPathData {
-    static func path(_ data: String) -> Path {
-        Path(cgPath(data))
-    }
-
     static func cgPath(_ data: String) -> CGPath {
         var scanner = Scanner(data)
         let path = CGMutablePath()

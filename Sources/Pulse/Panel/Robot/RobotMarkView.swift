@@ -46,114 +46,151 @@ struct RobotMarkView: View {
     @Environment(\.displayScale) private var displayScale
     /// The figure's animator inside the engine, one per drawing.
     @State private var key = UUID().uuidString
-    @State private var shown: (gesture: RobotGesture, until: TimeInterval)?
-    /// The last frame the engine returned. Nil until the first arrives, which
-    /// for a figure not drawn before takes a moment (`BotAvatarEngine`).
-    @State private var frame: BotAvatarFrame?
-
-    /// Thirty frames a second while the figure is busy, fifteen for the calm
-    /// states, whose motion is a slow breath.
-    private func interval(at now: TimeInterval) -> TimeInterval {
-        switch state(at: now) {
-        case .working, .thinking, .done: 1 / 30
-        case .idle, .waiting, .blocked: 1 / 15
-        }
-    }
+    /// The figure's pictures go here, past SwiftUI.
+    @State private var stage = RobotStage()
+    /// Whether the first has arrived, which for a figure not drawn before takes
+    /// a moment (`BotAvatarEngine`).
+    @State private var hasPicture = false
 
     /// What restarts the frame loop when it changes. Everything the loop reads
     /// that is not read fresh on each pass.
     private struct Inputs: Equatable {
         var figure: String
-        var mood: RobotMood
+        /// Nil while the figure moves: the loop reads `RobotStage.mood` then.
+        var mood: RobotMood?
+        /// The same of the gesture under way.
+        var gesture: RobotGesture?
         var live: Bool
         var still: Bool
         var size: CGFloat
+        var room: CGFloat
         var colour: String
         var material: RobotMaterial
         var displayScale: CGFloat
-        var gestureEnds: TimeInterval?
     }
 
     var body: some View {
         let room = max(room ?? size, size)
         let colours = colours
+        let moves = isLive && !reduceMotion
         Color.clear
             .frame(width: size, height: size)
             .overlay {
-                if frame == nil { placeholder }
+                if !hasPicture { placeholder }
             }
             .overlay {
-                Canvas { context, canvas in
-                    guard let frame else { return }
-                    context.clip(to: Path(ellipseIn: CGRect(origin: .zero, size: canvas)))
-                    let box = CGRect(x: (canvas.width - size) / 2, y: (canvas.height - size) / 2,
-                                     width: size, height: size)
-                    frame.draw(in: &context, box: box, body: colours.body, eyes: colours.eyes)
-                }
-                .frame(width: room, height: room)
-                .allowsHitTesting(false)
+                RobotStageView(stage: stage)
+                    .frame(width: room, height: room)
+                    .allowsHitTesting(false)
             }
-            .task(id: Inputs(figure: figure, mood: mood, live: isLive, still: reduceMotion, size: size,
-                             colour: colours.hex, material: material, displayScale: displayScale,
-                             gestureEnds: shown?.until)) {
-                await play(colour: colours.hex, eyes: colours.eyesHex)
+            .task(id: Inputs(figure: figure, mood: moves ? nil : mood, gesture: moves ? nil : gesture, live: isLive, still: reduceMotion, size: size,
+                             room: room, colour: colours.body.hexString, material: material, displayScale: displayScale)) {
+                await play(room: room, body: colours.body, eyes: colours.eyes)
             }
+            // Before the task above first runs, and before it starts over.
+            .onChange(of: mood, initial: true) { _, new in stage.mood = new }
             .onChange(of: gesture, initial: true) { _, new in
-                if let new { shown = (new, Date.timeIntervalSinceReferenceDate + new.duration) }
+                if let new { stage.shown = (new, Date.timeIntervalSinceReferenceDate + new.duration) }
             }
             .onDisappear { BotAvatarEngine.shared.forget(key: key) }
             .accessibilityHidden(true)
     }
 
-    /// Asks for frames until the view goes or what it shows changes. One
-    /// frame and no more while collapsed or under Reduce Motion: the original
-    /// holds still then too.
-    private func play(colour: String, eyes: String) async {
-        repeat {
-            let now = Date.timeIntervalSinceReferenceDate
-            let next = await BotAvatarEngine.shared.frame(
-                key: key, figure: figure, state: state(at: now), happy: happy(at: now),
-                time: ProcessInfo.processInfo.systemUptime + phase, now: now,
-                reducedMotion: reduceMotion, size: size, colour: colour,
-                material: material, eyes: eyes, pixelScale: displayScale
-            )
-            // A fluffy figure whose fur is still being built keeps what is
-            // shown — the provider's mark at first — rather than flashing flat.
-            if let next, !Task.isCancelled, !(next.isFluffyPending && frame == nil) {
-                frame = next
+    /// Plays the figure until the view goes or how it is drawn changes, half a second of
+    /// frames at a time (`BotAvatarEngine.pictures`), the next ones made while the last
+    /// are shown. What it is doing is read afresh for each, so a change of mood runs on
+    /// from the frame on screen. One frame and no more while collapsed or under Reduce
+    /// Motion: the original holds still then too.
+    private func play(room: CGFloat, body: RobotInk, eyes: RobotInk) async {
+        let still = !isLive || reduceMotion
+        var stretch = make(from: 0, frames: 1, room: room, body: body, eyes: eyes)
+        while !Task.isCancelled {
+            // Nothing moves on a panel that has been put away.
+            while stage.isPutAway, hasPicture, !still, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Self.stretchLength))
             }
-            if next?.isFluffyPending == true {
-                try? await Task.sleep(for: .seconds(0.1))
+            let pictures = await stretch.pictures.value
+            var next: Stretch?
+            for (index, picture) in pictures.enumerated() {
+                await sleep(until: stretch.time(of: index))
+                guard !Task.isCancelled else { return }
+                // A fluffy figure whose fur is still being built keeps what is
+                // shown — the provider's mark at first — rather than flashing flat.
+                if let image = picture.image, !(picture.isFluffyPending && !hasPicture) {
+                    stage.show(image)
+                    if !hasPicture { hasPicture = true }
+                }
+                if next == nil, !still, !picture.isFluffyPending,
+                   stretch.time(of: pictures.count - index) - stretch.start <= Self.headStart {
+                    next = make(from: stretch.time(of: pictures.count), frames: nil, room: room, body: body, eyes: eyes)
+                }
+            }
+            if let next, pictures.last?.isFluffyPending != true {
+                stretch = next
                 continue
             }
-            if !isLive || reduceMotion {
+            if pictures.last?.isFluffyPending == true || pictures.isEmpty {
+                try? await Task.sleep(for: .seconds(0.1))
+            } else {
                 // A still frame of a cheer or a nod has to give way to the
                 // mood's own once the gesture is over, or it stays.
-                guard let until = shown?.until, until > now else { return }
+                let now = Date.timeIntervalSinceReferenceDate
+                guard let until = stage.shown?.until, until > now else { return }
                 try? await Task.sleep(for: .seconds(until - now + 0.05))
-                continue
             }
-            try? await Task.sleep(for: .seconds(interval(at: now)))
-        } while !Task.isCancelled
+            stretch = make(from: 0, frames: 1, room: room, body: body, eyes: eyes)
+        }
     }
 
-    private func state(at now: TimeInterval) -> BotAvatarEngine.State {
-        if let shown, shown.gesture == .cheer, now < shown.until { return .done }
-        return mood.state
+    /// How much is made at once, and how long before it is due, in seconds. A change of
+    /// mood shows within the two together.
+    private static let stretchLength: TimeInterval = 0.5
+    private static let headStart: TimeInterval = 0.2
+
+    /// Frames being made, and when each is due on the clock since the Mac started.
+    private struct Stretch {
+        let start: TimeInterval
+        let beat: TimeInterval
+        let pictures: Task<[RobotPicture], Never>
+
+        func time(of index: Int) -> TimeInterval { start + Double(index) * beat }
     }
 
-    private func happy(at now: TimeInterval) -> Bool {
-        guard let shown else { return false }
-        return now < shown.until
+    /// Asks for `frames` frames, or a stretch of them, the first due at `due` or now.
+    private func make(from due: TimeInterval, frames: Int?, room: CGFloat, body: RobotInk, eyes: RobotInk) -> Stretch {
+        let clock = ProcessInfo.processInfo.systemUptime
+        let ahead = Date.timeIntervalSinceReferenceDate - clock
+        let beat = stage.interval(at: max(due, clock) + ahead)
+        // Every robot changes on the same beats, so that several change in one go and
+        // the screen is put together once for all of them.
+        let start = frames == nil ? (max(due, clock) / beat - 0.001).rounded(.up) * beat : clock
+        let moments = (0..<(frames ?? Int((Self.stretchLength / beat).rounded()))).map { index in
+            let at = start + Double(index) * beat
+            return BotAvatarEngine.Moment(state: stage.state(at: at + ahead), happy: stage.isHappy(at: at + ahead),
+                                          time: at + phase, now: at + ahead)
+        }
+        let (key, figure, size, material) = (key, figure, size, material)
+        let (reduceMotion, displayScale) = (reduceMotion, displayScale)
+        return Stretch(start: start, beat: beat, pictures: Task {
+            await BotAvatarEngine.shared.pictures(
+                key: key, figure: figure, moments: moments, reducedMotion: reduceMotion, size: size, room: room,
+                body: body, eyes: eyes, material: material, pixelScale: displayScale
+            )
+        })
+    }
+
+    private func sleep(until due: TimeInterval) async {
+        let left = due - ProcessInfo.processInfo.systemUptime
+        if left > 0 { try? await Task.sleep(for: .seconds(left)) }
     }
 
     /// The body in the robot's colour, legible on this panel; the eyes in
     /// near-black, or near-white on a body too dark for them.
-    private var colours: (body: Color, eyes: Color, hex: String, eyesHex: String) {
+    private var colours: (body: RobotInk, eyes: RobotInk) {
         let ink = ink.map { inkIsChosen ? $0 : $0.legible(onDark: colorScheme == .dark) }
             ?? (colorScheme == .dark ? RobotInk(red: 0.92, green: 0.92, blue: 0.92) : RobotInk(red: 0.15, green: 0.15, blue: 0.15))
         let eyes = ink.luminance < 0.18 ? RobotInk(red: 0.94, green: 0.94, blue: 0.94) : RobotInk(rgb: 0x151515)
-        return (ink.color, eyes.color, ink.hexString, eyes.hexString)
+        return (ink, eyes)
     }
 }
 

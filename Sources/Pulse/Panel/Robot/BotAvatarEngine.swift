@@ -15,7 +15,7 @@ import SwiftUI
 /// figure turns, breathes, sweeps its ribbons and morphs its eyes exactly as on
 /// the project's own page, and following the project is a matter of replacing
 /// that file. What Pulse adds is the painting: `liveFrame` returns plain path
-/// data and matrices, back to front, and SwiftUI fills them.
+/// data and matrices, back to front, and Core Graphics fills them.
 ///
 /// **Fluffy** is the one exception: the original draws fur with WebGL2, which
 /// JavaScriptCore has not got. The fur's mesh is still the original's own
@@ -47,9 +47,10 @@ final class BotAvatarEngine: @unchecked Sendable {
     private var markMeshFunction: JSValue?
     private var rampFunction: JSValue?
     private var figureIDs: [String] = []
-    /// Cross-section outlines by the engine's id, which is the same for the
-    /// same geometry, so each is parsed once rather than every frame.
-    private var outlines: [String: Path] = [:]
+    /// Cross-section outlines by the number the glue gave them. The original names them
+    /// by their geometry, so each is sent and parsed once rather than every frame: they
+    /// were more than half of what a frame carried.
+    private var outlines: [Int: BotAvatarFrame.Outline] = [:]
     /// Fluffy meshes on the GPU, by figure or mark, and the ones on their way.
     private var geometries: [String: FluffyGeometry] = [:]
     private var building: Set<String> = []
@@ -95,6 +96,44 @@ final class BotAvatarEngine: @unchecked Sendable {
             engine.frameOnQueue(key: key, figure: figure, state: state, happy: happy, time: time, now: now,
                                 reducedMotion: reducedMotion, size: size, colour: colour, material: material,
                                 eyes: eyes, pixelScale: pixelScale)
+        }
+    }
+
+    /// What a figure is doing at one moment, for `pictures`.
+    struct Moment: Sendable {
+        var state: State
+        var happy: Bool
+        /// The animation clock and the wall clock, as in `frame`.
+        var time: TimeInterval
+        var now: TimeInterval
+    }
+
+    /// The frames for several moments painted, on the engine's queue too: the main thread
+    /// only hands the pictures to a layer (`RobotStage`). `room` is the circle they are cut
+    /// to, in points. Empty if the figure cannot be drawn.
+    ///
+    /// **Several at a time.** Woken for each frame, the processor did the same work at its
+    /// lowest speed with cold caches: 17% of a core for three working figures, against 4%
+    /// for the work itself. A coat still being built ends the list: later moments would
+    /// only repeat that it is.
+    func pictures(key: String, figure: String, moments: [Moment], reducedMotion: Bool, size: CGFloat, room: CGFloat,
+                  body: RobotInk, eyes: RobotInk, material: RobotMaterial, pixelScale: CGFloat) async -> [RobotPicture] {
+        await run { engine in
+            var pictures: [RobotPicture] = []
+            for moment in moments {
+                let picture: RobotPicture? = autoreleasepool {
+                    engine.frameOnQueue(key: key, figure: figure, state: moment.state, happy: moment.happy,
+                                        time: moment.time, now: moment.now, reducedMotion: reducedMotion, size: size,
+                                        colour: body.hexString, material: material, eyes: eyes.hexString,
+                                        pixelScale: pixelScale)
+                        .map { RobotPicture(image: $0.picture(size: size, room: room, scale: pixelScale, body: body, eyes: eyes),
+                                            isFluffyPending: $0.isFluffyPending) }
+                }
+                guard let picture else { break }
+                pictures.append(picture)
+                if picture.isFluffyPending { break }
+            }
+            return pictures
         }
     }
 
@@ -151,12 +190,19 @@ final class BotAvatarEngine: @unchecked Sendable {
         let fluffy = material == .fluffy && FluffyRenderer.shared != nil
         guard
             let frameFunction,
-            let json = frameFunction.call(withArguments: [
+            let answer = frameFunction.call(withArguments: [
                 key, figure, now * 1000, time, state.rawValue, happy ? "happy" : "neutral",
                 reducedMotion, Double(size), colour, fluffy,
-            ]), json.isString,
-            let object = try? JSONSerialization.jsonObject(with: Data(json.toString().utf8)) as? [String: Any],
-            var frame = BotAvatarFrame(object, outline: outline(id:data:))
+            ]), answer.isObject,
+            let json = answer.forProperty("json"), json.isString,
+            let slices = Self.typedArray(answer.forProperty("slices"), of: Double.self, type: kJSTypedArrayTypeFloat64Array),
+            let object = try? JSONSerialization.jsonObject(with: Data(json.toString().utf8)) as? [String: Any]
+        else { return nil }
+        if object["fresh"] as? Bool == true { outlines.removeAll(keepingCapacity: true) }
+        for entry in object["paths"] as? [[String: Any]] ?? [] {
+            if let number = (entry["n"] as? NSNumber)?.intValue { outlines[number] = BotAvatarFrame.Outline(entry) }
+        }
+        guard var frame = BotAvatarFrame(object, slices: slices, outlines: outlines)
         else { return nil }
         if fluffy {
             fluffyKeys.insert(key)
@@ -166,16 +212,6 @@ final class BotAvatarEngine: @unchecked Sendable {
             stopFluffy(key: key)
         }
         return frame
-    }
-
-    private func outline(id: String, data: String) -> Path {
-        if let cached = outlines[id] { return cached }
-        // A long session collects outlines for every depth and look; a full
-        // cache is cheaper to drop than to manage.
-        if outlines.count > 4_000 { outlines.removeAll(keepingCapacity: true) }
-        let path = SVGPathData.path(data)
-        outlines[id] = path
-        return path
     }
 
     /// Adds the coat and the pompoms to a frame, as the original's `paint.js`
@@ -358,11 +394,14 @@ final class BotAvatarEngine: @unchecked Sendable {
     }
 
     /// The only script Pulse writes: it keeps the validated definitions and
-    /// one animator per drawing, returns each frame as JSON, and hands the
-    /// fluffy renderer the original's meshes, sockets and dye.
+    /// one animator per drawing, returns each frame, and hands the fluffy
+    /// renderer the original's meshes, sockets and dye.
+    ///
+    /// A frame is JSON, less its cross-sections: `shapes` has 0 or 1 in place of
+    /// each, `slices` their numbers, and `paths` only the outlines not sent before.
     private static let glue = """
     var PulseAvatars = (function () {
-      var OBA = OpenBotAvatar, defs = {}, order = [], animators = {};
+      var OBA = OpenBotAvatar, defs = {}, order = [], animators = {}, sent = {}, count = 0;
       function load(galleryText) {
         var gallery = [];
         try { gallery = JSON.parse(galleryText); } catch (e) {}
@@ -393,7 +432,22 @@ final class BotAvatarEngine: @unchecked Sendable {
         } else {
           delete out.surface;
         }
-        return JSON.stringify(out);
+        // A long session collects outlines for every depth and look; a full
+        // cache is cheaper to drop than to manage.
+        if (count > 4000) { sent = {}; count = 0; out.fresh = true; }
+        out.paths = out.paths.filter(function (p) {
+          if (sent[p.id] !== undefined) return false;
+          p.n = sent[p.id] = count++;
+          return true;
+        });
+        var slices = [];
+        out.shapes = out.shapes.map(function (s) {
+          if (s.kind !== "slice") return s;
+          var m = s.matrix;
+          slices.push(sent[s.path], m[0], m[1], m[2], m[3], m[4], m[5]);
+          return s.key.indexOf("mark-") === 0 ? 1 : 0;
+        });
+        return { json: JSON.stringify(out), slices: new Float64Array(slices) };
       }
       function forget(key) { delete animators[key]; }
       function describe(shape, m, eyeZ) {
