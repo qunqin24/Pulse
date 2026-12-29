@@ -7,6 +7,32 @@ shows in the update window — see [Scripts/changelog.py](Scripts/changelog.py).
 Add the entry **before** tagging, in the small grammar the converter knows:
 bullets, `**bold**`, `` `code` `` and `[links](https://example.com)`.
 
+## 1.24.1
+
+**中文**
+
+**新功能**
+
+- **蓝牙设备的电量。** 在「设置 → 实用工具」中开启「电池」后，把指针停在电池圆环上，卡片中会列出已连接的鼠标、键盘和耳机等设备的电量。
+- **正在使用 GPU 的应用。** 把指针停在 GPU 圆环上，卡片中会列出占用最多的应用。
+
+**改进与修复**
+
+- **修复增减圆环时悬浮面板移位。** 开启或关闭服务商、实用工具后，面板和收起时的横条保持在原来的位置。
+- **调整服务商与实用工具之间的分割线。** 分割线不再紧贴旁边的圆环，并位于两侧内容的正中。
+
+**English**
+
+**New**
+
+- **The charge of Bluetooth devices.** With **Battery** on in Settings → Utilities, hover over its ring to see how full your connected mouse, keyboard, earphones and other devices are.
+- **The apps using the GPU.** Hover over the GPU ring to see which apps use the most of it.
+
+**Changed and fixed**
+
+- **Fixed the floating panel moving when a ring is added or removed.** The panel and its folded bar now stay where you put them when you switch a service or a utility on or off.
+- **The line between services and utilities.** It no longer touches the ring beside it, and stands midway between its neighbours.
+
 ## 1.24.0
 
 **中文**
