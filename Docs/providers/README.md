@@ -1,6 +1,6 @@
 # Providers
 
-Pulse tracks **eighty-six** built-in quota providers: twenty-four written case by case and sixty-two described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
+Pulse tracks **eighty-seven** built-in quota providers: twenty-four written case by case and sixty-three described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
 
 This directory owns routes, credentials, cookies, extra logins and their failure lessons. Service code is authoritative; historical measurements are labelled; live-account checks are claimed only where the provider page explicitly records them. Not here: extensions (one more case, `.pulseExtension`, left out of `Provider.builtIn` — [`../extensions.md`](../extensions.md)); token spend readers ([`../token-spend.md`](../token-spend.md), [`../token-spend-sources.md`](../token-spend-sources.md)) — do not add one to this directory; Ollama's setup and page parser ([`../ollama-cloud.md`](../ollama-cloud.md)).
 
@@ -119,6 +119,7 @@ Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page he
 | `.siliconFlowChina` | [SiliconFlow (China)](siliconflow-china.md) | browser session (cloud.siliconflow.cn console) | yes |
 | `.meshy` | [Meshy](meshy.md) | pasted key | |
 | `.muse` | [Muse](muse.md) | browser session | |
+| `.ompPass` | [omp pass](omp-pass.md) | pasted key | |
 
 Left out, and why:
 

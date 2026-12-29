@@ -1,0 +1,10 @@
+{
+  "workspaceId": "wrk_test",
+  "plan": { "status": "active", "tier": "pro", "name": "omp pass Pro", "interval": "month", "exempt": false },
+  "windows": {
+    "rolling5h": { "usedFraction": 0.42, "resetsAt": 1900000000, "state": "ok" },
+    "weekly7d": { "usedFraction": 0.93, "resetsAt": 1900500000, "state": "warning" }
+  },
+  "generatedAt": 1899999000000,
+  "pollAfter": 15
+}

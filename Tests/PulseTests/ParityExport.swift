@@ -48,7 +48,7 @@ import Testing
     }
 
     @Test func rawIdentifiers() {
-        #expect(Provider.builtIn.count == 86)
+        #expect(Provider.builtIn.count == 87)
         for provider in Provider.allCases {
             let account = AccountKey(provider, slot: "work")
             #expect(AccountKey(id: account.id) == account)
@@ -338,7 +338,7 @@ import Testing
              .liteLLM, .atlasCloud, .hyper, .meshy, .poe, .clawRouter, .clinePass, .tripo, .vercelAIGateway,
              .xKiro, .deepInfra, .elevenLabs, .xaiAPI, .v0, .openAIPlatform, .venice, .siliconFlow, .devPass,
              .bifrost, .llmProxy, .alibabaCodingPlan, .factory, .aixy, .zenMux, .amp, .chutes, .gitKraken,
-             .ibmBob, .neuralwatt, .synthetic, .trustedRouter, .warp:
+             .ibmBob, .neuralwatt, .synthetic, .trustedRouter, .warp, .ompPass:
             guard let profile = c.provider.profile else { throw ParityFailure.unsupportedRoute }
             return await profile.fetch(c)
         case .muse: return await MuseUsageService.fetch(c, cache: muse, now: ProviderInputs.current.now())

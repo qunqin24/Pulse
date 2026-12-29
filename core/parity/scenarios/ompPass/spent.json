@@ -1,0 +1,135 @@
+{
+  "description" : "服务标明用完或已用满都算用完；毫秒时间戳也能读取",
+  "input" : {
+    "account" : "ompPass",
+    "credential" : "<<KEY>>",
+    "files" : {
+
+    },
+    "home" : "/home/user",
+    "now" : "2026-12-20T08:00:00.000Z",
+    "serverAddress" : null,
+    "settings" : {
+
+    },
+    "site" : null,
+    "source" : "automatic"
+  },
+  "provider" : "ompPass",
+  "steps" : [
+    {
+      "advance" : 0,
+      "exchanges" : [
+        {
+          "request" : {
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.stencil.so/v1/usage"
+          },
+          "response" : {
+            "body" : {
+              "text" : "{\"windows\":{\"rolling5h\":{\"usedFraction\":0.998,\"state\":\"exhausted\"},\"weekly7d\":{\"usedFraction\":1,\"resetsAt\":1900000000000}}}"
+            },
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "status" : 200
+          }
+        }
+      ],
+      "expected" : {
+        "memo" : {
+
+        },
+        "processes" : [
+
+        ],
+        "requests" : [
+          {
+            "body" : null,
+            "headers" : {
+              "Accept" : "application/json",
+              "Authorization" : "Bearer <<KEY>>"
+            },
+            "method" : "GET",
+            "url" : "https://cloud.stencil.so/v1/usage"
+          }
+        ],
+        "usage" : {
+          "account" : {
+            "provider" : "ompPass",
+            "slot" : ""
+          },
+          "attempts" : [
+
+          ],
+          "balanceExhausted" : false,
+          "creditRemaining" : null,
+          "hasBalance" : false,
+          "isCached" : false,
+          "metrics" : [
+
+          ],
+          "observedAt" : "2026-12-20T08:00:00.000Z",
+          "origin" : null,
+          "plan" : null,
+          "productShare" : null,
+          "responses" : [
+
+          ],
+          "sourceScope" : null,
+          "state" : {
+            "case" : "live"
+          },
+          "unitBalance" : null,
+          "windows" : [
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "omppass.five_hour",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "fiveHour"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : null,
+              "scope" : null,
+              "usedFraction" : 0.998,
+              "windowSeconds" : 18000
+            },
+            {
+              "amounts" : null,
+              "balanceDenominator" : null,
+              "cycleID" : null,
+              "estimate" : null,
+              "id" : "omppass.weekly",
+              "isExhausted" : true,
+              "kind" : {
+                "case" : "weekly"
+              },
+              "label" : null,
+              "nextExpiry" : null,
+              "reportsExhaustion" : false,
+              "reportsLength" : true,
+              "resetsAt" : "2030-03-17T17:46:40.000Z",
+              "scope" : null,
+              "usedFraction" : 1,
+              "windowSeconds" : 604800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "swiftTests" : [
+    "OmpPassTests.spent"
+  ]
+}

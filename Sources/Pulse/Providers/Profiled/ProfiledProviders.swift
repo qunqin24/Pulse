@@ -69,6 +69,7 @@ extension Provider {
         case .siliconFlowChina: .siliconFlowChina
         case .meshy: .meshy
         case .muse: .muse
+        case .ompPass: .ompPass
         default: nil
         }
     }

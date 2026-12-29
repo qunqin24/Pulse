@@ -913,6 +913,9 @@
 /* Meshy */
 "From the API Keys page on meshy.ai. Stored encrypted on this Mac." = "Можно получить на странице API Keys на meshy.ai. Хранится в зашифрованном виде на этом Mac.";
 
+/* omp pass */
+"From the Keys page on cloud.stencil.so. Stored encrypted on this Mac." = "Можно получить на странице Keys на cloud.stencil.so. Хранится в зашифрованном виде на этом Mac.";
+
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "Использует ключ, введённый в настройках, или читает данные входа, которые codebuff CLI сохранил в ~/.config/manicode. Доступ к связке ключей не запрашивается.";
 "From codebuff.com. Optional — Pulse can use the login the codebuff CLI saved. Stored encrypted on this Mac." = "Можно получить на codebuff.com. Необязательно — Pulse может использовать вход, сохранённый codebuff CLI. Хранится в зашифрованном виде на этом Mac.";

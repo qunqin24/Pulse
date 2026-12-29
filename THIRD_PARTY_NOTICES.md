@@ -125,10 +125,11 @@ SOFTWARE.
 ## Other marks
 
 `commandcode.svg`, `newapi.svg`, `sub2api.svg`, `v2ex.svg`, `opendesign.svg`,
-`dimagent.svg`, `helmcode.svg` and `extension.svg` in `Sources/Pulse/Resources`
+`dimagent.svg`, `helmcode.svg`, `omp.svg` and `extension.svg` in `Sources/Pulse/Resources`
 are not taken from Lobe Icons. `extension.svg` is Pulse's own. `dimagent.svg` is
 the mark from DimAgent's own favicon (`dimagent.cn/dimagent-favicon.svg`), without
-its tile. `helmcode.svg` is Helmcode's mark, with the path data CodexBar ships in
+its tile. `omp.svg` is the mark from omp's own favicon (`omp.sh/favicon.svg`), in one
+colour and without its tile. `helmcode.svg` is Helmcode's mark, with the path data CodexBar ships in
 `Sources/CodexBar/Resources/ProviderIcon-helmcode.svg`
 ([steipete/CodexBar](https://github.com/steipete/CodexBar), MIT License). `opendesign.svg` is the mark from Open Design's
 own `apps/web/public/agent-icons/amr.svg` ([nexu-io/open-design](https://github.com/nexu-io/open-design),
@@ -451,7 +452,7 @@ Alibaba Cloud, Amp, Antigravity, Atlas Cloud, Cherry Studio, Chutes, Claude,
 Cline, Command Code, Cursor, DeepInfra, DeepSeek, Devin, ElevenLabs, Gemini,
 GitHub, Goose, Grok and xAI, Hermes Agent, Hugging Face, IBM, Junie, Kilo Code,
 Kimi, Kiro, LM Studio, LongCat, Manus, MiniMax, Mistral, Moonshot AI, New API,
-Notion, Ollama, OpenAI, OpenClaw, OpenCode, Perplexity, Pi, Poe, Qoder, Qwen,
+Notion, Ollama, omp, OpenAI, OpenClaw, OpenCode, Perplexity, Pi, Poe, Qoder, Qwen,
 Replicate, Roo Code, Sakana AI, StepFun, sub2api, Tencent, TRAE, Unsloth, v0,
 V2EX, Venice, Vercel, Volcengine, Windsurf, Xiaomi MiMo, Z.ai and Zhipu — remain
 the property of their respective owners. Their inclusion identifies compatible

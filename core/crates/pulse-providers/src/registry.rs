@@ -54,6 +54,7 @@ pub static ALL: &[&dyn UsageProvider] = &[
     &providers::notion_ai::NotionAI,
     &providers::nous_portal::NousPortal,
     &providers::ollama_cloud::OllamaCloud,
+    &providers::omp_pass::OmpPass,
     &providers::open_ai_platform::OpenAIPlatform,
     &providers::open_code_go::OpenCodeGo,
     &providers::open_design::OpenDesign,
@@ -133,7 +134,7 @@ mod tests {
     fn routes_and_refresh_pacing() {
         use ProviderId::*;
         use UsageSource::*;
-        assert_eq!(ALL.len(), 86);
+        assert_eq!(ALL.len(), 87);
         for &id in ProviderId::ALL {
             assert_eq!(lookup(id).is_some(), id != PulseExtension, "{id:?}");
         }

@@ -34,5 +34,6 @@ extension Provider {
         .workBuddy: "https://www.workbuddy.cn/profile/plans-usage",
         .siliconFlowChina: "https://cloud.siliconflow.cn/me/expensebill",
         .muse: "https://muse.ai/subscriptions",
+        .ompPass: "https://cloud.stencil.so/usage",
     ]
 }

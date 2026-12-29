@@ -4,7 +4,7 @@
 //! missing here gets no button, not a guessed link.
 use pulse_model::ProviderId;
 
-const PAGES: [(ProviderId, &str); 21] = [
+const PAGES: [(ProviderId, &str); 22] = [
     (ProviderId::ClaudeCode, "https://claude.ai/settings/usage"),
     (
         ProviderId::Codex,
@@ -62,6 +62,7 @@ const PAGES: [(ProviderId, &str); 21] = [
         "https://cloud.siliconflow.cn/me/expensebill",
     ),
     (ProviderId::Muse, "https://muse.ai/subscriptions"),
+    (ProviderId::OmpPass, "https://cloud.stencil.so/usage"),
 ];
 
 pub fn of(provider: ProviderId) -> Option<&'static str> {

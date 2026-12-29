@@ -32,6 +32,11 @@ struct CardHistoryTests {
         )
     }
 
+    @Test func ompPassReadsOnlyWhatOmpRecordedOfThePass() {
+        #expect(Provider.ompPass.cardHistory
+            == .agents([], slices: [CardHistorySource.AgentSlice(agent: .omp, provider: "stencil")]))
+    }
+
     /// The settings pane shows a history exactly where the card does: the
     /// agents that borrow a provider's mark too, which the pane once left out
     /// — MiniMax's card had MiniMax Code's history and its pane had none.

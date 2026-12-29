@@ -61,6 +61,10 @@ extension Provider {
         if self == .devin {
             slices.append(CardHistorySource.AgentSlice(agent: .omp, provider: "devin"))
         }
+        // The pass is a login of Oh My Pi's, which records it as `stencil` (#147).
+        if self == .ompPass {
+            slices.append(CardHistorySource.AgentSlice(agent: .omp, provider: "stencil"))
+        }
         return agents.isEmpty && slices.isEmpty ? nil : .agents(agents, slices: slices)
     }
 }

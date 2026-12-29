@@ -600,6 +600,7 @@ pub fn display_name(provider: ProviderId) -> &'static str {
         SiliconFlowChina => "SiliconFlow (China)",
         Meshy => "Meshy",
         Muse => "Muse",
+        OmpPass => "omp pass",
         PulseExtension => "Extension",
     }
 }

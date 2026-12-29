@@ -52,6 +52,7 @@ pub mod new_api;
 pub mod notion_ai;
 pub mod nous_portal;
 pub mod ollama_cloud;
+pub mod omp_pass;
 pub mod open_ai_platform;
 pub mod open_code_go;
 pub mod open_design;
