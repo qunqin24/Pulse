@@ -85,13 +85,12 @@ struct RobotMarkView: View {
             }
             .task(id: Inputs(figure: figure, mood: moves ? nil : mood, gesture: moves ? nil : gesture, live: isLive, still: reduceMotion, size: size,
                              room: room, colour: colours.body.hexString, material: material, displayScale: displayScale)) {
+                stage.set(mood: mood, gesture: gesture)
                 await play(room: room, body: colours.body, eyes: colours.eyes)
             }
-            // Before the task above first runs, and before it starts over.
-            .onChange(of: mood, initial: true) { _, new in stage.mood = new }
-            .onChange(of: gesture, initial: true) { _, new in
-                if let new { stage.shown = (new, Date.timeIntervalSinceReferenceDate + new.duration) }
-            }
+            // A figure that moves does not start over for these.
+            .onChange(of: mood) { _, new in stage.set(mood: new, gesture: gesture) }
+            .onChange(of: gesture) { _, new in stage.set(mood: mood, gesture: new) }
             .onDisappear { BotAvatarEngine.shared.forget(key: key) }
             .accessibilityHidden(true)
     }
@@ -105,9 +104,11 @@ struct RobotMarkView: View {
         let still = !isLive || reduceMotion
         var stretch = make(from: 0, frames: 1, room: room, body: body, eyes: eyes)
         while !Task.isCancelled {
-            // Nothing moves on a panel that has been put away.
-            while stage.isPutAway, hasPicture, !still, !Task.isCancelled {
+            // Nothing moves on a panel that has been put away; back, it starts from now.
+            if stage.isPutAway, hasPicture, !still {
                 try? await Task.sleep(for: .seconds(Self.stretchLength))
+                if !stage.isPutAway { stretch = make(from: 0, frames: 1, room: room, body: body, eyes: eyes) }
+                continue
             }
             let pictures = await stretch.pictures.value
             var next: Stretch?

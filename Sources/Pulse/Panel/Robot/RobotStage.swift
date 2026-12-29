@@ -11,9 +11,20 @@ import SwiftUI
 @MainActor
 final class RobotStage {
     /// What the figure is to do, read as each half second of frames is asked for.
-    var mood: RobotMood = .idle
+    private(set) var mood: RobotMood = .idle
     /// What just happened, and until when it shows.
-    var shown: (gesture: RobotGesture, until: TimeInterval)?
+    private(set) var shown: (gesture: RobotGesture, until: TimeInterval)?
+    private var gesture: RobotGesture?
+
+    /// Told by whichever comes first, the view's change or the loop it starts over: SwiftUI
+    /// promises no order between the two, and a still figure is drawn once, so the loop
+    /// drew the mood before (review, 2026-12-29). Told twice, it changes nothing.
+    func set(mood: RobotMood, gesture: RobotGesture?, now: TimeInterval = Date.timeIntervalSinceReferenceDate) {
+        self.mood = mood
+        guard gesture != self.gesture else { return }
+        self.gesture = gesture
+        if let gesture { shown = (gesture, now + gesture.duration) }
+    }
 
     func state(at now: TimeInterval) -> BotAvatarEngine.State {
         if let shown, shown.gesture == .cheer, now < shown.until { return .done }
@@ -34,17 +45,15 @@ final class RobotStage {
         }
     }
 
-    /// In a window that has been on the screen and is not any more, as when the panel
-    /// is hidden.
-    var isPutAway: Bool { hasBeenOut && view?.window?.isVisible == false }
-    private var hasBeenOut = false
+    /// In a window that is not on the screen, as when the panel is hidden, or has been
+    /// since Pulse was opened.
+    var isPutAway: Bool { view?.window?.isVisible == false }
 
     fileprivate weak var view: RobotStageNSView?
-    private(set) var picture: CGImage?
+    private var picture: CGImage?
 
     func show(_ picture: CGImage) {
         self.picture = picture
-        if view?.window?.isVisible == true { hasBeenOut = true }
         view?.show(picture)
     }
 
@@ -88,5 +97,10 @@ final class RobotStageNSView: NSView {
         picture.frame = bounds
     }
 
-    fileprivate func show(_ image: CGImage) { picture.contents = image }
+    private(set) var shownPicture: CGImage?
+
+    fileprivate func show(_ image: CGImage) {
+        shownPicture = image
+        picture.contents = image
+    }
 }

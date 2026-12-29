@@ -131,6 +131,11 @@ struct RobotFigureRenderTests {
         host.frame = CGRect(origin: .zero, size: host.fittingSize)
         let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = host
+        // Shown, off every screen: a robot in a window put away does not move.
+        window.isReleasedWhenClosed = false
+        window.setFrameOrigin(WindowCapture.offscreen)
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
         host.layoutSubtreeIfNeeded()
         // Long enough for a cheer to be under way and a mood change to settle.
         // A sleep, not a run of the run loop: the figures' frames arrive on
