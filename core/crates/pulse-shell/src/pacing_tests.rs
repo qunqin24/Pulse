@@ -264,8 +264,9 @@ fn refresh() -> Value {
 fn after_an_hour(session: Option<TimeDelta>, expected: &str) {
     let made = Made::new(session, false);
     let (service, pictures) = open(made.clone());
+    // With the first reading in: one that came after the hour would be a change then.
     until(&service, &pictures, &refresh(), |p| {
-        pace(p).ends_with("Now: 2 minutes.")
+        p["accounts"][0]["figure"] == "10%" && pace(p).ends_with("Now: 2 minutes.")
     });
     assert!(made.clock.advance(TimeDelta::hours(1)));
     until(&service, &pictures, &refresh(), |p| {

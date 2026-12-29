@@ -104,7 +104,9 @@ struct RobotPictureTests {
 
     @MainActor private static func robot(_ mood: RobotMood, still: Bool) -> AnyView {
         AnyView(RobotMarkView(mood: mood, gesture: nil, size: 27, room: 32, isLive: true, ink: body, figure: "cat")
-            .environment(\._accessibilityReduceMotion, still))
+            .environment(\._accessibilityReduceMotion, still)
+            // The tests count pixels, and a build machine's display may have a quarter of them.
+            .environment(\.displayScale, 2))
     }
 
     @Test("Under Reduce Motion a figure shows the mood it is in, not the one before")

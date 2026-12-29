@@ -246,11 +246,12 @@ fn a_page_is_told_about_only_while_it_is_open() {
 
     say(&shell, json!({"do": "watch", "id": null}));
     say(&shell, json!({"do": "refresh"}));
-    let mut last = Vec::new();
+    // The first may take a while on a busy machine; the rest follow it closely.
+    let mut last = told.recv_timeout(Duration::from_secs(20)).unwrap();
     while let Ok(text) = told.recv_timeout(Duration::from_millis(400)) {
-        last.push(text);
+        last = text;
     }
-    assert!(!last.last().unwrap().starts_with("{\"detail\":"));
+    assert!(!last.starts_with("{\"detail\":"));
     assert_eq!(backend.pages_read.load(SeqCst), 2);
 }
 
