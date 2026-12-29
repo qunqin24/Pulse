@@ -17,6 +17,60 @@ struct SystemToolsTests {
         #expect(old.busyShare(since: old) == nil)
     }
 
+    /// As macOS 27 describes them, with made-up names and figures.
+    private static func source(_ name: String, _ charge: Int, _ more: [String: Any] = [:]) -> [String: Any] {
+        [kIOPSTypeKey: "Accessory Source", kIOPSNameKey: name, kIOPSCurrentCapacityKey: charge, kIOPSMaxCapacityKey: 100,
+         "Low Warn Level": 20].merging(more) { $1 }
+    }
+
+    @Test("Connected devices, the emptiest first, and only what says how full it is")
+    func accessories() {
+        let read = SystemProbe.accessories(from: [
+            Self.source("Keyboard", 90, ["Accessory Category": "Keyboard", kIOPSIsChargingKey: true]),
+            Self.source("Mouse", 15, ["Accessory Category": "Mouse"]),
+            Self.source("Away", 50, ["Is Present": false]),
+            [kIOPSTypeKey: "Accessory Source", kIOPSNameKey: "Silent"],
+            Self.source("This Mac", 80, [kIOPSTypeKey: kIOPSInternalBatteryType]),
+        ])
+        #expect(read == [
+            AccessoryBattery(name: "Mouse", category: "Mouse", charge: 0.15),
+            AccessoryBattery(name: "Keyboard", category: "Keyboard", charge: 0.9, isCharging: true),
+        ])
+        #expect(read.map(\.isLow) == [true, false])
+        #expect(!AccessoryBattery(name: "m", charge: 0.1, isCharging: true).isLow)
+        #expect(!read[0].tellsParts)
+        #expect(SystemProbe.accessories(from: []).isEmpty)
+    }
+
+    @Test("Earphones are one device, whether their halves come inside it, beside it or alone")
+    func earphones() throws {
+        func half(_ part: String, _ charge: Int) -> [String: Any] {
+            Self.source("Buds", charge, ["Part Identifier": part, "Group Identifier": "g"])
+        }
+        func whole(_ charge: Int, _ halves: [[String: Any]]) -> [String: Any] {
+            Self.source("Buds", charge, ["Part Identifier": "Combined", "Group Identifier": "g", "Combined Parts": halves])
+        }
+        let even = SystemProbe.accessories(from: [whole(80, [half("Left", 80), half("Right", 80)])])
+        #expect(even.map(\.charge) == [0.8])
+        #expect(even.map(\.tellsParts) == [false], "one figure says it")
+
+        let cased = try #require(SystemProbe.accessories(from: [half("Case", 40), whole(70, [half("Right", 90), half("Left", 70)])]).first)
+        #expect(cased.charge == 0.7)
+        #expect(cased.parts == [.init(part: .left, charge: 0.7), .init(part: .right, charge: 0.9), .init(part: .case, charge: 0.4)])
+        #expect(cased.tellsParts)
+
+        let alone = SystemProbe.accessories(from: [half("Left", 60), half("Right", 50), half("Case", 10)])
+        #expect(alone.map(\.charge) == [0.5], "the case is not what runs out first")
+        #expect(SystemProbe.accessories(from: [half("Case", 10)]).map(\.charge) == [0.1])
+    }
+
+    @MainActor @Test("Every kind of device has a symbol that exists")
+    func accessorySymbols() {
+        for kind in ["Mouse", "Keyboard", "Trackpad", "Headset", "Headphone", "Speaker", "Game Controller", "Pencil", "Watch", "Phone", ""] {
+            #expect(NSImage(systemSymbolName: AccessoryRow.symbol(kind), accessibilityDescription: nil) != nil, "\(kind)")
+        }
+    }
+
     @Test("A battery's charge, what it is doing and the time macOS gives for it")
     func battery() throws {
         func read(_ changes: [String: Any]) -> BatteryReading? {
@@ -150,6 +204,35 @@ struct SystemToolsTests {
         await monitor.watch([])
     }
 
+    @Test("Shares of the graphics processor, summed by process and never made up")
+    func gpuShares() throws {
+        let old = GPUTimes(taken: 100, clients: [
+            1: .init(pid: 10, seconds: 5), 2: .init(pid: 10, seconds: 1), 3: .init(pid: 11, seconds: 9),
+            4: .init(pid: 12, seconds: 3), 5: .init(pid: 13, seconds: 7),
+        ])
+        let new = GPUTimes(taken: 102, clients: [
+            1: .init(pid: 10, seconds: 5.5), 2: .init(pid: 10, seconds: 1.1), // Two clients of one process.
+            3: .init(pid: 11, seconds: 8), // Closed a queue.
+            4: .init(pid: 12, seconds: 3), // Did nothing.
+            6: .init(pid: 14, seconds: 0.4), // New, so all its work is.
+            7: .init(pid: 15, seconds: 60), // Was there before and missed.
+        ])
+        let shares = new.shares(since: old)
+        #expect(Set(shares.keys) == [10, 14])
+        #expect(abs((shares[10] ?? 0) - 0.3) < 1e-9 && abs((shares[14] ?? 0) - 0.2) < 1e-9)
+        #expect(new.shares(since: new).isEmpty)
+
+        let client = try #require(SystemProbe.gpuClient(creator: "pid 606, WindowServer", usage: [
+            ["API": "Metal", "accumulatedGPUTime": 1_500_000_000], ["accumulatedGPUTime": 500_000_000], ["API": "Metal"],
+        ]))
+        #expect(client.pid == 606 && client.seconds == 2)
+        #expect(SystemProbe.gpuClient(creator: "pid 606, WindowServer", usage: [[String: Any]]()) == nil)
+        #expect(SystemProbe.gpuClient(creator: "606", usage: [["accumulatedGPUTime": 1]]) == nil)
+        #expect(SystemProbe.gpuClient(creator: "pid 1, a", usage: nil) == nil)
+        // Not this user's process, so its name comes another way.
+        #expect(SystemProbe.apps(behind: [1: 0.5, 999_999: 0.4], limit: 4) == [.init(name: "launchd", amount: 0.5)])
+    }
+
     @MainActor @Test("A panel nobody can see is not read for")
     func unseen() async throws {
         let monitor = SystemMonitor()
@@ -279,6 +362,12 @@ struct SystemToolsTests {
     @MainActor static func sample() -> SystemMonitor {
         let monitor = SystemMonitor()
         monitor.battery = .init(charge: 0.82, power: .charging, secondsLeft: 40 * 60)
+        monitor.accessories = [
+            .init(name: "Magic Mouse", category: "Mouse", charge: 0.16),
+            .init(name: "AirPods Pro", category: "Headset", charge: 0.84,
+                  parts: [.init(part: .left, charge: 0.84), .init(part: .right, charge: 0.9), .init(part: .case, charge: 0.52)]),
+            .init(name: "Magic Keyboard with a long name", category: "Keyboard", charge: 0.97, isCharging: true),
+        ]
         monitor.cpu = 0.34
         monitor.memory = .init(used: 21 << 30, total: 32 << 30, pressure: .high)
         monitor.gpu = .init(busy: 0.27, memory: 1_130_000_000)
@@ -335,6 +424,9 @@ struct SystemToolsTests {
             UsageDockView(entries: entries, tools: SystemTool.allCases, monitor: monitor, selectedSlot: nil, edge: edge,
                           isDocked: docked, usesGlass: glass, onEnter: { _ in })
         }
+        let gpu = sample()
+        gpu.show([.init(name: "WindowServer", amount: 0.15)]
+            + zip(running.prefix(3), [0.08, 0.03, 0.01]).map { .init(name: $0.0, amount: $1, app: $0.1) }, for: .gpu)
         return ZStack(alignment: .topLeading) {
             LinearGradient(colors: [Color(red: 0.16, green: 0.2, blue: 0.42), Color(red: 0.5, green: 0.32, blue: 0.6),
                                     Color(red: 0.95, green: 0.6, blue: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -343,7 +435,7 @@ struct SystemToolsTests {
             HStack(alignment: .top, spacing: 24) {
                 DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .battery, monitor: monitor) }
                 DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .cpu, monitor: cpu) }
-                DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .gpu, monitor: monitor) }
+                DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .gpu, monitor: gpu) }
                 DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .memory, monitor: monitor) }
                 DetailCardShell(edge: .right, pointerCenter: 50, usesGlass: glass) { SystemToolCard(tool: .network, monitor: monitor) }
             }

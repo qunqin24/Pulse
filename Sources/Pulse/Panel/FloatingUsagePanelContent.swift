@@ -293,7 +293,11 @@ struct FloatingUsagePanelContent: View {
     /// The rail's size for what is actually being shown. The panel window
     /// stays at its maximum regardless, so this is what the card's placement
     /// and the pointer test have to measure against — not the window.
-    private var railSize: CGSize { DockLayout.size(for: entries.count + settings.shownTools.count, on: placement.edge.axis, docked: placement.isDocked) }
+    private var railSize: CGSize { 
+        DockLayout.size(for: entries.count + settings.shownTools.count, divided: isDivided,
+                        on: placement.edge.axis, docked: placement.isDocked)
+    }
+    private var isDivided: Bool { !entries.isEmpty && !settings.shownTools.isEmpty }
 
     private var alongEdge: Edge.Set { placement.edge.isVertical ? .top : .leading }
 
@@ -404,10 +408,13 @@ struct FloatingUsagePanelContent: View {
     }
 
     /// Where a ring's centre sits **along** the rail, in the space the rail and card
-    /// share: from the first-ring offset, one item plus one gap each time.
+    /// share: from the first-ring offset, one item plus one gap each time, and past
+    /// the line before this Mac's figures the room it takes.
     private func ringCentre(for index: Int) -> CGFloat {
         DockLayout.firstRingAlong(docked: placement.isDocked, on: placement.edge.axis)
             + CGFloat(index) * DockLayout.ringStep(on: placement.edge.axis, docked: placement.isDocked)
+            + (isDivided && index >= entries.count
+                ? DockLayout.dividerRoom(on: placement.edge.axis, docked: placement.isDocked) : 0)
     }
 
     private var cardAlong: CGFloat {

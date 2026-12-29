@@ -114,7 +114,7 @@ The same rings, every service's limits, token spend and recaps, for 64-bit Windo
 
 ### Your Mac at a glance
 - **Battery, CPU, GPU, memory and network speed** — switch on the ones you want in **Settings › Utilities**; they follow the services on the floating panel.
-- **Details on hover** — time left on battery, the apps using the most, and the last minute's download and upload.
+- **Details on hover** — time left on battery, the charge of connected Bluetooth devices, the apps using the most, and the last minute's download and upload.
 - **Your own pace** — updated every 1 to 10 seconds. macOS only for now.
 
 <p align="center">

@@ -1448,7 +1448,11 @@
 "High" = "High";
 "Critical" = "Critical";
 "Using the most" = "Using the most";
-"The charge that is left. Turns red at 20% while on battery." = "The charge that is left. Turns red at 20% while on battery.";
+"The charge that is left, with that of connected Bluetooth devices on its card. Turns red at 20% while on battery." = "The charge that is left, with that of connected Bluetooth devices on its card. Turns red at 20% while on battery.";
+"Connected devices" = "Connected devices";
+"Left %@" = "Left %@";
+"Right %@" = "Right %@";
+"Case %@" = "Case %@";
 "How much of the processor is in use. Turns red at 90%." = "How much of the processor is in use. Turns red at 90%.";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead.";
 "GPU" = "GPU";

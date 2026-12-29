@@ -288,12 +288,14 @@ private struct SystemToolMark: View {
 /// The line between the services and the tools, in the middle of the gap the
 /// rail already has there, so it takes no length.
 struct SystemToolDivider: View {
+    static var thickness: CGFloat { 1.5 * PanelMetrics.scale }
     let isVertical: Bool
 
     var body: some View {
         Capsule()
             .fill(Color.primary.opacity(0.3))
-            .frame(width: (isVertical ? 24 : 1.5) * PanelMetrics.scale, height: (isVertical ? 1.5 : 24) * PanelMetrics.scale)
+            .frame(width: isVertical ? 24 * PanelMetrics.scale : Self.thickness,
+                   height: isVertical ? Self.thickness : 24 * PanelMetrics.scale)
             .accessibilityHidden(true)
     }
 }
@@ -332,6 +334,7 @@ struct SystemToolCard: View {
             }
 
             if tool.listsApps { apps }
+            if tool == .battery, !monitor.accessories.isEmpty { accessories }
         }
         .padding(DetailCardLayout.padding)
         .frame(width: DetailCardLayout.width)
@@ -418,21 +421,34 @@ struct SystemToolCard: View {
         Int64(clamping: count).formatted(.byteCount(style: .memory).locale(LocalizationSource.locale))
     }
 
+    private var accessories: some View {
+        VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
+            Self.caption(.localized("Connected devices"))
+            ForEach(Array(monitor.accessories.enumerated()), id: \.offset) { _, device in
+                AccessoryRow(device: device)
+            }
+        }
+    }
+
+    private static func caption(_ title: String) -> some View {
+        Text(verbatim: title)
+            .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
+            .foregroundStyle(.primary.opacity(0.5))
+            .frame(height: DetailCardLayout.footnoteHeight)
+    }
+
     /// The room for a full list from the start, so the card does not grow
     /// under the pointer as the names come in. Empty until then: that is a third
     /// of a second, in which a word would only flash.
     private var apps: some View {
         VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
-            Text(localized: "Using the most")
-                .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(.primary.opacity(0.5))
-                .frame(height: DetailCardLayout.footnoteHeight)
+            Self.caption(.localized("Using the most"))
             if let apps = monitor.apps(for: tool) {
                 ForEach(apps) { app in
                     HStack(spacing: 6) {
-                        AppMark(app: app.app)
-                        ValueRow(title: app.name, value: tool == .cpu ? SystemToolFigure.percent(app.amount)
-                            : Self.bytes(UInt64(app.amount)))
+                        AppMark(app: app.app, isWindowServer: app.name == "WindowServer")
+                        ValueRow(title: app.name, value: tool == .memory ? Self.bytes(UInt64(app.amount))
+                            : SystemToolFigure.percent(app.amount))
                     }
                     .frame(height: DetailCardLayout.rowTextLineHeight)
                 }
@@ -443,16 +459,85 @@ struct SystemToolCard: View {
     }
 }
 
+/// A device's name and charge, and under them its halves where they differ.
+struct AccessoryRow: View {
+    let device: AccessoryBattery
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Image(systemName: Self.symbol(device.category)).resizable().scaledToFit().padding(1)
+                    .foregroundStyle(.primary.opacity(0.6))
+                    .frame(width: Self.markSize, height: Self.markSize)
+                Text(verbatim: device.name)
+                    .font(.system(size: DetailCardLayout.rowFontSize, weight: .regular, design: .rounded))
+                    .truncationMode(.middle)
+                Spacer(minLength: 8)
+                if device.isCharging {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: DetailCardLayout.footnoteFontSize))
+                        .foregroundStyle(.primary.opacity(0.6))
+                }
+                Text(verbatim: SystemToolFigure.percent(device.charge))
+                    .font(.system(size: DetailCardLayout.rowFontSize, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(device.isLow ? AnyShapeStyle(Color.pulseWarning) : AnyShapeStyle(.primary.opacity(0.9)))
+                    .layoutPriority(1)
+            }
+            .frame(height: DetailCardLayout.rowTextLineHeight)
+            if device.tellsParts {
+                Text(verbatim: Self.parts(device.parts))
+                    .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary.opacity(0.5))
+                    .minimumScaleFactor(0.8)
+                    .frame(height: DetailCardLayout.footnoteHeight)
+                    .padding(.leading, Self.markSize + 6)
+            }
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(device.name)
+        .accessibilityValue(([SystemToolFigure.percent(device.charge)]
+            + (device.isCharging ? [.localized("Charging")] : [])
+            + (device.tellsParts ? [Self.parts(device.parts)] : [])).joined(separator: ", "))
+    }
+
+    private static var markSize: CGFloat { DetailCardLayout.rowTextLineHeight }
+
+    static func parts(_ parts: [AccessoryBattery.PartCharge]) -> String {
+        parts.map { part in
+            let charge = SystemToolFigure.percent(part.charge)
+            return switch part.part {
+            case .left: String.localized("Left \(charge)")
+            case .right: String.localized("Right \(charge)")
+            case .case: String.localized("Case \(charge)")
+            }
+        }
+        .joined(separator: " · ")
+    }
+
+    static func symbol(_ category: String) -> String {
+        let category = category.lowercased()
+        let known = [("mouse", "computermouse"), ("keyboard", "keyboard"), ("trackpad", "rectangle.and.hand.point.up.left"),
+                     ("head", "headphones"), ("ear", "headphones"), ("speaker", "hifispeaker"), ("game", "gamecontroller"),
+                     ("pencil", "pencil"), ("watch", "applewatch"), ("phone", "iphone")]
+        return known.first { category.contains($0.0) }?.1 ?? "dot.radiowaves.left.and.right"
+    }
+}
+
 /// An app's own icon; a command has none and gets a terminal, so the names line up.
+/// WindowServer, which draws every app's windows, is no command and gets a window.
 private struct AppMark: View {
     let app: String?
+    let isWindowServer: Bool
 
     var body: some View {
         Group {
             if let app {
                 Image(nsImage: Self.icon(of: app)).resizable()
             } else {
-                Image(systemName: "terminal").resizable().scaledToFit().padding(1)
+                Image(systemName: isWindowServer ? "macwindow" : "terminal").resizable().scaledToFit().padding(1)
                     .foregroundStyle(.primary.opacity(0.6))
             }
         }

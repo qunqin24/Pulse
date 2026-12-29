@@ -1448,7 +1448,11 @@
 "High" = "较高";
 "Critical" = "过高";
 "Using the most" = "占用最多的应用";
-"The charge that is left. Turns red at 20% while on battery." = "显示剩余电量。使用电池且电量不高于 20% 时变为红色。";
+"The charge that is left, with that of connected Bluetooth devices on its card. Turns red at 20% while on battery." = "显示剩余电量，卡片中还会列出已连接的蓝牙设备的电量。使用电池且电量不高于 20% 时变为红色。";
+"Connected devices" = "已连接的设备";
+"Left %@" = "左耳 %@";
+"Right %@" = "右耳 %@";
+"Case %@" = "充电盒 %@";
 "How much of the processor is in use. Turns red at 90%." = "显示处理器的占用比例。达到 90% 时变为红色。";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "显示已使用的内存。macOS 平时就会使用大部分内存，因此颜色按内存压力变化，不按占用比例。";
 "GPU" = "GPU";

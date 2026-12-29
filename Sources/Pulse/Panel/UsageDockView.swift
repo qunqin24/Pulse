@@ -172,6 +172,31 @@ enum DockLayout {
         return itemSpacing
     }
 
+    /// What the line between the services and this Mac's figures adds to the gap it
+    /// stands in, so that it is 28pt in all. Nothing where the gap is that wide
+    /// already; with figures beside the rings it is 18pt, and the line sat against
+    /// the ring after it.
+    static func dividerRoom(on axis: PanelEdge.Axis, docked: Bool = true) -> CGFloat {
+        max(28 * PanelMetrics.scale - gap(on: axis, docked: docked), 0)
+    }
+
+    /// How far before the first of this Mac's figures the middle of the line is.
+    ///
+    /// **The middle of what is seen, not of the gap.** A figure's line has 2.5pt empty
+    /// above and below its digits, and a ring is drawn half its stroke outside its
+    /// 36pt, its time arc further still: halfway between the two boxes, the line hung
+    /// 3pt nearer the ring under it than the figure over it.
+    static func dividerLead(on axis: PanelEdge.Axis, docked: Bool = true) -> CGFloat {
+        let half = (gap(on: axis, docked: docked) + dividerRoom(on: axis, docked: docked)) / 2
+        // A figure beside its ring rarely fills the width of "100%".
+        if labelsBeside(on: axis, docked: docked) { return half + 4 * PanelMetrics.scale }
+        let digits = 2.5 * PanelMetrics.scale, ring = -ringLineWidth / 2
+        let labelled = axis == .vertical && showsPercentages(on: axis)
+        let before = labelled && !labelLeads ? digits : ring - clockReach
+        let after = labelled && labelLeads ? digits : ring
+        return half + (before - after) / 2
+    }
+
     static func crossPadding(on axis: PanelEdge.Axis, docked: Bool = true) -> CGFloat {
         labelsStackedFree(on: axis, docked: docked) ? 14 * PanelMetrics.scale : horizontalPadding
     }
@@ -208,14 +233,20 @@ enum DockLayout {
 
     /// Rail length for a number of providers: end padding, the items and the gaps.
     /// Providers can be switched off, so it is not a constant.
-    static func length(for itemCount: Int, on axis: PanelEdge.Axis, docked: Bool = true) -> CGFloat {
+    /// `divided`: services and this Mac's figures both, with the line between them.
+    static func length(
+        for itemCount: Int, divided: Bool = false, on axis: PanelEdge.Axis, docked: Bool = true
+    ) -> CGFloat {
         let count = CGFloat(max(itemCount, 1))
         return endPadding(docked: docked) * 2 + itemLength(on: axis, docked: docked) * count
             + gap(on: axis, docked: docked) * (count - 1)
+            + (divided ? dividerRoom(on: axis, docked: docked) : 0)
     }
 
-    static func size(for itemCount: Int, on axis: PanelEdge.Axis, docked: Bool = true) -> CGSize {
-        let along = length(for: itemCount, on: axis, docked: docked)
+    static func size(
+        for itemCount: Int, divided: Bool = false, on axis: PanelEdge.Axis, docked: Bool = true
+    ) -> CGSize {
+        let along = length(for: itemCount, divided: divided, on: axis, docked: docked)
         let across = thickness(on: axis, docked: docked)
         return axis == .vertical
             ? CGSize(width: across, height: along)
@@ -267,7 +298,8 @@ enum DockLayout {
     /// with labels beside the rings is longer: the window may grow, never the rail
     /// outgrow it.
     static func maximumLength(on axis: PanelEdge.Axis, capacity: Int = PanelMetrics.railCapacity) -> CGFloat {
-        max(length(for: capacity, on: axis, docked: true), length(for: capacity, on: axis, docked: false))
+        max(length(for: capacity, divided: true, on: axis, docked: true),
+            length(for: capacity, divided: true, on: axis, docked: false))
     }
 
     static func height(for itemCount: Int) -> CGFloat {
@@ -377,7 +409,10 @@ struct UsageDockView: View {
     /// Called as the pointer arrives on the collapsed sliver.
     var onOpen: () -> Void = {}
 
-    private var railSize: CGSize { DockLayout.size(for: entries.count + tools.count, on: edge.axis, docked: isDocked) }
+    private var railSize: CGSize { 
+        DockLayout.size(for: entries.count + tools.count, divided: isDivided, on: edge.axis, docked: isDocked)
+    }
+    private var isDivided: Bool { !entries.isEmpty && !tools.isEmpty }
 
     private var shownPull: CGFloat { isDocked && isExpanded ? max(pull, 0) : 0 }
 
@@ -555,12 +590,18 @@ struct UsageDockView: View {
                         height: edge.isVertical ? DockLayout.itemLength(on: .vertical) : nil
                     )
                     .overlay(alignment: edge.isVertical ? .top : .leading) {
-                        if tool == tools.first, !entries.isEmpty {
-                            // In the middle of the gap, which it takes nothing from.
+                        if tool == tools.first, isDivided {
+                            // From the line's near edge, where the overlay puts it, to its middle.
+                            let lead = DockLayout.dividerLead(on: edge.axis, docked: isDocked)
+                                + SystemToolDivider.thickness / 2
                             SystemToolDivider(isVertical: edge.isVertical)
-                                .offset(x: edge.isVertical ? 0 : -spacing / 2, y: edge.isVertical ? -spacing / 2 : 0)
+                                .offset(x: edge.isVertical ? 0 : -lead, y: edge.isVertical ? -lead : 0)
                         }
                     }
+                    .padding(
+                        edge.isVertical ? .top : .leading,
+                        tool == tools.first && isDivided ? DockLayout.dividerRoom(on: edge.axis, docked: isDocked) : 0
+                    )
                 }
             }
         }

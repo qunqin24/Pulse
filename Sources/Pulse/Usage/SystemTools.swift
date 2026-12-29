@@ -25,10 +25,16 @@ enum SystemTool: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Whether its card lists the apps behind the figure. For the graphics
-    /// processor macOS does not say, and for the network only a tool that would
-    /// have to run all the while.
-    var listsApps: Bool { self == .cpu || self == .memory }
+    /// Whether its card lists the apps behind the figure. For the network only a
+    /// tool that would have to run all the while says, and for the graphics
+    /// processor not every driver.
+    var listsApps: Bool {
+        switch self {
+        case .cpu, .memory: true
+        case .gpu: Self.hasGPUApps
+        case .battery, .network: false
+        }
+    }
 
     /// A Mac without a battery is offered no battery ring, and one whose graphics
     /// driver gives no figure no GPU ring.
@@ -42,6 +48,8 @@ enum SystemTool: String, CaseIterable, Identifiable, Sendable {
 
     private static let hasBattery = SystemProbe.battery() != nil
     private static let hasGPU = SystemProbe.gpu() != nil
+    /// WindowServer is always among them where the driver tells.
+    private static let hasGPUApps = SystemProbe.gpuTimes()?.clients.isEmpty == false
 }
 
 struct BatteryReading: Equatable, Sendable {
@@ -55,6 +63,29 @@ struct BatteryReading: Equatable, Sendable {
 
     static let low = 0.2
     var isLow: Bool { power == .onBattery && charge <= Self.low }
+}
+
+/// A connected mouse, keyboard or pair of earphones with a battery of its own.
+struct AccessoryBattery: Equatable, Sendable {
+    enum Part: String, Sendable { case left = "Left", right = "Right", `case` = "Case" }
+    struct PartCharge: Equatable, Sendable {
+        let part: Part
+        let charge: Double
+    }
+
+    let name: String
+    /// macOS's word for what it is, "Mouse" or "Headset".
+    var category = ""
+    let charge: Double
+    var isCharging = false
+    /// Where the device itself says it is low, or 20%.
+    var low = BatteryReading.low
+    /// Each earphone and the case, as far as macOS knows them.
+    var parts: [PartCharge] = []
+
+    var isLow: Bool { !isCharging && charge <= low }
+    /// Two earphones as full as each other are one figure.
+    var tellsParts: Bool { parts.contains { $0.part == .case || $0.charge != charge } }
 }
 
 struct MemoryReading: Equatable, Sendable {
@@ -102,6 +133,18 @@ struct AppLoad: Equatable, Sendable, Identifiable {
     /// Where the app is, for its icon. Nil for a command.
     var app: String?
     var id: String { name }
+
+    /// The largest by app: a browser's many helpers are one.
+    static func top(_ limit: Int, atLeast least: Double, of parts: some Sequence<AppLoad>) -> [AppLoad] {
+        var sums: [String: AppLoad] = [:]
+        for part in parts {
+            let sum = sums[part.name]
+            sums[part.name] = AppLoad(name: part.name, amount: (sum?.amount ?? 0) + part.amount, app: sum?.app ?? part.app)
+        }
+        return Array(sums.values.filter { $0.amount >= least }
+            .sorted { ($0.amount, $1.name) > ($1.amount, $0.name) }
+            .prefix(limit))
+    }
 }
 
 /// Reads the figures while the rail is drawn out, and the apps behind them only
@@ -114,12 +157,15 @@ final class SystemMonitor {
     /// there about when the rail has finished opening.
     static let firstInterval: Duration = .milliseconds(500)
     static let firstAppsInterval: Duration = .milliseconds(350)
-    static let shownApps = 4
+    nonisolated static let shownApps = 4
+    static let shownAccessories = 5
     /// A minute's worth, for the card's curve.
     var shownSpeeds: Int { 60 / interval.rawValue }
     static let busy = 0.9
 
     var battery: BatteryReading?
+    /// The emptiest first.
+    var accessories: [AccessoryBattery] = []
     var cpu: Double?
     var gpu: GPUReading?
     var memory: MemoryReading?
@@ -149,7 +195,10 @@ final class SystemMonitor {
         set(\.speeds, [])
         var wait = Self.firstInterval
         while !Task.isCancelled {
-            if tools.contains(.battery) { set(\.battery, SystemProbe.battery()) }
+            if tools.contains(.battery) {
+                set(\.battery, SystemProbe.battery())
+                set(\.accessories, Array(SystemProbe.accessories().prefix(Self.shownAccessories)))
+            }
             if tools.contains(.gpu) { set(\.gpu, SystemProbe.gpu()) }
             if tools.contains(.memory) { set(\.memory, SystemProbe.memory()) }
             do { try await Task.sleep(for: wait) } catch { return }
@@ -181,6 +230,7 @@ final class SystemMonitor {
     func watchApps(for tool: SystemTool?) async {
         loads = nil
         guard let tool, tool.listsApps else { return }
+        guard tool != .gpu else { return await watchGPUApps() }
         var before = await Task.detached { SystemProbe.processes() }.value
         guard !Task.isCancelled else { return }
         if tool == .memory { show(before.memory(limit: Self.shownApps), for: tool) }
@@ -191,6 +241,22 @@ final class SystemMonitor {
             show(tool == .cpu ? now.processor(since: before, limit: Self.shownApps)
                               : now.memory(limit: Self.shownApps), for: tool)
             before = now
+        }
+    }
+
+    private func watchGPUApps() async {
+        var before = await Task.detached { SystemProbe.gpuTimes() }.value
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: loads == nil ? Self.firstAppsInterval : interval.duration) } catch { return }
+            let old = before
+            let (now, apps) = await Task.detached {
+                let now = SystemProbe.gpuTimes()
+                let shares = now.flatMap { now in old.map { now.shares(since: $0) } } ?? [:]
+                return (now, SystemProbe.apps(behind: shares, limit: Self.shownApps))
+            }.value
+            guard !Task.isCancelled else { return }
+            if now != nil, old != nil { show(apps, for: .gpu) }
+            before = now ?? old
         }
     }
 
@@ -245,16 +311,38 @@ struct ProcessSample: Sendable {
     }
 
     private func top(_ limit: Int, atLeast least: Double, _ amount: (Int32, Entry) -> Double) -> [AppLoad] {
-        var sums: [String: Double] = [:]
-        var places: [String: String] = [:]
-        for (pid, entry) in entries {
-            sums[entry.name, default: 0] += amount(pid, entry)
-            if let app = entry.app { places[entry.name] = app }
+        AppLoad.top(limit, atLeast: least, of: entries.map {
+            AppLoad(name: $0.value.name, amount: amount($0.key, $0.value), app: $0.value.app)
+        })
+    }
+}
+
+/// How long the graphics processor has worked for each of its clients so far.
+struct GPUTimes: Sendable {
+    struct Client: Sendable {
+        let pid: Int32
+        let seconds: Double
+    }
+
+    let taken: TimeInterval
+    /// By the driver's number for the client, which is not used again. A process
+    /// has several and closes some, so a sum by process would go backwards.
+    let clients: [UInt64: Client]
+
+    /// Shares of the graphics processor's time, by process.
+    func shares(since old: GPUTimes) -> [Int32: Double] {
+        let elapsed = taken - old.taken
+        guard elapsed > 0 else { return [:] }
+        var shares: [Int32: Double] = [:]
+        for (id, client) in clients {
+            // One that was not there before has done all its work since.
+            let worked = client.seconds - (old.clients[id]?.seconds ?? 0)
+            // Backwards when it closed a queue; more than there was time for when
+            // it was only missed the last time.
+            guard worked > 0, worked <= elapsed * 1.5 else { continue }
+            shares[client.pid, default: 0] += min(worked / elapsed, 1)
         }
-        return sums.filter { $0.value >= least }
-            .sorted { ($0.value, $1.key) > ($1.value, $0.key) }
-            .prefix(limit)
-            .map { AppLoad(name: $0.key, amount: $0.value, app: places[$0.key]) }
+        return shares
     }
 }
 
@@ -325,6 +413,65 @@ enum SystemProbe {
                               secondsLeft: minutes.flatMap { $0 > 0 ? $0 * 60 : nil })
     }
 
+    /// The devices the Batteries widget lists and `pmset -g accps` prints. The
+    /// public call leaves them out, and this one, exported by the same framework,
+    /// is in no public header: without it there is simply no list.
+    static func accessories() -> [AccessoryBattery] {
+        guard let copyByType, let info = copyByType(accessorySources)?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return [] }
+        return accessories(from: sources.compactMap {
+            IOPSGetPowerSourceDescription(info, $0)?.takeUnretainedValue() as? [String: Any]
+        })
+    }
+
+    private typealias CopyByType = @convention(c) (Int32) -> Unmanaged<CFTypeRef>?
+    private static let accessorySources: Int32 = 4
+    private static let copyByType: CopyByType? = dlsym(
+        UnsafeMutableRawPointer(bitPattern: -2), "IOPSCopyPowerSourcesByType"
+    ).map { unsafeBitCast($0, to: CopyByType.self) }
+
+    /// Earphones come as one source with their halves inside it, as a source each,
+    /// or with the case beside them; one group is one device.
+    static func accessories(from sources: [[String: Any]]) -> [AccessoryBattery] {
+        func charge(_ values: [String: Any]) -> Double? {
+            guard values["Is Present"] as? Bool != false, let current = number(values[kIOPSCurrentCapacityKey]),
+                  let maximum = number(values[kIOPSMaxCapacityKey]), maximum > 0 else { return nil }
+            return min(max(current / maximum, 0), 1)
+        }
+        var groups: [(id: String?, members: [[String: Any]])] = []
+        for source in sources where source[kIOPSTypeKey] as? String == "Accessory Source" {
+            let id = source["Group Identifier"] as? String
+            if let id, let known = groups.firstIndex(where: { $0.id == id }) {
+                groups[known].members.append(source)
+            } else {
+                groups.append((id, [source]))
+            }
+        }
+        return groups.compactMap { group -> AccessoryBattery? in
+            func part(_ values: [String: Any]) -> AccessoryBattery.Part? {
+                (values["Part Identifier"] as? String).flatMap(AccessoryBattery.Part.init(rawValue:))
+            }
+            let whole = group.members.first { part($0) == nil }
+            var parts: [AccessoryBattery.PartCharge] = []
+            for values in group.members.flatMap({ [$0] + ($0["Combined Parts"] as? [[String: Any]] ?? []) }) {
+                if let part = part(values), let charge = charge(values), !parts.contains(where: { $0.part == part }) {
+                    parts.append(.init(part: part, charge: charge))
+                }
+            }
+            let order: [AccessoryBattery.Part] = [.left, .right, .case]
+            parts.sort { (order.firstIndex(of: $0.part) ?? 0) < (order.firstIndex(of: $1.part) ?? 0) }
+            let worn = parts.filter { $0.part != .case }.map(\.charge).min() ?? parts.first?.charge
+            guard let shown = whole ?? group.members.first, let charge = whole.flatMap(charge) ?? worn,
+                  let name = shown[kIOPSNameKey] as? String, !name.isEmpty else { return nil }
+            return AccessoryBattery(
+                name: name, category: shown["Accessory Category"] as? String ?? "", charge: charge,
+                isCharging: shown[kIOPSIsChargingKey] as? Bool == true,
+                low: number(shown["Low Warn Level"]).map { $0 / 100 } ?? BatteryReading.low, parts: parts
+            )
+        }
+        .sorted { ($0.charge, $0.name) < ($1.charge, $1.name) }
+    }
+
     private static func number(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }
 
     static func cpuTicks() -> CPUTicks? {
@@ -381,6 +528,56 @@ enum SystemProbe {
                           memory: number(values["In use system memory"]).flatMap { $0 > 0 ? UInt64($0) : nil })
     }
 
+    /// The time each client of the driver has had, which Apple's drivers keep in the
+    /// registry; nil where they do not say. Every user's processes, unlike
+    /// `processes`: WindowServer, which draws the screen, is often the largest.
+    static func gpuTimes() -> GPUTimes? {
+        var services: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &services) == KERN_SUCCESS
+        else { return nil }
+        defer { IOObjectRelease(services) }
+        var clients: [UInt64: GPUTimes.Client] = [:]
+        while case let service = IOIteratorNext(services), service != 0 {
+            defer { IOObjectRelease(service) }
+            var children: io_iterator_t = 0
+            guard IORegistryEntryGetChildIterator(service, kIOServicePlane, &children) == KERN_SUCCESS else { continue }
+            defer { IOObjectRelease(children) }
+            for _ in 0..<3 {
+                while case let child = IOIteratorNext(children), child != 0 {
+                    defer { IOObjectRelease(child) }
+                    var id: UInt64 = 0
+                    if IORegistryEntryGetRegistryEntryID(child, &id) == KERN_SUCCESS,
+                       let client = gpuClient(creator: property("IOUserClientCreator", of: child),
+                                              usage: property("AppUsage", of: child)) { clients[id] = client }
+                }
+                // A client that came or went stops the walk short of the rest.
+                if IOIteratorIsValid(children) != 0 { break }
+                IOIteratorReset(children)
+            }
+        }
+        return GPUTimes(taken: ProcessInfo.processInfo.systemUptime, clients: clients)
+    }
+
+    private static func property(_ name: String, of entry: io_registry_entry_t) -> Any? {
+        IORegistryEntryCreateCFProperty(entry, name as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+    }
+
+    /// From `pid 606, WindowServer` and a time in nanoseconds for each queue.
+    static func gpuClient(creator: Any?, usage: Any?) -> GPUTimes.Client? {
+        guard let creator = creator as? String, creator.hasPrefix("pid "),
+              let pid = Int32(creator.dropFirst(4).prefix { $0.isNumber }),
+              let queues = usage as? [[String: Any]] else { return nil }
+        let times = queues.compactMap { number($0["accumulatedGPUTime"]) }
+        return times.isEmpty ? nil : GPUTimes.Client(pid: pid, seconds: times.reduce(0, +) / 1e9)
+    }
+
+    static func apps(behind shares: [Int32: Double], limit: Int) -> [AppLoad] {
+        let names = runningNames()
+        return AppLoad.top(limit, atLeast: 0.005, of: shares.compactMap { pid, share in
+            name(of: pid, known: names).map { AppLoad(name: $0.0, amount: share, app: $0.app) }
+        })
+    }
+
     /// Wi-Fi and cable (`en…`) only. A VPN's traffic goes out through one of them
     /// too and would count twice, and what stays inside this Mac is not network.
     static func traffic() -> NetworkTraffic? {
@@ -434,12 +631,7 @@ enum SystemProbe {
         mach_timebase_info(&clock)
         let second = 1e9 * Double(max(clock.denom, 1)) / Double(max(clock.numer, 1))
         var entries: [Int32: ProcessSample.Entry] = [:]
-        // As the Finder names them. Asked of the running apps and not of the
-        // files: an app run from Documents would have macOS ask for access.
-        var names: [String: String] = [:]
-        for app in NSWorkspace.shared.runningApplications {
-            if let path = app.bundleURL?.path, let name = app.localizedName { names[path] = name }
-        }
+        let names = runningNames()
         for pid in pids.prefix(Int(max(found, 0))) where pid > 0 {
             var usage = rusage_info_v4()
             let result = withUnsafeMutablePointer(to: &usage) {
@@ -453,15 +645,29 @@ enum SystemProbe {
                              cores: ProcessInfo.processInfo.activeProcessorCount, entries: entries)
     }
 
+    /// As the Finder names them, by path. Asked of the running apps and not of the
+    /// files: an app run from Documents would have macOS ask for access.
+    private static func runningNames() -> [String: String] {
+        var names: [String: String] = [:]
+        for app in NSWorkspace.shared.runningApplications {
+            if let path = app.bundleURL?.path, let name = app.localizedName { names[path] = name }
+        }
+        return names
+    }
+
     private static func name(of pid: pid_t, known: [String: String]) -> (String, app: String?)? {
-        var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        if proc_pidpath(pid, &path, UInt32(path.count)) > 0,
-           let app = app(in: String(decoding: path.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)) {
+        func text(_ bytes: [CChar]) -> String {
+            String(decoding: bytes.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+        }
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let path = proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? text(buffer) : nil
+        if let app = path.flatMap(app(in:)) {
             return (known[app] ?? String((app as NSString).lastPathComponent.dropLast(4)), app)
         }
         var short = [CChar](repeating: 0, count: 2 * Int(MAXCOMLEN) + 1)
-        guard proc_name(pid, &short, UInt32(short.count)) > 0 else { return nil }
-        return (String(decoding: short.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self), nil)
+        if proc_name(pid, &short, UInt32(short.count)) > 0 { return (text(short), nil) }
+        // Of another user's process, WindowServer's say, macOS gives only the path.
+        return path.map { (($0 as NSString).lastPathComponent, nil) }
     }
 
     /// The outermost app a program lies in, so a browser's many helpers count

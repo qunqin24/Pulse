@@ -1448,7 +1448,11 @@
 "High" = "높음";
 "Critical" = "매우 높음";
 "Using the most" = "가장 많이 사용하는 앱";
-"The charge that is left. Turns red at 20% while on battery." = "남은 배터리 용량을 표시합니다. 배터리 사용 중 20% 이하가 되면 빨간색으로 바뀝니다.";
+"The charge that is left, with that of connected Bluetooth devices on its card. Turns red at 20% while on battery." = "남은 배터리 용량을 표시합니다. 카드에는 연결된 Bluetooth 기기의 배터리도 표시됩니다. 배터리 사용 중 20% 이하가 되면 빨간색으로 바뀝니다.";
+"Connected devices" = "연결된 기기";
+"Left %@" = "왼쪽 %@";
+"Right %@" = "오른쪽 %@";
+"Case %@" = "케이스 %@";
 "How much of the processor is in use. Turns red at 90%." = "프로세서 사용률을 표시합니다. 90% 이상이 되면 빨간색으로 바뀝니다.";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "사용 중인 메모리를 표시합니다. macOS는 평소에도 메모리 대부분을 사용하므로 색상은 사용률이 아니라 메모리 압력에 따라 바뀝니다.";
 "GPU" = "GPU";

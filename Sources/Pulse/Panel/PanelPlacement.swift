@@ -94,6 +94,13 @@ enum PanelDock: Equatable, Hashable, Sendable {
     }
 
     var isDocked: Bool { edge != nil }
+
+    var axis: PanelEdge.Axis {
+        switch self {
+        case .edge(let edge): edge.axis
+        case .floating(let axis): axis
+        }
+    }
 }
 
 /// Where the panel is parked, and the memory of it between launches.
@@ -117,6 +124,11 @@ final class PanelPlacement {
     /// 0 puts the rail's top at the top of the usable area, 1 its bottom at
     /// the bottom.
     private(set) var verticalRatio: Double
+    /// How long the rail was, along its run, when the ratio along it was stored.
+    /// A ratio alone means another spot for another length, so a rail that gained
+    /// a ring slid along its edge; with this it keeps its middle (`start(at:)`).
+    /// Nil until the rail has been placed, and after a turn onto the other axis.
+    private(set) var railLength: CGFloat?
 
     /// Where the rail's top edge sits inside the panel, measured down from the
     /// panel's top. Written by whoever last placed the window: the window is kept
@@ -271,6 +283,7 @@ final class PanelPlacement {
         horizontalRatio: Double = 1,
         verticalRatio: Double = 0.5,
         display: String? = nil,
+        railLength: CGFloat? = nil,
         defaults: UserDefaults? = nil
     ) {
         self.defaults = defaults
@@ -278,6 +291,7 @@ final class PanelPlacement {
         self.horizontalRatio = horizontalRatio.clampedToUnitRange
         self.verticalRatio = verticalRatio.clampedToUnitRange
         self.display = display
+        self.railLength = railLength
     }
 
     /// Which way the card opens. Docked, the edge it is fused to; floating,
@@ -309,6 +323,7 @@ final class PanelPlacement {
             horizontalRatio: defaults.object(forKey: Key.horizontalRatio) as? Double ?? 1,
             verticalRatio: defaults.object(forKey: Key.verticalRatio) as? Double ?? 0.5,
             display: defaults.string(forKey: Key.display),
+            railLength: (defaults.object(forKey: Key.railLength) as? Double).map { CGFloat($0) },
             defaults: defaults
         )
     }
@@ -363,7 +378,17 @@ final class PanelPlacement {
     /// the window itself: asking for another move would fight the drag over the same
     /// frame. `persist: false` keeps it in memory only: the liquid follow records a
     /// place on every display frame and writes it once, when it stops.
-    func record(dock: PanelDock, horizontalRatio: Double, verticalRatio: Double, display: String?, persist: Bool = true) {
+    /// `rail` is the size the ratios were measured for; left out, they are the ones
+    /// already stored and keep the length they belong to.
+    func record(
+        dock: PanelDock, horizontalRatio: Double, verticalRatio: Double, display: String?,
+        rail: CGSize? = nil, persist: Bool = true
+    ) {
+        if let rail {
+            railLength = Self.length(of: rail, along: dock.axis)
+        } else if dock.axis != self.dock.axis {
+            railLength = nil
+        }
         self.dock = dock
         self.horizontalRatio = horizontalRatio.clampedToUnitRange
         self.verticalRatio = verticalRatio.clampedToUnitRange
@@ -377,6 +402,37 @@ final class PanelPlacement {
         defaults.set(self.horizontalRatio, forKey: Key.horizontalRatio)
         defaults.set(self.verticalRatio, forKey: Key.verticalRatio)
         defaults.set(display, forKey: Key.display)
+        saveRailLength()
+    }
+
+    /// The first placement of a rail whose length was never stored: the one it has
+    /// now is the one its ratio is taken to belong to, so nothing moves.
+    func adoptRailLength(of rail: CGSize) {
+        guard railLength == nil else { return }
+        railLength = Self.length(of: rail, along: dock.axis)
+        saveRailLength()
+    }
+
+    private func saveRailLength() {
+        defaults?.set(railLength.map { Double($0) }, forKey: Key.railLength)
+    }
+
+    private static func length(of rail: CGSize, along axis: PanelEdge.Axis) -> CGFloat {
+        axis == .vertical ? rail.height : rail.width
+    }
+
+    /// Where a rail of `length` starts in `room`, both along its run, for a stored
+    /// ratio. Of another length than the ratio was stored for, it keeps its middle,
+    /// as far as the room allows; parked at an end, it stays at that end.
+    private func start(at ratio: Double, in room: CGFloat, length: CGFloat) -> CGFloat {
+        let travel = max(room - length, 0)
+        let stored = railLength ?? length
+        let storedTravel = max(room - stored, 0)
+        let storedStart = CGFloat(ratio) * storedTravel
+        guard stored != length, storedStart > 1, storedStart < storedTravel - 1 else {
+            return CGFloat(ratio) * travel
+        }
+        return min(max(storedStart + (stored - length) / 2, 0), travel)
     }
 
     func setRailOffset(top: CGFloat, leading: CGFloat) {
@@ -430,7 +486,7 @@ final class PanelPlacement {
         if case .edge(.top) = dock {
             let railX = min(
                 max(notch.map { $0.midX - rail.width / 2 }
-                    ?? (visible.minX + CGFloat(horizontalRatio) * max(visible.width - rail.width, 0)), visible.minX),
+                    ?? (visible.minX + start(at: horizontalRatio, in: visible.width, length: rail.width)), visible.minX),
                 max(visible.maxX - rail.width, visible.minX)
             )
             let railTopY = notch?.minY ?? topEdge
@@ -453,7 +509,7 @@ final class PanelPlacement {
         if case .edge(.bottom) = dock {
             let floor = bottomEdge ?? visible.minY
             let railX = min(
-                max(visible.minX + CGFloat(horizontalRatio) * max(visible.width - rail.width, 0), visible.minX),
+                max(visible.minX + start(at: horizontalRatio, in: visible.width, length: rail.width), visible.minX),
                 max(visible.maxX - rail.width, visible.minX)
             )
             let windowX = min(
@@ -493,8 +549,8 @@ final class PanelPlacement {
 
         // Screen coordinates run bottom-up, so ratio 0 — the rail at the top —
         // is the *highest* y.
-        let railY = visible.minY
-            + CGFloat(1 - verticalRatio) * max(visible.height - rail.height, 0)
+        let railY = visible.minY + max(visible.height - rail.height, 0)
+            - start(at: verticalRatio, in: visible.height, length: rail.height)
 
         let windowX = edge.isLeft ? railX : railX + rail.width - panel.width
         let windowY = min(
@@ -518,7 +574,7 @@ final class PanelPlacement {
         let margin = sideMargin(for: .horizontal)
         let railX = min(
             max(
-                visible.minX + CGFloat(horizontalRatio) * max(visible.width - rail.width, 0),
+                visible.minX + start(at: horizontalRatio, in: visible.width, length: rail.width),
                 visible.minX + margin
             ),
             max(visible.maxX - rail.width - margin, visible.minX + margin)
@@ -645,6 +701,7 @@ final class PanelPlacement {
         static let horizontalRatio = "panel.horizontalRatio"
         static let verticalRatio = "panel.verticalRatio"
         static let display = "panel.display"
+        static let railLength = "panel.railLength"
     }
 }
 

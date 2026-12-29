@@ -439,7 +439,47 @@ extension PanelGlobalsSuite {
             #expect(DockLayout.ringStep(on: .horizontal, docked: true) == dockedStep)
             // The window is budgeted for the longer and the thicker of the rails.
             #expect(DockLayout.maximumLength(on: .horizontal, capacity: 7)
-                == DockLayout.length(for: 7, on: .horizontal, docked: false))
+                == DockLayout.length(for: 7, divided: true, on: .horizontal, docked: false))
+        }
+
+        @MainActor
+        @Test("The line before this Mac's figures stands clear of its neighbours in every layout")
+        func dividerStandsClear() {
+            let labels = PanelMetrics.topRailShowsPercentages, beside = PanelMetrics.freeAcrossFiguresBeside
+            let spacing = PanelMetrics.spacing
+            let sideLabels = PanelMetrics.sideRailShowsPercentages
+            defer {
+                PanelMetrics.showTopPercentages(labels)
+                PanelMetrics.showSidePercentages(sideLabels)
+                PanelMetrics.putFreeAcrossFiguresBeside(beside)
+                PanelMetrics.use(RailSpacing.allCases.first { $0.scale == spacing } ?? .default)
+            }
+            for spacing in RailSpacing.allCases {
+                PanelMetrics.use(spacing)
+                for shows in [true, false] {
+                    for beside in [true, false] {
+                        PanelMetrics.showTopPercentages(shows)
+                        PanelMetrics.showSidePercentages(shows)
+                        PanelMetrics.putFreeAcrossFiguresBeside(beside)
+                        for (axis, docked) in [(PanelEdge.Axis.vertical, true), (.vertical, false), (.horizontal, true), (.horizontal, false)] {
+                            let room = DockLayout.dividerRoom(on: axis, docked: docked)
+                            let after = DockLayout.dividerLead(on: axis, docked: docked)
+                            let before = DockLayout.gap(on: axis, docked: docked) + room - after
+                            let layout = "\(spacing), \(axis), docked \(docked), figures \(shows), beside \(beside)"
+                            #expect(before + after >= 27.99 * PanelMetrics.scale, "\(layout)")
+                            #expect(min(before, after) >= 9.99 * PanelMetrics.scale, "\(layout)")
+                            if axis == .vertical, shows, !DockLayout.labelLeads {
+                                // From the digits above to the ring's drawn edge below.
+                                let digits = before + 2.5 * PanelMetrics.scale
+                                let ring = after - DockLayout.ringLineWidth / 2
+                                #expect(abs(digits - ring) < 0.01, "\(layout)")
+                            }
+                            #expect(DockLayout.length(for: 5, divided: true, on: axis, docked: docked)
+                                == DockLayout.length(for: 5, on: axis, docked: docked) + room)
+                        }
+                    }
+                }
+            }
         }
 
         /// Issue #78: a top dock with figures above the rings and the time arc

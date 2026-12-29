@@ -51,7 +51,7 @@ struct UtilitiesPane: View {
 
     private static func subtitle(_ tool: SystemTool) -> String {
         switch tool {
-        case .battery: .localized("The charge that is left. Turns red at 20% while on battery.")
+        case .battery: .localized("The charge that is left, with that of connected Bluetooth devices on its card. Turns red at 20% while on battery.")
         case .cpu: .localized("How much of the processor is in use. Turns red at 90%.")
         case .gpu: .localized("How much of the graphics processor is in use. Turns red at 90%.")
         case .memory: .localized("How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead.")

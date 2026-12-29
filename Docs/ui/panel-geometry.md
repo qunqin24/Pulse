@@ -96,6 +96,7 @@ Other rules:
 - Any display, remembered by **UUID**, not `CGDirectDisplayID`; missing display → main. `didChangeScreenParametersNotification` re-places (not during a drag).
 - Clamp each frame to the screen under the **pointer**, not the window's screen, or a second monitor is unreachable.
 - Store the **rail's** position, never the window's: the window is much wider, and the rail's side flips at screen mid.
+- **A rail that changes length keeps its middle** (`PanelPlacement.railLength`, `start(at:in:length:)`): a service or a [utility](utilities.md) switched on, a split account's first reading, another panel size. The ratio alone is another spot for another length, and the rail and its sliver slid along the edge with every ring. The length is stored with the ratio, so switching back returns it exactly; parked at an end it stays there, and without the room it is held on the screen. `RailLengthTests`.
 
 **Docked to the bottom** (`PanelDock.edge(.bottom)`, Settings → Position: *Bottom*):
 

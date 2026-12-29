@@ -1448,7 +1448,11 @@
 "High" = "高い";
 "Critical" = "非常に高い";
 "Using the most" = "使用量の多いアプリ";
-"The charge that is left. Turns red at 20% while on battery." = "バッテリー残量を表示します。バッテリー使用中に 20% 以下になると赤になります。";
+"The charge that is left, with that of connected Bluetooth devices on its card. Turns red at 20% while on battery." = "バッテリー残量を表示します。カードには接続中の Bluetooth デバイスの残量も表示されます。バッテリー使用中に 20% 以下になると赤になります。";
+"Connected devices" = "接続中のデバイス";
+"Left %@" = "左 %@";
+"Right %@" = "右 %@";
+"Case %@" = "ケース %@";
 "How much of the processor is in use. Turns red at 90%." = "CPU の使用率を表示します。90% 以上になると赤になります。";
 "How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead." = "使用中のメモリを表示します。macOS は通常メモリの大部分を使用するため、色は使用率ではなくメモリプレッシャーに応じて変わります。";
 "GPU" = "GPU";

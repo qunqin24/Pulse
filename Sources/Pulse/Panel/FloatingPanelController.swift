@@ -167,7 +167,7 @@ final class FloatingPanelController {
         panel.railFrame = { [settings, store, placement] in
             PanelHitArea.rail(
                 edge: placement.edge,
-                railSize: DockLayout.size(for: Self.shownSlotCount(settings, usage: { store.usage(for: $0) }), on: placement.edge.axis, docked: placement.isDocked),
+                railSize: Self.shownRailSize(settings, usage: { store.usage(for: $0) }, on: placement.edge.axis, docked: placement.isDocked),
                 railTop: placement.railTop,
                 railLeading: placement.railLeading
             )
@@ -177,11 +177,11 @@ final class FloatingPanelController {
         // lose the flare's padding the moment it leaves an edge, and measuring the old
         // state is off by that much on the frame it changes.
         panel.railSize = { [settings, store] axis, docked in
-            DockLayout.size(for: Self.shownSlotCount(settings, usage: { store.usage(for: $0) }), on: axis, docked: docked)
+            Self.shownRailSize(settings, usage: { store.usage(for: $0) }, on: axis, docked: docked)
         }
         panel.grabArea = { [settings, store, placement] in
             if placement.notch != nil && !placement.isRailExpanded { return .zero }
-            let size = DockLayout.size(for: Self.shownSlotCount(settings, usage: { store.usage(for: $0) }), on: placement.edge.axis, docked: placement.isDocked)
+            let size = Self.shownRailSize(settings, usage: { store.usage(for: $0) }, on: placement.edge.axis, docked: placement.isDocked)
             if placement.isRailExpanded {
                 let rail = PanelHitArea.rail(edge: placement.edge, railSize: size, railTop: placement.railTop, railLeading: placement.railLeading)
                 return placement.notch.map { PanelHitArea.notchSurface(rail: rail, notchSize: $0.size) } ?? rail
@@ -337,6 +337,18 @@ final class FloatingPanelController {
         ).count + settings.shownTools.count
     }
 
+    /// The rail for what is shown, the line before this Mac's figures included. The
+    /// view works out the same from its entries.
+    static func shownRailSize(
+        _ settings: AppSettings,
+        usage: (AccountKey) -> ProviderUsage,
+        on axis: PanelEdge.Axis,
+        docked: Bool
+    ) -> CGSize {
+        let count = shownSlotCount(settings, usage: usage), tools = settings.shownTools.count
+        return DockLayout.size(for: count, divided: tools > 0 && count > tools, on: axis, docked: docked)
+    }
+
     /// Parks the panel where it was last left. The rail's size is passed in because
     /// it changes under the placement (a provider switched off shortens it, a split
     /// account's first reading lengthens it) and the placement works in terms of the
@@ -377,7 +389,8 @@ final class FloatingPanelController {
             dock: placement.dock,
             horizontalRatio: ratios.h,
             verticalRatio: ratios.v,
-            display: placement.display
+            display: placement.display,
+            rail: rail.size
         )
     }
 
@@ -388,11 +401,12 @@ final class FloatingPanelController {
         // The dock, not the edge: a rail standing free in the top half of the
         // screen opens its card downwards too, and has no notch to sit in.
         placement.notch = placement.dock == .edge(.top) ? PanelScreen.notch(of: screen) : nil
-        let railSize = DockLayout.size(
-            for: Self.shownSlotCount(settings, usage: { store.usage(for: $0) }),
+        let railSize = Self.shownRailSize(
+            settings, usage: { store.usage(for: $0) },
             on: edge.axis,
             docked: placement.isDocked
         )
+        placement.adoptRailLength(of: railSize)
         let layout = placement.layout(
             in: placement.room(visible: screen.visibleFrame, screen: screen.frame),
             topEdge: FloatingPanel.topEdge(of: screen),
@@ -894,6 +908,7 @@ private final class FloatingPanel: NSPanel {
             horizontalRatio: ratios.h,
             verticalRatio: ratios.v,
             display: PanelScreen.identifier(of: target.screen),
+            rail: target.rail,
             persist: persist
         )
 
@@ -943,7 +958,7 @@ private final class FloatingPanel: NSPanel {
         let ratios = PanelPlacement.ratios(forRailAt: origin, in: room, rail: rail)
         placement.record(
             dock: dock, horizontalRatio: ratios.h, verticalRatio: ratios.v,
-            display: PanelScreen.identifier(of: screen), persist: false
+            display: PanelScreen.identifier(of: screen), rail: rail, persist: false
         )
         placement.notch = notch
         let layout = placement.layout(
