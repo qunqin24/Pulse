@@ -342,13 +342,14 @@ final class BotAvatarEngine: @unchecked Sendable {
         return Self.typedArray(value, of: UInt8.self, type: kJSTypedArrayTypeUint8Array)
     }
 
-    /// Builds a figure's mesh now, on the engine's queue, and says how long it
-    /// took and how big it is. For tests.
+    /// Builds a figure's mesh now, on the engine's queue, and says how much of the
+    /// processor's time that took and how big it is. For tests: the time by the clock
+    /// is as much that of everything else a build machine is doing.
     func measureMesh(figure: String) async -> (seconds: TimeInterval, mesh: FluffyMeshArrays?) {
         await run { engine in
-            let start = ProcessInfo.processInfo.systemUptime
+            let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
             let mesh = engine.figureMesh(figure)
-            return (ProcessInfo.processInfo.systemUptime - start, mesh)
+            return (TimeInterval(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1_000_000_000, mesh)
         }
     }
 
