@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.24.2</title>
+            <pubDate>Wed, 30 Dec 2026 03:03:40 -0000</pubDate>
+            <sparkle:version>1.24.2</sparkle:version>
+            <sparkle:shortVersionString>1.24.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.24.2</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.24.2</h2><p><strong>New</strong></p><ul><li><strong>omp pass.</strong> Shows its 5-hour and weekly limits; select omp pass in the Settings sidebar and paste an API key created at cloud.stencil.so. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/147">@tyrival</a> for the suggestion.</li><li><strong>Charge bars for Bluetooth devices.</strong> Each device on the battery card has a bar of its own, with the left and right earphones shown apart. Thanks to <a href="https://github.com/qunqin24/Pulse/issues/146">@tyrival</a> for the suggestion.</li></ul><p><strong>Changed and fixed</strong></p><ul><li><strong>Fixed Touch ID being unavailable for App Store purchases.</strong> With Liquid Glass on, the floating panel no longer covers the system&#x27;s payment window. <a href="https://github.com/qunqin24/Pulse/issues/148">#148</a></li><li><strong>The robots use less of the processor.</strong> With several robots on show, Pulse uses less than half the CPU it did, and they move as smoothly as before. <a href="https://github.com/qunqin24/Pulse/issues/149">#149</a></li><li><strong>The CPU and GPU cards open with their app lists ready.</strong> The list no longer appears a moment after the card.</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.24.2">Release notes on GitHub</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.24.2/Pulse-1.24.2.zip"
+                       length="39201606"
+                       type="application/octet-stream"
+                       sparkle:edSignature="+ag3mtXPzbsddKK4EIfQARRfalqA5MDaP8S27a68YLPZAlXkdkEBjxezvrM7JkYCnjTiNIoZHQ6Gm73QnR/BBw==" />
+        </item>
+        <item>
             <title>1.24.1</title>
             <pubDate>Tue, 29 Dec 2026 03:44:40 -0000</pubDate>
             <sparkle:version>1.24.1</sparkle:version>

@@ -6,6 +6,24 @@
         <description>Updates for Pulse.</description>
         <language>en</language>
         <item>
+            <title>1.24.2</title>
+            <pubDate>Wed, 30 Dec 2026 03:03:40 -0000</pubDate>
+            <sparkle:version>1.24.2</sparkle:version>
+            <sparkle:shortVersionString>1.24.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/qunqin24/Pulse/releases/tag/v1.24.2</link>
+            <description><![CDATA[<style>
+  h2 { font-size: 1.05em; margin: 0 0 .5em; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: .3em 0; }
+  p { margin: .8em 0 0; }
+</style><h2>Pulse 1.24.2</h2><p><strong>新功能</strong></p><ul><li><strong>支持 omp pass。</strong> 显示 5 小时和每周限额，在设置侧栏中选择 omp pass 即可开启，需粘贴在 cloud.stencil.so 创建的 API key。感谢 <a href="https://github.com/qunqin24/Pulse/issues/147">@tyrival</a> 提议。</li><li><strong>蓝牙设备的电量进度条。</strong> 电池卡片中，每个设备都有自己的进度条，耳机的左右耳分开显示。感谢 <a href="https://github.com/qunqin24/Pulse/issues/146">@tyrival</a> 提议。</li></ul><p><strong>改进与修复</strong></p><ul><li><strong>修复 App Store 购买时无法使用触控 ID。</strong> 开启液态玻璃后，悬浮面板不再遮挡系统的付款验证窗口。<a href="https://github.com/qunqin24/Pulse/issues/148">#148</a></li><li><strong>降低小机器人的处理器占用。</strong> 同时显示多个小机器人时，Pulse 的 CPU 占用减少一半以上，动作同样流畅。<a href="https://github.com/qunqin24/Pulse/issues/149">#149</a></li><li><strong>CPU 和 GPU 卡片打开时直接显示应用列表。</strong> 把指针停在圆环上后，不再需要等待列表出现。</li></ul><p><a href="https://github.com/qunqin24/Pulse/releases/tag/v1.24.2">在 GitHub 上查看更新说明</a></p>]]></description>
+            <enclosure url="https://github.com/qunqin24/Pulse/releases/download/v1.24.2/Pulse-1.24.2.zip"
+                       length="39201606"
+                       type="application/octet-stream"
+                       sparkle:edSignature="+ag3mtXPzbsddKK4EIfQARRfalqA5MDaP8S27a68YLPZAlXkdkEBjxezvrM7JkYCnjTiNIoZHQ6Gm73QnR/BBw==" />
+        </item>
+        <item>
             <title>1.24.1</title>
             <pubDate>Tue, 29 Dec 2026 03:44:40 -0000</pubDate>
             <sparkle:version>1.24.1</sparkle:version>
