@@ -110,7 +110,7 @@ pub fn speed(old: &[Adapter], new: &[Adapter], seconds: f64) -> Option<Speed> {
         up = up.saturating_add(now.up.checked_sub(before.up)?);
         counted = true;
     }
-    counted.then(|| (down as f64 / seconds, up as f64 / seconds))
+    counted.then_some((down as f64 / seconds, up as f64 / seconds))
 }
 
 /// The app a process is counted under.
