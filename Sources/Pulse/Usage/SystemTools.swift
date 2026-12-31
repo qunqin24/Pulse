@@ -98,6 +98,63 @@ struct AccessoryBattery: Equatable, Sendable {
     var ownCharge: Double? { sides.isEmpty && !isCaseAlone ? charge : nil }
 }
 
+/// Which formula the Memory ring and card use for "In use" (Settings → Utilities).
+enum MemoryFormula: String, CaseIterable, Identifiable, Sendable {
+    /// Matches macOS Activity Monitor: (internal - purgeable) + wired + compressed.
+    case activityMonitor
+    /// Matches tools such as Tencent Lemon: active + wired + compressed.
+    case active
+
+    static let `default` = MemoryFormula.activityMonitor
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .activityMonitor: .localized("Activity Monitor")
+        case .active: .localized("Active memory")
+        }
+    }
+}
+
+/// Optional extra telemetry shown inside utility hover cards (Settings → Utilities).
+/// All off by default so the rail and cards stay minimal unless opted in.
+enum SystemToolDetail: String, CaseIterable, Identifiable, Sendable {
+    case cpuCores
+    case gpuDetails
+    case memoryBreakdown
+    case thermalAndFans
+
+    var id: String { rawValue }
+
+    var isAvailable: Bool {
+        switch self {
+        case .cpuCores, .memoryBreakdown: true
+        case .gpuDetails: SystemTool.gpu.isAvailable
+        case .thermalAndFans: SystemSMC.isAvailable
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .cpuCores: .localized("CPU cores and thermal state")
+        case .gpuDetails: .localized("GPU breakdown and smoothing")
+        case .memoryBreakdown: .localized("Memory breakdown")
+        case .thermalAndFans: .localized("Temperature and fans")
+        }
+    }
+}
+
+/// Per-core CPU usage shares (0...1) from `host_processor_info`, plus Apple Silicon
+/// performance/efficiency core counts when reported by sysctl.
+struct CPUCoreLoad: Equatable, Sendable {
+    let cores: [Double]
+    var performanceCores: Int?
+    var efficiencyCores: Int?
+
+    var peak: Double { cores.max() ?? 0 }
+}
+
 struct MemoryReading: Equatable, Sendable {
     /// The kernel's own verdict, which is what the ring is coloured by: macOS
     /// keeps most of the memory in use on purpose, so a high share is not a fault.
@@ -106,6 +163,27 @@ struct MemoryReading: Equatable, Sendable {
     let used: UInt64
     let total: UInt64
     let pressure: Pressure
+    /// Breakdown from the same `HOST_VM_INFO64` and `vm.swapusage` calls.
+    var app: UInt64 = 0
+    var active: UInt64 = 0
+    var wired: UInt64 = 0
+    var compressed: UInt64 = 0
+    var cached: UInt64 = 0
+    var swapUsed: UInt64 = 0
+
+    var hasBreakdown: Bool { app > 0 || active > 0 || wired > 0 || compressed > 0 || cached > 0 }
+
+    func used(for formula: MemoryFormula) -> UInt64 {
+        guard hasBreakdown else { return used }
+        return switch formula {
+        case .activityMonitor: app + wired + compressed
+        case .active: active + wired + compressed
+        }
+    }
+
+    func fraction(for formula: MemoryFormula) -> Double {
+        total > 0 ? min(Double(used(for: formula)) / Double(total), 1) : 0
+    }
 
     var fraction: Double { total > 0 ? min(Double(used) / Double(total), 1) : 0 }
 }
@@ -114,6 +192,9 @@ struct GPUReading: Equatable, Sendable {
     let busy: Double
     /// Left out where the driver does not say, as on most Intel Macs.
     var memory: UInt64?
+    /// Renderer and tiler utilization shares (0...1) from `PerformanceStatistics` when present.
+    var renderer: Double? = nil
+    var tiler: Double? = nil
 }
 
 /// Bytes a second, in and out of this Mac.
@@ -164,6 +245,12 @@ struct AppLoad: Equatable, Sendable, Identifiable {
 @Observable
 final class SystemMonitor {
     var interval = SystemToolInterval.default
+    /// Sample every second while pointing at a utility card.
+    var fastOnHover = false
+    /// Currently open utility card, driven by panel pointer tracking (never SwiftUI `.onHover`).
+    var pointedTool: SystemTool?
+    var memoryFormula = MemoryFormula.default
+    var details: Set<SystemToolDetail> = []
     /// The first processor figure needs two samples; this far apart, it is
     /// there about when the rail has finished opening.
     static let firstInterval: Duration = .milliseconds(500)
@@ -173,11 +260,22 @@ final class SystemMonitor {
     var shownSpeeds: Int { 60 / interval.rawValue }
     static let busy = 0.9
 
+    /// Effective delay between samples: 1 s when hover acceleration is enabled
+    /// and a utility card is open, otherwise the configured interval.
+    var effectiveInterval: Duration {
+        (fastOnHover && pointedTool != nil && interval.rawValue > 1) ? .seconds(1) : interval.duration
+    }
+
     var battery: BatteryReading?
     /// The emptiest first.
     var accessories: [AccessoryBattery] = []
     var cpu: Double?
+    var cpuCores: CPUCoreLoad?
+    var thermalState: ProcessInfo.ThermalState = .nominal
+    var thermal: ThermalReading?
     var gpu: GPUReading?
+    /// Short rolling average of `gpu?.busy` used when `.gpuDetails` smoothing is enabled.
+    var gpuSmoothed: Double?
     var memory: MemoryReading?
     /// The last minute, newest last. It starts over when the panel has been out
     /// of sight, or the curve would close the gap.
@@ -187,11 +285,43 @@ final class SystemMonitor {
     /// from one card straight to the next.
     private var loads: [SystemTool: [AppLoad]] = [:]
 
+    /// Effective GPU busy share for the ring and card header.
+    var displayedGPUBusy: Double? {
+        if details.contains(.gpuDetails), let gpuSmoothed { return gpuSmoothed }
+        return gpu?.busy
+    }
+
     /// Nil until the first list for this tool is in.
     func apps(for tool: SystemTool) -> [AppLoad]? { loads[tool] }
 
     func show(_ apps: [AppLoad], for tool: SystemTool) {
         if loads[tool] != apps { loads[tool] = apps }
+    }
+
+    /// Rolling window smoothing for brief GPU bursts (up to 3 recent samples).
+    static func smoothed(_ value: Double, history: inout [Double], window: Int = 3) -> Double {
+        history.append(value)
+        if history.count > window { history.removeFirst(history.count - window) }
+        return history.reduce(0, +) / Double(history.count)
+    }
+
+    /// Sleeps up to the current effective interval, waking early if hover
+    /// acceleration turns active mid-wait so the open card refreshes within 1 s.
+    private func sleepUntilNextSample(_ initial: Duration? = nil) async throws {
+        if let initial {
+            try await Task.sleep(for: initial)
+            return
+        }
+        let clock = ContinuousClock()
+        let start = clock.now
+        while !Task.isCancelled {
+            let target = effectiveInterval
+            let elapsed = start.duration(to: clock.now)
+            if elapsed >= target { return }
+            let remaining = target - elapsed
+            let step: Duration = remaining > .milliseconds(250) ? .milliseconds(250) : remaining
+            try await Task.sleep(for: step)
+        }
     }
 
     /// What the processors' lists are measured from. A share takes two readings: made
@@ -226,36 +356,75 @@ final class SystemMonitor {
     func watch(_ tools: [SystemTool], isSeen: () -> Bool = { true }) async {
         guard !tools.isEmpty else { return }
         var ticks = tools.contains(.cpu) ? SystemProbe.cpuTicks() : nil
+        var coreTicks = (tools.contains(.cpu) && details.contains(.cpuCores)) ? SystemProbe.cpuCoreTicks() : nil
         var traffic = tools.contains(.network) ? SystemProbe.traffic() : nil
+        var gpuHistory: [Double] = []
         set(\.speeds, [])
         // Of when the rail was last out.
         set(\.loads, [:])
+        set(\.gpuSmoothed, nil)
         let listed = tools.filter { $0 == .cpu || $0 == .gpu }
         var sample = listed.isEmpty ? nil : await AppSample.read(listed)
-        var wait = Self.firstInterval
+        var firstStep = true
         while !Task.isCancelled {
             if tools.contains(.battery) {
                 set(\.battery, SystemProbe.battery())
                 set(\.accessories, Array(SystemProbe.accessories().prefix(Self.shownAccessories)))
             }
-            if tools.contains(.gpu) { set(\.gpu, SystemProbe.gpu()) }
+            if tools.contains(.gpu) {
+                let reading = SystemProbe.gpu()
+                set(\.gpu, reading)
+                if let reading {
+                    set(\.gpuSmoothed, Self.smoothed(reading.busy, history: &gpuHistory))
+                } else {
+                    gpuHistory.removeAll()
+                    set(\.gpuSmoothed, nil)
+                }
+            }
             if tools.contains(.memory) { set(\.memory, SystemProbe.memory()) }
-            do { try await Task.sleep(for: wait) } catch { return }
-            wait = interval.duration
+            if tools.contains(.cpu) && details.contains(.cpuCores) {
+                set(\.thermalState, ProcessInfo.processInfo.thermalState)
+            }
+            if (tools.contains(.cpu) || tools.contains(.gpu)) && details.contains(.thermalAndFans) {
+                let thermal = await Task.detached { SystemSMC.read() }.value
+                guard !Task.isCancelled else { return }
+                set(\.thermal, thermal)
+            } else {
+                set(\.thermal, nil)
+            }
+            do {
+                try await sleepUntilNextSample(firstStep ? Self.firstInterval : nil)
+            } catch { return }
+            firstStep = false
             // Nothing is read for nobody, and the processor's share starts
             // over rather than be an average of the time away.
             while !isSeen() {
                 ticks = nil
+                coreTicks = nil
                 traffic = nil
                 sample = nil
+                gpuHistory.removeAll()
                 set(\.speeds, [])
                 set(\.loads, [:])
+                set(\.cpuCores, nil)
+                set(\.gpuSmoothed, nil)
                 do { try await Task.sleep(for: interval.duration) } catch { return }
             }
             if tools.contains(.cpu) {
                 let next = SystemProbe.cpuTicks()
                 if let ticks, let next { set(\.cpu, next.busyShare(since: ticks)) }
                 ticks = next
+                if details.contains(.cpuCores) {
+                    let nextCores = SystemProbe.cpuCoreTicks()
+                    if let coreTicks, let nextCores, let shares = CPUTicks.perCoreBusyShares(now: nextCores, since: coreTicks) {
+                        let levels = SystemProbe.perfLevelCores()
+                        set(\.cpuCores, CPUCoreLoad(cores: shares, performanceCores: levels.performance, efficiencyCores: levels.efficiency))
+                    }
+                    coreTicks = nextCores
+                } else {
+                    coreTicks = nil
+                    set(\.cpuCores, nil)
+                }
             }
             if tools.contains(.network) {
                 let next = SystemProbe.traffic()
@@ -282,7 +451,7 @@ final class SystemMonitor {
             let now = await Task.detached { SystemProbe.processes() }.value
             guard !Task.isCancelled else { return }
             show(now.memory(limit: Self.shownApps), for: .memory)
-            do { try await Task.sleep(for: interval.duration) } catch { return }
+            do { try await sleepUntilNextSample() } catch { return }
         }
     }
 
@@ -303,6 +472,14 @@ struct CPUTicks: Equatable, Sendable {
         let busy = UInt64(user &- old.user) + UInt64(system &- old.system) + UInt64(nice &- old.nice)
         let all = busy + UInt64(idle &- old.idle)
         return all > 0 ? Double(busy) / Double(all) : nil
+    }
+
+    /// Per-core busy shares between two `host_processor_info` snapshots.
+    static func perCoreBusyShares(now: [CPUTicks], since old: [CPUTicks]) -> [Double]? {
+        guard !now.isEmpty, now.count == old.count else { return nil }
+        return zip(now, old).map { current, before in
+            current.busyShare(since: before) ?? 0
+        }
     }
 }
 
@@ -521,9 +698,45 @@ enum SystemProbe {
         return CPUTicks(user: load.cpu_ticks.0, system: load.cpu_ticks.1, idle: load.cpu_ticks.2, nice: load.cpu_ticks.3)
     }
 
-    /// Used as Activity Monitor counts it: what apps hold, what the system has
-    /// wired down and what is compressed. Cached files can go at once and are
-    /// not counted.
+    /// Per-logical-core ticks from the public `host_processor_info` API.
+    static func cpuCoreTicks() -> [CPUTicks]? {
+        var cpuCount: natural_t = 0
+        var info: processor_info_array_t?
+        var infoCount: mach_msg_type_number_t = 0
+        let result = host_processor_info(host, PROCESSOR_CPU_LOAD_INFO, &cpuCount, &info, &infoCount)
+        guard result == KERN_SUCCESS, let info else { return nil }
+        defer {
+            let byteCount = vm_size_t(Int(infoCount) * MemoryLayout<integer_t>.stride)
+            vm_deallocate(mach_task_self_, vm_address_t(bitPattern: info), byteCount)
+        }
+        let stride = Int(CPU_STATE_MAX)
+        let count = Int(cpuCount)
+        guard count > 0, Int(infoCount) >= count * stride else { return nil }
+        return (0..<count).map { core in
+            let base = core * stride
+            return CPUTicks(
+                user: UInt32(bitPattern: info[base + Int(CPU_STATE_USER)]),
+                system: UInt32(bitPattern: info[base + Int(CPU_STATE_SYSTEM)]),
+                idle: UInt32(bitPattern: info[base + Int(CPU_STATE_IDLE)]),
+                nice: UInt32(bitPattern: info[base + Int(CPU_STATE_NICE)])
+            )
+        }
+    }
+
+    /// Performance and efficiency core counts on Apple Silicon (nil on uniform CPUs).
+    static func perfLevelCores() -> (performance: Int?, efficiency: Int?) {
+        func readInt(_ name: String) -> Int? {
+            var value: Int32 = 0
+            var size = MemoryLayout<Int32>.size
+            guard sysctlbyname(name, &value, &size, nil, 0) == 0, value > 0 else { return nil }
+            return Int(value)
+        }
+        guard (readInt("hw.nperflevels") ?? 0) >= 2 else { return (nil, nil) }
+        return (readInt("hw.perflevel0.logicalcpu"), readInt("hw.perflevel1.logicalcpu"))
+    }
+
+    /// Reads both Activity Monitor and Active memory components from one
+    /// `HOST_VM_INFO64` call plus `vm.swapusage`.
     static func memory() -> MemoryReading? {
         var pages = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
@@ -533,9 +746,33 @@ enum SystemProbe {
             }
         }
         guard result == KERN_SUCCESS else { return nil }
-        let apps = UInt64(pages.internal_page_count) - min(UInt64(pages.purgeable_count), UInt64(pages.internal_page_count))
-        let used = (apps + UInt64(pages.wire_count) + UInt64(pages.compressor_page_count)) * UInt64(getpagesize())
-        return MemoryReading(used: used, total: ProcessInfo.processInfo.physicalMemory, pressure: pressure())
+        let pageSize = UInt64(getpagesize())
+        let internalPages = UInt64(pages.internal_page_count)
+        let purgeablePages = UInt64(pages.purgeable_count)
+        let app = (internalPages - min(purgeablePages, internalPages)) * pageSize
+        let active = UInt64(pages.active_count) * pageSize
+        let wired = UInt64(pages.wire_count) * pageSize
+        let compressed = UInt64(pages.compressor_page_count) * pageSize
+        let cached = (UInt64(pages.external_page_count) + purgeablePages) * pageSize
+        let used = app + wired + compressed
+        return MemoryReading(
+            used: used,
+            total: ProcessInfo.processInfo.physicalMemory,
+            pressure: pressure(),
+            app: app,
+            active: active,
+            wired: wired,
+            compressed: compressed,
+            cached: cached,
+            swapUsed: swapUsed()
+        )
+    }
+
+    private static func swapUsed() -> UInt64 {
+        var swap = xsw_usage()
+        var size = MemoryLayout<xsw_usage>.size
+        guard sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0 else { return 0 }
+        return swap.xsu_used
     }
 
     /// The driver's own figure, which Activity Monitor's GPU history follows. Its
@@ -558,8 +795,12 @@ enum SystemProbe {
     static func gpu(from values: [String: Any]) -> GPUReading? {
         // The second is what some AMD drivers call it.
         guard let share = number(values["Device Utilization %"]) ?? number(values["GPU Activity(%)"]) else { return nil }
-        return GPUReading(busy: min(max(share / 100, 0), 1),
-                          memory: number(values["In use system memory"]).flatMap { $0 > 0 ? UInt64($0) : nil })
+        return GPUReading(
+            busy: min(max(share / 100, 0), 1),
+            memory: number(values["In use system memory"]).flatMap { $0 > 0 ? UInt64($0) : nil },
+            renderer: number(values["Renderer Utilization %"]).map { min(max($0 / 100, 0), 1) },
+            tiler: number(values["Tiler Utilization %"]).map { min(max($0 / 100, 0), 1) }
+        )
     }
 
     /// The time each client of the driver has had, which Apple's drivers keep in the

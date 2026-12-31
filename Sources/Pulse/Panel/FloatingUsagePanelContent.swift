@@ -173,7 +173,23 @@ struct FloatingUsagePanelContent: View {
             // Read only where somebody can see it: not folded, not hidden.
             .task(id: ToolWatch(tools: watchedTools, interval: settings.systemToolInterval)) {
                 monitor.interval = settings.systemToolInterval
+                monitor.fastOnHover = settings.systemToolFastOnHover
+                monitor.memoryFormula = settings.memoryFormula
+                monitor.details = settings.systemToolDetails
+                monitor.pointedTool = selectedTool
                 await monitor.watch(watchedTools) { pointerProbe.isOnScreen }
+            }
+            .onChange(of: settings.systemToolFastOnHover, initial: true) { _, fast in
+                monitor.fastOnHover = fast
+            }
+            .onChange(of: settings.memoryFormula, initial: true) { _, formula in
+                monitor.memoryFormula = formula
+            }
+            .onChange(of: settings.systemToolDetails, initial: true) { _, details in
+                monitor.details = details
+            }
+            .onChange(of: selectedTool, initial: true) { _, tool in
+                monitor.pointedTool = tool
             }
             .task(id: selectedTool) { await monitor.watchApps(for: selectedTool) }
             // The window owns the drag, so this is where the content hears of it: how much

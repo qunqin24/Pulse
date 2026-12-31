@@ -26,15 +26,16 @@ struct SystemToolFigure: Equatable {
             let busy = (monitor.cpu ?? 0) >= SystemMonitor.busy
             self.init(fraction: monitor.cpu, level: busy ? .warning : .calm, symbol: .cpu)
         case .gpu:
-            let busy = (monitor.gpu?.busy ?? 0) >= SystemMonitor.busy
-            self.init(fraction: monitor.gpu?.busy, level: busy ? .warning : .calm, symbol: .circuitBoard)
+            let share = monitor.displayedGPUBusy
+            let busy = (share ?? 0) >= SystemMonitor.busy
+            self.init(fraction: share, level: busy ? .warning : .calm, symbol: .circuitBoard)
         case .memory:
             let level: Level = switch monitor.memory?.pressure {
             case .critical: .warning
             case .high: .caution
             case .normal, nil: .calm
             }
-            self.init(fraction: monitor.memory?.fraction, level: level, symbol: .memoryStick)
+            self.init(fraction: monitor.memory?.fraction(for: monitor.memoryFormula), level: level, symbol: .memoryStick)
         case .network:
             // A speed is a share of nothing, so there is no ring to fill.
             self.init(fraction: nil, level: .calm, symbol: .arrowUpDown)
@@ -326,6 +327,10 @@ struct SystemToolCard: View {
 
             if tool == .network { curve } else { bar(figure) }
 
+            if tool == .cpu, monitor.details.contains(.cpuCores), let cores = monitor.cpuCores, !cores.cores.isEmpty {
+                CoreLoadBars(load: cores)
+            }
+
             let rows = rows
             if !rows.isEmpty {
                 VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
@@ -366,9 +371,15 @@ struct SystemToolCard: View {
     private var rows: [(title: String, value: String)] {
         switch tool {
         case .battery: Self.batteryRows(monitor.battery)
-        case .cpu: []
-        case .gpu: monitor.gpu?.memory.map { [(.localized("Memory in use"), Self.bytes($0))] } ?? []
-        case .memory: Self.memoryRows(monitor.memory)
+        case .cpu: Self.cpuRows(cores: monitor.details.contains(.cpuCores) ? monitor.cpuCores : nil,
+                                thermalState: monitor.details.contains(.cpuCores) ? monitor.thermalState : nil,
+                                thermal: monitor.details.contains(.thermalAndFans) ? monitor.thermal : nil)
+        case .gpu: Self.gpuRows(monitor.gpu,
+                                showsBreakdown: monitor.details.contains(.gpuDetails),
+                                thermal: monitor.details.contains(.thermalAndFans) ? monitor.thermal : nil)
+        case .memory: Self.memoryRows(monitor.memory,
+                                      formula: monitor.memoryFormula,
+                                      showsBreakdown: monitor.details.contains(.memoryBreakdown))
         case .network: Self.networkRows(monitor.network)
         }
     }
@@ -394,17 +405,93 @@ struct SystemToolCard: View {
          (.localized("Upload"), speed.map { NetworkSpeed.full($0.up) } ?? "—")]
     }
 
-    static func memoryRows(_ memory: MemoryReading?) -> [(title: String, value: String)] {
+    static func cpuRows(
+        cores: CPUCoreLoad?,
+        thermalState: ProcessInfo.ThermalState?,
+        thermal: ThermalReading?
+    ) -> [(title: String, value: String)] {
+        var rows: [(title: String, value: String)] = []
+        if let cores, !cores.cores.isEmpty {
+            rows.append((.localized("Peak core"), SystemToolFigure.percent(cores.peak)))
+        }
+        if let thermalState {
+            let state: String = switch thermalState {
+            case .nominal: .localized("Normal")
+            case .fair: .localized("Fair")
+            case .serious: .localized("Serious")
+            case .critical: .localized("Critical")
+            @unknown default: .localized("Normal")
+            }
+            rows.append((.localized("Thermal state"), state))
+        }
+        if let hotspot = thermal?.cpuHotspot {
+            rows.append((.localized("Hotspot"), Self.celsius(hotspot)))
+        }
+        if let fans = thermal?.fans, !fans.isEmpty {
+            rows.append((.localized("Fan"), Self.fanSpeeds(fans)))
+        }
+        return rows
+    }
+
+    static func gpuRows(
+        _ gpu: GPUReading?,
+        showsBreakdown: Bool,
+        thermal: ThermalReading?
+    ) -> [(title: String, value: String)] {
+        var rows: [(title: String, value: String)] = []
+        if let memory = gpu?.memory {
+            rows.append((.localized("Memory in use"), Self.bytes(memory)))
+        }
+        if showsBreakdown {
+            if let renderer = gpu?.renderer {
+                rows.append((.localized("Renderer"), SystemToolFigure.percent(renderer)))
+            }
+            if let tiler = gpu?.tiler {
+                rows.append((.localized("Tiler"), SystemToolFigure.percent(tiler)))
+            }
+        }
+        if let hotspot = thermal?.gpuHotspot {
+            rows.append((.localized("Hotspot"), Self.celsius(hotspot)))
+        }
+        return rows
+    }
+
+    static func memoryRows(
+        _ memory: MemoryReading?,
+        formula: MemoryFormula = .default,
+        showsBreakdown: Bool = false
+    ) -> [(title: String, value: String)] {
         guard let memory else { return [] }
         let pressure: String = switch memory.pressure {
         case .normal: .localized("Normal")
         case .high: .localized("High")
         case .critical: .localized("Critical")
         }
-        return [
-            (.localized("In use"), "\(bytes(memory.used)) / \(bytes(memory.total))"),
+        var rows: [(title: String, value: String)] = [
+            (.localized("In use"), "\(bytes(memory.used(for: formula))) / \(bytes(memory.total))"),
             (.localized("Memory pressure"), pressure),
         ]
+        if showsBreakdown, memory.hasBreakdown {
+            rows.append((.localized("App memory"), bytes(memory.app)))
+            rows.append((.localized("Wired"), bytes(memory.wired)))
+            rows.append((.localized("Compressed"), bytes(memory.compressed)))
+            rows.append((.localized("Cached files"), bytes(memory.cached)))
+            if memory.swapUsed > 0 {
+                rows.append((.localized("Swap"), bytes(memory.swapUsed)))
+            }
+        }
+        return rows
+    }
+
+    static func celsius(_ value: Double) -> String {
+        "\(Int(value.rounded())) °C"
+    }
+
+    static func fanSpeeds(_ fans: [FanReading]) -> String {
+        let formatted = fans.map {
+            $0.rpm.formatted(.number.locale(LocalizationSource.locale))
+        }.joined(separator: " / ")
+        return "\(formatted) RPM"
     }
 
     static func bytes(_ count: UInt64) -> String {
@@ -449,6 +536,53 @@ struct SystemToolCard: View {
         }
         .frame(height: DetailCardLayout.footnoteHeight + CGFloat(SystemMonitor.shownApps)
             * (DetailCardLayout.rowTextLineHeight + DetailCardLayout.rowInternalSpacing), alignment: .top)
+    }
+}
+
+/// Compact per-core load bars for the CPU card when core details are enabled.
+private struct CoreLoadBars: View {
+    let load: CPUCoreLoad
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
+            HStack {
+                Text(localized: "Cores")
+                Spacer(minLength: 8)
+                Text(verbatim: summary)
+                    .monospacedDigit()
+            }
+            .font(.system(size: DetailCardLayout.footnoteFontSize, weight: .medium, design: .rounded))
+            .foregroundStyle(.primary.opacity(0.5))
+            .lineLimit(1)
+            .frame(height: DetailCardLayout.footnoteHeight)
+
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(Array(load.cores.enumerated()), id: \.offset) { _, share in
+                    let clamped = min(max(share, 0), 1)
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(Color.primary.opacity(0.16))
+                        .overlay(alignment: .bottom) {
+                            GeometryReader { proxy in
+                                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                                    .fill(clamped >= SystemMonitor.busy ? Color.pulseWarning : Color.primary)
+                                    .frame(height: max(proxy.size.height * clamped, clamped > 0.01 ? 2 : 0))
+                                    .frame(maxHeight: .infinity, alignment: .bottom)
+                                    .animation(.easeOut(duration: 0.3), value: clamped)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 22 * PanelMetrics.scale)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var summary: String {
+        if let p = load.performanceCores, let e = load.efficiencyCores {
+            return "\(p)P + \(e)E"
+        }
+        return "\(load.cores.count)"
     }
 }
 

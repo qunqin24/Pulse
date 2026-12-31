@@ -179,6 +179,109 @@ struct SystemToolsTests {
         #expect(SystemProbe.gpu(from: ["Device Utilization %": 104]) == .init(busy: 1, memory: nil))
         #expect(SystemProbe.gpu(from: ["GPU Activity(%)": 40]) == .init(busy: 0.4, memory: nil))
         #expect(SystemProbe.gpu(from: ["Renderer Utilization %": 29]) == nil)
+        #expect(SystemProbe.gpu(from: [
+            "Device Utilization %": 50,
+            "Renderer Utilization %": 42,
+            "Tiler Utilization %": 18,
+            "In use system memory": 8192,
+        ]) == .init(busy: 0.5, memory: 8192, renderer: 0.42, tiler: 0.18))
+    }
+
+    @MainActor @Test("Memory formulas switch between Activity Monitor and Active memory without breaking simple fixtures")
+    func memoryFormulas() {
+        let reading = MemoryReading(
+            used: 18 << 30,
+            total: 32 << 30,
+            pressure: .normal,
+            app: 10 << 30,
+            active: 14 << 30,
+            wired: 5 << 30,
+            compressed: 3 << 30,
+            cached: 9 << 30,
+            swapUsed: 2 << 30
+        )
+        #expect(reading.used(for: .activityMonitor) == 18 << 30)
+        #expect(reading.used(for: .active) == 22 << 30)
+        #expect(abs(reading.fraction(for: .activityMonitor) - 18.0 / 32.0) < 1e-9)
+        #expect(abs(reading.fraction(for: .active) - 22.0 / 32.0) < 1e-9)
+
+        // Legacy/minimal fixtures without breakdown still report their `used` value.
+        let minimal = MemoryReading(used: 97, total: 100, pressure: .normal)
+        #expect(minimal.used(for: .activityMonitor) == 97)
+        #expect(minimal.used(for: .active) == 97)
+
+        let compactRows = SystemToolCard.memoryRows(reading, formula: .active, showsBreakdown: false)
+        #expect(compactRows.count == 2)
+        let detailedRows = SystemToolCard.memoryRows(reading, formula: .active, showsBreakdown: true)
+        #expect(detailedRows.count == 7)
+        var noSwap = reading
+        noSwap.swapUsed = 0
+        #expect(SystemToolCard.memoryRows(noSwap, formula: .activityMonitor, showsBreakdown: true).count == 6)
+    }
+
+    @Test("Per-core CPU shares wrap safely and reject mismatched core counts")
+    func perCoreTicks() throws {
+        let old = [
+            CPUTicks(user: .max - 9, system: 0, idle: 100, nice: 0),
+            CPUTicks(user: 50, system: 50, idle: 100, nice: 0),
+        ]
+        let now = [
+            CPUTicks(user: 10, system: 0, idle: 180, nice: 0),
+            CPUTicks(user: 100, system: 50, idle: 150, nice: 0),
+        ]
+        let shares = try #require(CPUTicks.perCoreBusyShares(now: now, since: old))
+        #expect(shares.count == 2)
+        #expect(abs(shares[0] - 0.2) < 1e-9)
+        #expect(abs(shares[1] - 0.5) < 1e-9)
+        #expect(CPUTicks.perCoreBusyShares(now: now, since: Array(old.prefix(1))) == nil)
+        #expect(CPUTicks.perCoreBusyShares(now: [], since: []) == nil)
+    }
+
+    @Test("SMC value decoding and thermal/fan summarization filter invalid readings")
+    func smcDecoding() throws {
+        #expect(SystemSMC.decodeValue(dataType: "ui8 ", bytes: [2]) == 2)
+        #expect(SystemSMC.decodeValue(dataType: "ui16", bytes: [0x01, 0x00]) == 256)
+        #expect(SystemSMC.decodeValue(dataType: "fpe2", bytes: [0x27, 0x10]) == 2500)
+        #expect(try #require(SystemSMC.decodeValue(dataType: "sp78", bytes: [0x44, 0x80])) == 68.5)
+        let floatBytes = withUnsafeBytes(of: Float(72.25).bitPattern.littleEndian) { Array($0) }
+        #expect(try #require(SystemSMC.decodeValue(dataType: "flt ", bytes: floatBytes)) == 72.25)
+        #expect(SystemSMC.decodeValue(dataType: "xxxx", bytes: [1, 2]) == nil)
+
+        let summary = SystemSMC.summarize(
+            cpuTemps: [0, 55.2, 78.6, 200, .nan],
+            gpuTemps: [-10, 61.4],
+            fans: [FanReading(rpm: 2450, maxRPM: 6500), FanReading(rpm: -1)]
+        )
+        #expect(summary.cpuHotspot == 78.6)
+        #expect(summary.gpuHotspot == 61.4)
+        #expect(summary.fans == [FanReading(rpm: 2450, maxRPM: 6500)])
+        #expect(SystemSMC.summarize(cpuTemps: [0, 150], gpuTemps: [], fans: []).isEmpty)
+    }
+
+    @MainActor @Test("Hover acceleration and GPU smoothing behave as configured")
+    func hoverAndSmoothing() {
+        let monitor = SystemMonitor()
+        monitor.interval = .fiveSeconds
+        monitor.fastOnHover = false
+        monitor.pointedTool = .cpu
+        #expect(monitor.effectiveInterval == .seconds(5))
+
+        monitor.fastOnHover = true
+        #expect(monitor.effectiveInterval == .seconds(1))
+        monitor.pointedTool = nil
+        #expect(monitor.effectiveInterval == .seconds(5))
+
+        var history: [Double] = []
+        #expect(abs(SystemMonitor.smoothed(0.6, history: &history) - 0.6) < 1e-9)
+        #expect(abs(SystemMonitor.smoothed(0.0, history: &history) - 0.3) < 1e-9)
+        #expect(abs(SystemMonitor.smoothed(0.6, history: &history) - 0.4) < 1e-9)
+        #expect(abs(SystemMonitor.smoothed(0.6, history: &history) - 0.4) < 1e-9)
+
+        monitor.gpu = .init(busy: 0.0, memory: nil)
+        monitor.gpuSmoothed = 0.4
+        #expect(monitor.displayedGPUBusy == 0.0)
+        monitor.details = [.gpuDetails]
+        #expect(monitor.displayedGPUBusy == 0.4)
     }
 
     @MainActor @Test("The curve holds a minute at every interval")
@@ -227,6 +330,18 @@ struct SystemToolsTests {
         // At least this thread's second; other tests may be running beside it.
         #expect(used > 0.7 && used < Double(after.cores) * (after.taken - before.taken) * 1.1, "\(used) s")
         #expect(try #require(after.entries[mine]).bytes > 1_000_000)
+
+        // Verify extended breakdown, per-core ticks, and read-only SMC on this Mac.
+        #expect(memory.hasBreakdown && memory.used(for: .activityMonitor) > 0 && memory.used(for: .active) > 0)
+        let coresBefore = try #require(SystemProbe.cpuCoreTicks())
+        try await Task.sleep(for: .milliseconds(100))
+        let coresAfter = try #require(SystemProbe.cpuCoreTicks())
+        let perCore = try #require(CPUTicks.perCoreBusyShares(now: coresAfter, since: coresBefore))
+        #expect(perCore.count == ProcessInfo.processInfo.activeProcessorCount)
+        if SystemSMC.isAvailable {
+            let thermal = try #require(SystemSMC.read())
+            #expect(!thermal.isEmpty)
+        }
     }
 
     @MainActor @Test("Watching fills the figures and stops with its task")
@@ -389,26 +504,34 @@ struct SystemToolsTests {
         #expect(restored.systemTools == [.cpu, .memory])
         #expect(restored.systemToolInterval == .threeSeconds)
         settings.systemToolInterval = .tenSeconds
+        settings.systemToolFastOnHover = true
+        settings.memoryFormula = .active
+        settings.systemToolDetails = [.cpuCores, .memoryBreakdown]
         restored.restorePanel(from: defaults)
         #expect(restored.systemToolInterval == .tenSeconds)
+        #expect(restored.systemToolFastOnHover == true)
+        #expect(restored.memoryFormula == .active)
+        #expect(restored.systemToolDetails == [.cpuCores, .memoryBreakdown])
     }
 
     @MainActor @Test("A card fits the room every card has, in every language")
     func cards() {
         defer { LocalizationSource.use(.system) }
-        let monitor = Self.sample()
-        for language in AppLanguage.allCases {
-            LocalizationSource.use(language)
-            for tool in SystemTool.allCases {
-                let size = NSHostingView(rootView: DetailCardShell(edge: .right, pointerCenter: 40) {
-                    SystemToolCard(tool: tool, monitor: monitor)
-                }).fittingSize
-                #expect(size.height > 60 && size.height <= DetailCardLayout.maximumHeight, "\(tool) \(language)")
+        for withDetails in [false, true] {
+            let monitor = Self.sample(withDetails: withDetails)
+            for language in AppLanguage.allCases {
+                LocalizationSource.use(language)
+                for tool in SystemTool.allCases {
+                    let size = NSHostingView(rootView: DetailCardShell(edge: .right, pointerCenter: 40) {
+                        SystemToolCard(tool: tool, monitor: monitor)
+                    }).fittingSize
+                    #expect(size.height > 60 && size.height <= DetailCardLayout.maximumHeight, "\(tool) \(language) details=\(withDetails)")
+                }
             }
         }
     }
 
-    @MainActor static func sample() -> SystemMonitor {
+    @MainActor static func sample(withDetails: Bool = false) -> SystemMonitor {
         let monitor = SystemMonitor()
         monitor.battery = .init(charge: 0.82, power: .charging, secondsLeft: 40 * 60)
         monitor.accessories = [
@@ -418,8 +541,19 @@ struct SystemToolsTests {
             .init(name: "Magic Keyboard with a long name", category: "Keyboard", charge: 0.97, isCharging: true),
         ]
         monitor.cpu = 0.34
-        monitor.memory = .init(used: 21 << 30, total: 32 << 30, pressure: .high)
-        monitor.gpu = .init(busy: 0.27, memory: 1_130_000_000)
+        monitor.memory = .init(
+            used: 21 << 30, total: 32 << 30, pressure: .high,
+            app: 12 << 30, active: 15 << 30, wired: 5 << 30, compressed: 4 << 30, cached: 6 << 30, swapUsed: 1 << 30
+        )
+        monitor.gpu = .init(busy: 0.27, memory: 1_130_000_000, renderer: 0.22, tiler: 0.08)
+        if withDetails {
+            monitor.details = Set(SystemToolDetail.allCases)
+            monitor.cpuCores = .init(cores: [0.85, 0.42, 0.18, 0.12, 0.91, 0.33, 0.15, 0.08, 0.05, 0.04],
+                                     performanceCores: 4, efficiencyCores: 6)
+            monitor.thermalState = .fair
+            monitor.thermal = .init(cpuHotspot: 68.4, gpuHotspot: 61.2, fans: [.init(rpm: 2450, maxRPM: 6500)])
+            monitor.gpuSmoothed = 0.31
+        }
         monitor.speeds = (0..<20).map { step in
             let step = Double(step)
             return NetworkReading(down: 1.2e6 + 9e5 * sin(step / 2) + step * 3e4, up: 2.4e5 + 1.5e5 * cos(step / 1.7))
