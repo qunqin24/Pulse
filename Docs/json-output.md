@@ -10,7 +10,7 @@ Owns: the JSON contract other people's status lines are built on. Where the figu
 
 Source: [`Sources/Pulse/Usage/UsageReport.swift`](../Sources/Pulse/Usage/UsageReport.swift). Dispatched in `PulseMain` before `LegacyDefaults.migrateIfNeeded()`, alongside `--statusline`.
 
-The separate [Rust CLI](../core/crates/pulse-cli/src/report.rs) implements a read-only `pulse-core --json` on macOS for migration checks. It reads the preferences plist on disk, so recent settings still held by `UserDefaults` may be missing. It preserves saved balance text and uses the offline formatter when only numbers are available. This command cannot check a live login or network route. The shipped app still uses the Swift implementation.
+The separate [Rust CLI](../core/crates/pulse-cli/src/report.rs) implements a read-only `pulse-core --json` on macOS for migration checks. It reads the preferences plist on disk, so recent settings still held by `UserDefaults` may be missing. It preserves saved balance text and uses the offline formatter when only numbers are available. This command cannot check a live login or network route. It is separate from the app's own `--json`, which uses the core chosen in Settings, Rust by default ([rust-core/mac.md](rust-core/mac.md)).
 
 `--recap` is a different command, for one day's, week's, month's or year's Token spend recap: [token-spend.md](token-spend.md#the-recap-and---recap).
 

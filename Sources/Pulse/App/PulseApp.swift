@@ -21,7 +21,7 @@ enum PulseMain {
         if CommandLine.arguments.dropFirst().first == "--rust-switch-check" {
             Task { @MainActor in
                 let passed = await CoreSwitchCheck.run()
-                print(passed ? "Swift → Rust → Swift: OK" : "Core switch failed")
+                print(passed ? "Rust → Swift → Rust: OK" : "Core switch failed")
                 exit(passed ? 0 : 1)
             }
             dispatchMain()

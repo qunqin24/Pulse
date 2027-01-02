@@ -43,7 +43,7 @@ enum CoreSwitchCheck {
             try? FileManager.default.removeItem(at: file)
         }
         let settings = AppSettings(isPanelVisible: false, enabledAccounts: ["kimiCode"], defaults: defaults)
-        guard !settings.usesRustCore else { return false }
+        guard settings.usesRustCore else { return false }
         settings.activateCore()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [Fixture.self]
@@ -58,7 +58,7 @@ enum CoreSwitchCheck {
         inputs.session = session
         inputs.home = { "/nonexistent" }
         return await ProviderInputs.$current.withValue(inputs) {
-            for rust in [false, true, false] {
+            for rust in [true, false, true] {
                 if rust == settings.usesRustCore { store.refresh() }
                 else { settings.usesRustCore = rust }
                 guard RustMode.enabled == rust, store.isRefreshing,

@@ -13,7 +13,7 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [features.md](features.md) | Every feature in full, the long form of the README's list (English) |
 | [supported-services.md](supported-services.md) | The 87 providers and how each is read, and the Token spend sources, as the README used to list them (English) |
 | [architecture.md](architecture.md) | App shell, settings state, first-run / offer-once, login item, defaults domain |
-| [rust-core/README.md](rust-core/README.md) | Plan, not current behaviour: moving the readers to a Rust core shared with Windows — phases, parity with Swift, work packages, the briefs for the lead and the implementers (Chinese) |
+| [rust-core/README.md](rust-core/README.md) | The Rust core shared with Windows, the Mac's default since 2027-01-02 ([mac.md](rust-core/mac.md) has how it is connected and switched off); the rest is how the move was planned — phases, parity with Swift, work packages, the briefs for the lead and the implementers (Chinese) |
 | [windows-shell.md](windows-shell.md) | The Windows prototype (`windows/Pulse`, `windows/PulseSettings`, `pulse-shell`): how it is split, built and run. The rest is a plan, not current behaviour: the Windows-only work outside the Rust core (browser cookies, notifications, signing, updates) and the questions still open (Chinese) |
 | [windows-packaging.md](windows-packaging.md) | The Windows CI build, installer and portable zip: layout, private .NET, smoke run, signing placeholder (Chinese) |
 | [networking.md](networking.md) | System/manual proxy boundary, URLSession coverage, helper environment, Sparkle exception |

@@ -24,10 +24,16 @@ extension AppSettings.Key {
 
 extension AppSettings.Default {
     static let hidesMenuBarIcon = false
+    static let usesRustCore = true
     static let showsDockIconInSettings = true
 }
 
 extension AppSettings {
+    /// On unless it was turned off, by hand or after failed starts (`CoreStarts`).
+    static func storedRustCore(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: Key.usesRustCore) as? Bool ?? Default.usesRustCore
+    }
+
     func hidesMenuBarIconChanged(from old: Bool) {
         guard hidesMenuBarIcon != old else { return }
         defaults.set(hidesMenuBarIcon, forKey: Key.hidesMenuBarIcon)

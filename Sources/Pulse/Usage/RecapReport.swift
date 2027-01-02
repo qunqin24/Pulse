@@ -79,6 +79,8 @@ enum RecapReport {
     static func run(arguments: [String]) -> Never {
         if let code = refusal(arguments: arguments) { exit(code) }
         let period = period(from: value(in: arguments))!
+        // No settings store is built here, and that is what sets the switch.
+        RustMode.enabled = AppSettings.storedRustCore(in: .standard)
 
         Task {
             guard let loaded = try? await RecapSource.load() else {

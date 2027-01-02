@@ -2,7 +2,7 @@
 
 Pulse is a Swift package (`Package.swift`), macOS 14+, Swift tools 6.0. No linter; `swift test` covers rules and parsing ([testing.md](testing.md)). Open the package in Xcode or use the CLI.
 
-Install full Xcode and stable Rust via [rustup](https://rustup.rs/). The Swift package links the Rust library even when Pulse uses its default Swift core. Build that library before opening a fresh checkout in Xcode. The zstd decoder is vendored as the `CZstd` target ([../Sources/CZstd/README.md](../Sources/CZstd/README.md)). For details on the Swift bindings and offline checks, see [Mac integration](rust-core/mac.md). Shipping a tagged build, Sparkle, and the DMG: [releasing.md](releasing.md).
+Install full Xcode and stable Rust via [rustup](https://rustup.rs/). The Swift package links the Rust library, which Pulse uses by default and needs even with that core turned off. Build that library before opening a fresh checkout in Xcode. The zstd decoder is vendored as the `CZstd` target ([../Sources/CZstd/README.md](../Sources/CZstd/README.md)). For details on the Swift bindings and offline checks, see [Mac integration](rust-core/mac.md). Shipping a tagged build, Sparkle, and the DMG: [releasing.md](releasing.md).
 
 ```bash
 bash Scripts/build-rust.sh   # requires stable Rust; repeat after Rust changes

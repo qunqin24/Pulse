@@ -2636,13 +2636,13 @@ struct FileCache: Codable, Equatable {
     static func load(for provider: Provider, directory: URL?, delta: inout Delta) -> FileCache {
         let base = file(for: provider, directory: directory)
         if let data = try? Data(contentsOf: base, options: .mappedIfSafe) {
-            guard var cache = try? RustData.decode(data) else { return FileCache() }
+            guard var cache = try? TranscriptCacheCodec.decode(data) else { return FileCache() }
             guard data.count >= 1024 * 1024 else { return cache }
             delta.digest = Data(SHA256.hash(data: data))
             delta.baseSize = data.count
             if let patch = try? Data(contentsOf: base.appendingPathExtension("delta")),
                patch.starts(with: delta.digest),
-               let updates = try? RustData.decode(patch.dropFirst(delta.digest.count)) {
+               let updates = try? TranscriptCacheCodec.decode(patch.dropFirst(delta.digest.count)) {
                 delta.paths = Set(updates.files.keys)
                 cache.files.merge(updates.files) { _, new in new }
             }
@@ -2665,13 +2665,13 @@ struct FileCache: Codable, Equatable {
         if let delta, delta.baseSize > 0, !delta.paths.isEmpty {
             var updates = FileCache()
             for path in delta.paths { updates.files[path] = files[path] }
-            let patch = delta.digest + RustData.encode(updates)
+            let patch = delta.digest + TranscriptCacheCodec.encode(updates)
             if patch.count < delta.baseSize / 4 {
                 guard !Task.isCancelled else { return false }
                 return (try? patch.write(to: sidecar, options: .atomic)) != nil
             }
         }
-        let data = RustData.encode(self)
+        let data = TranscriptCacheCodec.encode(self)
         guard !Task.isCancelled, (try? data.write(to: base, options: .atomic)) != nil else { return false }
         try? FileManager.default.removeItem(at: sidecar)
         try? FileManager.default.removeItem(at: Self.jsonFile(for: provider, directory: directory))

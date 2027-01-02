@@ -1,7 +1,8 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import SwiftUI
 
-/// Features still being tuned, off until switched on here.
+/// Features still being tuned: off until switched on here, except the Rust
+/// core, which is on and can be switched back here.
 struct ExperimentalPane: View {
     let settings: AppSettings
 

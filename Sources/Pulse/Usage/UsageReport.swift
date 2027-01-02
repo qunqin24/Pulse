@@ -21,7 +21,7 @@ enum UsageReport {
         // simpler than `dispatchMain()`, which never returns.
         let rail = AppSettings.storedRail()
         // Nor does it build the settings store, which is what sets the switch.
-        RustMode.enabled = UserDefaults.standard.bool(forKey: AppSettings.Key.usesRustCore)
+        RustMode.enabled = AppSettings.storedRustCore(in: .standard)
         // The command bypasses GUI startup. Honour the selected language for
         // display fields without restoring or writing any other preference.
         LocalizationSource.use(UserDefaults.standard.settingsChoice(AppSettings.Key.language) ?? .system)

@@ -1058,7 +1058,7 @@ final class AppSettings {
         defaults: UserDefaults = .standard
     ) {
         self.defaults = defaults
-        self.usesRustCore = defaults.bool(forKey: Key.usesRustCore)
+        self.usesRustCore = Self.storedRustCore(in: defaults)
         self.isPanelVisible = isPanelVisible
         self.hidesMenuBarIcon = hidesMenuBarIcon
         self.showsDockIconInSettings = showsDockIconInSettings

@@ -11,12 +11,26 @@ struct CoreStartsTests {
         return settings
     }
 
+    @Test("The core is on until it is turned off, and a choice to turn it off is kept")
+    func defaultsToOn() {
+        let (defaults, cleanup) = TestDefaults.make("CoreStarts-default")
+        let before = RustMode.enabled
+        defer { RustMode.enabled = before; cleanup() }
+        let settings = launch(defaults)
+        #expect(settings.usesRustCore)
+        #expect(RustMode.enabled)
+        #expect(AppSettings.storedRustCore(in: defaults))
+        settings.usesRustCore = false
+        #expect(!RustMode.enabled)
+        #expect(!launch(defaults).usesRustCore)
+        #expect(!AppSettings.storedRustCore(in: defaults))
+    }
+
     @Test("Three starts that did not last turn the core off on the fourth, and it stays off")
     func givesUp() {
         let (defaults, cleanup) = TestDefaults.make("CoreStarts-fails")
         let before = RustMode.enabled
         defer { RustMode.enabled = before; cleanup() }
-        defaults.set(true, forKey: AppSettings.Key.usesRustCore)
         for _ in 0..<3 { #expect(launch(defaults).usesRustCore) }
         #expect(!launch(defaults).usesRustCore)
         #expect(!RustMode.enabled)
@@ -28,7 +42,6 @@ struct CoreStartsTests {
         let (defaults, cleanup) = TestDefaults.make("CoreStarts-works")
         let before = RustMode.enabled
         defer { RustMode.enabled = before; cleanup() }
-        defaults.set(true, forKey: AppSettings.Key.usesRustCore)
         for _ in 0..<5 {
             let settings = launch(defaults)
             #expect(settings.usesRustCore)
@@ -47,6 +60,7 @@ struct CoreStartsTests {
         let (defaults, cleanup) = TestDefaults.make("CoreStarts-off")
         let before = RustMode.enabled
         defer { RustMode.enabled = before; cleanup() }
+        defaults.set(false, forKey: AppSettings.Key.usesRustCore)
         for _ in 0..<4 { _ = launch(defaults) }
         #expect(defaults.object(forKey: AppSettings.Key.rustCoreStarts) == nil)
     }

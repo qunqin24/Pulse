@@ -794,10 +794,10 @@ struct UsageStoreSchedulingTests {
         settings.onChange = { [weak store] in store?.settingsChanged($0) }
         store.refresh()
         await until("initial fetch") { services.asks.all.count == 1 }
-        settings.usesRustCore = true
-        await until("Rust fetch") { services.asks.all.count == 2 }
         settings.usesRustCore = false
-        await until("Swift fetch") { services.asks.all.count == 3 && !store.isRefreshing }
+        await until("Swift fetch") { services.asks.all.count == 2 }
+        settings.usesRustCore = true
+        await until("Rust fetch") { services.asks.all.count == 3 && !store.isRefreshing }
         await gate.open()
         await settle()
         #expect(services.asks.all.count == 3)
@@ -827,7 +827,7 @@ struct UsageStoreSchedulingTests {
         settings.onChange = { [weak store] in store?.settingsChanged($0) }
         store.refresh()
         await until("initial fetch") { services.asks.all.count == 1 }
-        settings.usesRustCore = true
+        settings.usesRustCore = false
         await until("second fetch") { services.asks.all.count == 2 && !store.isRefreshing }
         await gate.open()
         await finished.wait()

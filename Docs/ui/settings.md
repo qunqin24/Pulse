@@ -71,7 +71,7 @@ A page starts 12 pt under the title bar, 24 pt from its sides and its foot (`Set
 
 ## Panes
 
-**Experimental → Use the Rust core** switches the running monitor and refreshes enabled accounts. It defaults to off. Turning it off restores Swift without clearing credentials, history or cached readings.
+**Experimental → Use the Rust core** switches the running monitor and refreshes enabled accounts. It is on by default (since 2027-01-02) and off only where it was turned off, by hand or after three failed starts. Turning it off restores Swift without clearing credentials, history or cached readings.
 
 The former single General pane is split by subject (`SettingsPane`). Panel and Application sit **above** the accounts because they are what Settings is opened for (under twenty-odd provider rows they were below the fold); Integrations and About are rarely visited and stay below. The window opens on **Appearance**, the first row (`SettingsNavigation.pane`, and the `pulse://settings` link).
 
@@ -85,7 +85,7 @@ The former single General pane is split by subject (`SettingsPane`). Panel and A
 | Application | **General** | *Application*: open at login, show Dock icon, hide menu bar icon, show usage in the menu bar (+ menu bar shows, menu bar style), usage panel in the menu. *Shortcuts*. *Language* |
 | Application | **Notifications** | Warn at, when a limit comes back, when a reading stops arriving, before a weekly limit resets, before a limit reset credit expires, when a service is down, when a recap is ready |
 | Application | **Network and refresh** | Check every; proxy ([../networking.md](../networking.md)) |
-| Application | **Experimental** | Liquid docking (off by default; [panel-geometry.md](panel-geometry.md#liquid-docking-experimental)); a line saying these may change or go |
+| Application | **Experimental** | Liquid docking (off by default; [panel-geometry.md](panel-geometry.md#liquid-docking-experimental)); Use the Rust core (on by default; [../rust-core/mac.md](../rust-core/mac.md)); a line saying these may change or go |
 | Enabled | every account switched on, both kinds, in rail order | What somebody opens Settings for, first. An enabled account is not listed again below — two rows with one selection tag highlight together |
 | Subscriptions | one per subscription account not switched on | Split from API accounts by `Provider.Billing`: a plan with limits that turn over on a clock |
 | API and pay-as-you-go | one per API account not switched on | Money put in and drawn down by the call — DeepSeek, the gateways, the API platforms. A provider with both is filed under the one its buyers mostly pay for |
@@ -148,7 +148,7 @@ The usage-interval group is named **Refresh**, not Updates. The manual proxy hos
 
 ### Experimental
 
-Features still being tuned, each off until switched on here, under a line saying they may change or be removed. A feature leaves this pane when it is settled: its switch moves to the pane its subject belongs to, or goes. **Liquid docking** (`AppSettings.liquidDocking`) is the only one so far.
+Features still being tuned, off until switched on here, under a line saying they may change or be removed. A feature leaves this pane when it is settled: its switch moves to the pane its subject belongs to, or goes. There are two: **Liquid docking** (`AppSettings.liquidDocking`), and **Use the Rust core** (`AppSettings.usesRustCore`), the one that is on by default: it stays here, as the way back to Swift, while the Swift readers are kept.
 
 ### Token spend
 

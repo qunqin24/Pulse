@@ -1,6 +1,6 @@
 # A shared Rust core
 
-**Status:** decided 2026-12-20; the first 50 providers pass parity (2026-12-20). On 2026-12-21 the maintainer simplified the plan to one parallel step and checking at the end, with the Mac switched as a whole rather than provider by provider. **Evidence:** the maintainer's decision and a count of the code on `9f71b5b3`; nothing about Swift or Rust on Windows has been measured. The plan: [../rust-core/README.md](../rust-core/README.md).
+**Status:** decided 2026-12-20; the first 50 providers pass parity (2026-12-20). On 2026-12-21 the maintainer simplified the plan to one parallel step and checking at the end, with the Mac switched as a whole rather than provider by provider. On 2027-01-02 the maintainer made the Rust core the Mac's default, with the switch back to Swift kept in Settings. **Evidence:** the maintainer's decision and a count of the code on `9f71b5b3`; nothing about Swift or Rust on Windows has been measured. The plan: [../rust-core/README.md](../rust-core/README.md).
 
 Issue #98 asked for a Windows version. Pulse reads 85 providers, and most of that reading code (`Usage`, `Providers`, `Auth`, about 63,000 lines) imports only Foundation; the panel, settings and app shell (about 36,000 lines) are AppKit and SwiftUI and have no Windows counterpart. Whatever the route, the interface is written twice and the readers must exist once.
 

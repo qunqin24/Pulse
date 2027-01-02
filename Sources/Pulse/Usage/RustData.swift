@@ -39,18 +39,6 @@ enum RustData {
                                        watched: watched, now: now.timeIntervalSince1970))
     }
 
-    static func decode(_ data: Data) throws -> FileCache {
-        if RustMode.enabled, let json = decodeLedger(bytes: data),
-           let cache = try? JSONDecoder().decode(FileCache.self, from: json) { return cache }
-        return try TranscriptCacheCodec.decode(data)
-    }
-
-    static func encode(_ cache: FileCache) -> Data {
-        if RustMode.enabled, let json = try? JSONEncoder().encode(cache),
-           let data = encodeLedger(json: json) { return data }
-        return TranscriptCacheCodec.encode(cache)
-    }
-
     static func archive(_ data: Data) -> Data {
         RustMode.enabled ? archiveData(json: data) ?? data : data
     }
