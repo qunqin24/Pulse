@@ -171,16 +171,25 @@ struct FloatingUsagePanelContent: View {
             // no setting behind it, so it has to ask.
             .onChange(of: entries.count) { placement.railLengthChanged() }
             // Read only where somebody can see it: not folded, not hidden.
-            .task(id: ToolWatch(tools: watchedTools, interval: settings.systemToolInterval)) {
+            // Changing `systemToolInterval` updates `monitor.interval` in place
+            // so the 60 s network history and active card details stay intact.
+            .task(id: watchedTools) {
                 monitor.interval = settings.systemToolInterval
                 monitor.fastOnHover = settings.systemToolFastOnHover
+                monitor.smoothGPU = settings.systemToolSmoothGPU
                 monitor.memoryFormula = settings.memoryFormula
                 monitor.details = settings.systemToolDetails
-                monitor.pointedTool = selectedTool
+                monitor.pointedTool = activeCardTool
                 await monitor.watch(watchedTools) { pointerProbe.isOnScreen }
+            }
+            .onChange(of: settings.systemToolInterval, initial: true) { _, interval in
+                monitor.interval = interval
             }
             .onChange(of: settings.systemToolFastOnHover, initial: true) { _, fast in
                 monitor.fastOnHover = fast
+            }
+            .onChange(of: settings.systemToolSmoothGPU, initial: true) { _, smooth in
+                monitor.smoothGPU = smooth
             }
             .onChange(of: settings.memoryFormula, initial: true) { _, formula in
                 monitor.memoryFormula = formula
@@ -188,10 +197,13 @@ struct FloatingUsagePanelContent: View {
             .onChange(of: settings.systemToolDetails, initial: true) { _, details in
                 monitor.details = details
             }
-            .onChange(of: selectedTool, initial: true) { _, tool in
+            .onChange(of: activeCardTool, initial: true) { _, tool in
                 monitor.pointedTool = tool
             }
-            .task(id: selectedTool) { await monitor.watchApps(for: selectedTool) }
+            .task(id: cardWatch) {
+                monitor.details = settings.systemToolDetails
+                await monitor.watchCard(for: activeCardTool) { pointerProbe.isOnScreen }
+            }
             // The window owns the drag, so this is where the content hears of it: how much
             // of the panel can be grabbed depends on whether the rail is drawn out.
             .onChange(of: isExpanded, initial: true) { _, expanded in
@@ -414,10 +426,26 @@ struct FloatingUsagePanelContent: View {
         settings.shownTools.first { $0.slotID == selectedSlot }
     }
 
-    /// Starts the readings over when either changes.
-    private struct ToolWatch: Equatable {
-        let tools: [SystemTool]
-        let interval: SystemToolInterval
+    /// Starts card-only detail and memory-app readings when the open card or its
+    /// own detail toggle changes.
+    private struct CardWatch: Equatable {
+        let tool: SystemTool?
+        let readsDetails: Bool
+    }
+
+    private var activeCardTool: SystemTool? {
+        guard let selectedTool, watchedTools.contains(selectedTool) else { return nil }
+        return selectedTool
+    }
+
+    private var cardWatch: CardWatch {
+        let readsDetails = switch activeCardTool {
+        case .cpu: settings.systemToolDetails.contains(.cpuCores)
+        case .gpu: settings.systemToolDetails.contains(.gpuBreakdown)
+        case .memory: settings.systemToolDetails.contains(.memoryBreakdown)
+        case .battery, .network, nil: false
+        }
+        return CardWatch(tool: activeCardTool, readsDetails: readsDetails)
     }
 
     private var watchedTools: [SystemTool] {

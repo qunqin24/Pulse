@@ -252,6 +252,13 @@ final class AppSettings {
         }
     }
 
+    /// Average the last three GPU readings to steady single-instant drops.
+    var systemToolSmoothGPU = false {
+        didSet {
+            if systemToolSmoothGPU != oldValue { defaults.set(systemToolSmoothGPU, forKey: Key.systemToolSmoothGPU) }
+        }
+    }
+
     /// Which formula the Memory ring and card use for "In use".
     var memoryFormula = MemoryFormula.default {
         didSet {

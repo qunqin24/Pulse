@@ -151,6 +151,10 @@ struct AppSettingsLayoutTests {
         settings.readsTokenSpend = true
         settings.alertThreshold = .ninety
         settings.alertsOnReset = true
+        settings.systemToolFastOnHover = true
+        settings.systemToolSmoothGPU = true
+        settings.memoryFormula = .active
+        settings.systemToolDetails = [.cpuCores, .memoryBreakdown]
         settings.resetOrder()
         settings.providerOrder = ["codex"]
 

@@ -218,18 +218,25 @@ private struct NetworkSpeedItem: View {
     }
 }
 
-/// The last minute, up to the highest speed in it. New samples come in at the right.
-private struct NetworkSpeedCurve: View {
-    let speeds: [NetworkReading]
-    /// How many samples the whole width holds.
-    let slots: Int
+/// The last minute, drawn by real elapsed time up to the highest speed in the window.
+/// New samples come in at the right.
+struct NetworkSpeedCurve: View {
+    struct CurvePoint: Equatable {
+        /// Normalised horizontal position in `0...1` across the `window`.
+        let x: Double
+        let value: Double
+    }
+
+    let speeds: [NetworkSample]
+    var window: TimeInterval = SystemMonitor.speedWindow
 
     var body: some View {
+        let top = Self.highest(speeds, window: window)
         ZStack(alignment: .bottom) {
             Rectangle().fill(Color.primary.opacity(0.18)).frame(height: 1)
-            line(\.down, closed: true).fill(Color.primary.opacity(0.16))
-            line(\.up, closed: false).stroke(Color.primary.opacity(0.45), style: Self.stroke)
-            line(\.down, closed: false).stroke(Color.primary, style: Self.stroke)
+            line(\.down, top: top, closed: true).fill(Color.primary.opacity(0.16))
+            line(\.up, top: top, closed: false).stroke(Color.primary.opacity(0.45), style: Self.stroke)
+            line(\.down, top: top, closed: false).stroke(Color.primary, style: Self.stroke)
         }
         .frame(height: 40 * PanelMetrics.scale)
         .accessibilityHidden(true)
@@ -239,31 +246,66 @@ private struct NetworkSpeedCurve: View {
         StrokeStyle(lineWidth: 1.5 * PanelMetrics.scale, lineCap: .round, lineJoin: .round)
     }
 
-    static func highest(_ speeds: [NetworkReading]) -> Double { speeds.map { max($0.down, $0.up) }.max() ?? 0 }
+    static func visiblePoints(
+        from speeds: [NetworkSample],
+        value: KeyPath<NetworkReading, Double>,
+        window: TimeInterval = SystemMonitor.speedWindow
+    ) -> [CurvePoint] {
+        guard let end = speeds.last?.taken, window > 0 else { return [] }
+        let start = end - window
+        var points: [CurvePoint] = []
+        for index in speeds.indices {
+            let sample = speeds[index]
+            if sample.taken < start {
+                let nextIndex = speeds.index(after: index)
+                if nextIndex < speeds.endIndex {
+                    let next = speeds[nextIndex]
+                    let span = next.taken - sample.taken
+                    if next.taken > start, span > 0, span <= window {
+                        let fraction = (start - sample.taken) / span
+                        let v0 = sample.speed[keyPath: value]
+                        let v1 = next.speed[keyPath: value]
+                        points.append(CurvePoint(x: 0, value: v0 + (v1 - v0) * fraction))
+                    }
+                }
+                continue
+            }
+            let x = min(max((sample.taken - start) / window, 0), 1)
+            points.append(CurvePoint(x: x, value: sample.speed[keyPath: value]))
+        }
+        return points
+    }
 
-    private func line(_ value: KeyPath<NetworkReading, Double>, closed: Bool) -> SpeedLine {
-        SpeedLine(values: speeds.map { $0[keyPath: value] }, top: Self.highest(speeds), slots: slots, closed: closed)
+    static func highest(_ speeds: [NetworkSample], window: TimeInterval = SystemMonitor.speedWindow) -> Double {
+        let down = visiblePoints(from: speeds, value: \.down, window: window).map(\.value).max() ?? 0
+        let up = visiblePoints(from: speeds, value: \.up, window: window).map(\.value).max() ?? 0
+        return max(down, up)
+    }
+
+    private func line(_ value: KeyPath<NetworkReading, Double>, top: Double, closed: Bool) -> SpeedLine {
+        SpeedLine(points: Self.visiblePoints(from: speeds, value: value, window: window), top: top, closed: closed)
     }
 
     private struct SpeedLine: Shape {
-        let values: [Double]
+        let points: [CurvePoint]
         let top: Double
-        let slots: Int
         let closed: Bool
 
         func path(in rect: CGRect) -> Path {
-            guard values.count > 1, slots > 1 else { return Path() }
-            let step = rect.width / CGFloat(slots - 1)
-            let start = rect.maxX - step * CGFloat(values.count - 1)
+            guard points.count > 1 else { return Path() }
             // An idle line lies flat instead of being blown up to the top.
             let scale = max(top, 10_000)
+            let plotted = points.map { point in
+                CGPoint(
+                    x: rect.minX + rect.width * CGFloat(point.x),
+                    y: rect.maxY - 1 - (rect.height - 2) * CGFloat(point.value / scale)
+                )
+            }
             var path = Path()
-            path.addLines(values.enumerated().map { index, value in
-                CGPoint(x: start + step * CGFloat(index), y: rect.maxY - 1 - (rect.height - 2) * CGFloat(value / scale))
-            })
-            if closed {
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-                path.addLine(to: CGPoint(x: start, y: rect.maxY))
+            path.addLines(plotted)
+            if closed, let first = plotted.first, let last = plotted.last {
+                path.addLine(to: CGPoint(x: last.x, y: rect.maxY))
+                path.addLine(to: CGPoint(x: first.x, y: rect.maxY))
                 path.closeSubpath()
             }
             return path
@@ -327,8 +369,8 @@ struct SystemToolCard: View {
 
             if tool == .network { curve } else { bar(figure) }
 
-            if tool == .cpu, monitor.details.contains(.cpuCores), let cores = monitor.cpuCores, !cores.cores.isEmpty {
-                CoreLoadBars(load: cores)
+            if tool == .cpu, monitor.details.contains(.cpuCores) {
+                CoreLoadBars(load: monitor.cpuCores)
             }
 
             let rows = rows
@@ -353,7 +395,7 @@ struct SystemToolCard: View {
 
     private var curve: some View {
         VStack(spacing: DetailCardLayout.rowInternalSpacing) {
-            NetworkSpeedCurve(speeds: monitor.speeds, slots: monitor.shownSpeeds)
+            NetworkSpeedCurve(speeds: monitor.speeds)
             HStack {
                 Text(localized: "Last minute")
                 Spacer(minLength: 8)
@@ -372,14 +414,15 @@ struct SystemToolCard: View {
         switch tool {
         case .battery: Self.batteryRows(monitor.battery)
         case .cpu: Self.cpuRows(cores: monitor.details.contains(.cpuCores) ? monitor.cpuCores : nil,
-                                thermalState: monitor.details.contains(.cpuCores) ? monitor.thermalState : nil,
-                                thermal: monitor.details.contains(.thermalAndFans) ? monitor.thermal : nil)
+                                showsCores: monitor.details.contains(.cpuCores),
+                                thermalState: monitor.details.contains(.cpuCores) ? monitor.thermalState : nil)
         case .gpu: Self.gpuRows(monitor.gpu,
-                                showsBreakdown: monitor.details.contains(.gpuDetails),
-                                thermal: monitor.details.contains(.thermalAndFans) ? monitor.thermal : nil)
+                                breakdown: monitor.details.contains(.gpuBreakdown) ? monitor.gpuBreakdown : nil,
+                                showsBreakdown: monitor.details.contains(.gpuBreakdown))
         case .memory: Self.memoryRows(monitor.memory,
                                       formula: monitor.memoryFormula,
-                                      showsBreakdown: monitor.details.contains(.memoryBreakdown))
+                                      showsBreakdown: monitor.details.contains(.memoryBreakdown),
+                                      swapUsed: monitor.memorySwap)
         case .network: Self.networkRows(monitor.network)
         }
     }
@@ -407,51 +450,46 @@ struct SystemToolCard: View {
 
     static func cpuRows(
         cores: CPUCoreLoad?,
-        thermalState: ProcessInfo.ThermalState?,
-        thermal: ThermalReading?
+        showsCores: Bool = false,
+        thermalState: ProcessInfo.ThermalState?
     ) -> [(title: String, value: String)] {
         var rows: [(title: String, value: String)] = []
         if let cores, !cores.cores.isEmpty {
             rows.append((.localized("Peak core"), SystemToolFigure.percent(cores.peak)))
+        } else if showsCores {
+            rows.append((.localized("Peak core"), "—"))
         }
         if let thermalState {
-            let state: String = switch thermalState {
+            let state: String? = switch thermalState {
             case .nominal: .localized("Normal")
             case .fair: .localized("Fair")
             case .serious: .localized("Serious")
             case .critical: .localized("Critical")
-            @unknown default: .localized("Normal")
+            @unknown default: nil
             }
-            rows.append((.localized("Thermal state"), state))
-        }
-        if let hotspot = thermal?.cpuHotspot {
-            rows.append((.localized("Hotspot"), Self.celsius(hotspot)))
-        }
-        if let fans = thermal?.fans, !fans.isEmpty {
-            rows.append((.localized("Fan"), Self.fanSpeeds(fans)))
+            if let state {
+                rows.append((.localized("Thermal state"), state))
+            }
         }
         return rows
     }
 
     static func gpuRows(
         _ gpu: GPUReading?,
-        showsBreakdown: Bool,
-        thermal: ThermalReading?
+        breakdown: GPUBreakdown? = nil,
+        showsBreakdown: Bool = false
     ) -> [(title: String, value: String)] {
         var rows: [(title: String, value: String)] = []
         if let memory = gpu?.memory {
             rows.append((.localized("Memory in use"), Self.bytes(memory)))
         }
         if showsBreakdown {
-            if let renderer = gpu?.renderer {
+            if let renderer = breakdown?.renderer {
                 rows.append((.localized("Renderer"), SystemToolFigure.percent(renderer)))
             }
-            if let tiler = gpu?.tiler {
+            if let tiler = breakdown?.tiler {
                 rows.append((.localized("Tiler"), SystemToolFigure.percent(tiler)))
             }
-        }
-        if let hotspot = thermal?.gpuHotspot {
-            rows.append((.localized("Hotspot"), Self.celsius(hotspot)))
         }
         return rows
     }
@@ -459,7 +497,8 @@ struct SystemToolCard: View {
     static func memoryRows(
         _ memory: MemoryReading?,
         formula: MemoryFormula = .default,
-        showsBreakdown: Bool = false
+        showsBreakdown: Bool = false,
+        swapUsed: UInt64? = nil
     ) -> [(title: String, value: String)] {
         guard let memory else { return [] }
         let pressure: String = switch memory.pressure {
@@ -476,22 +515,11 @@ struct SystemToolCard: View {
             rows.append((.localized("Wired"), bytes(memory.wired)))
             rows.append((.localized("Compressed"), bytes(memory.compressed)))
             rows.append((.localized("Cached files"), bytes(memory.cached)))
-            if memory.swapUsed > 0 {
-                rows.append((.localized("Swap"), bytes(memory.swapUsed)))
+            if let swapUsed, swapUsed > 0 {
+                rows.append((.localized("Swap"), bytes(swapUsed)))
             }
         }
         return rows
-    }
-
-    static func celsius(_ value: Double) -> String {
-        "\(Int(value.rounded())) °C"
-    }
-
-    static func fanSpeeds(_ fans: [FanReading]) -> String {
-        let formatted = fans.map {
-            $0.rpm.formatted(.number.locale(LocalizationSource.locale))
-        }.joined(separator: " / ")
-        return "\(formatted) RPM"
     }
 
     static func bytes(_ count: UInt64) -> String {
@@ -540,8 +568,10 @@ struct SystemToolCard: View {
 }
 
 /// Compact per-core load bars for the CPU card when core details are enabled.
+/// Reserves its height before the first two-snapshot reading arrives so the card
+/// does not jump under the pointer.
 private struct CoreLoadBars: View {
-    let load: CPUCoreLoad
+    let load: CPUCoreLoad?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DetailCardLayout.rowInternalSpacing) {
@@ -557,19 +587,25 @@ private struct CoreLoadBars: View {
             .frame(height: DetailCardLayout.footnoteHeight)
 
             HStack(alignment: .bottom, spacing: 2) {
-                ForEach(Array(load.cores.enumerated()), id: \.offset) { _, share in
-                    let clamped = min(max(share, 0), 1)
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(Color.primary.opacity(0.16))
-                        .overlay(alignment: .bottom) {
-                            GeometryReader { proxy in
-                                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                    .fill(clamped >= SystemMonitor.busy ? Color.pulseWarning : Color.primary)
-                                    .frame(height: max(proxy.size.height * clamped, clamped > 0.01 ? 2 : 0))
-                                    .frame(maxHeight: .infinity, alignment: .bottom)
-                                    .animation(.easeOut(duration: 0.3), value: clamped)
+                if let load, !load.cores.isEmpty {
+                    ForEach(Array(load.cores.enumerated()), id: \.offset) { _, share in
+                        let clamped = min(max(share, 0), 1)
+                        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                            .fill(Color.primary.opacity(0.16))
+                            .overlay(alignment: .bottom) {
+                                GeometryReader { proxy in
+                                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                                        .fill(clamped >= SystemMonitor.busy ? Color.pulseWarning : Color.primary)
+                                        .frame(height: max(proxy.size.height * clamped, clamped > 0.01 ? 2 : 0))
+                                        .frame(maxHeight: .infinity, alignment: .bottom)
+                                        .animation(.easeOut(duration: 0.3), value: clamped)
+                                }
                             }
-                        }
+                            .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                        .fill(Color.primary.opacity(0.12))
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -579,6 +615,7 @@ private struct CoreLoadBars: View {
     }
 
     private var summary: String {
+        guard let load, !load.cores.isEmpty else { return "—" }
         if let p = load.performanceCores, let e = load.efficiencyCores {
             return "\(p)P + \(e)E"
         }

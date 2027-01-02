@@ -70,6 +70,20 @@ struct UtilitiesPane: View {
                     .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
                     .disabled(!settings.isPanelVisible || !settings.systemTools.contains(.memory))
                 }
+                if SystemTool.gpu.isAvailable {
+                    SettingsRowDivider()
+                    SettingsRow(String.localized("Smooth GPU reading"),
+                                subtitle: .localized("Average the last three GPU readings to smooth brief fluctuations."),
+                                symbol: .circuitBoard) {
+                        Toggle("", isOn: Binding(
+                            get: { settings.systemToolSmoothGPU },
+                            set: { settings.systemToolSmoothGPU = $0 }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .disabled(!settings.isPanelVisible || !settings.systemTools.contains(.gpu))
+                    }
+                }
             }
             .padding(.top, 14)
 
@@ -105,27 +119,24 @@ struct UtilitiesPane: View {
     private static func isDetailRelevant(_ detail: SystemToolDetail, in settings: AppSettings) -> Bool {
         switch detail {
         case .cpuCores: settings.systemTools.contains(.cpu)
-        case .gpuDetails: settings.systemTools.contains(.gpu)
+        case .gpuBreakdown: settings.systemTools.contains(.gpu)
         case .memoryBreakdown: settings.systemTools.contains(.memory)
-        case .thermalAndFans: settings.systemTools.contains(.cpu) || settings.systemTools.contains(.gpu)
         }
     }
 
     private static func detailSubtitle(_ detail: SystemToolDetail) -> String {
         switch detail {
         case .cpuCores: .localized("Show per-core load bars and macOS thermal pressure on the CPU card.")
-        case .gpuDetails: .localized("Show renderer and tiler load on the GPU card and smooth brief spikes.")
+        case .gpuBreakdown: .localized("Show renderer and tiler load on the GPU card.")
         case .memoryBreakdown: .localized("Show app, wired, compressed, cached files and swap on the Memory card.")
-        case .thermalAndFans: .localized("Show CPU and GPU hotspot temperatures and fan speeds on their cards.")
         }
     }
 
     private static func detailSymbol(_ detail: SystemToolDetail) -> PulseSymbol {
         switch detail {
         case .cpuCores: .cpu
-        case .gpuDetails: .circuitBoard
+        case .gpuBreakdown: .circuitBoard
         case .memoryBreakdown: .memoryStick
-        case .thermalAndFans: .fan
         }
     }
 

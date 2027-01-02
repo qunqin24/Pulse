@@ -27,6 +27,7 @@ extension AppSettings.Key {
     static let systemTools = "settings.systemTools"
     static let systemToolInterval = "settings.systemToolInterval"
     static let systemToolFastOnHover = "settings.systemToolFastOnHover"
+    static let systemToolSmoothGPU = "settings.systemToolSmoothGPU"
     static let memoryFormula = "settings.memoryFormula"
     static let systemToolDetails = "settings.systemToolDetails"
     static let panelSize = "settings.panelSize"
@@ -517,6 +518,7 @@ extension AppSettings {
         systemTools = Set((defaults.stringArray(forKey: Key.systemTools) ?? []).compactMap(SystemTool.init(rawValue:)))
         systemToolInterval = SystemToolInterval(rawValue: defaults.integer(forKey: Key.systemToolInterval)) ?? .default
         systemToolFastOnHover = defaults.bool(forKey: Key.systemToolFastOnHover)
+        systemToolSmoothGPU = defaults.bool(forKey: Key.systemToolSmoothGPU)
         memoryFormula = defaults.string(forKey: Key.memoryFormula).flatMap(MemoryFormula.init(rawValue:)) ?? .default
         systemToolDetails = Set((defaults.stringArray(forKey: Key.systemToolDetails) ?? []).compactMap(SystemToolDetail.init(rawValue:)))
         detailedCards = Set(defaults.stringArray(forKey: Key.detailedCards) ?? [])

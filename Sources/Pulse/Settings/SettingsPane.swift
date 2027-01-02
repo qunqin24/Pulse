@@ -103,7 +103,10 @@ enum SettingsPane: Hashable {
              .localized("Hide until pointed at"), .localized("Position"),
              .localized("Snap to screen edges"), .localized("Follow the active display"), .localized("Order")]
         case .utilities:
-            SystemTool.allCases.filter(\.isAvailable).map(\.title) + [.localized("Update every")]
+            SystemTool.allCases.filter(\.isAvailable).map(\.title)
+                + [.localized("Update every"), .localized("Faster while pointing"), .localized("Memory formula")]
+                + (SystemTool.gpu.isAvailable ? [.localized("Smooth GPU reading")] : [])
+                + SystemToolDetail.allCases.filter(\.isAvailable).map(\.title)
         case .general:
             [.localized("Open at login"), .localized("Hide menu bar icon"), .localized("Shortcuts"),
              .localized("Interface language")]

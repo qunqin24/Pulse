@@ -48,6 +48,7 @@ enum SystemTool: String, CaseIterable, Identifiable, Sendable {
 
     private static let hasBattery = SystemProbe.battery() != nil
     private static let hasGPU = SystemProbe.gpu() != nil
+    static let hasGPUBreakdown = SystemProbe.supportsGPUBreakdown()
     /// WindowServer is always among them where the driver tells.
     private static let hasGPUApps = SystemProbe.gpuTimes()?.clients.isEmpty == false
 }
@@ -121,26 +122,23 @@ enum MemoryFormula: String, CaseIterable, Identifiable, Sendable {
 /// All off by default so the rail and cards stay minimal unless opted in.
 enum SystemToolDetail: String, CaseIterable, Identifiable, Sendable {
     case cpuCores
-    case gpuDetails
+    case gpuBreakdown
     case memoryBreakdown
-    case thermalAndFans
 
     var id: String { rawValue }
 
     var isAvailable: Bool {
         switch self {
         case .cpuCores, .memoryBreakdown: true
-        case .gpuDetails: SystemTool.gpu.isAvailable
-        case .thermalAndFans: SystemSMC.isAvailable
+        case .gpuBreakdown: SystemTool.hasGPUBreakdown
         }
     }
 
     var title: String {
         switch self {
         case .cpuCores: .localized("CPU cores and thermal state")
-        case .gpuDetails: .localized("GPU breakdown and smoothing")
+        case .gpuBreakdown: .localized("GPU breakdown")
         case .memoryBreakdown: .localized("Memory breakdown")
-        case .thermalAndFans: .localized("Temperature and fans")
         }
     }
 }
@@ -163,13 +161,12 @@ struct MemoryReading: Equatable, Sendable {
     let used: UInt64
     let total: UInt64
     let pressure: Pressure
-    /// Breakdown from the same `HOST_VM_INFO64` and `vm.swapusage` calls.
+    /// Breakdown from the same `HOST_VM_INFO64` call.
     var app: UInt64 = 0
     var active: UInt64 = 0
     var wired: UInt64 = 0
     var compressed: UInt64 = 0
     var cached: UInt64 = 0
-    var swapUsed: UInt64 = 0
 
     var hasBreakdown: Bool { app > 0 || active > 0 || wired > 0 || compressed > 0 || cached > 0 }
 
@@ -192,15 +189,25 @@ struct GPUReading: Equatable, Sendable {
     let busy: Double
     /// Left out where the driver does not say, as on most Intel Macs.
     var memory: UInt64?
-    /// Renderer and tiler utilization shares (0...1) from `PerformanceStatistics` when present.
-    var renderer: Double? = nil
-    var tiler: Double? = nil
+}
+
+/// Optional GPU queue breakdown read from `PerformanceStatistics` while the GPU card is open.
+struct GPUBreakdown: Equatable, Sendable {
+    var renderer: Double?
+    var tiler: Double?
 }
 
 /// Bytes a second, in and out of this Mac.
 struct NetworkReading: Equatable, Sendable {
     let down: Double
     let up: Double
+}
+
+/// A timestamped network speed sample (`taken` in monotonic `systemUptime` seconds)
+/// so the curve is plotted by real elapsed time across interval changes.
+struct NetworkSample: Equatable, Sendable {
+    let taken: TimeInterval
+    let speed: NetworkReading
 }
 
 /// How often the figures are read (Settings → Utilities).
@@ -244,20 +251,61 @@ struct AppLoad: Equatable, Sendable, Identifiable {
 @MainActor
 @Observable
 final class SystemMonitor {
-    var interval = SystemToolInterval.default
+    /// Overridable probe hooks used by tests to verify which reads run and when.
+    struct Probes: Sendable {
+        var cpuTicks: @Sendable () -> CPUTicks? = SystemProbe.cpuTicks
+        var cpuCoreTicks: @Sendable () -> [CPUTicks]? = SystemProbe.cpuCoreTicks
+        var perfLevelCores: @Sendable () -> (performance: Int?, efficiency: Int?) = SystemProbe.perfLevelCores
+        var gpu: @Sendable () -> GPUReading? = SystemProbe.gpu
+        var gpuWithBreakdown: @Sendable () -> (reading: GPUReading, breakdown: GPUBreakdown?)? = {
+            SystemProbe.gpuSnapshot(includeBreakdown: true)
+        }
+        var memory: @Sendable () -> MemoryReading? = SystemProbe.memory
+        var swapUsed: @Sendable () -> UInt64 = SystemProbe.swapUsed
+        var traffic: @Sendable () -> NetworkTraffic? = SystemProbe.traffic
+        var processes: @Sendable () -> ProcessSample = SystemProbe.processes
+    }
+
+    var interval = SystemToolInterval.default {
+        didSet { if interval != oldValue { wakeSleepers() } }
+    }
     /// Sample every second while pointing at a utility card.
-    var fastOnHover = false
+    var fastOnHover = false {
+        didSet { if fastOnHover != oldValue { wakeSleepers() } }
+    }
+    /// Average the last three GPU readings for the GPU ring and card header.
+    var smoothGPU = false {
+        didSet {
+            if smoothGPU != oldValue {
+                smoothGPURevision &+= 1
+                if !smoothGPU { gpuSmoothed = nil }
+            }
+        }
+    }
     /// Currently open utility card, driven by panel pointer tracking (never SwiftUI `.onHover`).
-    var pointedTool: SystemTool?
+    var pointedTool: SystemTool? {
+        didSet {
+            if pointedTool != oldValue, (oldValue != nil) != (pointedTool != nil),
+               fastOnHover, interval.rawValue > 1 {
+                wakeSleepers()
+            }
+        }
+    }
     var memoryFormula = MemoryFormula.default
-    var details: Set<SystemToolDetail> = []
+    var details: Set<SystemToolDetail> = [] {
+        didSet {
+            if !details.contains(.cpuCores) { cpuCores = nil }
+            if !details.contains(.gpuBreakdown) { gpuBreakdown = nil }
+            if !details.contains(.memoryBreakdown) { memorySwap = nil }
+        }
+    }
     /// The first processor figure needs two samples; this far apart, it is
     /// there about when the rail has finished opening.
     static let firstInterval: Duration = .milliseconds(500)
     nonisolated static let shownApps = 4
     static let shownAccessories = 5
-    /// A minute's worth, for the card's curve.
-    var shownSpeeds: Int { 60 / interval.rawValue }
+    /// Real time span shown on the network card's curve (seconds).
+    static let speedWindow: TimeInterval = 60
     static let busy = 0.9
 
     /// Effective delay between samples: 1 s when hover acceleration is enabled
@@ -272,22 +320,29 @@ final class SystemMonitor {
     var cpu: Double?
     var cpuCores: CPUCoreLoad?
     var thermalState: ProcessInfo.ThermalState = .nominal
-    var thermal: ThermalReading?
     var gpu: GPUReading?
-    /// Short rolling average of `gpu?.busy` used when `.gpuDetails` smoothing is enabled.
+    var gpuBreakdown: GPUBreakdown?
+    /// Short rolling average of `gpu?.busy` used when `smoothGPU` is enabled.
     var gpuSmoothed: Double?
     var memory: MemoryReading?
-    /// The last minute, newest last. It starts over when the panel has been out
-    /// of sight, or the curve would close the gap.
-    var speeds: [NetworkReading] = []
-    var network: NetworkReading? { speeds.last }
+    /// Swap usage read only while the Memory card is open and `.memoryBreakdown` is enabled.
+    var memorySwap: UInt64?
+    /// The last minute, newest last, stamped with monotonic `systemUptime`.
+    /// Starts over when the panel has been out of sight, or the curve would close the gap.
+    var speeds: [NetworkSample] = []
+    var network: NetworkReading? { speeds.last?.speed }
     /// Each tool's own list: some are shares and one is bytes, and the pointer goes
     /// from one card straight to the next.
     private var loads: [SystemTool: [AppLoad]] = [:]
+    @ObservationIgnored var probes = Probes()
+    @ObservationIgnored var onSleepRequest: ((Duration) -> Void)?
+    @ObservationIgnored private var sleepWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+    @ObservationIgnored private var smoothGPURevision = 0
+    @ObservationIgnored private var cardSession = 0
 
     /// Effective GPU busy share for the ring and card header.
     var displayedGPUBusy: Double? {
-        if details.contains(.gpuDetails), let gpuSmoothed { return gpuSmoothed }
+        if smoothGPU, let gpuSmoothed { return gpuSmoothed }
         return gpu?.busy
     }
 
@@ -305,22 +360,84 @@ final class SystemMonitor {
         return history.reduce(0, +) / Double(history.count)
     }
 
-    /// Sleeps up to the current effective interval, waking early if hover
-    /// acceleration turns active mid-wait so the open card refreshes within 1 s.
+    /// Retains a full `window` seconds of network samples up to `now` (or the
+    /// newest sample's timestamp), keeping at most one immediately preceding
+    /// anchor sample when needed so the curve reaches the left edge without
+    /// fabricating across long gaps.
+    static func trimmedSpeeds(
+        _ samples: [NetworkSample],
+        now: TimeInterval? = nil,
+        window: TimeInterval = speedWindow
+    ) -> [NetworkSample] {
+        guard let end = now ?? samples.last?.taken, window > 0 else { return [] }
+        let cutoff = end - window
+        guard let firstInWindow = samples.firstIndex(where: { $0.taken >= cutoff }) else {
+            return []
+        }
+        var start = firstInWindow
+        if samples[firstInWindow].taken > cutoff, firstInWindow > samples.startIndex {
+            let previous = samples.index(before: firstInWindow)
+            if samples[firstInWindow].taken - samples[previous].taken <= window {
+                start = previous
+            }
+        }
+        return Array(samples[start...])
+    }
+
+    private func wakeSleepers() {
+        let waiters = sleepWaiters
+        sleepWaiters.removeAll()
+        for continuation in waiters.values {
+            continuation.resume()
+        }
+    }
+
+    private func resumeSleeper(_ id: UUID) {
+        sleepWaiters.removeValue(forKey: id)?.resume()
+    }
+
+    /// Sleeps for the whole `duration` unless cancelled or woken by an interval change.
+    private func sleepInterruptibly(for duration: Duration) async {
+        onSleepRequest?(duration)
+        let id = UUID()
+        let timer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.resumeSleeper(id)
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled {
+                    timer.cancel()
+                    continuation.resume()
+                } else {
+                    sleepWaiters[id] = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.resumeSleeper(id)
+            }
+        }
+        timer.cancel()
+    }
+
+    /// Sleeps for the entire effective interval with no periodic polling; wakes
+    /// early only when `pointedTool`, `fastOnHover`, or `interval` changes it.
     private func sleepUntilNextSample(_ initial: Duration? = nil) async throws {
         if let initial {
+            onSleepRequest?(initial)
             try await Task.sleep(for: initial)
             return
         }
         let clock = ContinuousClock()
         let start = clock.now
-        while !Task.isCancelled {
+        while true {
+            try Task.checkCancellation()
             let target = effectiveInterval
             let elapsed = start.duration(to: clock.now)
             if elapsed >= target { return }
-            let remaining = target - elapsed
-            let step: Duration = remaining > .milliseconds(250) ? .milliseconds(250) : remaining
-            try await Task.sleep(for: step)
+            await sleepInterruptibly(for: target - elapsed)
         }
     }
 
@@ -330,9 +447,9 @@ final class SystemMonitor {
         var processes: ProcessSample?
         var gpu: GPUTimes?
 
-        static func read(_ tools: [SystemTool]) async -> AppSample {
+        static func read(_ tools: [SystemTool], probes: Probes) async -> AppSample {
             await Task.detached {
-                AppSample(processes: tools.contains(.cpu) ? SystemProbe.processes() : nil,
+                AppSample(processes: tools.contains(.cpu) ? probes.processes() : nil,
                           gpu: tools.contains(.gpu) && SystemTool.gpu.listsApps ? SystemProbe.gpuTimes() : nil)
             }.value
         }
@@ -354,104 +471,205 @@ final class SystemMonitor {
     /// Runs until its task is cancelled. `isSeen` is false while the panel is
     /// open but covered, on another Space or on a sleeping display.
     func watch(_ tools: [SystemTool], isSeen: () -> Bool = { true }) async {
-        guard !tools.isEmpty else { return }
-        var ticks = tools.contains(.cpu) ? SystemProbe.cpuTicks() : nil
-        var coreTicks = (tools.contains(.cpu) && details.contains(.cpuCores)) ? SystemProbe.cpuCoreTicks() : nil
-        var traffic = tools.contains(.network) ? SystemProbe.traffic() : nil
+        guard !tools.isEmpty else {
+            set(\.speeds, [])
+            set(\.loads, [:])
+            set(\.cpuCores, nil)
+            set(\.gpuBreakdown, nil)
+            set(\.memorySwap, nil)
+            set(\.gpuSmoothed, nil)
+            return
+        }
+        var ticks: CPUTicks?
+        var traffic: NetworkTraffic?
         var gpuHistory: [Double] = []
-        set(\.speeds, [])
+        var lastSmoothRevision = smoothGPURevision
+        if !tools.contains(.network) { set(\.speeds, []) }
         // Of when the rail was last out.
         set(\.loads, [:])
-        set(\.gpuSmoothed, nil)
+        if !tools.contains(.cpu) { set(\.cpuCores, nil) }
+        if !tools.contains(.gpu) {
+            set(\.gpuBreakdown, nil)
+            set(\.gpuSmoothed, nil)
+        }
+        if !tools.contains(.memory) { set(\.memorySwap, nil) }
         let listed = tools.filter { $0 == .cpu || $0 == .gpu }
-        var sample = listed.isEmpty ? nil : await AppSample.read(listed)
+        var sample: AppSample?
         var firstStep = true
         while !Task.isCancelled {
+            // Nothing is read for nobody, and the processor's share starts
+            // over rather than be an average of the time away.
+            while !isSeen() {
+                ticks = nil
+                traffic = nil
+                sample = nil
+                firstStep = true
+                gpuHistory.removeAll()
+                set(\.speeds, [])
+                set(\.loads, [:])
+                set(\.cpuCores, nil)
+                set(\.gpuBreakdown, nil)
+                set(\.memorySwap, nil)
+                set(\.gpuSmoothed, nil)
+                do { try await Task.sleep(for: interval.duration) } catch { return }
+            }
+            if firstStep {
+                ticks = tools.contains(.cpu) ? probes.cpuTicks() : nil
+                traffic = tools.contains(.network) ? probes.traffic() : nil
+                sample = listed.isEmpty ? nil : await AppSample.read(listed, probes: probes)
+                guard !Task.isCancelled else { return }
+            }
             if tools.contains(.battery) {
                 set(\.battery, SystemProbe.battery())
                 set(\.accessories, Array(SystemProbe.accessories().prefix(Self.shownAccessories)))
             }
             if tools.contains(.gpu) {
-                let reading = SystemProbe.gpu()
+                let reading: GPUReading?
+                if pointedTool == .gpu && details.contains(.gpuBreakdown) {
+                    let snapshot = probes.gpuWithBreakdown()
+                    reading = snapshot?.reading
+                    set(\.gpuBreakdown, snapshot?.breakdown)
+                } else {
+                    reading = probes.gpu()
+                }
                 set(\.gpu, reading)
-                if let reading {
+                if lastSmoothRevision != smoothGPURevision {
+                    gpuHistory.removeAll()
+                    lastSmoothRevision = smoothGPURevision
+                }
+                if smoothGPU, let reading {
                     set(\.gpuSmoothed, Self.smoothed(reading.busy, history: &gpuHistory))
                 } else {
                     gpuHistory.removeAll()
                     set(\.gpuSmoothed, nil)
                 }
             }
-            if tools.contains(.memory) { set(\.memory, SystemProbe.memory()) }
-            if tools.contains(.cpu) && details.contains(.cpuCores) {
-                set(\.thermalState, ProcessInfo.processInfo.thermalState)
-            }
-            if (tools.contains(.cpu) || tools.contains(.gpu)) && details.contains(.thermalAndFans) {
-                let thermal = await Task.detached { SystemSMC.read() }.value
-                guard !Task.isCancelled else { return }
-                set(\.thermal, thermal)
-            } else {
-                set(\.thermal, nil)
-            }
+            if tools.contains(.memory) { set(\.memory, probes.memory()) }
             do {
                 try await sleepUntilNextSample(firstStep ? Self.firstInterval : nil)
             } catch { return }
             firstStep = false
-            // Nothing is read for nobody, and the processor's share starts
-            // over rather than be an average of the time away.
-            while !isSeen() {
-                ticks = nil
-                coreTicks = nil
-                traffic = nil
-                sample = nil
-                gpuHistory.removeAll()
-                set(\.speeds, [])
-                set(\.loads, [:])
-                set(\.cpuCores, nil)
-                set(\.gpuSmoothed, nil)
-                do { try await Task.sleep(for: interval.duration) } catch { return }
-            }
+            guard isSeen() else { continue }
             if tools.contains(.cpu) {
-                let next = SystemProbe.cpuTicks()
+                let next = probes.cpuTicks()
                 if let ticks, let next { set(\.cpu, next.busyShare(since: ticks)) }
                 ticks = next
-                if details.contains(.cpuCores) {
-                    let nextCores = SystemProbe.cpuCoreTicks()
-                    if let coreTicks, let nextCores, let shares = CPUTicks.perCoreBusyShares(now: nextCores, since: coreTicks) {
-                        let levels = SystemProbe.perfLevelCores()
-                        set(\.cpuCores, CPUCoreLoad(cores: shares, performanceCores: levels.performance, efficiencyCores: levels.efficiency))
-                    }
-                    coreTicks = nextCores
-                } else {
-                    coreTicks = nil
-                    set(\.cpuCores, nil)
-                }
             }
             if tools.contains(.network) {
-                let next = SystemProbe.traffic()
-                if let speed = traffic.flatMap({ next?.speed(since: $0) }) {
-                    speeds = (speeds + [speed]).suffix(shownSpeeds)
+                let next = probes.traffic()
+                let now = next?.taken ?? ProcessInfo.processInfo.systemUptime
+                if let next, let speed = traffic.flatMap({ next.speed(since: $0) }) {
+                    speeds = Self.trimmedSpeeds(speeds + [NetworkSample(taken: next.taken, speed: speed)], now: now)
+                } else {
+                    speeds = Self.trimmedSpeeds(speeds, now: now)
                 }
                 traffic = next
             }
             if !listed.isEmpty {
-                let next = await AppSample.read(listed)
+                let next = await AppSample.read(listed, probes: probes)
                 let lists = if let sample { await next.lists(since: sample) } else { [SystemTool: [AppLoad]]() }
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, isSeen() else { continue }
                 for (tool, apps) in lists { show(apps, for: tool) }
                 sample = next
             }
         }
     }
 
-    /// The apps behind the memory's figure, which one reading tells: read while its
-    /// card is open.
-    func watchApps(for tool: SystemTool?) async {
-        guard tool == .memory else { return }
-        while !Task.isCancelled {
-            let now = await Task.detached { SystemProbe.processes() }.value
-            guard !Task.isCancelled else { return }
-            show(now.memory(limit: Self.shownApps), for: .memory)
-            do { try await sleepUntilNextSample() } catch { return }
+    /// Card-only readings (memory's app list and optional per-card details):
+    /// sampled only while the matching card is open.
+    func watchCard(for tool: SystemTool?, isSeen: () -> Bool = { true }) async {
+        guard !Task.isCancelled else { return }
+        cardSession &+= 1
+        let session = cardSession
+        // Clear previous card's details immediately so reopening never flashes stale data.
+        set(\.cpuCores, nil)
+        set(\.gpuBreakdown, nil)
+        set(\.memorySwap, nil)
+        switch tool {
+        case .memory:
+            while !Task.isCancelled, cardSession == session {
+                guard isSeen() else {
+                    set(\.memorySwap, nil)
+                    do { try await Task.sleep(for: interval.duration) } catch { return }
+                    continue
+                }
+                let probes = self.probes
+                let now = await Task.detached { probes.processes() }.value
+                guard !Task.isCancelled, cardSession == session else { return }
+                guard isSeen() else { continue }
+                show(now.memory(limit: Self.shownApps), for: .memory)
+                if details.contains(.memoryBreakdown) {
+                    let swap = await Task.detached { probes.swapUsed() }.value
+                    guard !Task.isCancelled, cardSession == session else { return }
+                    guard isSeen() else { continue }
+                    set(\.memorySwap, details.contains(.memoryBreakdown) ? swap : nil)
+                } else {
+                    set(\.memorySwap, nil)
+                }
+                do { try await sleepUntilNextSample() } catch { return }
+            }
+        case .cpu:
+            guard details.contains(.cpuCores) else { return }
+            var levels: (performance: Int?, efficiency: Int?)?
+            var coreTicks: [CPUTicks]?
+            var firstStep = true
+            while !Task.isCancelled, cardSession == session {
+                guard isSeen() else {
+                    coreTicks = nil
+                    set(\.cpuCores, nil)
+                    do { try await Task.sleep(for: interval.duration) } catch { return }
+                    firstStep = true
+                    continue
+                }
+                if levels == nil { levels = probes.perfLevelCores() }
+                set(\.thermalState, ProcessInfo.processInfo.thermalState)
+                if coreTicks == nil { coreTicks = probes.cpuCoreTicks() }
+                do {
+                    try await sleepUntilNextSample(firstStep ? Self.firstInterval : nil)
+                } catch { return }
+                firstStep = false
+                guard !Task.isCancelled, cardSession == session else { return }
+                guard isSeen() else {
+                    coreTicks = nil
+                    set(\.cpuCores, nil)
+                    continue
+                }
+                set(\.thermalState, ProcessInfo.processInfo.thermalState)
+                let nextCores = probes.cpuCoreTicks()
+                if let coreTicks, let nextCores, let shares = CPUTicks.perCoreBusyShares(now: nextCores, since: coreTicks) {
+                    set(\.cpuCores, CPUCoreLoad(cores: shares, performanceCores: levels?.performance, efficiencyCores: levels?.efficiency))
+                } else {
+                    set(\.cpuCores, nil)
+                }
+                coreTicks = nextCores
+            }
+        case .gpu:
+            guard details.contains(.gpuBreakdown) else { return }
+            while !Task.isCancelled, cardSession == session {
+                guard isSeen() else {
+                    set(\.gpuBreakdown, nil)
+                    do { try await Task.sleep(for: interval.duration) } catch { return }
+                    continue
+                }
+                let probes = self.probes
+                let snapshot = await Task.detached { probes.gpuWithBreakdown() }.value
+                guard !Task.isCancelled, cardSession == session else { return }
+                guard isSeen() else { continue }
+                if details.contains(.gpuBreakdown) {
+                    if let reading = snapshot?.reading, !smoothGPU || gpu == nil {
+                        set(\.gpu, reading)
+                    }
+                    set(\.gpuBreakdown, snapshot?.breakdown)
+                } else {
+                    set(\.gpuBreakdown, nil)
+                }
+                // `watch` refreshes both `gpu` and `gpuBreakdown` from one snapshot on
+                // subsequent ticks while the GPU card stays open; `watchCard` only needs
+                // this immediate read on card open (plus periodic refresh if used standalone).
+                do { try await sleepUntilNextSample() } catch { return }
+            }
+        case .battery, .network, nil:
+            return
         }
     }
 
@@ -736,7 +954,8 @@ enum SystemProbe {
     }
 
     /// Reads both Activity Monitor and Active memory components from one
-    /// `HOST_VM_INFO64` call plus `vm.swapusage`.
+    /// `HOST_VM_INFO64` call. Swap usage (`swapUsed()`) is read only while the
+    /// Memory card is open with `.memoryBreakdown` enabled.
     static func memory() -> MemoryReading? {
         var pages = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
@@ -763,12 +982,11 @@ enum SystemProbe {
             active: active,
             wired: wired,
             compressed: compressed,
-            cached: cached,
-            swapUsed: swapUsed()
+            cached: cached
         )
     }
 
-    private static func swapUsed() -> UInt64 {
+    static func swapUsed() -> UInt64 {
         var swap = xsw_usage()
         var size = MemoryLayout<xsw_usage>.size
         guard sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0 else { return 0 }
@@ -779,28 +997,66 @@ enum SystemProbe {
     /// names are not in Apple's documentation, so a Mac without them is offered
     /// no GPU ring instead of a zero. With two processors, the busier one.
     static func gpu() -> GPUReading? {
-        var services: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &services) == KERN_SUCCESS
-        else { return nil }
-        defer { IOObjectRelease(services) }
-        var readings: [GPUReading] = []
-        while case let service = IOIteratorNext(services), service != 0 {
-            defer { IOObjectRelease(service) }
-            if let values = IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?
-                .takeRetainedValue() as? [String: Any], let reading = gpu(from: values) { readings.append(reading) }
-        }
-        return readings.max { $0.busy < $1.busy }
+        gpuSnapshot(includeBreakdown: false)?.reading
     }
 
     static func gpu(from values: [String: Any]) -> GPUReading? {
         // The second is what some AMD drivers call it.
         guard let share = number(values["Device Utilization %"]) ?? number(values["GPU Activity(%)"]) else { return nil }
-        return GPUReading(
-            busy: min(max(share / 100, 0), 1),
-            memory: number(values["In use system memory"]).flatMap { $0 > 0 ? UInt64($0) : nil },
-            renderer: number(values["Renderer Utilization %"]).map { min(max($0 / 100, 0), 1) },
-            tiler: number(values["Tiler Utilization %"]).map { min(max($0 / 100, 0), 1) }
-        )
+        return GPUReading(busy: min(max(share / 100, 0), 1),
+                          memory: number(values["In use system memory"]).flatMap { $0 > 0 ? UInt64($0) : nil })
+    }
+
+    /// Reads the busier accelerator's main figure and (only when `includeBreakdown` is true)
+    /// its renderer/tiler breakdown from the exact same `PerformanceStatistics` snapshot.
+    static func gpuSnapshot(includeBreakdown: Bool) -> (reading: GPUReading, breakdown: GPUBreakdown?)? {
+        busierGPU(from: acceleratorStatistics(), includeBreakdown: includeBreakdown)
+    }
+
+    /// Whether any accelerator reporting GPU utilization also exposes Renderer or Tiler keys.
+    static func supportsGPUBreakdown() -> Bool {
+        acceleratorStatistics().contains { gpu(from: $0) != nil && gpuBreakdown(from: $0) != nil }
+    }
+
+    /// Picks the busier accelerator first, then parses its optional breakdown only when asked
+    /// so closed-card GPU reads never parse breakdown keys and a quieter GPU's breakdown is never
+    /// paired with a busier GPU's total.
+    static func busierGPU(
+        from accelerators: [[String: Any]],
+        includeBreakdown: Bool = false
+    ) -> (reading: GPUReading, breakdown: GPUBreakdown?)? {
+        var best: (reading: GPUReading, values: [String: Any])?
+        for values in accelerators {
+            guard let reading = gpu(from: values) else { continue }
+            if best == nil || reading.busy > best!.reading.busy {
+                best = (reading, values)
+            }
+        }
+        guard let best else { return nil }
+        return (best.reading, includeBreakdown ? gpuBreakdown(from: best.values) : nil)
+    }
+
+    private static func acceleratorStatistics() -> [[String: Any]] {
+        var services: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &services) == KERN_SUCCESS
+        else { return [] }
+        defer { IOObjectRelease(services) }
+        var stats: [[String: Any]] = []
+        while case let service = IOIteratorNext(services), service != 0 {
+            defer { IOObjectRelease(service) }
+            if let values = IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? [String: Any] {
+                stats.append(values)
+            }
+        }
+        return stats
+    }
+
+    static func gpuBreakdown(from values: [String: Any]) -> GPUBreakdown? {
+        let renderer = number(values["Renderer Utilization %"]).map { min(max($0 / 100, 0), 1) }
+        let tiler = number(values["Tiler Utilization %"]).map { min(max($0 / 100, 0), 1) }
+        guard renderer != nil || tiler != nil else { return nil }
+        return GPUBreakdown(renderer: renderer, tiler: tiler)
     }
 
     /// The time each client of the driver has had, which Apple's drivers keep in the
