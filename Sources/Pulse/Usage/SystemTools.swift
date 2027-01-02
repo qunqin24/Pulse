@@ -644,30 +644,17 @@ final class SystemMonitor {
                 coreTicks = nextCores
             }
         case .gpu:
-            guard details.contains(.gpuBreakdown) else { return }
-            while !Task.isCancelled, cardSession == session {
-                guard isSeen() else {
-                    set(\.gpuBreakdown, nil)
-                    do { try await Task.sleep(for: interval.duration) } catch { return }
-                    continue
-                }
-                let probes = self.probes
-                let snapshot = await Task.detached { probes.gpuWithBreakdown() }.value
-                guard !Task.isCancelled, cardSession == session else { return }
-                guard isSeen() else { continue }
-                if details.contains(.gpuBreakdown) {
-                    if let reading = snapshot?.reading, !smoothGPU || gpu == nil {
-                        set(\.gpu, reading)
-                    }
-                    set(\.gpuBreakdown, snapshot?.breakdown)
-                } else {
-                    set(\.gpuBreakdown, nil)
-                }
-                // `watch` refreshes both `gpu` and `gpuBreakdown` from one snapshot on
-                // subsequent ticks while the GPU card stays open; `watchCard` only needs
-                // this immediate read on card open (plus periodic refresh if used standalone).
-                do { try await sleepUntilNextSample() } catch { return }
+            // Only the read on opening, so the card does not wait out an interval
+            // for its figures. `watch` refreshes them, ring and breakdown from one
+            // snapshot, and sets them again after the panel was out of sight.
+            guard details.contains(.gpuBreakdown), isSeen() else { return }
+            let probes = self.probes
+            let snapshot = await Task.detached { probes.gpuWithBreakdown() }.value
+            guard !Task.isCancelled, cardSession == session, isSeen(), details.contains(.gpuBreakdown) else { return }
+            if let reading = snapshot?.reading, !smoothGPU || gpu == nil {
+                set(\.gpu, reading)
             }
+            set(\.gpuBreakdown, snapshot?.breakdown)
         case .battery, .network, nil:
             return
         }

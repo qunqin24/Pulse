@@ -1484,7 +1484,7 @@
 "Average the last three GPU readings to smooth brief fluctuations." = "Усреднять три последних измерения GPU, чтобы сгладить краткие колебания.";
 "CPU cores and thermal state" = "Ядра CPU и нагрев";
 "GPU breakdown" = "Детализация GPU";
-"Memory breakdown" = "Состав памяти";
+"Memory breakdown" = "Детализация памяти";
 "Show per-core load bars and macOS thermal pressure on the CPU card." = "Показывать загрузку по ядрам и уровень нагрева macOS на карточке CPU.";
 "Show renderer and tiler load on the GPU card." = "Показывать загрузку рендерера и тайлера на карточке GPU.";
 "Show app, wired, compressed, cached files and swap on the Memory card." = "Показывать память приложений, зарезервированную, сжатую, кэш файлов и подкачку на карточке памяти.";

@@ -1483,7 +1483,7 @@
 "Smooth GPU reading" = "GPU 수치 평활화";
 "Average the last three GPU readings to smooth brief fluctuations." = "최근 세 번의 GPU 측정값을 평균 내어 일시적인 변동을 완화합니다.";
 "CPU cores and thermal state" = "CPU 코어 및 발열 상태";
-"GPU breakdown" = "GPU 세부 정보";
+"GPU breakdown" = "GPU 세부 내역";
 "Memory breakdown" = "메모리 세부 내역";
 "Show per-core load bars and macOS thermal pressure on the CPU card." = "CPU 카드에 코어별 부하 막대와 macOS 발열 상태를 표시합니다.";
 "Show renderer and tiler load on the GPU card." = "GPU 카드에 렌더러 및 타일러 부하를 표시합니다.";

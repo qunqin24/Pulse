@@ -597,6 +597,58 @@ struct SystemToolsTests {
         #expect(monitor.cpuCores == nil && monitor.gpuBreakdown == nil && monitor.memorySwap == nil)
     }
 
+    @MainActor @Test("With the GPU card open, each sample reads the GPU once and refreshes its breakdown")
+    func gpuCardReadsOncePerSample() async throws {
+        final class Log: @unchecked Sendable {
+            private let lock = NSLock()
+            private var count = 0
+            private var seen: [Int] = []
+            func read() -> Int { lock.withLock { count += 1; return count } }
+            /// The memory is read once a sample, after the GPU.
+            func mark() { lock.withLock { seen.append(count) } }
+            var reads: Int { lock.withLock { count } }
+            var marks: [Int] { lock.withLock { seen } }
+        }
+        let log = Log()
+        let monitor = SystemMonitor()
+        monitor.interval = .second
+        monitor.details = [.gpuBreakdown]
+        monitor.pointedTool = .gpu
+        monitor.probes.gpu = {
+            _ = log.read()
+            return .init(busy: 0.42)
+        }
+        monitor.probes.gpuWithBreakdown = {
+            (.init(busy: 0.42), GPUBreakdown(renderer: Double(log.read()), tiler: 0))
+        }
+        monitor.probes.memory = {
+            log.mark()
+            return nil
+        }
+        var isSeen = true
+        let rail = Task { await monitor.watch([.gpu, .memory]) { isSeen } }
+        let card = Task { await monitor.watchCard(for: .gpu) { isSeen } }
+        defer { rail.cancel(); card.cancel() }
+        for _ in 0..<200 where log.marks.count < 4 { try await Task.sleep(for: .milliseconds(25)) }
+        let marks = log.marks
+        try #require(marks.count >= 4)
+        // The first two samples may include the read made as the card opened.
+        #expect(zip(marks.dropFirst(2), marks.dropFirst()).allSatisfy { $0 - $1 == 1 }, "reads by sample: \(marks)")
+        #expect(monitor.gpuBreakdown?.renderer == Double(log.reads))
+
+        // Out of sight it is cleared, and back in sight it is read again.
+        isSeen = false
+        for _ in 0..<120 where monitor.gpuBreakdown != nil { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(monitor.gpuBreakdown == nil)
+        isSeen = true
+        for _ in 0..<120 where monitor.gpuBreakdown == nil { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(monitor.gpuBreakdown != nil)
+        rail.cancel()
+        card.cancel()
+        await rail.value
+        await card.value
+    }
+
     @MainActor @Test("The memory's list is read while its card is open, and each tool keeps its own")
     func memoryList() async throws {
         let monitor = SystemMonitor()

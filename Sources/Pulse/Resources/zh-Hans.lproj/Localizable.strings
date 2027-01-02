@@ -1483,7 +1483,7 @@
 "Smooth GPU reading" = "平滑 GPU 读数";
 "Average the last three GPU readings to smooth brief fluctuations." = "取最近三次 GPU 读数的平均值，减少短暂波动。";
 "CPU cores and thermal state" = "CPU 核心与热状态";
-"GPU breakdown" = "GPU 细分";
+"GPU breakdown" = "GPU 分项";
 "Memory breakdown" = "内存分项";
 "Show per-core load bars and macOS thermal pressure on the CPU card." = "在 CPU 卡片中显示各核心占用条与 macOS 热状态。";
 "Show renderer and tiler load on the GPU card." = "在 GPU 卡片中显示渲染器与分块器占用。";
