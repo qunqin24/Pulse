@@ -1476,6 +1476,7 @@
 
 "Activity Monitor" = "활성 상태 보기";
 "Active memory" = "활성 메모리";
+"Opens the settings for this tool" = "이 도구의 설정을 엽니다";
 "Faster while pointing" = "가리킬 때 빠르게 새로고침";
 "Sample every second while a utility card is open, keeping the slower interval at rest." = "유틸리티 카드가 열려 있을 때는 1초마다 새로고침하고 평소에는 위 간격을 유지합니다.";
 "Memory formula" = "메모리 계산 방식";
@@ -1488,7 +1489,6 @@
 "Show per-core load bars and macOS thermal pressure on the CPU card." = "CPU 카드에 코어별 부하 막대와 macOS 발열 상태를 표시합니다.";
 "Show renderer and tiler load on the GPU card." = "GPU 카드에 렌더러 및 타일러 부하를 표시합니다.";
 "Show app, wired, compressed, cached files and swap on the Memory card." = "메모리 카드에 앱 메모리, 와이어드, 압축됨, 캐시된 파일 및 스왑을 표시합니다.";
-"Card details are off by default and appear only when pointing at a utility." = "카드 세부 정보는 기본적으로 꺼져 있으며 해당 항목에 포인터를 올릴 때만 표시됩니다.";
 "Cores" = "코어";
 "Peak core" = "최고 코어";
 "Thermal state" = "발열 상태";

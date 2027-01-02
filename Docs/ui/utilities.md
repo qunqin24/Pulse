@@ -2,6 +2,13 @@
 
 Settings → **Utilities** puts up to five figures about this Mac after the services' rings. All off by default (`AppSettings.systemTools`, `settings.systemTools`); a Mac without a battery is not offered that one, nor the GPU where the driver gives no figure (`SystemTool.isAvailable`).
 
+**In Settings**
+
+- **Utilities is a short list**: one row and switch per tool, the sentence under them, then what every tool shares (**Update every**, **Faster while pointing**). A setting that concerns one tool only goes on that tool's page; one that all of them share goes in this last group.
+- **A tool with settings of its own has a page** (`SettingsPane.utility`, `UtilityPane`): today CPU, GPU and memory. Its row has a chevron, and a click anywhere but the switch opens it. The page is one group: the switch again, then how the figure is worked out (memory formula, GPU smoothing), then what the card adds (card details). Options are greyed while the tool is off, not hidden. Battery and network have no page.
+- **Which tools have a page follows from `SystemTool.options`** (`SystemToolOptions.swift`), the options this Mac can use. A new setting is a `SystemToolOption` case, its place in that list and its row in `SystemToolOptionRow`; the chevron, the page and the search follow.
+- The sidebar keeps **Utilities** selected on a tool's page and a click on it returns to the list; back and forward work as on any pane. A search that finds one of a tool's settings lists that tool's page under Utilities, and clicking it opens the page; a tool's name finds Utilities.
+
 **The rail**
 
 - A tool takes exactly one ring's length (`SystemToolItem`), so `DockLayout`'s steps, the card's placement and the hit tests hold as they are. Every count of the rail's rings includes them: `AppSettings.railSlotCount` (the window's budget), `FloatingPanelController.shownSlotCount`, `UsageDockView.railSize` and `FloatingUsagePanelContent.railSize`. Miss one and the rail's far end cannot be grabbed.

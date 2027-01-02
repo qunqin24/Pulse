@@ -140,6 +140,21 @@ enum SettingsLayout {
     static let controlWidth: CGFloat = 180
 }
 
+/// A line of explanation under a group, level with its rows' text.
+struct SettingsFootnote: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 4)
+    }
+}
+
 /// Hairline between rows. Inset to match the rows' own padding, the way
 /// macOS's grouped lists do it.
 struct SettingsRowDivider: View {

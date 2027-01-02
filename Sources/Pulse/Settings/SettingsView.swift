@@ -26,7 +26,7 @@ struct SettingsView: View {
     var openRecap: @MainActor (Recap.Period) -> Void
     /// Plays a year in review — the one the banner names.
     var openYearRecap: @MainActor (Int) -> Void
-    private var pane: SettingsPane { navigation.pane }
+    private var pane: SettingsPane { navigation.pane.resolved }
 
     /// Narrows the sidebar. Sixteen providers plus every added account is a
     /// list that scrolls on any window worth opening.
@@ -205,10 +205,10 @@ struct SettingsView: View {
     }
 
     /// Whether a pane in the history can still be shown: an account's only
-    /// while the account exists.
+    /// while the account exists, a tool's only while it has a page.
     private func exists(_ pane: SettingsPane) -> Bool {
         if case .account(let account) = pane { return settings.allAccounts.contains(account) }
-        return true
+        return pane.resolved == pane
     }
 }
 

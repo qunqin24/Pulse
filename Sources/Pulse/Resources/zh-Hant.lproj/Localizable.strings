@@ -1476,6 +1476,7 @@
 
 "Activity Monitor" = "活動監視器";
 "Active memory" = "活躍記憶體";
+"Opens the settings for this tool" = "打開此工具的設定";
 "Faster while pointing" = "指向時加快更新";
 "Sample every second while a utility card is open, keeping the slower interval at rest." = "展開實用工具卡片時每秒更新一次，其他時間按設定的間隔更新。";
 "Memory formula" = "記憶體統計口徑";
@@ -1488,7 +1489,6 @@
 "Show per-core load bars and macOS thermal pressure on the CPU card." = "在 CPU 卡片中顯示各核心負載條與 macOS 散熱狀態。";
 "Show renderer and tiler load on the GPU card." = "在 GPU 卡片中顯示算繪器與分塊器負載。";
 "Show app, wired, compressed, cached files and swap on the Memory card." = "在記憶體卡片中顯示 App 記憶體、固定記憶體、已壓縮、快取檔案與交換空間。";
-"Card details are off by default and appear only when pointing at a utility." = "卡片明細預設關閉，開啟後僅在將指標移到對應工具上時顯示。";
 "Cores" = "核心";
 "Peak core" = "最高單核";
 "Thermal state" = "散熱狀態";

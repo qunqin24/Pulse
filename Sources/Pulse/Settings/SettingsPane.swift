@@ -20,6 +20,9 @@ enum SettingsPane: Hashable {
     case placement
     /// Figures about this Mac on the panel.
     case utilities
+    /// One of those tools' own settings, opened from its row on `utilities`.
+    /// No row in the sidebar but what a search finds.
+    case utility(SystemTool)
     /// Pulse as an app: launch, menu bar, shortcuts, language.
     case general
     case notifications
@@ -49,6 +52,7 @@ enum SettingsPane: Hashable {
         case .rings: .localized("Rings and figures")
         case .placement: .localized("Position and behavior")
         case .utilities: .localized("Utilities")
+        case .utility(let tool): tool.title
         case .general: .localized("General")
         case .notifications: .localized("Notifications")
         case .network: .localized("Network and refresh")
@@ -73,6 +77,7 @@ enum SettingsPane: Hashable {
         case .rings: .circleDashed
         case .placement: .splitView
         case .utilities: .toolbox
+        case .utility(let tool): tool.symbol
         case .general: .sliders
         case .notifications: .bell
         case .network: .network
@@ -104,9 +109,9 @@ enum SettingsPane: Hashable {
              .localized("Snap to screen edges"), .localized("Follow the active display"), .localized("Order")]
         case .utilities:
             SystemTool.allCases.filter(\.isAvailable).map(\.title)
-                + [.localized("Update every"), .localized("Faster while pointing"), .localized("Memory formula")]
-                + (SystemTool.gpu.isAvailable ? [.localized("Smooth GPU reading")] : [])
-                + SystemToolDetail.allCases.filter(\.isAvailable).map(\.title)
+                + [.localized("Update every"), .localized("Faster while pointing")]
+        case .utility(let tool):
+            tool.options.map(\.title)
         case .general:
             [.localized("Open at login"), .localized("Hide menu bar icon"), .localized("Shortcuts"),
              .localized("Interface language")]
@@ -134,6 +139,36 @@ enum SettingsPane: Hashable {
 }
 
 extension SettingsPane {
+    /// The pane that can be shown for this one: a tool with no page has its
+    /// switch on Utilities.
+    var resolved: SettingsPane {
+        if case .utility(let tool) = self, !tool.hasSettingsPage { return .utilities }
+        return self
+    }
+
+    /// The Panel section's rows for what the sidebar is searched for, nothing
+    /// being every fixed row. A search that finds one of a tool's own settings
+    /// adds that tool's page under Utilities, so the result opens the page the
+    /// setting is on.
+    static func panelRows(search query: String) -> [SettingsPane] {
+        guard !query.isEmpty else { return panel }
+        func matches(_ text: String) -> Bool { text.localizedStandardContains(query) }
+        return panel.flatMap { pane -> [SettingsPane] in
+            let row = matches(pane.title) || pane.searchTerms.contains(where: matches) ? [pane] : []
+            guard pane == .utilities else { return row }
+            // By their settings only: a tool's name finds Utilities.
+            return row + SystemTool.allCases.filter(\.hasSettingsPage).map(SettingsPane.utility)
+                .filter { $0.searchTerms.contains(where: matches) }
+        }
+    }
+
+    /// The sidebar row selected while this pane shows. A tool's page keeps
+    /// Utilities selected, unless a search has listed the page itself.
+    func sidebarRow(among rows: [SettingsPane]) -> SettingsPane {
+        if case .utility = self, !rows.contains(self) { return .utilities }
+        return self
+    }
+
     /// The pane's name. An account's is the user's own label, which the pane
     /// itself cannot reach — two subscriptions to the same plan are told apart
     /// by nothing else.

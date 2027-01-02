@@ -15,10 +15,26 @@ struct SettingsSidebar: View {
     let search: String
 
     var body: some View {
-        List(selection: $navigation.pane) {
-            if SettingsPane.panel.contains(where: matches) || matches(.spend) {
+        let panelRows = SettingsPane.panelRows(search: query)
+        List(selection: Binding(
+            get: { navigation.pane.sidebarRow(among: panelRows) },
+            set: { navigation.pane = $0 }
+        )) {
+            if !panelRows.isEmpty || matches(.spend) {
                 Section(String.localized("Panel")) {
-                    ForEach(SettingsPane.panel.filter(matches), id: \.self) { row($0) }
+                    ForEach(panelRows, id: \.self) { pane in
+                        if pane == .utilities {
+                            // Already selected on a tool's page, where a click
+                            // would change no selection: it goes back itself.
+                            row(pane)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(SidebarRowClick {
+                                    if case .utility = navigation.pane { navigation.pane = .utilities }
+                                })
+                        } else {
+                            row(pane)
+                        }
+                    }
                     // Above the accounts, not below them. Eighteen
                     // provider rows is more than a sidebar shows at once,
                     // and a pane whose whole subject is "all of them
@@ -89,8 +105,8 @@ struct SettingsSidebar: View {
         }
         .listStyle(.sidebar)
         .overlay {
-            if isSearching, matchingAccounts.isEmpty,
-               !(SettingsPane.panel + [.spend, .extensions] + SettingsPane.application + SettingsPane.trailing).contains(where: matches) {
+            if isSearching, matchingAccounts.isEmpty, panelRows.isEmpty,
+               !([SettingsPane.spend, .extensions] + SettingsPane.application + SettingsPane.trailing).contains(where: matches) {
                 Text(localized: "No matches")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)

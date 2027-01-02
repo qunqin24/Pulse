@@ -760,17 +760,18 @@ struct SystemToolsTests {
         #expect(restored.memoryFormula == .default)
         #expect(restored.systemToolDetails == [.cpuCores])
 
-        // All new utility setting titles are registered for sidebar search.
-        let searchTerms = SettingsPane.utilities.searchTerms
-        #expect(searchTerms.contains(.localized("Faster while pointing")))
-        #expect(searchTerms.contains(.localized("Memory formula")))
-        #expect(searchTerms.contains(.localized("CPU cores and thermal state")))
-        #expect(searchTerms.contains(.localized("Memory breakdown")))
+        // Every utility setting is found by the sidebar's search, on the page it is on:
+        // what the tools share on Utilities, one tool's own on that tool's.
+        #expect(SettingsPane.utilities.searchTerms.contains(.localized("Faster while pointing")))
+        #expect(SettingsPane.utilities.searchTerms.contains(.localized("Update every")))
+        #expect(!SettingsPane.utilities.searchTerms.contains(.localized("Memory formula")))
+        #expect(SettingsPane.utility(.memory).searchTerms == [.localized("Memory formula"), .localized("Memory breakdown")])
+        #expect(SettingsPane.utility(.cpu).searchTerms == [.localized("CPU cores and thermal state")])
         if SystemTool.gpu.isAvailable {
-            #expect(searchTerms.contains(.localized("Smooth GPU reading")))
+            #expect(SettingsPane.utility(.gpu).searchTerms.contains(.localized("Smooth GPU reading")))
         }
         if SystemTool.hasGPUBreakdown {
-            #expect(searchTerms.contains(.localized("GPU breakdown")))
+            #expect(SettingsPane.utility(.gpu).searchTerms.contains(.localized("GPU breakdown")))
         }
     }
 

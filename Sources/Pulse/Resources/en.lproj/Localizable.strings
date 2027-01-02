@@ -1476,6 +1476,7 @@
 
 "Activity Monitor" = "Activity Monitor";
 "Active memory" = "Active memory";
+"Opens the settings for this tool" = "Opens the settings for this tool";
 "Faster while pointing" = "Faster while pointing";
 "Sample every second while a utility card is open, keeping the slower interval at rest." = "Sample every second while a utility card is open, keeping the slower interval at rest.";
 "Memory formula" = "Memory formula";
@@ -1488,7 +1489,6 @@
 "Show per-core load bars and macOS thermal pressure on the CPU card." = "Show per-core load bars and macOS thermal pressure on the CPU card.";
 "Show renderer and tiler load on the GPU card." = "Show renderer and tiler load on the GPU card.";
 "Show app, wired, compressed, cached files and swap on the Memory card." = "Show app, wired, compressed, cached files and swap on the Memory card.";
-"Card details are off by default and appear only when pointing at a utility." = "Card details are off by default and appear only when pointing at a utility.";
 "Cores" = "Cores";
 "Peak core" = "Peak core";
 "Thermal state" = "Thermal state";

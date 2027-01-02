@@ -1476,6 +1476,7 @@
 
 "Activity Monitor" = "アクティビティモニタ";
 "Active memory" = "アクティブメモリ";
+"Opens the settings for this tool" = "このツールの設定を開きます";
 "Faster while pointing" = "カード表示中は高速更新";
 "Sample every second while a utility card is open, keeping the slower interval at rest." = "ユーティリティカードを開いている間は 1 秒ごとに更新し、通常時は上の間隔を保ちます。";
 "Memory formula" = "メモリの集計方式";
@@ -1488,7 +1489,6 @@
 "Show per-core load bars and macOS thermal pressure on the CPU card." = "CPU カードにコアごとの負荷バーと macOS の発熱状態を表示します。";
 "Show renderer and tiler load on the GPU card." = "GPU カードにレンダラーとタイラーの負荷を表示します。";
 "Show app, wired, compressed, cached files and swap on the Memory card." = "メモリカードにアプリ、確保済み、圧縮済み、キャッシュ済みファイル、スワップを表示します。";
-"Card details are off by default and appear only when pointing at a utility." = "カード詳細は初期設定でオフです。ユーティリティにポインタを合わせたときだけ表示されます。";
 "Cores" = "コア";
 "Peak core" = "最大コア";
 "Thermal state" = "発熱状態";

@@ -2,8 +2,13 @@
 import SwiftUI
 
 /// Figures about this Mac on the floating panel, each off until switched on.
+///
+/// The list of them, and what they all share. A setting of one tool alone is on
+/// that tool's page (`UtilityPane`).
 struct UtilitiesPane: View {
     let settings: AppSettings
+    /// Opens a tool's page.
+    var open: (SettingsPane) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -11,30 +16,16 @@ struct UtilitiesPane: View {
                 let tools = SystemTool.allCases.filter(\.isAvailable)
                 ForEach(tools) { tool in
                     if tool != tools.first { SettingsRowDivider() }
-                    SettingsRow(tool.title, subtitle: Self.subtitle(tool), symbol: Self.symbol(tool)) {
-                        Toggle("", isOn: Binding(
-                            get: { settings.systemTools.contains(tool) },
-                            set: { shows in
-                                if shows { settings.systemTools.insert(tool) } else { settings.systemTools.remove(tool) }
-                            }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .disabled(!settings.isPanelVisible)
-                    }
+                    UtilityRow(tool: tool, settings: settings) { open(.utility(tool)) }
                 }
             }
 
-            Text(localized: "Shown at the end of the floating panel; point at one for details.")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 4)
+            SettingsFootnote(.localized("Shown at the end of the floating panel; point at one for details."))
 
             SettingsGroup {
                 SettingsRow(String.localized("Update every"), subtitle: .localized("A shorter time follows changes sooner and uses a little more power."),
                             symbol: .rotateCw) {
-                    Picker("", selection: Binding(
+                    Picker(String.localized("Update every"), selection: Binding(
                         get: { settings.systemToolInterval },
                         set: { settings.systemToolInterval = $0 }
                     )) {
@@ -48,7 +39,7 @@ struct UtilitiesPane: View {
                 SettingsRow(String.localized("Faster while pointing"),
                             subtitle: .localized("Sample every second while a utility card is open, keeping the slower interval at rest."),
                             symbol: .gauge) {
-                    Toggle("", isOn: Binding(
+                    Toggle(String.localized("Faster while pointing"), isOn: Binding(
                         get: { settings.systemToolFastOnHover },
                         set: { settings.systemToolFastOnHover = $0 }
                     ))
@@ -56,107 +47,78 @@ struct UtilitiesPane: View {
                     .toggleStyle(.switch)
                     .disabled(!settings.isPanelVisible || settings.shownTools.isEmpty || settings.systemToolInterval == .second)
                 }
-                SettingsRowDivider()
-                SettingsRow(String.localized("Memory formula"),
-                            subtitle: .localized("Activity Monitor excludes cached files; Active memory counts active, wired and compressed pages."),
-                            symbol: .layers) {
-                    Picker("", selection: Binding(
-                        get: { settings.memoryFormula },
-                        set: { settings.memoryFormula = $0 }
-                    )) {
-                        ForEach(MemoryFormula.allCases) { Text(verbatim: $0.title).tag($0) }
-                    }
-                    .labelsHidden()
-                    .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
-                    .disabled(!settings.isPanelVisible || !settings.systemTools.contains(.memory))
-                }
-                if SystemTool.gpu.isAvailable {
-                    SettingsRowDivider()
-                    SettingsRow(String.localized("Smooth GPU reading"),
-                                subtitle: .localized("Average the last three GPU readings to smooth brief fluctuations."),
-                                symbol: .circuitBoard) {
-                        Toggle("", isOn: Binding(
-                            get: { settings.systemToolSmoothGPU },
-                            set: { settings.systemToolSmoothGPU = $0 }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .disabled(!settings.isPanelVisible || !settings.systemTools.contains(.gpu))
-                    }
-                }
             }
             .padding(.top, 14)
+        }
+    }
+}
 
-            let availableDetails = SystemToolDetail.allCases.filter(\.isAvailable)
-            if !availableDetails.isEmpty {
-                SettingsGroup {
-                    ForEach(availableDetails) { detail in
-                        if detail != availableDetails.first { SettingsRowDivider() }
-                        SettingsRow(detail.title, subtitle: Self.detailSubtitle(detail), symbol: Self.detailSymbol(detail)) {
-                            Toggle("", isOn: Binding(
-                                get: { settings.systemToolDetails.contains(detail) },
-                                set: { shows in
-                                    if shows { settings.systemToolDetails.insert(detail) } else { settings.systemToolDetails.remove(detail) }
-                                }
-                            ))
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                            .disabled(!settings.isPanelVisible || !Self.isDetailRelevant(detail, in: settings))
-                        }
-                    }
-                }
-                .padding(.top, 14)
+/// A tool's switch, on the overview and at the top of its page.
+struct SystemToolSwitch: View {
+    let tool: SystemTool
+    let settings: AppSettings
 
-                Text(localized: "Card details are off by default and appear only when pointing at a utility.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 4)
+    var body: some View {
+        Toggle(tool.title, isOn: Binding(
+            get: { settings.systemTools.contains(tool) },
+            set: { shows in
+                if shows { settings.systemTools.insert(tool) } else { settings.systemTools.remove(tool) }
             }
+        ))
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .disabled(!settings.isPanelVisible)
+    }
+}
+
+/// One tool on the overview. Where it has a page, the whole row but the switch
+/// is a button that opens it.
+private struct UtilityRow: View {
+    let tool: SystemTool
+    let settings: AppSettings
+    let open: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        if tool.hasSettingsPage {
+            // The switch lies over the button rather than inside it, as Retry
+            // does on Connection diagnostics' row: a control in a button's
+            // label is not reliably its own to click.
+            Button(action: open) {
+                row { trailing(switchShown: false, chevronShown: true) }
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(String.localized("Opens the settings for this tool"))
+            .background(Color.primary.opacity(hovering ? 0.05 : 0))
+            .onHover { hovering = $0 }
+            .overlay(alignment: .trailing) {
+                trailing(switchShown: true, chevronShown: false)
+                    .padding(.horizontal, 14)
+            }
+        } else {
+            // The chevron's room is kept, so that every switch is in one column.
+            row { trailing(switchShown: true, chevronShown: false) }
         }
     }
 
-    private static func isDetailRelevant(_ detail: SystemToolDetail, in settings: AppSettings) -> Bool {
-        switch detail {
-        case .cpuCores: settings.systemTools.contains(.cpu)
-        case .gpuBreakdown: settings.systemTools.contains(.gpu)
-        case .memoryBreakdown: settings.systemTools.contains(.memory)
-        }
+    private func row(@ViewBuilder control: () -> some View) -> some View {
+        SettingsRow(tool.title, subtitle: tool.explanation, symbol: tool.symbol, control: control)
     }
 
-    private static func detailSubtitle(_ detail: SystemToolDetail) -> String {
-        switch detail {
-        case .cpuCores: .localized("Show per-core load bars and macOS thermal pressure on the CPU card.")
-        case .gpuBreakdown: .localized("Show renderer and tiler load on the GPU card.")
-        case .memoryBreakdown: .localized("Show app, wired, compressed, cached files and swap on the Memory card.")
-        }
-    }
-
-    private static func detailSymbol(_ detail: SystemToolDetail) -> PulseSymbol {
-        switch detail {
-        case .cpuCores: .cpu
-        case .gpuBreakdown: .circuitBoard
-        case .memoryBreakdown: .memoryStick
-        }
-    }
-
-    private static func subtitle(_ tool: SystemTool) -> String {
-        switch tool {
-        case .battery: .localized("The charge that is left, with that of connected Bluetooth devices on its card. Turns red at 20% while on battery.")
-        case .cpu: .localized("How much of the processor is in use. Turns red at 90%.")
-        case .gpu: .localized("How much of the graphics processor is in use. Turns red at 90%.")
-        case .memory: .localized("How much memory is in use. macOS normally uses most of it, so the colour follows memory pressure instead.")
-        case .network: .localized("The current download and upload speed over Wi-Fi and cable, the local network included.")
-        }
-    }
-
-    private static func symbol(_ tool: SystemTool) -> PulseSymbol {
-        switch tool {
-        case .battery: .battery
-        case .cpu: .cpu
-        case .gpu: .circuitBoard
-        case .memory: .memoryStick
-        case .network: .arrowUpDown
+    /// The switch and the chevron, either of them only holding its place.
+    private func trailing(switchShown: Bool, chevronShown: Bool) -> some View {
+        HStack(spacing: 10) {
+            SystemToolSwitch(tool: tool, settings: settings)
+                .opacity(switchShown ? 1 : 0)
+                .allowsHitTesting(switchShown)
+                .disabled(!switchShown || !settings.isPanelVisible)
+                .accessibilityHidden(!switchShown)
+            PulseIcon(symbol: .chevronRight, size: 13, color: .secondary.opacity(0.55))
+                .opacity(chevronShown ? 1 : 0)
+                .allowsHitTesting(chevronShown)
+                .accessibilityHidden(true)
         }
     }
 }
