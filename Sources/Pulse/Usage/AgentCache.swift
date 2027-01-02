@@ -191,6 +191,11 @@ enum AgentCache {
     /// Content, not the file's date: a daily refresh that fetched the same
     /// table must not throw away every agent's cached ledger, and a table
     /// with even one changed rate — or a renamed model — must.
+    ///
+    /// **And of the rules that look a model up in it**: money kept under older
+    /// rules is out of date though the table is the same. `priceRules` goes up
+    /// when those rules change, which has the stores read again without
+    /// telling `AgentArchive` the readers changed, as a `version` bump does.
     static func priceFingerprint(_ prices: [String: ModelPrice]) -> String {
         guard !prices.isEmpty else { return "empty" }
 
@@ -201,8 +206,11 @@ enum AgentCache {
             let name = price.name ?? "-"
             return "\(id)\t\(price.input)\t\(price.output)\t\(cacheRead)\t\(cacheWrite)\t\(name)"
         }
-        return digest(canonical.joined(separator: "\n"))
+        return digest((["rules \(priceRules)"] + canonical).joined(separator: "\n"))
     }
+
+    /// 2: a gateway's `route/model` falls back to the model's own rate (#152).
+    private static let priceRules = 2
 
     private static func line(_ path: String, _ size: Int, _ modified: Date?) -> String {
         "\(path)\t\(size)\t\(modified?.timeIntervalSince1970 ?? 0)"

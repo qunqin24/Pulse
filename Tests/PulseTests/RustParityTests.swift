@@ -140,7 +140,8 @@ struct RustParityTests {
         same(["priceTable"]) { ModelPrices.table(parsing: data) }
         let table = try #require(RustMode.$override.withValue(false) { ModelPrices.table(parsing: data) })
         for model in ["claude-fixture-4-6", "claude-fixture-4.6", "anthropic/claude-fixture-4-6", "CLAUDE-FIXTURE-4-6",
-                      "claude-fixture-4-6-20260101", "gpt-fixture", "gpt-fixture-high", "unknown", ""] {
+                      "claude-fixture-4-6-20260101", "gpt-fixture", "gpt-fixture-high", "auto/gpt-fixture-high",
+                      "auto/swe-2", "auto/", "unknown", ""] {
             for vendor in [nil, "openai", "relay", "nobody"] as [String?] {
                 // An exact id is answered from the table before either side is asked.
                 let asked: Set<String> = table[model] == nil ? ["priceLookup"] : []
