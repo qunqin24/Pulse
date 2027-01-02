@@ -244,6 +244,37 @@ final class AppSettings {
         }
     }
 
+    /// Sample every second while pointing at a utility card, keeping the slower
+    /// interval at rest.
+    var systemToolFastOnHover = false {
+        didSet {
+            if systemToolFastOnHover != oldValue { defaults.set(systemToolFastOnHover, forKey: Key.systemToolFastOnHover) }
+        }
+    }
+
+    /// Average the last three GPU readings to steady single-instant drops.
+    var systemToolSmoothGPU = false {
+        didSet {
+            if systemToolSmoothGPU != oldValue { defaults.set(systemToolSmoothGPU, forKey: Key.systemToolSmoothGPU) }
+        }
+    }
+
+    /// Which formula the Memory ring and card use for "In use".
+    var memoryFormula = MemoryFormula.default {
+        didSet {
+            if memoryFormula != oldValue { defaults.set(memoryFormula.rawValue, forKey: Key.memoryFormula) }
+        }
+    }
+
+    /// Optional extra details shown inside utility hover cards (off by default).
+    var systemToolDetails: Set<SystemToolDetail> = [] {
+        didSet {
+            if systemToolDetails != oldValue {
+                defaults.set(systemToolDetails.map(\.rawValue).sorted(), forKey: Key.systemToolDetails)
+            }
+        }
+    }
+
     /// How big the floating panel is drawn.
     var panelSize: PanelSize {
         didSet { panelSizeChanged(from: oldValue) }

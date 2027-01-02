@@ -179,15 +179,177 @@ struct SystemToolsTests {
         #expect(SystemProbe.gpu(from: ["Device Utilization %": 104]) == .init(busy: 1, memory: nil))
         #expect(SystemProbe.gpu(from: ["GPU Activity(%)": 40]) == .init(busy: 0.4, memory: nil))
         #expect(SystemProbe.gpu(from: ["Renderer Utilization %": 29]) == nil)
+        #expect(SystemProbe.gpuBreakdown(from: [
+            "Device Utilization %": 50,
+            "Renderer Utilization %": 42,
+            "Tiler Utilization %": 18,
+            "In use system memory": 8192,
+        ]) == .init(renderer: 0.42, tiler: 0.18))
+        #expect(SystemProbe.gpuBreakdown(from: ["Device Utilization %": 50]) == nil)
+
+        // Multi-GPU: breakdown is omitted unless requested, and comes only from the busier GPU.
+        let skippedWhenClosed = SystemProbe.busierGPU(from: [
+            ["Device Utilization %": 70, "Renderer Utilization %": 62, "Tiler Utilization %": 18],
+        ], includeBreakdown: false)
+        #expect(skippedWhenClosed?.reading == .init(busy: 0.7, memory: nil))
+        #expect(skippedWhenClosed?.breakdown == nil, "closed-card GPU reads must not parse breakdown")
+
+        let busierWithoutBreakdown = SystemProbe.busierGPU(from: [
+            ["Device Utilization %": 90, "In use system memory": 4096],
+            ["Device Utilization %": 10, "Renderer Utilization %": 8, "Tiler Utilization %": 4],
+        ], includeBreakdown: true)
+        #expect(busierWithoutBreakdown?.reading == .init(busy: 0.9, memory: 4096))
+        #expect(busierWithoutBreakdown?.breakdown == nil)
+
+        let busierWithPartialBreakdown = SystemProbe.busierGPU(from: [
+            ["Renderer Utilization %": 95], // No total busy figure -> ignored.
+            ["Device Utilization %": 20, "Renderer Utilization %": 15, "Tiler Utilization %": 5],
+            ["Device Utilization %": 70, "Renderer Utilization %": 62],
+        ], includeBreakdown: true)
+        #expect(busierWithPartialBreakdown?.reading == .init(busy: 0.7, memory: nil))
+        #expect(busierWithPartialBreakdown?.breakdown == .init(renderer: 0.62, tiler: nil))
     }
 
-    @MainActor @Test("The curve holds a minute at every interval")
-    func minute() {
+    @MainActor @Test("Memory formulas switch between Activity Monitor and Active memory without breaking simple fixtures")
+    func memoryFormulas() {
+        let reading = MemoryReading(
+            used: 18 << 30,
+            total: 32 << 30,
+            pressure: .normal,
+            app: 10 << 30,
+            active: 14 << 30,
+            wired: 5 << 30,
+            compressed: 3 << 30,
+            cached: 9 << 30
+        )
+        #expect(reading.used(for: .activityMonitor) == 18 << 30)
+        #expect(reading.used(for: .active) == 22 << 30)
+        #expect(abs(reading.fraction(for: .activityMonitor) - 18.0 / 32.0) < 1e-9)
+        #expect(abs(reading.fraction(for: .active) - 22.0 / 32.0) < 1e-9)
+
+        // Legacy/minimal fixtures without breakdown still report their `used` value.
+        let minimal = MemoryReading(used: 97, total: 100, pressure: .normal)
+        #expect(minimal.used(for: .activityMonitor) == 97)
+        #expect(minimal.used(for: .active) == 97)
+
+        let compactRows = SystemToolCard.memoryRows(reading, formula: .active, showsBreakdown: false)
+        #expect(compactRows.count == 2)
+        let detailedNoSwap = SystemToolCard.memoryRows(reading, formula: .active, showsBreakdown: true)
+        #expect(detailedNoSwap.count == 6)
+        let detailedWithSwap = SystemToolCard.memoryRows(reading, formula: .active, showsBreakdown: true, swapUsed: 2 << 30)
+        #expect(detailedWithSwap.count == 7)
+        let zeroSwap = SystemToolCard.memoryRows(reading, formula: .activityMonitor, showsBreakdown: true, swapUsed: 0)
+        #expect(zeroSwap.count == 6)
+    }
+
+    @Test("Per-core CPU shares wrap safely and reject mismatched core counts")
+    func perCoreTicks() throws {
+        let old = [
+            CPUTicks(user: .max - 9, system: 0, idle: 100, nice: 0),
+            CPUTicks(user: 50, system: 50, idle: 100, nice: 0),
+        ]
+        let now = [
+            CPUTicks(user: 10, system: 0, idle: 180, nice: 0),
+            CPUTicks(user: 100, system: 50, idle: 150, nice: 0),
+        ]
+        let shares = try #require(CPUTicks.perCoreBusyShares(now: now, since: old))
+        #expect(shares.count == 2)
+        #expect(abs(shares[0] - 0.2) < 1e-9)
+        #expect(abs(shares[1] - 0.5) < 1e-9)
+        #expect(CPUTicks.perCoreBusyShares(now: now, since: Array(old.prefix(1))) == nil)
+        #expect(CPUTicks.perCoreBusyShares(now: [], since: []) == nil)
+    }
+
+    @MainActor @Test("Hover acceleration and independent GPU smoothing behave as configured")
+    func hoverAndSmoothing() {
         let monitor = SystemMonitor()
-        for interval in SystemToolInterval.allCases {
-            monitor.interval = interval
-            #expect(monitor.shownSpeeds * interval.rawValue == 60)
+        monitor.interval = .fiveSeconds
+        monitor.fastOnHover = false
+        monitor.pointedTool = .cpu
+        #expect(monitor.effectiveInterval == .seconds(5))
+
+        monitor.fastOnHover = true
+        #expect(monitor.effectiveInterval == .seconds(1))
+        monitor.pointedTool = nil
+        #expect(monitor.effectiveInterval == .seconds(5))
+
+        var history: [Double] = []
+        #expect(abs(SystemMonitor.smoothed(0.6, history: &history) - 0.6) < 1e-9)
+        #expect(abs(SystemMonitor.smoothed(0.0, history: &history) - 0.3) < 1e-9)
+        #expect(abs(SystemMonitor.smoothed(0.6, history: &history) - 0.4) < 1e-9)
+        #expect(abs(SystemMonitor.smoothed(0.6, history: &history) - 0.4) < 1e-9)
+
+        monitor.gpu = .init(busy: 0.0, memory: nil)
+        monitor.gpuSmoothed = 0.4
+        // GPU breakdown on the card must not alter the GPU figure itself.
+        monitor.details = [.gpuBreakdown]
+        #expect(monitor.displayedGPUBusy == 0.0)
+        // Smoothing is its own opt-in toggle.
+        monitor.smoothGPU = true
+        #expect(monitor.displayedGPUBusy == 0.4)
+        monitor.smoothGPU = false
+        #expect(monitor.gpuSmoothed == nil && monitor.displayedGPUBusy == 0.0)
+    }
+
+    @MainActor @Test("The network curve plots by real time and keeps a full 60 seconds across cadence changes")
+    func timeBasedNetworkCurve() throws {
+        // Mixed 3 s and 1 s samples must be spaced proportionally to time, not equally.
+        let mixed = [
+            NetworkSample(taken: 100, speed: .init(down: 100, up: 0)),
+            NetworkSample(taken: 103, speed: .init(down: 200, up: 0)),
+            NetworkSample(taken: 104, speed: .init(down: 300, up: 0)),
+            NetworkSample(taken: 105, speed: .init(down: 400, up: 0)),
+        ]
+        let mixedPoints = NetworkSpeedCurve.visiblePoints(from: mixed, value: \.down, window: 60)
+        #expect(mixedPoints.count == 4)
+        let gap3s = mixedPoints[1].x - mixedPoints[0].x
+        let gap1s = mixedPoints[2].x - mixedPoints[1].x
+        #expect(abs(gap3s - 3.0 / 60.0) < 1e-9)
+        #expect(abs(gap1s - 1.0 / 60.0) < 1e-9)
+        #expect(abs(mixedPoints[3].x - 1.0) < 1e-9)
+
+        // 20 samples at 3 s (0...57) followed by 1 s hover samples (58...64) keep a full 60 s.
+        var samples: [NetworkSample] = []
+        for second in stride(from: 0.0, through: 57.0, by: 3.0) {
+            samples.append(.init(taken: second, speed: .init(down: second * 100, up: 50)))
+            samples = SystemMonitor.trimmedSpeeds(samples, window: 60)
         }
+        // Spike at t = 0 that will fall out of the 60 s window once t = 64 arrives.
+        samples[0] = .init(taken: 0, speed: .init(down: 9_000_000, up: 0))
+        for second in stride(from: 58.0, through: 64.0, by: 1.0) {
+            samples.append(.init(taken: second, speed: .init(down: second * 100, up: 50)))
+            samples = SystemMonitor.trimmedSpeeds(samples, window: 60)
+        }
+        // Window is [4, 64]: t = 0 is dropped, t = 3 is kept as the single pre-cutoff anchor.
+        #expect(samples.first?.taken == 3.0)
+        #expect(samples.last?.taken == 64.0)
+        let points = NetworkSpeedCurve.visiblePoints(from: samples, value: \.down, window: 60)
+        #expect(abs(try #require(points.first).x - 0.0) < 1e-9, "curve spans the full 60 s to the left edge")
+        #expect(abs(try #require(points.last).x - 1.0) < 1e-9)
+        // Interpolated value at t = 4 between (t=3, 300) and (t=6, 600) is 400.
+        #expect(abs(try #require(points.first).value - 400.0) < 1e-9)
+        // Old 9 MB/s spike at t = 0 is outside the visible 60 s window.
+        #expect(abs(NetworkSpeedCurve.highest(samples, window: 60) - 6400.0) < 1e-9)
+
+        // A gap longer than the window is not bridged by an anchor.
+        let gapped = SystemMonitor.trimmedSpeeds([
+            .init(taken: 0, speed: .init(down: 5000, up: 0)),
+            .init(taken: 70, speed: .init(down: 1000, up: 0)),
+        ], window: 60)
+        #expect(gapped.count == 1 && gapped[0].taken == 70)
+
+        // Upload exceeding download sets highest; exact 60 s boundary does not duplicate x=0.
+        let exact = [
+            NetworkSample(taken: 10, speed: .init(down: 100, up: 500)),
+            NetworkSample(taken: 40, speed: .init(down: 200, up: 8000)),
+            NetworkSample(taken: 70, speed: .init(down: 300, up: 400)),
+        ]
+        let exactPoints = NetworkSpeedCurve.visiblePoints(from: exact, value: \.up, window: 60)
+        #expect(exactPoints.map(\.x) == [0.0, 0.5, 1.0])
+        #expect(NetworkSpeedCurve.highest(exact, window: 60) == 8000.0)
+
+        // Stale samples expire when `now` advances past the 60 s window with no valid new sample.
+        #expect(SystemMonitor.trimmedSpeeds(exact, now: 131, window: 60).isEmpty)
     }
 
     @MainActor @Test("Only trouble is coloured, and memory by pressure rather than share")
@@ -227,6 +389,14 @@ struct SystemToolsTests {
         // At least this thread's second; other tests may be running beside it.
         #expect(used > 0.7 && used < Double(after.cores) * (after.taken - before.taken) * 1.1, "\(used) s")
         #expect(try #require(after.entries[mine]).bytes > 1_000_000)
+
+        // Verify extended breakdown and per-core ticks on this Mac.
+        #expect(memory.hasBreakdown && memory.used(for: .activityMonitor) > 0 && memory.used(for: .active) > 0)
+        let coresBefore = try #require(SystemProbe.cpuCoreTicks())
+        try await Task.sleep(for: .milliseconds(100))
+        let coresAfter = try #require(SystemProbe.cpuCoreTicks())
+        let perCore = try #require(CPUTicks.perCoreBusyShares(now: coresAfter, since: coresBefore))
+        #expect(perCore.count == ProcessInfo.processInfo.activeProcessorCount)
     }
 
     @MainActor @Test("Watching fills the figures and stops with its task")
@@ -272,12 +442,20 @@ struct SystemToolsTests {
         #expect(SystemProbe.apps(behind: [1: 0.5, 999_999: 0.4], limit: 4) == [.init(name: "launchd", amount: 0.5)])
     }
 
-    @MainActor @Test("A panel nobody can see is not read for")
+    @MainActor @Test("A panel nobody can see performs no reads")
     func unseen() async throws {
+        final class Counter: @unchecked Sendable {
+            var calls = 0
+        }
+        let counter = Counter()
         let monitor = SystemMonitor()
+        monitor.interval = .second
+        monitor.probes.cpuTicks = { counter.calls += 1; return nil }
+        monitor.probes.processes = { counter.calls += 1; return ProcessSample(taken: 0, cores: 1, entries: [:]) }
         let task = Task { await monitor.watch([.cpu], isSeen: { false }) }
-        try await Task.sleep(for: .seconds(1.5))
+        try await Task.sleep(for: .milliseconds(600))
         #expect(monitor.cpu == nil && monitor.apps(for: .cpu) == nil)
+        #expect(counter.calls == 0, "unseen panel must not probe before visibility is confirmed")
         task.cancel()
         await task.value
     }
@@ -300,10 +478,181 @@ struct SystemToolsTests {
         await task.value
     }
 
+    @MainActor @Test("Sleep uses the full interval without 250 ms polling and wakes on pointedTool change")
+    func pointedToolWakesSleep() async throws {
+        let monitor = SystemMonitor()
+        monitor.interval = .tenSeconds
+        monitor.fastOnHover = true
+        var requestedSleeps: [Duration] = []
+        monitor.onSleepRequest = { requestedSleeps.append($0) }
+
+        let task = Task { await monitor.watch([.network]) }
+        defer { task.cancel() }
+        for _ in 0..<40 where monitor.speeds.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(monitor.speeds.count == 1)
+        // Wait briefly for `watch` to enter its full 10 s sleep (not a 250 ms polling loop).
+        for _ in 0..<20 where requestedSleeps.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(requestedSleeps.count == 2)
+        #expect(requestedSleeps[1] > .seconds(9), "must sleep the full interval, got \(requestedSleeps[1])")
+
+        // Moving pointedTool from nil -> .network wakes the 10 s sleep immediately.
+        let clock = ContinuousClock()
+        let started = clock.now
+        monitor.pointedTool = .network
+        for _ in 0..<60 where monitor.speeds.count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+        let waited = started.duration(to: clock.now)
+        #expect(monitor.speeds.count >= 2)
+        #expect(waited < .seconds(4), "pointedTool should wake the 10 s sleep early, waited \(waited)")
+
+        // Changing interval in place preserves accumulated network history.
+        let countBeforeIntervalChange = monitor.speeds.count
+        monitor.interval = .threeSeconds
+        #expect(monitor.speeds.count == countBeforeIntervalChange)
+
+        task.cancel()
+        await task.value
+
+        // When fastOnHover is off, changing pointedTool must not wake a full 10 s sleep.
+        let quiet = SystemMonitor()
+        quiet.interval = .tenSeconds
+        quiet.fastOnHover = false
+        var quietSleeps: [Duration] = []
+        quiet.onSleepRequest = { quietSleeps.append($0) }
+        let quietTask = Task { await quiet.watch([.network]) }
+        defer { quietTask.cancel() }
+        for _ in 0..<40 where quietSleeps.count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+        try #require(quietSleeps.count == 2)
+        #expect(quietSleeps[1] > .seconds(9))
+        quiet.pointedTool = .network
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(quietSleeps.count == 2, "fastOnHover=false must not wake on pointedTool changes")
+        quietTask.cancel()
+        await quietTask.value
+    }
+
+    @MainActor @Test("Optional card details execute probes only while their card is open and clear on leave")
+    func cardDetailsReadOnlyWhileOpen() async throws {
+        final class Counts: @unchecked Sendable {
+            var cpuCoreTicks = 0
+            var perfLevelCores = 0
+            var gpuBreakdown = 0
+            var swapUsed = 0
+        }
+        let counts = Counts()
+        let monitor = SystemMonitor()
+        monitor.details = Set(SystemToolDetail.allCases)
+        monitor.probes.cpuCoreTicks = {
+            counts.cpuCoreTicks += 1
+            return SystemProbe.cpuCoreTicks()
+        }
+        monitor.probes.perfLevelCores = {
+            counts.perfLevelCores += 1
+            return SystemProbe.perfLevelCores()
+        }
+        monitor.probes.gpuWithBreakdown = {
+            counts.gpuBreakdown += 1
+            return (.init(busy: 0.42, memory: 2048), GPUBreakdown(renderer: 0.35, tiler: 0.12))
+        }
+        monitor.probes.swapUsed = {
+            counts.swapUsed += 1
+            return 512 << 20
+        }
+
+        let watchTask = Task { await monitor.watch([.cpu, .gpu, .memory]) }
+        for _ in 0..<60 where monitor.cpu == nil || monitor.memory == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(monitor.cpu != nil && monitor.memory != nil)
+        #expect(counts.cpuCoreTicks == 0 && counts.perfLevelCores == 0, "CPU core probes must not run while rail is open without CPU card")
+        #expect(counts.gpuBreakdown == 0, "GPU breakdown probe must not run without GPU card")
+        #expect(counts.swapUsed == 0, "Swap probe must not run without Memory card")
+        #expect(monitor.cpuCores == nil && monitor.gpuBreakdown == nil && monitor.memorySwap == nil)
+        watchTask.cancel()
+        await watchTask.value
+
+        let cpuCard = Task { await monitor.watchCard(for: .cpu) }
+        for _ in 0..<60 where monitor.cpuCores == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(monitor.cpuCores?.cores.isEmpty == false && counts.cpuCoreTicks >= 2 && counts.perfLevelCores == 1)
+        cpuCard.cancel()
+        await cpuCard.value
+
+        // Switching to Memory card clears CPU card details and probes only swap + memory apps.
+        let memCard = Task { await monitor.watchCard(for: .memory) }
+        for _ in 0..<60 where monitor.memorySwap == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(monitor.cpuCores == nil)
+        #expect(monitor.memorySwap == 512 << 20 && counts.swapUsed >= 1)
+        memCard.cancel()
+        await memCard.value
+
+        // Switching to GPU card clears Memory swap and probes GPU breakdown.
+        let gpuCard = Task { await monitor.watchCard(for: .gpu) }
+        for _ in 0..<60 where monitor.gpuBreakdown == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(monitor.memorySwap == nil)
+        #expect(monitor.gpuBreakdown == GPUBreakdown(renderer: 0.35, tiler: 0.12) && counts.gpuBreakdown >= 1)
+        gpuCard.cancel()
+        await gpuCard.value
+
+        // Closing the card clears stale details immediately.
+        await monitor.watchCard(for: nil)
+        #expect(monitor.cpuCores == nil && monitor.gpuBreakdown == nil && monitor.memorySwap == nil)
+    }
+
+    @MainActor @Test("With the GPU card open, each sample reads the GPU once and refreshes its breakdown")
+    func gpuCardReadsOncePerSample() async throws {
+        final class Log: @unchecked Sendable {
+            private let lock = NSLock()
+            private var count = 0
+            private var seen: [Int] = []
+            func read() -> Int { lock.withLock { count += 1; return count } }
+            /// The memory is read once a sample, after the GPU.
+            func mark() { lock.withLock { seen.append(count) } }
+            var reads: Int { lock.withLock { count } }
+            var marks: [Int] { lock.withLock { seen } }
+        }
+        let log = Log()
+        let monitor = SystemMonitor()
+        monitor.interval = .second
+        monitor.details = [.gpuBreakdown]
+        monitor.pointedTool = .gpu
+        monitor.probes.gpu = {
+            _ = log.read()
+            return .init(busy: 0.42)
+        }
+        monitor.probes.gpuWithBreakdown = {
+            (.init(busy: 0.42), GPUBreakdown(renderer: Double(log.read()), tiler: 0))
+        }
+        monitor.probes.memory = {
+            log.mark()
+            return nil
+        }
+        var isSeen = true
+        let rail = Task { await monitor.watch([.gpu, .memory]) { isSeen } }
+        let card = Task { await monitor.watchCard(for: .gpu) { isSeen } }
+        defer { rail.cancel(); card.cancel() }
+        for _ in 0..<200 where log.marks.count < 4 { try await Task.sleep(for: .milliseconds(25)) }
+        let marks = log.marks
+        try #require(marks.count >= 4)
+        // The first two samples may include the read made as the card opened.
+        #expect(zip(marks.dropFirst(2), marks.dropFirst()).allSatisfy { $0 - $1 == 1 }, "reads by sample: \(marks)")
+        #expect(monitor.gpuBreakdown?.renderer == Double(log.reads))
+
+        // Out of sight it is cleared, and back in sight it is read again.
+        isSeen = false
+        for _ in 0..<120 where monitor.gpuBreakdown != nil { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(monitor.gpuBreakdown == nil)
+        isSeen = true
+        for _ in 0..<120 where monitor.gpuBreakdown == nil { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(monitor.gpuBreakdown != nil)
+        rail.cancel()
+        card.cancel()
+        await rail.value
+        await card.value
+    }
+
     @MainActor @Test("The memory's list is read while its card is open, and each tool keeps its own")
     func memoryList() async throws {
         let monitor = SystemMonitor()
-        let task = Task { await monitor.watchApps(for: .memory) }
+        let task = Task { await monitor.watchCard(for: .memory) }
         for _ in 0..<200 where monitor.apps(for: .memory) == nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(monitor.apps(for: .memory)?.isEmpty == false)
         #expect(monitor.apps(for: .cpu) == nil, "bytes are never shown as shares")
@@ -389,26 +738,60 @@ struct SystemToolsTests {
         #expect(restored.systemTools == [.cpu, .memory])
         #expect(restored.systemToolInterval == .threeSeconds)
         settings.systemToolInterval = .tenSeconds
+        settings.systemToolFastOnHover = true
+        settings.systemToolSmoothGPU = true
+        settings.memoryFormula = .active
+        settings.systemToolDetails = [.cpuCores, .gpuBreakdown, .memoryBreakdown]
+        #expect(defaults.bool(forKey: "settings.systemToolFastOnHover") == true)
+        #expect(defaults.bool(forKey: "settings.systemToolSmoothGPU") == true)
+        #expect(defaults.string(forKey: "settings.memoryFormula") == "active")
+        #expect(defaults.stringArray(forKey: "settings.systemToolDetails") == ["cpuCores", "gpuBreakdown", "memoryBreakdown"])
         restored.restorePanel(from: defaults)
         #expect(restored.systemToolInterval == .tenSeconds)
+        #expect(restored.systemToolFastOnHover == true)
+        #expect(restored.systemToolSmoothGPU == true)
+        #expect(restored.memoryFormula == .active)
+        #expect(restored.systemToolDetails == [.cpuCores, .gpuBreakdown, .memoryBreakdown])
+
+        // Unknown persisted values fall back cleanly instead of failing restoration.
+        defaults.set("unknownFormula", forKey: "settings.memoryFormula")
+        defaults.set(["cpuCores", "legacyRemovedDetail"], forKey: "settings.systemToolDetails")
+        restored.restorePanel(from: defaults)
+        #expect(restored.memoryFormula == .default)
+        #expect(restored.systemToolDetails == [.cpuCores])
+
+        // All new utility setting titles are registered for sidebar search.
+        let searchTerms = SettingsPane.utilities.searchTerms
+        #expect(searchTerms.contains(.localized("Faster while pointing")))
+        #expect(searchTerms.contains(.localized("Memory formula")))
+        #expect(searchTerms.contains(.localized("CPU cores and thermal state")))
+        #expect(searchTerms.contains(.localized("Memory breakdown")))
+        if SystemTool.gpu.isAvailable {
+            #expect(searchTerms.contains(.localized("Smooth GPU reading")))
+        }
+        if SystemTool.hasGPUBreakdown {
+            #expect(searchTerms.contains(.localized("GPU breakdown")))
+        }
     }
 
     @MainActor @Test("A card fits the room every card has, in every language")
     func cards() {
         defer { LocalizationSource.use(.system) }
-        let monitor = Self.sample()
-        for language in AppLanguage.allCases {
-            LocalizationSource.use(language)
-            for tool in SystemTool.allCases {
-                let size = NSHostingView(rootView: DetailCardShell(edge: .right, pointerCenter: 40) {
-                    SystemToolCard(tool: tool, monitor: monitor)
-                }).fittingSize
-                #expect(size.height > 60 && size.height <= DetailCardLayout.maximumHeight, "\(tool) \(language)")
+        for withDetails in [false, true] {
+            let monitor = Self.sample(withDetails: withDetails)
+            for language in AppLanguage.allCases {
+                LocalizationSource.use(language)
+                for tool in SystemTool.allCases {
+                    let size = NSHostingView(rootView: DetailCardShell(edge: .right, pointerCenter: 40) {
+                        SystemToolCard(tool: tool, monitor: monitor)
+                    }).fittingSize
+                    #expect(size.height > 60 && size.height <= DetailCardLayout.maximumHeight, "\(tool) \(language) details=\(withDetails)")
+                }
             }
         }
     }
 
-    @MainActor static func sample() -> SystemMonitor {
+    @MainActor static func sample(withDetails: Bool = false) -> SystemMonitor {
         let monitor = SystemMonitor()
         monitor.battery = .init(charge: 0.82, power: .charging, secondsLeft: 40 * 60)
         monitor.accessories = [
@@ -418,11 +801,27 @@ struct SystemToolsTests {
             .init(name: "Magic Keyboard with a long name", category: "Keyboard", charge: 0.97, isCharging: true),
         ]
         monitor.cpu = 0.34
-        monitor.memory = .init(used: 21 << 30, total: 32 << 30, pressure: .high)
+        monitor.memory = .init(
+            used: 21 << 30, total: 32 << 30, pressure: .high,
+            app: 12 << 30, active: 15 << 30, wired: 5 << 30, compressed: 4 << 30, cached: 6 << 30
+        )
         monitor.gpu = .init(busy: 0.27, memory: 1_130_000_000)
+        if withDetails {
+            monitor.details = Set(SystemToolDetail.allCases)
+            monitor.cpuCores = .init(cores: [0.85, 0.42, 0.18, 0.12, 0.91, 0.33, 0.15, 0.08, 0.05, 0.04],
+                                     performanceCores: 4, efficiencyCores: 6)
+            monitor.thermalState = .fair
+            monitor.gpuBreakdown = .init(renderer: 0.22, tiler: 0.08)
+            monitor.smoothGPU = true
+            monitor.gpuSmoothed = 0.31
+            monitor.memorySwap = 1 << 30
+        }
         monitor.speeds = (0..<20).map { step in
             let step = Double(step)
-            return NetworkReading(down: 1.2e6 + 9e5 * sin(step / 2) + step * 3e4, up: 2.4e5 + 1.5e5 * cos(step / 1.7))
+            return NetworkSample(
+                taken: step * 3,
+                speed: NetworkReading(down: 1.2e6 + 9e5 * sin(step / 2) + step * 3e4, up: 2.4e5 + 1.5e5 * cos(step / 1.7))
+            )
         }
         return monitor
     }
