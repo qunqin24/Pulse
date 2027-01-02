@@ -172,7 +172,7 @@ The seven existing clients read these locations:
 | Canonical client | Swift case | Current location |
 |---|---|---|
 | `claude` | `claudeCode` | `~/.claude/projects` |
-| `codex` | `codex` | `~/.codex/sessions` and `~/.codex/archived_sessions`, `rollout-*.jsonl` and archived `rollout-*.jsonl.zst` |
+| `codex` | `codex` | `$CODEX_HOME/sessions` and `$CODEX_HOME/archived_sessions` (default `~/.codex`; the variable counts when it is set for Pulse itself, which an app opened from the Finder does not get from a shell profile), `rollout-*.jsonl` and archived `rollout-*.jsonl.zst` |
 | `opencode` | `openCode` | `~/.local/share/opencode/opencode.db` |
 | `kilo` | `kiloCLI` | `~/.local/share/kilo/kilo.db` |
 | `grok` | `grok` | `~/.grok/sessions` |
@@ -184,7 +184,7 @@ The compatibility reference describes further locations and formats **not implem
 | Client | Additional sources (spec) |
 |---|---|
 | `claudeCode` | `$CLAUDE_CONFIG_DIR`; `<root>/transcripts`; cc-mirror variants; sidechain `subagents/**/agent-*.jsonl` (skip a `journal.jsonl`); tool-result usage |
-| `codex` | `$CODEX_HOME`; headless captures; `reasoning_output_tokens` subtraction; `session_meta.originator == "openclaw"` retags the rollout to `openclaw` |
+| `codex` | headless captures; `reasoning_output_tokens` subtraction; `session_meta.originator == "openclaw"` retags the rollout to `openclaw` |
 | `openCode` | channel DBs `opencode-<channel>.db`; legacy `storage/message` JSON; cross-DB dedup by embedded message id (the v2 `session_message` schema **is** read — see Cross-source routing) |
 | `kiloCLI` | Kilo's snake_case session id; a timestamp-less message needs an evidenced time, not the database's modification date |
 | `grok` | `logs/unified.jsonl`; sibling `signals.json` reconciliation; `GROK_HOME` |

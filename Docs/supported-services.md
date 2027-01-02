@@ -110,7 +110,7 @@ Token spend reads what each client leaves on this Mac — logs, databases and ex
 | Icon | Client | Read from | Ring in Pulse |
 |---|---|---|---|
 | <img src="icons/claude.svg" width="24" height="24" alt=""> | **Claude Code** | `~/.claude/projects/` | Claude Code |
-| <img src="icons/openai.svg" width="24" height="24" alt=""> | **Codex** | `~/.codex/sessions/`, `~/.codex/archived_sessions/` | Codex |
+| <img src="icons/openai.svg" width="24" height="24" alt=""> | **Codex** | `~/.codex/sessions/`, `~/.codex/archived_sessions/` (or under `$CODEX_HOME`) | Codex |
 | <img src="icons/opencode.svg" width="24" height="24" alt=""> | **OpenCode** | `~/.local/share/opencode/opencode.db` | OpenCode Go |
 | <img src="icons/kilocode.svg" width="24" height="24" alt=""> | **Kilo CLI** | `~/.local/share/kilo/kilo.db` | Kilo Code |
 | <img src="icons/grok.svg" width="24" height="24" alt=""> | **Grok Build TUI** | `~/.grok/sessions/` | Grok |

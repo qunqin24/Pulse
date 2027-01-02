@@ -435,15 +435,17 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     ///
     /// The seven agents that predate the catalogue keep the exact
     /// home-relative paths they have always used and do not honour an
-    /// environment override, except Kimi Code's store beside the Kimi CLI's,
-    /// which honours `KIMI_CODE_HOME`; the rest are resolved by their family,
-    /// which does.
+    /// environment override, except Codex, which honours `CODEX_HOME`, and
+    /// Kimi Code's store beside the Kimi CLI's, which honours
+    /// `KIMI_CODE_HOME`; the rest are resolved by their family, which does.
     func inputs(home: URL, environment: [String: String]) -> [URL] {
         guard !Task.isCancelled else { return [] }
         return switch self {
         case .claudeCode: [home.appending(path: ".claude/projects")]
         // An archived session is still work done; `UsageLedgerReader` reads both.
-        case .codex: [home.appending(path: ".codex/sessions"), home.appending(path: ".codex/archived_sessions")]
+        case .codex: ["sessions", "archived_sessions"].map {
+            UsageLedgerReader.codexFolder(home: home, environment: environment).appending(path: $0)
+        }
         case .openCode: [home.appending(path: ".local/share/opencode/opencode.db")]
         case .kiloCLI: [home.appending(path: ".local/share/kilo/kilo.db")]
         case .grok: [home.appending(path: ".grok/sessions")]
