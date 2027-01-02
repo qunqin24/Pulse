@@ -1501,3 +1501,27 @@
 "Compressed" = "압축됨";
 "Cached files" = "캐시된 파일";
 "Swap" = "스왑";
+
+"Power test" = "전력 테스트";
+"Takes about 40 seconds. Measures this chip's energy use." = "약 40초 동안 이 칩의 에너지 사용량을 측정합니다.";
+"Testing. Leave the Mac alone until it finishes." = "테스트 중입니다. 끝날 때까지 Mac을 사용하지 마세요.";
+"The test was cancelled." = "테스트를 취소했습니다.";
+"The test could not be completed." = "테스트를 완료하지 못했습니다.";
+"Run test" = "테스트 실행";
+"Copy result" = "결과 복사";
+"Report on GitHub" = "GitHub에 보고";
+"No figure for this Mac" = "이 Mac의 수치를 얻지 못했습니다";
+"%@ times the energy of an M4" = "에너지 사용량이 M4의 %@배";
+"For the same work. Send it to help Pulse's power figures cover this chip." = "같은 작업을 기준으로 한 값입니다. 결과를 보내면 Pulse의 전력 수치에 이 칩을 반영하는 데 도움이 됩니다.";
+"Energy cannot be measured on an Intel Mac." = "Intel Mac에서는 에너지를 측정할 수 없습니다.";
+"Pulse is running under Rosetta. Install the Apple silicon version to test." = "Pulse가 Rosetta로 실행 중입니다. Apple Silicon용 버전을 설치한 후 테스트하세요.";
+"Energy cannot be measured in a virtual machine." = "가상 머신에서는 에너지를 측정할 수 없습니다.";
+"macOS reported no energy figures." = "macOS가 에너지 수치를 보고하지 않았습니다.";
+"The test did not get enough time on efficiency cores. Try again." = "효율 코어에서 실행한 시간이 부족했습니다. 다시 시도하세요.";
+"The test did not get enough time on performance cores. Try again." = "성능 코어에서 실행한 시간이 부족했습니다. 다시 시도하세요.";
+"On battery. Connect the power adapter and test again." = "배터리로 작동 중입니다. 전원 어댑터를 연결하고 다시 테스트하세요.";
+"Low Power Mode is on. Turn it off and test again." = "저전력 모드가 켜져 있습니다. 끄고 다시 테스트하세요.";
+"High Power Mode is on. Turn it off and test again." = "고전력 모드가 켜져 있습니다. 끄고 다시 테스트하세요.";
+"The Mac was busy. Close what is running and test again." = "Mac에 다른 작업이 많았습니다. 실행 중인 작업을 종료하고 다시 테스트하세요.";
+"The Mac was too warm. Let it cool and test again." = "Mac의 온도가 높았습니다. 식힌 후 다시 테스트하세요.";
+"The rounds differed too much. Test again." = "회차별 결과 차이가 너무 컸습니다. 다시 테스트하세요.";

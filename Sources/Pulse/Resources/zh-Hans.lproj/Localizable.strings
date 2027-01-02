@@ -1501,3 +1501,27 @@
 "Compressed" = "已压缩";
 "Cached files" = "已缓存文件";
 "Swap" = "交换内存";
+
+"Power test" = "耗电测试";
+"Takes about 40 seconds. Measures this chip's energy use." = "约需 40 秒，测量这颗芯片的耗电。";
+"Testing. Leave the Mac alone until it finishes." = "正在测试，完成前请不要操作这台 Mac。";
+"The test was cancelled." = "测试已取消。";
+"The test could not be completed." = "测试未能完成。";
+"Run test" = "开始测试";
+"Copy result" = "拷贝结果";
+"Report on GitHub" = "在 GitHub 上提交";
+"No figure for this Mac" = "无法得出这台 Mac 的数值";
+"%@ times the energy of an M4" = "耗电为 M4 的 %@ 倍";
+"For the same work. Send it to help Pulse's power figures cover this chip." = "按完成同样的工作计算。提交结果可帮助 Pulse 的耗电数据覆盖这款芯片。";
+"Energy cannot be measured on an Intel Mac." = "Intel 机型的 Mac 无法测量耗电。";
+"Pulse is running under Rosetta. Install the Apple silicon version to test." = "Pulse 正在通过 Rosetta 运行。请安装 Apple 芯片版本后测试。";
+"Energy cannot be measured in a virtual machine." = "虚拟机中无法测量耗电。";
+"macOS reported no energy figures." = "macOS 没有报告耗电数据。";
+"The test did not get enough time on efficiency cores. Try again." = "测试在能效核心上的运行时间不足，请重试。";
+"The test did not get enough time on performance cores. Try again." = "测试在性能核心上的运行时间不足，请重试。";
+"On battery. Connect the power adapter and test again." = "当前使用电池供电。请接通电源后重新测试。";
+"Low Power Mode is on. Turn it off and test again." = "低电量模式已开启。请关闭后重新测试。";
+"High Power Mode is on. Turn it off and test again." = "高功率模式已开启。请关闭后重新测试。";
+"The Mac was busy. Close what is running and test again." = "测试期间 Mac 较忙。请关闭正在运行的任务后重新测试。";
+"The Mac was too warm. Let it cool and test again." = "Mac 温度过高。请待其降温后重新测试。";
+"The rounds differed too much. Test again." = "各轮结果相差过大，请重新测试。";

@@ -1,0 +1,18 @@
+name: Power test result · 耗电测试结果
+description: The result of Settings → About → Power test. 设置 → 关于 → 耗电测试的结果。
+title: "[Power] "
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Opened from Pulse, the title and the result are already filled in. Check
+        them and submit. 从 Pulse 打开时，标题和结果已经填好，核对后提交即可。
+
+  - type: textarea
+    id: result
+    attributes:
+      label: Result / 结果
+      description: The text copied by **Copy result**. “拷贝结果”按钮复制的文字。
+      render: text
+    validations:
+      required: true

@@ -1501,3 +1501,27 @@
 "Compressed" = "圧縮済み";
 "Cached files" = "キャッシュ済みファイル";
 "Swap" = "スワップ";
+
+"Power test" = "消費電力テスト";
+"Takes about 40 seconds. Measures this chip's energy use." = "約40秒で、このチップの消費電力量を測定します。";
+"Testing. Leave the Mac alone until it finishes." = "テスト中です。終わるまで Mac を操作しないでください。";
+"The test was cancelled." = "テストはキャンセルされました。";
+"The test could not be completed." = "テストを完了できませんでした。";
+"Run test" = "テストを実行";
+"Copy result" = "結果をコピー";
+"Report on GitHub" = "GitHub で報告";
+"No figure for this Mac" = "この Mac の数値は得られませんでした";
+"%@ times the energy of an M4" = "消費電力量は M4 の %@ 倍";
+"For the same work. Send it to help Pulse's power figures cover this chip." = "同じ処理あたりの値です。結果を送ると、Pulse の消費電力の数値がこのチップにも対応できるようになります。";
+"Energy cannot be measured on an Intel Mac." = "Intel 搭載 Mac では電力量を測定できません。";
+"Pulse is running under Rosetta. Install the Apple silicon version to test." = "Pulse は Rosetta で動作しています。Apple シリコン版をインストールしてテストしてください。";
+"Energy cannot be measured in a virtual machine." = "仮想マシンでは電力量を測定できません。";
+"macOS reported no energy figures." = "macOS から電力量の値が報告されませんでした。";
+"The test did not get enough time on efficiency cores. Try again." = "高効率コアでの実行時間が足りませんでした。もう一度お試しください。";
+"The test did not get enough time on performance cores. Try again." = "高性能コアでの実行時間が足りませんでした。もう一度お試しください。";
+"On battery. Connect the power adapter and test again." = "バッテリーで動作中です。電源アダプタを接続して、もう一度テストしてください。";
+"Low Power Mode is on. Turn it off and test again." = "低電力モードがオンです。オフにして、もう一度テストしてください。";
+"High Power Mode is on. Turn it off and test again." = "高出力モードがオンです。オフにして、もう一度テストしてください。";
+"The Mac was busy. Close what is running and test again." = "Mac の負荷が高い状態でした。実行中の作業を終了して、もう一度テストしてください。";
+"The Mac was too warm. Let it cool and test again." = "Mac の温度が高い状態でした。冷めてから、もう一度テストしてください。";
+"The rounds differed too much. Test again." = "各回の結果の差が大きすぎました。もう一度テストしてください。";

@@ -140,6 +140,7 @@ Fixtures are captured unless marked second-hand or reconstructed; see [What is n
 | One suite per profiled provider (`ClinePassTests` … `XAIAPITests`), and `ProfileCookieTests` | Each reply from a **second-hand** fixture (CodexBar's code and tests, said in each suite); refusing a missing or negative figure, a guessed length, or a health flag as a percentage; credentials; `ProfileHTTP` status mapping. `JetBrainsAITests` also tells a quota the IDE marked `Unknown` / `Error` with no figures (`.localQuotaUnsaved`, #122) from one stated without a size (`.noLimitsReported`). `ProfileCookieTests`: exact names, `*` prefixes, `\|` alternatives. [providers/README.md](providers/README.md#profiled-providers) |
 | `DimAgentTests`, `DimAgentReviewTests` | CLI reply mapping from an anonymized observed shape; plan credits, independent packs and search, expiry versus reset, invalid/missing values, credential-free helper environment and failure classification. Review regressions cover reported token windows driving headline/alerts, new-grant warnings across persistence with stable row IDs, old records without cycle identity, and explicit sign-out bypassing cached quotas while transient failures retain them. [providers/dimagent.md](providers/dimagent.md) |
 | `ZhipuProviderTests` | Both GLM storefronts share the `zai` mark. |
+| `PowerTestTests` | The power test: the factor from the rounds, repeated and refused rounds, when a figure is not usable, the lines the copied text may carry, the issue address, and the helper process's reply, failure and Cancel, with a shell standing in for it. Nothing is measured. `PULSE_POWER_TEST_PREVIEW=<folder>` draws the row in its states. [power.md](power.md#the-power-test) |
 | `ProductShareTests` | Claude Code's `seven_day_breakdown`: products above zero, largest first, four at most, ties in the reply's order; odd rows skipped; none once the weekly limit has reset. `ProductShareRenderTests` draws the Current usage group with a two- and a four-product split (`PULSE_PRODUCT_SHARE_PREVIEW=<folder>`). [providers/claude-code.md](providers/claude-code.md) |
 | `ClaudeCodeSeverityTests` | Warning severities leave room; locked reasons and unknown severities mark the limit spent. [providers/claude-code.md](providers/claude-code.md) |
 | `AntigravityParsingTests` | A captured `RetrieveUserQuotaSummary` reply → `[UsageWindow]`. |
@@ -294,6 +295,10 @@ These write PNGs for a person to read and assert nothing about pixels; each runs
 `PULSE_SHOTS_LANGUAGE=chineseSimplified` with `RobotFigureRenderTests`, `SpendScreenshotRenderTests` or `ReadmeScreenshotRenderTests` draws the app in another language, for pictures used outside the README; the captions under them stay English.
 
 `WindowCapture` reads a window back at 2× on any display: on a 1× one it enlarges the window's layers and puts the picture together from pieces.
+
+### Measured, not judged
+
+`PowerTests` shows the parts of Pulse that keep running, one at a time, and writes what each costs. It runs only from `Scripts/power.py` (`PULSE_POWER`), optimised and inside `NSApp.run()`; a feature that repeats something adds itself to its `scenes`. [power.md](power.md).
 
 ## What is not, and why
 

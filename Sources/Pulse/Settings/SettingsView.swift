@@ -34,6 +34,7 @@ struct SettingsView: View {
     @State private var spend: SpendPaneModel
     @State private var history: AccountHistoryModel
     @State private var flows: AccountFlows
+    @State private var powerTest = PowerTestModel()
 
     init(
         store: UsageStore,
@@ -133,7 +134,7 @@ struct SettingsView: View {
                 SettingsPage(
                     pane: pane, store: store, settings: settings, placement: placement, update: update,
                     alerts: alerts, shortcuts: shortcuts, navigation: navigation, spend: spend,
-                    history: history, flows: flows, openRecap: openRecap, openYearRecap: openYearRecap
+                    history: history, flows: flows, powerTest: powerTest, openRecap: openRecap, openYearRecap: openYearRecap
                 )
             }
             // Up behind the title bar, where the page's own scroll view fades
@@ -194,6 +195,10 @@ struct SettingsView: View {
         }
         .frame(minWidth: 720, minHeight: 460)
         .onChange(of: navigation.requestID) { search = "" }
+        // The test's process ends with the window.
+        .onChange(of: navigation.isWindowVisible) { _, isVisible in
+            if !isVisible { powerTest.cancel() }
+        }
         // Rebuild everything when the language changes — the strings are read
         // through a plain function, so SwiftUI has nothing else to observe.
         .id(settings.language)

@@ -4,6 +4,7 @@ import SwiftUI
 
 struct AboutPane: View {
     let update: AppUpdate
+    let powerTest: PowerTestModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -127,6 +128,10 @@ struct AboutPane: View {
                         NSWorkspace.shared.open(Self.afdian)
                     }
                 }
+
+                SettingsRowDivider()
+
+                PowerTestRows(model: powerTest)
             }
 
             SettingsGroup(String.localized("Credits")) {

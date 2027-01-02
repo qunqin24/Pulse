@@ -1501,3 +1501,27 @@
 "Compressed" = "Compressed";
 "Cached files" = "Cached files";
 "Swap" = "Swap";
+
+"Power test" = "Power test";
+"Takes about 40 seconds. Measures this chip's energy use." = "Takes about 40 seconds. Measures this chip's energy use.";
+"Testing. Leave the Mac alone until it finishes." = "Testing. Leave the Mac alone until it finishes.";
+"The test was cancelled." = "The test was cancelled.";
+"The test could not be completed." = "The test could not be completed.";
+"Run test" = "Run test";
+"Copy result" = "Copy result";
+"Report on GitHub" = "Report on GitHub";
+"No figure for this Mac" = "No figure for this Mac";
+"%@ times the energy of an M4" = "%@ times the energy of an M4";
+"For the same work. Send it to help Pulse's power figures cover this chip." = "For the same work. Send it to help Pulse's power figures cover this chip.";
+"Energy cannot be measured on an Intel Mac." = "Energy cannot be measured on an Intel Mac.";
+"Pulse is running under Rosetta. Install the Apple silicon version to test." = "Pulse is running under Rosetta. Install the Apple silicon version to test.";
+"Energy cannot be measured in a virtual machine." = "Energy cannot be measured in a virtual machine.";
+"macOS reported no energy figures." = "macOS reported no energy figures.";
+"The test did not get enough time on efficiency cores. Try again." = "The test did not get enough time on efficiency cores. Try again.";
+"The test did not get enough time on performance cores. Try again." = "The test did not get enough time on performance cores. Try again.";
+"On battery. Connect the power adapter and test again." = "On battery. Connect the power adapter and test again.";
+"Low Power Mode is on. Turn it off and test again." = "Low Power Mode is on. Turn it off and test again.";
+"High Power Mode is on. Turn it off and test again." = "High Power Mode is on. Turn it off and test again.";
+"The Mac was busy. Close what is running and test again." = "The Mac was busy. Close what is running and test again.";
+"The Mac was too warm. Let it cool and test again." = "The Mac was too warm. Let it cool and test again.";
+"The rounds differed too much. Test again." = "The rounds differed too much. Test again.";

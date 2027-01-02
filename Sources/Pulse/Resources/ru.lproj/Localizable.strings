@@ -1501,3 +1501,27 @@
 "Compressed" = "Сжато";
 "Cached files" = "Кэш файлов";
 "Swap" = "Подкачка";
+
+"Power test" = "Тест энергопотребления";
+"Takes about 40 seconds. Measures this chip's energy use." = "Около 40 секунд. Замеряет расход энергии чипом.";
+"Testing. Leave the Mac alone until it finishes." = "Идёт тест. Не пользуйтесь Mac, пока он не закончится.";
+"The test was cancelled." = "Тест отменён.";
+"The test could not be completed." = "Не удалось выполнить тест.";
+"Run test" = "Запустить тест";
+"Copy result" = "Копировать результат";
+"Report on GitHub" = "Сообщить на GitHub";
+"No figure for this Mac" = "Для этого Mac значение не получено";
+"%@ times the energy of an M4" = "Расход энергии: %@ от уровня M4";
+"For the same work. Send it to help Pulse's power figures cover this chip." = "За одну и ту же работу. Отправьте результат, чтобы данные Pulse об энергопотреблении охватили этот чип.";
+"Energy cannot be measured on an Intel Mac." = "На Mac с процессором Intel измерить энергию нельзя.";
+"Pulse is running under Rosetta. Install the Apple silicon version to test." = "Pulse работает через Rosetta. Для теста установите версию для Apple silicon.";
+"Energy cannot be measured in a virtual machine." = "В виртуальной машине измерить энергию нельзя.";
+"macOS reported no energy figures." = "macOS не сообщила данных об энергии.";
+"The test did not get enough time on efficiency cores. Try again." = "Тест слишком мало работал на энергоэффективных ядрах. Повторите попытку.";
+"The test did not get enough time on performance cores. Try again." = "Тест слишком мало работал на производительных ядрах. Повторите попытку.";
+"On battery. Connect the power adapter and test again." = "Mac работает от аккумулятора. Подключите адаптер питания и повторите тест.";
+"Low Power Mode is on. Turn it off and test again." = "Включён режим энергосбережения. Выключите его и повторите тест.";
+"High Power Mode is on. Turn it off and test again." = "Включён режим высокой мощности. Выключите его и повторите тест.";
+"The Mac was busy. Close what is running and test again." = "Mac был занят. Закройте выполняющиеся задачи и повторите тест.";
+"The Mac was too warm. Let it cool and test again." = "Mac был слишком нагрет. Дайте ему остыть и повторите тест.";
+"The rounds differed too much. Test again." = "Результаты раундов слишком различаются. Повторите тест.";

@@ -26,6 +26,7 @@ Topic docs, at the top of this folder. Subfolders are under [Folders](#folders).
 | [notifications.md](notifications.md) | When Pulse posts a notification, and what it refuses to say |
 | [development.md](development.md) | Localization, resources, layout budgets, how to add UI |
 | [testing.md](testing.md) | What `swift test` covers, fixtures, why the gaps are gaps |
+| [power.md](power.md) | What Pulse costs to keep running: measuring a change, the formula, the estimates for other chips, the power test in Settings |
 | [json-output.md](json-output.md) | The `--json` contract for status lines and scripts |
 | [integrations.md](integrations.md) | Raycast, tmux, sketchybar, shell prompt setup and account links |
 | [extensions.md](extensions.md) | The extension contract: folder, manifest, how a program is run, what it prints |

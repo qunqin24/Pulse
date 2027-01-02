@@ -10,6 +10,11 @@ import SwiftUI
 @main
 enum PulseMain {
     static func main() {
+        // Before everything: it measures its own process and touches nothing of Pulse's.
+        if CommandLine.arguments.dropFirst().first == PowerTest.modeArgument {
+            PowerTest.run()
+        }
+
         if CommandLine.arguments.dropFirst().first == "--rust-compare" {
             guard CommandLine.arguments.count == 3 else { exit(2) }
             Task { @MainActor in

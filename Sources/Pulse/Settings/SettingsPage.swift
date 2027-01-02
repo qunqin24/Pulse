@@ -15,6 +15,7 @@ struct SettingsPage: View {
     let spend: SpendPaneModel
     let history: AccountHistoryModel
     let flows: AccountFlows
+    let powerTest: PowerTestModel
     let openRecap: @MainActor (Recap.Period) -> Void
     let openYearRecap: @MainActor (Int) -> Void
 
@@ -76,7 +77,7 @@ struct SettingsPage: View {
             )
         case .spend:
             TokenSpendPane(settings: settings, model: spend, openRecap: openRecap, scroll: scroll)
-        case .about: AboutPane(update: update)
+        case .about: AboutPane(update: update, powerTest: powerTest)
         case .integrations: DeveloperIntegrationsView(settings: settings)
         case .extensions:
             ExtensionsSettingsView(settings: settings) { navigation.pane = .account($0) }

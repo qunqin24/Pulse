@@ -189,6 +189,8 @@ Two groups. The first is the app: version and update state, where the usage figu
 Under it, **Check automatically**; while that is on, **Check for updates every** (an hour to a week) and **Install automatically**, off by default, whose subtitle says that Pulse restarts and that macOS may ask for the keychain again. A version downloaded that way waits until this window is closed too, and the Version row says so; its button installs it at once. With installing turned off since, the row says that it is installed when Pulse quits, or now with the button. All three are Sparkle's own settings ([releasing.md](../releasing.md)).
 
 The **Credits** group acknowledges Vinz for the panel design inspiration, Kubai Icons for the monochrome line icons and hover animations, Lobe Icons for provider marks, and Dominik Scholz for Open Bot Avatar. The Kubai row links to the [icon library](https://icons.kubai.design/) and names its MIT license.
+**Power test**, the last of the first group (`PowerTestRows`, `PowerTestModel`): one row with **Run test**; while it runs, a spinner and **Cancel**; afterwards the factor against an M4 or why there is none, with **Copy result** and, for a usable figure, **Report on GitHub**. The model is the shell's, so the test goes on while another pane is looked at; closing the window ends it. It is on About because it is a way of helping the project, like the rows above it. [../power.md](../power.md#the-power-test).
+
 
 ## Star request
 
