@@ -36,6 +36,8 @@ pub struct Readers {
 
 /// What a saved ledger is stamped with: `READINGS`, which says how to raise it.
 const VERSION: u32 = READINGS as u32;
+/// 2: a gateway's `route/model` falls back to the model's own rate (#152).
+const PRICE_RULES: u32 = 2;
 /// Builds before the history was kept stamped their ledgers with this, over
 /// the same readers.
 const UNNUMBERED: u32 = 1;
@@ -88,9 +90,12 @@ fn file(agent: SpendAgent) -> String {
     format!("spend-{}.json", agent.id())
 }
 
+/// The price table, and the rules that look a model up in it: money kept under
+/// older rules is out of date though the table is the same.
 fn price_fingerprint(prices: &PriceTable) -> String {
     let ordered: BTreeMap<_, _> = prices.iter().collect();
-    serde_json::to_vec(&ordered).map_or_else(|_| String::new(), |bytes| support::digest(&bytes))
+    serde_json::to_vec(&(PRICE_RULES, ordered))
+        .map_or_else(|_| String::new(), |bytes| support::digest(&bytes))
 }
 
 /// Every file of the store with its size and time, in order.

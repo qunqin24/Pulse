@@ -902,6 +902,7 @@ actor UsageLedgerReader {
     }
     private var validated: [Provider: Inputs] = [:]
     private let home: URL
+    private let environment: [String: String]?
     private let cacheDirectory: URL?
     /// Compressed rollouts that did not decode, by path: the stamp they had
     /// and why. Not tried again until the file changes, and not persisted, so
@@ -909,8 +910,12 @@ actor UsageLedgerReader {
     /// once more. Pruned to what the last scan listed.
     private var undecodable: [Provider: [String: (stamp: FileCache.Stamp, reason: String)]] = [:]
 
-    init(home: URL = URL(fileURLWithPath: NSHomeDirectory()), cacheDirectory: URL? = nil) {
+    /// `environment` is for tests and for a scan handed its own; nil is this
+    /// process's, and only for this Mac's home (`codexFolder`).
+    init(home: URL = URL(fileURLWithPath: NSHomeDirectory()), environment: [String: String]? = nil,
+         cacheDirectory: URL? = nil) {
         self.home = home
+        self.environment = environment
         self.cacheDirectory = cacheDirectory
     }
 
@@ -934,7 +939,7 @@ actor UsageLedgerReader {
         else { prices = await ModelPrices.shared.prices() }
         guard !Task.isCancelled else { return .empty }
         parsedBytes = 0
-        let roots = Self.roots(for: provider, home: home)
+        let roots = Self.roots(for: provider, home: home, environment: environment)
         var listed: [String: (file: URL, stamp: FileCache.Stamp)] = [:]
         for file in Self.logFiles(in: roots, compressed: provider == .codex) {
             guard let stamp = FileCache.Stamp(file) else { continue }
@@ -1588,15 +1593,27 @@ actor UsageLedgerReader {
         return UsageProject(source: file.deletingLastPathComponent().path, name: last)
     }
 
+    /// Codex's folder: where `CODEX_HOME` moves it, else `~/.codex` (#151). An
+    /// empty value is no folder. With no environment given it is this
+    /// process's, and only for this Mac's own home: a reader pointed at
+    /// another home must not be sent back to this one's sessions.
+    static func codexFolder(home: URL, environment: [String: String]? = nil) -> URL {
+        let own = home.standardizedFileURL == URL(fileURLWithPath: NSHomeDirectory()).standardizedFileURL
+        let environment = environment ?? (own ? ProcessInfo.processInfo.environment : [:])
+        return StructuredLogSupport.directory(environment, "CODEX_HOME") ?? home.appending(path: ".codex")
+    }
+
     /// The folders a provider's transcripts are read from.
-    private static func roots(for provider: Provider, home: URL) -> [URL] {
+    private static func roots(for provider: Provider, home: URL, environment: [String: String]?) -> [URL] {
         // None of the profiled providers leaves transcripts here either.
         guard let written = provider.handWritten else { return [] }
         // Codex moves a session it archives out of `sessions` into
         // `archived_sessions`; the work in it was still done.
         let roots: [URL] = switch written {
         case .claudeCode: [home.appending(path: ".claude/projects")]
-        case .codex: [home.appending(path: ".codex/sessions"), home.appending(path: ".codex/archived_sessions")]
+        case .codex: ["sessions", "archived_sessions"].map {
+            codexFolder(home: home, environment: environment).appending(path: $0)
+        }
         // Antigravity is an editor and keeps nothing; OpenCode keeps its own
         // store rather than the JSONL these two parsers read.
         case .kiro, .antigravity, .cursor, .openCodeGo, .kimiCode, .ollamaCloud,

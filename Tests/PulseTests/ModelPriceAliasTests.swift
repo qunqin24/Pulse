@@ -81,6 +81,29 @@ struct ModelPriceAliasTests {
         #expect(Self.name("MINIMAX-M3") == "MiniMax-M3")
     }
 
+    @Test("A gateway's route before the model is dropped, after everything else missed (#152)")
+    func gatewayRouteIsDropped() {
+        #expect(Self.name("auto/grok-4.6") == "Grok 4.6")
+        #expect(Self.name("relay/team/kimi-k3") == "Kimi K3")
+        // The bare name goes through the same aliases, and the maker's pages.
+        #expect(Self.name("auto/gpt-5-6-sol-medium") == "GPT-5.6 Sol")
+        #expect(Self.name("auto/minimax-m3") == "MiniMax-M3")
+        #expect(Self.name("auto/swe-1.6") == "SWE-1.6")
+        #expect(ModelPrices.defaultPrice(for: "auto/swe-1.6", in: Self.table)?.source == .makerPage)
+        // A rate for the name as written, or the plan vendor's own, still counts.
+        var table = Self.table
+        table["auto/grok-4.6"] = ModelPrice(input: 8, output: 8, cacheRead: nil, cacheWrite: nil, name: "Routed")
+        table[ModelPrices.vendorKey("kilo", "x-ai/kimi-k3")] =
+            ModelPrice(input: 9, output: 9, cacheRead: nil, cacheWrite: nil, name: "Kilo's")
+        #expect(ModelPrices.price(for: "auto/grok-4.6", in: table)?.name == "Routed")
+        #expect(ModelPrices.price(for: "x-ai/kimi-k3", in: table, vendor: "kilo")?.name == "Kilo's")
+        #expect(ModelPrices.price(for: "x-ai/kimi-k3", in: table)?.name == "Kimi K3")
+        var lookup = ModelPriceLookup(table)
+        #expect(lookup.price(for: "auto/kimi-k3")?.name == "Kimi K3")
+        // Nothing to look up, or nobody's model.
+        for id in ["auto/", "/", "auto/nobody-1"] { #expect(Self.name(id) == nil) }
+    }
+
     @Test("A model nobody publishes a price for stays unpriced")
     func unknownModelsAreNotGuessed() {
         // The failure mode of a loose match is a model billed at another

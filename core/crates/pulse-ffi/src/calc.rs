@@ -450,8 +450,8 @@ impl PriceBook {
         use pulse_engine::prices::DefaultSource;
         // The maker's-page fallback and the exact and vendor rules live in
         // the engine; only a case-folded spelling needs the index.
-        let mut folded = self.folded.lock().ok()?;
-        let folded = folded.get_or_insert_with(|| {
+        let mut index = self.folded.lock().ok()?;
+        let folded = index.get_or_insert_with(|| {
             let mut index = HashMap::new();
             for (id, p) in &self.table {
                 index.entry(id.to_lowercase()).or_insert_with(|| p.clone());
@@ -483,6 +483,17 @@ impl PriceBook {
             if let Some(p) = found(&key) {
                 narrow.insert(key, p.clone());
             }
+        }
+        // A gateway's route comes off here rather than in the engine, whose
+        // narrow table has no rate for the bare name. No maker's page lists a
+        // name with a slash, so nothing is passed over.
+        if narrow.is_empty()
+            && let Some((_, bare)) = model.rsplit_once('/')
+        {
+            drop(index);
+            return (!bare.is_empty())
+                .then(|| self.lookup(bare, vendor))
+                .flatten();
         }
         ModelPriceLookup::new(&narrow)
             .default_price(model, vendor)

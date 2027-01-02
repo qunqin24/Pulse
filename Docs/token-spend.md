@@ -183,6 +183,9 @@ A model id that misses the table is not free; it is a bill that silently reads z
 | `gemini-4-argon-trial` | `gemini-4-argon` | Antigravity's trial of Gemini 4 Argon, seen in its IDE and CLI stores; priced at Argon's published API rate |
 | `gemini-3.5-flash-extra-low` | `gemini-3.5-flash` | Antigravity's lowest Flash effort; `-low` alone left `gemini-3.5-flash-extra` (#90) |
 | `minimax-m3` | `MiniMax-M3` | case only |
+| `auto/deepseek-v4.1-flash` | `deepseek-v4.1-flash` | a local gateway puts its route before the model (#152) |
+
+**The route comes off last.** A name with a slash is looked up as written first, aliases, the plan vendor's own rate and `published` included; only when all of them miss is what follows the last slash looked up, by the same steps. Changing any of these rules raises `AgentCache.priceRules` (`PRICE_RULES` in the core), so money kept under the old ones is worked out again.
 
 **Rules, not fuzzy matching.** A loose match prices a model at another model's rate, a wrong number that looks right; `grok-build-0.1` is a real xAI model and must not be stripped to `grok`. A lookup that still misses stays unpriced (historical: eleven ids on one Mac, four of them `…-free` models that genuinely cost nothing).
 

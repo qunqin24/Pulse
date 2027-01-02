@@ -344,7 +344,9 @@ actor ModelPrices {
     }
 
     /// Shared by single lookups and the indexed, scan-local lookup. The order
-    /// is significant: every first-party spelling precedes every vendor rate.
+    /// is significant: every first-party spelling precedes every vendor rate,
+    /// and a routed name is looked up without its route only once it has missed
+    /// everywhere as written, so a vendor's own rate for it still counts.
     static func resolve(
         for model: String, vendor: String?,
         exact: (String) -> ModelPrice?, folded: (String) -> ModelPrice?,
@@ -367,12 +369,23 @@ actor ModelPrices {
             }
         }
 
-        // Last of all, a rate published only on its maker's own page.
-        guard includesPublished else { return nil }
-        for id in [model] + candidates {
-            if let price = published[id.lowercased()] { return price }
+        // Then a rate published only on its maker's own page.
+        if includesPublished {
+            for id in [model] + candidates {
+                if let price = published[id.lowercased()] { return price }
+            }
         }
-        return nil
+        // Last of all, the model a gateway was asked for, at its own rate.
+        guard let bare = unrouted(model) else { return nil }
+        return resolve(for: bare, vendor: vendor, exact: exact, folded: folded, includesPublished: includesPublished)
+    }
+
+    /// The name after a gateway's route, `deepseek-v4.1-flash` of
+    /// `auto/deepseek-v4.1-flash`, or nil where there is no route (#152).
+    private static func unrouted(_ model: String) -> String? {
+        guard let slash = model.lastIndex(of: "/") else { return nil }
+        let bare = model[model.index(after: slash)...]
+        return bare.isEmpty ? nil : String(bare)
     }
 
     /// Rates for models whose maker publishes no machine-readable price and

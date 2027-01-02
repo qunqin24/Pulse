@@ -113,7 +113,7 @@ actor AgentLedgers {
         self.cacheDirectory = cacheDirectory
         self.prices = prices
         transcriptReader = cacheDirectory == nil && home == URL(fileURLWithPath: NSHomeDirectory())
-            ? .shared : UsageLedgerReader(home: home, cacheDirectory: cacheDirectory)
+            ? .shared : UsageLedgerReader(home: home, environment: environment, cacheDirectory: cacheDirectory)
     }
 
     /// The last finished scan and when it finished, if Token spend is on and

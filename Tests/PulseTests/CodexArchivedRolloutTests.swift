@@ -129,6 +129,26 @@ struct CodexArchivedRolloutTests {
         #expect(session.tokens == plainSession.tokens)
     }
 
+    @Test("CODEX_HOME moves the sessions, the spend page's stores and nothing else's home (#151)")
+    func movedFolder() async throws {
+        let home = try temporary()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let moved = home.appending(path: "elsewhere")
+        try write(text(rollout()), to: moved.appending(path: "sessions/2026/01/02/\(Self.name)"))
+        try write(text(rollout("other")), to: moved.appending(path: "archived_sessions/rollout-other.jsonl"))
+        let environment = ["CODEX_HOME": moved.path]
+        let ledger = await UsageLedgerReader(home: home, environment: environment, cacheDirectory: home.appending(path: "cache"))
+            .ledger(for: .codex, refresh: true, prices: prices)
+        #expect(ledger.allTime.tokens == 4_400)
+        #expect(SpendAgent.codex.stores(home: home, environment: environment).count == 2)
+
+        // Blank is not set, and another home never follows this process's.
+        for environment in [["CODEX_HOME": " "], [:], nil] as [[String: String]?] {
+            #expect(UsageLedgerReader.codexFolder(home: home, environment: environment).path
+                == home.appending(path: ".codex").path)
+        }
+    }
+
     @Test("A rollout kept both plain and compressed counts once, and nothing is lost when Codex deletes the plain one")
     func plainAndArchive() async throws {
         let home = try temporary()

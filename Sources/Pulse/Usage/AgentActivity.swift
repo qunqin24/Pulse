@@ -835,7 +835,7 @@ enum AgentActivity {
         guard let written = provider.handWritten else { return nil }
         return switch written {
         case .claudeCode: home.appending(path: ".claude/projects")
-        case .codex: home.appending(path: ".codex/sessions")
+        case .codex: UsageLedgerReader.codexFolder(home: home).appending(path: "sessions")
         // Kiro CLI's v1 files live directly under `cli`; Kiro Desktop and ACP
         // v2 sessions live in workspace/session subdirectories. One recursive
         // walk covers both without treating the desktop process itself as work.

@@ -354,9 +354,16 @@ impl<'a> ModelPriceLookup<'a> {
         if let Some(price) = listed {
             return Some((price.clone(), DefaultSource::ModelsDev));
         }
-        ids()
-            .find_map(|id| published(&id.to_lowercase()))
-            .map(|p| (p, DefaultSource::MakerPage))
+        if let Some(price) = ids().find_map(|id| published(&id.to_lowercase())) {
+            return Some((price, DefaultSource::MakerPage));
+        }
+        // Last of all, the model a gateway was asked for, at its own rate:
+        // `auto/deepseek-v4.1-flash` is `deepseek-v4.1-flash` (#152).
+        let (_, bare) = model.rsplit_once('/')?;
+        if bare.is_empty() {
+            return None;
+        }
+        self.default_price(bare, vendor)
     }
 }
 
@@ -535,6 +542,10 @@ mod tests {
                 ("plan-only", Some("kilo"), Some(&maker)),
                 ("k3-256k", go, Some(&plan)),
                 ("unpublished", go, None),
+                // A gateway's route comes off last (#152).
+                ("auto/k3-256k", go, Some(&plan)),
+                ("auto/unpublished", go, None),
+                ("auto/", go, None),
             ] {
                 assert_eq!(lookup.price(id, v).as_ref(), p);
             }
